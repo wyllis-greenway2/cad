@@ -160,6 +160,7 @@ export const ZH: Record<string, string> = {
   "Push pull": "推拉",
   "Fillet chamfer": "圆角倒角",
   "Hollow": "抽壳",
+  "This is how it comes apart: Enter applies, Escape goes back": "分开后如下：按 Enter 应用，按 Escape 返回",
   "draw on the flat faces of the part, then press Enter to cut": "在零件的平面上画线，然后按 Enter 切割",
   "draw on a flat face of the part": "请在零件的平面上画线",
   "click the shared edge first, then go on round the next face": "先点击公共边，再到下一个面继续",

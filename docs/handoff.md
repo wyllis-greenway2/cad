@@ -11600,3 +11600,6 @@ Tried the doctor's button in the browser (works; conversions, refusal and the hi
 
 `in_3635`: the plan's questions answered; licences read and noted in `docs/scan_pipeline_plan.md`. No code changed. Dependencies of those libraries not read. Next: step A (test set) or B (video trial). Run: `check_docs` only.
 
+## Handoff 3190 — 2026-12-26
+
+`in_3637`: the Part cutter shows its seam, and the cut drawn apart before it is applied (`planCut`, `previewing` in `control/cutter.ts`). **Next:** the splitter rebuilt on this tool, auto-made sketches (`dec_part_cutter`). **Run:** typecheck, layers, check_i18n, check_words, check_docs. **Not run:** not seen in a browser.

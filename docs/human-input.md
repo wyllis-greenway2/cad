@@ -15393,3 +15393,8 @@ Answering "Should I fix all the silent problems, or just the ones you are most l
 > Fix all silent ones
 
 Asked whether the naming stress test, the related test files and browser checks may be run (not the full suite), the owner chose: "Yes, run them (Recommended)".
+
+## in_3637 — 2026-12-26 — directive
+(After the Part cutter's reselect fix.)
+
+> Okay that is pretty good, now can we rebuild the part splitter to only use this tool? and have method to auto generate the sketches on the part to cut it? Also it is not super clear if the sketch closes to itself or not, also the whole point of the cutter tool was to be able to cut pieces of a part away, even if it is not used in the auto part splitter. So what if we did this, when a sketch is enclosed, it makes a ghost wirefram surface describing the enclosed area and penetrating through the part with margin out into free space kind of like a cross section plane does, then it allows you to cut out that part almost as a boolean operation? Like a boolean intersect part that keeps both parts? maybe clicking on this seam plane should offer a cut symbol and clicking on it should do a temporary explode view showing you what it would look like if cut then you can apply and it goes back to the regular model but now as separate pieces.

@@ -8,6 +8,8 @@ import type { Vec3 } from "../../math/vec.ts";
 import { sub, dot, dist, scale, add, cross, normalize } from "../../math/vec.ts";
 import { armTool, planeForDrawing } from "../tools.ts";
 import { projector } from "../camera.ts";
+import { settings } from "../../shared/settings.ts";
+import { EXPLODE_ID } from "./assembly.ts";
 import { candidatesAt } from "../picking.ts";
 import { planeOf } from "../objects.ts";
 import { scene as sceneOf, run, clearSelection } from "../session.ts";
@@ -61,51 +63,108 @@ function penAt(sc: Scene, cut: NonNullable<AppState["partCut"]>): Vec3 | null {
   return isClosed(chain(runs).pts) ? null : pointsOf(sc, last)?.at(-1) ?? null;
 }
 
-/** The cut made of the lines: one step, and the sketches it was drawn in are hidden. */
-export function cutterEnter(s: AppState): AppState {
+/** The cut the lines make, and its seam: the sheets it would be made along, run out past the part. `whole`: the lines close, or run from edge to edge. */
+interface Plan { stroke: Record<string, unknown>; body: string; sheets: Vec3[][]; whole: boolean; lines: Line[]; into: Vec3 }
+
+/** The plan of the cut, or why there is none. */
+export function planCut(s: AppState): Plan | string {
   const sc = sceneOf(s.session), all = drawn(sc, s.partCut?.lines ?? []);
-  const done = (next: AppState): AppState => ({ ...next, partCut: null, tool: null, menu: null });
-  if (!all.length) return done(say(s, SAY.none));
+  if (!all.length) return SAY.none;
   const every = all.map((l) => pointsOf(sc, l));
-  if (every.some((r) => !r)) return say(s, SAY.join);
+  if (every.some((r) => !r)) return SAY.join;
   const got = chain(every as Vec3[][]);
   const lines = got.used.map((k) => all[k]!), runs = got.used.map((k) => every[k]!), planes = lines.map((l) => (l.plane ? (sc.parts[l.plane] as Plane | undefined) : undefined));
-  if (planes.some((p) => !p)) return say(s, SAY.join);
+  if (planes.some((p) => !p)) return SAY.join;
   let pts = got.pts;
   const closed = isClosed(pts);
   if (closed) pts = pts.slice(0, -1);
   const out = normalOfPlane(planes[0]!), into = scale(out, -1);
   const flat = planes.every((p) => Math.abs(dot(normalOfPlane(p!), out)) > 1 - 1e-6 && Math.abs(dot(sub(p!.at, planes[0]!.at), out)) < 1e-4);
-  if (!flat && !closed) return say(s, SAY.round);
+  if (!flat && !closed) return SAY.round;
   // the body the lines are on: the smallest whose box holds them all (a plane drawn on before an earlier cut still names the body it was on then)
   const size = (b: { bbox?: { min: readonly number[]; max: readonly number[] } }): number => [0, 1, 2].reduce((v, i) => v * (b.bbox!.max[i]! - b.bbox!.min[i]! + 0.01), 1);
   const bodies = Object.values(sc.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [p] : []));
   const body = bodies.filter((b) => pts.every((p) => [0, 1, 2].every((i) => p[i]! >= b.bbox!.min[i]! - 0.05 && p[i]! <= b.bbox!.max[i]! + 0.05))).sort((a, b) => size(a) - size(b))[0];
-  if (!body?.id) return say(s, SAY.face);
-  const low = body.bbox!.min, near = (p: Vec3): Vec3 => [p[0] - low[0]!, p[1] - low[1]!, p[2] - low[2]!];
-  let stroke: Record<string, unknown>;
+  if (!body?.id) return SAY.face;
+  const low = body.bbox!.min, high = body.bbox!.max, near = (p: Vec3): Vec3 => [p[0] - low[0]!, p[1] - low[1]!, p[2] - low[2]!];
+  const across = Math.hypot(...[0, 1, 2].map((a) => high[a]! - low[a]!)), margin = Math.max(2, across * 0.08);
+  const middle = scale(pts.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / pts.length);
   if (flat) {
     // straight through from that face; an open line's ends run on past the part
-    const over = Math.hypot(...[0, 1, 2].map((a) => body.bbox!.max[a]! - low[a]!));
-    stroke = { d: into, p: pts.map(near), ...(closed ? { c: true } : { e: [over, over] }) };
-  } else {
-    // round the part: the loop is taken a hair outside the faces, so that the cut goes clean through them
-    const mid = scale(pts.reduce((a, p) => add(a, p), [0, 0, 0] as Vec3), 1 / pts.length);
-    const loop = pts.map((p) => {
-      const faces: Vec3[] = [];
-      runs.forEach((r, k) => { const f = normalOfPlane(planes[k]!); if (r.some((q) => same(p, q)) && !faces.some((g) => dot(g, f) > 0.99)) faces.push(f); });
-      return faces.reduce((q, f) => add(q, scale(f, 0.6)), p); // (out of every face that meets there)
-    });
-    const n = normalize(loop.reduce((a, p, i) => add(a, cross(sub(p, mid), sub(loop[(i + 1) % loop.length]!, mid))), [0, 0, 0] as Vec3));
-    const plain = pts.every((p) => Math.abs(dot(sub(p, mid), n)) < 0.05);
-    stroke = { d: into, p: pts.map(near), c: true, loop: loop.map(near), ...(plain ? { n } : {}) };
+    const deep = [0, 1, 2].reduce((v, a) => v + Math.abs(into[a]!) * (high[a]! - low[a]!), 0);
+    const run2 = pts.map((p, k) => (closed ? p : k === 0 ? add(p, scale(normalize(sub(p, pts[1]!)), margin)) : k === pts.length - 1 ? add(p, scale(normalize(sub(p, pts[k - 1]!)), margin)) : p));
+    const sheets = run2.slice(0, closed ? run2.length : -1).map((p, k) => { const q = run2[(k + 1) % run2.length]!; return [add(p, scale(into, -margin)), add(q, scale(into, -margin)), add(q, scale(into, deep + margin)), add(p, scale(into, deep + margin))]; });
+    const whole = closed || [pts[0]!, pts[pts.length - 1]!].every((p) => onEdge(s, p));
+    return { stroke: { d: into, p: pts.map(near), ...(closed ? { c: true } : { e: [across, across] }) }, body: body.id, sheets, whole, lines, into };
   }
-  const params = { xs: "", ys: "", zs: "", shape: "draw", inplace: 1, cuts: JSON.stringify([stroke]), fbody: body.id };
+  // round the part: the loop is taken a hair outside the faces, so that the cut goes clean through them
+  const loop = pts.map((p) => {
+    const faces: Vec3[] = [];
+    runs.forEach((r, k) => { const f = normalOfPlane(planes[k]!); if (r.some((q) => same(p, q)) && !faces.some((g) => dot(g, f) > 0.99)) faces.push(f); });
+    return faces.reduce((q, f) => add(q, scale(f, 0.6)), p); // (out of every face that meets there)
+  });
+  const n = normalize(loop.reduce((a, p, i) => add(a, cross(sub(p, middle), sub(loop[(i + 1) % loop.length]!, middle))), [0, 0, 0] as Vec3));
+  const plain = pts.every((p) => Math.abs(dot(sub(p, middle), n)) < 0.05);
+  const wide = pts.map((p) => add(p, scale(normalize(sub(p, middle)), margin)));
+  const sheets = wide.map((p, k) => [middle, p, wide[(k + 1) % wide.length]!, middle]);
+  return { stroke: { d: into, p: pts.map(near), c: true, loop: loop.map(near), ...(plain ? { n } : {}) }, body: body.id, sheets, whole: true, lines, into };
+}
+
+/** Whether a point is on one of the part's edges. */
+function onEdge(s: AppState, p: Vec3): boolean {
+  return (s.session.outcome.kernel?.edges ?? []).some((e) => {
+    for (let i = 3; i < e.pts.length; i += 3) {
+      const a: Vec3 = [e.pts[i - 3]!, e.pts[i - 2]!, e.pts[i - 1]!], ab = sub([e.pts[i]!, e.pts[i + 1]!, e.pts[i + 2]!], a), t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / (dot(ab, ab) || 1)));
+      if (dist(p, add(a, scale(ab, t))) < 0.05) return true;
+    }
+    return false;
+  });
+}
+
+const boxes = (sc: Scene) => Object.values(sc.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [{ ref: p.ref, box: p.bbox }] : []));
+
+/** The cut shown before it is kept: made, the sketches it was drawn in hidden, and the pieces drawn apart. */
+export function cutterEnter(s: AppState): AppState {
+  const plan = planCut(s);
+  if (typeof plan === "string") return plan === SAY.none ? { ...say(s, plan), partCut: null, tool: null, menu: null } : say(s, plan);
+  const sc = sceneOf(s.session);
+  const params = { xs: "", ys: "", zs: "", shape: "draw", inplace: 1, cuts: JSON.stringify([plan.stroke]), fbody: plan.body };
   let session = run(s.session, { type: "addStep", step: { id: nextId(sc, "s"), type: "split", parts: [], params } });
   if (session.message) return say(s, session.message);
-  const sketches = [...new Set(lines.flatMap((l) => (l.sketch ? [l.sketch] : [])))];
+  const sketches = [...new Set(plan.lines.flatMap((l) => (l.sketch ? [l.sketch] : [])))];
   if (sketches.length) { const hid = run(session, { type: "sketchEyes", set: Object.fromEntries(sketches.map((id) => [id, false])) }); if (!hid.message) session = hid; }
-  return done({ ...s, session: clearSelection(session) });
+  // a piece cut out of the middle stands where the rest does, and drawing apart would not show it: the smallest piece is drawn out the way the cut was drawn
+  const before = boxes(sc), made = boxes(sceneOf(session)).filter((b) => !before.some((a) => a.ref === b.ref && dist(a.box.min as Vec3, b.box.min as Vec3) < 1e-6 && dist(a.box.max as Vec3, b.box.max as Vec3) < 1e-6));
+  const vol = (b: (typeof made)[number]): number => [0, 1, 2].reduce((v, i) => v * (b.box.max[i]! - b.box.min[i]! + 0.01), 1), mid = (b: (typeof made)[number]): Vec3 => [0, 1, 2].map((i) => (b.box.min[i]! + b.box.max[i]!) / 2) as unknown as Vec3;
+  const amount = settings.assembly.explodeMax / 2, sorted = [...made].sort((a, b) => vol(a) - vol(b)), small = sorted[0], big = sorted[sorted.length - 1];
+  const across = big ? dist(big.box.min as Vec3, big.box.max as Vec3) : 0;
+  const moves = small && big && small !== big && dist(mid(small), mid(big)) < across * 0.1 ? { [small.ref]: scale(plan.into, -(across * 0.8) / amount) } : {};
+  return ({ ...s, session: { ...clearSelection(session), message: null }, tool: null, menu: null, exploded: amount, explodeKept: { amount, moves }, partCut: { ...s.partCut!, preview: { session: s.session, kept: s.explodeKept } } });
+}
+
+/** While the cut is shown: Enter keeps it, Escape takes it back to the lines, the view is free, and anything else takes it back first. */
+function previewing(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, env: Env) => AppState): AppState {
+  const held = s.partCut!.preview!;
+  if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && i.id === "tool:cutter")) return { ...s, partCut: null, exploded: null, explodeKept: held.kept, explodePicks: [], menu: null, session: { ...s.session, message: null } };
+  const back: AppState = { ...s, session: held.session, exploded: null, explodeKept: held.kept, explodePicks: [], partCut: { ...s.partCut!, preview: null } };
+  if (i.type === "runAction" && i.id === EXPLODE_ID) return back; // (the bar's way out of an exploded view: back to the lines)
+  if (i.type === "escape") return { ...back, session: { ...back.session, message: null } };
+  if (VIEWING.has(i.type) && !(i.type === "orbit" && s.explodeDrag)) return inner(s, i, env);
+  return i.type === "click" ? s : cutting(back, i, env, inner);
+}
+const VIEWING = new Set<string>(["orbit", "pan", "zoom", "turn", "look", "standardView", "home", "fitAll", "hover", "hoverEnd", "dragEnd"]);
+
+/** Whether the pointer is on the seam where it stands out past the part. */
+function onSeam(s: AppState, x: number, y: number, env: Env): boolean {
+  const plan = planCut(s);
+  if (typeof plan === "string" || !plan.whole || faceUnder(s, x, y, env, null)) return false;
+  const view = projector(s.cam, env.w, env.h);
+  return plan.sheets.some((sheet) => {
+    const q = sheet.map((p) => view.project(p));
+    let inside = false;
+    for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i]![1] > y) !== (q[j]![1] > y) && x < ((q[j]![0] - q[i]![0]) * (y - q[i]![1])) / (q[j]![1] - q[i]![1]) + q[i]![0]) inside = !inside;
+    return inside;
+  });
 }
 
 /** The flat face of a body under the pointer that `on` lies on (any, with no `on`). On an edge or a dot the faces beside it are looked for a few pixels round. */
@@ -139,6 +198,8 @@ export function cutting(s: AppState, i: Intent, env: Env, inner: (s: AppState, i
     const next = inner(s, i, env);
     return next.partCut ? { ...next, sketchOn: null } : next;
   }
+  if (s.partCut.preview) return previewing(s, i, env, inner);
+  if (i.type === "click" && !s.menu && onSeam(s, i.x, i.y, env)) return cutterEnter(s);
   let at = s;
   const tool = s.tool?.kind === "line" ? s.tool : null;
   if (tool && s.partCut.preset && (i.type === "undo" || i.type === "redo" || i.type === "escape")) at = { ...s, partCut: { ...s.partCut, preset: false }, tool: { ...tool, points: [], plane: null, cursor: null, typed: ["", ""] } };

@@ -160,6 +160,7 @@ export const BN: Record<string, string> = {
   "Push pull": "পুশ পুল",
   "Fillet chamfer": "ফিলেট চেম্ফার",
   "Hollow": "ফাঁপা করুন",
+  "This is how it comes apart: Enter applies, Escape goes back": "অংশটি এভাবে আলাদা হবে: Enter প্রয়োগ করে, Escape ফিরে যায়",
   "draw on the flat faces of the part, then press Enter to cut": "অংশের সমতল মুখে আঁকুন, তারপর কাটতে Enter চাপুন",
   "draw on a flat face of the part": "অংশের একটি সমতল মুখে আঁকুন",
   "click the shared edge first, then go on round the next face": "আগে ভাগ করা প্রান্তে ক্লিক করুন, তারপর পরের মুখে যান",

@@ -160,6 +160,7 @@ export const TH: Record<string, string> = {
   "Push pull": "ดันดึง",
   "Fillet chamfer": "ฟิลเลตและลบมุม",
   "Hollow": "เจาะโพรง",
+  "This is how it comes apart: Enter applies, Escape goes back": "ชิ้นงานจะแยกแบบนี้ กด Enter เพื่อใช้ หรือ Escape เพื่อย้อนกลับ",
   "draw on the flat faces of the part, then press Enter to cut": "วาดบนหน้าเรียบของชิ้นงาน แล้วกด Enter เพื่อตัด",
   "draw on a flat face of the part": "วาดบนหน้าเรียบของชิ้นงาน",
   "click the shared edge first, then go on round the next face": "คลิกขอบร่วมก่อน แล้ววาดต่อบนหน้าถัดไป",

@@ -213,7 +213,7 @@ export interface AppState {
   /** the Split and key part screen (`dec_split_screen`), or null */
   splitScreen: SplitScreen | null;
   /** the Part cutter (`dec_part_cutter`): the lines drawn with it, and whether the Line tool's first point is the one it put there */
-  partCut?: { lines: Ref[]; /** the pen was last taken up when this many were drawn */ from: number; preset: boolean; /** the tool is put down for a drag of a dot, and taken back after */ rearm?: boolean } | null;
+  partCut?: { lines: Ref[]; /** the pen was last taken up when this many were drawn */ from: number; preset: boolean; /** the tool is put down for a drag of a dot, and taken back after */ rearm?: boolean; /** the cut is shown drawn apart and not yet kept: what to go back to */ preview?: { session: Session; kept: ExplodeKept | null } | null } | null;
   /** how the exploded view was left: the slider and what was dragged, written in the project file; null while nothing has been changed in one */
   explodeKept: ExplodeKept | null;
   /** the bodies picked in the exploded view (Shift picks several): lit where they are drawn, and nothing is offered for them (they are not the selection) */

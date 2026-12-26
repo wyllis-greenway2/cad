@@ -160,6 +160,7 @@ export const EN: readonly string[] = [
   "Push pull",
   "Fillet chamfer",
   "Hollow",
+  "This is how it comes apart: Enter applies, Escape goes back",
   "draw on the flat faces of the part, then press Enter to cut",
   "draw on a flat face of the part",
   "click the shared edge first, then go on round the next face",

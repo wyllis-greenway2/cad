@@ -160,6 +160,7 @@ export const VI: Record<string, string> = {
   "Push pull": "Đẩy kéo",
   "Fillet chamfer": "Bo tròn vát cạnh",
   "Hollow": "Khoét rỗng",
+  "This is how it comes apart: Enter applies, Escape goes back": "Chi tiết sẽ tách ra như thế này: Enter để áp dụng, Escape để quay lại",
   "draw on the flat faces of the part, then press Enter to cut": "vẽ trên các mặt phẳng của chi tiết, rồi nhấn Enter để cắt",
   "draw on a flat face of the part": "vẽ trên một mặt phẳng của chi tiết",
   "click the shared edge first, then go on round the next face": "bấm vào cạnh chung trước, rồi vẽ tiếp sang mặt kế",

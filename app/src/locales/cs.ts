@@ -160,6 +160,7 @@ export const CS: Record<string, string> = {
   "Push pull": "Vtlačit a vytáhnout",
   "Fillet chamfer": "Zaoblení a sražení",
   "Hollow": "Vyduté",
+  "This is how it comes apart: Enter applies, Escape goes back": "Takto se to rozdělí: Enter použije, Escape se vrátí",
   "draw on the flat faces of the part, then press Enter to cut": "kreslete na rovné plochy dílu a řežte klávesou Enter",
   "draw on a flat face of the part": "kreslete na rovnou plochu dílu",
   "click the shared edge first, then go on round the next face": "nejdřív klikněte na společnou hranu a pokračujte na další ploše",

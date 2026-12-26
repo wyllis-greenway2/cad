@@ -160,6 +160,7 @@ export const SV: Record<string, string> = {
   "Push pull": "Tryck/dra",
   "Fillet chamfer": "Avrunda/fasa",
   "Hollow": "Urholka",
+  "This is how it comes apart: Enter applies, Escape goes back": "Så här delas den: Enter verkställer, Escape går tillbaka",
   "draw on the flat faces of the part, then press Enter to cut": "rita på delens plana ytor och skär med Enter",
   "draw on a flat face of the part": "rita på en plan yta på delen",
   "click the shared edge first, then go on round the next face": "klicka först på den gemensamma kanten och fortsätt på nästa yta",
