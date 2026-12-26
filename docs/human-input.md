@@ -15675,6 +15675,10 @@ Answering "Should Connect size connectors from the wall thickness automatically?
 > It can be really annoying if you accidentially cancel an operation after putting a lot of work into it, can we make control z undo the cancel operation and go back into the operation state with nothing lost? and can we also have an Operation Canceled message with an Undo button on it?
 
 ## in_3696 — 2026-12-26 — directive
+
+> Check undo of cancel
+
+## in_3697 — 2026-12-26 — directive
 (Split part's window.)
 
 > Okay on the auto splitter, can we have a button to preview cuts there too?
