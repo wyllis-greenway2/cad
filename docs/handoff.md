@@ -11890,4 +11890,9 @@ The owner's video scan gave a lump (`prototypes/scan-3d/README.md`, last note): 
 
 ## Handoff 3280 — 2026-12-27
 
+Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coarse plate with holes: the ring item, the reason when nothing is selected, the preview, Apply (the holes come out round), the "already repaired" message and the History row button all worked. Not tried: the too-many-triangles reason and the changed preview wording for surfaces not made out. No tests run.
+
+
+## Handoff 3281 — 2026-12-27
+
 `in_3729`: whole-body cage; one body per brushing session. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app; the cage check offered was not clearly asked for by "Build both".
