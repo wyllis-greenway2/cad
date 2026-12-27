@@ -16344,3 +16344,8 @@ Asked whether to compare a median of three builds with one build from all views.
 Answering "Should I fix the click, hover and saving delays?".
 
 > Fix all three
+
+## in_3832 — 2026-12-27 — directive
+Answering "Should I time the three fixes on your mesh file?".
+
+> Time them on my mesh

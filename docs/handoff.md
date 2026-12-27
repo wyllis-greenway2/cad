@@ -12252,3 +12252,7 @@ list: sharper outlines, a finer grid; a second scan for a real combining test.
 ## Handoff 3369 — 2026-12-27
 
 `in_3831`. (1) `offsetbody.ts` `findFaceEdges`: nothing is worked out for a face with no body line near it (a mesh), and triangle corners are numbers, not strings. (2) `operation/raychunks.ts` (new): meshes over 2000 triangles are ray-tested through boxes (`part.ts` `rayMesh`). (3) The saved picture is packed in `picture-worker.ts` (`picture-thread.ts`, `interaction/picture.ts`); saves happen at the same moments, the picture follows; a saved file still waits for it. `typecheck`, `check_docs` only: not tested, measured or seen in a browser.
+
+## Handoff 3370 — 2026-12-27
+
+`in_3832`. Authorised timing of the three fixes on the owner's mesh (headless, software graphics). Pointer: ray work about 25 ms a move before, under 1 ms after; first hover 175 ms once (boxes built). Click: outline about 600 ms before, 11 ms after; the click's drawn frame 900 ms to 420 ms, the rest mostly the loop in `main.ts` that projects the selection's corners (about 280 ms), not changed. Save on the page's thread about 390 ms before, under 50 ms a save after; the picture was packed by `picture-worker.ts` and is in the saved copy. No page errors.
