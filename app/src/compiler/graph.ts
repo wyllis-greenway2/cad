@@ -844,7 +844,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
       case "molding": {
         // a section run along a path drawn on a body (`dec_traced_trim`): made on triangles, as a carving is
         const p = st.params;
-        ops.push({ id: xid, type: "molding", body: String(p.body ?? ""), path: String(p.path ?? ""), profile: String(p.profile ?? "round"), width: Number(p.width), depth: Number(p.depth), pitch: Number(p.pitch), mode: String(p.mode ?? "add") } as unknown as (typeof ops)[number]);
+        ops.push({ id: xid, type: "molding", body: String(p.body ?? ""), path: String(p.path ?? ""), profile: String(p.profile ?? "round"), width: Number(p.width), depth: Number(p.depth), pitch: Number(p.pitch), mode: String(p.mode ?? "add"), shift: Number(p.offset ?? 0) - (Number(p.align ?? 0) * Number(p.width)) / 2 } as unknown as (typeof ops)[number]);
         break;
       }
       case "lip": {

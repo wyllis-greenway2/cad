@@ -2,9 +2,13 @@
 import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
-import { packPath, rayHit, tracedPath, type Path, type PathPoint, type Profile, type V3 } from "../math/molding.ts";
-import type { Vec3 } from "../math/vec.ts";
-import { normalAt, snapped, surfaceHit, surfacePath, type Look, type Mesh, type Spot } from "./cutmesh.ts";
+import { packPath, rayHit, tracedPath, unpackPath, type Path, type PathPoint, type Profile, type V3 } from "../math/molding.ts";
+import { normalAt, type Mesh } from "./cutmesh.ts";
+import { surfaceRun } from "./control/cutter.ts";
+import { lookup } from "../operation/scene.ts";
+import { curvePoints, normalOfPlane, pointOf, segmentOf } from "../operation/part.ts";
+import type { Plane } from "../operation/part.ts";
+import type { Ref } from "../shared/ref.ts";
 
 export const MOLDING_ID = "tool:molding";
 export interface Ray { o: V3; d: V3 }
@@ -45,84 +49,147 @@ const lastTrim = (s: Scene): Scene["steps"][number] | null => { const last = s.s
 
 const round = (v: number): number => { const k = 10 ** Math.floor(Math.log10(v)); return Number((Math.round((v / k) * 2) * (k / 2)).toPrecision(3)); };
 
-/** The step for a path on a body, as the last trim was set, else sized to the body. */
-function trimStep(s: Scene, a: Answer, body: number, make: (width: number) => Path | null): { ok: true; command: Command } | { ok: false; why: string } {
-  const among = trianglesByBody(a)[body], mesh = a.mesh;
-  if (!among?.length || !mesh) return { ok: false, why: "Drag along the surface of a part" };
+const sizeOf = (mesh: NonNullable<Answer["mesh"]>, among: readonly number[]): number => {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (const t of among) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) { const v = mesh.vertices[3 * mesh.triangles[t + j]! + k]!; lo[k] = Math.min(lo[k]!, v); hi[k] = Math.max(hi[k]!, v); }
-  const size = Math.hypot(...[0, 1, 2].map((k) => hi[k]! - lo[k]!));
+  return Math.hypot(...[0, 1, 2].map((k) => hi[k]! - lo[k]!));
+};
+
+/** The step for a path on a body, as the last trim was set, else sized to the body. */
+function trimStep(s: Scene, a: Answer, body: number, make: (width: number) => Path | null): Made {
+  const among = trianglesByBody(a)[body], mesh = a.mesh;
+  if (!among?.length || !mesh) return { ok: false, why: "Drag along the surface of a part" };
   const kept = [...s.steps].reverse().find((x) => x.type === "molding")?.params;
-  const width = Number(kept?.width ?? round(size / 16));
+  const width = Number(kept?.width ?? round(sizeOf(mesh, among) / 16));
   const path = make(width);
   if (!path) return { ok: false, why: "Drag further for a trim" };
-  const params = { body: a.bodies?.[body]?.id ?? "", path: packPath(path), profile: String(kept?.profile ?? "round"), mode: String(kept?.mode ?? "add"), width, depth: Number(kept?.depth ?? round(width * 0.35)), pitch: Number(kept?.pitch ?? width) };
+  const params = { body: a.bodies?.[body]?.id ?? "", path: packPath(path), profile: String(kept?.profile ?? "round"), mode: String(kept?.mode ?? "add"), width, depth: Number(kept?.depth ?? round(width * 0.35)), pitch: Number(kept?.pitch ?? width), align: Number(kept?.align ?? 0), offset: Number(kept?.offset ?? 0) };
   return { ok: true, command: { type: "addStep", step: { id: nextId(s, "s"), type: "molding", parts: [], params } } };
 }
+type Made = { ok: true; command: Command } | { ok: false; why: string };
 
 /** The step a drag makes on the body under its start. */
-export function moldingCommand(s: Scene, a: Answer, rays: readonly Ray[]): { ok: true; command: Command } | { ok: false; why: string } {
+export function moldingCommand(s: Scene, a: Answer, rays: readonly Ray[]): Made {
   const first = rays.map((r) => struck(a, r)).find((h) => !!h);
   if (!first || !a.mesh) return { ok: false, why: "Drag along the surface of a part" };
   const hits = rays.flatMap((r) => { const h = rayHit(a.mesh!, first.among, r.o, r.d); return h ? [h] : []; });
   return trimStep(s, a, first.body, (width) => tracedPath(hits, width));
 }
 
-// ---- Point to point: the Part cutter's way of drawing on a surface (`cutmesh.ts`), its snaps and its straightest way between two points ----
+// ---- Along lines: a body's edges, sketch lines, and the lines drawn with the Part cutter's pen ----
 
-/** A trim being drawn point by point: the body it is on, the points put down, and the way over the surface between each and the next. */
-export interface Pen { body: number; spots: Spot[]; ways: Vec3[][] }
-const v3 = (p: Vec3): V3 => [p[0], p[1], p[2]];
+const v3 = (p: ArrayLike<number>): V3 => [p[0]!, p[1]!, p[2]!];
+const gap = (p: ArrayLike<number>, q: ArrayLike<number>): number => Math.hypot(q[0]! - p[0]!, q[1]! - p[1]!, q[2]! - p[2]!);
+/** Ends nearer than this are one place. */
+const JOIN = 0.05;
 
-/** How near the pointer is to a point of the run to take it, in pixels. */
-const SNAP = 10;
-const near = (look: Look, p: Vec3, x: number, y: number): boolean => { const [px, py] = look.project(p); return Math.hypot(px - x, py - y) < SNAP; };
-
-/** The point the pointer is on: the first or last of the run when on it, else on the surface, taken to a sharp edge or level or in line with an earlier point. Null off the part. */
-export function penSpot(mesh: Mesh, look: Look, pen: Pen | null, x: number, y: number): { spot: Spot; at: "first" | "last" | "new" } | null {
-  const spots = pen?.spots ?? [];
-  if (spots.length > 1 && near(look, spots[spots.length - 1]!.at, x, y)) return { spot: spots[spots.length - 1]!, at: "last" };
-  if (spots.length > 2 && near(look, spots[0]!.at, x, y)) return { spot: spots[0]!, at: "first" };
-  const ray = look.ray(x, y), hit = surfaceHit(mesh, ray.o, ray.d);
-  if (!hit) return null;
-  return { spot: snapped(mesh, look, hit, x, y, spots[spots.length - 1]?.at ?? null, spots.map((p) => p.at), SNAP), at: "new" };
+/** The points of a picked line or circle; null for anything else. */
+export function linePoints(s: Scene, ref: Ref): V3[] | null {
+  const get = lookup(s), p = get(ref);
+  if (p?.kind === "line") {
+    const run = surfaceRun(s, p)?.pts ?? curvePoints(get, p) ?? segmentOf(get, ref);
+    return run && run.length > 1 ? run.map(v3) : null;
+  }
+  if (p?.kind !== "circle") return null;
+  const c = pointOf(get, p.center), pl = p.plane ? (s.parts[p.plane] as Plane | undefined) : undefined;
+  if (!c || !pl) return null;
+  const n = normalOfPlane(pl), u = Math.hypot(...pl.u) || 1;
+  const x = v3([pl.u[0] / u, pl.u[1] / u, pl.u[2] / u]), y: V3 = [n[1] * x[2] - n[2] * x[1], n[2] * x[0] - n[0] * x[2], n[0] * x[1] - n[1] * x[0]];
+  return Array.from({ length: 65 }, (_, i) => { const a = (2 * Math.PI * (i % 64)) / 64; return v3([0, 1, 2].map((k) => c[k]! + p.radius * (Math.cos(a) * x[k]! + Math.sin(a) * y[k]!))); });
 }
 
-/** The body a new run starts on. */
-export const penBody = (a: Answer, ray: Ray): number | null => struck(a, ray)?.body ?? null;
+/** A line's points as a run of path: each straight piece takes the way out of the surface under its middle. Null when it lies on no surface. */
+function runOf(mesh: Mesh, line: readonly V3[]): PathPoint[] | null {
+  const out: PathPoint[] = [];
+  let was: V3 | null = null;
+  for (let k = 0; k + 1 < line.length; k++) {
+    const p = line[k]!, q = line[k + 1]!, long = gap(p, q);
+    if (long < 1e-3) continue;
+    const along = (t: number): V3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
+    const found = normalAt(mesh, along(0.5)) ?? normalAt(mesh, p);
+    const n: V3 | null = found ? v3(found) : was;
+    if (!n) return null;
+    was = n;
+    const in_ = Math.min(0.01, long / 4) / long;
+    out.push({ at: k === 0 ? p : along(in_), n }, { at: k + 2 === line.length ? q : along(1 - in_), n });
+  }
+  return out.length > 1 ? out : null;
+}
 
-export const penWay = (mesh: Mesh, from: Spot, to: Spot): Vec3[] | null => surfacePath(mesh, from, to);
-
-/** The step for a run drawn point by point; `closed`: its end comes back to its start. */
-export function penCommand(s: Scene, a: Answer & { mesh?: Mesh | null }, pen: Pen, closed: boolean): { ok: true; command: Command } | { ok: false; why: string } {
-  const mesh = a.mesh;
-  if (!mesh || !pen.ways.length) return { ok: false, why: "Drag further for a trim" };
-  const points: PathPoint[] = [];
-  pen.ways.forEach((way, i) => {
-    for (let k = 0; k + 1 < way.length; k++) {
-      // (each straight piece takes the way out of the surface under its middle, so it stands the same all along and turns at the edge)
-      const p = v3(way[k]!), q = v3(way[k + 1]!), long = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
-      if (long < 1e-3) continue;
-      const along = (t: number): V3 => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, p[2] + (q[2] - p[2]) * t];
-      const n = v3(normalAt(mesh, along(0.5)) ?? pen.spots[i]!.n), in_ = Math.min(0.01, long / 4) / long;
-      points.push({ at: k === 0 ? p : along(in_), n, ...(k === 0 ? { corner: true } : {}) });
-      points.push({ at: !closed && i === pen.ways.length - 1 && k + 2 === way.length ? q : along(1 - in_), n });
+/** Runs that meet end to end joined into as few as they make, a corner at each joint; a closed one goes round anticlockwise, so that its outer side is its right. */
+function joined(runs: PathPoint[][]): Path[] {
+  const left = runs.map((r) => [...r]), out: Path[] = [];
+  const first = (r: PathPoint[]): V3 => r[0]!.at, last = (r: PathPoint[]): V3 => r[r.length - 1]!.at;
+  const turned = (r: PathPoint[]): PathPoint[] => [...r].reverse();
+  const then = (a: PathPoint[], b: PathPoint[]): PathPoint[] => [...a, { ...b[0]!, corner: true }, ...b.slice(1)];
+  while (left.length) {
+    let got = left.shift()!;
+    for (let i = 0; i < left.length; i++) {
+      const r = left[i]!;
+      const next = gap(last(got), first(r)) < JOIN ? then(got, r) : gap(last(got), last(r)) < JOIN ? then(got, turned(r)) : gap(first(got), last(r)) < JOIN ? then(r, got) : gap(first(got), first(r)) < JOIN ? then(turned(r), got) : null;
+      if (next) { got = next; left.splice(i, 1); i = -1; }
     }
-  });
-  return trimStep(s, a, pen.body, () => (points.length > 1 ? { points, closed } : null));
+    const closed = got.length > 3 && gap(first(got), last(got)) < JOIN;
+    if (closed) {
+      const round = got.slice(0, -1), mid = [0, 1, 2].map((k) => round.reduce((t, q) => t + q.at[k]!, 0) / round.length), up = [0, 1, 2].map((k) => round.reduce((t, q) => t + q.n[k]!, 0));
+      let turn = 0;
+      for (let i = 0; i < round.length; i++) {
+        const a = round[i]!.at.map((x, k) => x - mid[k]!), b = round[(i + 1) % round.length]!.at.map((x, k) => x - mid[k]!);
+        turn += (a[1]! * b[2]! - a[2]! * b[1]!) * up[0]! + (a[2]! * b[0]! - a[0]! * b[2]!) * up[1]! + (a[0]! * b[1]! - a[1]! * b[0]!) * up[2]!;
+      }
+      round[0] = { ...round[0]!, corner: true };
+      out.push({ points: turn < 0 ? turned(round) : round, closed: true });
+    } else out.push({ points: got, closed: false });
+  }
+  return out;
 }
 
-/** What can still be chosen about the newest trim. */
-export function moldingChoice(s: Scene): { profile: Profile; raised: boolean } | null {
+/** The body whose box holds these points, else the first. */
+function bodyOf(s: Scene, a: Answer, at: readonly V3[]): number {
+  for (const p of Object.values(s.parts)) {
+    if (p.kind !== "body" || !p.bbox || !p.id) continue;
+    if (at.every((q) => [0, 1, 2].every((i) => q[i]! >= p.bbox!.min[i]! - 0.1 && q[i]! <= p.bbox!.max[i]! + 0.1))) return Math.max(0, a.bodies?.findIndex((b) => b.id === p.id) ?? 0);
+  }
+  return 0;
+}
+
+/** The trim along lines (their points): one step for each run they make. With `extend`, lines that meet the ends of the newest trim go on from it. */
+export function moldingAlong(s: Scene, a: Answer, lines: readonly V3[][], extend: boolean): { ok: true; commands: Command[] } | { ok: false; why: string } {
+  const mesh = a.mesh as Mesh | null | undefined;
+  const runs = mesh ? lines.map((l) => runOf(mesh, l)) : [];
+  if (!runs.length || runs.some((r) => !r)) return { ok: false, why: "That line is not on a part" };
+  const last = extend ? lastTrim(s) : null, had = last ? unpackPath(String(last.params.path)) : null;
+  if (last && had && !had.closed) {
+    const paths = joined([had.points, ...(runs as PathPoint[][])]);
+    if (paths.length === 1) return { ok: true, commands: [{ type: "setStepParams", id: last.id, params: { path: packPath(paths[0]!) } }] };
+  }
+  const commands: Command[] = [];
+  let scene = s;
+  for (const path of joined(runs as PathPoint[][])) {
+    const made = trimStep(scene, a, bodyOf(s, a, path.points.map((q) => q.at)), () => path);
+    if (!made.ok) return made;
+    commands.push(made.command);
+    // (the next of them takes the next number)
+    if (made.command.type === "addStep") scene = { ...scene, steps: [...scene.steps, made.command.step] };
+  }
+  return { ok: true, commands };
+}
+
+/** What can still be chosen about the newest trim. `side`: which part of it is on its line. */
+export function moldingChoice(s: Scene): { profile: Profile; raised: boolean; side: "middle" | "outer" | "inner" | "left" | "right" } | null {
   const last = lastTrim(s);
-  return last ? { profile: String(last.params.profile) as Profile, raised: last.params.mode !== "cut" } : null;
+  if (!last) return null;
+  const align = Number(last.params.align ?? 0), closed = String(last.params.path).startsWith("o");
+  return { profile: String(last.params.profile) as Profile, raised: last.params.mode !== "cut", side: !align ? "middle" : closed ? (align > 0 ? "outer" : "inner") : align > 0 ? "right" : "left" };
 }
 
 const NEXT: Record<Profile, Profile> = { round: "bead", bead: "ogee", ogee: "dentil", dentil: "rope", rope: "round" };
 
-/** The newest trim with the next section, or turned from raised to cut and back. */
-export function moldingChange(s: Scene, what: "profile" | "mode"): Command | null {
+/** The newest trim with the next section, turned from raised to cut and back, or with another part of it on its line. */
+export function moldingChange(s: Scene, what: "profile" | "mode" | "side"): Command | null {
   const last = lastTrim(s);
   if (!last) return null;
-  return { type: "setStepParams", id: last.id, params: what === "mode" ? { mode: last.params.mode === "cut" ? "add" : "cut" } : { profile: NEXT[String(last.params.profile) as Profile] ?? "round" } };
+  const align = Number(last.params.align ?? 0);
+  const params: Record<string, string | number> = what === "mode" ? { mode: last.params.mode === "cut" ? "add" : "cut" } : what === "side" ? { align: align === 0 ? 1 : align === 1 ? -1 : 0 } : { profile: NEXT[String(last.params.profile) as Profile] ?? "round" };
+  return { type: "setStepParams", id: last.id, params };
 }

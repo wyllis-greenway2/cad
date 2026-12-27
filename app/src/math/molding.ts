@@ -4,7 +4,7 @@ export type V3 = [number, number, number];
 export type Profile = "round" | "bead" | "ogee" | "dentil" | "rope";
 export interface PathPoint { at: V3; n: V3; /** a point put down by hand, where the run turns: mitred */ corner?: boolean }
 export interface Path { points: PathPoint[]; closed: boolean }
-export interface Trim { profile: Profile; width: number; depth: number; pitch: number; raised: boolean }
+export interface Trim { profile: Profile; width: number; depth: number; pitch: number; raised: boolean; /** how far across the surface the middle of the trim lies from its path (mm; + outward of a closed one) */ shift?: number }
 export interface Surface { vertices: ArrayLike<number>; triangles: ArrayLike<number> }
 
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -154,6 +154,20 @@ function stations(path: Path, step: number, width: number): Station[] {
   return out.sort((a, b) => a.l - b.l);
 }
 
+/** The ways out of the surface's triangles that a point lies on: one on a face, more on an edge. */
+function facing(s: Surface, near: (a: V3, b: V3) => number[], p: V3): V3[] {
+  const found: V3[] = [], off = 0.15;
+  for (const t of near([p[0] - off, p[1] - off, p[2] - off], [p[0] + off, p[1] + off, p[2] + off])) {
+    const a = corner(s, s.triangles[t]!), e = sub(corner(s, s.triangles[t + 1]!), a), f = sub(corner(s, s.triangles[t + 2]!), a), raw = cross(e, f), size = Math.hypot(...raw);
+    if (size < 1e-12) continue;
+    const n = unit(raw), w = sub(p, a);
+    if (Math.abs(dot(w, n)) > off) continue;
+    const u = dot(cross(w, f), n) / size, v = dot(cross(e, w), n) / size;
+    if (u > -0.02 && v > -0.02 && u + v < 1.02 && !found.some((m) => dot(m, n) > 0.95)) found.push(n);
+  }
+  return found;
+}
+
 /** Columns across the section. */
 const ACROSS = 16;
 
@@ -167,18 +181,31 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
   const pitch = patterned ? long / Math.max(1, Math.round(long / o.pitch)) : o.pitch;
   const step = Math.min(width / 6, patterned ? pitch / 12 : Infinity);
   const even = stations(path, step, width);
-  const over = depth + width / 4 + 0.5, pad = width * Math.max(...even.map((q) => q.wide)) + over;
+  const over = depth + width / 4 + 0.5, pad = (width + Math.abs(o.shift ?? 0)) * Math.max(...even.map((q) => q.wide)) + over;
   const lo = [0, 1, 2].map((k) => Math.min(...even.map((q) => q.at[k]!)) - pad) as V3, hi = [0, 1, 2].map((k) => Math.max(...even.map((q) => q.at[k]!)) + pad) as V3;
   const near = grid(surface, Math.max(width, long / 200), lo, hi);
   const n = even.length, row = 2 * (ACROSS + 1);
   const vertices: number[] = [];
   let found = 0;
   even.forEach((q) => {
-    const t = q.t, up = unit(sub(q.n, add([0, 0, 0], t, dot(q.n, t)))), side = cross(t, up), wide = width * q.wide, l = q.l;
+    const t = q.t, wide = width * q.wide, l = q.l, shift = (o.shift ?? 0) * q.wide;
+    const flat = (n: V3): V3 => unit(sub(n, add([0, 0, 0], t, dot(n, t))));
+    let up = flat(q.n), at0 = q.at;
+    if (shift) {
+      // (on an edge the trim set to one side lies on the face that side goes onto)
+      const faces = facing(surface, near, q.at);
+      if (faces.length > 1) {
+        const step = Math.sign(shift) * Math.min(Math.abs(shift), width / 4);
+        const onto = faces.map(flat).find((n) => facing(surface, near, add(q.at, cross(t, n), step)).some((m) => dot(flat(m), n) > 0.95));
+        if (onto) up = onto;
+      }
+      at0 = add(q.at, cross(t, up), shift);
+    }
+    const side = cross(t, up);
     // (how far the surface lies from the flat across the path at each column, from the middle outward; past an edge it goes on as it was)
     const lift = new Array<number>(ACROSS + 1).fill(0);
     const drop = (j: number, was: number): number => {
-      const u = (2 * j) / ACROSS - 1, from = add(add(q.at, side, (u * wide) / 2), up, over), to = add(from, up, -2 * over);
+      const u = (2 * j) / ACROSS - 1, from = add(add(at0, side, (u * wide) / 2), up, over), to = add(from, up, -2 * over);
       let best: number | null = null;
       for (const tri of near(from, to)) {
         const c = [0, 1, 2].map((k) => corner(surface, surface.triangles[tri + k]!));
@@ -195,7 +222,7 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
     lift[mid] = drop(mid, 0);
     for (let j = mid + 1; j <= ACROSS; j++) lift[j] = drop(j, lift[j - 1]!);
     for (let j = mid - 1; j >= 0; j--) lift[j] = drop(j, lift[j + 1]!);
-    const at = (j: number, h: number): V3 => add(add(q.at, side, (((2 * j) / ACROSS - 1) * wide) / 2), up, lift[j]! + h);
+    const at = (j: number, h: number): V3 => add(add(at0, side, (((2 * j) / ACROSS - 1) * wide) / 2), up, lift[j]! + h);
     const rise = (j: number): number => depth * height(o.profile, (2 * j) / ACROSS - 1, l, pitch, width);
     const sink = Math.min(depth, width / 4) + 0.1;
     // (the lower row, then the upper: where the section has no height the face stays just off the surface, so nothing is left there)
@@ -234,7 +261,7 @@ export function placedPath(path: Path, o: Trim, places: readonly Place[]): { pat
     if (p.mode === "scale") {
       if (!(p.value > 1e-6)) continue;
       points = points.map((q) => ({ ...q, at: add(pivot, sub(q.at, pivot), p.value) }));
-      trim = { ...trim, width: trim.width * p.value, depth: trim.depth * p.value, pitch: trim.pitch * p.value };
+      trim = { ...trim, width: trim.width * p.value, depth: trim.depth * p.value, pitch: trim.pitch * p.value, shift: (trim.shift ?? 0) * p.value };
       continue;
     }
     const k = unit((p.dir ?? [0, 1, 2].map((i) => (i === p.axis ? 1 : 0))) as V3), a = (p.value * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);

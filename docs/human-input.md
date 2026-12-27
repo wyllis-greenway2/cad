@@ -16006,7 +16006,11 @@ Said about how to reach the fresh scanning experiment.
 > Can we have it so that http://192.168.1.4:5173 just serves up the regular app, and your work is accessible from a link in the ... menu?
 
 ## in_3763 — 2026-12-27 — directive
+Traced trim: draw with the Part cutter itself (its snaps), follow a picked body edge or sketch line, set it on the middle, outer or inner edge, or at an offset (`dec_traced_trim`).
+
+> Okay a few things, it doesn't seem to really reuse the same code as part slicing because it doesn't behave the same, it doesn't snap etc, also can we have it so that you can also just select an edge line for it to follow? either body edge like or a sketch line? And we could have it follow on center, on outside or inside edge, or set offset to follow from that line.
+
+## in_3764 — 2026-12-27 — directive
 The session's scanner work (`q_photo_to_cad`) is to be taken out of the main line.
 
 > okay can we undo the work we did this session and delete / clean it up out of the claude/exciting-ptolemy-rdfums branch?
-

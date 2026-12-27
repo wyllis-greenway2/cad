@@ -16,6 +16,7 @@ import { EXPLODE_ID, goingBack } from "./assembly.ts";
 import { candidatesAt } from "../picking.ts";
 import { edgeNear, roundAt, snapped, surfaceHit, normalAt, surfacePath, thinned, type Mesh, type Spot } from "../cutmesh.ts";
 import { planeOf } from "../objects.ts";
+import { linePoints, moldingAlong } from "../molding.ts";
 import { spanLoop, hullCut, merged, onSheet, runsTo, toSide, trimmed, across as acrossBox, planeThrough, folded, roundBox, boxFaces } from "../cutsurface.ts";
 import { scene as sceneOf, run, clearSelection, refresh } from "../session.ts";
 import { nextId, lookup } from "../../operation/scene.ts";
@@ -37,6 +38,7 @@ const SAY = {
   none: "draw a line on the part first",
   last: "at least one cut plane stays in",
   join: "the lines must join into one line",
+  trim: "draw the trim's lines, then press Enter",
 };
 
 const same = (a: Vec3, b: Vec3): boolean => dist(a, b) < 1e-3;
@@ -93,6 +95,7 @@ const MEET = 0.01;
 
 /** The plan of the cut, or why there is none. Lines that join end to end are one seam; a seam that ends on an earlier one cuts only the pieces its lines are on. */
 export function planCut(s: AppState): Plan | string {
+  if (s.partCut?.trim) return SAY.none; // (its lines cut nothing)
   const off = new Set(s.partCut?.off ?? []), sc = sceneOf(s.session), all = drawn(sc, s.partCut?.lines ?? []).filter((l) => !off.has(l.ref)); // (a plane left out takes no part)
   if (!all.length) return SAY.none;
   const over = all.map((l) => surfaceRun(sc, l));
@@ -344,7 +347,24 @@ function toggled(s: AppState, seam: Seam & { off: boolean }): AppState {
 const boxes = (sc: Scene) => Object.values(sc.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [{ ref: p.ref, box: p.bbox }] : []));
 
 /** The cut shown before it is kept: made, the sketches it was drawn in hidden, and the pieces drawn apart. */
+/** The Part cutter's pen taken up for a traced trim: the same drawing and snaps; what was drawn goes when the trim is laid. */
+export const startTrimDrawing = (s: AppState): AppState => { const started = startCutting(s); return say({ ...started, partCut: { ...started.partCut!, trim: true, editing: started.session } }, SAY.trim); };
+
+/** The trim laid along the lines drawn, on the model as it was before them. */
+export function layDrawnTrim(s: AppState): AppState {
+  const sc = sceneOf(s.session), answer = s.session.outcome.kernel, before = s.partCut!.editing!;
+  const out: AppState = { ...s, partCut: null, tool: null, menu: null, sketchOn: null, sketchBack: null };
+  const lines = s.partCut!.lines.flatMap((r) => { const p = linePoints(sc, r); return p ? [p] : []; });
+  if (!lines.length || !answer) return { ...out, session: { ...before, message: null } };
+  const made = moldingAlong(sceneOf(before), answer, lines, false);
+  if (!made.ok) return say(s, made.why);
+  let session = before;
+  for (const command of made.commands) session = run(session, command, { watchAll: true });
+  return { ...out, session: { ...clearSelection(session), message: null } };
+}
+
 export function cutterEnter(s: AppState): AppState {
+  if (s.partCut?.trim) return layDrawnTrim(s);
   const plan = planCut(s);
   if (typeof plan === "string") return plan === SAY.none ? { ...s, partCut: null, tool: null, menu: null, session: { ...(s.partCut?.editing ?? s.session), message: plan } } : say(s, plan);
   const sc = sceneOf(s.session);
@@ -538,7 +558,7 @@ function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, 
   if (tool && s.partCut!.preset && (i.type === "undo" || i.type === "redo" || i.type === "escape")) at = { ...s, partCut: { ...s.partCut!, preset: false }, tool: { ...tool, points: [], plane: null, cursor: null, typed: ["", ""] } };
   if (i.type === "escape" && !s.menu && !selectionOfState(s).length) {
     // once: the pen is put down, and the lines can be taken hold of; again: the cutter is given up (the lines stay, a sketch)
-    return tool && drawn(sceneOf(at.session), at.partCut!.lines).length ? say({ ...at, tool: null }, SAY.held) : { ...at, partCut: null, tool: null, session: { ...(at.partCut!.editing ?? at.session), message: null } };
+    return tool && drawn(sceneOf(at.session), at.partCut!.lines).length ? say({ ...at, tool: null }, at.partCut!.trim ? SAY.trim : SAY.held) : { ...at, partCut: null, tool: null, session: { ...(at.partCut!.editing ?? at.session), message: null } };
   }
   // a point waiting on a surface is given up first
   if (s.partCut!.surf && (i.type === "escape" || i.type === "undo")) return { ...s, partCut: { ...s.partCut!, surf: null, way: null } };
@@ -585,7 +605,7 @@ function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, 
   // a segment just made: the pen stays in hand for the next, wherever on the part that is
   if (drew && tool) {
     next = { ...next, tool: armTool("line") };
-    if (!penAt(sc, next.partCut!)) next = say(next, SAY.closed);
+    if (!penAt(sc, next.partCut!)) next = say(next, next.partCut!.trim ? SAY.trim : SAY.closed);
   }
   return next;
 }
@@ -629,6 +649,7 @@ export function reopenCut(s: AppState, id: string): AppState {
 }
 /** Exit: the cutter is put away and what was drawn is kept. A cut that was opened again is cut as its lines now stand. */
 export function exitCut(s: AppState): AppState {
+  if (s.partCut?.trim) return layDrawnTrim(s);
   const held = s.partCut!, out: AppState = { ...s, partCut: null, tool: null, menu: null };
   const was = held.editing ? sceneOf(held.editing).steps.find((x) => x.params.cutsketch === held.id) : undefined;
   if (!was) return { ...out, session: { ...s.session, message: null } };
