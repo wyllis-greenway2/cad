@@ -12015,4 +12015,8 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 
 ## Handoff 3311 — 2026-12-27
 
+<<<<<<< HEAD
 `in_3769`: Connect's places on solid faces use the Fastener tool's Automatic rows and starting numbers; outline by number puts one at each corner. **Run:** typecheck, check_i18n, check_layers, check_docs. **Not run:** the app.
+=======
+`in_3769`, `in_3770`: the fresh capture page has one dial of sides and the lowest tilt reached, no heights. A live model on the laptop is the proposed next step, not agreed. Syntax and docs checked only; not run.
+>>>>>>> 7d09e9d2586eca65a2f0f77e7dd7d16bbd5ce700

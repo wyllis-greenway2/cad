@@ -9,17 +9,15 @@
   #say { font-size: 20px; min-height: 2.6em; margin: 8px; }
   .row { display: flex; gap: 6px; margin: 6px 12px; align-items: center; }
   .row span { width: 4.5em; text-align: left; }
-  .bar { flex: 1; height: 14px; background: #333; border-radius: 7px; overflow: hidden; }
+  .bar { flex: 1; height: 14px; overflow: hidden; border-radius: 7px; }
   .bar { display: flex; gap: 2px; background: none; }
   .bar i { flex: 1; background: #333; } .bar i.one { background: #275; } .bar i.two { background: #4c8; }
-  .row.here span { color: #fc4; }
   textarea { width: 90%; font: inherit; border-radius: 8px; }
   button, select { font: inherit; padding: 12px 18px; margin: 6px; border-radius: 8px; border: 0; }
 </style>
 <video id="view" playsinline muted></video>
 <div id="say">Tap Start to use the camera.</div>
 <div id="bars"></div>
-<select id="height" hidden><option value="0">My camera is low</option><option value="1" selected>My camera is at middle height</option><option value="2">My camera is high</option></select>
 <div id="setup">
   <select id="paper"><option value="A4">A4 paper</option><option value="Letter">US Letter paper</option></select>
 </div>
@@ -29,10 +27,10 @@
 <script type="module">
 import { turnBetween } from "./turn.js";
 const $ = (id) => document.getElementById(id);
-const BANDS = [["Low", 0, 30], ["Middle", 30, 50], ["High", 50, 90]]; // degrees the camera looks down
 const BARE_NEEDS = 12, SECTORS = 12, PER_SECTOR = 2;
 const DARK = 55, MOVING = 14, DIFFERENT = 3;
-const MIDDLE_OF = [18, 40, 65]; // assumed tilt of each height when the phone gives none
+const LOW = 35; // degrees of downward tilt: without any view under this, walls grow under whatever overhangs
+const NO_SENSOR = 40; // tilt assumed when the phone gives none
 
 // The report: everything needed to see afterwards what the page did on this phone.
 const log = [], errors = [], shots = [];
@@ -44,7 +42,7 @@ const view = $("view");
 const small = document.createElement("canvas");
 small.width = 160; small.height = 90;
 const ink = small.getContext("2d", { willReadFrequently: true });
-let stream, recorder, chunks, stage = "off", down = null, turnedBy = 0, before = null, roll = 0, turnSeen = 0;
+let stream, recorder, chunks, stage = "off", down = null, turnedBy = 0, before = null, roll = 0, turnSeen = 0, lowest = null;
 const big = document.createElement("canvas");
 const look = big.getContext("2d", { willReadFrequently: true });
 let previous, lastKept, sharps = [], kept = [], counts, started, session, files = [];
@@ -68,7 +66,7 @@ function follow() {
   const rgba = look.getImageData(0, 0, w, h).data;
   const grey = new Float32Array(w * h);
   for (let i = 0; i < grey.length; i++) grey[i] = (rgba[4 * i] + rgba[4 * i + 1] + rgba[4 * i + 2]) / 3;
-  const step = before ? turnBetween(before, grey, w, h, down ?? MIDDLE_OF[+$("height").value], roll) * 180 / Math.PI : 0;
+  const step = before ? turnBetween(before, grey, w, h, down ?? NO_SENSOR, roll) * 180 / Math.PI : 0;
   turnedBy += step;
   if (Math.abs(step) > 0.5) turnSeen = performance.now();
   before = grey;
@@ -96,11 +94,8 @@ function measure() {
   return { grey, light: light / grey.length, sharp: edge2 / n - (edge / n) ** 2, motion: apart(previous), change: apart(lastKept) };
 }
 
-const bandOf = () => down == null ? +$("height").value
-  : BANDS.findIndex(([, lo, hi]) => down >= lo - 90 * (lo === 0) && down < hi + (hi === 90));
 const sector = () => Math.floor((((turnedBy % 360) + 360) % 360) / (360 / SECTORS)) % SECTORS;
-const bandDone = (i) => stage === "bare" ? counts.bare / BARE_NEEDS
-  : counts.sectors[i].reduce((s, c) => s + Math.min(c, PER_SECTOR), 0) / (SECTORS * PER_SECTOR);
+const missing = () => counts.sides.filter((c) => c < PER_SECTOR).length;
 
 function tick() {
   if (stage !== "bare" && stage !== "object") return;
@@ -109,12 +104,10 @@ function tick() {
   const m = measure();
   previous = m.grey;
   if (stage === "object") follow();
-  // No tilt reading: the browser is blocking motion sensors, so ask.
-  $("height").hidden = !(stage === "object" && down == null && performance.now() - started > 1500);
   sharps.push(m.sharp); if (sharps.length > 60) sharps.shift();
   const usual = [...sharps].sort((a, b) => a - b)[sharps.length >> 1];
-  const band = Math.max(0, bandOf());
-  const full = stage === "bare" ? bandDone(0) >= 1 : counts.sectors[band][sector()] >= PER_SECTOR;
+  if (stage === "object" && down != null && down > -5 && m.motion <= MOVING) lowest = Math.min(lowest ?? 90, down);
+  const full = stage === "bare" ? counts.bare >= BARE_NEEDS : counts.sides[sector()] >= PER_SECTOR;
 
   let say;
   if (m.light < DARK) say = "Too dark: add light.";
@@ -123,26 +116,23 @@ function tick() {
   else if (stage === "bare") {
     say = "Whole page in view, nothing on it.";
     if (!full && down != null && down < 35) say = "Look down at the page more.";
-    else if (!full && m.change > 1) keep(m, band);
+    else if (!full && m.change > 1) keep(m);
     if (full) say = "Got the page. Tap Next.";
   } else {
-    if (!full && m.change > DIFFERENT) keep(m, band);
-    const short = BANDS.map((_, i) => i).filter((i) => bandDone(i) < 1);
-    if (!short.length) say = "That is enough. Tap Finish.";
-    else if (bandDone(band) < 1) say = full ? "This side is done: turn further." : "Keep turning the sheet slowly.";
-    else say = down == null ? `Now go ${short[0] > band ? "higher" : "lower"} and pick that height below.`
-      : `Now go ${short[0] > band ? "higher" : "lower"}.`;
-    if (down == null) say += " (No tilt sensor.)";
+    if (!full && m.change > DIFFERENT) keep(m);
+    if (missing()) say = full ? "This side is done: turn further." : "Keep turning the sheet slowly.";
+    else if (lowest != null && lowest > LOW) say = "All sides done. Do one more turn with the phone lower.";
+    else say = "That is enough. Tap Finish.";
   }
-  $("say").textContent = stage === "object" ? `${say} Tilt ${down == null ? "?" : Math.round(down) + "°"}, turned ${Math.round(turnedBy)}°.${performance.now() - turnSeen > 4000 ? " Not seeing a turn." : ""}` : say;
+  $("say").textContent = stage === "object" ? `${say} Tilt ${down == null ? "?" : Math.round(down) + "°"}, turned ${Math.round(turnedBy)}°.${performance.now() - turnSeen > 4000 ? " Not seeing a turn." : ""}${down == null ? " No tilt sensor." : ""}` : say;
   if (say !== said || log.length === 0 || performance.now() - log.at(-1).at > 2000)
     log.push({ at: Math.round(performance.now()), stage, say, light: Math.round(m.light), motion: +m.motion.toFixed(1),
       sharp: Math.round(m.sharp), usual: Math.round(usual), down: down && Math.round(down), roll: Math.round(roll), turnedBy: Math.round(turnedBy), size: [view.videoWidth, view.videoHeight] });
   said = say;
-  draw(band);
+  draw();
 }
 
-function keep(m, band) {
+function keep(m) {
   lastKept = m.grey;
   kept.push({ stage, seconds: +((performance.now() - started) / 1000).toFixed(2), down: down && Math.round(down), turnedBy: Math.round(turnedBy), sharp: Math.round(m.sharp) });
   if (kept.length % 3 === 1 && shots.length < 40) {
@@ -152,38 +142,35 @@ function keep(m, band) {
     shots.push(c.toDataURL("image/jpeg", 0.6));
   }
   if (stage === "bare") counts.bare++;
-  else counts.sectors[band][sector()]++;
+  else counts.sides[sector()]++;
 }
 
-function draw(band) {
-  const rows = stage === "bare" ? [["Page", 0]] : BANDS.map(([name], i) => [name, i]).reverse();
+function draw() {
+  const done = counts.bare / BARE_NEEDS;
   $("bars").innerHTML = stage === "bare"
-    ? `<div class="row"><span>Page</span><div class="bar"><i style="flex:${bandDone(0)}" class="two"></i><i style="flex:${Math.max(0, 1 - bandDone(0))}"></i></div></div>`
-    : dial(band);
+    ? `<div class="row"><span>Page</span><div class="bar"><i style="flex:${done}" class="two"></i><i style="flex:${Math.max(0, 1 - done)}"></i></div></div>`
+    : dial();
 }
 
 // The object seen from above, you at the bottom. It turns as your sheet turns. Green: captured; dark: still missing.
-// Outer ring low views, middle ring middle, inner ring high.
-function dial(band) {
-  const RADII = [[74, 96], [50, 72], [26, 48]];
+function dial() {
+  const inner = 50, outer = 96;
   const point = (radius, degrees) => `${(radius * Math.cos(degrees * Math.PI / 180)).toFixed(1)} ${(-radius * Math.sin(degrees * Math.PI / 180)).toFixed(1)}`;
-  let out = "";
-  RADII.forEach(([inner, outer], i) => {
-    counts.sectors[i].forEach((c, k) => {
-      const to = -90 - k * 30 + turnedBy, from = to - 28;
-      const colour = c >= PER_SECTOR ? "#4c8" : c ? "#275" : "#333";
-      out += `<path fill="${colour}" d="M${point(outer, from)} A${outer} ${outer} 0 0 0 ${point(outer, to)} L${point(inner, to)} A${inner} ${inner} 0 0 1 ${point(inner, from)}Z"/>`;
-    });
-    if (i === band) out += `<circle r="${outer + 1}" fill="none" stroke="#fc4" stroke-width="2"/><circle r="${inner - 1}" fill="none" stroke="#fc4" stroke-width="2"/>`;
-  });
-  const missing = BANDS.map(([name], i) => `${name} ${counts.sectors[i].filter((c) => c < PER_SECTOR).length}`).reverse().join(", ");
-  return `<svg viewBox="-100 -100 200 212" width="190" height="200">${out}<path fill="#fc4" d="M0 99 L-8 111 L8 111Z"/></svg>
-    <div>Missing: ${missing}<br>Outer ring low, inner ring high. Arrow: you.</div>`;
+  const parts = counts.sides.map((c, k) => {
+    const to = -90 - k * 30 + turnedBy, from = to - 28;
+    const colour = c >= PER_SECTOR ? "#4c8" : c ? "#275" : "#333";
+    return `<path fill="${colour}" d="M${point(outer, from)} A${outer} ${outer} 0 0 0 ${point(outer, to)} L${point(inner, to)} A${inner} ${inner} 0 0 1 ${point(inner, from)}Z"/>`;
+  }).join("");
+  const low = lowest == null ? "" : lowest > LOW
+    ? `<br>Lowest view so far: ${Math.round(lowest)}°. Try to get under ${LOW}°.`
+    : `<br>Lowest view so far: ${Math.round(lowest)}°. Good.`;
+  return `<svg viewBox="-100 -100 200 212" width="190" height="200">${parts}<path fill="#fc4" d="M0 99 L-8 111 L8 111Z"/></svg>
+    <div>Sides still missing: ${missing()} of ${SECTORS}.${low}</div>`;
 }
 
 function record(name) {
   stage = name;
-  chunks = []; previous = lastKept = before = null; turnedBy = 0; sharps = []; started = performance.now();
+  chunks = []; previous = lastKept = before = null; turnedBy = 0; lowest = null; sharps = []; started = performance.now();
   const type = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
   recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6 });
   recorder.ondataavailable = (e) => chunks.push(e.data);
@@ -201,7 +188,7 @@ function finish() {
 
 const report = () => JSON.stringify({
   notes: $("notes").value, errors, phone: navigator.userAgent, screen: [screen.width, screen.height], camera,
-  orientationEvents: turned, paper: $("paper").value, turnedBy: Math.round(turnedBy), stage, counts,
+  orientationEvents: turned, paper: $("paper").value, turnedBy: Math.round(turnedBy), lowest: lowest && Math.round(lowest), stage, counts,
   videos: files.map(([name, blob]) => [name, blob.size]), kept, log, shots,
 });
 const newSession = () => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
@@ -249,7 +236,7 @@ $("go").onclick = async () => {
     await view.play();
     navigator.wakeLock?.request("screen").catch(() => {});
     session = newSession();
-    counts = { bare: 0, sectors: BANDS.map(() => Array(SECTORS).fill(0)) };
+    counts = { bare: 0, sides: Array(SECTORS).fill(0) };
     $("setup").hidden = true;
     $("go").textContent = "Next: add the object";
     record("bare");
