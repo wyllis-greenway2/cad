@@ -1169,7 +1169,6 @@ export const TR: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "hiçbir şey yapılmadı: boyut 0'dan büyük olmalı. Bir değer yazın veya ikinci noktaya tıklayın",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "hiçbir şey yapılmadı: {0} {1} altı, bir {2} için en az değer. Daha büyük bir boyut yazın",
   "nothing is made: {0}": "hiçbir şey yapılmadı: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "bu eskizde geri alınacak başka bir şey yok: öncekini geri almak için çıkın (Esc)",
   "nothing picked": "hiçbir şey seçilmedi",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "burada ölçülendirilecek bir şey yok: çizilmiş bir parça seçin veya kenarı yuvarlatmak için Eskizden çık",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "sayılar: {0} kaynağından; orijine yerleştirildi, nominal boyutunda çizildi",

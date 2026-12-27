@@ -1169,7 +1169,6 @@ export const DA: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "intet laves: størrelsen skal være over 0. Skriv en, eller klik på det andet punkt",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "intet laves: under {0} {1}, det mindste en {2} kan være. Skriv en større størrelse",
   "nothing is made: {0}": "intet laves: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "intet mere at fortryde i denne skitse: forlad den (Esc) for at fortryde det, der kom før",
   "nothing picked": "intet valgt",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "intet at størrelsesændre her: vælg en tegnet del, eller Afslut skitse for at afrunde kanten",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "tal fra: {0}; placeret i origo, tegnet i nominel størrelse",

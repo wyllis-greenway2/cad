@@ -1169,7 +1169,6 @@ export const BN: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "কিছু তৈরি হয়নি: মাপ ০-এর বেশি হতে হবে। একটি লিখুন বা দ্বিতীয় বিন্দুতে ক্লিক করুন",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "কিছু তৈরি হয়নি: {0} {1}-এর নিচে, যা একটি {2}-এর সর্বনিম্ন। বড় মাপ লিখুন",
   "nothing is made: {0}": "কিছু তৈরি হয়নি: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "এই স্কেচে আর পূর্বাবস্থায় নেওয়ার কিছু নেই: আগেরটি ফেরাতে বেরিয়ে যান (Esc)",
   "nothing picked": "কিছু বাছা হয়নি",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "এখানে মাপার কিছু নেই: একটি আঁকা অংশ বাছুন, বা এজ গোল করতে স্কেচ থেকে বেরোন",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "{0} থেকে সংখ্যা; উৎপত্তিতে বসানো, নামমাত্র মাপে আঁকা",

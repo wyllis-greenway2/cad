@@ -1169,7 +1169,6 @@ export const VI: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "không tạo gì: kích thước phải lớn hơn 0. Hãy nhập một giá trị hoặc nhấp điểm thứ hai",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "không tạo gì: dưới {0} {1}, mức tối thiểu của {2}. Hãy nhập kích thước lớn hơn",
   "nothing is made: {0}": "không tạo gì: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "không còn gì để hoàn tác trong bản phác này: hãy thoát (Esc) để hoàn tác những gì trước đó",
   "nothing picked": "chưa chọn gì",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "không có gì để định cỡ ở đây: hãy chọn một phần đã vẽ, hoặc Thoát bản phác để bo tròn cạnh",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "các số từ: {0}; đặt tại gốc, vẽ ở kích thước danh nghĩa",

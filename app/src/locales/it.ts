@@ -1169,7 +1169,6 @@ export const IT: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "non viene creato nulla: la dimensione deve essere maggiore di 0. Digitane una o clicca il secondo punto",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "non viene creato nulla: sotto {0} {1}, il minimo per un {2}. Digita una dimensione maggiore",
   "nothing is made: {0}": "non viene creato nulla: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "non c'è altro da annullare in questo schizzo: esci (Esc) per annullare ciò che veniva prima",
   "nothing picked": "nulla selezionato",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "nulla da dimensionare qui: seleziona una parte disegnata, o Esci dallo schizzo per raccordare lo spigolo",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "numeri da: {0}; posizionato all'origine, disegnato alla dimensione nominale",

@@ -16043,3 +16043,8 @@ Asked about the fresh capture page's three heights.
 Said after the AI proposed one dial of sides, the lowest angle reached and nothing blocking Finish, with a live model as a later step.
 
 > yes make that simpler version
+
+## in_3771 — 2026-12-27 — directive
+Answering "Should undo at the start of a sketch close it and keep undoing?".
+
+> Let undo close it

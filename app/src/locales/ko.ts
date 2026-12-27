@@ -1169,7 +1169,6 @@ export const KO: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "아무것도 만들어지지 않음: 크기는 0보다 커야 합니다. 크기를 입력하거나 두 번째 점을 클릭하세요",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "아무것도 만들어지지 않음: {0} {1} 미만, {2}의 최소 크기입니다. 더 큰 크기를 입력하세요",
   "nothing is made: {0}": "아무것도 만들어지지 않음: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "이 스케치에서 더 되돌릴 것이 없습니다. 그 이전을 되돌리려면 나가세요 (Esc)",
   "nothing picked": "선택된 것 없음",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "여기서 크기를 정할 것이 없습니다. 그려진 부분을 선택하거나 스케치를 종료해 모서리를 라운드하세요",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "출처 번호: {0}. 원점에 배치되고 공칭 크기로 그려집니다",

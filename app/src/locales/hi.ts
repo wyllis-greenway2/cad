@@ -1169,7 +1169,6 @@ export const HI: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "कुछ नहीं बना: साइज़ 0 से अधिक होना चाहिए। साइज़ टाइप करें या दूसरे पॉइंट पर क्लिक करें",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "कुछ नहीं बना: {0} {1} से कम, जो {2} का सबसे कम हो सकता है। बड़ा साइज़ टाइप करें",
   "nothing is made: {0}": "कुछ नहीं बना: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "इस स्केच में Undo के लिए और कुछ नहीं: उससे पहले का Undo करने के लिए इससे निकलें (Esc)",
   "nothing picked": "कुछ नहीं चुना",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "यहाँ साइज़ करने को कुछ नहीं: खींचा हुआ हिस्सा चुनें, या एज राउंड करने के लिए Exit sketch करें",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "संख्याएँ यहाँ से: {0}; मूल बिंदु पर रखा, मानक साइज़ पर खींचा",

@@ -1169,7 +1169,6 @@ export const ID: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "tidak ada yang dibuat: ukuran harus di atas 0. Ketik satu atau klik titik kedua",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "tidak ada yang dibuat: di bawah {0} {1}, minimum untuk {2}. Ketik ukuran yang lebih besar",
   "nothing is made: {0}": "tidak ada yang dibuat: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "tidak ada lagi yang dapat diurungkan di sketsa ini: keluar (Esc) untuk mengurungkan yang sebelumnya",
   "nothing picked": "tidak ada yang dipilih",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "tidak ada yang diukur di sini: pilih bagian yang digambar, atau Keluar dari sketsa untuk membulatkan tepi",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "nomor dari: {0}; ditempatkan di titik asal, digambar pada ukuran nominalnya",

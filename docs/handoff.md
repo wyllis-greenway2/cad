@@ -12016,3 +12016,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3311 — 2026-12-27
 
 `in_3769`, `in_3770`: the fresh capture page has one dial of sides and the lowest tilt reached, no heights. A live model on the laptop is the proposed next step, not agreed. Syntax and docs checked only; not run.
+
+## Handoff 3312 — 2026-12-27
+
+`in_3771`. Ctrl+Z past the start of a sketch session now closes the sketch and undoes on, instead of refusing (`modal.ts` `doUndo`; `dec_history_inspect_2026_12_12` item 6 changed). `typecheck`, `check_i18n`, `check_docs` only; not tested or seen in a browser. A test that expects the old refusal is out of date.
