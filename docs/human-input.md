@@ -15870,3 +15870,7 @@ Round caps and Inflate on the smooth cage (`dec_smooth_cage`): answering "Do you
 The cage should carry on round a body's corners (`dec_smooth_cage`).
 
 > It doesn't seem like you can't sculpt around corners of a body to start the next face under the tool as a cage
+
+## in_3736 — 2026-12-27 — directive
+
+> Sorry I lost the file, can you try the hollow, and then chamfer the inner corners?

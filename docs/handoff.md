@@ -11916,3 +11916,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3286 — 2026-12-27
 
 `in_3735`: one selected face no longer limits the cage; a reopened cage grows to the rest of the body. Cause found by reading, not reproduced. Add line is now only on a body with one cageable face. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app.
+
+## Handoff 3287 — 2026-12-27
+
+`in_3736`, asked check, headless browser. Open hollow box (1.5 mm wall): chamfer and fillet 0.5 mm of the inner upright edges, floor edges, one rim edge and all twelve together each made with no error; upright edges also at 3 mm. At 28.5 mm the kernel falls back and the cavity is largely filled or cut oddly, with its note. The reported "Waits for the step before it" was not reproduced (file lost). No code changed.
