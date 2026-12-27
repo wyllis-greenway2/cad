@@ -6784,7 +6784,6 @@ export const CS: Record<string, string> = {
   "Designed": "Navržené",
   "Idealized": "Idealizované",
   "Make sketch": "Vytvořit náčrt",
-  "Longest length": "Největší délka",
   "A flat part on a plain background, shot from above.": "Plochý díl na jednolitém pozadí, focený shora.",
   "Tracing the photo…": "Obkreslování fotky…",
   "No part was found. Try a plainer background.": "Díl nenalezen. Zkuste jednolitější pozadí.",

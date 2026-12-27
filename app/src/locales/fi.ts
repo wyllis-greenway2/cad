@@ -6784,7 +6784,6 @@ export const FI: Record<string, string> = {
   "Designed": "Suunniteltu",
   "Idealized": "Ihanteellinen",
   "Make sketch": "Tee luonnos",
-  "Longest length": "Suurin pituus",
   "A flat part on a plain background, shot from above.": "Litteä osa tasaisella taustalla, kuvattuna ylhäältä.",
   "Tracing the photo…": "Jäljennetään kuvaa…",
   "No part was found. Try a plainer background.": "Osaa ei löytynyt. Kokeile tasaisempaa taustaa.",

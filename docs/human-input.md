@@ -16004,3 +16004,9 @@ Said about where the fresh scanning experiment should live.
 Said about how to reach the fresh scanning experiment.
 
 > Can we have it so that http://192.168.1.4:5173 just serves up the regular app, and your work is accessible from a link in the ... menu?
+
+## in_3763 — 2026-12-27 — directive
+The session's scanner work (`q_photo_to_cad`) is to be taken out of the main line.
+
+> okay can we undo the work we did this session and delete / clean it up out of the claude/exciting-ptolemy-rdfums branch?
+

@@ -124,9 +124,6 @@ import { dot } from "./math/vec.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
-import { openCamera } from "./platform/camera.ts";
-import { runScanCamera } from "./ui/scancamera.ts";
-import { pickVideo, videoFrames, sendScan, scanJob, scanTopView, scanSolid, openScanPoints } from "./platform/scan-video.ts";
 import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult } from "./interaction/scan.ts";
 import { createScanTracer } from "./scan-async.ts";
 import { createDoctor } from "./doctor-page.ts";
@@ -913,95 +910,7 @@ const scanErased = () => scan.erased.map((d) => ({ x: d.x - (scan.area?.[0] ?? 0
 const scanSettings = () => (scan.as === "repeat" ? { as: scan.as, box: scan.area!, removed: scan.removed, dark: scan.dark } : scan.as === "part" ? { as: scan.as, level: scan.level } : scan.as === "filled" ? { as: scan.as, dark: scan.dark, erased: scanErased() } : { as: scan.as, detail: scan.detail, erased: scanErased() });
 /** What was traced, set back where its area lies on the picture. */
 const scanLines = (): [number, number][][] => { const [x, y] = scan.area ?? [0, 0]; return (scan.result?.lines ?? []).map((l) => l.map(([px, py]): [number, number] => [px + x, py + y])); };
-const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0, repeat: scanRepeat(), trial: SCAN_VIDEO ? { last: !!webStore.get(SCAN_LAST_KEY), points: !!scanPointsOf, solid: !!scanBody } : null });
-// The video trial (`q_photo_to_cad`): the computer serving the app turns a video of a flat part into a straight-down picture, which is then traced as a photo is.
-const SCAN_VIDEO = import.meta.env.DEV || __SCAN_TRIAL__;
-const SCAN_LAST_KEY = "cad.scan.last";
-/** the video being worked on: a later choice makes the number stale */
-let scanRun = 0, scanVideoBusy = false, scanPointsOf: string | null = null, scanBody: Uint8Array | null = null;
-/** The solid carved from the scan's outlines, as a mesh body standing on the XY plane, scaled to the longest length typed. */
-async function scanAddBody(length: string): Promise<void> {
-  const bytes = scanBody, mm = typedLength(length);
-  if (!bytes) return;
-  if (mm === null || !(mm > 0)) return scanTell("Type the longest length of the object."); // i18n:ok a trial
-  scan.width = length;
-  const from = state.session, gen = projectGen;
-  const r = await loading("Adding the scan", () => importWith(state.session, "scan.stl", bytes, { ...IMPORT_DEFAULTS, scale: mm / 100, place: "floor", as: "mesh" })); // i18n:ok a trial (100: the solid's own longest side)
-  if (movedOn(from, gen)) return scanTell("The model changed meanwhile: try again."); // i18n:ok a trial
-  if (!r.ok) return scanTell(r.error);
-  const made = "Body made from the scan"; // i18n:ok a trial, not in a release
-  state = { ...state, session: { ...r.session, message: made } };
-  dirty = true;
-  scanPanel.close();
-}
-function scanTell(note: string): void { scan.note = note; scanPanel.show(scanShown()); }
-/** A new choice: whatever video was being worked on is left. */
-function scanDrop(): number { scanVideoBusy = false; scanPointsOf = null; scanBody = null; return ++scanRun; }
-async function scanVideoChoose(): Promise<void> {
-  const file = await pickVideo();
-  if (!file) return;
-  const run = scanDrop(), wanted = (): boolean => run === scanRun;
-  scanVideoBusy = true;
-  Object.assign(scan, { photo: null, result: null, erased: [], removed: [], area: null, busy: false, as: "part" });
-  scanTell("Opening the video…"); // i18n:ok a trial
-  try {
-    const got = await videoFrames(file, (i, n) => { if (wanted()) scanTell(`Picking frames: ${i} of ${n}`); }, wanted); // i18n:ok a trial
-    if (got) await scanSend(got, run);
-  } catch (e) {
-    console.error(e);
-    if (wanted()) { scanVideoBusy = false; scanTell("The video could not be read or sent. Try 1080p, and keep the app running on the computer."); } // i18n:ok a trial
-  }
-}
-async function scanSend(got: Parameters<typeof sendScan>[0], run: number): Promise<void> {
-  const wanted = (): boolean => run === scanRun;
-  const name = await sendScan(got, (i, n) => { if (wanted()) scanTell(`Sending pictures: ${i} of ${n}`); }, wanted); // i18n:ok a trial
-  if (!name) return;
-  webStore.set(SCAN_LAST_KEY, name);
-  if (wanted()) await scanFollow(name, run);
-}
-/** The live camera takes the pictures (`ui/scancamera.ts`); they then go the way a video's frames do. */
-async function scanCameraOpen(): Promise<void> {
-  const camera = await openCamera();
-  if (camera === "insecure") return scanTell("The camera needs https. Start the preview with CAMERA=1 and open the https address."); // i18n:ok a trial
-  if (camera === "refused") return scanTell("The camera was not allowed. Allow it for this site in the browser, then press again."); // i18n:ok a trial
-  const size = { duration: 0, width: camera.video.videoWidth, height: camera.video.videoHeight };
-  const shots = await runScanCamera(document.body, camera);
-  if (!shots) return;
-  const run = scanDrop();
-  scanVideoBusy = true;
-  Object.assign(scan, { photo: null, result: null, erased: [], removed: [], area: null, busy: false, as: "part" });
-  try { await scanSend({ frames: shots, meta: size }, run); } catch (e) {
-    console.error(e);
-    if (run === scanRun) { scanVideoBusy = false; scanTell("The pictures could not be sent. Keep the app running on the computer."); } // i18n:ok a trial
-  }
-}
-/** Waits for the computer's work on a scan, then puts its picture in the panel. */
-async function scanFollow(name: string, run: number): Promise<void> {
-  scanVideoBusy = true;
-  for (;;) {
-    const job = await scanJob(name);
-    if (run !== scanRun) return;
-    if (job?.state === "done") break;
-    if (job?.state === "failed" || job?.state === "none") {
-      scanVideoBusy = false;
-      console.warn(job.log);
-      return scanTell(job.log.trim().split("\n").slice(-4).join(" ") || "This video was not worked on."); // i18n:ok a trial: the computer's own words
-    }
-    const step = job?.log.split("\n").filter((l) => l.startsWith("=== ")).pop()?.slice(4).replace(/ *\(.*$/, "");
-    scanTell(job ? `The computer is working: ${step ?? "starting"}` : "The computer is not answering. Trying again…"); // i18n:ok a trial
-    await new Promise((done) => setTimeout(done, 3000));
-  }
-  const solid = await scanSolid(name);
-  const bytes = await scanTopView(name);
-  const photo = bytes && (await readPhoto(bytes));
-  if (run !== scanRun) return;
-  scanVideoBusy = false;
-  scanPointsOf = name;
-  scanBody = solid;
-  if (!photo) return scanTell("No straight-down picture was made. Choose the video again."); // i18n:ok a trial
-  Object.assign(scan, { photo, result: null, erased: [], removed: [], area: null, busy: false, as: "part" });
-  scanTell(solid ? "Type the longest length and add the 3D body. For a flat part, choose area round it instead." : "Choose area round the part, inside the plain sheet."); // i18n:ok a trial
-}
+const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0, repeat: scanRepeat() });
 function scanRepeat(): ScanShown["repeat"] {
   const r = repeatOf();
   return r && scan.area ? { copies: r.copies, combined: r.combined, count: r.count, one: r.one, unit: r.unit, lines: r.lines, size: [scan.area[2], scan.area[3]] } : null;
@@ -1015,11 +924,6 @@ function scanTrace(): void {
 }
 const scanPanel = createScanPanel(document.body, CLEANUPS, {
   choose: () => void scanChoose(),
-  video: () => void scanVideoChoose(),
-  camera: () => void scanCameraOpen(),
-  body: (length) => void scanAddBody(length),
-  lastVideo: () => { const name = webStore.get(SCAN_LAST_KEY); if (name) void scanFollow(name, scanDrop()); },
-  points: () => { if (scanPointsOf) openScanPoints(scanPointsOf); },
   as: (what) => { scan.as = what; scanTrace(); },
   cleanup: (level) => { scan.level = level; scanAgain(); },
   detail: (value) => { scan.detail = value; scanAgain(); },
@@ -1039,7 +943,7 @@ const scanPanel = createScanPanel(document.body, CLEANUPS, {
 function scanOpen(): void {
   closeMenus();
   if (state.exploded !== null) return say(EXPLODED_SAYS);
-  if (!scanVideoBusy && !(scanPointsOf && !scan.result)) scan.note = scan.busy ? "Tracing the photo…" : scanHelp(); // (a video's own words stay)
+  scan.note = scan.busy ? "Tracing the photo…" : scanHelp();
   scanPanel.open(scan.level, scan.detail, scan.dark, scan.width || lengthTypedText(100));
   scanPanel.show(scanShown());
 }
@@ -1048,7 +952,6 @@ async function scanChoose(): Promise<void> {
   if (!file) return;
   const photo = await readPhoto(file.bytes);
   if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
-  scanDrop();
   Object.assign(scan, { photo, result: null, erased: [], removed: [], area: null });
   scanTrace();
 }
