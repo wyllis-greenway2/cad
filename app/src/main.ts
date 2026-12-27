@@ -149,7 +149,8 @@ import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart, moldi
 import { startTrimDrawing, layDrawnTrim } from "./interaction/control/cutter.ts";
 import { createMoldingBar } from "./ui/moldingbar.ts";
 import { createSlashUi } from "./ui/slash.ts";
-import { pictureOf, savedPicture } from "./interaction/picture.ts";
+import { pictureOf, savedPicture, onPacked } from "./interaction/picture.ts";
+import { startPicturePacker } from "./picture-thread.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
 import type { Picture } from "./interaction/picture.ts";
 import { convertNext, withBrep } from "./interaction/brepkeep.ts";
@@ -1332,15 +1333,15 @@ async function refreshCases(): Promise<SupportCase[]> {
   } catch { return list; }
 }
 /** The project as it is kept and saved: its text, with the box of each body beside the model, for the preview when it is opened (`in_3097`). */
-const keptText = (extra: Record<string, unknown> = {}, about?: Parameters<typeof saveText>[1]): string => { const boxes = boxesOf(scene(state.session), state.session.outcome.kernel); const hidden = new Set((scene(state.session).hiddenBodies ?? []).flatMap((r) => /^b\/(.+)\/o$/.exec(r)?.[1] ?? []));
-  const picture = pictureOf(state.session.outcome.kernel, hidden);
+const keptText = (extra: Record<string, unknown> = {}, about?: Parameters<typeof saveText>[1], whole = false): string => { const boxes = boxesOf(scene(state.session), state.session.outcome.kernel); const hidden = new Set((scene(state.session).hiddenBodies ?? []).flatMap((r) => /^b\/(.+)\/o$/.exec(r)?.[1] ?? []));
+  const picture = pictureOf(state.session.outcome.kernel, hidden, whole);
   const all = { ...extra, ...(boxes ? { boxes } : {}), ...(picture ? { picture } : {}), ...(state.explodeKept ? { explodes: state.explodeKept } : {}) }; return withBrep(saveText(toolDraft ?? state.session, about, Object.keys(all).length ? all : undefined)); };
 /** A file of everything about the state of the page, to send for a bug report (the project in it can be opened again). */
 /** The project as the text of a file: the model and its history (`saveText`) and, under `state`, what the page knew when it was saved (the view, the selection, what the kernel answered, the last things done): one file to send when something is to be looked into (`in_1083`). */
 function projectText(): string {
   const at = new Date();
   const snap = snapshotOf(state, { intents: keepHistory ? intentLog : [], viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, device: lastDevice, userAgent: navigator.userAgent, build: typeof __BUILD__ === "string" ? __BUILD__ : "", scrollMode: recognizer.scrollMode, timing: timing.summary(), jobs: engine.jobs?.() ?? [], at: at.toISOString(), pointer });
-  return keptText({ state: snap }, { app: "CAD", build: typeof __BUILD__ === "string" ? __BUILD__ : "", saved: at.toISOString() }); // (what made the file is written at its top, `in_528`)
+  return keptText({ state: snap }, { app: "CAD", build: typeof __BUILD__ === "string" ? __BUILD__ : "", saved: at.toISOString() }, true); // (what made the file is written at its top, `in_528`)
 }
 const EXPORT_KEY = "cad.exportOptions";
 const dialog = createDialog(document.body);
@@ -3921,6 +3922,14 @@ void projects.resume();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { autosave.flush(); void projects.flush(); } });
 let keptHistory: unknown = null;
 let boxedHistory: unknown = null;
+startPicturePacker();
+// a save that went without its picture (still being packed) is made again when it is there, unless the model has changed since (that change saves itself)
+onPacked(() => {
+  const h = state.session.history;
+  if (h !== keptHistory || demoHistory || reading) return;
+  autosave.remember(() => keptText(), h.commands.length, (why) => say(why), { id: projects.id, name: projects.name });
+  projects.edit(() => keptText(), h.commands.length);
+});
 let demoHistory: Session["history"] | null = null, demoTake = false; // (the demo's box, untouched: nothing is kept of it, and the copy that was there is taken over only when the demo is changed)
 const ahead = createAhead(() => new Worker(new URL("./contact-worker.ts", import.meta.url), { type: "module" })); // (the push worked out ahead of the picture, `in_1096`)
 let lastPlayFrame = 0;

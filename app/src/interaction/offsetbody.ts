@@ -34,20 +34,37 @@ const EDGES = new WeakMap<Scene, Map<Part, Ref[]>>();
 function findFaceEdges(scene: Scene, face: Extract<Part, { kind: "plane" }>): Ref[] {
   const m = face.mesh;
   if (!m) return [];
-  const key = (i: number) => `${Math.round(m[i]! * 1e3)},${Math.round(m[i + 1]! * 1e3)},${Math.round(m[i + 2]! * 1e3)}`;
-  const count = new Map<string, { a: Vec3; b: Vec3; n: number }>();
+  // only the body's lines that lie in the face's own box can be on it, and a mesh has none: nothing else is worked out for it
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < m.length; i++) { const k = i % 3; if (m[i]! < lo[k]!) lo[k] = m[i]!; if (m[i]! > hi[k]!) hi[k] = m[i]!; }
+  const near = (p: Vec3 | null | undefined): boolean => !!p && [0, 1, 2].every((k) => p[k]! >= lo[k]! - 0.2 && p[k]! <= hi[k]! + 0.2);
+  const lines = Object.values(scene.parts).filter((l): l is Line => l.kind === "line" && l.origin === "body" && near(pointOf((r) => scene.parts[r], l.a)) && near(pointOf((r) => scene.parts[r], l.b)));
+  if (!lines.length) return [];
+  // each corner of the triangles gets a number (found by its place to a thousandth), and a side is the two numbers: no words are made of them (a face of hundreds of thousands of triangles took half a second)
+  const xs = new Map<number, Map<number, Map<number, number>>>(), at: number[] = [];
+  const corner = (i: number): number => {
+    const x = Math.round(m[i]! * 1e3), y = Math.round(m[i + 1]! * 1e3), z = Math.round(m[i + 2]! * 1e3);
+    let ys = xs.get(x);
+    if (!ys) xs.set(x, (ys = new Map()));
+    let zs = ys.get(y);
+    if (!zs) ys.set(y, (zs = new Map()));
+    let n = zs.get(z);
+    if (n === undefined) zs.set(z, (n = at.push(i) - 1));
+    return n;
+  };
+  const count = new Map<number, number>(), SIDE = 2 ** 26;
   for (let i = 0; i + 8 < m.length; i += 9) {
-    for (const [x, y] of [[0, 3], [3, 6], [6, 0]] as const) {
-      const [ka, kb] = [key(i + x), key(i + y)];
-      const k = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
-      const e = count.get(k) ?? { a: [m[i + x]!, m[i + x + 1]!, m[i + x + 2]!] as Vec3, b: [m[i + y]!, m[i + y + 1]!, m[i + y + 2]!] as Vec3, n: 0 };
-      e.n++;
-      count.set(k, e);
+    const c = [corner(i), corner(i + 3), corner(i + 6)];
+    for (let j = 0; j < 3; j++) {
+      const a = c[j]!, b = c[(j + 1) % 3]!, k = a < b ? a * SIDE + b : b * SIDE + a;
+      count.set(k, (count.get(k) ?? 0) + 1);
     }
   }
-  const boundary = [...count.values()].filter((e) => e.n === 1);
+  const place = (n: number): Vec3 => { const i = at[n]!; return [m[i]!, m[i + 1]!, m[i + 2]!]; };
+  const boundary: { a: Vec3; b: Vec3 }[] = [];
+  for (const [k, n] of count) if (n === 1) boundary.push({ a: place(Math.floor(k / SIDE)), b: place(k % SIDE) });
   const onBoundary = (p: Vec3, tol = 2e-3): boolean => boundary.some((e) => { const d = sub(e.b, e.a); const l2 = dot(d, d) || 1; const t = Math.min(1, Math.max(0, dot(sub(p, e.a), d) / l2)); const q = add(e.a, scale(d, t)); return Math.hypot(...sub(p, q)) < tol; });
-  return Object.values(scene.parts).filter((l): l is Line => l.kind === "line" && l.origin === "body" && !!onBoundaryEdge(scene, l, onBoundary)).map((l) => l.ref);
+  return lines.filter((l) => !!onBoundaryEdge(scene, l, onBoundary)).map((l) => l.ref);
 }
 const onBoundaryEdge = (scene: Scene, l: Line, on: (p: Vec3, tol?: number) => boolean): boolean => {
   const [a, b] = [pointOf((r) => scene.parts[r], l.a), pointOf((r) => scene.parts[r], l.b)];

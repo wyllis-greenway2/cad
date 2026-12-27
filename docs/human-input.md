@@ -16339,3 +16339,8 @@ Answer to "Should Sculpt and the cages save their step after every stroke?" (`de
 Asked whether to compare a median of three builds with one build from all views.
 
 > yes, run the three-set comparison when the build finishes
+
+## in_3831 — 2026-12-27 — directive
+Answering "Should I fix the click, hover and saving delays?".
+
+> Fix all three

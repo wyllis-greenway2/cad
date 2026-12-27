@@ -12248,3 +12248,7 @@ Not tried on any other object.
 
 `in_3830`: 180 views beat 90 on the mug; a median of three interleaved builds does not beat one build. Next on the
 list: sharper outlines, a finer grid; a second scan for a real combining test.
+
+## Handoff 3369 — 2026-12-27
+
+`in_3831`. (1) `offsetbody.ts` `findFaceEdges`: nothing is worked out for a face with no body line near it (a mesh), and triangle corners are numbers, not strings. (2) `operation/raychunks.ts` (new): meshes over 2000 triangles are ray-tested through boxes (`part.ts` `rayMesh`). (3) The saved picture is packed in `picture-worker.ts` (`picture-thread.ts`, `interaction/picture.ts`); saves happen at the same moments, the picture follows; a saved file still waits for it. `typecheck`, `check_docs` only: not tested, measured or seen in a browser.
