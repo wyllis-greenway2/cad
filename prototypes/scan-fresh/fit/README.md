@@ -98,3 +98,9 @@ Each view is moved until the model's outline lands on its cutout, then the model
 the gain in the first two). Cameras moved 9 mm at the median, 44 at most. Overlap on the views carve.py holds back went
 0.83 -> 0.925, but refine.py had adjusted those views too, so this is not an independent score. By eye: rounder rim,
 smoother body; the handle is still broken at the top.
+
+## Why the mug's handle broke (2026-12-27)
+Counting agreeing views in the handle's plane shows the whole loop; its top bar had 72-93% agreement, under the 92%
+carve.py asks for. One cause seen: in steep views from across the mug, the cutout misses the handle tip peeking behind
+the rim. Leaving those 14 of 90 views out (picked by hand, knowing where the handle was) with QUANTILE=0.14 gives a
+closed handle. Not automatic yet. A few millimetres of disagreement on a thin bar likely adds to it.

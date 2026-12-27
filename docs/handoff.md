@@ -12137,3 +12137,8 @@ numbers in its README); the pin is taken off the roadmap. Body smoother, handle 
 ## Handoff 3341 — 2026-12-27
 
 `in_3800`: Scan 3 opens a photo on a setup screen (corners, Remove background with a shaded preview, Make 3D). `lightGround` removed. A white object on a white wall still cannot be cut out by colour. Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI.**
+
+## Handoff 3342 — 2026-12-27
+
+`in_3801`: the broken handle traced mainly to cutouts that miss its tip behind the rim (`prototypes/scan-fresh/fit/README.md`).
+Next: make that automatic, without knowing where the handle is.

@@ -16193,3 +16193,8 @@ Scan 3, on what is shown while the depth model works.
 Scan 3, with a photo of a white mug on a white wall.
 
 > Also we seem to immedietly go into processing on photo selection, maybe it would make more sense to just load in the image and let the user setup first, like select the portion they care about etc, maybe this could also help solve the problem where things get cutout entirely like the issue we had with the dark carving, you also have that problem with this image, most of it just gets cut out and tossed.
+
+## in_3801 — 2026-12-27 — directive
+Asked whether to find out why the mug's handle breaks.
+
+> Track down the handle
