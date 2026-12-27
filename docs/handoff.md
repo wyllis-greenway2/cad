@@ -12273,3 +12273,7 @@ shallower. Next: cut out at higher resolution still, or a better capture from th
 ## Handoff 3374 — 2026-12-27
 
 `in_3836`: experiment `prototypes/scan3d-repeat/`: reading the depth in overlapping pieces is clearly better on the owner's frieze; combining repeats/mirrors was worse with this alignment. The app is unchanged.
+
+## Handoff 3375 — 2026-12-27
+
+`in_3837`. Authorised timing of the click on the owner's mesh (headless, software graphics). Page-thread drawing for the click: about 900 ms first, 420 ms after the three fixes, 180 ms now (highlight 63, `extremes` 60 once, the orb 40). Orbiting with the surface selected: about 12 ms of page work a frame, the corner loop gone. No page errors.
