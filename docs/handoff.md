@@ -12219,3 +12219,7 @@ Not tried on any other object.
 ## Handoff 3361 — 2026-12-27
 
 `in_3821`. Answered from reading `learn.ts` `frame`: with the tutorial off it still reads the model every frame, and what the person does is marked as learned (`did`), so a tutorial opened later skips it. Recommended: tutorial off, look only when the model changes; on, keep the model facts until the model changes. Nothing built; waiting for the owner.
+
+## Handoff 3362 — 2026-12-27
+
+`in_3822`: Scan 3's window has a Mesh detail slider (5 to 100%, triangle count), the panel built from the depth at that grid; Undo covers it. **Not run in a browser by the AI**; no tests written or run.
