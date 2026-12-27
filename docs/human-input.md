@@ -16359,3 +16359,8 @@ Answering "Should I fix that loop?".
 Apply and cancel do not always work in the tools in hand; asks whether they are normal operations like Revolve.
 
 > Also it seems like cancel and operation apply don't actually always work? Are these normal operations that reuse our normal operation code just like body operations like revolve etc? It seems like if I use cage deform and then click the apply icon with the hovered checkmark in it at the bottom then it doesn't actually do anything. Are our other sculpt operations like this too?
+
+## in_3835 — 2026-12-27 — approval
+Asked whether to try sharper outlines to remove the dent under the handle.
+
+> Try sharper outlines

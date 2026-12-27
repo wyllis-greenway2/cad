@@ -115,3 +115,8 @@ one mug only.
 180 cutouts give a visibly smoother surface than 90 (held-back overlap 0.946 against 0.939; adjusted views, as above).
 Three builds from every third view, median of their distance fields: 0.947, not smoother by eye than one build from all.
 The three differ by over 2 mm on 17% of the surface. Within one video, pool the views; voting is for separate scans.
+
+## Outlines compared at 720 pixels, not 360 (2026-12-27, same mug, 180 views)
+The cutouts were stored at 720 and halved before carving. Using them whole: smoother surface, and the dent in the wall
+under the handle went from about 2.7 mm to 1.6 mm (views wrongly calling it empty: 6-20 of 180, now 3-5). The crease
+is fainter, not gone. refine.py's pixel limits now scale with the size; rounds cut from 8 to 4.

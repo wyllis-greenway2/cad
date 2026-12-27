@@ -12264,3 +12264,8 @@ list: sharper outlines, a finer grid; a second scan for a real combining test.
 ## Handoff 3372 — 2026-12-27
 
 `in_3834`: Deform cage's apply button did nothing (no case for it in the bar's handler). The bar now asks one function (`inHand`, `main.ts`) for the tool in hand; `tool:molding` added to the page tools in `modal.ts`. These tools are not operations of the operation code; making them one kind with one set of hooks is offered, not decided. **Run:** apply and cancel clicked in the browser for Detail mesh, Smooth cage, Deform cage, Slash and Traced trim on the demo box, typecheck, the record check. **Not run:** Mesh detail (the box is not a mesh body), touch, unit tests.
+
+## Handoff 3373 — 2026-12-27
+
+`in_3835`: outlines are now used at full stored size; the mug is smoother and the dent under the handle about 1 mm
+shallower. Next: cut out at higher resolution still, or a better capture from the owner.
