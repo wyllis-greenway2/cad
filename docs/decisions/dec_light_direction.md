@@ -3,7 +3,7 @@ id: dec_light_direction
 kind: decision
 status: accepted
 origin: human
-human_input: in_3801
+human_input: in_3802
 date: 2026-12-27
 ---
 # The world view's light can be turned; the usual light is kept

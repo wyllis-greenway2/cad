@@ -12140,4 +12140,9 @@ numbers in its README); the pin is taken off the roadmap. Body smoother, handle 
 
 ## Handoff 3342 — 2026-12-27
 
-`in_3801`: Scan 3 draws in the world view (`ui/view/trial.ts`; `scan3d.active` holds editing in `dispatch`); a light direction for the whole app (`ui/lightcontrol.ts`, ⋯ → Light direction, `dec_light_direction`). Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; a unit test that lists the ⋯ rows exactly would need the new row. Ways round the hold that may remain: page controls that do not go through `dispatch`.
+`in_3801`: the broken handle traced mainly to cutouts that miss its tip behind the rim (`prototypes/scan-fresh/fit/README.md`).
+Next: make that automatic, without knowing where the handle is.
+
+## Handoff 3343 — 2026-12-27
+
+`in_3802`: Scan 3 draws in the world view (`ui/view/trial.ts`; `scan3d.active` holds editing in `dispatch`); a light direction for the whole app (`ui/lightcontrol.ts`, ⋯ → Light direction, `dec_light_direction`). Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; a unit test that lists the ⋯ rows exactly would need the new row. Ways round the hold that may remain: page controls that do not go through `dispatch`.

@@ -16195,6 +16195,11 @@ Scan 3, with a photo of a white mug on a white wall.
 > Also we seem to immedietly go into processing on photo selection, maybe it would make more sense to just load in the image and let the user setup first, like select the portion they care about etc, maybe this could also help solve the problem where things get cutout entirely like the issue we had with the dark carving, you also have that problem with this image, most of it just gets cut out and tossed.
 
 ## in_3801 — 2026-12-27 — directive
+Asked whether to find out why the mug's handle breaks.
+
+> Track down the handle
+
+## in_3802 — 2026-12-27 — directive
 Scan 3's own preview against the world view, and the light.
 
 > Okay I am wondering if we should just do this in the real world view rather than in the little duplicate preview thing we made because the real world view allows better motion and game mode and all sorts of ways to look at the part, the one thing real view doesn't have is the ability to changing the lighting angle, but that would actually be really useful for all other operations anyway, so the default is really nice in the world view and I dont want to lose it, so lets make sure to save it, but can we make it so that the world view lighting angle can change? and can we make it so that we just use the real world view for doing our part in scan mode?
