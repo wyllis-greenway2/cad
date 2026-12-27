@@ -7107,4 +7107,6 @@ export const DA: Record<string, string> = {
   "that connector": "den samling",
   "the connector is as wide as the wall or wider": "samlingen er lige så bred som væggen eller bredere",
   "these sizes do not fit the faces: try smaller ones or fewer": "disse mål passer ikke på fladerne: prøv mindre eller færre",
+  "Select the face that mates with it": "Vælg den flade, der passer til den",
+  "Select two faces that mate": "Vælg to flader, der passer sammen",
 };

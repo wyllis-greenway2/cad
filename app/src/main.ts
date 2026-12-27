@@ -106,7 +106,6 @@ import { clearWays } from "./platform/way-store.ts";
 import type { Kernel, KernelResult } from "./compiler/kernel/adapter.ts";
 import { drawRectangle, nextId, STANDIN_MS } from "./interaction/api.ts";
 import type { Ref, Command, Vec3 } from "./interaction/api.ts";
-import { apply } from "./operation/commands.ts";
 import { createView } from "./ui/view.ts";
 import { createMenu } from "./ui/menu.ts";
 import { createRing } from "./ui/ring.ts";
@@ -118,7 +117,7 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitSize } from "./ui/splitsize.ts";
 import { createConnectPanel } from "./ui/connectpanel.ts";
-import { CONNECT_ID, connectFaces, kindsFor, seatFaces, stepFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
@@ -2307,20 +2306,37 @@ let lastText: Partial<TextAnswers> | null = null;
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
 /** Connect (`dec_connect_tool`): the lip is made at once, sized from the wall; the window then makes it again for each number, or takes it away. */
-let connectJob: { base: Session; faces: ConnectFaces; step: string; kind: LipValues["kind"]; /** the mate made first, of faces that stood apart */ seat: Command | null; /** a connector opened again by its step's pencil: the session as the window last left it */ edit?: Session } | null = null;
+let connectJob: { base: Session; faces: ConnectFaces; step: string; kind: LipValues["kind"]; /** a connector opened again by its step's pencil: the session as the window last left it */ edit?: Session } | null = null;
+/** the faces picked so far while the window asks for them */
+let connectPicks: Ref[] | null = null;
 function connectStart() {
+  connectEnd(true);
   const q = connectFaces(scene(state.session), selection(state.session));
-  if (!q.ok) return say(`Connect: ${q.why}`);
-  let faces = q.faces, seat: Command | null = null, after = scene(state.session);
-  if (faces.apart) { // (apart: the first face's body is mated onto the second's, `dec_connect_tool`)
-    const seated = seatFaces(after, faces);
-    if (!seated.ok) return say(`Connect: ${seated.why}`);
-    const mated = apply(after, seated.command);
-    if (!mated.ok) return say(`Connect: ${mated.error}`);
-    faces = seated.faces; seat = seated.command; after = mated.value;
+  if (q.ok) return connectBegin(q.faces);
+  connectPicks = selection(state.session).filter((r) => isConnectFace(scene(state.session), r)).slice(0, 1);
+  connectPanel.wait(connectPicks.length ? "Select the face that mates with it" : "Select two faces that mate");
+}
+/** While the window asks: each face selected is kept, and with two the connector is made. */
+function connectWaiting() {
+  if (!connectPicks) return;
+  const s = scene(state.session);
+  const fresh = selection(state.session).filter((r) => isConnectFace(s, r) && !connectPicks!.includes(r));
+  if (!fresh.length) return;
+  connectPicks = [...connectPicks, ...fresh].slice(-2);
+  if (connectPicks.length < 2) {
+    const alone = connectFaces(s, connectPicks); // (a face with another lying on it needs no second pick)
+    return alone.ok ? connectBegin(alone.faces) : connectPanel.wait("Select the face that mates with it");
   }
+  const q = connectFaces(s, connectPicks);
+  if (q.ok) return connectBegin(q.faces);
+  connectPicks = connectPicks.slice(0, 1);
+  say(`Connect: ${q.why}`);
+}
+function connectBegin(found: ConnectFaces) {
+  connectPicks = null;
+  const faces = fitted(scene(state.session), found);
   const values = lipValues(faces);
-  connectJob = { base: state.session, faces, step: nextId(after, "s"), seat, kind: values.kind };
+  connectJob = { base: state.session, faces, step: nextId(scene(state.session), "s"), kind: values.kind };
   connectPanel.typed.clear();
   connectPanel.open(values, kindsFor(faces));
   connectMake(values);
@@ -2333,7 +2349,8 @@ function connectReopen(id: string, params: Readonly<Record<string, number | stri
   const faces = stepFaces(scene(goToCursor(state.session, Math.max(0, at - 1))), params);
   const kind = String(params.kind ?? "lip") as LipValues["kind"];
   const values: LipValues = { kind, width: Number(params.width), height: Number(params.height), gap: Number(params.gap), count: Number(params.count ?? 2), flip: Number(params.flip) === 1 };
-  connectJob = { base: state.session, faces, step: id, seat: null, kind, edit: state.session };
+  connectPicks = null;
+  connectJob = { base: state.session, faces, step: id, kind, edit: state.session };
   connectPanel.typed.clear();
   connectPanel.open(values, kindsFor(faces));
 }
@@ -2353,7 +2370,7 @@ function connectMake(v: LipValues) {
   const lip: Command = connectJob.edit
     ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, flip: v.flip ? 1 : 0 } }
     : lipCommand(connectJob.step, connectJob.faces, v);
-  const next = run(connectJob.base, connectJob.seat ? { type: "batch", commands: [connectJob.seat, lip] } : lip, { watchAll: true });
+  const next = run(connectJob.base, lip, { watchAll: true });
   state = { ...state, session: next };
   if (connectJob.edit) connectJob.edit = next;
   connectPanel.say(next.outcome.errors[connectJob.step] ?? (connectJob.faces.wall !== null && v.width + v.gap >= connectJob.faces.wall ? "the connector is as wide as the wall or wider" : null));
@@ -2364,6 +2381,7 @@ function connectEnd(keep: boolean) {
   if (connectJob && !keep && connectHeld()) { state = { ...state, session: connectJob.base }; saidAgain(); dirty = true; }
   const reopened = connectJob?.edit ? connectJob.step : null;
   connectJob = null;
+  connectPicks = null;
   connectPanel.close();
   if (reopened && state.stepEdit === reopened) dispatch({ type: "stepEdit", id: reopened }); // (the pencil closed with its window: a model gone back to the step comes to the end again)
 }
@@ -3615,6 +3633,7 @@ function drawFrame(now: number) {
     view.setSectionPlanes(m.sectionPlanes);
     cutMark.update(dctx.open ? null : f.cutMark ?? null);
     if (connectJob && !connectHeld()) connectEnd(true);
+    connectWaiting();
     splitSize.update(dctx.open ? null : f.splitMax ?? null);
     view.setSection(m.sections);
     if (sculptJob && state.cam !== sculptSeen) { sculptSeen = state.cam; if (sculptPointer) sculptRing(...sculptPointer); } // (zoomed or turned: the disc keeps its size on the screen)

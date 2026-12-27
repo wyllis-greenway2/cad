@@ -11883,3 +11883,7 @@ The owner's video scan gave a lump (`prototypes/scan-3d/README.md`, last note): 
 ## Handoff 3278 — 2026-12-27
 
 `in_3726`: cages on round faces. **Run:** typecheck and the record, text and layer checks. **Not run:** none of it in the app or the kernel; the rational surface, the sewing against neighbours and the matching on rebuild are untried.
+
+## Handoff 3279 — 2026-12-27
+
+`in_3727`: Connect no longer moves apart parts (the kernel carries the second face's cut over, `facefit.mjs`; `mateCommand` is as before) and its window asks for the faces. **Run:** typecheck, check_i18n, check_words, check_docs, check_layers. **Not run:** no tests, not tried in the app.

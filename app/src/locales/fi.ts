@@ -7107,4 +7107,6 @@ export const FI: Record<string, string> = {
   "that connector": "se liitos",
   "the connector is as wide as the wall or wider": "liitos on yhtä leveä kuin seinämä tai leveämpi",
   "these sizes do not fit the faces: try smaller ones or fewer": "mitat eivät mahdu pinnoille: kokeile pienempiä tai harvempia",
+  "Select the face that mates with it": "Valitse siihen sopiva pinta",
+  "Select two faces that mate": "Valitse kaksi yhteen sopivaa pintaa",
 };

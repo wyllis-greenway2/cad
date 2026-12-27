@@ -15823,3 +15823,8 @@ Brush controls, and a question on cages on other shapes (`dec_sculpt`, `dec_smoo
 Cages on round faces (`dec_smooth_cage`): answering "Build cages for cylinder walls and fillets next?"
 
 > Build curved-face cages
+
+## in_3727 — 2026-12-27 — directive
+Connect asks for the faces; apart parts are not moved, their faces are cut to fit (`dec_connect_tool`).
+
+> Can we have it so that it allows you to open the lip mate menu and it just prompts you to select two mating faces if there isn't already a face on the part you selected, and can we have it so that it doesn't move the matching faces together? it just cuts the receptive faces to fit each other?

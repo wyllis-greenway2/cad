@@ -7107,4 +7107,6 @@ export const TH: Record<string, string> = {
   "that connector": "ข้อต่อนั้น",
   "the connector is as wide as the wall or wider": "ข้อต่อกว้างเท่าผนังหรือกว้างกว่า",
   "these sizes do not fit the faces: try smaller ones or fewer": "ขนาดนี้ไม่พอดีกับผิว: ลองเล็กลงหรือน้อยลง",
+  "Select the face that mates with it": "เลือกผิวที่ประกบกับผิวนี้",
+  "Select two faces that mate": "เลือกสองผิวที่ประกบกัน",
 };

@@ -7107,4 +7107,6 @@ export const EN: readonly string[] = [
   "that connector",
   "the connector is as wide as the wall or wider",
   "these sizes do not fit the faces: try smaller ones or fewer",
+  "Select the face that mates with it",
+  "Select two faces that mate",
 ];

@@ -7107,4 +7107,6 @@ export const HI: Record<string, string> = {
   "that connector": "वह जोड़",
   "the connector is as wide as the wall or wider": "जोड़ दीवार जितना या उससे चौड़ा है",
   "these sizes do not fit the faces: try smaller ones or fewer": "ये माप फलकों पर नहीं बैठते: छोटे या कम आज़माएँ",
+  "Select the face that mates with it": "इससे मिलने वाला फलक चुनें",
+  "Select two faces that mate": "आपस में मिलने वाले दो फलक चुनें",
 };

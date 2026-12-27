@@ -3,7 +3,6 @@ import { cageReady } from "../cage.ts";
 import { relinkFigure } from "../relinkline.ts";
 import { isCutSketch } from "../../operation/sketchnames.ts";
 import { carveFaces } from "../carving.ts";
-import { connectFaces } from "../connect.ts";
 import { gearBodyName } from "../panels.ts";
 import { pickedScene } from "../fitview.ts";
 import { withScreen } from "./handles.ts";
@@ -314,7 +313,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id === "gear:edit" || r.id === "gear:mesh" || r.id === "gear:meshrack" || r.id === "gear:meshring") { const has = sel.some((x) => !!gearOfSelection(sc, x) || (r.id === "gear:edit" && !!planetaryOfPart(sc, x))); return [r.id, { ...base, enabled: has, why: has ? null : "select a gear" }]; }
     if (r.id === "repeat:independent") { const why = whyNoIndependent(session, selectionOf(session)); return [r.id, { ...base, enabled: !why, why }]; }
     if (r.id === "tool:sculpt" || r.id === "tool:slash") { const has = Object.values(sc.parts).some((p) => p.kind === "body"); return [r.id, { ...base, enabled: has, why: has ? null : "make or import a body first" }]; }
-    if (r.id === "tool:connect") { const q = connectFaces(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
+    if (r.id === "tool:connect") return [r.id, { ...base, enabled: true, why: null }]; // (it opens a window that says what to select, `dec_connect_tool`)
     if (r.id === REPAIR_ID) { const q = repairTarget(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.id === "tool:cage") { const has = cageReady(sc, sel); return [r.id, { ...base, enabled: has, why: has ? null : "select faces with four corners" }]; }
     if (r.id === "tool:carve") { const q = carveFaces(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }

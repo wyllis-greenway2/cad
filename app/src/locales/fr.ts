@@ -7107,4 +7107,6 @@ export const FR: Record<string, string> = {
   "that connector": "cet assemblage",
   "the connector is as wide as the wall or wider": "l'assemblage est aussi large que la paroi ou plus",
   "these sizes do not fit the faces: try smaller ones or fewer": "ces dimensions ne tiennent pas sur les faces : essayez plus petit ou moins",
+  "Select the face that mates with it": "Sélectionnez la face qui s'y appuie",
+  "Select two faces that mate": "Sélectionnez deux faces qui vont ensemble",
 };

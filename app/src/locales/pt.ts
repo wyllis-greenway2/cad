@@ -7107,4 +7107,6 @@ export const PT: Record<string, string> = {
   "that connector": "essa união",
   "the connector is as wide as the wall or wider": "a união é tão larga quanto a parede ou mais",
   "these sizes do not fit the faces: try smaller ones or fewer": "estas medidas não cabem nas faces: tente menores ou menos",
+  "Select the face that mates with it": "Selecione a face que encaixa nela",
+  "Select two faces that mate": "Selecione duas faces que se encaixam",
 };

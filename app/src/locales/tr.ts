@@ -7107,4 +7107,6 @@ export const TR: Record<string, string> = {
   "that connector": "o bağlantı",
   "the connector is as wide as the wall or wider": "bağlantı duvar kadar veya duvardan geniş",
   "these sizes do not fit the faces: try smaller ones or fewer": "bu ölçüler yüzlere sığmıyor: daha küçük veya daha az deneyin",
+  "Select the face that mates with it": "Bununla eşleşen yüzü seçin",
+  "Select two faces that mate": "Eşleşen iki yüz seçin",
 };

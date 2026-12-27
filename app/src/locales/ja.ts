@@ -7107,4 +7107,6 @@ export const JA: Record<string, string> = {
   "that connector": "その接合",
   "the connector is as wide as the wall or wider": "接合が壁の厚さ以上の幅です",
   "these sizes do not fit the faces: try smaller ones or fewer": "この寸法は面に収まりません：小さくするか数を減らしてください",
+  "Select the face that mates with it": "合わせる相手の面を選択してください",
+  "Select two faces that mate": "合わさる2つの面を選択してください",
 };

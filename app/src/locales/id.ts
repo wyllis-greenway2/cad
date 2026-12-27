@@ -7107,4 +7107,6 @@ export const ID: Record<string, string> = {
   "that connector": "sambungan itu",
   "the connector is as wide as the wall or wider": "sambungan selebar dinding atau lebih",
   "these sizes do not fit the faces: try smaller ones or fewer": "ukuran ini tidak muat pada muka: coba lebih kecil atau lebih sedikit",
+  "Select the face that mates with it": "Pilih muka yang berpasangan dengannya",
+  "Select two faces that mate": "Pilih dua muka yang berpasangan",
 };

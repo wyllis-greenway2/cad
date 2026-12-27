@@ -7107,4 +7107,6 @@ export const NL: Record<string, string> = {
   "that connector": "die verbinding",
   "the connector is as wide as the wall or wider": "de verbinding is zo breed als de wand of breder",
   "these sizes do not fit the faces: try smaller ones or fewer": "deze maten passen niet op de vlakken: probeer kleinere of minder",
+  "Select the face that mates with it": "Selecteer het vlak dat erbij past",
+  "Select two faces that mate": "Selecteer twee vlakken die op elkaar passen",
 };

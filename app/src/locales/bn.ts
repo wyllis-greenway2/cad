@@ -7107,4 +7107,6 @@ export const BN: Record<string, string> = {
   "that connector": "সেই জোড়",
   "the connector is as wide as the wall or wider": "জোড় দেয়ালের সমান বা বেশি চওড়া",
   "these sizes do not fit the faces: try smaller ones or fewer": "এই মাপ তলে ধরে না: ছোট বা কম চেষ্টা করুন",
+  "Select the face that mates with it": "এর সঙ্গে মেলে এমন তল বাছুন",
+  "Select two faces that mate": "পরস্পর মেলে এমন দুটি তল বাছুন",
 };

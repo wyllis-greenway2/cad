@@ -7107,4 +7107,6 @@ export const SV: Record<string, string> = {
   "that connector": "den fogen",
   "the connector is as wide as the wall or wider": "fogen är lika bred som väggen eller bredare",
   "these sizes do not fit the faces: try smaller ones or fewer": "måtten får inte plats på ytorna: prova mindre eller färre",
+  "Select the face that mates with it": "Markera ytan som passar mot den",
+  "Select two faces that mate": "Markera två ytor som passar ihop",
 };

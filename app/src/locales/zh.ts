@@ -7107,4 +7107,6 @@ export const ZH: Record<string, string> = {
   "that connector": "该连接",
   "the connector is as wide as the wall or wider": "连接件宽度不小于壁厚",
   "these sizes do not fit the faces: try smaller ones or fewer": "这些尺寸放不进这两个面：请改小或减少数量",
+  "Select the face that mates with it": "请选择与它配合的面",
+  "Select two faces that mate": "请选择两个相配合的面",
 };

@@ -7107,4 +7107,6 @@ export const VI: Record<string, string> = {
   "that connector": "mối nối đó",
   "the connector is as wide as the wall or wider": "mối nối rộng bằng thành hoặc hơn",
   "these sizes do not fit the faces: try smaller ones or fewer": "kích thước này không vừa các mặt: hãy thử nhỏ hơn hoặc ít hơn",
+  "Select the face that mates with it": "Chọn mặt khớp với nó",
+  "Select two faces that mate": "Chọn hai mặt khớp nhau",
 };

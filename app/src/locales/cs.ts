@@ -7107,4 +7107,6 @@ export const CS: Record<string, string> = {
   "that connector": "ten spoj",
   "the connector is as wide as the wall or wider": "spoj je stejně široký jako stěna nebo širší",
   "these sizes do not fit the faces: try smaller ones or fewer": "tyto rozměry se na plochy nevejdou: zkuste menší nebo méně",
+  "Select the face that mates with it": "Vyberte plochu, která k ní patří",
+  "Select two faces that mate": "Vyberte dvě plochy, které k sobě patří",
 };
