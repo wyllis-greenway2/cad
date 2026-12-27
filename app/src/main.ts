@@ -141,7 +141,7 @@ import { DAB_SPACING, SCULPT_ID, clayChoice, sculpting, sculptAnywhere, sculptTa
 import { createClayButton, createSculptBar } from "./ui/sculptbar.ts";
 import { CAGE_ID, caging } from "./interaction/cage.ts";
 import { SLASH_ID, slashChange, slashChoice, slashCommand } from "./interaction/slash.ts";
-import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart } from "./interaction/molding.ts";
+import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart, penBody, penCommand, penSpot, penWay, type Pen } from "./interaction/molding.ts";
 import { createMoldingBar } from "./ui/moldingbar.ts";
 import { createSlashUi } from "./ui/slash.ts";
 import { pictureOf, savedPicture } from "./interaction/picture.ts";
@@ -2718,7 +2718,10 @@ const slashUi = createSlashUi(document.body, (what) => {
   if (command) slashRun(command);
 });
 for (const el of slashUi.els) toolChip.add(el);
+let trimPoints = false; // (how the trim tool draws: a drag, or point by point as the Part cutter does)
+let trimPen: Pen | null = null, trimHover: Pen["ways"][number] | null = null;
 const moldingBar = createMoldingBar((what) => {
+  if (what === "draw") { penFinish(false); trimPoints = !trimPoints; say(trimPoints ? "Click points; click the last again to finish" : "Drag along a part to lay trim"); dirty = true; return; }
   const command = moldingChange(scene(state.session), what);
   if (command) slashRun(command);
 });
@@ -2735,11 +2738,12 @@ function slashOpen(trim = false): void {
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
   slashing = { from: state.session.history.cursor, trim };
   dirty = true;
-  say(trim ? "Drag along a part to lay trim" : "Drag across the part to slash it");
+  say(!trim ? "Drag across the part to slash it" : trimPoints ? "Click points; click the last again to finish" : "Drag along a part to lay trim");
 }
-function slashEnd(): void { slashing = null; slashStroke = null; slashPress = null; slashUi.drag([]); dirty = true; }
+function slashEnd(): void { penFinish(false); slashing = null; slashStroke = null; slashPress = null; slashUi.drag([]); dirty = true; }
 function slashCancel(): void {
   const from = slashing?.from ?? Infinity, trim = !!slashing?.trim;
+  penDrop();
   slashEnd();
   const count = state.session.history.cursor - from;
   for (let n = count; n > 0; n--) dispatch({ type: "undo" });
@@ -2768,14 +2772,51 @@ function trimDraw(points: readonly [number, number][]): void {
   if (!made.ok) return say(made.why);
   slashRun(made.command);
 }
+function penDrop(): void { if (trimPen) slashUi.drag([]); trimPen = null; trimHover = null; dirty = true; }
+/** The run drawn point by point is laid, when it has two points or more. */
+function penFinish(closed: boolean): void {
+  const pen = trimPen, answer = state.session.outcome.kernel;
+  penDrop();
+  if (!pen || !pen.ways.length || !answer?.mesh) return;
+  const made = penCommand(scene(state.session), answer, pen, closed);
+  if (!made.ok) return say(made.why);
+  slashRun(made.command);
+}
+const trimLook = () => { const pj = projector(state.cam, view.size().w, view.size().h); return { project: pj.project, ray: (x: number, y: number) => rayAt(x, y) }; };
+/** The pointer at a place while drawing point by point: a click puts a point down, else the way to it is shown. */
+function penAt(x: number, y: number, click: boolean): void {
+  const answer = state.session.outcome.kernel;
+  if (!answer?.mesh || answer.stale) { if (click) say("Traced trim: wait for the model, then try again"); return; }
+  const found = penSpot(answer.mesh, trimLook(), trimPen, x, y), last = trimPen?.spots[trimPen.spots.length - 1];
+  trimHover = null; dirty = true;
+  if (!found) return;
+  if (click && found.at === "last") return penFinish(false);
+  if (!trimPen || !last) {
+    const body = click ? penBody(answer, rayAt(x, y)) : null;
+    if (body !== null) trimPen = { body, spots: [found.spot], ways: [] };
+    return;
+  }
+  const way = penWay(answer.mesh, last, found.spot);
+  if (!way) { if (click) say("No way over the surface to there"); return; }
+  if (!click) { trimHover = way; return; }
+  trimPen = { ...trimPen, spots: found.at === "first" ? trimPen.spots : [...trimPen.spots, found.spot], ways: [...trimPen.ways, way] };
+  if (found.at === "first") penFinish(true);
+}
+/** The run being drawn, over the model as it is seen now. */
+function penShow(): void {
+  if (!trimPen) return;
+  const project = trimLook().project;
+  const run = [trimPen.spots[0]!.at, ...trimPen.ways.flat(), ...(trimHover ?? [])].map((p) => { const [x, y] = project(p); return [x, y] as const; });
+  slashUi.drag(run.length > 1 ? run : [run[0]!, [run[0]![0] + 0.1, run[0]![1]]]);
+}
 /** The pointer and the keys while slashing; true when the event was taken and the view is not to have it. */
 function slashInput(raw: RawInput): boolean {
   if (!slashing) return false;
   const listOpen = menu.open || ring.open;
   if (raw.kind === "key") {
     if (!raw.down || listOpen) return false;
-    if (raw.key === "Escape") slashCancel();
-    else if (raw.key === "Enter") slashEnd();
+    if (raw.key === "Escape") { if (trimPen) penDrop(); else slashCancel(); }
+    else if (raw.key === "Enter") { if (trimPen) penFinish(false); else slashEnd(); }
     else return false;
     return true;
   }
@@ -2792,7 +2833,20 @@ function slashInput(raw: RawInput): boolean {
     slashStroke = { id: raw.id, points: [[raw.x, raw.y]] };
     return true;
   }
-  if (!slashStroke) { if (raw.kind !== "move") slashPress = null; return false; }
+  if (!slashStroke) { if (raw.kind !== "move") slashPress = null; else if (slashing.trim && trimPoints && !listOpen) penAt(raw.x, raw.y, false); return false; }
+  if (slashing.trim && trimPoints) { // (a press that moves turns the view; one that stays is a point)
+    const [x0, y0] = slashStroke.points[0]!, moved = Math.hypot(raw.x - x0, raw.y - y0) > 8;
+    if (raw.kind === "move") {
+      if (!moved) return true;
+      slashStroke = null;
+      if (slashPress) for (const i of recognizer.feed(slashPress)) dispatch(i);
+      slashPress = null;
+      return false;
+    }
+    slashStroke = null; slashPress = null;
+    if (raw.kind === "up") penAt(raw.x, raw.y, true);
+    return true;
+  }
   if (raw.kind === "move") {
     const last = slashStroke.points[slashStroke.points.length - 1]!;
     if (Math.hypot(raw.x - last[0], raw.y - last[1]) >= 3) { slashStroke.points.push([raw.x, raw.y]); slashUi.drag(slashStroke.points); }
@@ -3237,7 +3291,12 @@ function dispatch(i: Intent, again = false) {
   }
   if (slashing) { // (`dec_slash`: in hand like Sculpt, but its cuts are steps of their own, so Undo and Redo are the app's)
     const listOpen = menu.open || ring.open;
-    if (i.type === "escape" && !listOpen) return slashCancel();
+    if (i.type === "escape" && !listOpen) return trimPen ? penDrop() : slashCancel();
+    if (trimPen && (i.type === "undo" || (i.type === "runAction" && i.id === "undo"))) { // (the last point is taken back)
+      trimPen = trimPen.ways.length ? { ...trimPen, spots: trimPen.spots.slice(0, -1), ways: trimPen.ways.slice(0, -1) } : null;
+      if (!trimPen) slashUi.drag([]);
+      trimHover = null; dirty = true; return;
+    }
     if (i.type === "menu" && !i.button && !listOpen) return slashEnd();
     if (i.type !== "undo" && i.type !== "redo" && !SCULPT_HELD.has(i.type) && !(SCULPT_PASSES.has(i.type) || i.type === "escape" || i.type === "menu" || (i.type === "runAction" && /^(view:|world:|say:)/.test(i.id)))) slashEnd();
   }
@@ -3757,7 +3816,8 @@ function drawFrame(now: number) {
     backButton.update(dctx.open);
     clayButton.update(dctx.open || sculptJob || state.tool ? null : clayChoice(scene(state.session))?.cut ?? null);
     slashUi.update(dctx.open || sculptJob || state.tool ? null : slashChoice(scene(state.session))?.kind ?? null);
-    moldingBar.update(dctx.open || sculptJob || state.tool ? null : moldingChoice(scene(state.session)));
+    moldingBar.update(dctx.open || sculptJob || state.tool ? null : moldingChoice(scene(state.session)), slashing?.trim ? (trimPoints ? "points" : "free") : null);
+    penShow();
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.openCut?.id ?? f.sketchId;

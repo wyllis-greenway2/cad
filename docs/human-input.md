@@ -15931,3 +15931,8 @@ After the report on `in_3728` listed the ways a reference can still go to the wr
 Connect places its parts with the Fastener tool's patterns, each movable (`dec_connect_tool`).
 
 > For the sliding dovetail, and potentially the other ones, can we have better tools for the count we want, and the position of them, and the orientation? See if I put 10 pegs it just puts them all in line and makes a mess. In fact, can we just reuse our fastener tool code for this because it seems almost perfect? The faster tool works with a few different patterns to apply the parts across the surface with adjustable knobs, and you can also individually move ones etc, it basically should reuse the same code I think except it needs to make the mating side as well and the parts and sockets are not screws.
+
+## in_3749 — 2026-12-27 — directive
+Traced trim: draw it freehand or point by point on the surface, with the cut tool's drawing (`dec_traced_trim`).
+
+> Wow that is fantastic! Good job. Okay now can we make it so that the tracing can either be freehand like you have it, or it can just be drawn directly on the surface? Can we reuse the cut line code for this? that has a pretty good system for drawing on body surfaces
