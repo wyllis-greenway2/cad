@@ -12167,3 +12167,7 @@ Next: make that automatic, without knowing where the handle is.
 
 `in_3807`: carve.py now ignores a view's "outside" on points hidden behind the object; the mug's handle comes out whole.
 Not tried on any other object.
+
+## Handoff 3348 — 2026-12-27
+
+`in_3808`: the knobs are sliders (`ui/lookmenu.ts`): a window from a button beside the XYZ column, and a Settings section, each with Back to default; picture quality defaults to Automatic (`settings.autoSpeed`; kept under `cad.look2`, so a kept choice from before is dropped). Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; no tests written or run (one that expects the speed help by default may now be out of date).

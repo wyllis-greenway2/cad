@@ -15,7 +15,7 @@ added to the model as a mesh body or saved as a `.glb` with the picture's colour
 It all happens in the world view. Scan 3's window asks for a picture: **Upload image**, or a picture dragged and dropped onto the page. The photo lies flat in the view and is only shown: four marks (`ui/cropmarks.ts`) are dragged around the part wanted (laid flat by them), **Remove background** (off by itself) shades
 what it would take away, and nothing is made until **Make 3D**. **Fine detail** (starts at
 nothing) adds the light's finer part to the model's shape. **Detail depth** (100% is the model as it is) makes the relief within each
-area deeper or shallower and leaves the broad shape. The light is the app's own, turned by the knobs beside XYZ.
+area deeper or shallower and leaves the broad shape. The light is the app's own, set by the sliders of Light and quality (beside XYZ, and in Settings).
 
 While the depth is read the light and shade's guess comes slowly up in the flat photo, to half its height at most, then goes over into the model's
 shape. A photo worn on the part is drawn matte.

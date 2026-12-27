@@ -188,7 +188,7 @@ import { openFor, saysAgain } from "./interaction/noticestack.ts";
 import { createBackup } from "./platform/backup.ts";
 import { zipOf } from "./operation/zip.ts";
 import { createResetView } from "./ui/resetview.ts";
-import { createLookKnobs } from "./ui/lookknobs.ts";
+import { createLookMenu, lookRows, type LookSlider } from "./ui/lookmenu.ts";
 import { createLookCard, type LookShown } from "./ui/lookcard.ts";
 import { createAutoQuality } from "./interaction/autoquality.ts";
 import { createCrosshair } from "./ui/crosshair.ts";
@@ -322,7 +322,7 @@ const setCuts = (on: boolean): void => { settings.display.cuts = on; webStore.se
 const setAxes = (on: boolean): void => { settings.display.axes = on; webStore.set(AXES_KEY, on ? "1" : "0"); if (!state.session.history.commands.length) state = { ...state, worldHidden: !on }; dirty = true; }; // (an empty project is a new one: it follows at once)
 /** Switch the detailed display, from Settings or from View in the right-click menu: only what is drawn changes. */
 // the light, the finish of all bodies and the picture quality (`dec_look_controls`), kept in this browser; what is not kept is the usual
-const LOOK_KEY = "cad.look";
+const LOOK_KEY = "cad.look2";
 const LOOK_FIELDS = ["lightTurnDeg", "lightUpDeg", "lightBright", "lightSoft", "allGloss", "quality"] as const;
 try { const was = JSON.parse(webStore.get(LOOK_KEY) ?? "{}") as Record<string, unknown>; for (const k of LOOK_FIELDS) if (typeof was[k] === "number" || (k === "quality" && was[k] === "auto")) (settings.view as Record<string, unknown>)[k] = was[k]; } catch { /* (what cannot be read is the usual) */ }
 const setMeshOutlines = (on: boolean): void => { settings.theme.meshOutlines = on; webStore.set(MESH_OUTLINE_KEY, on ? "1" : "0"); view.rebuild(); };
@@ -542,7 +542,7 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
 };
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ language: language.code, canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, meshOutlines: settings.theme.meshOutlines, cuts: settings.display.cuts, axes: settings.display.axes, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, speedCheck, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ look: () => lookRows(lookSliders, lookReset).els, language: language.code, canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, meshOutlines: settings.theme.meshOutlines, cuts: settings.display.cuts, axes: settings.display.axes, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, speedCheck, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
   if (c.what === "clearCache") { void resultStore?.clear(); void openedStore?.clear(); void clearWays(); say("the cache is cleared"); }
   else if (c.what === "units") setNumberSystem(c.value);
   else if (c.what === "format") setLengthFormat(c.kind, c.denom);
@@ -886,7 +886,7 @@ const boxView = createBoxView(document.body);
 const crosshair = createCrosshair(document.body);
 const hardMarks = createHardMarks(document.body, (id) => dispatch({ type: "runAction", id }));
 const worldOrb = createWorldOrb(document.body, () => dispatch({ type: "runAction", id: "world:toggle" }), (x, y) => dispatch({ type: "menu", x, y })); // (a right click on the dot opens the ring as anywhere else, `in_2698`)
-// the knobs beside the XYZ column: the light, the finish of every body and the picture quality
+// the light, the finish of every body and the picture quality: a window beside the XYZ column, and the same rows in Settings
 let drawnPlain = plainNow();
 /** A change of the look is kept, and the picture drawn by it. */
 function lookChanged(): void {
@@ -897,20 +897,26 @@ function lookChanged(): void {
   dirty = true;
 }
 const QUALITY_WORDS = ["Fastest", "Lighter", "Good", "Full"];
-const autoQuality = createAutoQuality(settings.speed);
+const autoQuality = createAutoQuality(settings.autoSpeed);
 const percent = (v: number): string => `${v}%`;
-const lookKnobs = createLookKnobs(document.body, [
-  { label: "Light angle", min: 0, max: 359, step: 1, usual: USUAL_LIGHT.turn, round: true, now: () => settings.view.lightTurnDeg ?? USUAL_LIGHT.turn, set: (v) => { settings.view.lightTurnDeg = v; lookChanged(); }, words: (v) => `${v}°` },
-  { label: "Light height", min: -30, max: 90, step: 1, usual: USUAL_LIGHT.up, now: () => settings.view.lightUpDeg ?? USUAL_LIGHT.up, set: (v) => { settings.view.lightUpDeg = v; lookChanged(); }, words: (v) => `${v}°` },
-  { label: "Brightness", min: 0, max: 300, step: 5, usual: 100, now: () => Math.round(settings.view.lightBright * 100), set: (v) => { settings.view.lightBright = v / 100; lookChanged(); }, words: percent },
-  { label: "Soft light", min: 0, max: 150, step: 5, usual: 100, now: () => Math.round(settings.view.lightSoft * 100), set: (v) => { settings.view.lightSoft = v / 100; lookChanged(); }, words: percent },
+const lookSliders: LookSlider[] = [
+  { label: "Light angle", min: 0, max: 359, step: 1, now: () => settings.view.lightTurnDeg ?? USUAL_LIGHT.turn, set: (v) => { settings.view.lightTurnDeg = v; lookChanged(); }, words: (v) => `${v}°` },
+  { label: "Light height", min: -30, max: 90, step: 1, now: () => settings.view.lightUpDeg ?? USUAL_LIGHT.up, set: (v) => { settings.view.lightUpDeg = v; lookChanged(); }, words: (v) => `${v}°` },
+  { label: "Brightness", min: 0, max: 300, step: 5, now: () => Math.round(settings.view.lightBright * 100), set: (v) => { settings.view.lightBright = v / 100; lookChanged(); }, words: percent },
+  { label: "Soft light", min: 0, max: 150, step: 5, now: () => Math.round(settings.view.lightSoft * 100), set: (v) => { settings.view.lightSoft = v / 100; lookChanged(); }, words: percent },
   // (the first place: each body its own)
-  { label: "All parts gloss", min: -5, max: 100, step: 5, usual: -5, now: () => (settings.view.allGloss === null ? -5 : Math.round(settings.view.allGloss * 100)), set: (v) => { settings.view.allGloss = v < 0 ? null : v / 100; lookChanged(); }, words: (v) => (v < 0 ? "Each own" : `${v}%`) },
-  { label: "Quality", min: -1, max: 3, step: 1, usual: 3, now: () => (settings.view.quality === "auto" ? -1 : settings.view.quality), set: (v) => {
+  { label: "All parts gloss", min: -5, max: 100, step: 5, now: () => (settings.view.allGloss === null ? -5 : Math.round(settings.view.allGloss * 100)), set: (v) => { settings.view.allGloss = v < 0 ? null : v / 100; lookChanged(); }, words: (v) => (v < 0 ? "Each own" : `${v}%`) },
+  { label: "Quality", min: -1, max: 3, step: 1, now: () => (settings.view.quality === "auto" ? -1 : settings.view.quality), set: (v) => {
     if (v < 0 && settings.view.quality !== "auto") { autoQuality.reset(); settings.view.autoQuality = autoQuality.step; }
     settings.view.quality = v < 0 ? "auto" : v; lookChanged();
   }, words: (v) => (v < 0 ? "Auto" : QUALITY_WORDS[v]!) },
-], () => { Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1 }); lookChanged(); });
+];
+function lookReset(): void {
+  autoQuality.reset();
+  Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1, allGloss: null, quality: "auto", autoQuality: autoQuality.step });
+  lookChanged();
+}
+const lookMenu = createLookMenu(document.body, lookSliders, lookReset);
 // a selected body's colour and finish
 const lookCard = createLookCard(document.body, document.getElementById("bottombar")!, BODY_COLOURS, `#${HEX.body.toString(16).padStart(6, "0")}`, {
   colour: (hex) => { if (hex) rememberColour(hex); dispatch({ type: "runAction", id: hex ? `colour:${hex.slice(1).toLowerCase()}` : "colour:usual" }); },
@@ -3790,7 +3796,7 @@ function setSpeedCheck(on: boolean): void { speedCheck = on; webStore.set(SPEED_
 const speedState = (): SpeedState => ({ sharp: !settings.view.lightGraphics, glossy: !settings.view.plainSurfaces, software });
 /** Drawing was found slow: help is offered in the bottom line until it is opened or turned off; its cross puts it away as any message's (`dec_speed_check`). */
 function speedNote(): Notice[] {
-  if (!speed.slow || !speedCheck || speedAnswered || settings.view.quality === "auto" || learn.questionUp() || !speedHelpUseful(speedState())) return []; // (not beside the first visit's questions, which cover the line on a phone)
+  if (!speed.slow || !speedCheck || speedAnswered || (settings.view.quality === "auto" && autoQuality.step > 0) || learn.questionUp() || !speedHelpUseful(speedState())) return []; // (not beside the first visit's questions, which cover the line on a phone)
   return [{ kind: "status", text: "The view is slow to draw here.", action: { label: "Speed help", title: "Speed options and browser advice", run: () => void openSpeedHelp() }, also: { label: "Don't ask again", title: "Stop offering; Settings can turn it on", run: () => setSpeedCheck(false) } }];
 }
 /** Nothing is changed unless the person says yes with the tick left on. */
@@ -3808,8 +3814,9 @@ function drawFrame(now: number) {
   putJoints();
   if (speedFrameAt !== null) { // (the frame before drew: how long until this one, `dec_speed_check`)
     if (document.visibilityState === "visible") {
-      if (settings.view.quality === "auto") { if (autoQuality.add(now - speedFrameAt, now)) { settings.view.autoQuality = autoQuality.step; lookChanged(); } }
-      else if (speed.add(now - speedFrameAt, now)) { software = drawsInSoftware(view.graphicsName()); dirty = true; }
+      if (settings.view.quality === "auto" && autoQuality.add(now - speedFrameAt, now)) { settings.view.autoQuality = autoQuality.step; lookChanged(); }
+      // (Automatic at its last step has nothing more to give: the speed check's help is offered as ever)
+      else if ((settings.view.quality !== "auto" || autoQuality.step === 0) && speed.add(now - speedFrameAt, now)) { software = drawsInSoftware(view.graphicsName()); dirty = true; }
     }
     speedFrameAt = null;
   }
@@ -4177,7 +4184,7 @@ function drawFrame(now: number) {
     controls.keysHeld(f.keys.shift, f.keys.ctrl); controls.selected(selection(state.session).length > 0); // (Shift and Delete show only with something selected, `in_2968`) // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2815`)
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
-    lookKnobs.update(dctx.open ? null : controls.rect());
+    lookMenu.update(dctx.open ? null : controls.rect());
     dirty = sliding || panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
   }
   requestAnimationFrame(frame);

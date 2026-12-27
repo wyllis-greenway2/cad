@@ -57,7 +57,7 @@ export function createLookCard(host: HTMLElement, bar: HTMLElement, swatches: re
       last = key;
       own.value = shown.colour ?? usualGrey;
       finish.value = String(shown.finish ?? 50);
-      setNote(note, shown.overridden ? "The All parts knob (beside XYZ) is covering each part's own finish." : null);
+      setNote(note, shown.overridden ? "The All parts gloss setting is covering each part's own finish." : null);
     },
   };
 }

@@ -3,7 +3,7 @@ import { createSpeedWatch, type SpeedLimits } from "./speedcheck.ts";
 
 const TOP = 3;
 /** Frames at least this quick, the middle one of them, leave room for a step up, ms. */
-const QUICK_MS = 20;
+const QUICK_MS = 18;
 
 export function createAutoQuality(limits: SpeedLimits) {
   const watch = createSpeedWatch(limits);

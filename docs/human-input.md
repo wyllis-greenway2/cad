@@ -16228,3 +16228,8 @@ Scan 3: all in the 3D view, the photo matte, and the look of work while the dept
 Asked whether to make the handle fix automatic.
 
 > Make it automatic
+
+## in_3808 — 2026-12-27 — directive
+The light and quality settings in the world view and in Settings, and Automatic as the default.
+
+> in the world view lighting and quality settings, the knobs area really hard to adjust, can we just have it open in a regular menu and have regular sliders? Can we have the same stuff in the settings area, in both places it should have a button to set back to default. Can we also have it default to auto so it always prioritizes speed over beauty
