@@ -16168,3 +16168,8 @@ Asked whether to correct the camera positions of the first mug scan.
 To the question whether to apply the fixes to Scan 3 with the fine detail slider, using model B (the 50 MB `model_fp16.onnx`) or C.
 
 > Apply with model B
+
+## in_3796 — 2026-12-27 — directive
+Said after asking whether camera position jitter was the main cause.
+
+> okay lets try correcting the camera positions

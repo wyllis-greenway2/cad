@@ -92,3 +92,9 @@ flow against the bare-page shot, ORB to find the page again when lost. Followed 
 development machine (not measured on a phone). Median error: 2 degrees under 35 (11 of 28 such frames read), 6 from 35
 to 45 (11 of 13), 3 above 45 (167 of 194). Without the ORB step it lost the page going low and read no low view.
 The reference angles come from the full processing of the same video, not from a sensor.
+
+## Correcting camera positions from the cutouts (`refine.py`, 2026-12-27, the first capture-page mug)
+Each view is moved until the model's outline lands on its cutout, then the model is carved again (8 rounds, nearly all
+the gain in the first two). Cameras moved 9 mm at the median, 44 at most. Overlap on the views carve.py holds back went
+0.83 -> 0.925, but refine.py had adjusted those views too, so this is not an independent score. By eye: rounder rim,
+smoother body; the handle is still broken at the top.

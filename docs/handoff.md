@@ -12116,3 +12116,8 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3336 — 2026-12-27
 
 `in_3795`: Scan 3 now takes its shape from the 50 MB model alone, has a Fine detail slider (0) and a four-corner cut-out (`compiler/straighten.ts`). Why: the owner's second panel came out grainy and jumpy (the 27 MB model's noise, and the brightness detail mixed in). Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**: the 16 bit model in onnxruntime-web's wasm (only tried in Python), the corner screen and straightening are unproven.
+
+## Handoff 3337 — 2026-12-27
+
+`in_3796`: camera positions of the owner's mug scan corrected from the cutouts (`prototypes/scan-fresh/fit/refine.py`,
+numbers in its README); the pin is taken off the roadmap. Body smoother, handle still broken at the top.

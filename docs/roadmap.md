@@ -469,7 +469,3 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 
 - **Pinned, 3271 handoff:** `check_i18n` reports «the face the cage was made on is gone» (the smooth cage, `dec_smooth_cage`) as not registered for translation; not mended here.
 - **`check_manufacturing_boundary` reports** the mesh kernel's imports of `vendor/manifold` ("outside src"; seen 2026-12-27, not touched by that session).
-
-## Pinned: scan trial, correct the camera positions (`in_3794`)
-Refine each view's position until its cutout agrees with the model, on the owner's first mug capture
-(`prototypes/scan-fresh/`). Suspected, not proven, cause of the lumps and the broken handle.
