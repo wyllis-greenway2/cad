@@ -12104,3 +12104,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3333 — 2026-12-27
 
 `in_3793`: the capture report now carries the phone's tilt readings, timed against each video (not run). First model of the owner's mug: cutouts keep the handle's hole but drop the handle tip where it only peeks over the rim; building from either half of the video still breaks the handle. Next candidate: refine camera positions against the cutouts.
+
+## Handoff 3334 — 2026-12-27
+
+`in_3794`: correcting camera positions is pinned in the roadmap; the owner wants to brainstorm the causes first.

@@ -16158,3 +16158,8 @@ Asked whether to try that idea on the recorded video.
 Said after seeing the first model and the page-based tilt result.
 
 > Okay maybe we should also collect camera position data as well to compare with our image based angle detection to make sure they agree well before we rely on our methods alone. So how can we make this better? How can we get a really good cup scan? Do we need more images? From more angles? More and different lighting? maybe better detection and noise filtering? Maybe it needs to allow profiles that could have holes in them to better capture the handle? Maybe we do better edge detection before or after profiling?
+
+## in_3794 — 2026-12-27 — directive
+Asked whether to correct the camera positions of the first mug scan.
+
+> Okay lets pin correcting camera positions, we should probably do that, but I want to brainstorm a little more, so the model still looks fairly terrible, what is the reason it can't reconstruct the coffee mug well?
