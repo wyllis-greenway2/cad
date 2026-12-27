@@ -16153,3 +16153,8 @@ Proposed how to read the camera's tilt without the sensor.
 Asked whether to try that idea on the recorded video.
 
 > Try it on my video
+
+## in_3793 — 2026-12-27 — directive
+Said after seeing the first model and the page-based tilt result.
+
+> Okay maybe we should also collect camera position data as well to compare with our image based angle detection to make sure they agree well before we rely on our methods alone. So how can we make this better? How can we get a really good cup scan? Do we need more images? From more angles? More and different lighting? maybe better detection and noise filtering? Maybe it needs to allow profiles that could have holes in them to better capture the handle? Maybe we do better edge detection before or after profiling?

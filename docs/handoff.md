@@ -12100,3 +12100,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3332 — 2026-12-27
 
 `in_3791`, `in_3792`: tilt from the page's printed marks works on the owner's video, low views included (`prototypes/scan-fresh/fit/marks.py`, numbers in its README). Not yet on the phone.
+
+## Handoff 3333 — 2026-12-27
+
+`in_3793`: the capture report now carries the phone's tilt readings, timed against each video (not run). First model of the owner's mug: cutouts keep the handle's hole but drop the handle tip where it only peeks over the rim; building from either half of the video still breaks the handle. Next candidate: refine camera positions against the cutouts.
