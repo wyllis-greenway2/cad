@@ -12035,4 +12035,36 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 
 ## Handoff 3316 — 2026-12-27
 
-`in_3775`: the split's joints tested and fixed. Tested in a browser at `in_3775` (80 × 40 × 30 block, eight pieces, twelve seams). Pegs, pins and snap hooks: see `dec_part_cutter`. **Run:** scratch browser scripts for the joints only, typecheck, check_docs, check_i18n, check_words, node --check. **Not run:** unit tests; joints on anything but that block.
+`in_3775`: trim round edges: a closed run made from lines lost its last point, so the tilt turned along the closing run (old trims are mended on load); corners are now true mitres; edge choices are named. Cause read from the person's files and the code. **Run:** typecheck and the record, text and layer checks. **Not run:** the trim itself.
+
+## Handoff 3317 — 2026-12-27
+
+`in_3776`: cause not found by reading or compiling. The fresh capture page now shows loading state and errors on screen. Not run.
+
+## Handoff 3318 — 2026-12-27
+
+`in_3777`: on top faces of 100x60, 40x30, 200x20 and 16x12, Connect's Automatic places equal the Fastener tool's (M4 clearance, peg 4.5 mm, the same head radius); pegs built with no kernel error on each pair. **Not checked:** in the app, rims, hooks, pins, rails, placing on a larger face, board joints, the snap bead.
+
+## Handoff 3319 — 2026-12-27
+
+`in_3778`: ran the fresh capture page once in headless Chromium with a simulated camera, on the dev server. On `localhost`, Start, both recordings and saving worked. On a plain http network address the page has no camera and says so; it now names the address to put in the browser's flag. The phone's own failure was not reproduced.
+
+## Handoff 3320 — 2026-12-27
+
+`in_3779`. Authorised targeted browser check (headless, throwaway script) of the arc tangent snap, Offset on a rectangle plus arc with all lines selected, and Shift click adding to an open Offset: all worked, no page errors. It showed open runs offsetting different ways (arc out, sides in); `offset.ts` `pieces` now turns every open run away from the middle of the selection, checked again in the same script. `typecheck`, `check_docs`.
+
+## Handoff 3321 — 2026-12-27
+
+`in_3780` (`dec_scan_fresh_link`): the `BUILD=1` preview has "Scan 3D (trial)" and `/__fresh/` too (`FRESH_SCAN`, set by `preview.sh`). Typecheck, i18n and docs checked; not built or run.
+
+## Handoff 3322 — 2026-12-27
+
+`in_3781`: Scan 3 (`dec_scan3d`, `app/src/scan3d/`). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs; a one-off node script of `relief.ts` alone on the owner's photo (crop right, surface closed, hillshade looks like the carving). **Not run:** the app, the screen, Add to model, the `.glb` file. Depth is from light and shade; a depth model (e.g. Depth Anything V2 Small, licence to be read first) is the proposed next step if figures come out too flat, not agreed.
+
+## Handoff 3323 — 2026-12-27
+
+`in_3782`: looked at the three trim models in the app. The closing run no longer twists. Dentil blocks were sheared and serrated at corners: now a solid corner block, the rest fitted between corners, and sections by a corner lean gradually into the mitre. A sharp highlight stays on one round mitre; no fold found in the sections, taken to be shading (not proven). **Run:** typecheck, record, text and layer checks, the three models in the browser. **Not run:** unit tests; drawing a new trim by hand.
+
+## Handoff 3324 — 2026-12-27
+
+`in_3783`: the split's joints tested and fixed. Tested in a browser at `in_3783` (80 × 40 × 30 block, eight pieces, twelve seams). Pegs, pins and snap hooks: see `dec_part_cutter`. **Run:** scratch browser scripts for the joints only, typecheck, check_docs, check_i18n, check_words, node --check. **Not run:** unit tests; joints on anything but that block.

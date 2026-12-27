@@ -10,7 +10,7 @@ alternative_to:
 ---
 # The fresh scan trial is reached from the app's ⋯ list
 
-The app is served as usual, and the phone capture page of `prototypes/scan-fresh/capture` opens from a row of the ⋯ list, at `/__fresh/`. The row and the page exist on the dev server only; the app imports nothing from the prototype.
+The app is served as usual, and the phone capture page of `prototypes/scan-fresh/capture` opens from a row of the ⋯ list, at `/__fresh/`. The row and the page exist on the dev server and in the built copy that `BUILD=1` previews (`in_3780`), and in no other build; the app imports nothing from the prototype.
 
 ## Rationale
 

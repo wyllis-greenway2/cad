@@ -16065,6 +16065,46 @@ With a screenshot of an arc standing on the two top corners of a rectangle.
 > When I draw an arc on top of a rectangle it doesn't snap when it becomes tangent, why not? If I select a bunch of lines before selecting offset tool it deselects all the lines which is really annoying because  I selected them to offset. Also if I shift select more than one line after offset it seems to cancel the tool as well.
 
 ## in_3775 — 2026-12-27 — directive
+Traced trim goes wrong round edges; asks for the choice of over the edge or on one face (`dec_traced_trim`). With a picture and three model files.
+
+> The trim can do some weird stuff when wrapped around an edge. Also should we offer for it to go 45 on the edge like it does now, plus go over on one surface or the other?
+
+## in_3776 — 2026-12-27 — directive
+Said about the fresh capture page.
+
+> The start button doesn't work
+
+## in_3777 — 2026-12-27 — approval
+The AI offered to compare Connect's layouts with the Fastener tool's on test blocks.
+
+> Compare the layouts
+
+## in_3778 — 2026-12-27 — approval
+The AI asked to open the fresh capture page in a browser to reproduce the Start problem.
+
+> Yes, run that check
+
+## in_3779 — 2026-12-27 — directive
+Answering "Should I check all three in a browser?".
+
+> Check all three
+
+## in_3780 — 2026-12-27 — approval
+The AI offered to include the scan trial in the `BUILD=1` preview while keeping it out of releases.
+
+> yes add it to BUILD=1
+
+## in_3781 — 2026-12-27 — directive
+With a photo of a square carved wooden panel with a deity in a ring at its middle.
+
+> Dear mr claude, can you help me work on claude/exciting-ptolemy-rdfums ? I am interested in creating a tool that can make a 3d mesh of a 2d object. Lets do this project in our own folder so if it doesn't work we can delete it from the app easily. Lets put it under ... menu as scan 3. What I want to do is be able to upload an image like this, and have it create a 3d panel that looks the same.
+
+## in_3782 — 2026-12-27 — directive
+Asks for the trim fix to be checked on the three model files (`dec_traced_trim`).
+
+> Check my three models
+
+## in_3783 — 2026-12-27 — directive
 (Asked whether to test the joints of Split part in a browser on a split block.)
 
 > Test the joints
