@@ -2,15 +2,15 @@
 // over the trace, and what they made true is written as the sketch's own constraints. Nothing here touches the page.
 import { photoTrace } from "./enginefiles.ts";
 import type { ScanPiece, ScanResult, LineResult, RepeatResult } from "./enginefiles.ts";
-import { planeForDrawing } from "./tools.ts";
-import { apply } from "../operation/commands.ts";
-import { liftOf, normalOfPlane, splineStored, type Plane } from "../operation/part.ts";
-import { nextId } from "../operation/scene.ts";
-import { sketchCommand, importPlane } from "./importfile.ts";
-import { run, scene as sceneOf, selection, type Session } from "./session.ts";
-import type { Command } from "../operation/commands.ts";
-import type { Relation } from "../operation/scene.ts";
-import { drawnRef, formatId, type Ref } from "../shared/ref.ts";
+import { planeForDrawing } from "../../interaction/tools.ts";
+import { apply } from "../../operation/commands.ts";
+import { liftOf, normalOfPlane, splineStored, type Plane } from "../../operation/part.ts";
+import { nextId } from "../../operation/scene.ts";
+import { sketchCommand, importPlane } from "../../interaction/importfile.ts";
+import { run, scene as sceneOf, selection, type Session } from "../../interaction/session.ts";
+import type { Command } from "../../operation/commands.ts";
+import type { Relation } from "../../operation/scene.ts";
+import { drawnRef, formatId, type Ref } from "../../shared/ref.ts";
 
 type V = [number, number];
 /** The dial's steps: 0 is as measured. */

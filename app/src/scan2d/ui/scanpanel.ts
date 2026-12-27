@@ -1,10 +1,10 @@
 // The Scan part screen (`dec_scan_part`): the picture with what was traced drawn over it, and a panel with what to make of it, its dial
 // (Cleanup for a part, Detail for line art, Darkness for filled shapes, `dec_scan_line_art`, `dec_scan_area_filled`), the area, the width and the way out. It shows what it is told and says what the person did.
-import { textButton, guardOpenClicks } from "./look.ts";
-import { panelShell, panelTitle, panelRow, choiceSelect, fillSelect, numberInput, noteBox, setNote, panelButtons } from "./panelkit.ts";
-import { C, LAYER, SPACE, fontOf } from "../shared/style.ts";
-import { t } from "../shared/i18n.ts";
-import { unitName } from "../shared/units.ts";
+import { textButton, guardOpenClicks } from "../../ui/look.ts";
+import { panelShell, panelTitle, panelRow, choiceSelect, fillSelect, numberInput, noteBox, setNote, panelButtons } from "../../ui/panelkit.ts";
+import { C, LAYER, SPACE, fontOf } from "../../shared/style.ts";
+import { t } from "../../shared/i18n.ts";
+import { unitName } from "../../shared/units.ts";
 
 export type ScanAs = "part" | "photo" | "drawing" | "filled" | "repeat";
 type Grey = { data: Uint8Array; w: number; h: number };

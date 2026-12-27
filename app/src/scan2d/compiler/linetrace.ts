@@ -1,6 +1,6 @@
 // Line art for the Scan screen (`dec_scan_line_art`): the lines inside a picture as free curves. Nothing is perfected and no shape is
 // guessed. All the lines there are get found once; the Detail dial and the erasing only choose among them. Pure.
-import { splinePoints } from "../operation/spline.ts";
+import { splinePoints } from "../../operation/spline.ts";
 
 type V = [number, number];
 /** A photograph has edges where the tone changes; a drawing already has lines, and their middles are followed. */

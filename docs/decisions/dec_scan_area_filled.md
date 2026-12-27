@@ -10,7 +10,7 @@ date: 2026-12-25
 
 On the Scan screen, **Choose area** takes a box dragged on the picture, and only that is traced, in every mode (**Whole picture** undoes
 it). **Scan as → Filled shapes** draws the outline of each dark area as closed splines, so they can be extruded or cut; one **Darkness**
-dial says how light a tone still counts (`compiler/linetrace.ts` `traceFilled`).
+dial says how light a tone still counts (`scan2d/compiler/linetrace.ts` `traceFilled`).
 
 The AI's choices while building, **not asked**: dark is the shape, unless the picture's edge is mostly dark; specks are dropped; the eraser
 removes an outline whole, so none is left open; the outlines carry no constraints.

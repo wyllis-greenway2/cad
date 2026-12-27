@@ -1,6 +1,6 @@
-// The page's end of the thread Scan part traces in (`scan-worker.ts`). Only the latest question is answered: an older one resolves to
+// The page's end of the thread Scan part traces in (`scan2d/worker.ts`). Only the latest question is answered: an older one resolves to
 // undefined, and the caller does nothing with it.
-import type { ScanAsk, ScanAnswer, ScanSettings } from "./scan-worker.ts";
+import type { ScanAsk, ScanAnswer, ScanSettings } from "./worker.ts";
 type Answer = ScanAnswer["result"] | undefined;
 
 export function createScanTracer() {
@@ -9,7 +9,7 @@ export function createScanTracer() {
   const answer = (r: Answer): void => { const done = waiting; waiting = null; done?.(r); };
   const drop = (): void => { worker?.terminate(); worker = null; };
   const spawn = (): Worker => {
-    const w = new Worker(new URL("./scan-worker.ts", import.meta.url), { type: "module" });
+    const w = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
     w.addEventListener("message", (e: MessageEvent<ScanAnswer>) => { if (e.data.id === id) answer(e.data.result); });
     w.addEventListener("error", () => { drop(); answer(null); });
     return w;

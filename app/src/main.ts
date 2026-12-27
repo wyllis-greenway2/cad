@@ -68,6 +68,7 @@ import { exportFile } from "./interaction/exportfile.ts";
 import { leftOutOfFile, withLeftOut } from "./interaction/stepwords.ts";
 import { aboutOf } from "./operation/file.ts";
 import { webFiles, webStore } from "./platform/web-files.ts";
+import { readPhoto } from "./platform/photo.ts";
 import { createAutosave, withoutStep, holdTab, tabOpen } from "./platform/autosave.ts";
 import { openBrowserStore } from "./platform/store.ts";
 import { createProjects, type SaveStatus } from "./platform/projects.ts";
@@ -122,10 +123,7 @@ import { layFace, layOut, defaultLayout, layoutView, type Layout, type LayFace, 
 import { nearestOnLine } from "./interaction/holemove.ts";
 import { dot } from "./math/vec.ts";
 import { createCutMark } from "./ui/cutmark.ts";
-import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
-import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
-import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult } from "./interaction/scan.ts";
-import { createScanTracer } from "./scan-async.ts";
+import { createScan2d } from "./scan2d/start.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { doctorData, REPAIR_ID, repairTarget } from "./interaction/doctormesh.ts";
 import { deflateSync, inflateSync } from "fflate";
@@ -593,7 +591,7 @@ function menuPick(id: string): void {
   if (id === "settings" || id === "settingspage") settingsPage.open(); // (straight to the Settings page, which has Parameters and Cache as sections, `in_2779`)
   else if (id === "constraints") dispatch({ type: "runAction", id: "constraints" });
   else if (id === "export") void exportDialogFlow();
-  else if (id === "scan:part") scanOpen(); // (`dec_scan_part`)
+  else if (id === "scan:part") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan2d.open(); } // (`dec_scan_part`)
   else if (id === "scan:fresh") { if (!window.open("/__fresh/", "_blank")) location.assign("/__fresh/"); } // (a new tab, so the model stays open; a browser that refuses one goes there instead; `dec_scan_fresh_link`)
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
@@ -893,94 +891,8 @@ const motionBar = createMotionBar(document.body, (i) => dispatch(i));
 const backButton = createBackTo3dButton(document.getElementById("bottombar")!, () => drawingLeave());
 const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (id) => dispatch({ type: "runAction", id }));
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
-// Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the page is, so the screen comes back as it was left
-const scan: { photo: Photo | null; result: ScanResult | LineResult | RepeatResult | null; /** the copies of a repeated shape left out by hand */ removed: number[]; as: ScanAs; level: number; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean } = { photo: null, result: null, removed: [], as: "part", level: 1, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false };
-const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
-const SCAN_HELP = "A flat part on a plain background, shot from above.";
-const ERASE_HELP = "Paint over the picture to erase lines.";
-const repeatOf = (): RepeatResult | null => (scan.result && "copies" in scan.result ? scan.result : null);
-function scanHelp(): string | null {
-  if (scan.as === "part") return scan.result ? null : SCAN_HELP;
-  if (scan.as !== "repeat") return scan.result ? ERASE_HELP : null;
-  if (!scan.area) return "Choose area round one copy of the shape.";
-  const r = repeatOf();
-  return !r ? null : r.why === "few" ? "Too few copies to combine: this is one copy alone." : r.why === "disagree" ? "The copies do not agree well enough to combine: this is one copy alone." : "Press a box on the picture to leave that copy out or put it back.";
-}
-/** The dabs are kept on the whole picture; the tracer works on the area. */
-const scanErased = () => scan.erased.map((d) => ({ x: d.x - (scan.area?.[0] ?? 0), y: d.y - (scan.area?.[1] ?? 0), r: d.r }));
-const scanSettings = () => (scan.as === "repeat" ? { as: scan.as, box: scan.area!, removed: scan.removed, dark: scan.dark } : scan.as === "part" ? { as: scan.as, level: scan.level } : scan.as === "filled" ? { as: scan.as, dark: scan.dark, erased: scanErased() } : { as: scan.as, detail: scan.detail, erased: scanErased() });
-/** What was traced, set back where its area lies on the picture. */
-const scanLines = (): [number, number][][] => { const [x, y] = scan.area ?? [0, 0]; return (scan.result?.lines ?? []).map((l) => l.map(([px, py]): [number, number] => [px + x, py + y])); };
-const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0, repeat: scanRepeat() });
-function scanRepeat(): ScanShown["repeat"] {
-  const r = repeatOf();
-  return r && scan.area ? { copies: r.copies, combined: r.combined, count: r.count, one: r.one, unit: r.unit, lines: r.lines, size: [scan.area[2], scan.area[3]] } : null;
-}
-/** The picture, or its chosen area, handed to the tracer; a repeated shape looks for its copies in the whole picture, once one is boxed. */
-function scanTrace(): void {
-  scan.result = null;
-  if (scan.photo && !(scan.as === "repeat" && !scan.area)) return void scanAwait(scanTracer.trace(scan.as !== "repeat" && scan.area ? cropPhoto(scan.photo, scan.area) : scan.photo, scanSettings()));
-  Object.assign(scan, { busy: false, note: scan.photo ? scanHelp() : scan.note });
-  scanPanel.show(scanShown());
-}
-const scanPanel = createScanPanel(document.body, CLEANUPS, {
-  choose: () => void scanChoose(),
-  as: (what) => { scan.as = what; scanTrace(); },
-  cleanup: (level) => { scan.level = level; scanAgain(); },
-  detail: (value) => { scan.detail = value; scanAgain(); },
-  dark: (value) => { scan.dark = value; scanAgain(); },
-  area: (box) => { if (!scan.photo) return; Object.assign(scan, { area: box, removed: [] }); scanTrace(); },
-  press: (x, y) => {
-    const i = repeatOf()?.copies.findIndex((c, k) => k > 0 && x >= c.box[0] && x < c.box[0] + c.box[2] && y >= c.box[1] && y < c.box[1] + c.box[3]) ?? -1;
-    if (i < 0) return;
-    scan.removed = scan.removed.includes(i) ? scan.removed.filter((k) => k !== i) : [...scan.removed, i];
-    scanAgain();
-  },
-  erase: (x, y, r) => { scan.erased.push({ x, y, r }); },
-  unerase: () => { scan.erased = []; scanAgain(); },
-  make: (width) => scanMake(width),
-  close: () => scanPanel.close(),
-});
-function scanOpen(): void {
-  closeMenus();
-  if (state.exploded !== null) return say(EXPLODED_SAYS);
-  scan.note = scan.busy ? "Tracing the photo…" : scanHelp();
-  scanPanel.open(scan.level, scan.detail, scan.dark, scan.width || lengthTypedText(100));
-  scanPanel.show(scanShown());
-}
-async function scanChoose(): Promise<void> {
-  const file = await webFiles.pick("image/*");
-  if (!file) return;
-  const photo = await readPhoto(file.bytes);
-  if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
-  Object.assign(scan, { photo, result: null, erased: [], removed: [], area: null });
-  scanTrace();
-}
-/** A dial or the eraser moved: choose again (the drawing shown stays until the new one is ready). */
-function scanAgain(): void {
-  if (scan.result || scan.busy) void scanAwait(scanTracer.again(scanSettings()));
-}
-/** Say the work is going on, then show what came of it, unless a later question has taken its place. */
-async function scanAwait(answer: Promise<ScanResult | LineResult | RepeatResult | null | undefined>): Promise<void> {
-  Object.assign(scan, { busy: true, note: "Tracing the photo…" });
-  scanPanel.show(scanShown());
-  const result = await answer;
-  if (result === undefined) return;
-  Object.assign(scan, { busy: false, result });
-  scan.note = result ? scanHelp() : scan.as === "part" ? "No part was found. Try a plainer background." : scan.as === "filled" ? "No shapes were found. Try another darkness." : "No lines were found. Try another picture.";
-  scanPanel.show(scanShown());
-}
-function scanMake(width: string): void {
-  if (!scan.result || scan.busy) return;
-  const mm = typedLength(width);
-  if (mm === null || !(mm > 0)) { scan.note = "Type the width of the part."; return scanPanel.show(scanShown()); }
-  scan.width = width;
-  const done = "curves" in scan.result ? makeLineSketch(state.session, scan.result, mm) : makeScanSketch(state.session, scan.result, mm);
-  if (!done.made) { scan.note = "The sketch could not be made."; return scanPanel.show(scanShown()); }
-  state = { ...state, session: { ...done.session, message: "Sketch made from the photo" } };
-  dirty = true;
-  scanPanel.close();
-}
+// The 2D scan system, all of it in `scan2d/` (its README says how to take it out)
+const scan2d = createScan2d({ session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; } });
 const cutMark = createCutMark(document.body);
 const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld()) connectMake(v); else connectEnd(true); }, () => connectEnd(true), () => connectEnd(false),
   (l) => { if (connectJob?.layout && connectHeld()) { connectJob.layout = l; connectMake(connectJob.values); } },

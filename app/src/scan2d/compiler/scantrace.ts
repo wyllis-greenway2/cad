@@ -1,5 +1,5 @@
 // A photo traced and cleaned up for Scan part (`dec_scan_part`). Pure, and slow on a busy part, so the page runs it in a thread of its own
-// (`scan-worker.ts`).
+// (`scan2d/worker.ts`).
 import * as T from "./phototrace.mjs";
 import type { ScanPiece, Traced } from "./phototrace.mjs";
 

@@ -10,7 +10,7 @@ date: 2026-12-24
 
 The ⋯ list has **Scan part…**. It opens a screen of its own where a photo is chosen (an image for now; video is not built). The trace is
 shown over the photo, one **Cleanup** dial sets how much is put right, and **Make sketch** adds an ordinary sketch with its constraints
-(`interaction/scan.ts`, `compiler/phototrace.mjs`). Everything after that is sketching.
+(`scan2d/interaction/scan.ts`, `scan2d/compiler/phototrace.mjs`). Everything after that is sketching.
 
 The AI's choices while building, **not asked** (to be said to the owner): the longest length of the part is typed (default 100 mm; its width until 2026-12-26, which was wrong on a part with slanted sides, since the trace is turned level); the dial starts
 at Tidy; the sketch goes on the selected plane or face, else XY; the photo is not kept in the project; the camera is taken to look straight
@@ -21,8 +21,8 @@ square gasket fair; a thin glossy ring poor (glare); a pale-middled ring wrong (
 takes up to 20 s on a part with many pieces and holds the page (the trace itself 2 to 5 s); a photo of several gaskets or a large head
 gasket can hold it past 30 s; only the largest object of a photo is taken; the view does not move to the new sketch.
 
-**Freeze mended and checked (same day):** the trace and the cleanup run in a thread of their own (`scan-worker.ts`), and the cleanup's
-distance checks skip what cannot change the answer (`compiler/phototrace.mjs`). The drawings are the same as before; the page no longer stalls while
+**Freeze mended and checked (same day):** the trace and the cleanup run in a thread of their own (`scan2d/worker.ts`), and the cleanup's
+distance checks skip what cannot change the answer (`scan2d/compiler/phototrace.mjs`). The drawings are the same as before; the page no longer stalls while
 tracing (at most 53 ms). The cleanup went from 2 to 58 s down to 0.1 to 1.5 s on the parts tried. Still slow, in the background: a whole
 head gasket photo (19 s, a dial change 13 s) and a busy line drawing (54 s, 57 s); Make sketch holds the page about 1 s on those two.
 

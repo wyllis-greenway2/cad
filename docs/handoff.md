@@ -12001,3 +12001,6 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 
 `in_3765`: Scan part takes the longest length again (`ba109dea`'s app and `dec_scan_part` changes; its prototype changes stay out), and the roadmap pin is removed. Ran: `typecheck`, `check_i18n`, `check_words`, `check_docs`. No tests.
 
+## Handoff 3308 — 2026-12-27
+
+`in_3766`: Scan part moved to `app/src/scan2d/` (`dec_scan2d_folder`). Typecheck, check_layers, check_i18n, check_words, check_docs; not run in the app.

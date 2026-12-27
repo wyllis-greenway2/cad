@@ -27,6 +27,16 @@ BROWSER = re.compile(r"\b(?:window\b(?!\s*:)|(document|navigator|localStorage|se
 IMPORT = re.compile(r"""^\s*(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+)?['"]([^'"]+)['"]""", re.M)
 # the one place the interaction layer asks the engine through, and the one for other programs' files (dec_refactor_old_app item 6, in_1904)
 ENGINE_DOORS = ("interaction/engine.ts", "interaction/enginefiles.ts")
+# A part of the app kept in one folder so that it can be taken out (scan2d/: the 2D scan system). Inside it the layer folders mean what they
+# mean outside, a file directly in it is wiring (as src/*.ts is), and from outside only main.ts may import it.
+FEATURES = ("scan2d",)
+
+
+def layered(parts: tuple) -> tuple:
+    """The path's parts as the layer rules read them."""
+    return parts[1:] if parts and parts[0] in FEATURES else parts
+
+
 KERNEL_PKGS = ("replicad", "replicad-opencascadejs", "opencascade")
 
 
@@ -84,9 +94,10 @@ def main() -> int:
     files = [p for p in ROOT.rglob("*.ts")]
     for f in files:
         rel = f.relative_to(ROOT)
-        layer = rel.parts[0]
+        parts = layered(rel.parts)
+        layer = parts[0]
         layer = "shared" if layer == "locales" else layer  # (the translation tables are data of the shared layer: `shared/i18n.ts` reads them, `dec_languages`)
-        if len(rel.parts) == 1:
+        if len(parts) == 1:
             layer = "root"  # the composition root (src/*.ts: main.ts and the kernel's thread files): wires every layer together; it may import all of them and the browser
         if layer not in ALLOWED:
             problems.append(f"{rel}: not inside a known layer folder ({', '.join(sorted(ALLOWED))})")
@@ -98,7 +109,11 @@ def main() -> int:
             if spec.startswith("."):
                 target = (f.parent / spec).resolve()
                 try:
-                    tparts = target.relative_to(ROOT).parts
+                    whole = target.relative_to(ROOT).parts
+                    if whole[0] in FEATURES and rel.parts[0] != whole[0] and rel.as_posix() != "main.ts":
+                        problems.append(f"{rel}: only main.ts may import from {whole[0]}/, so that it can be taken out ({spec})")
+                        continue
+                    tparts = layered(whole)
                     tl = "root" if len(tparts) == 1 else ("shared" if tparts[0] == "locales" else tparts[0])  # a file directly in app/src belongs to the composition root (main.ts and the kernel's thread: kernel-async.ts, kernel-worker.ts)
                 except ValueError:
                     # (the one library kept in app/vendor that code imports: the mesh library, by the mesh kernel only, `dec_mesh_bodies`)
@@ -108,7 +123,7 @@ def main() -> int:
                     continue
                 if tl != layer and tl not in ALLOWED[layer]:
                     problems.append(f"{rel}: the {layer} layer may not import the {tl} layer ({spec})")
-                elif layer == "interaction" and tl == "compiler" and rel.as_posix() not in ENGINE_DOORS:
+                elif layer == "interaction" and tl == "compiler" and "/".join(parts) not in ENGINE_DOORS:
                     problems.append(f"{rel}: the interaction layer reaches the compiler only through interaction/engine.ts or interaction/enginefiles.ts ({spec})")
             else:
                 bare = spec.split("/")[0] if not spec.startswith("@") else "/".join(spec.split("/")[:2])

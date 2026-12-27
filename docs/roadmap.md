@@ -466,3 +466,4 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 - **Repeated shape in Scan** (`dec_scan_repeat`): never run; its limits come from one picture.
 
 - **Pinned, 3271 handoff:** `check_i18n` reports «the face the cage was made on is gone» (the smooth cage, `dec_smooth_cage`) as not registered for translation; not mended here.
+- **`check_manufacturing_boundary` reports** the mesh kernel's imports of `vendor/manifold` ("outside src"; seen 2026-12-27, not touched by that session).

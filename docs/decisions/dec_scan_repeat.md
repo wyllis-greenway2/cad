@@ -10,7 +10,7 @@ date: 2026-12-25
 
 **Scan as → Repeated shape**: one copy is boxed (**Choose area**), the app finds the others, a press on a found box leaves it out or puts
 it back, and the copies are combined pixel by pixel by their middle value. Its outlines (as Filled shapes, `dec_scan_area_filled`) become
-the sketch: one unit (`compiler/repeat.ts`).
+the sketch: one unit (`scan2d/compiler/repeat.ts`).
 
 **The check:** with four or more copies, the others combined must predict a left-out copy better than one other copy does (edges compared),
 and the copies must resemble each other above chance. If not, nothing is combined: the boxed copy alone is traced, and the screen says why.

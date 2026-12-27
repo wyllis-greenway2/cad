@@ -16020,3 +16020,6 @@ Scan part's longest-length fix is to be restored (the rest of the scanner work s
 
 > put the width fix back
 
+## in_3766 — 2026-12-27 — directive
+
+> okay could we move "Scan part: photo tracing, line art, filled shapes, Repeated shape" to its own folder too but still have it function the same in the app in order to isolate it as a prototype part in case it doesn't work out it should be easy to remove? I want to tag this as the 2d system, I have another approach I want to try for the 3d system
