@@ -12227,3 +12227,7 @@ Not tried on any other object.
 ## Handoff 3363 — 2026-12-27
 
 `in_3824`: the report that Ctrl+Z closes Deform cage was not reproduced (demo box and the person's panel, Ctrl and Meta, held or not). Undo sent as an action is now the tool's own step in Sculpt, the cages and Slash; a refused Done leaves the tool open; leaving the page with unapplied work asks first. Push pull, Fillet, Hollow, Move, Rotate, Scale, Mirror and Pattern close on the first Ctrl+Z without changing history (seen, not changed). Offered, not built: a draft of the tool's work saved after each stroke. **Run:** Ctrl+Z in the browser in 17 tools, typecheck, the record check. **Not run:** the two guards in the browser; unit tests.
+
+## Handoff 3364 — 2026-12-27
+
+`in_3826`. `learn.ts` `frame`: the model is read only while a lesson is open (on and not paused), any course, since single-operation lessons need the watcher to see the step done. What is done with the tutorial closed is no longer marked learned for a later beginner course. `typecheck`, `check_docs` only; not tested or seen in a browser. A learn test that expects credit for work done with the tutorial closed is out of date.

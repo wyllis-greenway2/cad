@@ -1004,28 +1004,35 @@ export function createLearn(p: LearnParts) {
       }
       if (remake) { const { q, say } = remake; doSetup(q, true); p.notify(say); return; }
       draw.sharp(progress.on && !progress.paused && p.ring().open);
-      const facts = fnow();
-      if (debug)
-        debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
-      if (held && !facts.pending && !facts.dragging) {
-        const { action, at } = held;
-        held = null;
-        if (facts.cursor >= at) did(action); // (taken back before it was applied: nothing to look at)
+      // the model is read only while a lesson is open: closed or paused, nothing is watched and nothing done counts as learned (`in_3826`)
+      let facts!: ReturnType<typeof fnow>;
+      if (!progress.on || progress.paused) {
+        prev = null; held = null; dragFrom = null; wallFrom = null; wallDragged = false;
+        if (extras) { extras = false; extrasFlip = true; }
+      } else {
+        facts = fnow();
+        if (debug)
+          debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
+        if (held && !facts.pending && !facts.dragging) {
+          const { action, at } = held;
+          held = null;
+          if (facts.cursor >= at) did(action); // (taken back before it was applied: nothing to look at)
+        }
+        const seen = observe(prev, facts);
+        for (const a of seen) did(a);
+        const wrong = mini() && progress.on && !progress.paused && p.inPractice() ? list().find((q) => q.id === setFor && !progress.learned.includes(q.id) && q.wrong && seen.includes(q.wrong.action)) : undefined;
+        if (wrong) { doSetup(wrong, true); p.notify(said(wrong.wrong)!); return; } // (a mini lesson's part finished the wrong way, a chamfer where a round was asked: the model is made again and the part asked for once more)
+        const off = mini() && progress.on && !progress.paused && p.inPractice() && !facts.dragging ? list().find((q) => q.id === setFor && !progress.learned.includes(q.id) && q.astray?.when(facts)) : undefined;
+        if (off) { doSetup(off, true); p.notify(said(off.astray)!); return; }
+        if (facts.dragging) dragFrom ??= (prev ?? facts).draw?.at ?? null; // (a drawn point, circle or spline point dragged: told from where it was before the drag, once the drag ends, `mini/sketch.ts`)
+        else if (dragFrom !== null) { if (facts.draw && facts.draw.at !== dragFrom) did("draw:moved"); dragFrom = null; }
+        if (facts.wallPull && wallFrom === null) { wallFrom = facts.cursor; wallDragged = false; } // (a round wall's pull opens: the cursor now; when it ends, a pull kept leaves the history further on)
+        if (facts.wallPull) { const d = p.state().drag; if (d && "handle" in d) wallDragged = true; } // (the arrow was dragged)
+        else if (wallFrom !== null) { if ((facts.cursor > wallFrom || wallDragged) && !facts.sketching) did("face.pulled"); wallFrom = null; wallDragged = false; } // (pulled and kept, or pulled and then given up by a click elsewhere: the person did what the step asked, so it is not asked again for ever, `in_3086`)
+        prev = facts;
+        { const many = progress.on && !progress.paused && p.inPractice() && !mini() && facts.bodies >= 2; /* (a mini lesson's own model may have several) */ if (many !== extras) { extras = many; extrasFlip = true; } }
+        if (progress.on && !progress.paused && p.inPractice()) progress = known(progress, list(), facts); // (only the practice part says what is known: the person's own solid, on the page before the lessons move to their project, marked Extrude learned and the lesson then said "Your solid is gone")
       }
-      const seen = observe(prev, facts);
-      for (const a of seen) did(a);
-      const wrong = mini() && progress.on && !progress.paused && p.inPractice() ? list().find((q) => q.id === setFor && !progress.learned.includes(q.id) && q.wrong && seen.includes(q.wrong.action)) : undefined;
-      if (wrong) { doSetup(wrong, true); p.notify(said(wrong.wrong)!); return; } // (a mini lesson's part finished the wrong way, a chamfer where a round was asked: the model is made again and the part asked for once more)
-      const off = mini() && progress.on && !progress.paused && p.inPractice() && !facts.dragging ? list().find((q) => q.id === setFor && !progress.learned.includes(q.id) && q.astray?.when(facts)) : undefined;
-      if (off) { doSetup(off, true); p.notify(said(off.astray)!); return; }
-      if (facts.dragging) dragFrom ??= (prev ?? facts).draw?.at ?? null; // (a drawn point, circle or spline point dragged: told from where it was before the drag, once the drag ends, `mini/sketch.ts`)
-      else if (dragFrom !== null) { if (facts.draw && facts.draw.at !== dragFrom) did("draw:moved"); dragFrom = null; }
-      if (facts.wallPull && wallFrom === null) { wallFrom = facts.cursor; wallDragged = false; } // (a round wall's pull opens: the cursor now; when it ends, a pull kept leaves the history further on)
-      if (facts.wallPull) { const d = p.state().drag; if (d && "handle" in d) wallDragged = true; } // (the arrow was dragged)
-      else if (wallFrom !== null) { if ((facts.cursor > wallFrom || wallDragged) && !facts.sketching) did("face.pulled"); wallFrom = null; wallDragged = false; } // (pulled and kept, or pulled and then given up by a click elsewhere: the person did what the step asked, so it is not asked again for ever, `in_3086`)
-      prev = facts;
-      { const many = progress.on && !progress.paused && p.inPractice() && !mini() && facts.bodies >= 2; /* (a mini lesson's own model may have several) */ if (many !== extras) { extras = many; extrasFlip = true; } }
-      if (progress.on && !progress.paused && p.inPractice()) progress = known(progress, list(), facts); // (only the practice part says what is known: the person's own solid, on the page before the lessons move to their project, marked Extrude learned and the lesson then said "Your solid is gone")
       if (progress !== saved) {
         saved = progress;
         p.storage.set(L.storageKey, save(progress));

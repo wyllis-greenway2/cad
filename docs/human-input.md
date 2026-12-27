@@ -16315,3 +16315,7 @@ Undo in a tool in hand must step back, not close it; asks which other operations
 After the report on `in_3745` listed the cases still silent.
 
 > Fix the silent ones that are left
+
+## in_3826 — 2026-12-27 — directive
+
+> okay so why not make it only watch when tutorial is on and open and on the beginner lesson only?
