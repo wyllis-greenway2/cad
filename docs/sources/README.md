@@ -342,3 +342,4 @@ Looked up by the AI at the owner's request, to check the preset table. **Only Au
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
 | Google, Objectron dataset (https://github.com/google-research-datasets/Objectron; files under storage.googleapis.com/objectron), 2026-12-27 | read; a few videos and annotations fetched, not committed | C-UDA (computational use) | real phone videos with camera positions and true box sizes to try the scanner on | `prototypes/cup_scan_fit/objectron.py` |
+| Gazebo Fuel, GoogleResearch scanned objects (https://fuel.gazebosim.org/1.0/GoogleResearch/models), 2026-12-27 | searched: the site answered 502, nothing fetched | not checked | nothing yet (household objects with exact shapes) | `prototypes/cup_scan_fit/README.md` |

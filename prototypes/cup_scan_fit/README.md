@@ -77,3 +77,5 @@ On the cup video, 40 frames scored the same as 144 (0.91), so more frames mostly
 A bounding box says nothing about hollows or inner corners: the rendered cup came out solid and the bracket's corner
 is partly filled. The cutout model often took the whole page as part of the small bracket, which is the next thing to fix
 (idea: compare with the bare-page video, which we have).
+
+Not done: the scanned household objects (Gazebo Fuel answered 502 on 2026-12-27).
