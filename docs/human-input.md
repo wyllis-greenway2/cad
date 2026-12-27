@@ -15857,6 +15857,11 @@ A connector reports a deleted object (with a saved model and a screenshot).
 > It says the body is deleted when I try to apply the mate?
 
 ## in_3733 — 2026-12-27 — approval
+The AI asked to replay the saved model in the kernel to check the fix.
+
+> Replay my model
+
+## in_3734 — 2026-12-27 — approval
 Round caps and Inflate on the smooth cage (`dec_smooth_cage`): answering "Do you want me to add both?"
 
 > Add caps and Inflate
