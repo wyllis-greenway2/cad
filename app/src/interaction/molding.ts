@@ -2,7 +2,7 @@
 import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
-import { packPath, rayHit, tracedPath, unpackPath, type Path, type PathPoint, type Profile, type V3 } from "../math/molding.ts";
+import { onEdge, packPath, rayHit, tracedPath, unpackPath, type Path, type PathPoint, type Profile, type V3 } from "../math/molding.ts";
 import { normalAt, type Mesh } from "./cutmesh.ts";
 import { surfaceRun } from "./control/cutter.ts";
 import { lookup } from "../operation/scene.ts";
@@ -63,7 +63,8 @@ function trimStep(s: Scene, a: Answer, body: number, make: (width: number) => Pa
   const width = Number(kept?.width ?? round(sizeOf(mesh, among) / 16));
   const path = make(width);
   if (!path) return { ok: false, why: "Drag further for a trim" };
-  const params = { body: a.bodies?.[body]?.id ?? "", path: packPath(path), profile: String(kept?.profile ?? "round"), mode: String(kept?.mode ?? "add"), width, depth: Number(kept?.depth ?? round(width * 0.35)), pitch: Number(kept?.pitch ?? width), align: Number(kept?.align ?? 0), offset: Number(kept?.offset ?? 0) };
+  const edge = path.points.filter((q, i) => i > 0 && onEdge(mesh, [0, 1, 2].map((k) => (q.at[k]! + path.points[i - 1]!.at[k]!) / 2) as V3)).length > path.points.length / 4;
+  const params = { ...(edge ? { edge: 1 } : {}), body: a.bodies?.[body]?.id ?? "", path: packPath(path), profile: String(kept?.profile ?? "round"), mode: String(kept?.mode ?? "add"), width, depth: Number(kept?.depth ?? round(width * 0.35)), pitch: Number(kept?.pitch ?? width), align: Number(kept?.align ?? 0), offset: Number(kept?.offset ?? 0) };
   return { ok: true, command: { type: "addStep", step: { id: nextId(s, "s"), type: "molding", parts: [], params } } };
 }
 type Made = { ok: true; command: Command } | { ok: false; why: string };
@@ -138,7 +139,9 @@ function joined(runs: PathPoint[][]): Path[] {
         turn += (a[1]! * b[2]! - a[2]! * b[1]!) * up[0]! + (a[2]! * b[0]! - a[0]! * b[2]!) * up[1]! + (a[0]! * b[1]! - a[1]! * b[0]!) * up[2]!;
       }
       round[0] = { ...round[0]!, corner: true };
-      out.push({ points: turn < 0 ? turned(round) : round, closed: true });
+      // (the closing run keeps its end, so its tilt stays as it is all the way)
+      const whole = [round[0]!, ...got.slice(1)];
+      out.push({ points: turn < 0 ? turned(whole) : whole, closed: true });
     } else out.push({ points: got, closed: false });
   }
   return out;
@@ -176,11 +179,11 @@ export function moldingAlong(s: Scene, a: Answer, lines: readonly V3[][], extend
 }
 
 /** What can still be chosen about the newest trim. `side`: which part of it is on its line. */
-export function moldingChoice(s: Scene): { profile: Profile; raised: boolean; side: "middle" | "outer" | "inner" | "left" | "right" } | null {
+export function moldingChoice(s: Scene): { profile: Profile; raised: boolean; side: "middle" | "outer" | "inner" | "left" | "right" | "both" | "one" | "other" } | null {
   const last = lastTrim(s);
   if (!last) return null;
   const align = Number(last.params.align ?? 0), closed = String(last.params.path).startsWith("o");
-  return { profile: String(last.params.profile) as Profile, raised: last.params.mode !== "cut", side: !align ? "middle" : closed ? (align > 0 ? "outer" : "inner") : align > 0 ? "right" : "left" };
+  return { profile: String(last.params.profile) as Profile, raised: last.params.mode !== "cut", side: last.params.edge ? (!align ? "both" : align > 0 ? "one" : "other") : !align ? "middle" : closed ? (align > 0 ? "outer" : "inner") : align > 0 ? "right" : "left" };
 }
 
 const NEXT: Record<Profile, Profile> = { round: "bead", bead: "ogee", ogee: "dentil", dentil: "rope", rope: "round" };

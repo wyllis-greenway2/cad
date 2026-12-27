@@ -5,7 +5,7 @@ type Profile = "round" | "bead" | "ogee" | "dentil" | "rope";
 
 const SECTION: Record<Profile, string> = { round: "Trim: round", bead: "Trim: bead", ogee: "Trim: ogee", dentil: "Trim: dentil", rope: "Trim: rope" };
 
-const SIDE = { middle: "On line: middle", outer: "On line: outer edge", inner: "On line: inner edge", left: "On line: left edge", right: "On line: right edge" } as const;
+const SIDE = { middle: "On line: middle", outer: "On line: outer edge", inner: "On line: inner edge", left: "On line: left edge", right: "On line: right edge", both: "On edge: over both", one: "On edge: one face", other: "On edge: other face" } as const;
 
 export function createMoldingBar(press: (what: "profile" | "mode" | "draw" | "side") => void) {
   const button = (words: string, what: "profile" | "mode" | "draw" | "side"): HTMLButtonElement => {

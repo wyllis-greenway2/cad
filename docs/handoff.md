@@ -12032,3 +12032,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3315 — 2026-12-27
 
 `in_3774`. (1) `arcBulgeHint` only looked for rounds to be tangent to; straight drawn lines and body edges through an end count now, both ends when both fit. (2) Offset refused a selection that was not one outline (branching lines, mixed figures); `offset.ts` `pieces` cuts it into runs and offsets each. That this is the "deselects" the owner saw is inferred from reading, not reproduced. (3) Shift click while Offset has made nothing adds to it instead of applying/dropping it (`pointer.ts` `doClick`). `typecheck` and `check_docs` only; nothing tested or seen in a browser.
+
+## Handoff 3316 — 2026-12-27
+
+`in_3775`: trim round edges: a closed run made from lines lost its last point, so the tilt turned along the closing run (old trims are mended on load); corners are now true mitres; edge choices are named. Cause read from the person's files and the code. **Run:** typecheck and the record, text and layer checks. **Not run:** the trim itself.

@@ -114,12 +114,19 @@ function grid(s: Surface, cell: number, lo: V3, hi: V3): (a: V3, b: V3) => numbe
   };
 }
 
-/** Where a section stands along the path: the way the run goes there, and how much wider it is (at a mitre). */
-interface Station { at: V3; n: V3; t: V3; wide: number; l: number }
+/** Where a section stands along the path: the way the run goes there, and at a corner the plane the two runs meet in. */
+interface Station { at: V3; n: V3; t: V3; l: number; mitre?: V3; back?: number }
 
-/** The sections along the path at about every `step`: at a corner put down by hand one stands on the corner itself, turned half way and widened, so the two runs meet in a mitre. */
-function stations(path: Path, step: number, width: number): Station[] {
-  const p = path.closed ? [...path.points, path.points[0]!] : path.points;
+/** A closed path laid along lines before its closing run kept its end: the end is put back, or its tilt would turn all along that run. */
+function ended(path: Path): PathPoint[] {
+  const first = path.points[0]!, last = path.points[path.points.length - 1]!;
+  return path.closed && last.corner && Math.hypot(...sub(last.at, first.at)) > 0.05 ? [...path.points, { at: first.at, n: last.n }] : path.points;
+}
+
+/** The sections along the path at about every `step`: at a corner one stands on the corner itself, the run coming in carried on to the plane that halves the turn, so the two runs meet in a mitre however they are tilted. */
+function stations(path: Path, step: number, half: number): Station[] {
+  const points = ended(path);
+  const p = path.closed ? [...points, points[0]!] : points;
   const l = lengths(p), long = l[l.length - 1]!;
   const at = (x: number): PathPoint => {
     let j = 0;
@@ -128,18 +135,18 @@ function stations(path: Path, step: number, width: number): Station[] {
     return { at: add(a.at, sub(b.at, a.at), k), n: unit(add(a.n, sub(b.n, a.n), k)) };
   };
   const wrap = (x: number): number => (path.closed ? ((x % long) + long) % long : Math.max(0, Math.min(long, x)));
+  const apart = (a: number, b: number): number => (path.closed ? Math.min(Math.abs(a - b), long - Math.abs(a - b)) : Math.abs(a - b));
   const corners: { l: number; station: Station; reach: number }[] = [];
-  path.points.forEach((q, i) => {
-    if (!q.corner || (!path.closed && (i === 0 || i === path.points.length - 1))) return;
-    const here = l[i]!, look = Math.min(step, long / 4);
-    const up = unit(at(wrap(here - look)).n.map((v, k) => v + at(wrap(here + look)).n[k]!) as V3);
-    const flat = (v: V3): V3 => unit(add(v, up, -dot(v, up)));
-    const before = flat(sub(q.at, at(wrap(here - look)).at)), after = flat(sub(at(wrap(here + look)).at, q.at));
+  points.forEach((q, i) => {
+    const here = l[i]!;
+    if (!q.corner || (!path.closed && (here < 1e-6 || here > long - 1e-6)) || corners.some((c) => apart(c.l, here) < 1e-3)) return;
+    const look = Math.min(step, long / 4), from = at(wrap(here - look));
+    const before = unit(sub(q.at, from.at)), after = unit(sub(at(wrap(here + look)).at, q.at));
     const turn = Math.acos(Math.max(-1, Math.min(1, dot(before, after))));
     if (turn < 0.17 || turn > 2.6) return; // (nearly straight needs none; doubled back cannot be mitred)
-    corners.push({ l: here, reach: (width / 2) * Math.tan(turn / 2), station: { at: q.at, n: up, t: unit(add(before, after)), wide: 1 / Math.cos(turn / 2), l: here } });
+    const reach = half * Math.tan(turn / 2);
+    corners.push({ l: here, reach, station: { at: q.at, n: from.n, t: before, mitre: unit(add(before, after)), back: Math.max(reach, step), l: here } });
   });
-  const apart = (a: number, b: number): number => (path.closed ? Math.min(Math.abs(a - b), long - Math.abs(a - b)) : Math.abs(a - b));
   const count = Math.max(2, Math.min(3000, Math.ceil(long / step)));
   const out: Station[] = corners.map((c) => c.station);
   for (let i = 0; i < (path.closed ? count : count + 1); i++) {
@@ -149,7 +156,7 @@ function stations(path: Path, step: number, width: number): Station[] {
     let lo = x - step, hi = x + step;
     for (const c of corners) for (const y of path.closed ? [c.l - long, c.l, c.l + long] : [c.l]) { if (y < x) lo = Math.max(lo, y); else hi = Math.min(hi, y); }
     const q = at(x);
-    out.push({ ...q, t: unit(sub(at(wrap(hi)).at, at(wrap(lo)).at)), wide: 1, l: x });
+    out.push({ ...q, t: unit(sub(at(wrap(hi)).at, at(wrap(lo)).at)), l: x });
   }
   return out.sort((a, b) => a.l - b.l);
 }
@@ -174,32 +181,34 @@ const ACROSS = 16;
 /** The solid to put on the surface (raised) or take out of it (cut): the section run along the path, its face wrapped onto the surface. Closed, facing out. Null when the path lies on none of the surface. */
 export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: number[]; triangles: number[] } | null {
   const { width, depth } = o, closed = path.closed;
-  const p = closed ? [...path.points, path.points[0]!] : path.points;
+  const points = ended(path), p = closed ? [...points, points[0]!] : points;
   const long = lengths(p)[p.length - 1]!;
   const patterned = o.profile === "dentil" || o.profile === "rope";
   // (a pattern's repeats are fitted to the path, so a closed one has no broken repeat)
   const pitch = patterned ? long / Math.max(1, Math.round(long / o.pitch)) : o.pitch;
   const step = Math.min(width / 6, patterned ? pitch / 12 : Infinity);
-  const even = stations(path, step, width);
-  const over = depth + width / 4 + 0.5, pad = (width + Math.abs(o.shift ?? 0)) * Math.max(...even.map((q) => q.wide)) + over;
+  const even = stations(path, step, width / 2 + Math.abs(o.shift ?? 0) + depth / 2);
+  const over = depth + width / 4 + 0.5, pad = 4 * (width + Math.abs(o.shift ?? 0)) + over; // (a sharp mitre reaches out furthest)
   const lo = [0, 1, 2].map((k) => Math.min(...even.map((q) => q.at[k]!)) - pad) as V3, hi = [0, 1, 2].map((k) => Math.max(...even.map((q) => q.at[k]!)) + pad) as V3;
   const near = grid(surface, Math.max(width, long / 200), lo, hi);
   const n = even.length, row = 2 * (ACROSS + 1);
   const vertices: number[] = [];
   let found = 0;
   even.forEach((q) => {
-    const t = q.t, wide = width * q.wide, l = q.l, shift = (o.shift ?? 0) * q.wide;
+    const t = q.t, wide = width, l = q.l, shift = o.shift ?? 0;
+    // (at a corner the surface is read a little back along the run, where its faces have not ended)
+    const read = q.back ? add(q.at, t, -q.back) : q.at;
     const flat = (n: V3): V3 => unit(sub(n, add([0, 0, 0], t, dot(n, t))));
-    let up = flat(q.n), at0 = q.at;
+    let up = flat(q.n), at0 = read;
     if (shift) {
       // (on an edge the trim set to one side lies on the face that side goes onto)
-      const faces = facing(surface, near, q.at);
+      const faces = facing(surface, near, read);
       if (faces.length > 1) {
         const step = Math.sign(shift) * Math.min(Math.abs(shift), width / 4);
-        const onto = faces.map(flat).find((n) => facing(surface, near, add(q.at, cross(t, n), step)).some((m) => dot(flat(m), n) > 0.95));
+        const onto = faces.map(flat).find((n) => facing(surface, near, add(read, cross(t, n), step)).some((m) => dot(flat(m), n) > 0.95));
         if (onto) up = onto;
       }
-      at0 = add(q.at, cross(t, up), shift);
+      at0 = add(read, cross(t, up), shift);
     }
     const side = cross(t, up);
     // (how far the surface lies from the flat across the path at each column, from the middle outward; past an edge it goes on as it was)
@@ -222,7 +231,11 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
     lift[mid] = drop(mid, 0);
     for (let j = mid + 1; j <= ACROSS; j++) lift[j] = drop(j, lift[j - 1]!);
     for (let j = mid - 1; j >= 0; j--) lift[j] = drop(j, lift[j + 1]!);
-    const at = (j: number, h: number): V3 => add(add(at0, side, (((2 * j) / ACROSS - 1) * wide) / 2), up, lift[j]! + h);
+    const stand = add(at0, t, q.back ?? 0);
+    const at = (j: number, h: number): V3 => {
+      const v = add(add(stand, side, (((2 * j) / ACROSS - 1) * wide) / 2), up, lift[j]! + h);
+      return q.mitre ? add(v, t, -dot(sub(v, q.at), q.mitre) / dot(t, q.mitre)) : v;
+    };
     const rise = (j: number): number => depth * height(o.profile, (2 * j) / ACROSS - 1, l, pitch, width);
     const sink = Math.min(depth, width / 4) + 0.1;
     // (the lower row, then the upper: where the section has no height the face stays just off the surface, so nothing is left there)
@@ -249,6 +262,12 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
   }
   if (volume < 0) for (let t = 0; t < triangles.length; t += 3) { const b = triangles[t + 1]!; triangles[t + 1] = triangles[t + 2]!; triangles[t + 2] = b; }
   return { vertices, triangles };
+}
+
+/** Whether a point lies on an edge of the surface, between two faces. */
+export function onEdge(s: Surface, p: V3): boolean {
+  const all = Array.from({ length: s.triangles.length / 3 }, (_, i) => 3 * i);
+  return facing(s, () => all, p).length > 1;
 }
 
 /** A move, turn or scale of the body since the path was drawn, as the history says it: the path goes with it. */
