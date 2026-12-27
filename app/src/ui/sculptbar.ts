@@ -18,7 +18,7 @@ const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "line", icon: "brushLine", label: "Add line" },
 ];
 /** The brushes of a smooth cage (`dec_smooth_cage`), and of a mesh. */
-const CAGE_TOOLS: ReadonlySet<Tool> = new Set<Tool>(["grab", "add", "sub", "smooth", "flat", "crease", "line"]);
+const CAGE_TOOLS: ReadonlySet<Tool> = new Set<Tool>(["grab", "add", "sub", "smooth", "flat", "inflate", "crease", "line"]);
 const { size: SIZE, over: OVER } = settings.sculpt;
 // (the slider goes from fine at the left to coarse at the right, evenly by ratio)
 const overAt = (v: number): number => OVER.most * (OVER.least / OVER.most) ** (v / 100);

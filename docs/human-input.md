@@ -15835,3 +15835,80 @@ Answering "Should I fix those other jumps to the wrong piece next?" (edge rounds
 > Fix those jumps too
 
 Asked whether the related test files, the naming stress test and browser checks may be run (not the full suite), the owner chose: "Yes, for this and later naming fixes (Recommended)", whose description read "Same checks, and I stop asking each time for face naming work."
+
+## in_3729 — 2026-12-27 — directive
+Whole-body cage and one body per brushing session (`dec_smooth_cage`, `dec_sculpt`).
+
+> Should we make it so that whatever surface you start sculpting on turns into a cage as well so it is continuous? at least for the same body? maybe we should do that for meshes too? limit to the body so you dont accidentially spread meshes to background things?
+
+## in_3730 — 2026-12-27 — approval
+Answering "Do you want me to build both and run that cage check?"
+
+> Build both
+
+## in_3731 — 2026-12-27 — directive
+(The Part cutter's snapping on a cylinder's rims.)
+
+> It still needs a bit of work, the lines dont snap to the edge end of the cylinders well. Can you run it and try to cut a pie wedge out of a cylinder?
+
+## in_3732 — 2026-12-27 — question
+A connector reports a deleted object (with a saved model and a screenshot).
+
+> It says the body is deleted when I try to apply the mate?
+
+## in_3733 — 2026-12-27 — approval
+The AI asked to replay the saved model in the kernel to check the fix.
+
+> Replay my model
+
+## in_3734 — 2026-12-27 — approval
+Round caps and Inflate on the smooth cage (`dec_smooth_cage`): answering "Do you want me to add both?"
+
+> Add caps and Inflate
+
+## in_3735 — 2026-12-27 — directive
+The cage should carry on round a body's corners (`dec_smooth_cage`).
+
+> It doesn't seem like you can't sculpt around corners of a body to start the next face under the tool as a cage
+
+## in_3736 — 2026-12-27 — directive
+
+> Sorry I lost the file, can you try the hollow, and then chamfer the inner corners?
+
+## in_3737 — 2026-12-27 — directive
+(The Part cutter, a wedge from a cylinder, sent with a screenshot and a model.)
+
+> I just can't get it to cut a wedge properly, it wont lock to the corners properly, it drops the line, it seems to connect the underlying plane in weird ways.
+
+## in_3738 — 2026-12-27 — directive
+
+> Huh yea you are right, the problem seems to be gone, there is another problem though, here in this file the pull arrow gets super tiny as you zoom in.
+
+## in_3739 — 2026-12-27 — question
+Which more joints: board joints, clips, snapping grooves (`q_key_tool`).
+
+> Okay that looks pretty good, thank you! Now what else should we do to make it better? what other joint types should we offer? Finger joint? dove tail? What about other types of joints that are not purely surface joints, like for example different scarf joints, or finger scarf joints, or finger joints for boards meeting at a corner at 90 degrees etc? Also what about clips and clasps designed to latch on to a a receiving part? maybe the tongue and groof and groove mates should have lips that can pop into receptive bumps as well?
+
+## in_3740 — 2026-12-27 — directive
+
+> Check the arrow
+
+## in_3741 — 2026-12-27 — approval
+The snap bead on lip and tongue (`dec_connect_tool`, `q_key_tool`).
+
+> Build the snap bead
+
+## in_3742 — 2026-12-27 — directive
+Carving: round faces, tracing across surfaces, tiling and linear patterns (`dec_mesh_bodies`). Typed cage dimensions are declined.
+
+> Lets just keep it simple for now, no need to add that. Can we work on the carving thing, it cannot be added to round or cylinder end cap faces, can we make it so it could trace across any surface? even another mesh surface? And what is carving exactly? is that cad based perfect cut shapes or is it meshed based? because if it is cad then maybe we shouldn't have it run across mesh surfaces. Also can we expand the pattern? they should be tilable, and some can be linear, like for example a carved pattern that could be used for crown molding or trim
+
+## in_3743 — 2026-12-27 — approval
+After the AI proposed carving along a path drawn on any surface, with cove, ogee, bead, dentil and rope sections (`dec_traced_trim`).
+
+> Build traced trim
+
+## in_3744 — 2026-12-27 — directive
+Build the other joints discussed (`dec_connect_tool`, `q_key_tool`).
+
+> okay now can you build the other mate surfaces we discussed without further input from me till they are ready to try?

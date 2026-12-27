@@ -129,7 +129,7 @@ function at(s: Net, bu: Basis, bv: Basis): { p: V3; n: V3 } {
   }
   return { p, n: unit(cross(du, dv)) };
 }
-const inRange = (u: number): number => Math.min(1 - 1e-7, Math.max(1e-7, u));
+const inRange = (u: number): number => Math.min(1 - 1e-4, Math.max(1e-4, u)); // (off the very corners: a round end's two ways run into one there, and have no way out between them)
 export const surfaceAt = (s: Net, u: number, v: number): { p: V3; n: V3 } => at(s, basis(s.U, s.P[0]!.length, inRange(u)), basis(s.V, s.P.length, inRange(v)));
 
 /** Sample places along one way, every knot among them; each is seen from the left and from the right, so that a crease stays sharp. */
@@ -208,10 +208,12 @@ export function makeLine(s: Net, across: boolean, t: number, crease: boolean, li
 function homes(s: Net): V3[][] { return s.P.map((row, j) => row.map((_, i) => surfaceAt(s, home(s.U, i), home(s.V, j)).p)); }
 const inside = (s: Net, j: number, i: number): boolean => i > 0 && j > 0 && j < s.P.length - 1 && i < s.P[0]!.length - 1;
 
-export type CageBrush = "add" | "sub" | "smooth" | "flat";
+export type CageBrush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate";
 /** One touch of a brush at places on the surface (two when mirrored), each with the surface's outward way there. */
 export function brushNet(s: Net, brush: CageBrush, places: readonly { at: V3; n: V3 }[], radius: number, strength: number): void {
   const H = homes(s), was = copyNet(s).P;
+  // (Inflate pushes each point its own way out, not the brush's)
+  const own = brush === "inflate" || brush === "deflate" ? s.P.map((row, j) => row.map((_, i) => surfaceAt(s, home(s.U, i), home(s.V, j)).n)) : null;
   s.P.forEach((row, j) => row.forEach((c, i) => {
     if (!inside(s, j, i)) return; // (the rim stays on the face's edges)
     const around: [number, number][] = [[j - 1, i], [j + 1, i], [j, i - 1], [j, i + 1]];
@@ -226,6 +228,9 @@ export function brushNet(s: Net, brush: CageBrush, places: readonly { at: V3; n:
     } else if (brush === "flat") {
       const off = dot(sub(c, place.at), place.n);
       for (let d = 0; d < 3; d++) c[d]! -= place.n[d]! * off * w * strength * 0.6;
+    } else if (own) {
+      const by = w * radius * 0.14 * strength * (brush === "inflate" ? 1 : -1);
+      for (let d = 0; d < 3; d++) c[d]! += own[j]![i]![d]! * by;
     } else {
       const by = w * radius * 0.14 * strength * (brush === "add" ? 1 : -1);
       for (let d = 0; d < 3; d++) c[d]! += place.n[d]! * by;
@@ -304,6 +309,9 @@ export function cornersOf(vertices: ArrayLike<number>, triangles: readonly numbe
   if (loop.length !== sides.size) return null;
   const corners = loop.filter((p, i) => Math.hypot(...cross(unit(sub(p, loop[(i + loop.length - 1) % loop.length]!)), unit(sub(loop[(i + 1) % loop.length]!, p)))) > 0.02);
   if (corners.length !== 4) return null;
+  // (an arrow-shaped one, with a corner pointing inwards, takes no net)
+  const turns = [0, 1, 2, 3].map((k) => cross(sub(corners[(k + 1) % 4]!, corners[k]!), sub(corners[(k + 2) % 4]!, corners[(k + 1) % 4]!)));
+  if (turns.some((t) => dot(t, turns[0]!) <= 0)) return null;
   let best = 0, score = -Infinity;
   for (let k = 0; k < 4; k++) { const w = unit(sub(corners[(k + 1) % 4]!, corners[k]!)), v = w[0] + 0.01 * w[1] + 0.0001 * w[2]; if (v > score) { score = v; best = k; } }
   return [0, 1, 2, 3].map((k) => corners[(best + k) % 4]!);

@@ -229,6 +229,11 @@ export function zoomAt(c: Camera, factor: number, anchor?: Vec3, content?: Vec3)
  * How many times its own size the world's axes and little panes are drawn so that they stay the size they have on the screen at the home view, however far the eye is (`next/`'s `gizmoScale`, `in_2657`).
  * What matters is the view's height at the origin, where they stand: the depth of the origin for a perspective view (narrowed by the lens mix), the distance for a straight one.
  */
+/** The view distance as it is at a point: what a handle standing there is sized by, so that it keeps its size on the screen wherever the view's own centre is (sized by the centre, it shrank as the view was zoomed in on a part behind it). */
+export function reachAt(c: Camera, at: Vec3): number {
+  const m = mixOf(c);
+  return m <= ORTHO_MIX ? c.distance : Math.max(dot(sub(at, position(c)), basis(c).forward), settings.view.minDistance) * m;
+}
 export function gizmoScale(c: Camera): number {
   const home = settings.view.homeDistance;
   const m = mixOf(c);

@@ -11887,3 +11887,68 @@ The owner's video scan gave a lump (`prototypes/scan-3d/README.md`, last note): 
 ## Handoff 3279 — 2026-12-27
 
 `in_3727`: Connect no longer moves apart parts (the kernel carries the second face's cut over, `facefit.mjs`; `mateCommand` is as before) and its window asks for the faces. **Run:** typecheck, check_i18n, check_words, check_docs, check_layers. **Not run:** no tests, not tried in the app.
+
+## Handoff 3280 — 2026-12-27
+
+Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coarse plate with holes: the ring item, the reason when nothing is selected, the preview, Apply (the holes come out round), the "already repaired" message and the History row button all worked. Not tried: the too-many-triangles reason and the changed preview wording for surfaces not made out. No tests run.
+
+
+## Handoff 3281 — 2026-12-27
+
+`in_3729`: whole-body cage; one body per brushing session. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app; the cage check offered was not clearly asked for by "Build both".
+
+## Handoff 3282 — 2026-12-27
+
+`in_3731`: rim snapping in the Part cutter. Edges snap from on and past the outline; a mark shows where a click would land; straight above or below comes first; surface paths allow for the facets of a round face (`SAG`); a wedge with slightly leaning sides still spans as two pieces. **Run (scratch Playwright, not kept):** a pointer sweep round both rims (all within 8 px snapped), a wedge clicked 6 px off target (13787 of 82054, 60.5 degrees), the ring (two bodies), typecheck, check_docs. **Not run:** unit tests; touch; an imported mesh.
+
+## Handoff 3283 — 2026-12-27
+
+`in_3732`: every connector failed with «This object has been deleted»: the `lip` kernel op asked a face for `outerWire`/`innerWires`, which destroy it, and used it again; each is asked of a copy now. **Run:** typecheck and the record check. **Not run:** the op, and the human's model was not replayed.
+
+## Handoff 3284 — 2026-12-27
+
+`in_3733`: the human's model replayed in the kernel: the connector step builds with no error as lip, tongue, pegs and pins, both raised sides; the peg and pin volumes are what four whole ones give. **Not checked:** how it looks in the app, a twist other than zero, solid faces.
+
+## Handoff 3285 — 2026-12-27
+
+`in_3734`: cage on round end caps (`capPatch`), Inflate brush in the cage. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app.
+
+## Handoff 3286 — 2026-12-27
+
+`in_3735`: one selected face no longer limits the cage; a reopened cage grows to the rest of the body. Cause found by reading, not reproduced. Add line is now only on a body with one cageable face. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app.
+
+## Handoff 3287 — 2026-12-27
+
+`in_3736`, asked check, headless browser. Open hollow box (1.5 mm wall): chamfer and fillet 0.5 mm of the inner upright edges, floor edges, one rim edge and all twelve together each made with no error; upright edges also at 3 mm. At 28.5 mm the kernel falls back and the cavity is largely filled or cut oddly, with its note. The reported "Waits for the step before it" was not reproduced (file lost). No code changed.
+
+## Handoff 3288 — 2026-12-27
+
+`in_3737`: the wedge. Three causes: the flat sketch's snaps carried a rim point off the rim (points on a round face's rim or dots are now put by the cutter, `roundAt`); the cut's icon stood on a corner and took the click (kept away while a line is under way, `underWay`); a click just off a rim picked the cut plane behind. **Run (scratch Playwright, not kept):** seven wedges on the model sent with clicks up to 8 px off (volumes match the angles), the ring, a rim sweep, typecheck, check_docs. **Not run:** unit tests; touch; an imported mesh; a box after these changes.
+
+## Handoff 3289 — 2026-12-27
+
+`in_3738`. The pull arrow (and its heads) was sized by `cam.distance`, the distance to the view's centre, not to the arrow: zoomed in on a part behind the centre it shrank. Now sized by the depth at the arrow (`camera.ts` `reachAt`; `gizmo.ts` `gizmoFor`, `view.ts` `setGizmo`). Read and `typecheck` only, not seen in a browser. Still sized by the centre: the mover's arrows on a selected body, joint and clearance handles.
+
+## Handoff 3290 — 2026-12-27
+
+`in_3739`: next joint types proposed in `q_key_tool`; nothing built.
+
+## Handoff 3291 — 2026-12-27
+
+`in_3740`. Arrow check, headless browser, report file: the rounded face's arrow stays 43 to 44 px over 24 wheel notches. The view distance falls to its 0.3 mm floor in the first notches, which is why it had shrunk. Seen and not fixed: zoomed far in, "Nothing in view: Reset camera" shows though a face fills the view.
+
+## Handoff 3292 — 2026-12-27
+
+`in_3741`: snap bead on lip and tongue (`snap` in the `lip` step and op). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** the op in the kernel, the window in the app.
+
+## Handoff 3293 — 2026-12-27
+
+`in_3742`: Carve face now takes a cylinder's end cap (no side face needed). Traced carving and new patterns are proposed, not started. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app.
+
+## Handoff 3294 — 2026-12-27
+
+`in_3743`: Traced trim built (`dec_traced_trim`): `math/molding.ts`, step type `molding`, tool `tool:molding`. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app or the kernel.
+
+## Handoff 3295 — 2026-12-27
+
+`in_3744`: eight more Connect types (`joints.mjs`, kinds in `connect.ts`); faces of different sizes now count as touching wherever the small one lies on the large. **Run:** typecheck, node --check of the kernel files, check_i18n, check_words, check_layers, check_docs. **Not run:** none of the joints (nor the snap bead) in the kernel or the app.

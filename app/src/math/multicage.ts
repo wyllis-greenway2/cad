@@ -71,7 +71,7 @@ function joined(faces: readonly Face[], nets: readonly Net[], soft: readonly boo
     if (i < LAST) { near[n]!.add(row[i + 1]!); near[row[i + 1]!]!.add(n); }
     if (j < LAST) { near[n]!.add(p.at[j + 1]![i]!); near[p.at[j + 1]![i]!]!.add(n); }
   }));
-  const m: Multi = { patches, seams, pts, flat, rim, near: near.map((s) => [...s]), soft: seams.map((_, i) => (soft ? !!soft[i] : smooth[i]!)), off: new Map() };
+  const m: Multi = { patches, seams, pts, flat, rim, near: near.map((s) => [...s]), soft: seams.map((_, i) => soft?.[i] ?? smooth[i]!), off: new Map() };
   for (const [n, met] of corners(m)) if (!m.rim[n] && met.every((e) => smooth[e.seam])) { const to = mean(met.map((e) => pts[e.next]!)); m.off.set(n, [0, 1, 2].map((k) => pts[n]![k]! - to[k]!) as V3); }
   return m;
 }
@@ -124,11 +124,20 @@ function homes(m: Multi): V3[] {
   return out;
 }
 
-export type MultiBrush = "add" | "sub" | "smooth" | "flat";
+/** The way out of the surface at each point. */
+function ways(m: Multi): V3[] {
+  const sum: V3[] = m.pts.map(() => [0, 0, 0]), home = (K: readonly number[], i: number): number => (K[i + 1]! + K[i + 2]! + K[i + 3]!) / 3;
+  m.patches.forEach((p, f) => { const net = netAt(m, f); p.at.forEach((row, j) => row.forEach((n, i) => { const way = surfaceAt(net, home(p.U, i), home(p.V, j)).n; for (let d = 0; d < 3; d++) sum[n]![d]! += way[d]!; })); });
+  return sum.map((v) => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l] as V3; });
+}
+
+export type MultiBrush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate";
 export function brushMulti(m: Multi, brush: MultiBrush, places: readonly { at: V3; n: V3 }[], radius: number, strength: number): void {
   const H = homes(m), was = m.pts.map((p) => [...p] as V3);
   // (Smooth on a shared edge makes it soft)
   if (brush === "smooth") m.seams.forEach((s, k) => { if (s.line.slice(1, LAST).some((n) => places.some((p) => dist(H[n]!, p.at) < radius * 0.5))) m.soft[k] = true; });
+  // (Inflate pushes each point its own way out, not the brush's; a shared point the way between its faces)
+  const own = brush === "inflate" || brush === "deflate" ? ways(m) : null;
   m.pts.forEach((c, n) => {
     if (m.rim[n]) return;
     const reach = Math.max(radius, 0.8 * Math.max(...m.near[n]!.map((o) => dist(H[o]!, H[n]!))));
@@ -141,6 +150,9 @@ export function brushMulti(m: Multi, brush: MultiBrush, places: readonly { at: V
     } else if (brush === "flat") {
       const off = [0, 1, 2].reduce((s, d) => s + (c[d]! - place.at[d]!) * place.n[d]!, 0);
       for (let d = 0; d < 3; d++) c[d]! -= place.n[d]! * off * w * strength * 0.6;
+    } else if (own) {
+      const by = w * radius * 0.14 * strength * (brush === "inflate" ? 1 : -1);
+      for (let d = 0; d < 3; d++) c[d]! += own[n]![d]! * by;
     } else {
       const by = w * radius * 0.14 * strength * (brush === "add" ? 1 : -1);
       for (let d = 0; d < 3; d++) c[d]! += place.n[d]! * by;

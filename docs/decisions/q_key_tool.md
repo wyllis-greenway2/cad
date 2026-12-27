@@ -3,7 +3,7 @@ id: q_key_tool
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_3678, in_3679, in_3684, in_3690, in_3691
+human_input: in_3678, in_3679, in_3684, in_3690, in_3691, in_3739
 date: 2026-12-26
 depends_on:
   - dec_split_screen: the splitter would apply this tool to the faces its cuts make
@@ -38,6 +38,16 @@ One tool called Connect, beside the Fastener tool, is decided (`dec_connect_tool
 ## First set (proposed after `in_3691`)
 
 Lip, tongue and groove, dovetail (along a line); peg and socket, loose pin, snap hook (at points). No screws or inserts: this drops point 3's fastener type and "screws" from the order. The Fastener tool's hole kinds have no heat-set insert (read in `fasteners.ts`, 2026-12-26).
+
+## Next types (proposed for `in_3739`, not approved)
+
+The types offered follow from how the two parts meet, all in Connect:
+- **Faces face to face** (built): add a snap (bead and hollow) to lip and tongue; then a snap hook with its window.
+- **Boards meeting at a corner:** finger (box), dovetail, mitre with spline.
+- **Boards end to end:** half-lap, scarf, finger scarf.
+- **Later:** sliding dovetail on a straight seam (it cannot go round a closed rim), hinged latches and clasps.
+
+Order proposed: snap bead, finger corner joint, snap hook, half-lap and scarf, dovetail.
 
 ## Rationale
 

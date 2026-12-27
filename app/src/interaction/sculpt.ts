@@ -177,13 +177,15 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
 /**
  * Sculpting with several bodies and none chosen: the brush takes the body it is put to. Each is opened then, as `sculpting` opens one, and Done keeps a step for each one brushed.
  */
-export function sculptAnywhere(s: Scene, answer: Answer | null | undefined): Sculpting | null {
+export function sculptAnywhere(s: Scene, answer: Answer | null | undefined, openBody: (id: string) => Sculpting | null = (id) => sculpting(s, answer, { ok: true, body: id })): Sculpting | null {
   const mesh = answer?.mesh;
   if (!mesh || !answer.faces?.length || !answer.bodies?.length) return null;
   const vertices = Float32Array.from(mesh.vertices), normals = Float32Array.from(mesh.normals);
   const whole = answer.bodies.map((b, i) => ({ id: b.id, triangles: trianglesOf(mesh, facesOf(answer, i)) }));
   const open = new Map<string, Sculpting>();
   let current: Sculpting | null = null;
+  // (the first body a brush touches is the only one until Done: a stray stroke does not reach one behind)
+  let locked: Sculpting | null = null;
   const strokes: Sculpting[][] = [], undone: Sculpting[][] = [];
   let stroke: Set<Sculpting> | null = null;
   let still: Shape | null = null;
@@ -218,7 +220,8 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined): Scu
   };
   return {
     get still() {
-      still ??= { vertices, normals, triangles: Uint32Array.from(whole.filter((b) => !open.has(b.id)).flatMap((b) => b.triangles)) };
+      // (a cage takes only some of a body's faces: the rest of that body is drawn with the bodies not opened)
+      still ??= { vertices, normals, triangles: Uint32Array.from([...whole.filter((b) => !open.has(b.id)).flatMap((b) => b.triangles), ...[...open.values()].flatMap((j) => (j.cage && j.still ? [...j.still.triangles] : []))]) };
       return still;
     },
     half: Math.max(1, ...[0, 1, 2].map((k) => (hi[k]! - lo[k]!) / 2)),
@@ -235,6 +238,7 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined): Scu
     },
     /** where the brush would touch; the body under it is the one the next touch is for */
     pick(eye, dir) {
+      if (locked) return locked.pick(eye, dir);
       let best = Infinity, job: Sculpting | null = null, id: string | null = null;
       for (const one of open.values()) {
         const at = one.pick(eye, dir);
@@ -249,7 +253,7 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined): Scu
       }
       if (best === Infinity) return null;
       if (!job) {
-        job = sculpting(s, answer, { ok: true, body: id! });
+        job = openBody(id!);
         if (!job) return null;
         open.set(id!, job);
         still = null;
@@ -260,17 +264,20 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined): Scu
     stroke() { end(); stroke = new Set(); },
     dab(brush, at, radius, strength, detail, mirror) {
       if (!current) return;
+      locked = current;
       if (stroke && !stroke.has(current)) { current.stroke(); stroke.add(current); }
       current.dab(brush, at, radius, strength, detail, mirror);
     },
     grab(at, radius, detail, mirror) {
       if (!current) return;
+      locked = current;
       if (stroke && !stroke.has(current)) { current.stroke(); stroke.add(current); }
       current.grab(at, radius, detail, mirror);
     },
     drag(by) { current?.drag(by); },
     end,
-    abort() { if (stroke) for (const j of stroke) j.abort(); stroke = null; },
+    net: () => current?.net?.() ?? null,
+    abort() { if (stroke) for (const j of stroke) j.abort(); stroke = null; if (!strokes.length && !undone.length) locked = null; }, // (a touch given up before anything was done holds no body)
     undo() {
       end();
       const last = strokes.pop();

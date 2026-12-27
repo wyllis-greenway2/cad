@@ -45,6 +45,7 @@ import {
   makeVertex,
   DistanceTool,
 } from "replicad";
+import { boardJoint, frameOf, rail, hook } from "./joints.mjs";
 import { decodeMesh } from "./meshdata.mjs";
 import { facesOf, edgesOf, shellsOf, solidsOf, withCavity } from "./topo.mjs";
 import { reshape } from "./reshape.mjs";
@@ -1854,12 +1855,16 @@ function cageFace(lump, face, data) {
     if (e.geomType !== "LINE") throw new Error("a smooth cage needs a face with four straight sides");
     for (const p of [e.startPoint, e.endPoint]) if (!ends.some((q) => Math.hypot(q[0] - p.x, q[1] - p.y, q[2] - p.z) < 1e-6)) ends.push([p.x, p.y, p.z]);
   }
-  if (ends.length !== 4) throw new Error("a smooth cage needs a face with four corners");
   const fn = face.normalAt(), l = Math.hypot(fn.x, fn.y, fn.z), n = [fn.x / l, fn.y / l, fn.z / l];
-  const mid = [0, 1, 2].map((k) => ends.reduce((s, p) => s + p[k], 0) / 4);
+  const mid = [0, 1, 2].map((k) => ends.reduce((s, p) => s + p[k], 0) / ends.length);
   const e1 = ends[0].map((v, k) => v - mid[k]), e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
   const angle = (p) => Math.atan2(p.reduce((s, v, k) => s + (v - mid[k]) * e2[k], 0), p.reduce((s, v, k) => s + (v - mid[k]) * e1[k], 0));
-  const round = ends.sort((a, b) => angle(a) - angle(b));
+  // (a side cut in two by a neighbour is still one side: a point straight along it is no corner)
+  const turned = ends.sort((a, b) => angle(a) - angle(b));
+  const way = (a, b) => { const d = b.map((v, k) => v - a[k]), l = Math.hypot(...d) || 1; return d.map((v) => v / l); };
+  const round = turned.filter((p, i) => { const a = way(turned[(i + turned.length - 1) % turned.length], p), b = way(p, turned[(i + 1) % turned.length]); return Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]) > 0.02; });
+  if (round.length !== 4) throw new Error("a smooth cage needs a face with four corners");
+  mid.splice(0, 3, ...[0, 1, 2].map((k) => round.reduce((s, p) => s + p[k], 0) / 4));
   // (which corner is which: the turn of them that fits the corners the step keeps, the middles laid on each other)
   const was = [0, 1, 2].map((k) => data.c.reduce((s, p) => s + p[k], 0) / 4);
   const fit = (r) => data.c.reduce((s, p, i) => s + Math.hypot(...[0, 1, 2].map((k) => p[k] - was[k] - (round[(i + r) % 4][k] - mid[k]))) ** 2, 0);
@@ -2465,9 +2470,21 @@ const OPS = {
     if (!apart && (n.reduce((s, x, i) => s + x * b.n[i] / Math.hypot(...b.n), 0) > -0.999999 || Math.abs(a.d + b.d) > 1e-3)) throw new Error("the two faces no longer lie on each other");
     const [width, height, gap] = [op.width, op.height, op.gap].map((v) => resolve(v, ctx.params));
     const count = Math.round(resolve(op.count ?? 2, ctx.params));
+    if (["finger", "dovetail", "mitre", "halflap", "scarf", "fingerscarf"].includes(op.kind)) {
+      // (board joints: the faces lie on each other; the smaller one is the board end that the joint is framed on)
+      if (op.fit !== undefined) throw new Error("this joint needs the two boards touching, with a straight-sided board end");
+      if (!(gap >= 0) || !(count >= 1 && count <= 100)) throw new Error("a connector needs a width and a height above zero, a gap of zero or more and a count from 1 to 100");
+      const swap = measureArea(met) < measureArea(face) * 0.999;
+      const [one, other] = found.picked;
+      const made = boardJoint(op.kind, frameOf(swap ? met : face, swap ? n.map((x) => -x) : n), swap ? other : one, swap ? one : other, { width, height, gap, count }, { lumps: lumpsOf });
+      if (![made.a, made.b].every((s) => lumpsOf(s).length === 1 && isValidSolid(lumpsOf(s)[0]))) throw new Error("these sizes do not fit the faces: try smaller ones or fewer");
+      return { kind: "solid", shape: makeCompound([...found.rest, ...lumpsOf(made.a), ...lumpsOf(made.b), ...made.loose.flatMap((s) => lumpsOf(s))]), first: op.body };
+    }
     if (!(width > 0) || !(height > 0) || !(gap >= 0) || !(count >= 1 && count <= 100)) throw new Error("a connector needs a width and a height above zero, a gap of zero or more and a count from 1 to 100");
     const area = (w) => measureArea(makeFace(w.clone()));
-    const rim = face.innerWires().map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
+    // (the library's `outerWire`, `innerWires` destroy the face they are asked of: each is asked of a copy)
+    const holes = (f) => f.clone().innerWires(), outer = (f) => f.clone().outerWire();
+    const rim = holes(face).map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
     if (!rim && (op.kind === "lip" || op.kind === "tongue")) throw new Error("a lip or a tongue goes round a rim: this face has no opening in it");
     const outward = (by, round = rim) => {
       if (by <= 1e-6) return round.w.clone();
@@ -2482,12 +2499,12 @@ const OPS = {
       }
       throw new Error(`the kernel could not follow the rim${fault?.message ? ` (${fault.message})` : ""}`);
     };
-    const wall = () => measureDistanceBetween(rim.w, face.outerWire());
+    const wall = () => measureDistanceBetween(rim.w, outer(face));
     // Faces that stand apart stay so (`fit`): what the second is cut with is built as if the two were together, then carried over to where the second is
-    const largest = (f) => f.innerWires().map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
+    const largest = (f) => holes(f).map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
     const middles = () => {
       const both = !!rim && !!largest(met);
-      const of = (f) => { const c = makeFace((both ? largest(f).w : f.outerWire()).clone()).center; return [c.x, c.y, c.z]; };
+      const of = (f) => { const c = makeFace((both ? largest(f).w.clone() : outer(f))).center; return [c.x, c.y, c.z]; };
       return [of(face), of(met)];
     };
     const [ca, cb] = apart ? middles() : [[0, 0, 0], [0, 0, 0]];
@@ -2503,14 +2520,53 @@ const OPS = {
       const inset = op.kind === "tongue" ? Math.max(0, (wall() - width) / 2) : 0;
       first = first.fuse(ring(inset, inset + width, height));
       second = second.cut(over(ring(inset - gap, inset + width + gap, height + gap)));
+      const snap = resolve(op.snap ?? 0, ctx.params);
+      if (snap > 0) { // (a bead round the outer side of the raised ring, with 45° flanks, and its hollow in the groove's wall: `snap` is how far the bead catches behind that wall)
+        const at = inset + width, out = gap + snap, lap = out / 4, half = out + lap, z = height - half - lap;
+        if (z - half < -1e-6 || width <= 2 * lap || wall() - (at + out + gap) < 0.1 - 1e-6) throw new Error("the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width");
+        const level = (by, up) => outward(by).translate(n.map((x) => x * up));
+        const bead = (grow) => loft([level(at - lap + grow, z - half), level(at + out + grow, z), level(at - lap + grow, z + half)], { ruled: true }).cut(prism(outward(at - 2 * lap), height));
+        first = first.fuse(bead(0));
+        second = second.cut(over(bead(gap)));
+      }
+    } else if (op.kind === "rail") {
+      const made = rail(frameOf(face, n), width, height, gap);
+      first = first.fuse(made.add);
+      second = second.cut(over(made.cut));
+    } else if (op.kind === "hook") {
+      const catches = resolve(op.snap ?? 0, ctx.params);
+      if (!(catches > 0)) throw new Error("a snap hook needs a snap catch above zero");
+      // (on a rim: round the middle of the wall, the hook turned outwards; on a solid face: in a row along its longer side, turned across it)
+      let thick, spots;
+      if (rim) {
+        thick = wall() * 0.4;
+        if (wall() - thick - catches - gap < 0.1 - 1e-6) throw new Error("the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width");
+        const middle = outward(wall() / 2), c = makeFace(rim.w.clone()).center;
+        spots = Array.from({ length: count }, (_, i) => {
+          const s = (i + 0.5) / count, p = middle.pointAt(s), t = middle.tangentAt(s);
+          const along = [t.x, t.y, t.z].map((x) => x / Math.hypot(t.x, t.y, t.z));
+          let out = [along[1] * n[2] - along[2] * n[1], along[2] * n[0] - along[0] * n[2], along[0] * n[1] - along[1] * n[0]];
+          if (out[0] * (p.x - c.x) + out[1] * (p.y - c.y) + out[2] * (p.z - c.z) < 0) out = out.map((x) => -x);
+          return { at: [p.x, p.y, p.z].map((x, k) => x - out[k] * wall() / 2), along, out };
+        });
+      } else {
+        const f = frameOf(face, n);
+        thick = Math.min((f.v1 - f.v0) * 0.15, height / 4);
+        spots = Array.from({ length: count }, (_, i) => ({ at: f.at(f.u0 + ((i + 0.5) / count) * (f.u1 - f.u0), (f.v0 + f.v1) / 2 - thick / 2, 0), along: f.u, out: f.v }));
+      }
+      for (const q of spots) {
+        const made = hook(q.at, q.along, q.out, n, { wide: width, thick, long: height, catches, gap });
+        first = first.fuse(made.arm);
+        second = second.cut(over(made.pocket));
+      }
     } else {
       let places;
       // (placed by the smaller of the two faces, so that they stand on both whichever side is raised)
       const small = measureArea(met) < measureArea(face) ? met : face;
-      const hole = small.innerWires().map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
+      const hole = holes(small).map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
       const here = small === met ? back : (p) => p;
       if (hole) {
-        const half = measureDistanceBetween(hole.w, small.outerWire()) / 2;
+        const half = measureDistanceBetween(hole.w, outer(small)) / 2;
         const middle = outward(half, hole);
         places = Array.from({ length: count }, (_, i) => { const p = middle.pointAt((i + 0.5) / count); return here([p.x, p.y, p.z]); });
       } else { // (a solid face: in a row along its longer side, through its middle)

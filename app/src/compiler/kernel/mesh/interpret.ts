@@ -8,6 +8,7 @@ import { unpackShells } from "../../meshkeep.ts";
 import { splitMesh } from "./split.ts";
 import type { ClayMove, Prism } from "../../../math/claymove.ts";
 import { clayed } from "./clay.ts";
+import { trimmed } from "./molding.ts";
 import { carved, carvedBody, offCarving, type SculptedFace } from "./carve.ts";
 import { answerOf, boxOf, decrumbed, sealedAir, smoothed, solidFrom, stoodOff, welded, type Plain, type Surfaces } from "./solid.ts";
 import { meshLibrary } from "./lib.ts";
@@ -21,7 +22,7 @@ export interface ExactKernel {
 }
 
 /** Whether a graph has anything made on triangles: a mesh body, or a carving. */
-export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => (o.type === "importMesh" && !!o.asMesh) || o.type === "carve" || o.type === "sculpt");
+export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => (o.type === "importMesh" && !!o.asMesh) || o.type === "carve" || o.type === "sculpt" || o.type === "molding");
 
 interface Body { id: string; solid: Manifold; /** loose pieces smaller than this are taken off after each step (mm3) */ crumbs?: number }
 type Report = KernelResult["ops"][number] & { note?: string };
@@ -197,7 +198,14 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
     }
   }
 
-  if (op.type === "sculpt" && op.ref) { // (one face: the body under it stays exact, like a carving)
+  if (op.type === "molding") {
+    const old = meshNamed(op.body);
+    if (old) bodies = bodies.map((b) => (b === old ? { ...old, solid: trimmed(old.solid, op, surfaces) } : b));
+    else {
+      if (!prev || consumed.includes(String(op.body))) throw new Error("the body this trim was traced on is gone");
+      carves = [...carves, op];
+    }
+  } else if (op.type === "sculpt" && op.ref) { // (one face: the body under it stays exact, like a carving)
     if (!prev) throw new Error("a face is sculpted on an exact body");
     carves = [...carves, op];
   } else if (clay) {
@@ -279,7 +287,10 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
     if (slashed) carves = carves.map((c) => (c.was ? { ...c, moves: [...((c.moves as ClayMove[] | undefined) ?? []), slashed] } as KernelOp : c));
   } else if (op.type === "transform") {
     const one = meshNamed(op.body);
-    if (op.body && !one) { if (!prev) throw new Error("that body is not there any more"); pass(); }
+    // (a trim not yet made on an exact body goes where the body goes)
+    const place = { mode: String(op.mode), value: Number(op.value ?? 0), axis: Number(op.axis ?? 0), pivot: (op.pivot ?? [0, 0, 0]) as Vec, dir: op.dir, vec: op.vec };
+    const moveTrims = (pivot: Vec | undefined): void => { carves = carves.map((c) => (c.type === "molding" && (!op.body || c.body === op.body) ? { ...c, places: [...((c.places as object[] | undefined) ?? []), { ...place, ...(pivot ? { pivot } : {}) }] } as KernelOp : c)); };
+    if (op.body && !one) { if (!prev) throw new Error("that body is not there any more"); moveTrims(op.pivot as Vec | undefined); pass(); }
     else {
       const who = one ? [one] : worked;
       let pivot = op.pivot as Vec | undefined;
@@ -296,7 +307,7 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
         report.pivot = pivot;
       }
       replace(who, who.map((b) => ({ id: b.id, solid: placed(b.solid, String(op.mode), Number(op.value ?? 0), Number(op.axis ?? 0), (pivot ?? [0, 0, 0]) as Vec, op.dir as number[] | undefined, op.vec as number[] | undefined) })));
-      if (!one && prev) pass({ ...op, ...(pivot ? { pivot, pivotFrom: undefined } : {}) });
+      if (!one && prev) { moveTrims(pivot); pass({ ...op, ...(pivot ? { pivot, pivotFrom: undefined } : {}) }); }
     }
   } else if (op.type === "combine" && (op.bodies as string[]).some((n) => meshNamed(n))) {
     const mode = String(op.mode);

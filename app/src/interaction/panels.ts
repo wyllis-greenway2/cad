@@ -81,9 +81,13 @@ export function stepLabel(st: Step): string {
     case "split": return Number(p.inplace) === 1 ? "Part cutter" : p.xs !== undefined ? "Split" : `Split${numberOf(p.depth, "mm")}`;
     case "sculpt": return "Sculpt";
     case "solid": return SOLIDS[String(p.shape) as SolidShape]?.label ?? "Solid";
-    case "lip": return p.kind === "tongue" ? `Tongue and groove${numberOf(p.height, "mm")}` : p.kind === "pegs" ? `Pegs${numberOf(p.width, "mm")}` : p.kind === "pins" ? `Pins${numberOf(p.width, "mm")}` : `Lip${numberOf(p.height, "mm")}`;
+    case "lip": {
+      const joint = ({ hook: "Snap hooks", rail: "Sliding dovetail", finger: "Finger joint", dovetail: "Dovetail joint", mitre: "Mitre with spline", halflap: "Half-lap", scarf: "Scarf", fingerscarf: "Finger scarf" } as Record<string, string>)[String(p.kind)];
+      return joint ?? (p.kind === "tongue" ? `Tongue and groove${numberOf(p.height, "mm")}` : p.kind === "pegs" ? `Pegs${numberOf(p.width, "mm")}` : p.kind === "pins" ? `Pins${numberOf(p.width, "mm")}` : `Lip${numberOf(p.height, "mm")}`);
+    }
     case "carve": return `Carve face${numberOf(p.depth, "mm")}`;
     case "cage": return "Smooth cage";
+    case "molding": return "Traced trim";
     case "pattern": if (featureOf(st)) return p.mode === "mirror" ? "Mirror copy of a feature" : p.mode === "circular" ? "Circular repeat of a feature" : p.mode === "path" ? "Path repeat of a feature" : "Linear repeat of a feature"; // (one feature repeated on its body, `dec_feature_feature_repeat`)
       return p.mode === "mirror" ? "Mirror copy (linked)" : p.mode === "circular" ? "Circular repeat (linked)" : p.mode === "path" ? "Path repeat (linked)" : "Linear repeat (linked)"; // (the copies follow the body; copies that stand alone are an import step, `in_2686`)
     case "sweep": return cut ? "Cut sweep" : "Sweep";
@@ -326,8 +330,15 @@ function stepFields(st: Step): { key: string; label: string; value: number; expr
     case "pushPull": return one("depth", keptThrough(st).fwd ? "Distance (mm), kept through the body" : "Distance (mm)");
     case "edgeMod": return one("value", "Size (mm)");
     case "hollow": return one("thickness", "Wall (mm)");
-    case "lip": return [...one("width", "Width (mm)"), ...one("height", "Height (mm)"), ...one("gap", "Gap (mm)"), ...(p.kind === "pegs" || p.kind === "pins" ? one("count", "Count") : [])];
+    case "lip": {
+      const k = String(p.kind ?? "lip"), flat = ["finger", "dovetail"].includes(k), board = ["halflap", "scarf", "fingerscarf"].includes(k);
+      return [
+        ...(flat || board ? [] : one("width", k === "mitre" ? "Spline (mm)" : "Width (mm)")), ...(flat || k === "mitre" ? [] : one("height", board || k === "hook" ? "Length (mm)" : "Height (mm)")), ...one("gap", "Gap (mm)"),
+        ...(["pegs", "pins", "hook", "finger", "dovetail", "fingerscarf"].includes(k) ? one("count", "Count") : []), ...(p.snap !== undefined ? one("snap", "Snap catch (mm)") : []),
+      ];
+    }
     case "carve": return [...one("depth", "Depth (mm)"), ...(p.pattern === "picture" ? [] : [...one("pitch", "Pitch (mm)"), ...one("width", "Width (mm)")])];
+    case "molding": return [...one("width", "Width (mm)"), ...one("depth", "Depth (mm)"), ...(p.profile === "dentil" || p.profile === "rope" ? one("pitch", "Pitch (mm)") : [])];
     case "split": return [...one("depth", "Depth (mm)"), ...one("gap", "Gap (mm)")];
     case "move": return p.vx !== undefined ? [...one("vx", "X (mm)"), ...one("vy", "Y (mm)"), ...one("vz", "Z (mm)")] : one("value", "Distance (mm)");
     case "rotate": return one("value", "Angle (°)");

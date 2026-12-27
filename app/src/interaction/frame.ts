@@ -1026,7 +1026,7 @@ function seamSheets(s: AppState): Frame["sectionPlanes"] {
   if (!s.partCut || s.partCut.preview) return cutPlaneSheets(s);
   // the lines over a surface, drawn where they go (their own straight line runs inside the part), with the one the pen is about to make
   const sc = sceneOf(s.session), lines = s.partCut.lines.flatMap((r) => { const p = sc.parts[r]; const run1 = p?.kind === "line" ? surfaceRun(sc, p) : null; return run1 ? [run1.pts] : []; });
-  const dot = s.partCut.surf?.at, cross1 = dot ? [0, 1, 2].map((a): Vec3[] => [dot.map((x, i) => x - (i === a ? 0.6 : 0)) as unknown as Vec3, dot.map((x, i) => x + (i === a ? 0.6 : 0)) as unknown as Vec3]) : [];
+  const dot = s.partCut.way?.at(-1) ?? s.partCut.surf?.at, cross1 = dot ? [0, 1, 2].map((a): Vec3[] => [dot.map((x, i) => x - (i === a ? 0.6 : 0)) as unknown as Vec3, dot.map((x, i) => x + (i === a ? 0.6 : 0)) as unknown as Vec3]) : [];
   const paths = [...lines, ...(s.partCut.way ? [s.partCut.way] : []), ...cross1].map((pts, k) => ({ ref: `way:${k}` as Ref, guide: true as const, path: true as const, selected: true, cutting: false, corners: pts }));
   return [...cutPlaneSheets(s), ...paths];
 }

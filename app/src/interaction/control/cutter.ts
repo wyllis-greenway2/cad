@@ -14,7 +14,7 @@ import { projector } from "../camera.ts";
 import { settings } from "../../shared/settings.ts";
 import { EXPLODE_ID, goingBack } from "./assembly.ts";
 import { candidatesAt } from "../picking.ts";
-import { edgeNear, snapped, surfaceHit, normalAt, surfacePath, thinned, type Mesh, type Spot } from "../cutmesh.ts";
+import { edgeNear, roundAt, snapped, surfaceHit, normalAt, surfacePath, thinned, type Mesh, type Spot } from "../cutmesh.ts";
 import { planeOf } from "../objects.ts";
 import { spanLoop, hullCut, merged, onSheet, runsTo, toSide, trimmed, across as acrossBox, planeThrough, folded, roundBox, boxFaces } from "../cutsurface.ts";
 import { scene as sceneOf, run, clearSelection, refresh } from "../session.ts";
@@ -282,17 +282,25 @@ function surfaceSeam(s: AppState, used: number[], every: Vec3[][], over: ({ pts:
   // (the triangles over a loop are worked out from every three of its points: kept to a number that is quick)
   for (let off = 0.1; pts.length > 48; off *= 2) pts = thinned([...pts, pts[0]!], off).slice(0, -1);
   const lift = pts.map((p) => add(p, scale(normal(p), fit.margin))); // (out past the surface, further than the straight pieces cut under it)
-  const spanned = (twoPlanes(pts) ?? [pts]).flatMap((half) => spanLoop(half, [])); // (in triangles: points snapped to a round face are a hair off one plane)
+  const spanned = (twoPlanes(pts, Math.max(0.5, Math.hypot(...sub(fit.box.high, fit.box.low)) * 0.02)) ?? [pts]).flatMap((half) => spanLoop(half, [])); // (in triangles: points put on a round face are a little off one plane)
   const rim = pts.flatMap((p, k): Vec3[][] => { const m = (k + 1) % pts.length; return [[p, pts[m]!, lift[m]!], [p, lift[m]!, lift[k]!]]; }).filter((t) => Math.hypot(...cross(sub(t[1]!, t[0]!), sub(t[2]!, t[0]!))) > 1e-3);
   return { pts, faces: [...spanned, ...rim], sheets: merged(spanned), rim, out };
 }
 const ends2 = (r: Vec3[]): Vec3[] => [r[0]!, r[r.length - 1]!];
-/** A loop that lies in two flat planes (a pie wedge: the radii and the sides, hinged on the axis, which is not drawn): the two flat pieces. The shortest hinge, where more than one does. */
-function twoPlanes(pts: Vec3[]): Vec3[][] | null {
+/** How far the points stand off a plane through three of them that are well apart. */
+function lean(pts: Vec3[]): number {
+  const a = pts[0]!, far = pts.reduce((m, p) => (dist(p, a) > dist(m, a) ? p : m));
+  const side = (p: Vec3): number => Math.hypot(...cross(sub(far, a), sub(p, a))), third = pts.reduce((m, p) => (side(p) > side(m) ? p : m));
+  if (side(third) < 1e-6) return Infinity;
+  const n = normalize(cross(sub(far, a), sub(third, a)));
+  return Math.max(...pts.map((p) => Math.abs(dot(sub(p, a), n))));
+}
+/** A loop that lies in two nearly flat planes (a pie wedge: the radii and the sides, hinged on the axis, which is not drawn): the two pieces. The shortest hinge, where more than one does. */
+function twoPlanes(pts: Vec3[], near: number): Vec3[][] | null {
   let best: Vec3[][] | null = null, short = Infinity;
   for (let i = 0; i < pts.length; i++) for (let j = i + 2; j < pts.length; j++) {
     const a = pts.slice(i, j + 1), b = [...pts.slice(j), ...pts.slice(0, i + 1)], hinge = dist(pts[i]!, pts[j]!);
-    if (b.length >= 3 && hinge < short && planeThrough(a) && planeThrough(b)) { best = [a, b]; short = hinge; }
+    if (b.length >= 3 && hinge < short && lean(a) < near && lean(b) < near) { best = [a, b]; short = hinge; }
   }
   return best;
 }
@@ -372,10 +380,14 @@ function previewing(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: In
 }
 const VIEWING = new Set<string>(["orbit", "pan", "zoom", "turn", "look", "standardView", "home", "fitAll", "hover", "hoverEnd", "dragEnd", "explodeAt", "explodeReset", "fieldFocus"]);
 
+/** Whether a line is being drawn and has not closed: the cut's icon is kept away then, as it can stand where the next point is to go and take the click. */
+const underWay = (s: AppState): boolean => !!s.tool && (!!s.partCut!.surf || !!s.tool.points.length || !!penAt(sceneOf(s.session), s.partCut!));
+
 /** How near the pointer is to the cut's icon to be on it, in pixels. */
 const MARK = 18;
 /** Where the cut's icon stands: at a far corner of the sheet the pointer is on or beside, out past the part so that it is never where a line would be started, and it stays while the pointer goes to it. */
 function markAt(s: AppState, x: number, y: number, env: Env): Vec3 | null {
+  if (underWay(s)) return null;
   const plan = planCut(s);
   if (typeof plan === "string") return null;
   const view = projector(s.cam, env.w, env.h), was = s.partCut!.mark;
@@ -394,7 +406,7 @@ function markAt(s: AppState, x: number, y: number, env: Env): Vec3 | null {
 }
 /** Where the icon is drawn, or null. */
 export function cutMarkAt(s: AppState, w: number, h: number): [number, number] | null {
-  if (!s.partCut?.mark || s.partCut.preview) return null;
+  if (!s.partCut?.mark || s.partCut.preview || underWay(s)) return null;
   const [x, y] = projector(s.cam, w, h).project(s.partCut.mark);
   return [x, y];
 }
@@ -438,16 +450,6 @@ function backToFace(s: AppState, x: number, y: number, env: Env): AppState {
   return { ...s, partCut: { ...s.partCut!, surf: null, way: null, preset: false }, tool: { ...s.tool!, points: [surf.at], plane: face.ref, cursor: surf.at } };
 }
 
-/** On a flat face with the pointer by a sharp edge (a cylinder's rim), the pointer is taken onto the edge: a point clicked there is on it, not just off the part. A dot of the cut near by is left to the sketcher. */
-function onRim<I extends { x: number; y: number }>(s: AppState, i: I, env: Env): I {
-  const mesh = meshOf(s), sc = sceneOf(s.session), view = projector(s.cam, env.w, env.h);
-  if (!mesh || drawn(sc, s.partCut!.lines).flatMap((l) => pointsOf(sc, l) ?? []).some((p) => { const [x, y] = view.project(p); return Math.hypot(x - i.x, y - i.y) < SNAP; })) return i;
-  const edge = edgeNear(mesh, view, i.x, i.y, [], SNAP);
-  if (!edge) return i;
-  const [x, y] = view.project(edge);
-  return { ...i, x, y };
-}
-
 /** How near the pointer is to a dot of the cut to take it, in pixels. */
 const SNAP = 10;
 /**
@@ -466,16 +468,20 @@ function onSurface(s: AppState, x: number, y: number, env: Env, click: boolean):
     const [px, py] = view.project(p), n = Math.hypot(px - x, py - y) < SNAP ? normalAt(mesh, p) : null;
     if (n) { hit = { at: p, n }; onDot = true; break; }
   }
-  // the flat face that is seen under the pointer, and whether the segment's first point is on it: then it is the flat faces' way; over an edge onto another face, the line goes over the surface
+  // the rim of a round face near the pointer is taken even from just off the part. A point there, or on a dot there, is put exactly by the cutter: the flat face's sketching has snaps of its own, which would
+  // carry it off the rim. A box's edges and faces stay the flat faces' way
+  const near = onDot ? null : edgeNear(mesh, view, x, y, [], SNAP), edge = near && roundAt(mesh, near) ? near : null;
+  const rim = !!edge || (onDot && roundAt(mesh, hit!.at));
   const face = raw ? flatUnder(s, x, y, env, raw) : null;
-  const flatHere = !cut.surf && !!face && (!last || Math.abs(dot(sub(last, face.at), normalOfPlane(face))) < 1e-4);
+  const flatHere = !cut.surf && !rim && !!face && (!last || Math.abs(dot(sub(last, face.at), normalOfPlane(face))) < 1e-4);
+  if (!hit && edge && !flatHere) hit = { at: edge, n: normalAt(mesh, edge) ?? [0, 0, 1] };
   if (!hit || flatHere) return cut.surf ? { ...s, partCut: { ...cut, way: null } } : null;
   if (!onDot) hit = snapped(mesh, view, hit, x, y, cut.surf?.at ?? last ?? null, dots, SNAP);
   const from: Spot | null = cut.surf ?? (last ? { at: last, n: normalAt(mesh, last) ?? hit.n } : null);
   const way = from && surfacePath(mesh, from, hit);
   const bare: AppState = { ...s, sketchOn: null, sketchBack: null, tool: { ...s.tool!, points: [], plane: null, cursor: null }, session: clearSelection(s.session) };
   // (a point put on a flat face and not yet a line is kept while the pointer is off that face)
-  if (!click) return { ...bare, partCut: { ...cut, preset: false, way, ...(own && !cut.surf ? { surf: from } : {}) } };
+  if (!click) return { ...bare, partCut: { ...cut, preset: false, way: way ?? [hit.at], ...(own && !cut.surf ? { surf: from } : {}) } };
   if (!from) return { ...bare, partCut: { ...cut, preset: false, surf: hit, way: null } };
   if (!way) return say(s, SAY.join);
   // the line: straight between its ends, on a plane that holds both and the way out between them, which keeps the way over the surface
@@ -492,8 +498,10 @@ function onSurface(s: AppState, x: number, y: number, env: Env, click: boolean):
   return { ...bare, session: { ...clearSelection(session), message: null }, tool: armTool("line"), partCut: { ...cut, preset: false, surf: null, way: null, lines: [...cut.lines, ...made] } };
 }
 
-/** Whether the pen is over the part. */
-const pointed = (s: AppState, x: number, y: number, env: Env): boolean => { const mesh = meshOf(s), ray = projector(s.cam, env.w, env.h).ray(x, y); return !!faceUnder(s, x, y, env, null) || (!!mesh && !!surfaceHit(mesh, ray.o, ray.d)); };
+/** Whether the pen is over the part, or by the rim of a round face. */
+const pointed = (s: AppState, x: number, y: number, env: Env): boolean => { const mesh = meshOf(s), ray = projector(s.cam, env.w, env.h).ray(x, y); if (faceUnder(s, x, y, env, null) || (mesh && surfaceHit(mesh, ray.o, ray.d))) return true;
+  const rim = mesh && edgeNear(mesh, projector(s.cam, env.w, env.h), x, y, [], SNAP);
+  return !!rim && roundAt(mesh!, rim); };
 
 /** Each thing done while the Part cutter is up: the sketcher does it, with the Line tool put on the right face and kept in hand. */
 export function cutting(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, env: Env) => AppState): AppState {
@@ -514,13 +522,13 @@ function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, 
   if (i.type === "runAction" && i.id === "cutter:drop") return { ...s, partCut: null, tool: null, session: { ...(s.partCut.editing ?? s.session), message: null } };
   if (i.type === "runAction" && i.id.startsWith("cutter:max:")) return remade(s, i.id.slice(11));
   if (i.type === "click" && !s.menu && s.partCut.mark) { const [x, y] = projector(s.cam, env.w, env.h).project(s.partCut.mark); if (Math.hypot(x - i.x, y - i.y) < MARK) return cutterEnter(s); }
-  if (i.type === "hover") s = { ...s, partCut: { ...s.partCut!, mark: markAt(s, i.x, i.y, env), over: !s.tool || (!s.tool.points.length && !pointed(s, i.x, i.y, env)) ? planeAt(s, i.x, i.y, env)?.key ?? null : null } };
+  if (i.type === "hover") s = { ...s, partCut: { ...s.partCut!, mark: markAt(s, i.x, i.y, env), over: !s.tool || (!underWay(s) && !pointed(s, i.x, i.y, env)) ? planeAt(s, i.x, i.y, env)?.key ?? null : null } };
   const picked = s.partCut!.picked ? cutPlanes(s).find((x) => x.key === s.partCut!.picked) : undefined;
   if (i.type === "delete" && picked) return { ...s, session: run(clearSelection(s.session), { type: "deleteParts", refs: picked.lines }), partCut: { ...s.partCut!, lines: s.partCut!.lines.filter((l) => !picked.lines.includes(l)), off: (s.partCut!.off ?? []).filter((l) => !picked.lines.includes(l)), picked: null, over: null, mark: null, from: 0, preset: false }, tool: armTool("line") };
   if (i.type === "escape" && !s.menu && picked) return { ...s, partCut: { ...s.partCut!, picked: null } };
   if (i.type === "click" && !s.menu) {
     // (with a line half drawn, or the pen over the part, a click is for drawing)
-    const free = !s.tool || (!s.tool.points.length && !s.partCut!.surf && !pointed(s, i.x, i.y, env));
+    const free = !s.tool || (!underWay(s) && !pointed(s, i.x, i.y, env));
     const seam = free ? planeAt(s, i.x, i.y, env) : null;
     if (seam) return { ...s, partCut: { ...s.partCut!, picked: s.partCut!.picked === seam.key ? null : seam.key } };
     if (s.partCut!.picked) s = { ...s, partCut: { ...s.partCut!, picked: null } };
@@ -539,7 +547,6 @@ function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, 
     const over = onSurface(at, i.x, i.y, env, i.type === "click");
     if (over) return over;
     if (at.partCut!.way) at = { ...at, partCut: { ...at.partCut!, way: null } };
-    i = onRim(at, i, env);
     at = onFace(at, i.x, i.y, env, i.type === "click");
     if (i.type === "click" && !at.tool!.points.length && !faceUnder(at, i.x, i.y, env, null)) return say(at, SAY.face);
     if (i.type === "click" && !at.tool!.points.length && penAt(sceneOf(at.session), at.partCut!)) return say(at, SAY.edge);

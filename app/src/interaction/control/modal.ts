@@ -1862,7 +1862,7 @@ function usersOfStep(sc: ReturnType<typeof sceneOf>, id: string, at: number, own
  */
 const STEP_EDITOR: Record<ReturnType<typeof sceneOf>["steps"][number]["type"], "arrow" | "repeat" | "numbers"> = {
   extrude: "arrow", pushPull: "arrow", edgeMod: "arrow",
-  cage: "numbers",
+  cage: "numbers", molding: "numbers",
   pattern: "repeat",
   move: "numbers", rotate: "numbers", scale: "numbers", revolve: "numbers", loft: "numbers", sweep: "numbers", hollow: "numbers", split: "numbers", combine: "numbers", reshape: "numbers",
   toothChamfer: "numbers", chamferBody: "numbers", chamferEnds: "numbers", sewBodies: "numbers", delete: "numbers", import: "numbers", importMesh: "numbers", carve: "numbers", lip: "numbers", sculpt: "numbers", solid: "numbers",

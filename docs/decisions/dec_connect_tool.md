@@ -3,7 +3,7 @@ id: dec_connect_tool
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708, in_3718, in_3721, in_3727
+human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708, in_3718, in_3721, in_3727, in_3741, in_3744
 date: 2026-12-26
 depends_on:
   - dec_feature_fastener_tool: the tool sits beside that one
@@ -28,6 +28,10 @@ Picking two faces previews a connector at once, a lip, without asking for the ty
 The AI's own, not reviewed: width half and height three quarters of the thinnest wall, gap 0.2 mm, between 0.6 and 5 mm (`settings.connect`); the lip stands from the cavity's edge outward; both faces need an opening; the model itself changes live instead of a see-through preview; the window lets go when anything else is done.
 
 **More types** (`in_3721`, read by the AI as connector types): tongue and groove (middle of the wall, a third of it wide), pegs and sockets, and loose pins as bodies. Pegs and pins also go on solid faces, in a row along the longer side; on a rim they are spread round the middle of the wall. A lip and a tongue still need openings. The counts (4 on a rim, 2 on a solid face) and sizes are the AI's. Compiled and read, **not run**.
+
+**Snap bead** (`in_3741`): a lip or a tongue takes a **Snap catch**, 0 (none) unless typed: a bead with 45° flanks round the outer side of the raised ring and its hollow in the groove's wall. It refuses where less than 0.1 mm of wall would be left outside the hollow or the lip is too low. The shape and limits are the AI's. Compiled, **not run**.
+
+**The other joints** (`in_3744`): snap hooks (face to face), a sliding dovetail rail (solid faces), and, for two boards that touch, finger, dovetail and mitre with spline at a corner (a board's end on the other's side) or half-lap, scarf and finger scarf end to end (faces of like size). The board end is the smaller face. `compiler/kernel/occt/joints.mjs`. Hinged latches are not built. Every shape, default and limit is the AI's. Compiled, **not run**.
 
 ## Rationale
 
