@@ -16301,3 +16301,7 @@ Answering "Should I measure orbiting and editing on a heavy model before buildin
 A Mesh detail slider in Scan 3's window, proposed in answer to the question before it.
 
 > Add it to Scan 3
+
+## in_3823 — 2026-12-27 — question
+
+> Okay but the tutorial already has its own models to operate on right? so this is only to understand what you already know and not double teach it? And even then I think it would only matter for the beginning tutorial because the others are single operation specific and would be nice to reteach you anyway.
