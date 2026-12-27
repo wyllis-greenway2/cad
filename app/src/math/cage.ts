@@ -3,7 +3,11 @@
 
 export type V3 = [number, number, number];
 /** The net: `U` runs from the first corner to the second, `V` from the first to the fourth; `P[j][i]`, i across, j along. */
-export interface Net { U: number[]; V: number[]; P: V3[][] }
+export interface Net { U: number[]; V: number[]; P: V3[][]; /** the weight of each control point, on a round face; all one when not said */ W?: number[][] }
+/** A piece of a round face as the kernel tells it: the points at the ends and middles of its two ways (`s[3 * j + i]`), and each way's middle weight (one along a straight way). */
+export interface RoundPatch { kind: string; s: V3[]; wu: number; wv: number }
+/** What a step keeps of a round face: the piece it was made on, and how far each control point stands from where it was. */
+export interface RoundData { round: RoundPatch; o: V3[][] }
 /** What a step keeps: the four corners of the face it was made on (anticlockwise seen from outside), the knots, and how far each control point stands from where it was flat (along the face's two ways and out of it). */
 export interface CageData { c: V3[]; U: number[]; V: number[]; o: V3[][] }
 
@@ -42,7 +46,44 @@ export function flatNet(c: readonly V3[], size = 7): Net {
   const K = clamped(size);
   return { U: K, V: [...K], P: Array.from({ length: size }, (_, j) => Array.from({ length: size }, (_, i) => flat(c, home(K, i), home(K, j)))) };
 }
-export const copyNet = (s: Net): Net => ({ U: [...s.U], V: [...s.V], P: s.P.map((row) => row.map((p) => [...p] as V3)) });
+export const copyNet = (s: Net): Net => ({ U: [...s.U], V: [...s.V], P: s.P.map((row) => row.map((p) => [...p] as V3)), ...(s.W ? { W: s.W.map((row) => [...row]) } : {}) });
+
+/** A curve of four points (in weighted coordinates) given the knots at the quarters (Boehm): seven points, the same curve. */
+function quartered(curve: number[][]): number[][] {
+  let K = [0, 0, 0, 0, 1, 1, 1, 1], row = curve;
+  for (const u of [0.25, 0.5, 0.75]) {
+    const k = span(K, row.length, u), from = row;
+    row = Array.from({ length: from.length + 1 }, (_, i) => {
+      if (i <= k - 3) return from[i]!;
+      if (i > k) return from[i - 1]!;
+      const a = (u - K[i]!) / (K[i + 3]! - K[i]!);
+      return from[i]!.map((v, d) => from[i - 1]![d]! * (1 - a) + v * a);
+    });
+    K = [...K, u].sort((a, b) => a - b);
+  }
+  return row;
+}
+/** The net of a piece of a round face, exactly the face: the arc through its three points each way, made cubic and given the knots every net has. */
+export function roundNet(p: RoundPatch): Net {
+  const middleOf = (a: V3, m: V3, b: V3, w: number): V3 => [0, 1, 2].map((d) => (m[d]! * (2 + 2 * w) - a[d]! - b[d]!) / (2 * w)) as V3;
+  const rows = [0, 1, 2].map((j) => [p.s[3 * j]!, middleOf(p.s[3 * j]!, p.s[3 * j + 1]!, p.s[3 * j + 2]!, p.wu), p.s[3 * j + 2]!]);
+  const columns = [0, 1, 2].map((i) => [rows[0]![i]!, middleOf(rows[0]![i]!, rows[1]![i]!, rows[2]![i]!, p.wv), rows[2]![i]!]);
+  const cubic = (c: number[][]): number[][] => [c[0]!, c[0]!.map((v, d) => v / 3 + (2 * c[1]![d]!) / 3), c[2]!.map((v, d) => v / 3 + (2 * c[1]![d]!) / 3), c[2]!];
+  const along = columns.map((col, i) => quartered(cubic(col.map((q, j) => { const w = (i === 1 ? p.wu : 1) * (j === 1 ? p.wv : 1); return [q[0] * w, q[1] * w, q[2] * w, w]; }))));
+  const all = along[0]!.map((_, j) => quartered(cubic(along.map((col) => col[j]!))));
+  const K = clamped(7);
+  return { U: K, V: [...K], P: all.map((row) => row.map((h) => [h[0]! / h[3]!, h[1]! / h[3]!, h[2]! / h[3]!] as V3)), W: all.map((row) => row.map((h) => h[3]!)) };
+}
+/** The net a kept face has, flat or round. */
+export function netOfFace(d: CageData | RoundData): Net {
+  if (!("round" in d)) return netOf(d);
+  const net = roundNet(d.round);
+  return { ...net, P: net.P.map((row, j) => row.map((p, i) => add(p, d.o[j]![i]!))) };
+}
+export function roundData(net: Net, round: RoundPatch): RoundData {
+  const was = roundNet(round).P;
+  return { round, o: net.P.map((row, j) => row.map((p, i) => sub(p, was[j]![i]!).map((v) => Math.round(v * 1e7) / 1e7) as V3)) };
+}
 
 // ---------- the surface ----------
 
@@ -70,15 +111,20 @@ function basis(K: readonly number[], n: number, u: number): Basis {
 }
 function at(s: Net, bu: Basis, bv: Basis): { p: V3; n: V3 } {
   const p: V3 = [0, 0, 0], du: V3 = [0, 0, 0], dv: V3 = [0, 0, 0];
-  for (let b = 0; b < 4; b++) {
-    const row = s.P[bv.k - 3 + b]!;
-    for (let a = 0; a < 4; a++) {
-      const c = row[bu.k - 3 + a]!;
-      for (let d = 0; d < 3; d++) {
-        p[d]! += c[d]! * bu.N[a]! * bv.N[b]!;
-        du[d]! += c[d]! * bu.D[a]! * bv.N[b]!;
-        dv[d]! += c[d]! * bu.N[a]! * bv.D[b]!;
-      }
+  const weight = (a: number, b: number): number => s.W?.[bv.k - 3 + b]![bu.k - 3 + a]! ?? 1;
+  let all = 0;
+  for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) {
+    const c = s.P[bv.k - 3 + b]![bu.k - 3 + a]!, w = weight(a, b) * bu.N[a]! * bv.N[b]!;
+    all += w;
+    for (let d = 0; d < 3; d++) p[d]! += c[d]! * w;
+  }
+  for (let d = 0; d < 3; d++) p[d]! /= all;
+  // (the slopes, each but for one positive factor, which the direction does not mind)
+  for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) {
+    const c = s.P[bv.k - 3 + b]![bu.k - 3 + a]!, w = weight(a, b);
+    for (let d = 0; d < 3; d++) {
+      du[d]! += (c[d]! - p[d]!) * w * bu.D[a]! * bv.N[b]!;
+      dv[d]! += (c[d]! - p[d]!) * w * bu.N[a]! * bv.D[b]!;
     }
   }
   return { p, n: unit(cross(du, dv)) };

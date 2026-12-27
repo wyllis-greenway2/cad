@@ -11879,3 +11879,7 @@ The owner's video scan gave a lump (`prototypes/scan-3d/README.md`, last note): 
 ## Handoff 3277 — 2026-12-27
 
 `in_3725`: Ctrl+wheel brush size, +/- strength. Cages on round faces, fillets, spheres: asked, answered, not built. **Run:** typecheck and the record, text and layer checks. **Not run:** the controls in the app.
+
+## Handoff 3278 — 2026-12-27
+
+`in_3726`: cages on round faces. **Run:** typecheck and the record, text and layer checks. **Not run:** none of it in the app or the kernel; the rational surface, the sewing against neighbours and the matching on rebuild are untried.

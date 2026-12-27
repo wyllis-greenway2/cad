@@ -1,17 +1,28 @@
 // A smooth cage over several faces (`dec_smooth_cage`): one net on each, and where two faces share an edge their nets share its points. A shared edge is sharp (as the faces were) or soft: a soft one is kept
 // where the two nets' next points put it, so that the surface runs across it with one tangent. The rim of the whole stays on the faces' own edges. Pure numbers.
 
-import { dataOf, flatNet, netLines, netMesh, netOf, surfaceAt, type CageData, type Net, type V3 } from "./cage.ts";
+import { dataOf, flatNet, netLines, netMesh, netOfFace, roundData, roundNet, surfaceAt, type CageData, type Net, type RoundData, type RoundPatch, type V3 } from "./cage.ts";
 
 /** Control points along each side of each face. */
 const SIZE = 7, LAST = SIZE - 1;
 
-/** A face's net: its corners (anticlockwise seen from outside), its knots, and which shared point stands at each place, `at[j][i]`. */
-interface Patch { c: V3[]; U: number[]; V: number[]; at: number[][] }
-/** A shared edge: its points, the row next to it on each of the two faces (in the same order), and how the edge divides the way between those rows. */
-interface Seam { line: number[]; a: number[]; b: number[]; share: number }
-export interface Multi { patches: Patch[]; seams: Seam[]; pts: V3[]; soft: boolean[]; flat: V3[]; rim: boolean[]; near: number[][] }
-export interface MultiData { faces: CageData[]; soft: boolean[] }
+/** What a face was: the four corners of a flat one (anticlockwise seen from outside), or a piece of a round one. */
+export type Face = { c: V3[] } | { round: RoundPatch };
+/** A face's net: what it was, its knots and weights, and which shared point stands at each place, `at[j][i]`. */
+interface Patch { face: Face; U: number[]; V: number[]; W?: number[][]; at: number[][] }
+/** A shared edge: its points, the row next to it on each of the two faces (in the same order), and how each place of the edge divides the way between those rows. */
+interface Seam { line: number[]; a: number[]; b: number[]; share: number[] }
+export interface Multi { patches: Patch[]; seams: Seam[]; pts: V3[]; soft: boolean[]; flat: V3[]; rim: boolean[]; near: number[][]; /** how far a corner stands from the middle of what is next to it, on faces that were tangent there */ off: Map<number, V3> }
+export interface MultiData { faces: (CageData | RoundData)[]; soft: boolean[] }
+
+const baseNet = (f: Face): Net => ("round" in f ? roundNet(f.round) : flatNet(f.c, SIZE));
+/** Whether the edge point stands on the straight line between the points beside it, between them: the surface runs across it with one tangent. */
+function inLine(a: V3, s: V3, b: V3): boolean {
+  const u = [0, 1, 2].map((k) => s[k]! - a[k]!), v = [0, 1, 2].map((k) => b[k]! - s[k]!), lu = Math.hypot(...u), lv = Math.hypot(...v);
+  if (lu < 1e-9 || lv < 1e-9) return false;
+  const dot = (u[0]! * v[0]! + u[1]! * v[1]! + u[2]! * v[2]!) / (lu * lv);
+  return dot > 0.99995;
+}
 
 const dist = (a: V3, b: V3): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
@@ -23,12 +34,12 @@ function sides<T>(g: readonly (readonly T[])[]): { line: T[]; next: T[] }[] {
   return [{ line: [...g[0]!], next: [...g[1]!] }, { line: column(LAST), next: column(LAST - 1) }, { line: [...g[LAST]!], next: [...g[LAST - 1]!] }, { line: column(0), next: column(1) }];
 }
 
-/** The nets of several faces joined: points in one place are one point. `flats`: the corners of each face as it was; `nets`: the net on each now. */
-function joined(flats: readonly (readonly V3[])[], nets: readonly Net[], soft: readonly boolean[]): Multi {
+/** The nets of several faces joined: points in one place are one point. `faces`: each face as it was; `nets`: the net on each now; `soft`: which edges are, else the ones the faces run across smoothly. */
+function joined(faces: readonly Face[], nets: readonly Net[], soft: readonly boolean[] | null): Multi {
   const pts: V3[] = [], flat: V3[] = [];
   const found = (p: V3): number => flat.findIndex((q) => dist(p, q) < 1e-3);
-  const patches: Patch[] = flats.map((c, f) => {
-    const net = nets[f]!, was = flatNet(c, SIZE).P;
+  const patches: Patch[] = faces.map((face, f) => {
+    const net = nets[f]!, was = baseNet(face).P;
     const at = net.P.map((row, j) => row.map((p, i) => {
       const onRim = i === 0 || j === 0 || i === LAST || j === LAST;
       const had = onRim ? found(was[j]![i]!) : -1;
@@ -36,17 +47,21 @@ function joined(flats: readonly (readonly V3[])[], nets: readonly Net[], soft: r
       pts.push([...p] as V3); flat.push(was[j]![i]!);
       return pts.length - 1;
     }));
-    return { c: c.map((p) => [...p] as V3), U: [...net.U], V: [...net.V], at };
+    return { face, U: [...net.U], V: [...net.V], ...(net.W ? { W: net.W } : {}), at };
   });
-  const seams: Seam[] = [], open = new Map<string, { line: number[]; next: number[] }>();
+  const seams: Seam[] = [], smooth: boolean[] = [], open = new Map<string, { line: number[]; next: number[] }>();
   for (const p of patches) for (const s of sides(p.at)) {
-    const key = [s.line[0], s.line[LAST]].sort((x, y) => x! - y!).join();
+    const key = [s.line[0], s.line[SIZE >> 1], s.line[LAST]].sort((x, y) => x! - y!).join();
     const other = open.get(key);
     if (!other) { open.set(key, s); continue; }
     open.delete(key);
     const turned = other.line[0] !== s.line[0], b = turned ? [...s.next].reverse() : s.next, mid = SIZE >> 1;
     const wa = dist(flat[other.line[mid]!]!, flat[other.next[mid]!]!), wb = dist(flat[other.line[mid]!]!, flat[b[mid]!]!);
-    seams.push({ line: other.line, a: other.next, b, share: wa / (wa + wb || 1) });
+    const even = wa / (wa + wb || 1);
+    const tangent = other.line.map((n, i) => inLine(pts[other.next[i]!]!, pts[n]!, pts[b[i]!]!));
+    const share = other.line.map((n, i) => { const da = dist(pts[n]!, pts[other.next[i]!]!), db = dist(pts[n]!, pts[b[i]!]!); return tangent[i] ? da / (da + db) : even; });
+    smooth.push(tangent.slice(1, LAST).every(Boolean));
+    seams.push({ line: other.line, a: other.next, b, share });
   }
   // (what is on a side that no other face shares is the rim of the whole, and stays)
   const rim = pts.map(() => false);
@@ -56,22 +71,34 @@ function joined(flats: readonly (readonly V3[])[], nets: readonly Net[], soft: r
     if (i < LAST) { near[n]!.add(row[i + 1]!); near[row[i + 1]!]!.add(n); }
     if (j < LAST) { near[n]!.add(p.at[j + 1]![i]!); near[p.at[j + 1]![i]!]!.add(n); }
   }));
-  return { patches, seams, pts, flat, rim, near: near.map((s) => [...s]), soft: seams.map((_, i) => !!soft[i]) };
+  const m: Multi = { patches, seams, pts, flat, rim, near: near.map((s) => [...s]), soft: seams.map((_, i) => (soft ? !!soft[i] : smooth[i]!)), off: new Map() };
+  for (const [n, met] of corners(m)) if (!m.rim[n] && met.every((e) => smooth[e.seam])) { const to = mean(met.map((e) => pts[e.next]!)); m.off.set(n, [0, 1, 2].map((k) => pts[n]![k]! - to[k]!) as V3); }
+  return m;
 }
 
-export const flatMulti = (faces: readonly (readonly V3[])[]): Multi => joined(faces, faces.map((c) => flatNet(c, SIZE)), []);
-export const multiOf = (d: MultiData): Multi => joined(d.faces.map((f) => f.c), d.faces.map((f) => netOf(f)), d.soft);
-export const netAt = (m: Multi, f: number): Net => { const p = m.patches[f]!; return { U: p.U, V: p.V, P: p.at.map((row) => row.map((n) => m.pts[n]!)) }; };
-export const multiData = (m: Multi): MultiData => ({ faces: m.patches.map((p, f) => dataOf(netAt(m, f), p.c)), soft: [...m.soft] });
+/** The corners at the ends of shared edges, each with the edges that meet there and the next point along each. */
+function corners(m: Multi): Map<number, { seam: number; next: number }[]> {
+  const ends = new Map<number, { seam: number; next: number }[]>();
+  m.seams.forEach((s, seam) => {
+    for (const [end, next] of [[s.line[0]!, s.line[1]!], [s.line[LAST]!, s.line[LAST - 1]!]]) ends.set(end!, [...(ends.get(end!) ?? []), { seam, next: next! }]);
+  });
+  return ends;
+}
+
+export const flatMulti = (faces: readonly Face[]): Multi => joined(faces, faces.map(baseNet), null);
+export const multiOf = (d: MultiData): Multi => joined(d.faces.map((f) => ("round" in f ? { round: f.round } : { c: f.c })), d.faces.map(netOfFace), d.soft);
+export const netAt = (m: Multi, f: number): Net => { const p = m.patches[f]!; return { U: p.U, V: p.V, ...(p.W ? { W: p.W } : {}), P: p.at.map((row) => row.map((n) => m.pts[n]!)) }; };
+export const multiData = (m: Multi): MultiData => ({ faces: m.patches.map((p, f) => ("round" in p.face ? roundData(netAt(m, f), p.face.round) : dataOf(netAt(m, f), p.face.c))), soft: [...m.soft] });
 
 /** The points that a soft edge places are put where its neighbours say: along each soft edge, and then a corner where only soft edges meet. */
 export function settle(m: Multi): void {
-  const ends = new Map<number, { soft: boolean; next: number }[]>();
   m.seams.forEach((s, k) => {
-    for (const [end, next] of [[s.line[0]!, s.line[1]!], [s.line[LAST]!, s.line[LAST - 1]!]]) ends.set(end!, [...(ends.get(end!) ?? []), { soft: m.soft[k]!, next: next! }]);
-    if (m.soft[k]) for (let i = 1; i < LAST; i++) if (!m.rim[s.line[i]!]) m.pts[s.line[i]!] = mix(m.pts[s.a[i]!]!, m.pts[s.b[i]!]!, s.share);
+    if (m.soft[k]) for (let i = 1; i < LAST; i++) if (!m.rim[s.line[i]!]) m.pts[s.line[i]!] = mix(m.pts[s.a[i]!]!, m.pts[s.b[i]!]!, s.share[i]!);
   });
-  for (const [n, met] of ends) if (!m.rim[n] && met.every((e) => e.soft)) m.pts[n] = mean(met.map((e) => m.pts[e.next]!));
+  for (const [n, met] of corners(m)) if (!m.rim[n] && met.every((e) => m.soft[e.seam])) {
+    const to = mean(met.map((e) => m.pts[e.next]!)), off = m.off.get(n);
+    m.pts[n] = off ? [to[0] + off[0], to[1] + off[1], to[2] + off[2]] : to;
+  }
 }
 
 export function multiMesh(m: Multi, fine = 40): { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; uv: Float32Array } {

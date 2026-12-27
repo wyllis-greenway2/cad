@@ -15818,3 +15818,8 @@ One cage over several faces (`dec_smooth_cage`): answering "Build one cage acros
 Brush controls, and a question on cages on other shapes (`dec_sculpt`, `dec_smooth_cage`).
 
 > Could we apply cages to other shapes? Like a cylinder wall or a sphere or over fillets chamfers etc? Also can we make it so that if you hold down ctrl and scroll wheel then it changes the size of the brush, then plus and minus do strength. Or what do you think would be good controls?
+
+## in_3726 — 2026-12-27 — approval
+Cages on round faces (`dec_smooth_cage`): answering "Build cages for cylinder walls and fillets next?"
+
+> Build curved-face cages

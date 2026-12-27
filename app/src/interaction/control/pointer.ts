@@ -316,7 +316,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id === "tool:sculpt" || r.id === "tool:slash") { const has = Object.values(sc.parts).some((p) => p.kind === "body"); return [r.id, { ...base, enabled: has, why: has ? null : "make or import a body first" }]; }
     if (r.id === "tool:connect") { const q = connectFaces(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.id === REPAIR_ID) { const q = repairTarget(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
-    if (r.id === "tool:cage") { const has = cageReady(sc, sel); return [r.id, { ...base, enabled: has, why: has ? null : "select a flat face with four corners" }]; }
+    if (r.id === "tool:cage") { const has = cageReady(sc, sel); return [r.id, { ...base, enabled: has, why: has ? null : "select faces with four corners" }]; }
     if (r.id === "tool:carve") { const q = carveFaces(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.id === "repeat:path") { const why = whyNoPathRepeat(session); return [r.id, { ...base, enabled: !why, why }]; }
     if (r.id === "keyway:key") { const rec = sel.map((x) => keywayOf(sc, x)).find((k) => !!k), why = !rec ? "select a keyed hole or a keyed shaft" : rec.nums.kind !== 0 ? "only a keyway takes a key" : null; return [r.id, { ...base, enabled: !why, why }]; }

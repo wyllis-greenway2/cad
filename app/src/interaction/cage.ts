@@ -1,12 +1,12 @@
-// The Smooth cage tool (`dec_smooth_cage`): flat four-cornered faces of a part (one, or several joined along their edges) become a surface shaped through a net (`math/cage.ts`). In hand it is brushed as a sculpting is, so it answers as one (`Sculpting`),
+// The Smooth cage tool (`dec_smooth_cage`): four-cornered faces of a part, flat or round (one, or several joined along their edges) become a surface shaped through a net (`math/cage.ts`). In hand it is brushed as a sculpting is, so it answers as one (`Sculpting`),
 // and Done keeps a History step `cage`, from which the kernel makes the face an exact spline surface.
 import { images, moved, type MirrorAxes } from "../math/mirror.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { brushNet, copyNet, cornersOf, dataOf, dragNet, flatNet, frameOf, holdNet, makeLine, netLines, netMesh, netOf, type CageBrush, type CageData, type Hold, type Net, type V3 } from "../math/cage.ts";
-import { brushMulti, creaseMulti, dragMulti, flatMulti, holdMulti, multiData, multiLines, multiMesh, multiOf, type Multi, type MultiHold } from "../math/multicage.ts";
+import { brushNet, copyNet, cornersOf, dataOf, dragNet, flatNet, frameOf, holdNet, makeLine, netLines, netMesh, netOf, type CageBrush, type CageData, type Hold, type Net, type RoundData, type RoundPatch, type V3 } from "../math/cage.ts";
+import { brushMulti, creaseMulti, dragMulti, flatMulti, holdMulti, multiData, multiLines, multiMesh, multiOf, type Face, type Multi, type MultiHold } from "../math/multicage.ts";
 import { MAX_SCULPT_TRIANGLES, type Brush } from "../math/sculptmesh.ts";
 import type { Sculpting } from "./sculpt.ts";
 
@@ -14,7 +14,7 @@ export const CAGE_ID = "tool:cage";
 
 interface KernelAnswer {
   mesh?: { vertices: ArrayLike<number>; normals: ArrayLike<number>; triangles: ArrayLike<number> } | null;
-  faces?: readonly { start: number; count: number; body?: number; n?: ArrayLike<number>; d?: number; ranges?: unknown }[] | null;
+  faces?: readonly { start: number; count: number; body?: number; n?: ArrayLike<number>; d?: number; ranges?: unknown; patches?: RoundPatch[] }[] | null;
   bodies?: readonly { id: string }[] | null;
 }
 type Shape = { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array };
@@ -22,9 +22,18 @@ type Shape = { vertices: Float32Array; normals: Float32Array; triangles: Uint32A
 /** The newest step, when it is a cage: it is opened again. */
 export const lastCage = (s: Scene): Scene["steps"][number] | null => (s.steps[s.steps.length - 1]?.type === "cage" ? s.steps[s.steps.length - 1]! : null);
 /** Whether the tool has something to work on: a flat face selected, or the cage just made. */
-export const cageReady = (s: Scene, selection: readonly Ref[]): boolean => flatFaces(s, selection).length > 0 || !!lastCage(s);
+export const cageReady = (s: Scene, selection: readonly Ref[]): boolean => flatFaces(s, selection).length > 0 || roundFaces(s, selection).length > 0 || !!lastCage(s);
 
 type Picked = { n: readonly number[]; d: number; name?: string; body: string; near: number[] };
+/** The round faces of the selection, each with the points of its picture. */
+function roundFaces(s: Scene, selection: readonly Ref[]): { body: string; points: readonly number[] }[] {
+  return selection.flatMap((r) => {
+    const p = s.parts[r];
+    if (p?.kind !== "plane" || p.origin !== "body" || p.kernelPlane || !(p.curved || p.round || p.rounded) || !p.mesh?.length) return [];
+    const body = p.of ? s.parts[p.of] : undefined;
+    return [{ body: body?.kind === "body" ? body.id ?? "" : "", points: p.mesh }];
+  });
+}
 /** The flat faces of the selection. */
 function flatFaces(s: Scene, selection: readonly Ref[]): Picked[] {
   return selection.flatMap((r): Picked[] => {
@@ -50,35 +59,57 @@ export type Caged = { ok: true; job: Sculpting } | { ok: false; why: string };
 export function caging(s: Scene, answer: KernelAnswer | null | undefined, selection: readonly Ref[], lines: () => boolean): Caged {
   const all = answer?.mesh;
   if (!all || !answer.faces) return { ok: false, why: "Smooth cage: wait for the model to be worked out, then try again" };
-  const picked = flatFaces(s, selection), last = lastCage(s);
-  if (picked.length) {
-    if (picked.some((p) => p.body !== picked[0]!.body)) return { ok: false, why: "Select faces of one body" };
-    const index = Math.max(0, answer.bodies?.findIndex((b) => b.id === picked[0]!.body) ?? 0);
-    const taken = new Set<number>(), found: { corners: V3[]; ref: Ref3 }[] = [];
+  const picked = flatFaces(s, selection), rounds = roundFaces(s, selection), last = lastCage(s);
+  if (picked.length || rounds.length) {
+    const body = (picked[0] ?? rounds[0]!).body;
+    if ([...picked, ...rounds].some((p) => p.body !== body)) return { ok: false, why: "Select faces of one body" };
+    const index = Math.max(0, answer.bodies?.findIndex((b) => b.id === body) ?? 0);
+    const ofBody = answer.faces.map((f, i) => ({ f, i })).filter(({ f }) => answer.bodies!.length < 2 || (f.body ?? 0) === index);
+    const no: Caged = { ok: false, why: "Select faces with four corners" };
+    const taken = new Set<number>(), flats: { corners: V3[]; ref: Ref3 }[] = [], curved: RoundPatch[] = [];
     for (const p of picked) {
-      const flat = answer.faces.map((f, i) => ({ f, i })).filter(({ f }) => (answer.bodies!.length < 2 || (f.body ?? 0) === index) && f.n && f.d !== undefined && f.n[0]! * p.n[0]! + f.n[1]! * p.n[1]! + f.n[2]! * p.n[2]! > 0.999 && Math.abs(f.d - p.d) < 0.01);
+      const flat = ofBody.filter(({ f }) => f.n && f.d !== undefined && f.n[0]! * p.n[0]! + f.n[1]! * p.n[1]! + f.n[2]! * p.n[2]! > 0.999 && Math.abs(f.d - p.d) < 0.01);
       const far = (i: number): number => Math.hypot(...middle(all, trianglesOf(all, answer.faces![i]!)).map((v, k) => v - p.near[k]!));
       const at = flat.sort((a, b) => far(a.i) - far(b.i))[0];
       const corners = at && cornersOf(all.vertices, trianglesOf(all, at.f));
-      if (!at || !corners) return { ok: false, why: "Select a flat face with four corners" };
+      if (!at || !corners) return no;
       if (taken.has(at.i)) continue;
       taken.add(at.i);
       const point = [0, 1, 2].map((k) => corners.reduce((t, c) => t + c[k]!, 0) / 4);
-      found.push({ corners, ref: { n: [...p.n], d: p.d, point, ...(p.name ? { name: p.name } : {}) } });
+      flats.push({ corners, ref: { n: [...p.n], d: p.d, point, ...(p.name ? { name: p.name } : {}) } });
+    }
+    for (const r of rounds) {
+      // (the kernel's face whose triangles the picture's points lie on)
+      const step = 3 * Math.max(1, Math.floor(r.points.length / 90));
+      const off = (f: NonNullable<KernelAnswer["faces"]>[number]): number => {
+        const own = trianglesOf(all, f);
+        let sum = 0;
+        for (let k = 0; k + 2 < r.points.length; k += step) {
+          let least = Infinity;
+          for (const v of own) least = Math.min(least, (all.vertices[3 * v]! - r.points[k]!) ** 2 + (all.vertices[3 * v + 1]! - r.points[k + 1]!) ** 2 + (all.vertices[3 * v + 2]! - r.points[k + 2]!) ** 2);
+          sum += least;
+        }
+        return sum;
+      };
+      const at = ofBody.filter(({ f }) => !f.n).map((x) => ({ ...x, off: off(x.f) })).sort((a, b) => a.off - b.off)[0];
+      if (!at?.f.patches) return no;
+      if (taken.has(at.i)) continue;
+      taken.add(at.i);
+      curved.push(...at.f.patches);
     }
     const rest = shapeOf(all, answer.faces.flatMap((f, i) => (taken.has(i) ? [] : trianglesOf(all, f))));
-    const add = (params: Record<string, string>) => (data: string, now: Scene): Command => ({ type: "addStep", step: { id: nextId(now, "s"), type: "cage", parts: [], params: { ...params, body: picked[0]!.body, data } } });
-    if (found.length > 1) {
-      const refs = found.map((f) => f.ref);
-      return { ok: true, job: job(several(flatMulti(found.map((f) => f.corners)), refs), found.flatMap((f) => f.corners), rest, lines, add({})) };
+    const add = (params: Record<string, string>) => (data: string, now: Scene): Command => ({ type: "addStep", step: { id: nextId(now, "s"), type: "cage", parts: [], params: { ...params, body, data } } });
+    if (flats.length === 1 && !curved.length) {
+      const one = flats[0]!;
+      return { ok: true, job: job(single(flatNet(one.corners), one.corners), one.corners, rest, lines, add({ face: [...one.ref.n, one.ref.d, one.ref.name ?? ""].join(",") })) };
     }
-    const one = found[0]!;
-    return { ok: true, job: job(single(flatNet(one.corners), one.corners), one.corners, rest, lines, add({ face: [...one.ref.n, one.ref.d, one.ref.name ?? ""].join(",") })) };
+    const faces: Face[] = [...flats.map((f) => ({ c: f.corners })), ...curved.map((round) => ({ round }))];
+    return { ok: true, job: job(several(flatMulti(faces), flats.map((f) => f.ref)), faces.flatMap(cornersOfFace), rest, lines, add({})) };
   }
-  if (!last) return { ok: false, why: "Select a flat face with four corners" };
+  if (!last) return { ok: false, why: "Select faces with four corners" };
   const data = JSON.parse(String(last.params.data)) as CageData | StepData;
-  const model = "faces" in data ? several(multiOf(data), data.faces.map((f) => f.ref)) : single(netOf(data), data.c);
-  const corners = "faces" in data ? data.faces.flatMap((f) => f.c) : data.c;
+  const model = "faces" in data ? several(multiOf(data), data.faces.flatMap((f) => ("ref" in f ? [f.ref] : []))) : single(netOf(data), data.c);
+  const corners = "faces" in data ? data.faces.flatMap((f) => cornersOfFace("round" in f ? { round: f.round } : { c: f.c })) : data.c;
   // (the faces drawn beside the net: all but the cage's own surface, which is where the net's surface is)
   const on = model.mesh().vertices, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < on.length; i++) { lo[i % 3] = Math.min(lo[i % 3]!, on[i]!); hi[i % 3] = Math.max(hi[i % 3]!, on[i]!); }
@@ -95,7 +126,9 @@ export function caging(s: Scene, answer: KernelAnswer | null | undefined, select
 
 /** Where a face of a cage over several is found again. */
 interface Ref3 { n: number[]; d: number; point: number[]; name?: string }
-type StepData = { faces: (CageData & { ref: Ref3 })[]; soft: boolean[] };
+type StepData = { faces: ((CageData & { ref: Ref3 }) | RoundData)[]; soft: boolean[] };
+/** The four corners of a face, in the order its net runs. */
+const cornersOfFace = (f: Face): V3[] => ("round" in f ? [f.round.s[0]!, f.round.s[2]!, f.round.s[8]!, f.round.s[6]!] : f.c);
 
 type Mesh = ReturnType<typeof netMesh>;
 type Places = { at: V3; n: V3 }[];
@@ -154,7 +187,7 @@ function several(m: Multi, refs: readonly Ref3[]): Model {
     draw: (stroke, crease) => crease && creaseMulti(m, stroke.map((h) => h.p)),
     keep: () => ({ pts: m.pts.map((p) => [...p] as V3), soft: [...m.soft] }),
     back(kept) { const k = kept as { pts: V3[]; soft: boolean[] }; m.pts = k.pts; m.soft = k.soft; },
-    data() { const d = multiData(m); return JSON.stringify({ faces: d.faces.map((f, i) => ({ ...f, ref: refs[i]! })), soft: d.soft }); },
+    data() { const d = multiData(m); return JSON.stringify({ faces: d.faces.map((f, i) => ("round" in f ? f : { ...f, ref: refs[i]! })), soft: d.soft }); }, // (the flat faces come first, so their references line up)
   };
 }
 

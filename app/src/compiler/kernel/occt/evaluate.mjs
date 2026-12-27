@@ -1,5 +1,6 @@
 // The OCCT implementation of the kernel interface (see ../README.md): an operation graph in, a plain-data result out.
 // Nothing outside src/kernel/occt/ may import OCCT or replicad (inv_kernel_boundary).
+import { patchesOf } from "./patches.mjs";
 import { loadOC } from "./oc.mjs";
 import { compile, finalSolid, volume, textHash } from "./interpreter.mjs";
 import { viewOf } from "./drawingview.mjs";
@@ -264,9 +265,9 @@ function describeSolid(shape, tess0, lite, vol0) {
     const merged = [];
     for (const c of walls) {
       const into = merged.find((m) => m.axis === c.axis && m.radius === c.radius && m.convex === c.convex && m.center.every((v, i) => i === c.axis || v === c.center[i]) && Math.abs(m.hi - c.lo) < 1e-3);
-      if (into) { into.ranges.push(...c.ranges); into.hi = c.hi; } else merged.push({ ...c, ranges: [...c.ranges] });
+      if (into) { into.ranges.push(...c.ranges); into.faces.push(...c.faces); into.hi = c.hi; } else merged.push({ ...c, ranges: [...c.ranges], faces: [...c.faces] });
     }
-    for (const c of merged) faces.push({ type: "cyl", convex: c.convex, start: c.ranges[0].start, count: c.ranges[0].count, ranges: c.ranges, axis: c.axis, center: c.center, radius: c.radius, exact: c.exact, lo: c.lo, hi: c.hi });
+    for (const c of merged) { const patches = patchesOf(c.faces); faces.push({ ...(patches ? { patches } : {}), type: "cyl", convex: c.convex, start: c.ranges[0].start, count: c.ranges[0].count, ranges: c.ranges, axis: c.axis, center: c.center, radius: c.radius, exact: c.exact, lo: c.lo, hi: c.hi }); }
     for (const [f, ...rest] of pieces.values()) {
       const g = ranges.get(f.hashCode);
       let [lo, hi] = g && !ANALYTIC.has(f.geomType) ? meshBounds(m, g) : f.boundingBox.bounds;
@@ -286,7 +287,8 @@ function describeSolid(shape, tess0, lite, vol0) {
         if (f.geomType === "SPHERE") { const c = f._geomAdaptor().Sphere().Location(); centre = [r6s(c.X()), r6s(c.Y()), r6s(c.Z())]; }
         else if (f.geomType === "CONE") cone = coneFit(m, g, r6s); // (the kernel's binding has no cone: it is fitted to the face's own triangles and normals)
       } catch { centre = undefined; cone = undefined; }
-      faces.push({ type: "surf", surface: String(f.geomType), start: g.start, count: g.count, ...(more.length ? { ranges: [{ start: g.start, count: g.count }, ...more.map((x) => ({ start: x.start, count: x.count }))] } : {}), lo: lo.map(r4s), hi: hi.map(r4s), ...(radius ? { radius: Math.round(radius * 1e4) / 1e4 } : {}), ...(centre ? { centre } : {}), ...(cone ? { cone } : {}), ...(partOf.has(f.hashCode) ? { axisOf: partOf.get(f.hashCode) } : {}) });
+      const patches = patchesOf([f, ...rest]);
+      faces.push({ ...(patches ? { patches } : {}), type: "surf", surface: String(f.geomType), start: g.start, count: g.count, ...(more.length ? { ranges: [{ start: g.start, count: g.count }, ...more.map((x) => ({ start: x.start, count: x.count }))] } : {}), lo: lo.map(r4s), hi: hi.map(r4s), ...(radius ? { radius: Math.round(radius * 1e4) / 1e4 } : {}), ...(centre ? { centre } : {}), ...(cone ? { cone } : {}), ...(partOf.has(f.hashCode) ? { axisOf: partOf.get(f.hashCode) } : {}) });
     }
     // edges as polylines, and their end points as vertices (for selecting lines and corners)
     // the edges are lines, a few points each, so they are cut much finer than the faces (the blue of a pick follows them, and a curved edge cut like its face showed long straight stretches, `in_2192`)

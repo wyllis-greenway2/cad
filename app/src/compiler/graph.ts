@@ -829,7 +829,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
         // (over several faces each says where it is found in the data itself)
         const [nx, ny, nz, d, name] = String(st.params.face ?? "").split(",");
-        const cage = JSON.parse(String(st.params.data)) as CageData | { faces: CageData[] };
+        const cage = JSON.parse(String(st.params.data)) as CageData | { faces: unknown[] };
         const point = "faces" in cage ? [] : [0, 1, 2].map((k) => cage.c.reduce((t, c) => t + c[k]!, 0) / 4);
         ops.push({ id: xid, type: "cage", target: prev, ...("faces" in cage ? {} : { ref: { n: [Number(nx), Number(ny), Number(nz)], d: Number(d), point, ...(name ? { name } : {}) } }), cage } as unknown as (typeof ops)[number]);
         prev = xid;

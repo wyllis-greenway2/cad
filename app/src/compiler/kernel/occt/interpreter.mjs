@@ -57,7 +57,8 @@ import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { flatJoint, roundJoint, placeDowels, strokeCuts, inStages, heldPieces } from "../joints.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, pickedBody, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
-import { netOf } from "../../../math/cage.ts";
+import { netOf, netOfFace } from "../../../math/cage.ts";
+import { facePatches } from "./patches.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
 function placedSolids(solids, op) {
@@ -1839,6 +1840,7 @@ function figurePoints(op, ctx) {
 /** The spline face of one cage (`math/cage.ts`): the corners the face has now carry the net, however it has moved. */
 function cageFace(lump, face, data) {
   const oc = getOC();
+  if (data.round) return splineFace(netOfFace(data));
   // (the library's `outerWire`, `innerWires` destroy the face they are asked of: each is asked of a copy)
   if (face.clone().innerWires().length) throw new Error("a face with a hole in it cannot be a smooth cage");
   const wire = face.clone().outerWire();
@@ -1864,6 +1866,12 @@ function cageFace(lump, face, data) {
   const { vertices } = lump.mesh({ tolerance: 0.5, angularTolerance: 0.5 });
   for (let i = 0; i < vertices.length; i += 3) depth = Math.max(depth, -((vertices[i] - mid[0]) * n[0] + (vertices[i + 1] - mid[1]) * n[1] + (vertices[i + 2] - mid[2]) * n[2]));
   if (net.P.some((row) => row.some((p) => -((p[0] - mid[0]) * n[0] + (p[1] - mid[1]) * n[1] + (p[2] - mid[2]) * n[2]) > depth - 0.05))) throw new Error("the surface is pushed out through the far side of the part");
+  return splineFace(net);
+}
+
+/** The face of a net: a cubic spline surface, weighted where the net is. */
+function splineFace(net) {
+  const oc = getOC();
   const nv = net.P.length, nu = net.P[0].length;
   const poles = new oc.NCollection_Array2_gp_Pnt(1, nu, 1, nv);
   net.P.forEach((row, j) => row.forEach((p, i) => poles.SetValue(i + 1, j + 1, new oc.gp_Pnt(p[0], p[1], p[2]))));
@@ -1873,7 +1881,12 @@ function cageFace(lump, face, data) {
     return [at, many];
   };
   const [uk, um] = knots(net.U), [vk, vm] = knots(net.V);
-  const surface = new oc.Geom_BSplineSurface(poles, uk, vk, um, vm, 3, 3, false, false);
+  let surface;
+  if (net.W) {
+    const weights = new oc.NCollection_Array2_double(1, nu, 1, nv);
+    net.W.forEach((row, j) => row.forEach((w, i) => weights.SetValue(i + 1, j + 1, w)));
+    surface = new oc.Geom_BSplineSurface(poles, weights, uk, vk, um, vm, 3, 3, false, false);
+  } else surface = new oc.Geom_BSplineSurface(poles, uk, vk, um, vm, 3, 3, false, false);
   return new oc.BRepBuilderAPI_MakeFace(surface, 0, 1, 0, 1, 1e-6).Face();
 }
 
@@ -2496,14 +2509,28 @@ const OPS = {
   cage(op, ctx) {
     // (`dec_smooth_cage`: a flat four-cornered face taken out and a spline surface with the same rim sewn in its place)
     const t = ctx.get(op.target, "solid").shape;
-    // (one face, or several joined: each with the reference it is found by)
+    // (one face, or several joined: a flat one found by its reference, a piece of a round one by where it lies)
     const each = op.cage.faces ?? [{ ...op.cage, ref: op.ref }];
-    const found = each.map((data) => ({ data, face: findFace(t, namedRef({ ...op, ref: data.ref }, ctx), ctx.note) }));
-    const parts = lumpsOf(t), hashes = found.map((f) => f.face.hashCode);
+    const parts = lumpsOf(t);
+    const rounds = each.some((d) => d.round) ? parts.flatMap((l) => facesOf(l)).flatMap((face) => (facePatches(face) ?? []).map((patch, k, all) => ({ face, patch, of: all.length }))) : [];
+    const used = new Set();
+    const found = each.map((data) => {
+      if (!data.round) return { data, face: findFace(t, namedRef({ ...op, ref: data.ref }, ctx), ctx.note) };
+      const was = data.round.s, size = Math.hypot(...was[8].map((v, k) => v - was[0][k]));
+      const off = (p) => Math.max(...[0, 2, 4, 6, 8].map((i) => Math.hypot(...p.s[i].map((v, k) => v - was[i][k]))));
+      const best = rounds.filter((r) => r.patch.kind === data.round.kind && !used.has(r)).map((r) => ({ r, off: off(r.patch) })).sort((a, b) => a.off - b.off)[0];
+      if (!best || best.off > 0.3 * size) throw new Error("the face the cage was made on is gone");
+      used.add(best.r);
+      // (the net follows the face as it is now)
+      return { data: { ...data, round: best.r.patch }, face: best.r.face, of: best.r.of };
+    });
+    const hashes = found.map((f) => f.face.hashCode);
     const at = parts.findIndex((l) => facesOf(l).some((f) => f.hashCode === hashes[0]));
     if (at < 0) throw new Error("the face the cage was made on is gone");
     const inLump = new Set(facesOf(parts[at]).map((f) => f.hashCode));
-    if (new Set(hashes).size !== hashes.length || !hashes.every((h) => inLump.has(h))) throw new Error("the face the cage was made on is gone");
+    // (every face taken out is filled: each piece of a round one, once)
+    const whole = found.every((f) => hashes.filter((h) => h === f.face.hashCode).length === (f.of ?? 1));
+    if (!whole || !hashes.every((h) => inLump.has(h))) throw new Error("the face the cage was made on is gone");
     return { kind: "solid", shape: caged(parts, at, found) };
   },
 
