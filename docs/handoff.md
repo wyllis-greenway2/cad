@@ -11932,3 +11932,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3290 — 2026-12-27
 
 `in_3739`: next joint types proposed in `q_key_tool`; nothing built.
+
+## Handoff 3291 — 2026-12-27
+
+`in_3740`. Arrow check, headless browser, report file: the rounded face's arrow stays 43 to 44 px over 24 wheel notches. The view distance falls to its 0.3 mm floor in the first notches, which is why it had shrunk. Seen and not fixed: zoomed far in, "Nothing in view: Reset camera" shows though a face fills the view.
