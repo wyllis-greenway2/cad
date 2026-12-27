@@ -25,6 +25,9 @@ export function surfaceHit(m: Mesh, o: Vec3, d: Vec3): Spot | null {
   return found;
 }
 
+/** How far off the shown triangles a point of the surface may stand: a point of a true round edge is off the flat pieces that are drawn for it. */
+const SAG = 0.15;
+
 /** The way out of the surface at a point on it (of several faces that meet there, between them); null off the surface. */
 export function normalAt(m: Mesh, p: Vec3): Vec3 | null {
   let sum: Vec3 = [0, 0, 0], any = false;
@@ -33,7 +36,7 @@ export function normalAt(m: Mesh, p: Vec3): Vec3 | null {
     const raw = cross(e1, e2), size = Math.hypot(...raw);
     if (size < 1e-12) continue;
     const n = scale(raw, 1 / size), w = sub(p, a);
-    if (Math.abs(dot(w, n)) > 0.02) continue;
+    if (Math.abs(dot(w, n)) > SAG) continue;
     const u = dot(cross(w, e2), n) / size, v = dot(cross(e1, w), n) / size;
     if (u < -1e-3 || v < -1e-3 || u + v > 1 + 1e-3) continue;
     sum = add(sum, n);
@@ -73,7 +76,7 @@ export function surfacePath(m: Mesh, from: Spot, to: Spot): Vec3[] | null {
       const p = cut[i]!, q = cut[j]!, g = sub(q, p), len = dot(g, g);
       if (len < 1e-10) continue;
       // the two ends stand on the pieces they are on
-      const on = [start, end].map((id) => ({ id, u: dot(sub(points[id]!, p), g) / len })).filter((e) => e.u > -1e-6 && e.u < 1 + 1e-6 && dist(points[e.id]!, add(p, scale(g, e.u))) < 0.02).sort((a, b) => a.u - b.u);
+      const on = [start, end].map((id) => ({ id, u: dot(sub(points[id]!, p), g) / len })).filter((e) => e.u > -1e-6 && e.u < 1 + 1e-6 && dist(points[e.id]!, add(p, scale(g, e.u))) < SAG).sort((a, b) => a.u - b.u);
       const run = [node(p), ...on.map((e) => e.id), node(q)];
       for (let k = 0; k + 1 < run.length; k++) join(run[k]!, run[k + 1]!);
     }
@@ -122,7 +125,9 @@ export function edgeNear(m: Mesh, look: Look, x: number, y: number, wanted: read
   const off = (p: Vec3): number => { const [px, py] = look.project(p); return Math.hypot(px - x, py - y); };
   const seen = (p: Vec3): boolean => { const [px, py] = look.project(p), ray = look.ray(px, py), first = surfaceHit(m, ray.o, ray.d); return !first || dist(first.at, p) < 0.5 || dist(ray.o, first.at) >= dist(ray.o, p) - 0.5; };
   const e = edgesOf(m);
-  let along: Vec3 | null = null, alongOff = near, any: Vec3 | null = null, anyOff = near;
+  let along: Vec3 | null = null, alongOff = near, any: Vec3 | null = null, anyOff = near, above: Vec3 | null = null, aboveOff = near;
+  // straight above or below the earlier point comes before being in line along one axis, which round a rim can be well off it
+  const lx = wanted.find(([k]) => k === 0)?.[1], ly = wanted.find(([k]) => k === 1)?.[1];
   for (let i = 0; i + 5 < e.length; i += 6) {
     const a: Vec3 = [e[i]!, e[i + 1]!, e[i + 2]!], b: Vec3 = [e[i + 3]!, e[i + 4]!, e[i + 5]!];
     const [ax, ay] = look.project(a), [bx, by] = look.project(b), len = (bx - ax) ** 2 + (by - ay) ** 2 || 1;
@@ -130,6 +135,11 @@ export function edgeNear(m: Mesh, look: Look, x: number, y: number, wanted: read
     if (Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) >= near) continue;
     const q = add(a, scale(sub(b, a), t)), n = off(q);
     if (n < anyOff && seen(q)) { any = q; anyOff = n; }
+    const flat = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+    if (lx !== undefined && ly !== undefined && flat > 1e-12) {
+      const c = add(a, scale(sub(b, a), Math.max(0, Math.min(1, ((lx - a[0]) * (b[0] - a[0]) + (ly - a[1]) * (b[1] - a[1])) / flat)))), d = off(c);
+      if (Math.hypot(c[0] - lx, c[1] - ly) < SAG && d < aboveOff && seen(c)) { above = c; aboveOff = d; }
+    }
     for (const [k, v] of wanted) {
       if (Math.abs(b[k]! - a[k]!) < 1e-6) continue;
       const u = (v - a[k]!) / (b[k]! - a[k]!);
@@ -138,7 +148,7 @@ export function edgeNear(m: Mesh, look: Look, x: number, y: number, wanted: read
       if (d < alongOff && seen(c)) { along = c; alongOff = d; }
     }
   }
-  return along ?? any;
+  return above ?? along ?? any;
 }
 
 /**

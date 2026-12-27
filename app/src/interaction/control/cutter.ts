@@ -282,17 +282,25 @@ function surfaceSeam(s: AppState, used: number[], every: Vec3[][], over: ({ pts:
   // (the triangles over a loop are worked out from every three of its points: kept to a number that is quick)
   for (let off = 0.1; pts.length > 48; off *= 2) pts = thinned([...pts, pts[0]!], off).slice(0, -1);
   const lift = pts.map((p) => add(p, scale(normal(p), fit.margin))); // (out past the surface, further than the straight pieces cut under it)
-  const spanned = (twoPlanes(pts) ?? [pts]).flatMap((half) => spanLoop(half, [])); // (in triangles: points snapped to a round face are a hair off one plane)
+  const spanned = (twoPlanes(pts, Math.max(0.5, Math.hypot(...sub(fit.box.high, fit.box.low)) * 0.02)) ?? [pts]).flatMap((half) => spanLoop(half, [])); // (in triangles: points put on a round face are a little off one plane)
   const rim = pts.flatMap((p, k): Vec3[][] => { const m = (k + 1) % pts.length; return [[p, pts[m]!, lift[m]!], [p, lift[m]!, lift[k]!]]; }).filter((t) => Math.hypot(...cross(sub(t[1]!, t[0]!), sub(t[2]!, t[0]!))) > 1e-3);
   return { pts, faces: [...spanned, ...rim], sheets: merged(spanned), rim, out };
 }
 const ends2 = (r: Vec3[]): Vec3[] => [r[0]!, r[r.length - 1]!];
-/** A loop that lies in two flat planes (a pie wedge: the radii and the sides, hinged on the axis, which is not drawn): the two flat pieces. The shortest hinge, where more than one does. */
-function twoPlanes(pts: Vec3[]): Vec3[][] | null {
+/** How far the points stand off a plane through three of them that are well apart. */
+function lean(pts: Vec3[]): number {
+  const a = pts[0]!, far = pts.reduce((m, p) => (dist(p, a) > dist(m, a) ? p : m));
+  const side = (p: Vec3): number => Math.hypot(...cross(sub(far, a), sub(p, a))), third = pts.reduce((m, p) => (side(p) > side(m) ? p : m));
+  if (side(third) < 1e-6) return Infinity;
+  const n = normalize(cross(sub(far, a), sub(third, a)));
+  return Math.max(...pts.map((p) => Math.abs(dot(sub(p, a), n))));
+}
+/** A loop that lies in two nearly flat planes (a pie wedge: the radii and the sides, hinged on the axis, which is not drawn): the two pieces. The shortest hinge, where more than one does. */
+function twoPlanes(pts: Vec3[], near: number): Vec3[][] | null {
   let best: Vec3[][] | null = null, short = Infinity;
   for (let i = 0; i < pts.length; i++) for (let j = i + 2; j < pts.length; j++) {
     const a = pts.slice(i, j + 1), b = [...pts.slice(j), ...pts.slice(0, i + 1)], hinge = dist(pts[i]!, pts[j]!);
-    if (b.length >= 3 && hinge < short && planeThrough(a) && planeThrough(b)) { best = [a, b]; short = hinge; }
+    if (b.length >= 3 && hinge < short && lean(a) < near && lean(b) < near) { best = [a, b]; short = hinge; }
   }
   return best;
 }
@@ -429,6 +437,16 @@ function flatUnder(s: AppState, x: number, y: number, env: Env, hit: Spot): Plan
   const face = faceUnder(s, x, y, env, hit.at);
   return face && Math.abs(dot(hit.n, normalOfPlane(face))) > 0.999 ? face : null;
 }
+/** Whether a flat face turned to the viewer (who looks along `toward`) holds all the points. */
+function flatShared(sc: Scene, pts: readonly Vec3[], toward: Vec3): boolean {
+  const get = lookup(sc);
+  return Object.values(sc.parts).some((p) => {
+    const face = p.kind === "plane" && p.origin === "body" ? planeOf(get, p.ref) : null;
+    if (!face) return false;
+    const n = normalOfPlane(face);
+    return dot(n, toward) < -1e-3 && pts.every((q) => Math.abs(dot(sub(q, face.at), n)) < 1e-3);
+  });
+}
 /** A point waiting off its flat face, with the pointer back on that face: it is the flat face's line again. */
 function backToFace(s: AppState, x: number, y: number, env: Env): AppState {
   const mesh = meshOf(s), surf = s.partCut!.surf;
@@ -466,16 +484,18 @@ function onSurface(s: AppState, x: number, y: number, env: Env, click: boolean):
     const [px, py] = view.project(p), n = Math.hypot(px - x, py - y) < SNAP ? normalAt(mesh, p) : null;
     if (n) { hit = { at: p, n }; onDot = true; break; }
   }
-  // the flat face that is seen under the pointer, and whether the segment's first point is on it: then it is the flat faces' way; over an edge onto another face, the line goes over the surface
+  // a sharp edge near the pointer is taken even from just off the part, where there is no surface under the pointer. An edge of a flat face that is seen, with the segment's first point on that face, is the flat faces' way
+  const edge = onDot ? null : edgeNear(mesh, view, x, y, [], SNAP);
   const face = raw ? flatUnder(s, x, y, env, raw) : null;
-  const flatHere = !cut.surf && !!face && (!last || Math.abs(dot(sub(last, face.at), normalOfPlane(face))) < 1e-4);
+  const flatHere = !cut.surf && (edge ? flatShared(sc, last ? [last, edge] : [edge], ray.d) : !!face && (!last || Math.abs(dot(sub(last, face.at), normalOfPlane(face))) < 1e-4));
+  if (!hit && edge && !flatHere) hit = { at: edge, n: normalAt(mesh, edge) ?? [0, 0, 1] };
   if (!hit || flatHere) return cut.surf ? { ...s, partCut: { ...cut, way: null } } : null;
   if (!onDot) hit = snapped(mesh, view, hit, x, y, cut.surf?.at ?? last ?? null, dots, SNAP);
   const from: Spot | null = cut.surf ?? (last ? { at: last, n: normalAt(mesh, last) ?? hit.n } : null);
   const way = from && surfacePath(mesh, from, hit);
   const bare: AppState = { ...s, sketchOn: null, sketchBack: null, tool: { ...s.tool!, points: [], plane: null, cursor: null }, session: clearSelection(s.session) };
   // (a point put on a flat face and not yet a line is kept while the pointer is off that face)
-  if (!click) return { ...bare, partCut: { ...cut, preset: false, way, ...(own && !cut.surf ? { surf: from } : {}) } };
+  if (!click) return { ...bare, partCut: { ...cut, preset: false, way: way ?? [hit.at], ...(own && !cut.surf ? { surf: from } : {}) } };
   if (!from) return { ...bare, partCut: { ...cut, preset: false, surf: hit, way: null } };
   if (!way) return say(s, SAY.join);
   // the line: straight between its ends, on a plane that holds both and the way out between them, which keeps the way over the surface

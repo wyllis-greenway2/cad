@@ -15823,3 +15823,8 @@ Brush controls, and a question on cages on other shapes (`dec_sculpt`, `dec_smoo
 Cages on round faces (`dec_smooth_cage`): answering "Build cages for cylinder walls and fillets next?"
 
 > Build curved-face cages
+
+## in_3727 — 2026-12-27 — directive
+(The Part cutter's snapping on a cylinder's rims.)
+
+> It still needs a bit of work, the lines dont snap to the edge end of the cylinders well. Can you run it and try to cut a pie wedge out of a cylinder?
