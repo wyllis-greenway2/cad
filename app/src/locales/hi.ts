@@ -7172,4 +7172,13 @@ export const HI: Record<string, string> = {
   "From one edge": "एक किनारे से",
   "From the other edge": "दूसरे किनारे से",
   "Drag the outline to where it goes. Click an edge to measure from it.": "रूपरेखा को उसकी जगह खींचें। किसी किनारे से नापने के लिए उसे क्लिक करें।",
+  "Scan 3": "स्कैन 3",
+  "Smoothing": "स्मूदिंग",
+  "Save with colour": "रंग के साथ सहेजें",
+  "Add to model": "मॉडल में जोड़ें",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "सादी पृष्ठभूमि पर सामने से ली गई किसी नक्काशी की फ़ोटो चुनें।",
+  "Type a size above 0.": "0 से बड़ा आकार लिखें।",
+  "Drag to turn. The depth is guessed from light and shade.": "घुमाने के लिए खींचें। गहराई का अनुमान रोशनी और छाया से लगाया जाता है।",
+  "The panel could not be added to the model.": "पैनल को मॉडल में नहीं जोड़ा जा सका।",
+  "Panel added to the model": "पैनल मॉडल में जोड़ा गया",
 };

@@ -7172,4 +7172,13 @@ export const JA: Record<string, string> = {
   "From one edge": "一方の辺から",
   "From the other edge": "反対の辺から",
   "Drag the outline to where it goes. Click an edge to measure from it.": "輪郭を置きたい位置へドラッグします。辺をクリックするとそこから測ります。",
+  "Scan 3": "スキャン3",
+  "Smoothing": "平滑化",
+  "Save with colour": "色付きで保存",
+  "Add to model": "モデルに追加",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "無地の背景で正面から撮った彫刻の写真を選んでください。",
+  "Type a size above 0.": "0より大きいサイズを入力してください。",
+  "Drag to turn. The depth is guessed from light and shade.": "ドラッグで回転。奥行きは明暗からの推定です。",
+  "The panel could not be added to the model.": "パネルをモデルに追加できませんでした。",
+  "Panel added to the model": "パネルをモデルに追加しました",
 };

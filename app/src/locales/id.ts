@@ -7172,4 +7172,13 @@ export const ID: Record<string, string> = {
   "From one edge": "Dari satu tepi",
   "From the other edge": "Dari tepi lain",
   "Drag the outline to where it goes. Click an edge to measure from it.": "Seret garis luar ke tempatnya. Klik tepi untuk mengukur darinya.",
+  "Scan 3": "Pindai 3",
+  "Smoothing": "Penghalusan",
+  "Save with colour": "Simpan dengan warna",
+  "Add to model": "Tambahkan ke model",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "Pilih foto ukiran yang diambil tegak lurus dengan latar polos.",
+  "Type a size above 0.": "Ketik ukuran di atas 0.",
+  "Drag to turn. The depth is guessed from light and shade.": "Seret untuk memutar. Kedalaman diperkirakan dari terang dan bayangan.",
+  "The panel could not be added to the model.": "Panel tidak dapat ditambahkan ke model.",
+  "Panel added to the model": "Panel ditambahkan ke model",
 };

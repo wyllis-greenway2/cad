@@ -7172,4 +7172,13 @@ export const ZH: Record<string, string> = {
   "From one edge": "从一侧边",
   "From the other edge": "从另一侧边",
   "Drag the outline to where it goes. Click an edge to measure from it.": "将轮廓拖到目标位置。点击某条边可从该边量起。",
+  "Scan 3": "扫描 3",
+  "Smoothing": "平滑",
+  "Save with colour": "带颜色保存",
+  "Add to model": "添加到模型",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "请选择一张在纯色背景上正面拍摄的雕刻照片。",
+  "Type a size above 0.": "请输入大于 0 的尺寸。",
+  "Drag to turn. The depth is guessed from light and shade.": "拖动可旋转。深度是根据明暗推测的。",
+  "The panel could not be added to the model.": "无法将面板添加到模型。",
+  "Panel added to the model": "面板已添加到模型",
 };

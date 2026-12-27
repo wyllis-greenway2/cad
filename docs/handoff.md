@@ -12051,4 +12051,16 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 
 ## Handoff 3320 — 2026-12-27
 
-`in_3779`: looked at the three trim models in the app. The closing run no longer twists. Dentil blocks were sheared and serrated at corners: now a solid corner block, the rest fitted between corners, and sections by a corner lean gradually into the mitre. A sharp highlight stays on one round mitre; no fold found in the sections, taken to be shading (not proven). **Run:** typecheck, record, text and layer checks, the three models in the browser. **Not run:** unit tests; drawing a new trim by hand.
+`in_3779`. Authorised targeted browser check (headless, throwaway script) of the arc tangent snap, Offset on a rectangle plus arc with all lines selected, and Shift click adding to an open Offset: all worked, no page errors. It showed open runs offsetting different ways (arc out, sides in); `offset.ts` `pieces` now turns every open run away from the middle of the selection, checked again in the same script. `typecheck`, `check_docs`.
+
+## Handoff 3321 — 2026-12-27
+
+`in_3780` (`dec_scan_fresh_link`): the `BUILD=1` preview has "Scan 3D (trial)" and `/__fresh/` too (`FRESH_SCAN`, set by `preview.sh`). Typecheck, i18n and docs checked; not built or run.
+
+## Handoff 3322 — 2026-12-27
+
+`in_3781`: Scan 3 (`dec_scan3d`, `app/src/scan3d/`). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs; a one-off node script of `relief.ts` alone on the owner's photo (crop right, surface closed, hillshade looks like the carving). **Not run:** the app, the screen, Add to model, the `.glb` file. Depth is from light and shade; a depth model (e.g. Depth Anything V2 Small, licence to be read first) is the proposed next step if figures come out too flat, not agreed.
+
+## Handoff 3323 — 2026-12-27
+
+`in_3782`: looked at the three trim models in the app. The closing run no longer twists. Dentil blocks were sheared and serrated at corners: now a solid corner block, the rest fitted between corners, and sections by a corner lean gradually into the mitre. A sharp highlight stays on one round mitre; no fold found in the sections, taken to be shading (not proven). **Run:** typecheck, record, text and layer checks, the three models in the browser. **Not run:** unit tests; drawing a new trim by hand.

@@ -7172,4 +7172,13 @@ export const FI: Record<string, string> = {
   "From one edge": "Yhdestä reunasta",
   "From the other edge": "Toisesta reunasta",
   "Drag the outline to where it goes. Click an edge to measure from it.": "Vedä ääriviiva paikalleen. Napsauta reunaa mitataksesi siitä.",
+  "Scan 3": "Skannaus 3",
+  "Smoothing": "Tasoitus",
+  "Save with colour": "Tallenna väreissä",
+  "Add to model": "Lisää malliin",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "Valitse kaiverruksesta suoraan edestä otettu kuva, jossa on yksivärinen tausta.",
+  "Type a size above 0.": "Kirjoita nollaa suurempi mitta.",
+  "Drag to turn. The depth is guessed from light and shade.": "Käännä vetämällä. Syvyys arvataan valosta ja varjosta.",
+  "The panel could not be added to the model.": "Paneelia ei voitu lisätä malliin.",
+  "Panel added to the model": "Paneeli lisätty malliin",
 };

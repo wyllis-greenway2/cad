@@ -7172,4 +7172,13 @@ export const FR: Record<string, string> = {
   "From one edge": "Depuis un bord",
   "From the other edge": "Depuis l'autre bord",
   "Drag the outline to where it goes. Click an edge to measure from it.": "Faites glisser le contour à sa place. Cliquez un bord pour mesurer depuis lui.",
+  "Scan 3": "Scan 3",
+  "Smoothing": "Lissage",
+  "Save with colour": "Enregistrer en couleur",
+  "Add to model": "Ajouter au modèle",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "Choisissez une photo d'une sculpture, prise de face, sur un fond uni.",
+  "Type a size above 0.": "Saisissez une taille supérieure à 0.",
+  "Drag to turn. The depth is guessed from light and shade.": "Faites glisser pour tourner. La profondeur est estimée d'après les ombres et les lumières.",
+  "The panel could not be added to the model.": "Le panneau n'a pas pu être ajouté au modèle.",
+  "Panel added to the model": "Panneau ajouté au modèle",
 };

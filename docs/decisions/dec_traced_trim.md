@@ -3,7 +3,7 @@ id: dec_traced_trim
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3742, in_3743, in_3749, in_3763, in_3775, in_3779
+human_input: in_3742, in_3743, in_3749, in_3763, in_3775, in_3782
 date: 2026-12-27
 depends_on:
   - dec_mesh_bodies: a trim is triangles on a body that stays exact underneath, as a carving is

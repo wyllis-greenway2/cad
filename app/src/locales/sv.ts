@@ -7172,4 +7172,13 @@ export const SV: Record<string, string> = {
   "From one edge": "Från ena kanten",
   "From the other edge": "Från andra kanten",
   "Drag the outline to where it goes. Click an edge to measure from it.": "Dra konturen på plats. Klicka på en kant för att mäta från den.",
+  "Scan 3": "Skanning 3",
+  "Smoothing": "Utjämning",
+  "Save with colour": "Spara med färg",
+  "Add to model": "Lägg till i modellen",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "Välj ett foto av en snidning, taget rakt framifrån mot en enfärgad bakgrund.",
+  "Type a size above 0.": "Skriv ett mått större än 0.",
+  "Drag to turn. The depth is guessed from light and shade.": "Dra för att vrida. Djupet gissas utifrån ljus och skugga.",
+  "The panel could not be added to the model.": "Panelen kunde inte läggas till i modellen.",
+  "Panel added to the model": "Panelen har lagts till i modellen",
 };

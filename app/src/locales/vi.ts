@@ -7172,4 +7172,13 @@ export const VI: Record<string, string> = {
   "From one edge": "Từ một mép",
   "From the other edge": "Từ mép kia",
   "Drag the outline to where it goes. Click an edge to measure from it.": "Kéo đường viền đến chỗ của nó. Bấm một mép để đo từ đó.",
+  "Scan 3": "Quét 3",
+  "Smoothing": "Làm mịn",
+  "Save with colour": "Lưu kèm màu",
+  "Add to model": "Thêm vào mô hình",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "Chọn ảnh một tác phẩm chạm khắc, chụp chính diện trên nền trơn.",
+  "Type a size above 0.": "Nhập kích thước lớn hơn 0.",
+  "Drag to turn. The depth is guessed from light and shade.": "Kéo để xoay. Độ sâu được đoán từ sáng và tối.",
+  "The panel could not be added to the model.": "Không thể thêm tấm vào mô hình.",
+  "Panel added to the model": "Đã thêm tấm vào mô hình",
 };

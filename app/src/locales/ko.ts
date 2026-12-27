@@ -7172,4 +7172,13 @@ export const KO: Record<string, string> = {
   "From one edge": "한쪽 모서리에서",
   "From the other edge": "반대쪽 모서리에서",
   "Drag the outline to where it goes. Click an edge to measure from it.": "윤곽을 원하는 위치로 끌어 놓으세요. 모서리를 클릭하면 거기서부터 잽니다.",
+  "Scan 3": "스캔 3",
+  "Smoothing": "매끄럽게",
+  "Save with colour": "색상 포함 저장",
+  "Add to model": "모델에 추가",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "단색 배경에서 정면으로 찍은 조각 사진을 선택하세요.",
+  "Type a size above 0.": "0보다 큰 크기를 입력하세요.",
+  "Drag to turn. The depth is guessed from light and shade.": "끌어서 돌립니다. 깊이는 빛과 그림자로 추정합니다.",
+  "The panel could not be added to the model.": "패널을 모델에 추가하지 못했습니다.",
+  "Panel added to the model": "패널을 모델에 추가했습니다",
 };
