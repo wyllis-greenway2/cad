@@ -148,6 +148,14 @@ function pieces(scene: Scene, parts: Part[]): OffsetSource | null {
     if (it) items.push(it);
   }
   for (const c of circles.values()) { const it = sourceOf(scene, [c]); if (it) items.push(it); }
+  // every open run goes the same way for a number above 0: away from the middle of what was picked (left to itself each took the side its own direction gave, an arc out and the lines beside it in)
+  const ends = [...lines.values()].flatMap((l) => [pointOf(get, l.a), pointOf(get, l.b)]).filter((p): p is Vec3 => !!p);
+  const middle = scale(ends.reduce((sum, p) => add(sum, p), [0, 0, 0] as Vec3), 1 / Math.max(1, ends.length));
+  items.forEach((it, k) => {
+    if (dot(it.normal, sub(it.origin, middle)) >= -1e-6) return;
+    if (it.kind === "line") items[k] = { ...it, normal: scale(it.normal, -1) };
+    else if (it.kind === "outline" && !it.closed) items[k] = { ...it, side: it.side === 1 ? -1 : 1, normal: scale(it.normal, -1) };
+  });
   const first = items[0];
   if (!first || items.some((it) => it.plane !== first.plane)) return null;
   return items.length === 1 ? first : { kind: "group", plane: first.plane, items, origin: first.origin, normal: first.normal };

@@ -12048,3 +12048,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3319 — 2026-12-27
 
 `in_3778`: ran the fresh capture page once in headless Chromium with a simulated camera, on the dev server. On `localhost`, Start, both recordings and saving worked. On a plain http network address the page has no camera and says so; it now names the address to put in the browser's flag. The phone's own failure was not reproduced.
+
+## Handoff 3320 — 2026-12-27
+
+`in_3779`. Authorised targeted browser check (headless, throwaway script) of the arc tangent snap, Offset on a rectangle plus arc with all lines selected, and Shift click adding to an open Offset: all worked, no page errors. It showed open runs offsetting different ways (arc out, sides in); `offset.ts` `pieces` now turns every open run away from the middle of the selection, checked again in the same script. `typecheck`, `check_docs`.
