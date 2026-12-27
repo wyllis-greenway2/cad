@@ -151,6 +151,7 @@ import { createMoldingBar } from "./ui/moldingbar.ts";
 import { createSlashUi } from "./ui/slash.ts";
 import { pictureOf, savedPicture, onPacked } from "./interaction/picture.ts";
 import { startPicturePacker } from "./picture-thread.ts";
+import { extremes } from "./interaction/extremes.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
 import type { Picture } from "./interaction/picture.ts";
 import { convertNext, withBrep } from "./interaction/brepkeep.ts";
@@ -4175,7 +4176,7 @@ function drawFrame(now: number) {
       for (const r of selection(state.session)) {
         const q = scB.parts[r];
         if (q?.kind === "body" && q.bbox) { const { min: a, max: b } = q.bbox; for (const x of [a[0], b[0]]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) pts.push([x, y, z]); }
-        else if (q?.kind === "plane" && q.origin === "body" && q.mesh) for (let n = 0; n + 2 < q.mesh.length; n += 3) pts.push([q.mesh[n]!, q.mesh[n + 1]!, q.mesh[n + 2]!]);
+        else if (q?.kind === "plane" && q.origin === "body" && q.mesh) for (const c of extremes(q.mesh)) pts.push(c);
       }
       if (!pts.length) return null;
       let [l, t, rr, b] = [Infinity, Infinity, -Infinity, -Infinity];

@@ -16349,3 +16349,8 @@ Answering "Should I fix the click, hover and saving delays?".
 Answering "Should I time the three fixes on your mesh file?".
 
 > Time them on my mesh
+
+## in_3833 — 2026-12-27 — directive
+Answering "Should I fix that loop?".
+
+> Fix that loop

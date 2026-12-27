@@ -12256,3 +12256,7 @@ list: sharper outlines, a finer grid; a second scan for a real combining test.
 ## Handoff 3370 — 2026-12-27
 
 `in_3832`. Authorised timing of the three fixes on the owner's mesh (headless, software graphics). Pointer: ray work about 25 ms a move before, under 1 ms after; first hover 175 ms once (boxes built). Click: outline about 600 ms before, 11 ms after; the click's drawn frame 900 ms to 420 ms, the rest mostly the loop in `main.ts` that projects the selection's corners (about 280 ms), not changed. Save on the page's thread about 390 ms before, under 50 ms a save after; the picture was packed by `picture-worker.ts` and is in the saved copy. No page errors.
+
+## Handoff 3371 — 2026-12-27
+
+`in_3833`. The box beside which a selected surface's buttons stand (`main.ts` `partBox`) is now worked out from at most 26 farthest corners of its mesh, found once (`interaction/extremes.ts`), not from every triangle corner at every frame. `typecheck`, `check_docs` only; not timed or seen in a browser.
