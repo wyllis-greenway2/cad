@@ -18,7 +18,9 @@ and calipers measurements?
 
 **Any sheet of paper instead of the mat (`pages.py`):** an ordinary printed page works for camera positions
 (332 frames over six videos, about 1 px). It needs the true paper size, the whole page in view in the bare-page
-video, and frame-to-frame tracking for near-level views. Run `python3 pages.py D $V`, then the steps below
+video, and frame-to-frame tracking for near-level views. Result on the cup, no hints: mesh 91 x 98 mm with
+most of the handle and no false cap (the level views removed it); CAD 90 mm across, 94 mm high. Scale comes
+from the paper size. Weak spot: some top-down cutouts take the sheet or a hand instead of the cup. Run `python3 pages.py D $V`, then the steps below
 from `cutouts.py` on with `V="D/v0.mp4 D/v1.mp4 ..."`. Use a page with nothing personal on it.
 
 ## Running
