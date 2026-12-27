@@ -16325,7 +16325,12 @@ After the report on `in_3745` listed the cases still silent.
 
 > okay so why not make it only watch when tutorial is on and open and on the beginner lesson only?
 
-## in_3828 — 2026-12-27 — approval
+## in_3828 — 2026-12-27 — directive
+With a model file holding an imported mesh of about 340,000 triangles.
+
+> Okay what else should we do to make speed stuff smarter and better? Can you try with a large mesh like this and see how performance handles.
+
+## in_3829 — 2026-12-27 — approval
 Answer to "Should Sculpt and the cages save their step after every stroke?" (`dec_tool_drafts`).
 
 > Save after every stroke

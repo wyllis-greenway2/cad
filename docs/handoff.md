@@ -12238,4 +12238,8 @@ Not tried on any other object.
 
 ## Handoff 3366 — 2026-12-27
 
-`in_3828`, `dec_tool_drafts`: built. **Run:** in the browser on the person's 337,792-triangle panel (Sculpt and Deform cage: a stroke is in the stored project; Ctrl+Z and Cancel take it out; a Sculpt stroke survives a reload and opens with no errors), typecheck, the record check. About three pauses of 0.4 s after a stroke there (software renderer). After a reload that panel is too big for the restore offer, so the project is opened from the list. **Not run:** smooth cage drafts, a small project's restore offer, the second-finger and canceled-then-Undo paths, unit tests.
+`in_3828`. Authorised measurement on the owner's mesh file (340,828 triangles), headless with software graphics, CPU profile (frame rate not meaningful). Main-thread costs: clicking a mesh surface about 0.6 to 0.8 s (`offsetbody.ts` `findFaceEdges` under the highlight, string keys, plus garbage); each change writes the project, 0.3 to 0.4 s (`pictureOf`, base64, deflate); each pointer move about 25 ms (`part.ts` `rayMesh` tests every triangle); geometry rebuild 10 ms and `frameOf` 1.4 ms (not worth work); open about 10 s; page heap 304 MB. Recommended, not built.
+
+## Handoff 3367 — 2026-12-27
+
+`in_3829`, `dec_tool_drafts`: built. **Run:** in the browser on the person's 337,792-triangle panel (Sculpt and Deform cage: a stroke is in the stored project; Ctrl+Z and Cancel take it out; a Sculpt stroke survives a reload and opens with no errors), typecheck, the record check. About three pauses of 0.4 s after a stroke there (software renderer). After a reload that panel is too big for the restore offer, so the project is opened from the list. **Not run:** smooth cage drafts, a small project's restore offer, the second-finger and canceled-then-Undo paths, unit tests.
