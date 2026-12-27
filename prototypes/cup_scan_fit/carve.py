@@ -144,7 +144,7 @@ def main(poses, masks, outdir):
 
     held = list(range(2, len(views), 5))  # never carved from; only scored
     used = [i for i in range(len(views)) if i not in held]
-    verts, tris = build(pts, axes, [views[i] for i in used], K, dist, float(os.environ.get("QUANTILE", 0.25)))
+    verts, tris = build(pts, axes, [views[i] for i in used], K, dist, float(os.environ.get("QUANTILE", 0.08)))
 
     score = []
     for i in held:

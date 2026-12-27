@@ -8,10 +8,11 @@ and calipers measurements?
 - Take corner positions from where four squares meet, not from marker corners: screen glare shifts the latter.
   Each video needs its own lens fit. Together: cup frames with a camera position went from about 48 to 143.
 - A revolve plus a swept handle: 95% median outline overlap over 143 views.
-- The pretrained cutout (U-2-Net) is good but leaves out parts of the thin handle in 15-40% of frames.
+- Cutouts: BiRefNet beats U-2-Net and IS-Net here (keeps the handle, ignores the tablet; ~8 s a frame on CPU).
+  CAD fit with it: 95.8% median overlap, no clean-up pass.
 - Comparing against the empty screen made cutouts worse: the cup's pattern looks like the checkerboard.
-- Mesh by silhouette carving stays rough: handle mostly lost, inside filled, body too wide when forgiving
-  enough to keep any handle, and a false cap above the rim (cameras only look down) unless `HEIGHT=` trims it.
+- Mesh by silhouette carving: body now smooth and the right width (92% on held-out views, `QUANTILE` 0.08),
+  but the thin handle is only a stub, the inside is filled, and `HEIGHT=` is needed to trim a false cap.
 - Outlines say nothing about the inside: wall and floor in `export.py` are guesses.
 - Not yet known: real accuracy. It needs the measured 100 mm line and caliper measurements.
 
