@@ -7256,4 +7256,10 @@ export const DA: Record<string, string> = {
   "Later changes to the model show again when you apply.": "Senere ændringer af modellen vises igen, når du anvender.",
   "Mesh detail could not be opened on this body.": "Netdetalje kunne ikke åbnes på dette legeme.",
   "Mesh detail was not applied, because a step would fail": "Netdetalje blev ikke anvendt, fordi et trin ville fejle",
+  "Connection": "Samling",
+  "Edit this connection": "Rediger denne samling",
+  "Change the mating face": "Skift modfladen",
+  "Make the mating part": "Lav modparten",
+  "Part thickness": "Delens tykkelse",
+  "the mating part needs a thickness above zero": "modparten skal have en tykkelse over nul",
 };

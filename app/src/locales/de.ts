@@ -7256,4 +7256,10 @@ export const DE: Record<string, string> = {
   "Later changes to the model show again when you apply.": "Spätere Änderungen am Modell erscheinen beim Anwenden wieder.",
   "Mesh detail could not be opened on this body.": "Die Netzfeinheit ließ sich für diesen Körper nicht öffnen.",
   "Mesh detail was not applied, because a step would fail": "Netzfeinheit nicht angewendet, weil ein Schritt fehlschlagen würde",
+  "Connection": "Verbindung",
+  "Edit this connection": "Diese Verbindung bearbeiten",
+  "Change the mating face": "Gegenfläche ändern",
+  "Make the mating part": "Gegenstück erzeugen",
+  "Part thickness": "Teiledicke",
+  "the mating part needs a thickness above zero": "Das Gegenstück braucht eine Dicke über null",
 };

@@ -12293,3 +12293,7 @@ shallower. Next: cut out at higher resolution still, or a better capture from th
 ## Handoff 3379 — 2026-12-27
 
 `in_3840`: reading the depth in pieces tried on 11 more photos: better only on the frieze, worse on 6 (`prototypes/scan3d-repeat/README.md`). Not added to the app.
+
+## Handoff 3380 — 2026-12-27
+
+`in_3841`: Connect icon on connected faces (`connectChipOf`, `connectAction`), Make the mating part (`make`), places stretched with the face (`facefit.mjs` `stretched`), faces read where they are now. **Run:** typecheck, node --check, check_i18n (two texts of `picture-thread`/`picture-worker` still fail, pinned before), check_words, check_layers (`shared/memory.ts`, pinned before). **Not run:** nothing in the kernel or the app.

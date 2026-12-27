@@ -45,3 +45,12 @@ export function placeOn(outline, profile, spec) {
 /** The step's text of a place (`xmode,d,ymode,d,turn`), and back. */
 export const placeText = (s) => [s.x.mode, s.x.d, s.y.mode, s.y.d, s.deg].join(",");
 export const placeOfText = (text) => { const [xm, xd, ym, yd, deg] = String(text).split(","); return { x: { mode: xm, d: Number(xd) }, y: { mode: ym, d: Number(yd) }, deg: Number(deg) }; };
+/** Places laid on a face, when it has changed size since (`dec_connect_tool`): each stays as far in from the edges, those between spread to suit. `was`, `now`: half the face's size along each of its two numbers. */
+export function stretched(offsets, was, now) {
+  const k = [0, 1].map((i) => {
+    const out = Math.max(0, ...offsets.map((o) => Math.abs(o[i])));
+    const inset = was[i] - out;
+    return out > 1e-9 && was[i] - inset > 1e-9 && Math.abs(now[i] - was[i]) > 1e-6 ? Math.max(0, now[i] - inset) / out : 1;
+  });
+  return offsets.map((o) => [o[0] * k[0], o[1] * k[1]]);
+}

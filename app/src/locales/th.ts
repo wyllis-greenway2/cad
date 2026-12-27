@@ -7256,4 +7256,10 @@ export const TH: Record<string, string> = {
   "Later changes to the model show again when you apply.": "การเปลี่ยนแปลงภายหลังจะแสดงอีกครั้งเมื่อคุณใช้",
   "Mesh detail could not be opened on this body.": "เปิดความละเอียดเมชกับบอดีนี้ไม่ได้",
   "Mesh detail was not applied, because a step would fail": "ไม่ได้ใช้ความละเอียดเมช เพราะจะมีขั้นตอนล้มเหลว",
+  "Connection": "จุดต่อ",
+  "Edit this connection": "แก้ไขจุดต่อนี้",
+  "Change the mating face": "เปลี่ยนผิวคู่ประกบ",
+  "Make the mating part": "สร้างชิ้นคู่ประกบ",
+  "Part thickness": "ความหนาชิ้นงาน",
+  "the mating part needs a thickness above zero": "ชิ้นคู่ประกบต้องมีความหนามากกว่าศูนย์",
 };

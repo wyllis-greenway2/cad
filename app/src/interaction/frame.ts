@@ -1,5 +1,6 @@
 // What to draw for the current state: one plain description the view, the chip, the badges and the controls draw from. All the decisions about what is shown
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
+import { connectionAt } from "./connect.ts";
 import { isCutSketch } from "../operation/sketchnames.ts";
 import { lengthSetText } from "../shared/units.ts";
 import { cutPlanes, surfaceRun, planCut, cutMarkAt } from "./control/cutter.ts";
@@ -865,8 +866,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     clash: s.motion?.contact?.jam && s.motion.contact.clash?.length ? s.motion.contact.clash : null, // (the two bodies of a jam, whole, shaded red, `in_1191`) // (the places where bodies are in each other when a motion has stopped: in the red of the thin places)
     bodyEyes: operating ? [] : index.bodies.flatMap((p) => { if (!p.bbox) return []; const [lo, hi] = [p.bbox.min, p.bbox.max]; const corners: Vec3[] = []; for (const x of [lo[0], hi[0]]) for (const y of [lo[1], hi[1]]) for (const z of [lo[2], hi[2]]) corners.push([x, y, z]); const drives = animated(sc).get(p.ref); const m = s.motion; return [{ ref: p.ref, hidden: !!sc.hiddenBodies?.includes(p.ref), corners, ...(drives && selBodies.has(p.ref) ? { selected: true as const } : {}), ...(drives ? { play: m && m.body === drives && m.playing ? "pause" as const : "play" as const } : {}) }]; }),
     eyesQuiet: true, // (a body that is shown has no eye of its own now: Hide body is in the View menu, `in_697`; a hidden body keeps its eye)
-    bar: busy || s.drag || s.repeat ? null : barOf(barFacts(s, sc, sel, selBodies, index, gearChipOf(sc, sel) ?? keywayChipOf(sc, sel) ?? holeChipOf(sc, sel)), suggest ? suggest.at : null),
-    gearChip: s.tool || operating || s.drag ? null : gearChipOf(sc, sel) ?? keywayChipOf(sc, sel) ?? holeChipOf(sc, sel), // (the gear's icon is there when the gear is selected, not when the pointer is over it, `in_962`)
+    bar: busy || s.drag || s.repeat ? null : barOf(barFacts(s, sc, sel, selBodies, index, gearChipOf(sc, sel) ?? keywayChipOf(sc, sel) ?? holeChipOf(sc, sel) ?? connectChipOf(sc, sel)), suggest ? suggest.at : null),
+    gearChip: s.tool || operating || s.drag ? null : gearChipOf(sc, sel) ?? keywayChipOf(sc, sel) ?? holeChipOf(sc, sel) ?? connectChipOf(sc, sel), // (the gear's icon is there when the gear is selected, not when the pointer is over it, `in_962`)
     followers: apart ? apart.followers : gpu?.followers ?? (settling ? lastDrag?.followers ?? [] : []),
     selectionMatrix: s.motion ? selectionMatrixOf(s.motion, selBodies) : null,
     selectionMoves: !!bodyMatrix && sel.length > 0 && sel.every((r) => { const p = sc.parts[r]; return !!p && (p.kind === "body" || p.origin === "body"); }),
@@ -1889,6 +1890,19 @@ function keywayChipOf(sc: Scene, sel: readonly Ref[]): Frame["gearChip"] {
   const s1 = rec.span[1], r = rec.nums.kind === 2 ? rec.nums.size / 2 + 4 : rec.nums.bore / 2 + 4;
   const at: Vec3 = [rec.at[0] + rec.dir[0] * s1 + rec.ex[0] * r, rec.at[1] + rec.dir[1] * s1 + rec.ex[1] * r, rec.at[2] + rec.dir[2] * s1 + rec.ex[2] * r];
   return { part, at, items: [{ id: rec.role === "hole" ? "keyway:meshshaft" : "keyway:meshbore", label: rec.role === "hole" ? "Mesh a shaft to this keyed bore" : "Mesh a bore to this keyed shaft", icon: rec.role === "hole" ? "keyshaft" : "keyhole", enabled: true, why: null }, { id: "keyway:key", label: "Make the key", icon: "keyshaft", enabled: rec.nums.kind === 0, why: rec.nums.kind === 0 ? null : "only a keyway takes a key" }] };
+}
+/** The icon of a face that is part of a connector, and what a click on it offers (`dec_connect_tool`): its mate, a part made to fit it, its settings; null when none is selected. */
+function connectChipOf(sc: Scene, sel: readonly Ref[]): Frame["gearChip"] {
+  const found = sel.map((r) => ({ r, c: connectionAt(sc, r) })).find((x) => x.c);
+  const f = found ? sc.parts[found.r] : undefined;
+  if (!found?.c || f?.kind !== "plane" || !f.mesh) return null;
+  const at = [0, 1, 2].map((i) => { const all = f.mesh!.filter((_, k) => k % 3 === i); return (Math.min(...all) + Math.max(...all)) / 2; }) as unknown as Vec3;
+  const item = (id: string, label: string, icon: string) => ({ id: `${id}:${found.c!.step}`, label, icon, enabled: true, why: null });
+  return { part: found.r, at, icon: "connect", title: "Connection", items: [
+    item("connect:edit", "Edit this connection", "connect"),
+    item("connect:pair", found.c.alone && !found.c.made ? "Pick mating face" : "Change the mating face", "mate"),
+    ...(found.c.alone && !found.c.made ? [item("connect:make", "Make the mating part", "insertfile")] : []),
+  ] };
 }
 /** The gear's icon and what a click on it offers (`in_693`), for the first gear in the selection; null when none is selected. */
 function gearChipOf(sc: Scene, sel: readonly Ref[]): Frame["gearChip"] {

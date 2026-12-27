@@ -7256,4 +7256,10 @@ export const TR: Record<string, string> = {
   "Later changes to the model show again when you apply.": "Uygulayınca modeldeki sonraki değişiklikler yeniden görünür.",
   "Mesh detail could not be opened on this body.": "Bu gövdede Ağ ayrıntısı açılamadı.",
   "Mesh detail was not applied, because a step would fail": "Bir adım başarısız olacağı için Ağ ayrıntısı uygulanmadı",
+  "Connection": "Bağlantı",
+  "Edit this connection": "Bu bağlantıyı düzenle",
+  "Change the mating face": "Eş yüzü değiştir",
+  "Make the mating part": "Eş parçayı oluştur",
+  "Part thickness": "Parça kalınlığı",
+  "the mating part needs a thickness above zero": "eş parçanın kalınlığı sıfırdan büyük olmalı",
 };

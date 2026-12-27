@@ -7256,4 +7256,10 @@ export const FR: Record<string, string> = {
   "Later changes to the model show again when you apply.": "Les changements ultérieurs du modèle réapparaissent à l’application.",
   "Mesh detail could not be opened on this body.": "La finesse du maillage n’a pas pu être ouverte sur ce corps.",
   "Mesh detail was not applied, because a step would fail": "Finesse du maillage non appliquée, car une étape échouerait",
+  "Connection": "Assemblage",
+  "Edit this connection": "Modifier cet assemblage",
+  "Change the mating face": "Changer la face d'assemblage",
+  "Make the mating part": "Créer la pièce complémentaire",
+  "Part thickness": "Épaisseur de la pièce",
+  "the mating part needs a thickness above zero": "la pièce complémentaire a besoin d'une épaisseur supérieure à zéro",
 };

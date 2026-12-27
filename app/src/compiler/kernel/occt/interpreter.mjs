@@ -54,7 +54,7 @@ import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { faceNow, piecesOf, pieceBeside, withHalves, stepOfCut, wallPlace, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH, MOVED_SKETCH } from "../splitfaces.mjs";
 import { piecesWithin, sidesOf, flatten } from "../faceoutline.mjs";
-import { spin, turnsOf, placeOn, placeOfText } from "../facefit.mjs";
+import { spin, turnsOf, placeOn, placeOfText, stretched } from "../facefit.mjs";
 import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, wallsOf, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { flatJoint, roundJoint, placeDowels, strokeCuts, inStages, heldPieces } from "../joints.mjs";
@@ -2485,14 +2485,23 @@ const OPS = {
     const ra = side(namedRef(op, ctx), op.ref), rb = alone ? null : side(namedRef({ ...op, ref: op.ref2 }, ctx), op.ref2);
     // (each face is looked for on its own body: two pieces of a cut share the face they meet on, and the whole model shows it from one side only)
     const face = findFace(found.picked[0], ra, ctx.note), met = alone ? face : findFace(found.picked[1], rb, ctx.note);
-    const a = refPlane(ra), b = alone ? { n: a.n.map((x) => -x), d: -a.d } : refPlane(rb);
+    const a = { ...refPlane(ra) }, b = alone ? { n: a.n.map((x) => -x), d: -a.d } : { ...refPlane(rb) };
+    // (where each face is now: it may have moved since the step was made, and what is built on it goes with it)
+    for (const [plane, f] of alone ? [[a, face]] : [[a, face], [b, met]]) { const c = f.center; plane.d = plane.n[0] * c.x + plane.n[1] * c.y + plane.n[2] * c.z; }
+    if (alone) b.d = -a.d;
     const len = Math.hypot(...a.n);
     const n = a.n.map((x) => x / len);
-    const apart = op.fit !== undefined || !!op.put;
-    if (!apart && (n.reduce((s, x, i) => s + x * b.n[i] / Math.hypot(...b.n), 0) > -0.999999 || Math.abs(a.d + b.d) > 1e-3)) throw new Error("the two faces no longer lie on each other");
+    let apart = op.fit !== undefined || !!op.put;
+    const boards = ["finger", "dovetail", "mitre", "halflap", "scarf", "fingerscarf"].includes(op.kind);
+    const touching = n.reduce((s, x, i) => s + x * b.n[i] / Math.hypot(...b.n), 0) <= -0.999999 && Math.abs(a.d / len + b.d / Math.hypot(...b.n)) <= 1e-3;
+    if (!apart && !alone && !touching) {
+      // (one of two faces that lay on each other has been moved: each keeps its part of the joint where it now stands)
+      if (boards) throw new Error("the two faces no longer lie on each other");
+      apart = true;
+    }
     const [width, height, gap] = [op.width, op.height, op.gap].map((v) => resolve(v, ctx.params));
     const count = Math.round(resolve(op.count ?? 2, ctx.params));
-    if (["finger", "dovetail", "mitre", "halflap", "scarf", "fingerscarf"].includes(op.kind)) {
+    if (boards) {
       // (board joints: the faces lie on each other; the smaller one is the board end that the joint is framed on)
       if (alone || apart) throw new Error("this joint needs the two boards touching, with a straight-sided board end");
       if (!(gap >= 0) || !(count >= 1 && count <= 100)) throw new Error("a connector needs a width and a height above zero, a gap of zero or more and a count from 1 to 100");
@@ -2530,7 +2539,20 @@ const OPS = {
       return [of(face), of(met)];
     };
     let [ca, cb] = apart && !op.put ? middles() : [[0, 0, 0], [0, 0, 0]];
-    let turns = apart && !op.put ? turnsOf(n, b.n, resolve(op.fit, ctx.params)) : [];
+    let turns = apart && !op.put ? turnsOf(n, b.n, resolve(op.fit ?? 0, ctx.params)) : [];
+    // (a part made to mate with this face: a plate of its outline, standing off it, built anew from the face whenever the model is)
+    let plate = null, mate = met;
+    if (alone && op.make !== undefined) {
+      const thick = resolve(op.make, ctx.params);
+      if (!(thick > 0)) throw new Error("the mating part needs a thickness above zero");
+      const off = Math.max(10, height + 5), by = n.map((x) => x * off);
+      mate = face.clone().translate(by);
+      plate = basicFaceExtrusion(mate.clone(), new Vector(n.map((x) => x * thick)));
+      b.n = n.map((x) => -x); b.d = -(a.d / len + off);
+      apart = true;
+      [ca, cb] = [[0, 0, 0], by];
+      turns = [];
+    }
     if (op.put) {
       // (different shapes: the smaller face's middle is put where the step says on the larger one, `facefit.mjs`)
       const spec = placeOfText(op.put), unit = (v) => v.map((x) => x / Math.hypot(...v));
@@ -2552,7 +2574,7 @@ const OPS = {
     /** a point of the second face, where it is when the two are together */
     const back = (p) => (apart ? [...turns].reverse().reduce((q, t) => spin(q, t.axis, -t.deg), p.map((v, i) => v - cb[i])).map((v, i) => v + ca[i]) : p);
     // (alone: what would be cut from the other body is cut from a stand-in far off, which is then left out)
-    let first = found.picked[0], second = alone ? makeCylinder(1, 1, [1e6, 1e6, 1e6], [0, 0, 1]) : found.picked[1];
+    let first = found.picked[0], second = plate ?? (alone ? makeCylinder(1, 1, [1e6, 1e6, 1e6], [0, 0, 1]) : found.picked[1]);
     const pins = [];
     // (the places the person laid, `connectlayout.ts`: from the middle of a face in its own two numbers; each with a way it is turned)
     const laid = (() => {
@@ -2563,8 +2585,14 @@ const OPS = {
       const [lo, hi] = base.boundingBox.bounds;
       const c = flatten(norm, lo.map((x, i) => (x + hi[i]) / 2));
       const here = op.layOther ? back : (p) => p;
-      return String(op.at).split(";").map((t) => {
-        const [du, dv, dx, dy] = t.split(",").map(Number);
+      let spots = String(op.at).split(";").map((t) => t.split(",").map(Number));
+      if (op.sized) {
+        const was = String(op.sized).split(",").map(Number);
+        const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => flatten(norm, [0, 1, 2].map((i) => ((k >> i) & 1 ? hi : lo)[i])));
+        const now = [0, 1].map((i) => Math.max(...corners.map((q) => Math.abs(q[i] - c[i]))));
+        stretched(spots.map((s) => [s[0], s[1]]), was, now).forEach(([u, v], i) => { spots[i] = [u, v, spots[i][2], spots[i][3]]; });
+      }
+      return spots.map(([du, dv, dx, dy]) => {
         const p = lift([c[0] + du, c[1] + dv], d), q = lift([c[0] + du + dx, c[1] + dv + dy], d);
         const at = here(p), dir = here(q).map((x, i) => x - at[i]);
         return { at, dir: dir.map((x) => x / Math.hypot(...dir)) };
@@ -2593,7 +2621,7 @@ const OPS = {
       } else {
         // (each rail runs through to the edges: it is clipped to the face it is laid on, and its groove to the other body)
         const raise = (f, way) => basicFaceExtrusion(f.clone(), new Vector(way.map((x) => x * height)));
-        const clip = !op.layOther ? raise(face, n) : apart ? under(raise(met, b.n.map((x) => -x / Math.hypot(...b.n)))) : raise(met, n);
+        const clip = !op.layOther ? raise(face, n) : apart ? under(raise(mate, b.n.map((x) => -x / Math.hypot(...b.n)))) : raise(met, n);
         const reach = 2 * Math.hypot(...[0, 1, 2].map((i) => face.boundingBox.bounds[1][i] - face.boundingBox.bounds[0][i]));
         for (const r of laid) {
           const v = [n[1] * r.dir[2] - n[2] * r.dir[1], n[2] * r.dir[0] - n[0] * r.dir[2], n[0] * r.dir[1] - n[1] * r.dir[0]];
@@ -2665,7 +2693,7 @@ const OPS = {
       }
     }
     if (![first, second].every((s) => lumpsOf(s).length === 1 && isValidSolid(s))) throw new Error("these sizes do not fit the faces: try smaller ones or fewer");
-    return { kind: "solid", shape: makeCompound([...found.rest, ...lumpsOf(first), ...(alone ? [] : lumpsOf(second)), ...pins]), first: op.body };
+    return { kind: "solid", shape: makeCompound([...found.rest, ...lumpsOf(first), ...(alone && !plate ? [] : lumpsOf(second)), ...pins]), first: op.body };
   },
   cage(op, ctx) {
     // (`dec_smooth_cage`: a flat four-cornered face taken out and a spline surface with the same rim sewn in its place)

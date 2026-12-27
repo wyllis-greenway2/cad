@@ -7256,4 +7256,10 @@ export const IT: Record<string, string> = {
   "Later changes to the model show again when you apply.": "Le modifiche successive al modello ricompaiono quando applichi.",
   "Mesh detail could not be opened on this body.": "Non è stato possibile aprire Dettaglio mesh su questo corpo.",
   "Mesh detail was not applied, because a step would fail": "Dettaglio mesh non applicato, perché un passaggio fallirebbe",
+  "Connection": "Giunzione",
+  "Edit this connection": "Modifica questa giunzione",
+  "Change the mating face": "Cambia la faccia opposta",
+  "Make the mating part": "Crea la parte complementare",
+  "Part thickness": "Spessore del pezzo",
+  "the mating part needs a thickness above zero": "la parte complementare richiede uno spessore maggiore di zero",
 };

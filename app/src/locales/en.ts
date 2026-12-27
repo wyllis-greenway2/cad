@@ -7256,4 +7256,10 @@ export const EN: readonly string[] = [
   "Later changes to the model show again when you apply.",
   "Mesh detail could not be opened on this body.",
   "Mesh detail was not applied, because a step would fail",
+  "Connection",
+  "Edit this connection",
+  "Change the mating face",
+  "Make the mating part",
+  "Part thickness",
+  "the mating part needs a thickness above zero",
 ];

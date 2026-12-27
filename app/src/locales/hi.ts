@@ -7256,4 +7256,10 @@ export const HI: Record<string, string> = {
   "Later changes to the model show again when you apply.": "लागू करने पर मॉडल के बाद के बदलाव फिर दिखेंगे।",
   "Mesh detail could not be opened on this body.": "इस बॉडी पर मेश की बारीकी नहीं खुल सकी।",
   "Mesh detail was not applied, because a step would fail": "मेश की बारीकी लागू नहीं हुई, क्योंकि एक चरण विफल हो जाता",
+  "Connection": "जोड़",
+  "Edit this connection": "यह जोड़ बदलें",
+  "Change the mating face": "जोड़ीदार फलक बदलें",
+  "Make the mating part": "जोड़ीदार हिस्सा बनाएँ",
+  "Part thickness": "हिस्से की मोटाई",
+  "the mating part needs a thickness above zero": "जोड़ीदार हिस्से की मोटाई शून्य से अधिक होनी चाहिए",
 };

@@ -7256,4 +7256,10 @@ export const ID: Record<string, string> = {
   "Later changes to the model show again when you apply.": "Perubahan model yang lebih baru tampil lagi saat diterapkan.",
   "Mesh detail could not be opened on this body.": "Detail mesh statis tidak bisa dibuka pada benda ini.",
   "Mesh detail was not applied, because a step would fail": "Detail mesh statis tidak diterapkan, karena ada langkah yang akan gagal",
+  "Connection": "Sambungan",
+  "Edit this connection": "Edit sambungan ini",
+  "Change the mating face": "Ganti muka pasangan",
+  "Make the mating part": "Buat bagian pasangan",
+  "Part thickness": "Tebal bagian",
+  "the mating part needs a thickness above zero": "bagian pasangan perlu tebal di atas nol",
 };

@@ -7256,4 +7256,10 @@ export const FI: Record<string, string> = {
   "Later changes to the model show again when you apply.": "Myöhemmät muutokset näkyvät taas, kun otat käyttöön.",
   "Mesh detail could not be opened on this body.": "Verkon tarkkuutta ei voitu avata tälle kappaleelle.",
   "Mesh detail was not applied, because a step would fail": "Verkon tarkkuutta ei otettu käyttöön, koska jokin vaihe epäonnistuisi",
+  "Connection": "Liitos",
+  "Edit this connection": "Muokkaa tätä liitosta",
+  "Change the mating face": "Vaihda vastapinta",
+  "Make the mating part": "Tee vastakappale",
+  "Part thickness": "Osan paksuus",
+  "the mating part needs a thickness above zero": "vastakappaleen paksuuden on oltava yli nolla",
 };

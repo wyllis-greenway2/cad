@@ -16389,3 +16389,8 @@ Answer to "Do you want me to build that shared framework?" (`dec_tools_in_hand`)
 On reading the depth in pieces, followed by 11 photos of carvings (not kept in the repository).
 
 > Hey that looks great! but maybe it only works in this particular photo? how does it work generically?
+
+## in_3841 — 2026-12-27 — directive
+An icon on a mated face: mate a face to it or have one made, edit the mate, and mated parts follow changes (`dec_connect_tool`).
+
+> Can we have it so that a mating face has an icon after kind of like the special gear icon that makes it so you can mesh a face to it? That would be where you can select a face to mesh to it, or it can just create a face for you, and it can also go back to edit the original mate details. Can it also be smart enough to update meshed faces if one updates?

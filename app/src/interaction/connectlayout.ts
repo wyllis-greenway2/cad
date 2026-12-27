@@ -24,7 +24,7 @@ export interface Layout {
 /** A face the parts are laid on, read from the model as it was before the connector: its rows surface, its way out, the middle everything is kept from, and whether it has an opening. */
 export interface LayFace { surf: RowSurface; n: Vec3; middle: Vec3; rim: boolean; /** its corners in space */ points: Vec3[] }
 export interface Spot { index: number; at: Vec3; /** the way a hook is turned, or a rail runs */ dir: Vec3; /** a rail: its two ends, for the view and the pointer */ line?: [Vec3, Vec3] }
-export interface Laid { spots: Spot[]; guide: Vec3[][]; /** the text the step keeps */ at: string }
+export interface Laid { spots: Spot[]; guide: Vec3[][]; /** the text the step keeps */ at: string; /** half the face's size along its two numbers then: the places are stretched when it changes (`facefit.mjs`) */ sized: string }
 
 const add = (a: Vec3, b: Vec3, k = 1): Vec3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
 const unit = (a: Vec3): Vec3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -105,7 +105,10 @@ export function layOut(f: LayFace, kind: string, l: Layout, width: number): Resu
   const c = flatten(f.n, f.middle);
   const round = (v: number): number => Math.round(v * 1e4) / 1e4;
   const at = spots.map((s) => { const p = flatten(f.n, s.at), d = flatten(f.n, s.dir); return [p[0]! - c[0]!, p[1]! - c[1]!, d[0]!, d[1]!].map(round).join(","); }).join(";");
-  return ok({ spots, guide, at });
+  const lo = [0, 1, 2].map((i) => Math.min(...f.points.map((q) => q[i]!))), hi = [0, 1, 2].map((i) => Math.max(...f.points.map((q) => q[i]!)));
+  const around = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => flatten(f.n, [0, 1, 2].map((i) => ((k >> i) & 1 ? hi : lo)[i]!)));
+  const sized = [0, 1].map((i) => round(Math.max(...around.map((q) => Math.abs(q[i]! - c[i]!))))).join(",");
+  return ok({ spots, guide, at, sized });
 }
 
 /** The places marked in the view: a ring each (the one picked in the cut colour), a rail its line; the lines they follow dashed. */

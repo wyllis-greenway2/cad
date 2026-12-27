@@ -7256,4 +7256,10 @@ export const NL: Record<string, string> = {
   "Later changes to the model show again when you apply.": "Latere wijzigingen aan het model verschijnen weer als je toepast.",
   "Mesh detail could not be opened on this body.": "Meshdetail kon niet op dit lichaam worden geopend.",
   "Mesh detail was not applied, because a step would fail": "Meshdetail is niet toegepast, omdat een stap zou mislukken",
+  "Connection": "Verbinding",
+  "Edit this connection": "Deze verbinding bewerken",
+  "Change the mating face": "Tegenvlak wijzigen",
+  "Make the mating part": "Tegenstuk maken",
+  "Part thickness": "Dikte van het deel",
+  "the mating part needs a thickness above zero": "het tegenstuk heeft een dikte boven nul nodig",
 };

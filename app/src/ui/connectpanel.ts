@@ -7,7 +7,7 @@ import type { PlaceSpec } from "../interaction/engine.ts";
 import { textButton } from "./look.ts";
 import { settings } from "../shared/settings.ts";
 
-export interface ConnectPanel { /** the box that has a change made to every joint of the cut this one is of: shown for such a joint, ticked at first */ all(show: boolean): void; allOn(): boolean; open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void; /** the places of the parts that have their own; null: this type has none */ lay(l: Layout | null, kind: ConnectKind, rim?: boolean): void; /** where a face of a different size goes on the larger one; null: nothing to place */ place(spec: PlaceSpec | null): void; /** one more button, or none */ extra(label: string | null, click?: () => void): void }
+export interface ConnectPanel { /** the box that has a change made to every joint of the cut this one is of: shown for such a joint, ticked at first */ all(show: boolean): void; allOn(): boolean; open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void; /** the places of the parts that have their own; null: this type has none */ lay(l: Layout | null, kind: ConnectKind, rim?: boolean): void; /** where a face of a different size goes on the larger one; null: nothing to place */ place(spec: PlaceSpec | null): void; /** more buttons, or none */ extra(buttons: readonly { label: string; click: () => void }[]): void; /** the thickness of a part made to mate; null: none is made */ thickness(value: number | null, change?: (v: number) => void): void }
 
 /** Per joint: the first and second numbers' names ("" for none), and which of gap, snap catch, count and the raised side it has. */
 const SHOWN: Record<ConnectKind, [string, string, string]> = {
@@ -93,14 +93,18 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
   setNote(spotNote, "Drag the outline to where it goes. Click an edge to measure from it.");
   spotForm.append(spotNote, ...spotRows.map((r) => r.el));
   spotForm.style.display = "none";
-  let more: (() => void) | null = null;
-  const moreButton = textButton("", { click: () => more?.() });
-  moreButton.style.display = "none";
+  const more = document.createElement("div");
+  let thickened: ((v: number) => void) | null = null;
+  const thick = numberInput({ onInput: () => {}, onEnter: () => rethick(), onEscape: cancel });
+  const rethick = (): void => { const v = typedLength(thick.value); if (v !== null && v > 0) thickened?.(v); };
+  thick.addEventListener("change", rethick);
+  const thickRow = panelRow("Part thickness", thick, unitName("mm"));
+  thickRow.el.style.display = "none";
   const prompt = noteBox("info"), typeRow = panelRow("Type", type);
   setNote(prompt, null);
   const form = document.createElement("div");
   form.append(everyRow.el, typeRow.el, sided.el, ...rows.map((r) => r.el), snapped.el, counted.el, laidForm, spotForm);
-  el.append(panelTitle("Connect"), prompt, note, form, moreButton, panelButtons({ label: "Cancel", click: cancel }, { label: "Done", click: () => { read(); done(); } }));
+  el.append(panelTitle("Connect"), prompt, note, form, thickRow.el, more, panelButtons({ label: "Cancel", click: cancel }, { label: "Done", click: () => { read(); done(); } }));
   return {
     typed,
     all: (show) => { everyRow.el.style.display = show ? "" : "none"; every1.checked = show; },
@@ -133,7 +137,8 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
       fillSelect(fromX, ways, s.x.mode); fillSelect(fromY, ways, s.y.mode);
       dx.value = lengthTypedText(s.x.d); dy.value = lengthTypedText(s.y.d); turn.value = String(s.deg);
     },
-    extra: (label, click) => { more = click ?? null; moreButton.textContent = label ?? ""; moreButton.style.display = label ? "" : "none"; },
+    extra: (buttons) => { more.replaceChildren(...buttons.map((b) => textButton(b.label, { click: b.click }))); },
+    thickness: (value, change) => { thickened = change ?? null; thickRow.el.style.display = value === null ? "none" : ""; if (value !== null) thick.value = lengthTypedText(value); },
     lay: (l, kind, rim) => {
       layout = l;
       laidForm.style.display = l ? "" : "none";
