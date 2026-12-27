@@ -15828,3 +15828,10 @@ Cages on round faces (`dec_smooth_cage`): answering "Build cages for cylinder wa
 Connect asks for the faces; apart parts are not moved, their faces are cut to fit (`dec_connect_tool`).
 
 > Can we have it so that it allows you to open the lip mate menu and it just prompts you to select two mating faces if there isn't already a face on the part you selected, and can we have it so that it doesn't move the matching faces together? it just cuts the receptive faces to fit each other?
+
+## in_3728 — 2026-12-27 — directive
+Answering "Should I fix those other jumps to the wrong piece next?" (edge rounds, hollow openings, constraints, mates, round walls, body names, a boss left over the slot's gap).
+
+> Fix those jumps too
+
+Asked whether the related test files, the naming stress test and browser checks may be run (not the full suite), the owner chose: "Yes, for this and later naming fixes (Recommended)", whose description read "Same checks, and I stop asking each time for face naming work."
