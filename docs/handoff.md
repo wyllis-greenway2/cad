@@ -12321,3 +12321,10 @@ not built into the app. **Run:** the experiment, check_docs. **Not run:** no tes
 `in_3845`: experiment `prototypes/scan-zones/rebuild.py`: the depth reading of the deity panel rebuilt with straight frames, true circles,
 one evenly spaced flower and a partial mirror; offered for the app, not built. **Run:** the experiment, check_docs. **Not run:** no tests,
 nothing in a browser.
+
+## Handoff 3385 — 2026-12-27
+
+`in_3846`, branch `claude/serene-mccarthy-1887o9`: Scan to Impression has **Find shapes** (`dec_scan_rebuild`, `scan3d/compiler/shapes.ts`):
+straight frames, an even border, round rims, an optional mirror, with ticks and Rebuild. **Run:** the code in Node on four of the owner's
+pictures; typecheck, check_docs, check_words; check_i18n and check_layers fail only on files not touched. **Not run:** nothing in the app's
+page (the button, list and outlines are untried); no tests.

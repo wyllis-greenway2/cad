@@ -41,7 +41,7 @@ told copies from near misses better, clearly on three sides. One photo. Not in t
 
 **Rebuilding the depth (`in_3845`, asked).** Tried on the deity panel (`prototypes/scan-zones/rebuild.py`, zones written in by hand):
 one cross-section for the frames, true circles for the rims, one flower from 36 copies at even spacing, a mirror only where both sides
-agree. Frames, rims and border came out clearly better, seen as shaded pictures by the AI only. Not in the app.
+agree. Frames, rims and border came out clearly better, seen as shaded pictures by the AI only. Built into the app since (`dec_scan_rebuild`).
 
 ## Rationale
 

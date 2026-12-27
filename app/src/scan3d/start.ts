@@ -8,8 +8,10 @@ import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth,
 import { stlOf, glbOf } from "./compiler/files.ts";
 import { straighten, over, type Corners } from "./compiler/straighten.ts";
 import { inputOf } from "./compiler/depth.ts";
+import { plateOf, findShapes, rebuilt, type Plate, type Shapes, type Zone } from "./compiler/shapes.ts";
+import { t } from "../shared/i18n.ts";
 import { createDepthFrame } from "./platform/depthframe.ts";
-import { createReliefPanel, type ReliefTyped } from "./ui/reliefpanel.ts";
+import { createReliefPanel, type ReliefTyped, type ShapeSeen } from "./ui/reliefpanel.ts";
 import { createCropMarks, type Seen } from "./ui/cropmarks.ts";
 import type { LookSlider } from "../ui/lookmenu.ts";
 import type { TrialPart } from "../ui/view/trial.ts";
@@ -57,7 +59,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; /** Mesh detail: the share of the triangles the panel could have */ share: number; mesh: PanelMesh | null;
     /** the coarse shape that moves while the depth is read, and since when */ loading: (PanelMesh & { since: number }) | null; note: string | null;
     useModel: boolean; /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
-  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, share: 100, mesh: null, loading: null, note: null, useModel: true, depth: null, reading: false, failed: false };
+    /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number;
+  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, share: 100, mesh: null, loading: null, note: null, useModel: true, depth: null, reading: false, failed: false, shapes: null, much: 1 };
   const model = createDepthFrame();
   const marks = createCropMarks(document.body, host);
   /** the finish chosen here for the part with its photo (matte to start with) and without (null: the usual) */
@@ -128,6 +131,14 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       Object.assign(kept, { typed, smoothing, detail, boost, share, sizes: mm as [number, number, number] });
       make();
     },
+    find: () => find(),
+    shape: (index, on) => {
+      if (!kept.shapes) return;
+      remember();
+      kept.shapes = { ...kept.shapes, zones: kept.shapes.zones.map((z, i) => (i === index ? { ...z, on } : z)) };
+      make();
+    },
+    much: (share) => { remember("much"); kept.much = share; make(); },
     add: () => void add(),
     save: () => void save(),
     useModel: (on) => { remember(); kept.useModel = on; kept.failed = false; make(); void read(); },
@@ -159,11 +170,58 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     for (let i = 0; i < mesh.positions.length; i += 3) { right = Math.max(right, mesh.positions[i]!); far = Math.max(far, mesh.positions[i + 1]!); }
     host.lookAt([right / 2, far / 2, kept.sizes[2]], Math.max(right, far) * 0.7);
   };
+  // the depth as measured points, and the depth with the shapes put to use: each worked out once
+  const plates = new WeakMap<Depth, Plate>();
+  let shaped: { depth: Depth; shapes: Shapes; much: number; out: Depth } | null = null;
+  function plate(): Plate {
+    const depth = kept.depth!;
+    let p = plates.get(depth);
+    if (!p) plates.set(depth, (p = plateOf(kept.source!, kept.found!, depth)));
+    return p;
+  }
+  function depthNow(): Depth | null {
+    const { depth, shapes, much, useModel: on } = kept;
+    if (!on || !depth) return null;
+    if (!shapes?.zones.some((z) => z.on) || !much) return depth;
+    if (shaped?.depth !== depth || shaped.shapes !== shapes || shaped.much !== much) shaped = { depth, shapes, much, out: rebuilt(plate(), shapes, much) };
+    return shaped.out;
+  }
+  /** Shapes are looked for on a whole rectangle only: a panel cut to its outline has no frames to speak of. */
+  const rectangle = (): boolean => !!kept.found && kept.found.mask.every((m) => m === 1);
+  function seenAs({ rails, zones }: Shapes): ShapeSeen[] {
+    const box = (i: number): [number, number, number, number] => { const [top, right, bottom, left] = rails[i]!; return [left, top, 1 - right, 1 - bottom]; };
+    const words = (z: Zone): string => {
+      if (z.kind === "rim") return t("Round rim");
+      if (z.kind === "mirror") return z.axis === "across" ? t("Left-right mirror") : t("Top-bottom mirror");
+      return z.kind === "border" ? t("Even border, {0} by {1}", z.counts![0], z.counts![1]) : t("Straight frame");
+    };
+    return zones.map(({ zone, on }) => ({
+      words: words(zone), on,
+      boxes: zone.kind === "frame" || zone.kind === "border" ? [box(zone.outer), box(zone.inner)] : [],
+      circles: zone.kind === "rim" ? [zone.r0, zone.r1].map((r): [number, number, number] => [zone.cx, zone.cy, r]) : [],
+      axis: zone.kind === "mirror" ? zone.axis : null,
+    }));
+  }
+  const listShapes = (): void => panel.shapes(kept.shapes && seenAs(kept.shapes), kept.picture, kept.much, !kept.marking && !!kept.depth && kept.useModel && rectangle());
+  function find(): void {
+    const { source } = kept;
+    if (!kept.depth || !source) return;
+    show("Looking for shapes.");
+    // (the words are drawn before the work holds the page)
+    setTimeout(() => {
+      if (!active || kept.source !== source || !kept.depth || kept.marking) return;
+      remember();
+      kept.shapes = findShapes(plate());
+      make();
+      if (!kept.shapes.zones.length) show("No shapes were found.");
+    }, 30);
+  }
   function show(note: string | null): void {
     kept.note = note;
     if (!active) return;
     const mesh = kept.loading ?? kept.mesh;
     panel.show(note, kept.marking ? "marking" : kept.loading ? "waiting" : mesh ? "made" : "none", kept.cut);
+    listShapes();
     if (kept.marking) { host.show(flatPhoto().part); return worn(1); }
     if (!mesh || !kept.picture) return host.show(null);
     host.show({ positions: mesh.positions, uvs: mesh.uvs, triangles: mesh.triangles, picture: kept.picture });
@@ -177,7 +235,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     panel.close();
     host.show(null);
   }
-  const built = (long: number): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, kept.useModel ? kept.depth : null, kept.detail, kept.boost), ...kept.sizes));
+  const built = (long: number): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost), ...kept.sizes));
   /** The panel with its lower left corner at the origin. */
   function cornered(mesh: PanelMesh): PanelMesh {
     const at = mesh.positions;
@@ -323,7 +381,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const picture = document.createElement("canvas");
     picture.width = w; picture.height = h;
     picture.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(cropPhoto(source, found.box).data), w, h), 0, 0);
-    Object.assign(kept, { corners, source, found, picture, depth: null, failed: false, loading: null });
+    Object.assign(kept, { corners, source, found, picture, depth: null, failed: false, loading: null, shapes: null });
     make();
   }
   async function choose(): Promise<void> {
@@ -335,7 +393,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (!active) return;
     if (!photo) return show("This picture cannot be read.");
     remember();
-    Object.assign(kept, { photo, source: null, found: null, picture: null, mesh: null, loading: null, corners: null, marking: null, cut: false, depth: null, failed: false });
+    Object.assign(kept, { photo, source: null, found: null, picture: null, mesh: null, loading: null, corners: null, marking: null, cut: false, depth: null, failed: false, shapes: null });
     fading++; seen = 1; colour = true; panel.photo(true);
     mark();
   }

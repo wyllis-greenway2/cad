@@ -16414,3 +16414,8 @@ The pattern cells sometimes centre on the gap; whether the depth model could hel
 The patterns and lines used to correct the depth model's answer into a better model (`dec_scan_compose`).
 
 > Okay so what can we do with this? combine this information with our pattern tools to create higher quality more perfect models? So pairing the edge detection, line sketch tricks, and then pattern cleaning and matching, to help inform the depth model to arrive at a model that has straight frames, correct geometric sizes, clean repeating patterns, symmetry etc?
+
+## in_3846 — 2026-12-27 — approval
+Answer to "Should I build this rebuild into Scan to Impression?" (`dec_scan_rebuild`).
+
+> Build into Impression
