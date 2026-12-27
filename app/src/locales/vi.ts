@@ -7236,4 +7236,13 @@ export const VI: Record<string, string> = {
   "Light and quality": "Ánh sáng và chất lượng",
   "The All parts gloss setting is covering each part's own finish.": "Cài đặt “Độ bóng tất cả” đang che bề mặt riêng của từng chi tiết.",
   "Show photo": "Hiện ảnh",
+  "Mesh detail": "Độ mịn lưới",
+  "triangles": "tam giác",
+  "Mesh detail: wait for the model, then try again": "Độ mịn lưới: đợi mô hình rồi thử lại",
+  "Mesh detail: select one body first": "Độ mịn lưới: hãy chọn một khối trước",
+  "Mesh detail works on mesh bodies only": "Độ mịn lưới chỉ dùng cho khối lưới",
+  "Mesh detail: finish what is open first": "Độ mịn lưới: hãy làm xong việc đang mở trước",
+  "Leave Mesh detail and lose the change?": "Thoát Độ mịn lưới và bỏ thay đổi?",
+  "the mesh detail kept in this step is damaged": "độ mịn lưới lưu trong bước này bị hỏng",
+  "the mesh body this detail was set on is gone": "khối lưới được đặt độ mịn này không còn nữa",
 };

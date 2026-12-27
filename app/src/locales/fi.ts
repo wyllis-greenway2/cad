@@ -7236,4 +7236,13 @@ export const FI: Record<string, string> = {
   "Light and quality": "Valo ja laatu",
   "The All parts gloss setting is covering each part's own finish.": "Asetus ”Kaikkien kiilto” peittää kunkin osan oman pinnan.",
   "Show photo": "Näytä kuva",
+  "Mesh detail": "Verkon tarkkuus",
+  "triangles": "kolmiota",
+  "Mesh detail: wait for the model, then try again": "Verkon tarkkuus: odota mallia ja yritä uudelleen",
+  "Mesh detail: select one body first": "Verkon tarkkuus: valitse ensin yksi kappale",
+  "Mesh detail works on mesh bodies only": "Verkon tarkkuus toimii vain verkkokappaleilla",
+  "Mesh detail: finish what is open first": "Verkon tarkkuus: viimeistele ensin avoin toiminto",
+  "Leave Mesh detail and lose the change?": "Poistutaanko Verkon tarkkuudesta ja hylätään muutos?",
+  "the mesh detail kept in this step is damaged": "tähän vaiheeseen tallennettu verkon tarkkuus on vioittunut",
+  "the mesh body this detail was set on is gone": "verkkokappaletta, jolle tämä tarkkuus asetettiin, ei enää ole",
 };

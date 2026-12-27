@@ -7236,4 +7236,13 @@ export const HI: Record<string, string> = {
   "Light and quality": "प्रकाश और गुणवत्ता",
   "The All parts gloss setting is covering each part's own finish.": "“सब भागों की चमक” सेटिंग हर भाग की अपनी सतह को ढक रही है।",
   "Show photo": "फ़ोटो दिखाएँ",
+  "Mesh detail": "मेश की बारीकी",
+  "triangles": "त्रिभुज",
+  "Mesh detail: wait for the model, then try again": "मेश की बारीकी: मॉडल की प्रतीक्षा करें, फिर दोबारा कोशिश करें",
+  "Mesh detail: select one body first": "मेश की बारीकी: पहले एक बॉडी चुनें",
+  "Mesh detail works on mesh bodies only": "मेश की बारीकी सिर्फ़ मेश बॉडी पर काम करती है",
+  "Mesh detail: finish what is open first": "मेश की बारीकी: पहले जो खुला है उसे पूरा करें",
+  "Leave Mesh detail and lose the change?": "मेश की बारीकी छोड़कर बदलाव खो दें?",
+  "the mesh detail kept in this step is damaged": "इस चरण में रखी मेश की बारीकी खराब हो गई है",
+  "the mesh body this detail was set on is gone": "जिस मेश बॉडी पर यह बारीकी लगाई गई थी वह अब नहीं है",
 };

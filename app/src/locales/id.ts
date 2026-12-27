@@ -7236,4 +7236,13 @@ export const ID: Record<string, string> = {
   "Light and quality": "Cahaya dan kualitas",
   "The All parts gloss setting is covering each part's own finish.": "Setelan “Kilap semua” menutupi permukaan tiap bagian.",
   "Show photo": "Tampilkan foto",
+  "Mesh detail": "Detail mesh statis",
+  "triangles": "segitiga",
+  "Mesh detail: wait for the model, then try again": "Detail mesh statis: tunggu model, lalu coba lagi",
+  "Mesh detail: select one body first": "Detail mesh statis: pilih satu benda dulu",
+  "Mesh detail works on mesh bodies only": "Detail mesh statis hanya untuk benda mesh",
+  "Mesh detail: finish what is open first": "Detail mesh statis: selesaikan dulu yang terbuka",
+  "Leave Mesh detail and lose the change?": "Tinggalkan detail mesh statis dan buang perubahannya?",
+  "the mesh detail kept in this step is damaged": "detail mesh yang disimpan di langkah ini rusak",
+  "the mesh body this detail was set on is gone": "benda mesh tempat detail ini diatur sudah tidak ada",
 };

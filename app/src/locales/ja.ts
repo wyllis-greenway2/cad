@@ -7236,4 +7236,13 @@ export const JA: Record<string, string> = {
   "Light and quality": "光と画質",
   "The All parts gloss setting is covering each part's own finish.": "「全部品の光沢」の設定が各部品の仕上げより優先されています。",
   "Show photo": "写真を表示",
+  "Mesh detail": "メッシュの細かさ",
+  "triangles": "三角形",
+  "Mesh detail: wait for the model, then try again": "メッシュの細かさ：モデルの準備ができてからもう一度お試しください",
+  "Mesh detail: select one body first": "メッシュの細かさ：先にボディを1つ選んでください",
+  "Mesh detail works on mesh bodies only": "メッシュの細かさはメッシュボディでのみ使えます",
+  "Mesh detail: finish what is open first": "メッシュの細かさ：先に開いている操作を終えてください",
+  "Leave Mesh detail and lose the change?": "メッシュの細かさを終了して変更を破棄しますか？",
+  "the mesh detail kept in this step is damaged": "このステップに保存されたメッシュの細かさが壊れています",
+  "the mesh body this detail was set on is gone": "この細かさを設定したメッシュボディがなくなっています",
 };

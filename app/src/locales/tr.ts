@@ -7236,4 +7236,13 @@ export const TR: Record<string, string> = {
   "Light and quality": "Işık ve kalite",
   "The All parts gloss setting is covering each part's own finish.": "“Tümünün parlaklığı” ayarı her parçanın kendi yüzeyini örtüyor.",
   "Show photo": "Fotoğrafı göster",
+  "Mesh detail": "Ağ ayrıntısı",
+  "triangles": "üçgen",
+  "Mesh detail: wait for the model, then try again": "Ağ ayrıntısı: modeli bekleyin, sonra yeniden deneyin",
+  "Mesh detail: select one body first": "Ağ ayrıntısı: önce bir gövde seçin",
+  "Mesh detail works on mesh bodies only": "Ağ ayrıntısı yalnızca ağ gövdelerde çalışır",
+  "Mesh detail: finish what is open first": "Ağ ayrıntısı: önce açık olanı bitirin",
+  "Leave Mesh detail and lose the change?": "Ağ ayrıntısından çıkıp değişiklik atılsın mı?",
+  "the mesh detail kept in this step is damaged": "bu adımda saklanan ağ ayrıntısı bozuk",
+  "the mesh body this detail was set on is gone": "bu ayrıntının ayarlandığı ağ gövde artık yok",
 };

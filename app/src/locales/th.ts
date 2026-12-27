@@ -7236,4 +7236,13 @@ export const TH: Record<string, string> = {
   "Light and quality": "แสงและคุณภาพ",
   "The All parts gloss setting is covering each part's own finish.": "การตั้งค่า “ความเงาทุกชิ้น” กำลังทับผิวของแต่ละชิ้น",
   "Show photo": "แสดงรูปถ่าย",
+  "Mesh detail": "ความละเอียดเมช",
+  "triangles": "สามเหลี่ยม",
+  "Mesh detail: wait for the model, then try again": "ความละเอียดเมช: รอโมเดลก่อน แล้วลองอีกครั้ง",
+  "Mesh detail: select one body first": "ความละเอียดเมช: เลือกบอดีหนึ่งชิ้นก่อน",
+  "Mesh detail works on mesh bodies only": "ความละเอียดเมชใช้ได้กับบอดีแบบเมชเท่านั้น",
+  "Mesh detail: finish what is open first": "ความละเอียดเมช: ทำสิ่งที่เปิดค้างให้เสร็จก่อน",
+  "Leave Mesh detail and lose the change?": "ออกจากความละเอียดเมชและทิ้งการเปลี่ยนแปลงหรือไม่",
+  "the mesh detail kept in this step is damaged": "ความละเอียดเมชที่เก็บในขั้นตอนนี้เสียหาย",
+  "the mesh body this detail was set on is gone": "บอดีเมชที่ตั้งความละเอียดนี้ไว้ไม่อยู่แล้ว",
 };

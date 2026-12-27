@@ -7236,4 +7236,13 @@ export const ES: Record<string, string> = {
   "Light and quality": "Luz y calidad",
   "The All parts gloss setting is covering each part's own finish.": "El ajuste «Brillo de todo» tapa el acabado propio de cada pieza.",
   "Show photo": "Mostrar la foto",
+  "Mesh detail": "Detalle de malla",
+  "triangles": "triángulos",
+  "Mesh detail: wait for the model, then try again": "Detalle de malla: espera al modelo y vuelve a intentarlo",
+  "Mesh detail: select one body first": "Detalle de malla: selecciona primero un cuerpo",
+  "Mesh detail works on mesh bodies only": "Detalle de malla solo funciona con cuerpos de malla",
+  "Mesh detail: finish what is open first": "Detalle de malla: termina primero lo que está abierto",
+  "Leave Mesh detail and lose the change?": "¿Salir de Detalle de malla y perder el cambio?",
+  "the mesh detail kept in this step is damaged": "el detalle de malla guardado en este paso está dañado",
+  "the mesh body this detail was set on is gone": "el cuerpo de malla al que se aplicó este detalle ya no existe",
 };

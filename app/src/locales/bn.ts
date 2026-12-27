@@ -7236,4 +7236,13 @@ export const BN: Record<string, string> = {
   "Light and quality": "আলো ও মান",
   "The All parts gloss setting is covering each part's own finish.": "“সব অংশের চমক” সেটিংটি প্রতিটি অংশের নিজস্ব পৃষ্ঠকে ঢেকে দিচ্ছে।",
   "Show photo": "ছবি দেখান",
+  "Mesh detail": "মেশের সূক্ষ্মতা",
+  "triangles": "ত্রিভুজ",
+  "Mesh detail: wait for the model, then try again": "মেশের সূক্ষ্মতা: মডেলের জন্য অপেক্ষা করুন, তারপর আবার চেষ্টা করুন",
+  "Mesh detail: select one body first": "মেশের সূক্ষ্মতা: আগে একটি বডি বেছে নিন",
+  "Mesh detail works on mesh bodies only": "মেশের সূক্ষ্মতা শুধু মেশ বডিতে কাজ করে",
+  "Mesh detail: finish what is open first": "মেশের সূক্ষ্মতা: যা খোলা আছে তা আগে শেষ করুন",
+  "Leave Mesh detail and lose the change?": "মেশের সূক্ষ্মতা ছেড়ে পরিবর্তনটি বাতিল করবেন?",
+  "the mesh detail kept in this step is damaged": "এই ধাপে রাখা মেশের সূক্ষ্মতা নষ্ট হয়ে গেছে",
+  "the mesh body this detail was set on is gone": "যে মেশ বডিতে এই সূক্ষ্মতা দেওয়া হয়েছিল সেটি আর নেই",
 };

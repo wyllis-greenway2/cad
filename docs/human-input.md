@@ -16272,3 +16272,8 @@ With a screenshot of the XYZ column and its "Light and quality" text button.
 ## in_3816 — 2026-12-27 — directive
 
 > Okay so it tries to recover quality as soon as it can? also I think we might need to not go all the way to matte in the auto settings (maybe individual part can if you set it that way) but in the auto settings somethings are very difficult to see when they go all the way matte. Also what other things should we put into our speed system in order to keep things fast? It would be ideal to cut visual things later and other non critical things eating up memory could maybe be handled better?
+
+## in_3817 — 2026-12-27 — approval
+Build the Mesh detail tool proposed in answer to in_3813 and in_3814 (previewed, one step Undo takes back).
+
+> Build Mesh detail

@@ -7236,4 +7236,13 @@ export const SV: Record<string, string> = {
   "Light and quality": "Ljus och kvalitet",
   "The All parts gloss setting is covering each part's own finish.": "Inställningen ”Glans på allt” täcker varje dels egen yta.",
   "Show photo": "Visa fotot",
+  "Mesh detail": "Nätdetalj",
+  "triangles": "trianglar",
+  "Mesh detail: wait for the model, then try again": "Nätdetalj: vänta på modellen och försök igen",
+  "Mesh detail: select one body first": "Nätdetalj: välj först en kropp",
+  "Mesh detail works on mesh bodies only": "Nätdetalj fungerar bara på nätkroppar",
+  "Mesh detail: finish what is open first": "Nätdetalj: avsluta först det som är öppet",
+  "Leave Mesh detail and lose the change?": "Lämna Nätdetalj och förlora ändringen?",
+  "the mesh detail kept in this step is damaged": "nätdetaljen som sparats i detta steg är skadad",
+  "the mesh body this detail was set on is gone": "nätkroppen som detaljen gällde finns inte längre",
 };

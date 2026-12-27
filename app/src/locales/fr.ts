@@ -7236,4 +7236,13 @@ export const FR: Record<string, string> = {
   "Light and quality": "Lumière et qualité",
   "The All parts gloss setting is covering each part's own finish.": "Le réglage « Brillance de tout » recouvre la finition de chaque pièce.",
   "Show photo": "Afficher la photo",
+  "Mesh detail": "Finesse du maillage",
+  "triangles": "triangles",
+  "Mesh detail: wait for the model, then try again": "Finesse du maillage : attendez le modèle, puis réessayez",
+  "Mesh detail: select one body first": "Finesse du maillage : sélectionnez d’abord un corps",
+  "Mesh detail works on mesh bodies only": "La finesse du maillage ne concerne que les corps maillés",
+  "Mesh detail: finish what is open first": "Finesse du maillage : terminez d’abord ce qui est ouvert",
+  "Leave Mesh detail and lose the change?": "Quitter la finesse du maillage et perdre la modification ?",
+  "the mesh detail kept in this step is damaged": "la finesse de maillage gardée dans cette étape est endommagée",
+  "the mesh body this detail was set on is gone": "le corps maillé auquel cette finesse s’appliquait n’existe plus",
 };

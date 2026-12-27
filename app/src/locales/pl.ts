@@ -7236,4 +7236,13 @@ export const PL: Record<string, string> = {
   "Light and quality": "Światło i jakość",
   "The All parts gloss setting is covering each part's own finish.": "Ustawienie „Połysk wszystkich” przykrywa własne wykończenie każdej części.",
   "Show photo": "Pokaż zdjęcie",
+  "Mesh detail": "Gęstość siatki",
+  "triangles": "trójkątów",
+  "Mesh detail: wait for the model, then try again": "Gęstość siatki: poczekaj na model i spróbuj ponownie",
+  "Mesh detail: select one body first": "Gęstość siatki: najpierw zaznacz jedną bryłę",
+  "Mesh detail works on mesh bodies only": "Gęstość siatki działa tylko na bryłach siatkowych",
+  "Mesh detail: finish what is open first": "Gęstość siatki: najpierw dokończ to, co otwarte",
+  "Leave Mesh detail and lose the change?": "Wyjść z gęstości siatki i stracić zmianę?",
+  "the mesh detail kept in this step is damaged": "gęstość siatki zapisana w tym kroku jest uszkodzona",
+  "the mesh body this detail was set on is gone": "bryły siatkowej, dla której ustawiono tę gęstość, już nie ma",
 };

@@ -7236,4 +7236,13 @@ export const KO: Record<string, string> = {
   "Light and quality": "빛과 품질",
   "The All parts gloss setting is covering each part's own finish.": "‘전체 광택’ 설정이 각 부품의 마감을 덮고 있습니다.",
   "Show photo": "사진 보기",
+  "Mesh detail": "메시 세밀도",
+  "triangles": "삼각형",
+  "Mesh detail: wait for the model, then try again": "메시 세밀도: 모델을 기다린 뒤 다시 시도하세요",
+  "Mesh detail: select one body first": "메시 세밀도: 먼저 바디 하나를 선택하세요",
+  "Mesh detail works on mesh bodies only": "메시 세밀도는 메시 바디에서만 작동합니다",
+  "Mesh detail: finish what is open first": "메시 세밀도: 열려 있는 작업을 먼저 끝내세요",
+  "Leave Mesh detail and lose the change?": "메시 세밀도를 닫고 변경을 버릴까요?",
+  "the mesh detail kept in this step is damaged": "이 단계에 저장된 메시 세밀도가 손상되었습니다",
+  "the mesh body this detail was set on is gone": "이 세밀도를 설정한 메시 바디가 없어졌습니다",
 };

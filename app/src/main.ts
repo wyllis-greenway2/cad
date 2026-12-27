@@ -141,6 +141,8 @@ import { createClayButton, createSculptBar } from "./ui/sculptbar.ts";
 import { CAGE_ID, caging } from "./interaction/cage.ts";
 import { DEFORM_ID, deforming as deformOn, type Deforming } from "./interaction/deform.ts";
 import { createDeformUi } from "./ui/deform.ts";
+import { DETAIL_ID, detailing, type Detailing } from "./interaction/meshdetail.ts";
+import { createMeshDetailUi } from "./ui/meshdetail.ts";
 import { SLASH_ID, slashChange, slashChoice, slashCommand } from "./interaction/slash.ts";
 import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart, moldingAlong, linePoints } from "./interaction/molding.ts";
 import { startTrimDrawing, layDrawnTrim } from "./interaction/control/cutter.ts";
@@ -601,6 +603,7 @@ function closeMenus(): void {
 function menuPick(id: string): void {
   if (sculptJob && !["fullscreen", "import", "projects", "fabricate"].includes(id)) sculptDone(); // (Export, Settings, a project: Sculpt is put down first; the rows that only open another list leave it)
   if (deformJob && !["fullscreen", "import", "projects", "fabricate"].includes(id)) deformDone();
+  if (detailJob && !["fullscreen", "import", "projects", "fabricate"].includes(id)) detailDone();
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
   if (scan3d.active && !["fullscreen", "settingspage", "settings", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
@@ -654,6 +657,7 @@ function ringPick(id: string): void {
   if (id === SCULPT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); sculptOpen(); return; }
   if (id === CAGE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); cageOpen(); return; }
   if (id === DEFORM_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); deformOpen(); return; }
+  if (id === DETAIL_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); detailOpen(); return; }
   if (id === SLASH_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); slashOpen(); return; }
   if (id === MOLDING_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); slashOpen(true); return; }
   if (id === CONNECT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); connectStart(); return; }
@@ -999,7 +1003,7 @@ const sketchNames = createSketchNames(host, {
   hover: (id) => { if (id !== state.nameHover) { state = { ...state, nameHover: id }; dirty = true; } }, // (only how the view is looked at, as the hover of a list's row: past `dispatch`)
 });
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
-const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (sculptJob) return sculptCancel(); if (deformJob) return deformCancel(); if (slashing) return slashCancel(); if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (sculptJob) return sculptDone(); if (slashing) return slashEnd(); if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
+const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (sculptJob) return sculptCancel(); if (deformJob) return deformCancel(); if (detailJob) return detailCancel(); if (slashing) return slashCancel(); if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (sculptJob) return sculptDone(); if (detailJob) return detailDone(); if (slashing) return slashEnd(); if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => (detailJob ? detailStep("undo") : stepHistory("undo")), () => (detailJob ? detailStep("redo") : stepHistory("redo")), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
 for (const el of [backButton, groupButtons, isolateButtons, lookCard, exitExploded].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
 toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.repick || state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
 const controls = createControls(document.body, {
@@ -2685,6 +2689,46 @@ function deformInput(raw: RawInput): boolean {
   return true;
 }
 for (const el of deformUi.els) toolChip.add(el);
+// Mesh detail (`dec_mesh_detail`): a mesh body previewed with fewer or more triangles; Done keeps it as one History step.
+let detailJob: Detailing | null = null;
+const detailUi = createMeshDetailUi({
+  set: (percent) => {
+    if (!detailJob) return;
+    say("Working…"); // (a large mesh takes a moment: the words are drawn first)
+    setTimeout(() => { detailJob?.set(percent); unsay("Working…"); detailDraw(); }, 30);
+  },
+  step: (which) => detailStep(which),
+});
+function detailDraw(): void {
+  if (!detailJob) return;
+  view.setSculpt({ still: detailJob.still, live: detailJob.buffers(), wire: true });
+  detailUi.show({ stops: detailJob.stops, percent: detailJob.percent(), triangles: detailJob.triangles() });
+  dirty = true;
+}
+function detailStep(which: "undo" | "redo"): void { if (detailJob && (which === "undo" ? detailJob.undo() : detailJob.redo())) detailDraw(); }
+function detailOpen(): void {
+  if (detailJob) detailDone();
+  if (state.op) { state = doApply(state); dirty = true; }
+  if (busyNow(state)) return say("Mesh detail: finish what is open first");
+  const answer = state.session.outcome.kernel;
+  if (!answer || answer.stale) return say("Mesh detail: wait for the model, then try again");
+  const made = detailing(scene(state.session), answer, selection(state.session));
+  if (!made.ok) return say(made.why);
+  detailJob = made.job;
+  state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
+  detailDraw();
+}
+function detailEnd(): void { detailJob = null; view.setSculpt(null); detailUi.hide(); dirty = true; }
+function detailDone(): void {
+  const command = detailJob?.command(scene(state.session));
+  detailEnd();
+  if (command) slashRun(command);
+}
+function detailCancel(): void {
+  if (detailJob?.changed() && !window.confirm(t("Leave Mesh detail and lose the change?"))) return;
+  detailEnd();
+}
+for (const el of detailUi.els) toolChip.add(el);
 let sculptWanted = false; // (chosen while the model was still being worked out: it opens when that is done)
 function sculptOpen() {
   sculptWanted = false;
@@ -3405,6 +3449,14 @@ function dispatch(i: Intent, again = false) {
     if (SCULPT_HELD.has(i.type)) return;
     if (!(SCULPT_PASSES.has(i.type) || i.type === "escape" || i.type === "menu" || (i.type === "runAction" && /^(view:|world:|say:)/.test(i.id)))) deformDone();
   }
+  if (detailJob) { // (`dec_mesh_detail`: in hand like the cage; Undo and Esc are the tool's)
+    const listOpen = menu.open || ring.open;
+    if (i.type === "undo" || i.type === "redo") return detailStep(i.type);
+    if (i.type === "escape" && !listOpen) return detailCancel();
+    if (i.type === "menu" && !i.button && !listOpen) return detailDone();
+    if (SCULPT_HELD.has(i.type)) return;
+    if (!(SCULPT_PASSES.has(i.type) || i.type === "escape" || i.type === "menu" || (i.type === "runAction" && /^(view:|world:|say:)/.test(i.id)))) detailDone();
+  }
   if (slashing) { // (`dec_slash`: in hand like Sculpt, but its cuts are steps of their own, so Undo and Redo are the app's)
     const listOpen = menu.open || ring.open;
     if (i.type === "escape" && !listOpen) return slashCancel();
@@ -3623,6 +3675,7 @@ const gestureWatch = createGestureWatch(); // (a tap of two or three fingers, a 
 bus.on("input", (raw) => {
   if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; setDevice(raw.device); setReach(raw.device === "touch"); dirty = true; } // (the words follow the hand in use: tap and the check where a mouse says click and Enter, `shared/words.ts`, `in_2809` item 4)
   if (deformInput(raw)) return; // (`dec_deform_cage`)
+  if (detailJob && raw.kind === "key" && raw.down && raw.key === "Enter" && !menu.open && !ring.open) return detailDone();
   if (sculptInput(raw)) return; // (a stroke of a brush, `dec_sculpt`)
   if (slashInput(raw)) return; // (`dec_slash`)
   if (connectPointer(raw)) return; // (a connector's place moved by hand, `connectlayout.ts`)
@@ -3938,14 +3991,14 @@ function drawFrame(now: number) {
     exitExploded.update(!dctx.open && !!f.explodeBar);
     groupButtons.update(dctx.open ? [] : f.suggest?.items.map((o) => o.id) ?? []); // (the same offers as the bubbles beside the parts: Select similar, Group, Ungroup)
     backButton.update(dctx.open);
-    clayButton.update(dctx.open || sculptJob || deformJob || state.tool ? null : clayChoice(scene(state.session))?.cut ?? null);
-    slashUi.update(dctx.open || sculptJob || deformJob || state.tool ? null : slashChoice(scene(state.session))?.kind ?? null);
-    moldingBar.update(dctx.open || sculptJob || deformJob || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null);
-    lookCard.update(dctx.open || scan3d.active || sculptJob || deformJob ? null : lookShown());
+    clayButton.update(dctx.open || sculptJob || deformJob || detailJob || state.tool ? null : clayChoice(scene(state.session))?.cut ?? null);
+    slashUi.update(dctx.open || sculptJob || deformJob || detailJob || state.tool ? null : slashChoice(scene(state.session))?.kind ?? null);
+    moldingBar.update(dctx.open || sculptJob || deformJob || detailJob || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null);
+    lookCard.update(dctx.open || scan3d.active || sculptJob || deformJob || detailJob ? null : lookShown());
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.openCut?.id ?? f.sketchId;
-      toolChip.update(dctx.open ? drawingToolFrame() : sculptJob || slashing || deformJob ? null : f.tool, dctx.open ? null : deformJob ? { kind: "deform", label: "Deform cage" } : slashing ? (slashing.trim ? { kind: "molding", label: "Traced trim" } : { kind: "slash", label: "Slash" }) : sculptJob ? (sculptJob.cage ? { kind: "cage", label: "Smooth cage" } : { kind: "sculpt", label: "Detail mesh" }) /* (Sculpt has the bar's cross and apply button, as an operation has) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || sculptJob ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
+      toolChip.update(dctx.open ? drawingToolFrame() : sculptJob || slashing || deformJob || detailJob ? null : f.tool, dctx.open ? null : deformJob ? { kind: "deform", label: "Deform cage" } : detailJob ? { kind: "meshdetail", label: "Mesh detail" } : slashing ? (slashing.trim ? { kind: "molding", label: "Traced trim" } : { kind: "slash", label: "Slash" }) : sculptJob ? (sculptJob.cage ? { kind: "cage", label: "Smooth cage" } : { kind: "sculpt", label: "Detail mesh" }) /* (Sculpt has the bar's cross and apply button, as an operation has) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || sculptJob ? [] : f.options, dctx.open ? sheetCanStep() : detailJob ? { undo: true, redo: true } : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : connectMarks() ?? f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);

@@ -7236,4 +7236,13 @@ export const DE: Record<string, string> = {
   "Light and quality": "Licht und Qualität",
   "The All parts gloss setting is covering each part's own finish.": "Die Einstellung „Glanz aller Teile“ überdeckt die eigene Oberfläche jedes Teils.",
   "Show photo": "Foto zeigen",
+  "Mesh detail": "Netzfeinheit",
+  "triangles": "Dreiecke",
+  "Mesh detail: wait for the model, then try again": "Netzfeinheit: auf das Modell warten, dann erneut versuchen",
+  "Mesh detail: select one body first": "Netzfeinheit: zuerst einen Körper auswählen",
+  "Mesh detail works on mesh bodies only": "Netzfeinheit geht nur bei Netzkörpern",
+  "Mesh detail: finish what is open first": "Netzfeinheit: zuerst beenden, was offen ist",
+  "Leave Mesh detail and lose the change?": "Netzfeinheit verlassen und die Änderung verwerfen?",
+  "the mesh detail kept in this step is damaged": "die in diesem Schritt gespeicherte Netzfeinheit ist beschädigt",
+  "the mesh body this detail was set on is gone": "der Netzkörper, für den diese Feinheit galt, ist nicht mehr da",
 };

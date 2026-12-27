@@ -7236,4 +7236,13 @@ export const EN: readonly string[] = [
   "Light and quality",
   "The All parts gloss setting is covering each part's own finish.",
   "Show photo",
+  "Mesh detail",
+  "triangles",
+  "Mesh detail: wait for the model, then try again",
+  "Mesh detail: select one body first",
+  "Mesh detail works on mesh bodies only",
+  "Mesh detail: finish what is open first",
+  "Leave Mesh detail and lose the change?",
+  "the mesh detail kept in this step is damaged",
+  "the mesh body this detail was set on is gone",
 ];

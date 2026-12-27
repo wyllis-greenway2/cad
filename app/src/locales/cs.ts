@@ -7236,4 +7236,13 @@ export const CS: Record<string, string> = {
   "Light and quality": "Světlo a kvalita",
   "The All parts gloss setting is covering each part's own finish.": "Nastavení „Lesk všech“ překrývá vlastní povrch každé součásti.",
   "Show photo": "Zobrazit fotku",
+  "Mesh detail": "Jemnost sítě",
+  "triangles": "trojúhelníků",
+  "Mesh detail: wait for the model, then try again": "Jemnost sítě: počkejte na model a zkuste to znovu",
+  "Mesh detail: select one body first": "Jemnost sítě: nejprve vyberte jedno těleso",
+  "Mesh detail works on mesh bodies only": "Jemnost sítě funguje jen se síťovými tělesy",
+  "Mesh detail: finish what is open first": "Jemnost sítě: nejprve dokončete, co je otevřené",
+  "Leave Mesh detail and lose the change?": "Opustit Jemnost sítě a přijít o změnu?",
+  "the mesh detail kept in this step is damaged": "jemnost sítě uložená v tomto kroku je poškozená",
+  "the mesh body this detail was set on is gone": "síťové těleso, na kterém byla tato jemnost nastavena, už neexistuje",
 };

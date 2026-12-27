@@ -7236,4 +7236,13 @@ export const ZHTW: Record<string, string> = {
   "Light and quality": "光線和畫質",
   "The All parts gloss setting is covering each part's own finish.": "「全部零件光澤」設定正蓋過各零件自己的表面。",
   "Show photo": "顯示照片",
+  "Mesh detail": "網格精細度",
+  "triangles": "個三角形",
+  "Mesh detail: wait for the model, then try again": "網格精細度：請等模型就緒後再試",
+  "Mesh detail: select one body first": "網格精細度：請先選取一個實體",
+  "Mesh detail works on mesh bodies only": "網格精細度僅適用於網格實體",
+  "Mesh detail: finish what is open first": "網格精細度：請先完成目前開啟的操作",
+  "Leave Mesh detail and lose the change?": "離開網格精細度並放棄變更？",
+  "the mesh detail kept in this step is damaged": "此步驟儲存的網格精細度已損壞",
+  "the mesh body this detail was set on is gone": "設定此精細度的網格實體已不存在",
 };

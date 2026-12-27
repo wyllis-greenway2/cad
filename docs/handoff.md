@@ -12199,3 +12199,7 @@ Not tried on any other object.
 ## Handoff 3356 — 2026-12-27
 
 `in_3816`. Automatic quality keeps the clear coat at every step (`settings.ts` `plainNow`). Speed ideas surveyed by reading only (nothing measured), offered to the owner, none built: memoize the project text for autosave and project store; reuse the camera-independent part of `frameOf`; fewer forced layouts per frame; cap kept kernel answers by size; rebuild only changed bodies; drop fades and extra passes before sharpness. `typecheck`, `check_docs` only.
+
+## Handoff 3357 — 2026-12-27
+
+`in_3817`: built Mesh detail (`dec_mesh_detail`): Shape, Sculpt, Mesh detail; `compiler/meshdetail.ts`, `compiler/kernel/mesh/detail.ts`, `interaction/meshdetail.ts`, `ui/meshdetail.ts`, history step `meshDetail`. The preview is made on the page's own thread, so a very large mesh stalls it for a moment. Typecheck and the check scripts pass; **not run in a browser by the AI**; no tests written or run.

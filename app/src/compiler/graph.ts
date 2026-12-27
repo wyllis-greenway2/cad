@@ -846,6 +846,11 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         ops.push({ id: xid, type: "deform", body: String(st.params.body ?? ""), data: String(st.params.data ?? "") } as unknown as (typeof ops)[number]);
         break;
       }
+      case "meshDetail": {
+        // a mesh body with fewer or more triangles (`dec_mesh_detail`)
+        ops.push({ id: xid, type: "meshDetail", body: String(st.params.body ?? ""), percent: Number(st.params.percent) } as unknown as (typeof ops)[number]);
+        break;
+      }
       case "molding": {
         // a section run along a path drawn on a body (`dec_traced_trim`): made on triangles, as a carving is
         const p = st.params;

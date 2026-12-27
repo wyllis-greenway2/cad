@@ -7236,4 +7236,13 @@ export const IT: Record<string, string> = {
   "Light and quality": "Luce e qualità",
   "The All parts gloss setting is covering each part's own finish.": "L'impostazione «Lucido di tutto» copre la finitura di ogni parte.",
   "Show photo": "Mostra la foto",
+  "Mesh detail": "Dettaglio mesh",
+  "triangles": "triangoli",
+  "Mesh detail: wait for the model, then try again": "Dettaglio mesh: attendi il modello, poi riprova",
+  "Mesh detail: select one body first": "Dettaglio mesh: seleziona prima un corpo",
+  "Mesh detail works on mesh bodies only": "Dettaglio mesh funziona solo sui corpi mesh",
+  "Mesh detail: finish what is open first": "Dettaglio mesh: termina prima ciò che è aperto",
+  "Leave Mesh detail and lose the change?": "Uscire da Dettaglio mesh e perdere la modifica?",
+  "the mesh detail kept in this step is damaged": "il dettaglio mesh salvato in questo passaggio è danneggiato",
+  "the mesh body this detail was set on is gone": "il corpo mesh a cui era applicato questo dettaglio non c’è più",
 };

@@ -7236,4 +7236,13 @@ export const ZH: Record<string, string> = {
   "Light and quality": "光线和画质",
   "The All parts gloss setting is covering each part's own finish.": "“全部零件光泽”设置正覆盖各零件自己的表面。",
   "Show photo": "显示照片",
+  "Mesh detail": "网格精细度",
+  "triangles": "个三角形",
+  "Mesh detail: wait for the model, then try again": "网格精细度：请等模型就绪后再试",
+  "Mesh detail: select one body first": "网格精细度：请先选择一个实体",
+  "Mesh detail works on mesh bodies only": "网格精细度仅适用于网格实体",
+  "Mesh detail: finish what is open first": "网格精细度：请先完成当前打开的操作",
+  "Leave Mesh detail and lose the change?": "退出网格精细度并放弃更改？",
+  "the mesh detail kept in this step is damaged": "此步骤保存的网格精细度已损坏",
+  "the mesh body this detail was set on is gone": "设置此精细度的网格实体已不存在",
 };

@@ -7236,4 +7236,13 @@ export const NL: Record<string, string> = {
   "Light and quality": "Licht en kwaliteit",
   "The All parts gloss setting is covering each part's own finish.": "De instelling ‘Glans van alles’ bedekt de eigen afwerking van elk onderdeel.",
   "Show photo": "Foto tonen",
+  "Mesh detail": "Meshdetail",
+  "triangles": "driehoeken",
+  "Mesh detail: wait for the model, then try again": "Meshdetail: wacht op het model en probeer het opnieuw",
+  "Mesh detail: select one body first": "Meshdetail: selecteer eerst één lichaam",
+  "Mesh detail works on mesh bodies only": "Meshdetail werkt alleen op meshlichamen",
+  "Mesh detail: finish what is open first": "Meshdetail: maak eerst af wat openstaat",
+  "Leave Mesh detail and lose the change?": "Meshdetail verlaten en de wijziging kwijtraken?",
+  "the mesh detail kept in this step is damaged": "het meshdetail in deze stap is beschadigd",
+  "the mesh body this detail was set on is gone": "het meshlichaam waarvoor dit detail was ingesteld, is er niet meer",
 };

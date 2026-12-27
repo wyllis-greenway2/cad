@@ -7236,4 +7236,13 @@ export const DA: Record<string, string> = {
   "Light and quality": "Lys og kvalitet",
   "The All parts gloss setting is covering each part's own finish.": "Indstillingen »Glans på alt« dækker hver dels egen overflade.",
   "Show photo": "Vis fotoet",
+  "Mesh detail": "Netdetalje",
+  "triangles": "trekanter",
+  "Mesh detail: wait for the model, then try again": "Netdetalje: vent på modellen, og prøv igen",
+  "Mesh detail: select one body first": "Netdetalje: vælg først ét legeme",
+  "Mesh detail works on mesh bodies only": "Netdetalje virker kun på netlegemer",
+  "Mesh detail: finish what is open first": "Netdetalje: gør først det åbne færdigt",
+  "Leave Mesh detail and lose the change?": "Forlad Netdetalje og mist ændringen?",
+  "the mesh detail kept in this step is damaged": "netdetaljen gemt i dette trin er beskadiget",
+  "the mesh body this detail was set on is gone": "netlegemet, denne detalje blev sat på, findes ikke længere",
 };
