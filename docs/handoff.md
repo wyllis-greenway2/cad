@@ -11911,4 +11911,16 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 
 ## Handoff 3285 — 2026-12-27
 
-`in_3734`: the wedge. Three causes: the flat sketch's snaps carried a rim point off the rim (points on a round face's rim or dots are now put by the cutter, `roundAt`); the cut's icon stood on a corner and took the click (kept away while a line is under way, `underWay`); a click just off a rim picked the cut plane behind. **Run (scratch Playwright, not kept):** seven wedges on the model sent with clicks up to 8 px off (volumes match the angles), the ring, a rim sweep, typecheck, check_docs. **Not run:** unit tests; touch; an imported mesh; a box after these changes.
+`in_3734`: cage on round end caps (`capPatch`), Inflate brush in the cage. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app.
+
+## Handoff 3286 — 2026-12-27
+
+`in_3735`: one selected face no longer limits the cage; a reopened cage grows to the rest of the body. Cause found by reading, not reproduced. Add line is now only on a body with one cageable face. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app.
+
+## Handoff 3287 — 2026-12-27
+
+`in_3736`, asked check, headless browser. Open hollow box (1.5 mm wall): chamfer and fillet 0.5 mm of the inner upright edges, floor edges, one rim edge and all twelve together each made with no error; upright edges also at 3 mm. At 28.5 mm the kernel falls back and the cavity is largely filled or cut oddly, with its note. The reported "Waits for the step before it" was not reproduced (file lost). No code changed.
+
+## Handoff 3288 — 2026-12-27
+
+`in_3737`: the wedge. Three causes: the flat sketch's snaps carried a rim point off the rim (points on a round face's rim or dots are now put by the cutter, `roundAt`); the cut's icon stood on a corner and took the click (kept away while a line is under way, `underWay`); a click just off a rim picked the cut plane behind. **Run (scratch Playwright, not kept):** seven wedges on the model sent with clicks up to 8 px off (volumes match the angles), the ring, a rim sweep, typecheck, check_docs. **Not run:** unit tests; touch; an imported mesh; a box after these changes.

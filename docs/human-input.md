@@ -15861,7 +15861,21 @@ The AI asked to replay the saved model in the kernel to check the fix.
 
 > Replay my model
 
-## in_3734 — 2026-12-27 — directive
+## in_3734 — 2026-12-27 — approval
+Round caps and Inflate on the smooth cage (`dec_smooth_cage`): answering "Do you want me to add both?"
+
+> Add caps and Inflate
+
+## in_3735 — 2026-12-27 — directive
+The cage should carry on round a body's corners (`dec_smooth_cage`).
+
+> It doesn't seem like you can't sculpt around corners of a body to start the next face under the tool as a cage
+
+## in_3736 — 2026-12-27 — directive
+
+> Sorry I lost the file, can you try the hollow, and then chamfer the inner corners?
+
+## in_3737 — 2026-12-27 — directive
 (The Part cutter, a wedge from a cylinder, sent with a screenshot and a model.)
 
 > I just can't get it to cut a wedge properly, it wont lock to the corners properly, it drops the line, it seems to connect the underlying plane in weird ways.
