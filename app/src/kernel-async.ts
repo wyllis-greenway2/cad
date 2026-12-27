@@ -1,6 +1,7 @@
 // The kernel as the app sees it, but worked out on its own thread (`in_132`). `evaluate` stays the same call: it answers at once with the result for this graph if it is known
 // (the cache), else with the last result there was (the picture lags a little) and asks the worker, newest request first, one at a time. When an answer comes `onChange` is called
 // so the app compiles again and picks the new result up from the cache. A heavy model therefore never freezes the page; it just takes a moment to appear.
+import { lowMemory } from "./shared/memory.ts";
 import type { ExportQuality, ExportResult, Kernel, KernelJob, KernelGraph, KernelResult, ReplayAnswer, StepResult, ExactFormat, Vec, ViewsResult } from "./compiler/kernel/adapter.ts";
 import type { ViewRequest } from "./operation/drawing.ts";
 import type { ResultStore as Store } from "./platform/result-store.ts";
@@ -11,6 +12,18 @@ type ResultStore = Store<KernelResult>; // (the store is made for the kernel's a
 const KERNEL_MEMORY_STOP_MB = 3300;
 const EMPTY: KernelResult = { ops: [], finalId: null, volume: null, bbox: null, mesh: null, faces: null, edges: null, vertices: null, totalMs: 0 };
 const KEEP = 24; // results kept, newest last
+/** The triangles the kept results may hold together: a big model's meshes are dropped before there are 24 of them (the newest few stay whatever their size). */
+const KEEP_TRIANGLES = lowMemory ? 1_000_000 : 3_000_000;
+const KEEP_ALWAYS = 4;
+function trim(cache: Map<string, KernelResult>): void {
+  let held = 0;
+  for (const r of cache.values()) held += (r.mesh?.triangles.length ?? 0) / 3;
+  for (const [key, r] of cache) {
+    if (cache.size <= KEEP && (cache.size <= KEEP_ALWAYS || held <= KEEP_TRIANGLES)) break;
+    held -= (r.mesh?.triangles.length ?? 0) / 3;
+    cache.delete(key); // (the oldest first: one asked for again is put last)
+  }
+}
 const KEEP_JOBS = 30; // jobs noted for the shared state file, newest last
 const HIGH_MB = 2000; // (a thread that stops without a word of why with a memory at least this big is taken to have run out of it)
 const BACKSTOP_MS = 900000; // (a job still going after a quarter of an hour is taken for broken; the person stops one sooner with Cancel, `in_2471`: no shorter wait is a limit, since some work takes minutes)
@@ -236,7 +249,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       retried.delete(job.key);
       const answer: KernelResult = good.mesh ? { ...good, stale: undefined, gaveUp: true, tooBig: "kept", ops: m.result.ops } : { ...m.result, gaveUp: true, tooBig: "part" };
       cache.set(job.key, answer);
-      if (cache.size > KEEP) cache.delete(cache.keys().next().value as string);
+      trim(cache);
       if (!left(job) && !job.old) last = answer;
       onChange();
     } else if (m.result) {
@@ -246,7 +259,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       if (job.at !== undefined && job.posted !== undefined) { const now = performance.now(); const tripMs = now - job.posted; m.result.trip = { waitMs: job.posted - job.at, tripMs, messageMs: tripMs - (m.result.totalMs ?? 0), ...(m.at ? { toThreadMs: m.at.started - (performance.timeOrigin + job.posted), threadMs: m.at.sent - m.at.started, backMs: received - m.at.sent } : {}) }; }
       cache.set(job.key, m.result);
       if (store && !job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale && !m.result.lost) store.put(job.key, m.result); // (the whole answers only: a rough one made while a size is dragged is not kept, nor one with no body in it, which would be written over the winner's: the store writes the last one asked)
-      if (cache.size > KEEP) cache.delete(cache.keys().next().value as string);
+      trim(cache);
       if (!left(job) && !job.old && !m.result.lost) last = m.result; // (a lost order has no body: it is never what stands in while the next answer is made)
       onChange();
     }

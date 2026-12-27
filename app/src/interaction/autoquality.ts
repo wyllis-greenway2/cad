@@ -12,24 +12,27 @@ export function createAutoQuality(limits: SpeedLimits) {
   let step = TOP;
   const watch = createSpeedWatch({ ...limits, get slowMs() { return limits.slowMs * DOWN[step]!; } });
   let quick: number[] = [], tries = 2; // (a model that is slow at a step would go down and up for ever: it goes up twice a visit at most)
+  let effects = true; // (the fade of a changed body: given up first, before any sharpness)
   return {
     get step(): number { return step; },
-    reset(): void { step = TOP; quick = []; tries = 2; watch.reset(); },
-    /** True when the step changes. */
+    get effects(): boolean { return effects; },
+    reset(): void { step = TOP; effects = true; quick = []; tries = 2; watch.reset(); },
+    /** True when the step or the effects change. */
     add(ms: number, now: number): boolean {
       if (watch.add(ms, now)) {
         watch.reset(); quick = [];
         if (step === 0) return false;
-        step--;
+        if (step === TOP && effects) effects = false; else step--;
         return true;
       }
-      if (step === TOP || tries === 0 || ms <= 0 || ms > limits.ignoreAboveMs) return false;
+      if ((step === TOP && effects) || tries === 0 || ms <= 0 || ms > limits.ignoreAboveMs) return false;
       quick.push(ms);
       if (quick.length < limits.frames * 3) return false;
       const middle = [...quick].sort((a, b) => a - b)[Math.floor(quick.length / 2)]!;
       quick = [];
-      if (middle > UP[step + 1]!) return false;
-      step++; tries--;
+      if (middle > UP[Math.min(TOP, step + 1)]!) return false;
+      if (step === TOP) effects = true; else step++;
+      tries--;
       return true;
     },
   };

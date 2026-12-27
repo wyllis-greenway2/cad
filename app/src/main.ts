@@ -912,13 +912,13 @@ const lookSliders: LookSlider[] = [
   // (the first place: each body its own)
   { label: "All parts gloss", min: -5, max: 100, step: 5, now: () => (settings.view.allGloss === null ? -5 : Math.round(settings.view.allGloss * 100)), set: (v) => { settings.view.allGloss = v < 0 ? null : v / 100; lookChanged(); }, words: (v) => (v < 0 ? "Each own" : `${v}%`) },
   { label: "Quality", min: -1, max: 3, step: 1, now: () => (settings.view.quality === "auto" ? -1 : settings.view.quality), set: (v) => {
-    if (v < 0 && settings.view.quality !== "auto") { autoQuality.reset(); settings.view.autoQuality = autoQuality.step; }
+    if (v < 0 && settings.view.quality !== "auto") { autoQuality.reset(); settings.view.autoQuality = autoQuality.step; settings.view.autoEffects = true; }
     settings.view.quality = v < 0 ? "auto" : v; lookChanged();
   }, words: (v) => (v < 0 ? "Auto" : QUALITY_WORDS[v]!) },
 ];
 function lookReset(): void {
   autoQuality.reset();
-  Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1, allGloss: null, quality: "auto", autoQuality: autoQuality.step });
+  Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1, allGloss: null, quality: "auto", autoQuality: autoQuality.step, autoEffects: true });
   lookChanged();
 }
 const lookMenu = createLookMenu(document.body, lookSliders, lookReset);
@@ -3875,7 +3875,7 @@ function drawFrame(now: number) {
   putJoints();
   if (speedFrameAt !== null) { // (the frame before drew: how long until this one, `dec_speed_check`)
     if (document.visibilityState === "visible") {
-      if (settings.view.quality === "auto" && autoQuality.add(now - speedFrameAt, now)) { settings.view.autoQuality = autoQuality.step; lookChanged(); }
+      if (settings.view.quality === "auto" && autoQuality.add(now - speedFrameAt, now)) { settings.view.autoQuality = autoQuality.step; settings.view.autoEffects = autoQuality.effects; lookChanged(); }
       // (Automatic at its two last steps gives up no more until the picture is very slow: the speed check's help is offered as ever)
       else if ((settings.view.quality !== "auto" || autoQuality.step <= 1) && speed.add(now - speedFrameAt, now)) { software = drawsInSoftware(view.graphicsName()); dirty = true; }
     }

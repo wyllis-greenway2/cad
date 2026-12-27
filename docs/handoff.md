@@ -12203,3 +12203,7 @@ Not tried on any other object.
 ## Handoff 3357 — 2026-12-27
 
 `in_3817`: built Mesh detail (`dec_mesh_detail`): Shape, Sculpt, Mesh detail; `compiler/meshdetail.ts`, `compiler/kernel/mesh/detail.ts`, `interaction/meshdetail.ts`, `ui/meshdetail.ts`, history step `meshDetail`. The preview is made on the page's own thread, so a very large mesh stalls it for a moment. Typecheck and the check scripts pass; **not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3358 — 2026-12-27
+
+`in_3818`. Built: kept kernel answers capped by triangles as well as count (3M, 1M on a device that says 4 GB or less), whole undo snapshots 60k parts on such a device, Automatic drops the body fade before sharpness. Approved but not built, to be measured first: reuse of `frameOf` work while only the camera moves, and rebuilding only changed bodies (all bodies are one mesh now). Not approved: changes to autosave; reusing the written text without changing the timing would lose nothing more, offered. `typecheck`, `check_docs` only.

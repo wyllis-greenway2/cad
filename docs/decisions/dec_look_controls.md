@@ -3,7 +3,7 @@ id: dec_look_controls
 kind: decision
 status: accepted
 origin: human
-human_input: in_3802, in_3805, in_3808, in_3815, in_3816
+human_input: in_3802, in_3805, in_3808, in_3815, in_3816, in_3818
 date: 2026-12-27
 ---
 # The light, the finish and the picture quality are set in the view; the usual look is kept
@@ -15,6 +15,7 @@ date: 2026-12-27
 - **Automatic quality is the default** (`in_3808`, the human's), and **weighs speed against beauty, leaning to speed the slower it is** (`in_3815`; before, speed before beauty).
   The AI's numbers: it steps down from full at 30 frames a second or worse, again at 20, to the fastest only at 12; it steps back up at 22, 36 and 55.
 - **Automatic never draws bodies matte** (`in_3816`): it only lowers the dots drawn; matte comes from a low quality chosen by hand, Plain surfaces, or a body's own finish.
+- **Effects go before sharpness** (`in_3818`): the first step Automatic takes drops the fade of a changed body.
 - **The window opens from a sun button in the XYZ column and from View → Light and quality** (`in_3815`).
 
 The AI's choices, not reviewed: the knobs' ranges; the finish taking effect on letting go of the slider; soft light as the control that makes a low light show;
