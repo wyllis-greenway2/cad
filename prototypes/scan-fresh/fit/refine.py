@@ -12,9 +12,9 @@ import numpy as np
 import carve
 import fit
 
-ROUNDS = 8
+ROUNDS = 4
 STEPS = 4
-FAR = 14.0  # px (of 360): outline points further apart than this do not pull
+FAR = 14.0 * fit.SIZE / 360  # px (14 of 360): outline points further apart than this do not pull
 STAY = 0.3  # weight holding a camera near where the page put it (per degree, and per 2 mm)
 
 
@@ -33,8 +33,8 @@ def step(verts, tris, view, first, K, dist):
     model = carve.silhouette(verts, tris, view, K, dist)
     edge, target = outline(model), outline(mask)
     xy = fit.project(verts, view, K, dist)
-    near = np.array([np.argmin(((xy - e) ** 2).sum(1)) for e in edge[::2]])
-    edge = edge[::2]
+    near = np.array([np.argmin(((xy - e) ** 2).sum(1)) for e in edge[::4]])
+    edge = edge[::4]
     # Outward direction of the model's outline, from the blurred picture of the model.
     soft = cv2.GaussianBlur(model.astype(np.float32), (0, 0), 2)
     gx, gy = cv2.Sobel(soft, cv2.CV_32F, 1, 0), cv2.Sobel(soft, cv2.CV_32F, 0, 1)
@@ -49,11 +49,11 @@ def step(verts, tris, view, first, K, dist):
     jac = jac[:, :6].reshape(-1, 2, 6)
     J = np.einsum("ij,ijk->ik", n[ok], jac)
     r = r[ok]
-    weight = np.minimum(1, 2.0 / (np.abs(r) + 1e-9))  # Huber
+    weight = np.minimum(1, 2.0 * fit.SIZE / 360 / (np.abs(r) + 1e-9))  # Huber
     # Hold near the starting pose, in units of one degree turned and 2 mm moved.
     scale = np.r_[[180 / np.pi] * 3, [0.5] * 3]
     drift = np.r_[cv2.Rodrigues(R @ first[0].T)[0].ravel(), t - first[1]] * scale
-    pull = STAY * np.sqrt(len(r))
+    pull = STAY * np.sqrt(len(r)) * fit.SIZE / 360
     A = np.vstack([J * np.sqrt(weight)[:, None], np.diag(scale) * pull])
     b = np.r_[r * np.sqrt(weight), -drift * pull]
     move = np.linalg.lstsq(A, b, rcond=None)[0]

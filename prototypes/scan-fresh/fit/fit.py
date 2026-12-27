@@ -10,7 +10,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-SIZE = 360  # silhouettes are compared at this resolution
+SIZE = int(__import__("os").environ.get("SIZE", 720))  # silhouettes are compared at this resolution
 LEVELS = np.array([0, .04, .1, .2, .35, .5, .65, .8, .9, 1.0])  # profile heights, fraction of total
 RING = np.linspace(0, 2 * np.pi, 40, endpoint=False)
 HANDLE_POINTS = 6

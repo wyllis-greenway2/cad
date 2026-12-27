@@ -12227,3 +12227,57 @@ Not tried on any other object.
 ## Handoff 3363 — 2026-12-27
 
 `in_3824`: the report that Ctrl+Z closes Deform cage was not reproduced (demo box and the person's panel, Ctrl and Meta, held or not). Undo sent as an action is now the tool's own step in Sculpt, the cages and Slash; a refused Done leaves the tool open; leaving the page with unapplied work asks first. Push pull, Fillet, Hollow, Move, Rotate, Scale, Mirror and Pattern close on the first Ctrl+Z without changing history (seen, not changed). Offered, not built: a draft of the tool's work saved after each stroke. **Run:** Ctrl+Z in the browser in 17 tools, typecheck, the record check. **Not run:** the two guards in the browser; unit tests.
+
+## Handoff 3364 — 2026-12-27
+
+`in_3826`: Split part is one window over the preview, pegs shown before the cut is kept (`keptCut`, `shownAgain`, `jointsDue.shown`, `ui/splitsize.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser; a test that expects Split part to open on lines, if there is one, is out of date.
+
+## Handoff 3365 — 2026-12-27
+
+`in_3827`. `learn.ts` `frame`: the model is read only while a lesson is open (on and not paused), any course, since single-operation lessons need the watcher to see the step done. What is done with the tutorial closed is no longer marked learned for a later beginner course. `typecheck`, `check_docs` only; not tested or seen in a browser. A learn test that expects credit for work done with the tutorial closed is out of date.
+
+## Handoff 3366 — 2026-12-27
+
+`in_3828`. Authorised measurement on the owner's mesh file (340,828 triangles), headless with software graphics, CPU profile (frame rate not meaningful). Main-thread costs: clicking a mesh surface about 0.6 to 0.8 s (`offsetbody.ts` `findFaceEdges` under the highlight, string keys, plus garbage); each change writes the project, 0.3 to 0.4 s (`pictureOf`, base64, deflate); each pointer move about 25 ms (`part.ts` `rayMesh` tests every triangle); geometry rebuild 10 ms and `frameOf` 1.4 ms (not worth work); open about 10 s; page heap 304 MB. Recommended, not built.
+
+## Handoff 3367 — 2026-12-27
+
+`in_3829`, `dec_tool_drafts`: built. **Run:** in the browser on the person's 337,792-triangle panel (Sculpt and Deform cage: a stroke is in the stored project; Ctrl+Z and Cancel take it out; a Sculpt stroke survives a reload and opens with no errors), typecheck, the record check. About three pauses of 0.4 s after a stroke there (software renderer). After a reload that panel is too big for the restore offer, so the project is opened from the list. **Not run:** smooth cage drafts, a small project's restore offer, the second-finger and canceled-then-Undo paths, unit tests.
+
+## Handoff 3368 — 2026-12-27
+
+`in_3830`: 180 views beat 90 on the mug; a median of three interleaved builds does not beat one build. Next on the
+list: sharper outlines, a finer grid; a second scan for a real combining test.
+
+## Handoff 3369 — 2026-12-27
+
+`in_3831`. (1) `offsetbody.ts` `findFaceEdges`: nothing is worked out for a face with no body line near it (a mesh), and triangle corners are numbers, not strings. (2) `operation/raychunks.ts` (new): meshes over 2000 triangles are ray-tested through boxes (`part.ts` `rayMesh`). (3) The saved picture is packed in `picture-worker.ts` (`picture-thread.ts`, `interaction/picture.ts`); saves happen at the same moments, the picture follows; a saved file still waits for it. `typecheck`, `check_docs` only: not tested, measured or seen in a browser.
+
+## Handoff 3370 — 2026-12-27
+
+`in_3832`. Authorised timing of the three fixes on the owner's mesh (headless, software graphics). Pointer: ray work about 25 ms a move before, under 1 ms after; first hover 175 ms once (boxes built). Click: outline about 600 ms before, 11 ms after; the click's drawn frame 900 ms to 420 ms, the rest mostly the loop in `main.ts` that projects the selection's corners (about 280 ms), not changed. Save on the page's thread about 390 ms before, under 50 ms a save after; the picture was packed by `picture-worker.ts` and is in the saved copy. No page errors.
+
+## Handoff 3371 — 2026-12-27
+
+`in_3833`. The box beside which a selected surface's buttons stand (`main.ts` `partBox`) is now worked out from at most 26 farthest corners of its mesh, found once (`interaction/extremes.ts`), not from every triangle corner at every frame. `typecheck`, `check_docs` only; not timed or seen in a browser.
+
+## Handoff 3372 — 2026-12-27
+
+`in_3834`: Deform cage's apply button did nothing (no case for it in the bar's handler). The bar now asks one function (`inHand`, `main.ts`) for the tool in hand; `tool:molding` added to the page tools in `modal.ts`. These tools are not operations of the operation code; making them one kind with one set of hooks is offered, not decided. **Run:** apply and cancel clicked in the browser for Detail mesh, Smooth cage, Deform cage, Slash and Traced trim on the demo box, typecheck, the record check. **Not run:** Mesh detail (the box is not a mesh body), touch, unit tests.
+
+## Handoff 3373 — 2026-12-27
+
+`in_3835`: outlines are now used at full stored size; the mug is smoother and the dent under the handle about 1 mm
+shallower. Next: cut out at higher resolution still, or a better capture from the owner.
+
+## Handoff 3374 — 2026-12-27
+
+`in_3836`: experiment `prototypes/scan3d-repeat/`: reading the depth in overlapping pieces is clearly better on the owner's frieze; combining repeats/mirrors was worse with this alignment. The app is unchanged.
+
+## Handoff 3375 — 2026-12-27
+
+`in_3837`: the fresh capture page walks through three passes. Syntax and docs checked; not run in a browser.
+
+## Handoff 3376 — 2026-12-27
+
+`in_3838`. Authorised timing of the click on the owner's mesh (headless, software graphics). Page-thread drawing for the click: about 900 ms first, 420 ms after the three fixes, 180 ms now (highlight 63, `extremes` 60 once, the orb 40). Orbiting with the surface selected: about 12 ms of page work a frame, the corner loop gone. No page errors.

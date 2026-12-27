@@ -16315,3 +16315,67 @@ Undo in a tool in hand must step back, not close it; asks which other operations
 After the report on `in_3745` listed the cases still silent.
 
 > Fix the silent ones that are left
+
+## in_3826 — 2026-12-27 — directive
+(After trying Split part with its joint menu.)
+
+> The auto part splitter doesn't quite work like I would expect. Working with the normal apply cuts and preview cuts tools for the cutter seems to close the menu for the auto, also I think it would be simpler if there was only one menu for the auto tool so maybe it combined the operation options into one menu? Ideally I think what should happen is the auto cutter already goes into the preview step, with a peg default joint type also already previewed. Is it even possible to preview the joints on the exploded view pieces even before the cuts are technically officially made?
+
+## in_3827 — 2026-12-27 — directive
+
+> okay so why not make it only watch when tutorial is on and open and on the beginner lesson only?
+
+## in_3828 — 2026-12-27 — directive
+With a model file holding an imported mesh of about 340,000 triangles.
+
+> Okay what else should we do to make speed stuff smarter and better? Can you try with a large mesh like this and see how performance handles.
+
+## in_3829 — 2026-12-27 — approval
+Answer to "Should Sculpt and the cages save their step after every stroke?" (`dec_tool_drafts`).
+
+> Save after every stroke
+
+## in_3830 — 2026-12-27 — approval
+Asked whether to compare a median of three builds with one build from all views.
+
+> yes, run the three-set comparison when the build finishes
+
+## in_3831 — 2026-12-27 — directive
+Answering "Should I fix the click, hover and saving delays?".
+
+> Fix all three
+
+## in_3832 — 2026-12-27 — directive
+Answering "Should I time the three fixes on your mesh file?".
+
+> Time them on my mesh
+
+## in_3833 — 2026-12-27 — directive
+Answering "Should I fix that loop?".
+
+> Fix that loop
+
+## in_3834 — 2026-12-27 — directive
+Apply and cancel do not always work in the tools in hand; asks whether they are normal operations like Revolve.
+
+> Also it seems like cancel and operation apply don't actually always work? Are these normal operations that reuse our normal operation code just like body operations like revolve etc? It seems like if I use cage deform and then click the apply icon with the hovered checkmark in it at the bottom then it doesn't actually do anything. Are our other sculpt operations like this too?
+
+## in_3835 — 2026-12-27 — approval
+Asked whether to try sharper outlines to remove the dent under the handle.
+
+> Try sharper outlines
+
+## in_3836 — 2026-12-27 — approval
+Try combining repeats and mirrors on the frieze photo, proposed in answer to the question before it.
+
+> Try it on this photo
+
+## in_3837 — 2026-12-27 — approval
+Asked whether the capture page should walk through a low, a middle and a high pass.
+
+> yes, make the capture page walk me through the three passes
+
+## in_3838 — 2026-12-27 — directive
+Answering "Should I time the click again on your mesh?".
+
+> Time the click

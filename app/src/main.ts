@@ -19,7 +19,7 @@ import { sendHelp } from "./platform/help-send.ts";
 import { readEnvironment, readLayout } from "./platform/environment.ts";
 import { attachInput } from "./platform/dom-input.ts";
 import { createRecognizer } from "./interaction/recognizer.ts";
-import { createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, settleSession, run, scene, selection, refresh, goToCursor, dropRedo } from "./interaction/session.ts";
+import { createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, drafted, settleSession, run, scene, selection, refresh, goToCursor, dropRedo } from "./interaction/session.ts";
 import type { Session } from "./interaction/session.ts";
 import type { ReceiverValues, ReceiverPlan } from "./interaction/addpart.ts";
 import { pickPlace, dragTarget, rowOf, movedBy, movedTarget } from "./interaction/holemove.ts";
@@ -149,7 +149,9 @@ import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart, moldi
 import { startTrimDrawing, layDrawnTrim } from "./interaction/control/cutter.ts";
 import { createMoldingBar } from "./ui/moldingbar.ts";
 import { createSlashUi } from "./ui/slash.ts";
-import { pictureOf, savedPicture } from "./interaction/picture.ts";
+import { pictureOf, savedPicture, onPacked } from "./interaction/picture.ts";
+import { startPicturePacker } from "./picture-thread.ts";
+import { extremes } from "./interaction/extremes.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
 import type { Picture } from "./interaction/picture.ts";
 import { convertNext, withBrep } from "./interaction/brepkeep.ts";
@@ -987,7 +989,7 @@ const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld(
   (l) => { if (connectJob?.layout && connectHeld()) { connectJob.layout = l; connectMake(connectJob.values); } },
   () => { if (connectJob?.layout && connectHeld()) { connectJob.layout = { ...connectJob.layout, moved: {}, removed: [] }; connectJob.picked = null; connectMake(connectJob.values); } },
   (s) => { if (connectJob?.faces.place && connectHeld()) { connectJob.faces = { ...connectJob.faces, place: s }; connectMake(connectJob.values); } });
-const splitSize = createSplitSize(document.body, (text) => dispatch({ type: "runAction", id: `cutter:max:${text}` }), () => dispatch({ type: "runAction", id: "cutter:drop" }), () => dispatch({ type: "runAction", id: "cutter:show" }), (kind) => dispatch({ type: "runAction", id: `cutter:joint:${kind}` }));
+const splitSize = createSplitSize(document.body, (text) => dispatch({ type: "runAction", id: `cutter:max:${text}` }), () => dispatch({ type: "runAction", id: "cutter:drop" }), () => dispatch({ type: "runAction", id: "cutter:show" }), () => dispatch({ type: "runAction", id: "cutter:apply" }), (kind) => dispatch({ type: "runAction", id: `cutter:joint:${kind}` }));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID }), () => dispatch({ type: "explodeReset" })); // (the exploded view: Reset, one slider and the way back, `dec_feature_assembly_aids`)
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
@@ -1004,7 +1006,15 @@ const sketchNames = createSketchNames(host, {
   hover: (id) => { if (id !== state.nameHover) { state = { ...state, nameHover: id }; dirty = true; } }, // (only how the view is looked at, as the hover of a list's row: past `dispatch`)
 });
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
-const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (sculptJob) return sculptCancel(); if (deformJob) return deformCancel(); if (detailJob) return detailCancel(); if (slashing) return slashCancel(); if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (sculptJob) return sculptDone(); if (detailJob) return void detailDone(); if (slashing) return slashEnd(); if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => (detailJob ? detailStep("undo") : stepHistory("undo")), () => (detailJob ? detailStep("redo") : stepHistory("redo")), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
+/** The tool in hand that keeps its own work (Sculpt, a cage, Mesh detail, Slash): the bar's two buttons ask here, so no such tool can have one of them and not the other (Deform cage's apply did nothing). */
+function inHand(): { done(): void; cancel(): void } | null {
+  if (sculptJob) return { done: () => void sculptDone(), cancel: sculptCancel };
+  if (deformJob) return { done: () => void deformDone(), cancel: deformCancel };
+  if (detailJob) return { done: () => void detailDone(), cancel: detailCancel };
+  if (slashing) return { done: slashEnd, cancel: slashCancel };
+  return null;
+}
+const toolChip = createToolChip(document.getElementById("bottombar")!, () => { const held = inHand(); if (held) return held.cancel(); if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ const held = inHand(); if (held) return held.done(); if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => (detailJob ? detailStep("undo") : stepHistory("undo")), () => (detailJob ? detailStep("redo") : stepHistory("redo")), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
 for (const el of [backButton, groupButtons, isolateButtons, lookCard, exitExploded].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
 toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.repick || state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
 const controls = createControls(document.body, {
@@ -1220,6 +1230,10 @@ const movedOn = (from: Session, gen: number): boolean => gen !== projectGen || s
 /** Lets go of what was begun for the project in the page: its questions (a folded one could be answered over the next project) and its drawings being made. */
 function leaveProject(): void {
   drawingStage.noteEnd(true); // (words being typed in a note go into the project they were typed in, which is written next)
+  // (a tool still in hand belongs to the project being left: that one is written with its draft, and the tool is put down)
+  if (toolDraft) { void projects.flush(); toolDraft = null; }
+  if (sculptJob) sculptEnd();
+  if (deformJob) deformEnd();
   projectGen++;
   dialog.cancel(); fileBox.cancel();
   dctx.token++; dctx.fitAfter = false; dctx.id = null; dctx.all = {}; dctx.lines = {}; dctx.asking = false; drawingWait(false); fieldNote.hide(); viewKept.clear(); viewStamp.graph = "";
@@ -1328,15 +1342,15 @@ async function refreshCases(): Promise<SupportCase[]> {
   } catch { return list; }
 }
 /** The project as it is kept and saved: its text, with the box of each body beside the model, for the preview when it is opened (`in_3097`). */
-const keptText = (extra: Record<string, unknown> = {}, about?: Parameters<typeof saveText>[1]): string => { const boxes = boxesOf(scene(state.session), state.session.outcome.kernel); const hidden = new Set((scene(state.session).hiddenBodies ?? []).flatMap((r) => /^b\/(.+)\/o$/.exec(r)?.[1] ?? []));
-  const picture = pictureOf(state.session.outcome.kernel, hidden);
-  const all = { ...extra, ...(boxes ? { boxes } : {}), ...(picture ? { picture } : {}), ...(state.explodeKept ? { explodes: state.explodeKept } : {}) }; return withBrep(saveText(state.session, about, Object.keys(all).length ? all : undefined)); };
+const keptText = (extra: Record<string, unknown> = {}, about?: Parameters<typeof saveText>[1], whole = false): string => { const boxes = boxesOf(scene(state.session), state.session.outcome.kernel); const hidden = new Set((scene(state.session).hiddenBodies ?? []).flatMap((r) => /^b\/(.+)\/o$/.exec(r)?.[1] ?? []));
+  const picture = pictureOf(state.session.outcome.kernel, hidden, whole);
+  const all = { ...extra, ...(boxes ? { boxes } : {}), ...(picture ? { picture } : {}), ...(state.explodeKept ? { explodes: state.explodeKept } : {}) }; return withBrep(saveText(toolDraft ?? state.session, about, Object.keys(all).length ? all : undefined)); };
 /** A file of everything about the state of the page, to send for a bug report (the project in it can be opened again). */
 /** The project as the text of a file: the model and its history (`saveText`) and, under `state`, what the page knew when it was saved (the view, the selection, what the kernel answered, the last things done): one file to send when something is to be looked into (`in_1083`). */
 function projectText(): string {
   const at = new Date();
   const snap = snapshotOf(state, { intents: keepHistory ? intentLog : [], viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, device: lastDevice, userAgent: navigator.userAgent, build: typeof __BUILD__ === "string" ? __BUILD__ : "", scrollMode: recognizer.scrollMode, timing: timing.summary(), jobs: engine.jobs?.() ?? [], at: at.toISOString(), pointer });
-  return keptText({ state: snap }, { app: "CAD", build: typeof __BUILD__ === "string" ? __BUILD__ : "", saved: at.toISOString() }); // (what made the file is written at its top, `in_528`)
+  return keptText({ state: snap }, { app: "CAD", build: typeof __BUILD__ === "string" ? __BUILD__ : "", saved: at.toISOString() }, true); // (what made the file is written at its top, `in_528`)
 }
 const EXPORT_KEY = "cad.exportOptions";
 const dialog = createDialog(document.body);
@@ -2226,16 +2240,18 @@ let lastText: Partial<TextAnswers> | null = null;
 /** The joints of a split, put on once its pieces are made (`jointsDue`): one change of History for all of them. A joint that cannot be made takes those after it with it, so it is left out and the rest tried again. */
 function putJoints() {
   const due = state.jointsDue;
-  if (!due || state.partCut || state.session.outcome.kernel?.stale) return;
+  if (due?.shown && !state.partCut?.preview) { state = { ...state, jointsDue: null }; return; } // (the preview was left)
+  if (!due || (state.partCut && !due.shown) || state.session.outcome.kernel?.stale) return;
   let { base, commands, left } = due.trial ?? { base: state.session, commands: [] as Command[], left: 0 };
   if (!due.trial) {
     const now = scene(base), made = now.steps.at(-1)?.id === due.step ? jointsCommand(now, due.step, due.kind) : null;
-    if (made?.type !== "batch") { state = { ...state, jointsDue: null }; return say("no two pieces touch face to face: no joints were made"); }
+    if (made?.type !== "batch") { state = { ...state, jointsDue: null }; return due.shown ? undefined : say("no two pieces touch face to face: no joints were made"); }
     commands = [...made.commands];
   } else {
     const bad = commands.findIndex((c) => c.type === "addStep" && state.session.outcome.errors[c.step.id]);
     if (bad < 0) {
       state = { ...state, jointsDue: null };
+      if (due.shown) state = { ...state, partCut: { ...state.partCut!, preview: { ...state.partCut!.preview!, joints: commands } } };
       if (left) say(`joints that do not fit and were left out: ${left}`);
       return;
     }
@@ -2562,7 +2578,7 @@ function sculptShow(): void {
   dirty = true;
 }
 /** The app's Undo and Redo, while sculpting, step the brush strokes. */
-function sculptStep(which: "undo" | "redo"): void { if (sculptStroke || !sculptJob) return; if (which === "undo" ? sculptJob.undo() : sculptJob.redo()) sculptDraw(); }
+function sculptStep(which: "undo" | "redo"): void { if (sculptStroke || !sculptJob) return; if (which === "undo" ? sculptJob.undo() : sculptJob.redo()) { sculptDraw(); keepDraft(); } }
 /** Done: the strokes are kept and the tool is put down. */
 /** False when what was made could not be added: the tool then stays in hand with all of it. */
 function sculptDone(): boolean {
@@ -2579,7 +2595,7 @@ function applied(command: Command | null): boolean {
   dirty = true;
   return next.history !== had;
 }
-function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; sculptPointer = null; sculptSizing = null; view.setSculpt(null); view.setBrush([]); sculptBar.hide(); dirty = true; }
+function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; sculptPointer = null; sculptSizing = null; view.setSculpt(null); view.setBrush([]); sculptBar.hide(); dropDraft(); dirty = true; }
 function sculptCancel(): void {
   if (sculptJob?.changed() && !window.confirm(t("Leave sculpting and lose the strokes?"))) return;
   const job = sculptJob;
@@ -2594,17 +2610,49 @@ function takeUpCanceled(): boolean {
   if (!held?.page || held.scene !== state.session.history.scene || busyNow(state) || sculptJob || slashing) return false;
   state = { ...state, canceled: null };
   dirty = true;
-  if (held.page === "sculpt" && sculptKept) { sculptJob = sculptKept; sculptKept = null; view.setBrush([]); sculptBar.show(!!sculptJob.cage, sculptJob.noMirror, sculptJob.noLines); sculptDraw(); return true; }
+  if (held.page === "sculpt" && sculptKept) { sculptJob = sculptKept; sculptKept = null; view.setBrush([]); sculptBar.show(!!sculptJob.cage, sculptJob.noMirror, sculptJob.noLines); sculptDraw(); keepDraft(); return true; }
   if (held.page === "slash" && slashKept) { const { from, count, trim } = slashKept; slashKept = null; for (let n = 0; n < count; n++) dispatch({ type: "redo" }); slashing = { from, trim }; return true; }
   return false;
+}
+// What Sculpt or a cage has made so far is written into the kept project after each stroke, as the step Done would make (`dec_tool_drafts`): a page that stops, or a Done that fails, does not lose it.
+let toolDraft: Session | null = null;
+let draftTimer: ReturnType<typeof setTimeout> | null = null;
+/** A moment after the last change (a stroke begun meanwhile puts it off: a draft is of whole strokes). */
+function keepDraft(): void {
+  if (draftTimer !== null) clearTimeout(draftTimer);
+  draftTimer = setTimeout(writeDraft, 400);
+}
+function writeDraft(): void {
+  draftTimer = null;
+  const job = sculptJob ?? deformJob;
+  if (!job) return;
+  if (sculptStroke || deformDrag) return keepDraft();
+  toolDraft = drafted(state.session, job.command(scene(state.session)));
+  if (toolDraft && demoHistory) { demoHistory = null; if (demoTake) autosave.takeOver(); }
+  saveKept();
+}
+/** The tool is put down: what is kept is the model again. */
+function dropDraft(): void {
+  if (draftTimer !== null) clearTimeout(draftTimer);
+  draftTimer = null;
+  if (!toolDraft) return;
+  toolDraft = null;
+  saveKept();
+}
+function saveKept(): void {
+  const h = (toolDraft ?? state.session).history;
+  let text: string | null = null; // (written down once for both copies: a large mesh takes a moment)
+  const once = (): string => text ??= keptText();
+  autosave.remember(once, h.commands.length, (why) => say(why), { id: projects.id, name: projects.name });
+  projects.edit(once, h.commands.length);
 }
 // Deform cage (`dec_deform_cage`): in hand, the points of a lattice round a body are dragged; Done keeps it as one History step, the cross leaves the body as it was.
 let deformJob: Deforming | null = null;
 let deformDrag: { id: number; handle: number; x: number; y: number; at: Vec3 } | null = null;
 let deformPress: Extract<RawInput, { id: number }> | null = null; // (kept for the view, should a second finger come)
 const deformUi = createDeformUi(document.body, {
-  flatten: (amount) => { deformJob?.setFlat(amount); if (deformJob && !deformJob.warped()) say("Flatten: nothing to take out, one face is already flat"); deformDraw(); },
-  points: () => { if (!deformJob) return; const had = deformJob.changed(); deformJob.morePoints(); if (had) say("Cage points moved were put back"); deformDraw(); },
+  flatten: (amount) => { deformJob?.setFlat(amount); if (deformJob && !deformJob.warped()) say("Flatten: nothing to take out, one face is already flat"); deformDraw(); keepDraft(); },
+  points: () => { if (!deformJob) return; const had = deformJob.changed(); deformJob.morePoints(); if (had) say("Cage points moved were put back"); deformDraw(); keepDraft(); },
 });
 let deformDrawing = false;
 /** The body as deformed, once a frame however many times the pointer has moved since. */
@@ -2638,7 +2686,7 @@ function deformOpen(): void {
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
   deformDraw();
 }
-function deformEnd(): void { deformJob = null; deformDrag = null; deformPress = null; view.setSculpt(null); deformUi.hide(); dirty = true; }
+function deformEnd(): void { deformJob = null; deformDrag = null; deformPress = null; view.setSculpt(null); deformUi.hide(); dropDraft(); dirty = true; }
 function deformDone(): boolean {
   if (deformJob && !applied(deformJob.command(scene(state.session)))) return false;
   deformEnd();
@@ -2693,7 +2741,7 @@ function deformInput(raw: RawInput): boolean {
     return true;
   }
   deformJob.drop(); deformDrag = null; deformPress = null;
-  deformDraw();
+  deformDraw(); keepDraft();
   return true;
 }
 for (const el of deformUi.els) toolChip.add(el);
@@ -2883,7 +2931,7 @@ function sculptInput(raw: RawInput): boolean {
   if (raw.kind !== "down" && raw.kind !== "move" && raw.kind !== "up" && raw.kind !== "cancel") return false;
   if (sculptStroke && raw.id !== sculptStroke.id) { // (a second finger: it was not a stroke, and the two are the view's)
     if (sculptStroke.moved < 25) sculptJob.abort(); else sculptJob.end();
-    sculptStroke = null; sculptDraw(); sculptRingOff();
+    sculptStroke = null; sculptDraw(); sculptRingOff(); keepDraft();
     if (sculptPress) for (const i of recognizer.feed(sculptPress)) dispatch(i);
     sculptPress = null;
     return false;
@@ -2933,7 +2981,7 @@ function sculptInput(raw: RawInput): boolean {
     return true;
   }
   if (sculptStroke.hold && sculptStroke.moved < 3) sculptJob.abort(); else sculptJob.end(); // (a grab not drawn anywhere is nothing done)
-  sculptStroke = null; sculptPress = null; sculptDraw();
+  sculptStroke = null; sculptPress = null; sculptDraw(); keepDraft();
   if (raw.device === "touch") { sculptPointer = null; sculptRingOff(); }
   return true;
 }
@@ -3497,7 +3545,7 @@ function dispatch(i: Intent, again = false) {
   }
   if (deformJob) { // (`dec_deform_cage`: in hand like Sculpt; Undo and Esc are the cage's)
     const listOpen = menu.open || ring.open;
-    if (i.type === "undo" || i.type === "redo") { if (i.type === "undo" ? deformJob.undo() : deformJob.redo()) deformDraw(); return; }
+    if (i.type === "undo" || i.type === "redo") { if (i.type === "undo" ? deformJob.undo() : deformJob.redo()) { deformDraw(); keepDraft(); } return; }
     if (i.type === "escape" && !listOpen) return deformCancel();
     if (i.type === "menu" && !i.button && !listOpen) return void deformDone();
     if (SCULPT_HELD.has(i.type)) return;
@@ -3876,13 +3924,21 @@ async function boot() {
 }
 addEventListener("pagehide", () => { autosave.flush(); void projects.flush(); });
 // (what a tool in hand has made is in no step yet: leaving the page would lose it, so the browser asks first)
-addEventListener("beforeunload", (e) => { if (sculptJob?.changed() || deformJob?.changed() || detailJob?.changed()) { e.preventDefault(); e.returnValue = ""; } });
+addEventListener("beforeunload", (e) => { if (draftTimer !== null || (!toolDraft && (sculptJob?.changed() || deformJob?.changed())) || detailJob?.changed()) { e.preventDefault(); e.returnValue = ""; } });
 addEventListener("beforeunload", (e) => { if (projects.unsafe()) { e.preventDefault(); e.returnValue = ""; } }); // (only while something is not yet kept: with every edit saved nothing is asked, `dec_save_on_every_edit`)
 addEventListener("online", () => void projects.resume());
 void projects.resume();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { autosave.flush(); void projects.flush(); } });
 let keptHistory: unknown = null;
 let boxedHistory: unknown = null;
+startPicturePacker();
+// a save that went without its picture (still being packed) is made again when it is there, unless the model has changed since (that change saves itself)
+onPacked(() => {
+  const h = state.session.history;
+  if (h !== keptHistory || demoHistory || reading) return;
+  autosave.remember(() => keptText(), h.commands.length, (why) => say(why), { id: projects.id, name: projects.name });
+  projects.edit(() => keptText(), h.commands.length);
+});
 let demoHistory: Session["history"] | null = null, demoTake = false; // (the demo's box, untouched: nothing is kept of it, and the copy that was there is taken over only when the demo is changed)
 const ahead = createAhead(() => new Worker(new URL("./contact-worker.ts", import.meta.url), { type: "module" })); // (the push worked out ahead of the picture, `in_1096`)
 let lastPlayFrame = 0;
@@ -4033,7 +4089,7 @@ function drawFrame(now: number) {
     cutMark.update(dctx.open ? null : f.cutMark ?? null);
     if (connectJob && !connectHeld()) connectEnd(true);
     connectWaiting();
-    splitSize.update(dctx.open ? null : f.splitMax ?? null, f.splitJoint);
+    splitSize.update(dctx.open ? null : f.splitMax ?? null, f.splitJoint, f.splitShown);
     view.setSection(m.sections);
     if (sculptJob && state.cam !== sculptSeen) { sculptSeen = state.cam; if (sculptPointer) sculptRing(...sculptPointer); } // (zoomed or turned: the disc keeps its size on the screen)
     deformDots(); // (the cage's points stay on the body as the view turns)
@@ -4128,7 +4184,7 @@ function drawFrame(now: number) {
       for (const r of selection(state.session)) {
         const q = scB.parts[r];
         if (q?.kind === "body" && q.bbox) { const { min: a, max: b } = q.bbox; for (const x of [a[0], b[0]]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) pts.push([x, y, z]); }
-        else if (q?.kind === "plane" && q.origin === "body" && q.mesh) for (let n = 0; n + 2 < q.mesh.length; n += 3) pts.push([q.mesh[n]!, q.mesh[n + 1]!, q.mesh[n + 2]!]);
+        else if (q?.kind === "plane" && q.origin === "body" && q.mesh) for (const c of extremes(q.mesh)) pts.push(c);
       }
       if (!pts.length) return null;
       let [l, t, rr, b] = [Infinity, Infinity, -Infinity, -Infinity];

@@ -153,6 +153,15 @@ export function settleSession(s: Session, text: string, snapshots: readonly Scen
   return h ? withHistory(s, h, s.message) : null;
 }
 /** The project as text. `extra` is written beside the model under its own names (`in_1083`: what the page knew when it was saved, for a file to send when something is to be looked into); opening a project ignores it. */
+/**
+ * The session as it would be saved with `c` done, for a tool in hand that keeps its work after each stroke (`dec_tool_drafts`): the command is put in the history with nothing worked out, so it costs no
+ * rebuild of the model, and only its saved text is read. Null when there is no command, or it cannot be put.
+ */
+export function drafted(s: Session, c: Command | null): Session | null {
+  if (!c) return null;
+  const r = exec({ ...s.history, derive: (x) => x }, c);
+  return r.ok ? { ...s, history: r.value } : null;
+}
 export const saveText = (s: Session, about?: About, extra?: Record<string, unknown>): string => {
   const text = toText(s.history, about);
   if (!extra) return text;
