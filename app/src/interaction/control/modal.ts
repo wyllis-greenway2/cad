@@ -1508,7 +1508,7 @@ export const doUndo = (s0: AppState): AppState => {
   if (s.op && !s.op.made && !s.op.stepped && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
   // a figure half drawn (its first point is placed): the first undo takes that point back, not the figure that was finished before it, `sketch-undo-mid-figure`
   if (s.tool && s.tool.points.length && ["rect", "circle", "line", "arc", "spline", "polygon"].includes(s.tool.kind)) { const points = s.tool.points.slice(0, -1); return { ...s, menu: null, tool: { ...s.tool, points, cursor: points.at(-1) ?? s.tool.cursor, typed: ["", ""], ends: s.tool.ends?.slice(0, points.length) }, session: { ...s.session, message: null, conflict: null } }; }
-  // undo past where the sketch was begun closes the sketch and goes on back (it stopped there, `in_2670`; the owner now has it go on, `in_3771`)
+  // undo past where the sketch was begun closes the sketch and goes on back (it stopped there, `in_2670`; the owner now has it go on, `in_3772`)
   if (s.sketchOn?.from !== undefined && s.session.history.cursor <= s.sketchOn.from && s.session.history.cursor > 0) s = { ...s, sketchOn: null, tool: null, resume: null };
   return settle({ ...withSession(s, undoUser(s.session)), menu: null, op: s.op?.made || s.op?.stepped ? null : s.op }, undoUser);
 };

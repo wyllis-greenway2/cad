@@ -2229,8 +2229,8 @@ function connectLay(v: LipValues): string | null {
   if (LAID.includes(v.kind) && job.faces.refs) job.face = layFace(job.before, job.faces.refs[job.faces.lay === "b" ? 1 : 0], job.faces.wall !== null);
   if (!job.face) { connectPanel.lay(null, v.kind); return null; }
   job.layout ??= defaultLayout(job.face, v.kind, v.count, v.width, job.faces.wall);
-  connectPanel.lay(job.layout, v.kind);
-  const made = layOut(job.face, v.kind, job.layout);
+  connectPanel.lay(job.layout, v.kind, job.face.rim);
+  const made = layOut(job.face, v.kind, job.layout, v.width);
   if (!made.ok) return made.error;
   job.laid = made.value;
   return null;
@@ -2328,7 +2328,7 @@ function connectPointer(raw: RawInput): boolean {
       for (const g of job.laid.guide) { if (g.length < 2) continue; const on = nearestOnLine(g, hit); if (on.dist <= reach) { hit = on.at; to = [...hit]; break; } }
     }
     job.layout = { ...job.layout, moved: { ...job.layout.moved, [job.drag]: to } };
-    const made = layOut(job.face, job.values.kind, job.layout);
+    const made = layOut(job.face, job.values.kind, job.layout, job.values.width);
     if (made.ok) job.laid = made.value;
     dirty = true;
     return true;

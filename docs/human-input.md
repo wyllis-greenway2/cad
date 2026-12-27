@@ -16044,7 +16044,12 @@ Said after the AI proposed one dial of sides, the lowest angle reached and nothi
 
 > yes make that simpler version
 
-## in_3771 — 2026-12-27 — directive
+## in_3771 — 2026-12-27 — question
+Connect's places do not land as the Fastener tool's do (two screenshots).
+
+> It doesn't seem like it actually reuses the fastener placement code, the fasteners tend to go nicely in the corners etc, are we sure it is the same?
+
+## in_3772 — 2026-12-27 — directive
 Answering "Should undo at the start of a sketch close it and keep undoing?".
 
 > Let undo close it

@@ -9,7 +9,8 @@ import type { Scene } from "../operation/scene.ts";
 import { planeBasis, readFaceOutline } from "../operation/pathmaps.ts";
 import { lengthOf, offsetPath, pointAt } from "../operation/pathrepeat.ts";
 import type { Path, Rules } from "../operation/pathrepeat.ts";
-import { rowsFromEdges } from "./holerows.ts";
+import { rowsFromEdges, autoRows } from "./holerows.ts";
+import { settings } from "../shared/settings.ts";
 import type { RowSurface } from "./holerows.ts";
 import { guideLines } from "./holepreview.ts";
 import type { ToolpathView } from "./toolpathview.ts";
@@ -17,7 +18,7 @@ import { faceEdges } from "./offsetbody.ts";
 import { flatten, spin as turned, turnsOf, placeOn, type PlaceSpec } from "./engine.ts";
 
 export interface Layout {
-  pattern: "outline" | "midline" | "edge"; by: "count" | "distance"; count: number; every: number; inset: number; rows: number; rowGap: number; /** deg, of hooks and rails */ angle: number;
+  pattern: "auto" | "outline" | "midline" | "edge"; by: "count" | "distance"; count: number; every: number; inset: number; rows: number; rowGap: number; /** deg, of hooks and rails */ angle: number;
   /** places moved by hand (a rail: how far it is shifted across) and taken out, by their number */ moved: Record<number, number[]>; removed: number[];
 }
 /** A face the parts are laid on, read from the model as it was before the connector: its rows surface, its way out, the middle everything is kept from, and whether it has an opening. */
@@ -53,11 +54,13 @@ export function defaultLayout(f: LayFace, kind: string, count: number, width: nu
   const long = f.surf.outline.ok ? longSide(f.surf.outline.value).length : width * 8;
   const tenth = (v: number): number => Math.round(v * 10) / 10;
   const rail = kind === "rail";
-  return { pattern: wall !== null ? "outline" : "midline", by: "count", count: rail ? 1 : count, every: tenth(width * 3), inset: tenth(wall !== null ? wall / 2 : Math.min(long / 4, Math.max(width, long / 10))), // (a solid face: the end margin, the number spread between the two)
-    rows: 1, rowGap: tenth(width * (rail ? 2.5 : 2)), angle: 0, moved: {}, removed: [] };
+  const shared = { count: rail ? 1 : count, rows: 1, rowGap: tenth(width * (rail ? 2.5 : 2)), angle: 0, moved: {}, removed: [] };
+  // (a solid face starts as the Fastener tool does: Automatic, with its spacing and inset; a rim goes round the middle of its wall, which Automatic would find too thin)
+  if (wall === null && !rail) return { ...shared, pattern: "auto", by: "distance", every: settings.fastener.spacing, inset: settings.fastener.inset, rowGap: settings.fastener.rowGap };
+  return { ...shared, pattern: wall !== null ? "outline" : "midline", by: "count", every: tenth(width * 3), inset: tenth(wall !== null ? wall / 2 : Math.min(long / 4, Math.max(width, long / 10))) };
 }
 
-export function layOut(f: LayFace, kind: string, l: Layout): Result<Laid> {
+export function layOut(f: LayFace, kind: string, l: Layout, width: number): Result<Laid> {
   if (!f.surf.outline.ok) return f.surf.outline;
   const outline = f.surf.outline.value;
   const to3 = (q: readonly [number, number]): Vec3 => { const r = f.surf.map(q); return r.ok ? r.value.centre : f.middle; };
@@ -77,9 +80,12 @@ export function layOut(f: LayFace, kind: string, l: Layout): Result<Laid> {
     }
   } else {
     const rules: Rules = { spacing: l.by === "count" ? { by: "count", count: Math.round(l.count) } : { by: "distance", distance: l.every }, offset: l.inset, corners: "ignore", ends: "centre" };
-    if (l.pattern !== "outline") { rules.startInset = l.inset; rules.endInset = l.inset; }
+    if (l.pattern === "auto") { rules.corners = "each"; rules.ends = "fit"; }
+    if (l.pattern === "midline" || l.pattern === "edge") { rules.startInset = l.inset; rules.endInset = l.inset; }
     else if (kind === "hook" && l.by === "count") { const o = offsetPath(outline, l.inset); if (o.ok) rules.shift = lengthOf(o.value) / (2 * l.count); } // (hooks stand between the corners)
-    const got = rowsFromEdges(f.surf, l.pattern, null, rules, Math.round(l.rows), l.rowGap);
+    const rows = Math.round(l.rows);
+    let got = l.pattern === "auto" ? autoRows(f.surf, rules, rows, l.rowGap, width / 2, width) : rowsFromEdges(f.surf, l.pattern, null, l.pattern === "outline" && kind !== "hook" ? { ...rules, corners: "each" } : rules, rows, l.rowGap);
+    if (!got.ok && l.pattern === "outline") got = rowsFromEdges(f.surf, l.pattern, null, rules, rows, l.rowGap); // (fewer than one a corner: evenly round)
     if (!got.ok) return got;
     guide = got.value.guide;
     const uv = got.value.uv ?? [], total = lengthOf(outline);
