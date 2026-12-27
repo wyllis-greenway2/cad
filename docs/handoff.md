@@ -12235,3 +12235,7 @@ Not tried on any other object.
 ## Handoff 3365 — 2026-12-27
 
 `in_3827`. `learn.ts` `frame`: the model is read only while a lesson is open (on and not paused), any course, since single-operation lessons need the watcher to see the step done. What is done with the tutorial closed is no longer marked learned for a later beginner course. `typecheck`, `check_docs` only; not tested or seen in a browser. A learn test that expects credit for work done with the tutorial closed is out of date.
+
+## Handoff 3366 — 2026-12-27
+
+`in_3828`, `dec_tool_drafts`: built. **Run:** in the browser on the person's 337,792-triangle panel (Sculpt and Deform cage: a stroke is in the stored project; Ctrl+Z and Cancel take it out; a Sculpt stroke survives a reload and opens with no errors), typecheck, the record check. About three pauses of 0.4 s after a stroke there (software renderer). After a reload that panel is too big for the restore offer, so the project is opened from the list. **Not run:** smooth cage drafts, a small project's restore offer, the second-finger and canceled-then-Undo paths, unit tests.

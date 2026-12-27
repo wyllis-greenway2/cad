@@ -16324,3 +16324,8 @@ After the report on `in_3745` listed the cases still silent.
 ## in_3827 — 2026-12-27 — directive
 
 > okay so why not make it only watch when tutorial is on and open and on the beginner lesson only?
+
+## in_3828 — 2026-12-27 — approval
+Answer to "Should Sculpt and the cages save their step after every stroke?" (`dec_tool_drafts`).
+
+> Save after every stroke
