@@ -336,3 +336,9 @@ Looked up by the AI at the owner's request, to check the preset table. **Only Au
 | Fabbaloo on LuBan's price and alternatives (https://www.fabbaloo.com/news/free-3d-splitter-tool-simplifies-breaking-large-models-into-printable-segments), inov3d (https://inov3d.net/luban/), splicestl (https://splicestl.com/split-stl-luban), 2026-12-24 | searched | web articles; splicestl is a competitor | likes and dislikes of LuBan | `q_part_splitter` |
 | Vendor tool pages: PrintPal (https://printpal.io/tools/3d-model-splitter), any3d.cc, stl-splitter.com, split.actionbox.ca, printsplit.com, EasySlice Print (https://extensions.blender.org/add-ons/easy-slice-print/), 2026-12-24 | searched | vendor pages | which splitters exist | `q_part_splitter` |
 | Guides and forums on splitting, fit and assembly: x3dstudios.com, 3dx.info, sovol3d.com, Prusa forum and help, Bambu forum and wiki, 2026-12-24 | searched | web pages | fit values, assembly problems, mesh errors | `q_part_splitter` |
+
+## Phone scanning (`prototypes/cup_scan_fit`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Google, Objectron dataset (https://github.com/google-research-datasets/Objectron; files under storage.googleapis.com/objectron), 2026-12-27 | read; a few videos and annotations fetched, not committed | C-UDA (computational use) | real phone videos with camera positions and true box sizes to try the scanner on | `prototypes/cup_scan_fit/objectron.py` |

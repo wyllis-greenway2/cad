@@ -14146,3 +14146,8 @@ Said after the AI proposed a standalone guided-capture page served by the local 
 Said about the phone-scanner prototype, when going to bed.
 
 > Okay I have to go to bed, what can you do to try to advance this scanning tool while I sleep that doesn't need input from me?
+
+## in_3387 — 2026-12-27 — directive
+Said about the phone-scanner prototype, for the overnight work, after the AI listed three kinds of test video.
+
+> yes why dont you try all three, try your own renderings, see what you can do to make it better in principle, then try real videos of objects, I think you should spend most of your time on real videos because that will help us solve the real problems, blur, glare, vibration, lensing deforming the visuals of the object etc.
