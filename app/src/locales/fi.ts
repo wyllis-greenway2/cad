@@ -7203,4 +7203,6 @@ export const FI: Record<string, string> = {
   "Find the panel by itself": "Etsi levy automaattisesti",
   "Drag the four round marks to the corners of the panel.": "Vedä neljä pyöreää merkkiä levyn kulmiin.",
   "Remove background": "Poista tausta",
+  "Detail depth": "Yksityiskohtien syvyys",
+  "Light direction": "Valon suunta",
 };

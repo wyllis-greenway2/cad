@@ -69,7 +69,7 @@ function blur(a: Float32Array, w: number, h: number, r: number): Float32Array {
   return r < 1 ? a : pass(pass(a, h, w, 1, w), w, h, w, 1);
 }
 
-/** The panel sampled on a grid of cells: a height (0 to 1) and whether it is panel, at each corner of a cell. */
+/** The panel sampled on a grid of cells: a height (from 0; 1 is the depth asked for) and whether it is panel, at each corner of a cell. */
 export interface Relief { nx: number; ny: number; height: Float32Array; inside: Uint8Array }
 
 /** What the depth model says of the panel's box: a number for each of its points, larger is nearer, in no unit (`depth.ts`). */
@@ -80,6 +80,16 @@ function levelled(a: Float32Array, inside: Uint8Array, tail = 0.02): Float32Arra
   const sorted = a.filter((_, i) => inside[i] === 1).sort();
   const lo = sorted[Math.floor(sorted.length * tail)] ?? 0, hi = sorted[Math.floor((sorted.length - 1) * (1 - tail))] ?? 1;
   return a.map((v, i) => (inside[i] ? Math.min(1, Math.max(0, (v - lo) / Math.max(1e-6, hi - lo))) : 0));
+}
+
+/** The relief within each area `boost` times as deep, the broad shape as it is: what differs from the mean of the panel's points round
+ *  about is scaled. Nothing is squeezed to fit, so heights may pass 1; the lowest point of the panel is 0. */
+function boosted(a: Float32Array, inside: Uint8Array, w: number, h: number, r: number, boost: number): Float32Array {
+  const sum = blur(a.map((v, i) => (inside[i] ? v : 0)), w, h, r), count = blur(Float32Array.from(inside), w, h, r);
+  const out = a.map((v, i) => { const broad = sum[i]! / Math.max(1e-6, count[i]!); return broad + boost * (v - broad); });
+  let low = Infinity;
+  for (let i = 0; i < out.length; i++) if (inside[i]) low = Math.min(low, out[i]!);
+  return out.map((v, i) => (inside[i] ? v - low : 0));
 }
 
 /** The model's depth at each corner of the grid, any overall slant taken out: the panel is flat, and a slant is the model's guess about a room. */
@@ -102,7 +112,7 @@ function sampled({ data, w, h }: Depth, nx: number, ny: number, inside: Uint8Arr
   return out.map((d, k) => d - (a * ((k % (nx + 1)) / nx - 0.5) + b * (((k / (nx + 1)) | 0) / ny - 0.5) + c));
 }
 
-export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0): Relief {
+export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0, boost = 1): Relief {
   const [bx, by, bw, bh] = found.box;
   const k = Math.min(1, long / Math.max(bw, bh));
   const nx = Math.max(2, Math.round(bw * k)), ny = Math.max(2, Math.round(bh * k)), w = nx + 1, n = w * (ny + 1);
@@ -128,13 +138,14 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
   height = blur(height, w, ny + 1, Math.round(smoothing * side / 200));
   height = levelled(height, inside);
   if (depth) {
-    // the shape is the model's alone; `detail` adds back the light's finer part, which finds fine lines but also makes bumps of highlights and shadows
-    let model = blur(levelled(sampled(depth, nx, ny, inside), inside, 0.005), w, ny + 1, Math.round(smoothing * side / 200));
+    // the shape is the model's alone, nothing of it cut off at the top or the bottom; `detail` adds back the light's finer part, which finds fine
+    // lines but also makes bumps of highlights and shadows
+    let model = blur(levelled(sampled(depth, nx, ny, inside), inside, 0), w, ny + 1, Math.round(smoothing * side / 200));
     if (detail > 0) {
       const broad = blur(height, w, ny + 1, Math.max(1, Math.round(side / 100)));
       model = model.map((d, i) => d + 0.5 * detail * (height[i]! - broad[i]!));
     }
-    height = levelled(model, inside, 0.002);
+    height = boosted(model, inside, w, ny + 1, Math.round(side / 30), boost);
   }
   return { nx, ny, height, inside };
 }

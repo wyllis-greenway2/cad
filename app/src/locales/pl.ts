@@ -7203,4 +7203,6 @@ export const PL: Record<string, string> = {
   "Find the panel by itself": "Znajdź panel samoczynnie",
   "Drag the four round marks to the corners of the panel.": "Przeciągnij cztery okrągłe znaczniki w rogi panelu.",
   "Remove background": "Usuń tło",
+  "Detail depth": "Głębokość szczegółów",
+  "Light direction": "Kierunek światła",
 };

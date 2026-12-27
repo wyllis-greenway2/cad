@@ -7203,4 +7203,6 @@ export const CS: Record<string, string> = {
   "Find the panel by itself": "Najít panel automaticky",
   "Drag the four round marks to the corners of the panel.": "Přetáhněte čtyři kulaté značky do rohů panelu.",
   "Remove background": "Odstranit pozadí",
+  "Detail depth": "Hloubka detailů",
+  "Light direction": "Směr světla",
 };

@@ -7203,4 +7203,6 @@ export const BN: Record<string, string> = {
   "Find the panel by itself": "প্যানেল নিজে থেকে খুঁজুন",
   "Drag the four round marks to the corners of the panel.": "চারটি গোল চিহ্ন টেনে প্যানেলের কোণে নিন।",
   "Remove background": "পটভূমি সরান",
+  "Detail depth": "বিবরণের গভীরতা",
+  "Light direction": "আলোর দিক",
 };

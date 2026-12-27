@@ -7203,4 +7203,6 @@ export const ZH: Record<string, string> = {
   "Find the panel by itself": "自动查找面板",
   "Drag the four round marks to the corners of the panel.": "把四个圆形标记拖到面板的四角。",
   "Remove background": "去除背景",
+  "Detail depth": "细节深度",
+  "Light direction": "光照方向",
 };

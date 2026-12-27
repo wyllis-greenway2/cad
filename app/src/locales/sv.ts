@@ -7203,4 +7203,6 @@ export const SV: Record<string, string> = {
   "Find the panel by itself": "Hitta panelen själv",
   "Drag the four round marks to the corners of the panel.": "Dra de fyra runda märkena till panelens hörn.",
   "Remove background": "Ta bort bakgrunden",
+  "Detail depth": "Detaljdjup",
+  "Light direction": "Ljusriktning",
 };

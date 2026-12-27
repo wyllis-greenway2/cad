@@ -13,7 +13,7 @@ type PanelMesh = { positions: Float32Array; uvs: Float32Array; triangles: Uint32
 export interface ReliefTyped { width: string; depth: string; thickness: string }
 /** Four places in the photo, in its pixels: top left, top right, bottom right, bottom left. */
 type Corners = [[number, number], [number, number], [number, number], [number, number]];
-export interface ReliefSays { choose(): void; /** a size, the smoothing or the fine detail changed */ change(typed: ReliefTyped, smoothing: number, detail: number): void; /** the person wants to set the panel's corners */ corners(): void; /** cutting the background away switched on or off */ cut(on: boolean): void; /** the depth model switched on or off */ useModel(on: boolean): void; add(): void; save(): void; close(): void }
+export interface ReliefSays { choose(): void; /** a size, the smoothing, the fine detail or the detail depth changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number): void; /** the person wants to set the panel's corners */ corners(): void; /** cutting the background away switched on or off */ cut(on: boolean): void; /** the depth model switched on or off */ useModel(on: boolean): void; add(): void; save(): void; close(): void }
 
 export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const veil = document.createElement("div");
@@ -32,7 +32,9 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   smooth.type = "range"; smooth.min = "0"; smooth.max = "100"; smooth.step = "5"; smooth.value = "40";
   const fine = document.createElement("input");
   fine.type = "range"; fine.min = "0"; fine.max = "100"; fine.step = "5"; fine.value = "0";
-  const changed = (): void => say.change({ width: width.value, depth: depth.value, thickness: thickness.value }, Number(smooth.value) / 100, Number(fine.value) / 100);
+  const deeper = document.createElement("input");
+  deeper.type = "range"; deeper.min = "50"; deeper.max = "300"; deeper.step = "10"; deeper.value = "100";
+  const changed = (): void => say.change({ width: width.value, depth: depth.value, thickness: thickness.value }, Number(smooth.value) / 100, Number(fine.value) / 100, Number(deeper.value) / 100);
   const box = (): HTMLInputElement => {
     const el = numberInput({ onInput: () => {}, onEnter: changed, onEscape: () => say.close() });
     el.addEventListener("change", changed);
@@ -48,10 +50,19 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   cut.type = "checkbox";
   const cutRow = panelRow(t("Remove background"), cut);
   cut.addEventListener("change", () => say.cut(cut.checked));
+  const deeperRow = panelRow(t("Detail depth"), deeper, "100%");
+  deeperRow.unit.style.width = "38px";
+  deeper.addEventListener("input", () => { deeperRow.unit.textContent = `${deeper.value}%`; });
+  deeper.addEventListener("change", changed);
+  // the preview's light, turned round the panel (it changes only how the panel is seen here)
+  const sun = document.createElement("input");
+  sun.type = "range"; sun.min = "0"; sun.max = "355"; sun.step = "5"; sun.value = "130";
+  const sunRow = panelRow(t("Light direction"), sun);
+  sun.addEventListener("input", () => { aim(); draw(); });
   const useModel = document.createElement("input");
   useModel.type = "checkbox"; useModel.checked = true;
   const modelRow = panelRow(t("Depth model"), useModel);
-  useModel.addEventListener("change", () => { fineRow.el.style.display = useModel.checked ? "" : "none"; say.useModel(useModel.checked); });
+  useModel.addEventListener("change", () => { fineRow.el.style.display = deeperRow.el.style.display = useModel.checked ? "" : "none"; say.useModel(useModel.checked); });
   const colour = document.createElement("input");
   colour.type = "checkbox"; colour.checked = true;
   const colourRow = panelRow(t("Colour"), colour);
@@ -61,9 +72,9 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const setCorners = textButton("Set panel corners", { click: () => say.corners() });
   const useCorners = textButton("Use these corners", { click: () => picked(true) });
   const autoCorners = textButton("Find the panel by itself", { click: () => picked(false) });
-  card.append(panelTitle(t("Scan 3")), note, choose, setCorners, useCorners, autoCorners, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, fineRow.el, colourRow.el, save, buttons);
+  card.append(panelTitle(t("Scan 3")), note, choose, setCorners, useCorners, autoCorners, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el, sunRow.el, save, buttons);
   /** what is put away while the corners are being set, and before there is a panel */
-  const ofPanel = [setCorners, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, fineRow.el, colourRow.el, save, buttons.lastElementChild as HTMLElement];
+  const ofPanel = [setCorners, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el, sunRow.el, save, buttons.lastElementChild as HTMLElement];
   // the turning mark shown while the depth is being read
   const wait = document.createElement("div");
   wait.style.cssText = `position:absolute;left:calc(50% + 136px);top:calc(50% - 24px);width:48px;height:48px;box-sizing:border-box;border-radius:50%;border:5px solid transparent;border-top-color:${C.ink};border-left-color:${C.ink};display:none`;
@@ -76,7 +87,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
     if (waiting) save.style.display = (buttons.lastElementChild as HTMLElement).style.display = "none";
     if (!cutOffered) cutRow.el.style.display = "none";
     wait.style.display = waiting && !corners ? "block" : "none";
-    if (!useModel.checked) fineRow.el.style.display = "none";
+    if (!useModel.checked) fineRow.el.style.display = deeperRow.el.style.display = "none";
     useCorners.style.display = autoCorners.style.display = corners ? "" : "none";
     view.style.display = made && !corners ? "block" : "none";
     flat.style.display = corners ? "block" : "none";
@@ -132,9 +143,11 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 1, 100000);
   const material = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 });
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
-  const lamp = new THREE.DirectionalLight(0xffffff, 1.6);
-  lamp.position.set(-1, 1.2, 1);
-  scene.add(mesh, lamp, new THREE.AmbientLight(0xffffff, 1.4));
+  // (a low light and little of it from all round: ridges show)
+  const lamp = new THREE.DirectionalLight(0xffffff, 2.2);
+  const aim = (): void => { const a = (Number(sun.value) * Math.PI) / 180; lamp.position.set(Math.cos(a), Math.sin(a), 0.6); };
+  aim();
+  scene.add(mesh, lamp, new THREE.AmbientLight(0xffffff, 1));
   let turn = 0, tilt = 0, near = 1;
   function draw(): void {
     if (veil.style.display === "none" || pick) return;

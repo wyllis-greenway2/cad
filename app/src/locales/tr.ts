@@ -7203,4 +7203,6 @@ export const TR: Record<string, string> = {
   "Find the panel by itself": "Paneli kendisi bulsun",
   "Drag the four round marks to the corners of the panel.": "Dört yuvarlak işareti panelin köşelerine sürükleyin.",
   "Remove background": "Arka planı kaldır",
+  "Detail depth": "Ayrıntı derinliği",
+  "Light direction": "Işık yönü",
 };

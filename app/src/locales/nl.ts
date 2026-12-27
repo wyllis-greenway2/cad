@@ -7203,4 +7203,6 @@ export const NL: Record<string, string> = {
   "Find the panel by itself": "Paneel zelf zoeken",
   "Drag the four round marks to the corners of the panel.": "Sleep de vier ronde merken naar de hoeken van het paneel.",
   "Remove background": "Achtergrond verwijderen",
+  "Detail depth": "Detaildiepte",
+  "Light direction": "Lichtrichting",
 };

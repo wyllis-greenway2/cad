@@ -7203,4 +7203,6 @@ export const JA: Record<string, string> = {
   "Find the panel by itself": "パネルを自動で探す",
   "Drag the four round marks to the corners of the panel.": "4つの丸印をパネルの角へドラッグします。",
   "Remove background": "背景を除く",
+  "Detail depth": "細部の深さ",
+  "Light direction": "光の向き",
 };

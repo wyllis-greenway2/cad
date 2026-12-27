@@ -7203,4 +7203,6 @@ export const TH: Record<string, string> = {
   "Find the panel by itself": "หาแผงอัตโนมัติ",
   "Drag the four round marks to the corners of the panel.": "ลากเครื่องหมายกลมทั้งสี่ไปที่มุมของแผง",
   "Remove background": "ลบพื้นหลัง",
+  "Detail depth": "ความลึกของรายละเอียด",
+  "Light direction": "ทิศทางแสง",
 };

@@ -7203,4 +7203,6 @@ export const EN: readonly string[] = [
   "Find the panel by itself",
   "Drag the four round marks to the corners of the panel.",
   "Remove background",
+  "Detail depth",
+  "Light direction",
 ];

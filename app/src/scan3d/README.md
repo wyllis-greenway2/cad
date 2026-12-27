@@ -14,7 +14,8 @@ added to the model as a mesh body or saved as a `.glb` with the picture's colour
 
 **Remove background** cuts a plain background away; it is on by itself only when the photo's edge is mostly one light colour.
 **Set panel corners** shows the photo with four marks to drag: the panel is cut out by them and laid flat. **Fine detail** (starts at
-nothing) adds the light's finer part to the model's shape.
+nothing) adds the light's finer part to the model's shape. **Detail depth** (100% is the model as it is) makes the relief within each
+area deeper or shallower and leaves the broad shape; **Light direction** turns the preview's light.
 
 ## The depth model
 
@@ -44,6 +45,8 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "The panel could not be added to the model."
 - "Panel added to the model"
 - "Depth model"
+- "Detail depth"
+- "Light direction"
 - "Remove background"
 - "Fine detail"
 - "Set panel corners"

@@ -28,6 +28,10 @@ corners** cuts the panel out by four dragged corners and lays it flat. Light and
 itself only when the photo's edge is mostly one light colour (a dark photo lost its carving to the cut); **Remove background** switches it (the
 AI's rule and tick box).
 
+**More control** (`in_3798`, the human's yes to the AI's proposal): **Detail depth**, a percentage for the relief within each area with the broad
+shape left alone; a light direction control for the preview; up to 480 cells on the longer side; nothing sliced off the model's highest or
+lowest points.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

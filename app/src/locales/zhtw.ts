@@ -7203,4 +7203,6 @@ export const ZHTW: Record<string, string> = {
   "Find the panel by itself": "自動尋找面板",
   "Drag the four round marks to the corners of the panel.": "把四個圓形標記拖到面板的四角。",
   "Remove background": "移除背景",
+  "Detail depth": "細節深度",
+  "Light direction": "光照方向",
 };

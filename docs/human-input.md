@@ -16178,3 +16178,8 @@ Said after asking whether camera position jitter was the main cause.
 Scan 3 after trying it on a dark carved panel.
 
 > okay it looks a lot better, nice job! Lets keep trying though, so it seems like it only shows the bad shadow only model untill the depth model arrives? maybe we should just have a loading symbol? Also some completely cut out stuff entirely, I think because the whole color is dark and that gets confused with shadows? see this one.
+
+## in_3798 — 2026-12-27 — approval
+To the question whether to add to Scan 3 a detail depth percentage, a light control, a finer mesh and the fix for the sliced-off high points.
+
+> Add all four
