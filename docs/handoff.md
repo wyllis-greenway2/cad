@@ -12222,4 +12222,8 @@ Not tried on any other object.
 
 ## Handoff 3362 — 2026-12-27
 
-`in_3822`: Split part is one window over the preview, pegs shown before the cut is kept (`keptCut`, `shownAgain`, `jointsDue.shown`, `ui/splitsize.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser; a test that expects Split part to open on lines, if there is one, is out of date.
+`in_3822`: Scan 3's window has a Mesh detail slider (5 to 100%, triangle count), the panel built from the depth at that grid; Undo covers it. **Not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3363 — 2026-12-27
+
+`in_3823`: Split part is one window over the preview, pegs shown before the cut is kept (`keptCut`, `shownAgain`, `jointsDue.shown`, `ui/splitsize.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser; a test that expects Split part to open on lines, if there is one, is out of date.

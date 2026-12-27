@@ -8,7 +8,7 @@ import { unitName } from "../../shared/units.ts";
 
 export interface ReliefTyped { width: string; depth: string; thickness: string }
 export interface ReliefSays {
-  choose(): void; /** a size, the smoothing, the fine detail or the detail depth changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number): void;
+  choose(): void; /** a size, the smoothing, the fine detail the detail depth or the mesh detail changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number): void;
   /** the person wants to choose the part of the photo again */ select(): void; /** the part marked is to be made */ make(): void; /** the marks go back to the corners of the photo */ whole(): void;
   /** the background cut away, or not */ cut(on: boolean): void; /** the depth model switched on or off */ useModel(on: boolean): void; /** the photo worn on the panel, or not */ colour(on: boolean): void; add(): void; save(): void; close(): void; step(which: "undo" | "redo"): void;
 }
@@ -49,7 +49,12 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   fine.type = "range"; fine.min = "0"; fine.max = "100"; fine.step = "5"; fine.value = "0";
   const deeper = document.createElement("input");
   deeper.type = "range"; deeper.min = "50"; deeper.max = "300"; deeper.step = "10"; deeper.value = "100";
-  const changed = (): void => say.change({ width: width.value, depth: depth.value, thickness: thickness.value }, Number(smooth.value) / 100, Number(fine.value) / 100, Number(deeper.value) / 100);
+  // Mesh detail: the slider goes over these shares of the triangles
+  const SHARES = [5, 10, 20, 35, 50, 70, 100];
+  const coarse = document.createElement("input");
+  coarse.type = "range"; coarse.min = "0"; coarse.max = String(SHARES.length - 1); coarse.step = "1"; coarse.value = coarse.max;
+  const shareNow = (): number => SHARES[Number(coarse.value)] ?? 100;
+  const changed = (): void => say.change({ width: width.value, depth: depth.value, thickness: thickness.value }, Number(smooth.value) / 100, Number(fine.value) / 100, Number(deeper.value) / 100, shareNow());
   const box = (): HTMLInputElement => {
     const el = numberInput({ onInput: () => {}, onEnter: changed, onEscape: () => say.close() });
     el.addEventListener("change", changed);
@@ -61,6 +66,12 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   smooth.addEventListener("change", changed);
   const fineRow = panelRow(t("Fine detail"), fine);
   fine.addEventListener("change", changed);
+  const coarseRow = panelRow(t("Mesh detail"), coarse, "100%");
+  coarseRow.unit.style.width = "38px";
+  coarse.addEventListener("input", () => { coarseRow.unit.textContent = `${shareNow()}%`; });
+  coarse.addEventListener("change", changed);
+  const triangles = document.createElement("div");
+  triangles.style.cssText = `color:${C.faded};text-align:right`;
   const cut = document.createElement("input");
   cut.type = "checkbox";
   const cutRow = panelRow(t("Remove background"), cut);
@@ -83,8 +94,8 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   const reselect = textButton("Change the selection", { click: () => say.select() });
   const make = textButton("Make 3D", { tone: "primary", click: () => say.make() });
   const whole = textButton("Use the whole photo", { click: () => say.whole() });
-  card.append(panelTitle(t("Scan 3")), note, ask, choose, reselect, make, whole, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el, ...looking.els, save, buttons);
-  const ofPanel = [reselect, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el, ...looking.els];
+  card.append(panelTitle(t("Scan 3")), note, ask, choose, reselect, make, whole, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, coarseRow.el, triangles, colourRow.el, ...looking.els, save, buttons);
+  const ofPanel = [reselect, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, coarseRow.el, triangles, colourRow.el, ...looking.els];
   // a small turning mark, in a corner, while the depth is being read
   const wait = document.createElement("div");
   wait.style.cssText = `position:fixed;right:24px;bottom:90px;z-index:${LAYER.window};width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:4px solid transparent;border-top-color:${C.ink};border-left-color:${C.ink};display:none`;
@@ -100,12 +111,15 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
     },
     close(): void { card.style.display = wait.style.display = "none"; },
     /** The rows show these, after Undo or Redo. */
-    set(typed: ReliefTyped, smoothing: number, detail: number, boost: number, model: boolean, photo: boolean): void {
+    set(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, model: boolean, photo: boolean): void {
+      coarse.value = String(Math.max(0, SHARES.indexOf(share))); coarseRow.unit.textContent = `${share}%`;
       width.value = typed.width; depth.value = typed.depth; thickness.value = typed.thickness;
       smooth.value = String(Math.round(smoothing * 100)); fine.value = String(Math.round(detail * 100)); deeper.value = String(Math.round(boost * 100));
       deeperRow.unit.textContent = `${deeper.value}%`;
       useModel.checked = model; colour.checked = photo;
     },
+    /** The triangles the panel has. */
+    count(n: number): void { triangles.textContent = `${n.toLocaleString()} ${t("triangles")}`; },
     /** The box beside Show photo, as it is now. */
     photo(on: boolean): void { colour.checked = on; },
     sync(): void { looking.sync(); },
@@ -113,6 +127,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
       setNote(note, note_);
       cut.checked = cutting;
       const panel = stage === "waiting" || stage === "made";
+      if (stage !== "made") triangles.textContent = "";
       ask.style.display = stage === "none" ? "flex" : "none";
       for (const el of ofPanel) el.style.display = panel ? "" : "none";
       if (!useModel.checked) fineRow.el.style.display = deeperRow.el.style.display = "none";
