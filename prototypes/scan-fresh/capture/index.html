@@ -16,7 +16,12 @@
   button, select { font: inherit; padding: 12px 18px; margin: 6px; border-radius: 8px; border: 0; }
 </style>
 <video id="view" playsinline muted></video>
-<div id="say">Tap Start to use the camera.</div>
+<div id="say">Loading… (if this stays, the page's script did not load)</div>
+<script>
+  // Put any failure on the screen: a phone has no console to look in.
+  addEventListener("error", (e) => { document.getElementById("say").textContent = "Error: " + (e.message || "a script could not be loaded"); }, true);
+  addEventListener("unhandledrejection", (e) => { document.getElementById("say").textContent = "Error: " + (e.reason?.message || e.reason); });
+</script>
 <div id="bars"></div>
 <div id="setup">
   <select id="paper"><option value="A4">A4 paper</option><option value="Letter">US Letter paper</option></select>
@@ -225,14 +230,18 @@ async function send() {
   $("go").disabled = false;
 }
 
+$("say").textContent = "Tap Start to use the camera.";
+
 $("go").onclick = async () => {
   if (stage === "off") {
+    $("say").textContent = "Asking for the camera…";
     if (!navigator.mediaDevices) { $("say").textContent = "No camera here: this address is not treated as secure. See the README."; return; }
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } });
     } catch (e) { errors.push(`camera: ${e.message}`); $("say").textContent = `Camera not available: ${e.message}`; return; }
     camera = stream.getVideoTracks()[0].getSettings();
     view.srcObject = stream;
+    $("say").textContent = "Starting the camera…";
     await view.play();
     navigator.wakeLock?.request("screen").catch(() => {});
     session = newSession();

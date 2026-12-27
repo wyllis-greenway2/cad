@@ -12036,3 +12036,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3316 — 2026-12-27
 
 `in_3775`: trim round edges: a closed run made from lines lost its last point, so the tilt turned along the closing run (old trims are mended on load); corners are now true mitres; edge choices are named. Cause read from the person's files and the code. **Run:** typecheck and the record, text and layer checks. **Not run:** the trim itself.
+
+## Handoff 3317 — 2026-12-27
+
+`in_3776`: cause not found by reading or compiling. The fresh capture page now shows loading state and errors on screen. Not run.

@@ -16068,3 +16068,8 @@ With a screenshot of an arc standing on the two top corners of a rectangle.
 Traced trim goes wrong round edges; asks for the choice of over the edge or on one face (`dec_traced_trim`). With a picture and three model files.
 
 > The trim can do some weird stuff when wrapped around an edge. Also should we offer for it to go 45 on the edge like it does now, plus go over on one surface or the other?
+
+## in_3776 — 2026-12-27 — directive
+Said about the fresh capture page.
+
+> The start button doesn't work
