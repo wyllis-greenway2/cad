@@ -15850,3 +15850,8 @@ Answering "Do you want me to build both and run that cage check?"
 (The Part cutter's snapping on a cylinder's rims.)
 
 > It still needs a bit of work, the lines dont snap to the edge end of the cylinders well. Can you run it and try to cut a pie wedge out of a cylinder?
+
+## in_3732 — 2026-12-27 — question
+A connector reports a deleted object (with a saved model and a screenshot).
+
+> It says the body is deleted when I try to apply the mate?

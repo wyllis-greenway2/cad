@@ -2456,7 +2456,9 @@ const OPS = {
     const count = Math.round(resolve(op.count ?? 2, ctx.params));
     if (!(width > 0) || !(height > 0) || !(gap >= 0) || !(count >= 1 && count <= 100)) throw new Error("a connector needs a width and a height above zero, a gap of zero or more and a count from 1 to 100");
     const area = (w) => measureArea(makeFace(w.clone()));
-    const rim = face.innerWires().map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
+    // (the library's `outerWire`, `innerWires` destroy the face they are asked of: each is asked of a copy)
+    const holes = (f) => f.clone().innerWires(), outer = (f) => f.clone().outerWire();
+    const rim = holes(face).map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
     if (!rim && (op.kind === "lip" || op.kind === "tongue")) throw new Error("a lip or a tongue goes round a rim: this face has no opening in it");
     const outward = (by, round = rim) => {
       if (by <= 1e-6) return round.w.clone();
@@ -2471,12 +2473,12 @@ const OPS = {
       }
       throw new Error(`the kernel could not follow the rim${fault?.message ? ` (${fault.message})` : ""}`);
     };
-    const wall = () => measureDistanceBetween(rim.w, face.outerWire());
+    const wall = () => measureDistanceBetween(rim.w, outer(face));
     // Faces that stand apart stay so (`fit`): what the second is cut with is built as if the two were together, then carried over to where the second is
-    const largest = (f) => f.innerWires().map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
+    const largest = (f) => holes(f).map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
     const middles = () => {
       const both = !!rim && !!largest(met);
-      const of = (f) => { const c = makeFace((both ? largest(f).w : f.outerWire()).clone()).center; return [c.x, c.y, c.z]; };
+      const of = (f) => { const c = makeFace((both ? largest(f).w.clone() : outer(f))).center; return [c.x, c.y, c.z]; };
       return [of(face), of(met)];
     };
     const [ca, cb] = apart ? middles() : [[0, 0, 0], [0, 0, 0]];
@@ -2496,10 +2498,10 @@ const OPS = {
       let places;
       // (placed by the smaller of the two faces, so that they stand on both whichever side is raised)
       const small = measureArea(met) < measureArea(face) ? met : face;
-      const hole = small.innerWires().map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
+      const hole = holes(small).map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
       const here = small === met ? back : (p) => p;
       if (hole) {
-        const half = measureDistanceBetween(hole.w, small.outerWire()) / 2;
+        const half = measureDistanceBetween(hole.w, outer(small)) / 2;
         const middle = outward(half, hole);
         places = Array.from({ length: count }, (_, i) => { const p = middle.pointAt((i + 0.5) / count); return here([p.x, p.y, p.z]); });
       } else { // (a solid face: in a row along its longer side, through its middle)

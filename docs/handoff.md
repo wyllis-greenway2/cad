@@ -11900,3 +11900,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3282 — 2026-12-27
 
 `in_3731`: rim snapping in the Part cutter. Edges snap from on and past the outline; a mark shows where a click would land; straight above or below comes first; surface paths allow for the facets of a round face (`SAG`); a wedge with slightly leaning sides still spans as two pieces. **Run (scratch Playwright, not kept):** a pointer sweep round both rims (all within 8 px snapped), a wedge clicked 6 px off target (13787 of 82054, 60.5 degrees), the ring (two bodies), typecheck, check_docs. **Not run:** unit tests; touch; an imported mesh.
+
+## Handoff 3283 — 2026-12-27
+
+`in_3732`: every connector failed with «This object has been deleted»: the `lip` kernel op asked a face for `outerWire`/`innerWires`, which destroy it, and used it again; each is asked of a copy now. **Run:** typecheck and the record check. **Not run:** the op, and the human's model was not replayed.
