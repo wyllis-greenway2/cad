@@ -15936,3 +15936,7 @@ Connect places its parts with the Fastener tool's patterns, each movable (`dec_c
 Traced trim: draw it freehand or point by point on the surface, with the cut tool's drawing (`dec_traced_trim`).
 
 > Wow that is fantastic! Good job. Okay now can we make it so that the tracing can either be freehand like you have it, or it can just be drawn directly on the surface? Can we reuse the cut line code for this? that has a pretty good system for drawing on body surfaces
+
+## in_3750 — 2026-12-27 — directive
+
+> Why did it break this offset line into two halves?

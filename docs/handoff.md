@@ -11972,3 +11972,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3300 — 2026-12-27
 
 `in_3749`: Traced trim draws point to point as well (`cutmesh.ts` reused), with mitred corners. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app.
+
+## Handoff 3301 — 2026-12-27
+
+`in_3750`. Offset of a cylinder's top face gave two half arcs: the rim is two kernel edges. `offsetbody.ts` `bodyOutline` now takes arcs of one circle that close as that circle. A sketch already made keeps its two arcs. Read and `typecheck` only, not tested or seen in a browser.
