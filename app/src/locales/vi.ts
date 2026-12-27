@@ -7197,4 +7197,9 @@ export const VI: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Đang đọc độ sâu. Việc này có thể mất một phút.",
   "Drag to turn. The depth comes from the depth model.": "Kéo để xoay. Độ sâu lấy từ mô hình độ sâu.",
   "The depth model could not run. The depth is guessed from light and shade.": "Không chạy được mô hình độ sâu. Độ sâu được đoán từ sáng và tối.",
+  "Fine detail": "Chi tiết nhỏ",
+  "Set panel corners": "Đặt góc tấm",
+  "Use these corners": "Dùng các góc này",
+  "Find the panel by itself": "Tự tìm tấm",
+  "Drag the four round marks to the corners of the panel.": "Kéo bốn dấu tròn đến các góc của tấm.",
 };

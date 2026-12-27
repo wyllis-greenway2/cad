@@ -7197,4 +7197,9 @@ export const NL: Record<string, string> = {
   "Reading the depth. This can take a minute.": "De diepte wordt gelezen. Dit kan een minuut duren.",
   "Drag to turn. The depth comes from the depth model.": "Sleep om te draaien. De diepte komt uit het dieptemodel.",
   "The depth model could not run. The depth is guessed from light and shade.": "Het dieptemodel kon niet draaien. De diepte is geschat uit licht en schaduw.",
+  "Fine detail": "Fijne details",
+  "Set panel corners": "Hoeken van paneel instellen",
+  "Use these corners": "Deze hoeken gebruiken",
+  "Find the panel by itself": "Paneel zelf zoeken",
+  "Drag the four round marks to the corners of the panel.": "Sleep de vier ronde merken naar de hoeken van het paneel.",
 };

@@ -7197,4 +7197,9 @@ export const SV: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Läser djupet. Det kan ta en minut.",
   "Drag to turn. The depth comes from the depth model.": "Dra för att vrida. Djupet kommer från djupmodellen.",
   "The depth model could not run. The depth is guessed from light and shade.": "Djupmodellen kunde inte köras. Djupet gissas utifrån ljus och skugga.",
+  "Fine detail": "Fina detaljer",
+  "Set panel corners": "Ange panelens hörn",
+  "Use these corners": "Använd dessa hörn",
+  "Find the panel by itself": "Hitta panelen själv",
+  "Drag the four round marks to the corners of the panel.": "Dra de fyra runda märkena till panelens hörn.",
 };

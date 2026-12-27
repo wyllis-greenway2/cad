@@ -64,10 +64,10 @@ export interface Relief { nx: number; ny: number; height: Float32Array; inside: 
 /** What the depth model says of the panel's box: a number for each of its points, larger is nearer, in no unit (`depth.ts`). */
 export interface Depth { data: Float32Array; w: number; h: number }
 
-/** `a` set so that its 2nd and 98th hundredths among the panel's points become 0 and 1, outside the panel 0. */
-function levelled(a: Float32Array, inside: Uint8Array): Float32Array {
+/** `a` set so that the panel's points run from 0 to 1, but for the lowest and highest `tail` of them; outside the panel 0. */
+function levelled(a: Float32Array, inside: Uint8Array, tail = 0.02): Float32Array {
   const sorted = a.filter((_, i) => inside[i] === 1).sort();
-  const lo = sorted[Math.floor(sorted.length * 0.02)] ?? 0, hi = sorted[Math.floor(sorted.length * 0.98)] ?? 1;
+  const lo = sorted[Math.floor(sorted.length * tail)] ?? 0, hi = sorted[Math.floor((sorted.length - 1) * (1 - tail))] ?? 1;
   return a.map((v, i) => (inside[i] ? Math.min(1, Math.max(0, (v - lo) / Math.max(1e-6, hi - lo))) : 0));
 }
 
@@ -91,7 +91,7 @@ function sampled({ data, w, h }: Depth, nx: number, ny: number, inside: Uint8Arr
   return out.map((d, k) => d - (a * ((k % (nx + 1)) / nx - 0.5) + b * (((k / (nx + 1)) | 0) / ny - 0.5) + c));
 }
 
-export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null): Relief {
+export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0): Relief {
   const [bx, by, bw, bh] = found.box;
   const k = Math.min(1, long / Math.max(bw, bh));
   const nx = Math.max(2, Math.round(bw * k)), ny = Math.max(2, Math.round(bh * k)), w = nx + 1, n = w * (ny + 1);
@@ -117,9 +117,13 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
   height = blur(height, w, ny + 1, Math.round(smoothing * side / 200));
   height = levelled(height, inside);
   if (depth) {
-    // the model gives what stands in front of what; a little of the light's finer part puts back the carving it smooths away (less of it, the more smoothing)
-    const model = levelled(sampled(depth, nx, ny, inside), inside), broad = blur(height, w, ny + 1, Math.max(1, Math.round(side / 100))), fine = 0.5 * (1 - smoothing);
-    height = levelled(model.map((d, i) => 0.85 * d + fine * (height[i]! - broad[i]!)), inside);
+    // the shape is the model's alone; `detail` adds back the light's finer part, which finds fine lines but also makes bumps of highlights and shadows
+    let model = blur(levelled(sampled(depth, nx, ny, inside), inside, 0.005), w, ny + 1, Math.round(smoothing * side / 200));
+    if (detail > 0) {
+      const broad = blur(height, w, ny + 1, Math.max(1, Math.round(side / 100)));
+      model = model.map((d, i) => d + 0.5 * detail * (height[i]! - broad[i]!));
+    }
+    height = levelled(model, inside, 0.002);
   }
   return { nx, ny, height, inside };
 }

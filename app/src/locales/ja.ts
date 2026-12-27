@@ -7197,4 +7197,9 @@ export const JA: Record<string, string> = {
   "Reading the depth. This can take a minute.": "奥行きを読み取っています。1分ほどかかることがあります。",
   "Drag to turn. The depth comes from the depth model.": "ドラッグで回転。奥行きは深度モデルによるものです。",
   "The depth model could not run. The depth is guessed from light and shade.": "深度モデルを実行できませんでした。奥行きは明暗からの推定です。",
+  "Fine detail": "細部",
+  "Set panel corners": "パネルの角を指定",
+  "Use these corners": "この角を使う",
+  "Find the panel by itself": "パネルを自動で探す",
+  "Drag the four round marks to the corners of the panel.": "4つの丸印をパネルの角へドラッグします。",
 };

@@ -12,9 +12,12 @@ added to the model as a mesh body or saved as a `.glb` with the picture's colour
 - A background that is not plain is kept as part of the panel. Holes right through the panel are not cut.
 - A mesh body in the model has no colour.
 
+**Set panel corners** shows the photo with four marks to drag: the panel is cut out by them and laid flat. **Fine detail** (starts at
+nothing) adds the light's finer part to the model's shape.
+
 ## The depth model
 
-`model/depth-anything-v2-small.onnx` (27 MB, Apache-2.0, `model/LICENSE.txt`, checksum in `docs/licenses.md`), run by onnxruntime-web
+`model/depth-anything-v2-small.onnx` (50 MB, the 16 bit form; Apache-2.0, `model/LICENSE.txt`, checksum in `docs/licenses.md`), run by onnxruntime-web
 (MIT). Both are fetched from the app's own server, only when a photo is chosen. The runtime runs in a sealed frame
 (`platform/depthframe.ts`): no access to what the browser keeps for the app, and no connections. Base, Large and Giant of the same model
 are non-commercial: never put one of those in its place. The training pictures' terms are not checked: ask a lawyer before a paid release.
@@ -40,6 +43,11 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "The panel could not be added to the model."
 - "Panel added to the model"
 - "Depth model"
+- "Fine detail"
+- "Set panel corners"
+- "Use these corners"
+- "Find the panel by itself"
+- "Drag the four round marks to the corners of the panel."
 - "Reading the depth. This can take a minute."
 - "Drag to turn. The depth comes from the depth model."
 - "The depth model could not run. The depth is guessed from light and shade."

@@ -1,5 +1,5 @@
 depth-anything-v2-small.onnx: Depth Anything V2 Small, by Lihe Yang, Bingyi Kang, Zilong Huang, Zhen Zhao, Xiaogang Xu, Jiashi Feng and Hengshuang Zhao
-(https://github.com/DepthAnything/Depth-Anything-V2), in the ONNX form of https://huggingface.co/onnx-community/depth-anything-v2-small (model_quantized.onnx, unchanged).
+(https://github.com/DepthAnything/Depth-Anything-V2), in the ONNX form of https://huggingface.co/onnx-community/depth-anything-v2-small (model_fp16.onnx, unchanged).
 The authors license the Small model under the Apache License 2.0, whose text follows.
 
                                  Apache License

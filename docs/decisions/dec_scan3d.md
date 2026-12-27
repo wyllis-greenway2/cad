@@ -20,6 +20,10 @@ licence in `docs/licenses.md`). The AI's choices, not reviewed: the 27 MB file; 
 part added back; a "Depth model" tick box to compare with light and shade alone; the runtime sealed in a frame with no access to the app's
 storage and no connections. Open: the model's training pictures' terms (a lawyer, before a paid release).
 
+**Changed after the first use** (`in_3795`, the human's; the fixes proposed by the AI): the 50 MB 16 bit model; the shape is the model's alone, with
+a **Fine detail** slider that starts at nothing for the light's finer part; the depth range is taken from the panel's points; **Set panel
+corners** cuts the panel out by four dragged corners and lays it flat. Light and shade alone is still used if the model is off or cannot run.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

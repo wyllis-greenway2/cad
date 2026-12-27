@@ -16163,3 +16163,8 @@ Said after seeing the first model and the page-based tilt result.
 Asked whether to correct the camera positions of the first mug scan.
 
 > Okay lets pin correcting camera positions, we should probably do that, but I want to brainstorm a little more, so the model still looks fairly terrible, what is the reason it can't reconstruct the coffee mug well?
+
+## in_3795 — 2026-12-27 — approval
+To the question whether to apply the fixes to Scan 3 with the fine detail slider, using model B (the 50 MB `model_fp16.onnx`) or C.
+
+> Apply with model B

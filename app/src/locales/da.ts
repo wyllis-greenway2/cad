@@ -7197,4 +7197,9 @@ export const DA: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Læser dybden. Det kan tage et minut.",
   "Drag to turn. The depth comes from the depth model.": "Træk for at dreje. Dybden kommer fra dybdemodellen.",
   "The depth model could not run. The depth is guessed from light and shade.": "Dybdemodellen kunne ikke køre. Dybden gættes ud fra lys og skygge.",
+  "Fine detail": "Fine detaljer",
+  "Set panel corners": "Sæt panelets hjørner",
+  "Use these corners": "Brug disse hjørner",
+  "Find the panel by itself": "Find panelet automatisk",
+  "Drag the four round marks to the corners of the panel.": "Træk de fire runde mærker til panelets hjørner.",
 };

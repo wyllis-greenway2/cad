@@ -7197,4 +7197,9 @@ export const TR: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Derinlik okunuyor. Bu bir dakika sürebilir.",
   "Drag to turn. The depth comes from the depth model.": "Döndürmek için sürükleyin. Derinlik, derinlik modelinden gelir.",
   "The depth model could not run. The depth is guessed from light and shade.": "Derinlik modeli çalıştırılamadı. Derinlik ışık ve gölgeden tahmin edildi.",
+  "Fine detail": "İnce ayrıntı",
+  "Set panel corners": "Panel köşelerini ayarla",
+  "Use these corners": "Bu köşeleri kullan",
+  "Find the panel by itself": "Paneli kendisi bulsun",
+  "Drag the four round marks to the corners of the panel.": "Dört yuvarlak işareti panelin köşelerine sürükleyin.",
 };

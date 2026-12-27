@@ -7197,4 +7197,9 @@ export const BN: Record<string, string> = {
   "Reading the depth. This can take a minute.": "গভীরতা পড়া হচ্ছে। এতে এক মিনিট লাগতে পারে।",
   "Drag to turn. The depth comes from the depth model.": "ঘোরাতে টানুন। গভীরতা ডেপথ মডেল থেকে আসে।",
   "The depth model could not run. The depth is guessed from light and shade.": "ডেপথ মডেল চালানো যায়নি। আলো-ছায়া থেকে গভীরতা অনুমান করা হয়েছে।",
+  "Fine detail": "সূক্ষ্ম বিবরণ",
+  "Set panel corners": "প্যানেলের কোণ ঠিক করুন",
+  "Use these corners": "এই কোণগুলি ব্যবহার করুন",
+  "Find the panel by itself": "প্যানেল নিজে থেকে খুঁজুন",
+  "Drag the four round marks to the corners of the panel.": "চারটি গোল চিহ্ন টেনে প্যানেলের কোণে নিন।",
 };

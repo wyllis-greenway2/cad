@@ -7197,4 +7197,9 @@ export const EN: readonly string[] = [
   "Reading the depth. This can take a minute.",
   "Drag to turn. The depth comes from the depth model.",
   "The depth model could not run. The depth is guessed from light and shade.",
+  "Fine detail",
+  "Set panel corners",
+  "Use these corners",
+  "Find the panel by itself",
+  "Drag the four round marks to the corners of the panel.",
 ];

@@ -7197,4 +7197,9 @@ export const ID: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Membaca kedalaman. Ini bisa memakan semenit.",
   "Drag to turn. The depth comes from the depth model.": "Seret untuk memutar. Kedalaman berasal dari model kedalaman.",
   "The depth model could not run. The depth is guessed from light and shade.": "Model kedalaman tidak dapat dijalankan. Kedalaman diperkirakan dari terang dan bayangan.",
+  "Fine detail": "Detail halus",
+  "Set panel corners": "Atur sudut panel",
+  "Use these corners": "Pakai sudut ini",
+  "Find the panel by itself": "Cari panel otomatis",
+  "Drag the four round marks to the corners of the panel.": "Seret keempat tanda bulat ke sudut panel.",
 };

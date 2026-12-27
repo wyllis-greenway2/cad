@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { textButton, guardOpenClicks } from "../../ui/look.ts";
 import { panelShell, panelTitle, panelRow, numberInput, noteBox, setNote, panelButtons } from "../../ui/panelkit.ts";
-import { C, LAYER, fontOf } from "../../shared/style.ts";
+import { C, HEX, LAYER, fontOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
 import { unitName } from "../../shared/units.ts";
 
@@ -11,7 +11,9 @@ import { unitName } from "../../shared/units.ts";
 type PanelMesh = { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array };
 
 export interface ReliefTyped { width: string; depth: string; thickness: string }
-export interface ReliefSays { choose(): void; /** a size or the smoothing changed */ change(typed: ReliefTyped, smoothing: number): void; /** the depth model switched on or off */ useModel(on: boolean): void; add(): void; save(): void; close(): void }
+/** Four places in the photo, in its pixels: top left, top right, bottom right, bottom left. */
+type Corners = [[number, number], [number, number], [number, number], [number, number]];
+export interface ReliefSays { choose(): void; /** a size, the smoothing or the fine detail changed */ change(typed: ReliefTyped, smoothing: number, detail: number): void; /** the person wants to set the panel's corners */ corners(): void; /** the depth model switched on or off */ useModel(on: boolean): void; add(): void; save(): void; close(): void }
 
 export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const veil = document.createElement("div");
@@ -28,7 +30,9 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const choose = textButton("Choose photo…", { click: () => say.choose() });
   const smooth = document.createElement("input");
   smooth.type = "range"; smooth.min = "0"; smooth.max = "100"; smooth.step = "5"; smooth.value = "40";
-  const changed = (): void => say.change({ width: width.value, depth: depth.value, thickness: thickness.value }, Number(smooth.value) / 100);
+  const fine = document.createElement("input");
+  fine.type = "range"; fine.min = "0"; fine.max = "100"; fine.step = "5"; fine.value = "0";
+  const changed = (): void => say.change({ width: width.value, depth: depth.value, thickness: thickness.value }, Number(smooth.value) / 100, Number(fine.value) / 100);
   const box = (): HTMLInputElement => {
     const el = numberInput({ onInput: () => {}, onEnter: changed, onEscape: () => say.close() });
     el.addEventListener("change", changed);
@@ -38,17 +42,77 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const sizes = [panelRow(t("Width"), width, unitName("mm")), panelRow(t("Depth"), depth, unitName("mm")), panelRow(t("Thickness"), thickness, unitName("mm"))];
   const smoothRow = panelRow(t("Smoothing"), smooth);
   smooth.addEventListener("change", changed);
+  const fineRow = panelRow(t("Fine detail"), fine);
+  fine.addEventListener("change", changed);
   const useModel = document.createElement("input");
   useModel.type = "checkbox"; useModel.checked = true;
   const modelRow = panelRow(t("Depth model"), useModel);
-  useModel.addEventListener("change", () => say.useModel(useModel.checked));
+  useModel.addEventListener("change", () => { fineRow.el.style.display = useModel.checked ? "" : "none"; say.useModel(useModel.checked); });
   const colour = document.createElement("input");
   colour.type = "checkbox"; colour.checked = true;
   const colourRow = panelRow(t("Colour"), colour);
   colour.addEventListener("change", () => { material.map = colour.checked ? texture : null; material.color.set(colour.checked ? 0xffffff : 0xb8b8b8); material.needsUpdate = true; draw(); });
   const save = textButton("Save with colour", { click: () => say.save() });
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Add to model", click: () => say.add() });
-  card.append(panelTitle(t("Scan 3")), note, choose, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, colourRow.el, save, buttons);
+  const setCorners = textButton("Set panel corners", { click: () => say.corners() });
+  const useCorners = textButton("Use these corners", { click: () => picked(true) });
+  const autoCorners = textButton("Find the panel by itself", { click: () => picked(false) });
+  card.append(panelTitle(t("Scan 3")), note, choose, setCorners, useCorners, autoCorners, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, fineRow.el, colourRow.el, save, buttons);
+  /** what is put away while the corners are being set, and before there is a panel */
+  const ofPanel = [setCorners, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, fineRow.el, colourRow.el, save, buttons.lastElementChild as HTMLElement];
+  const showing = (made: boolean, corners: boolean): void => {
+    for (const el of ofPanel) el.style.display = made && !corners ? "" : "none";
+    if (!useModel.checked) fineRow.el.style.display = "none";
+    useCorners.style.display = autoCorners.style.display = corners ? "" : "none";
+    view.style.display = made && !corners ? "block" : "none";
+    flat.style.display = corners ? "block" : "none";
+  };
+
+  // the photo with its four corner marks, to drag
+  const flat = document.createElement("canvas");
+  flat.style.cssText = `${view.style.cssText};display:none;cursor:crosshair`;
+  veil.append(flat);
+  let pick: { photo: HTMLCanvasElement; corners: Corners; done: (set: Corners | null) => void } | null = null, place = { x: 0, y: 0, k: 1 }, dragged = -1;
+  // (a canvas cannot read the page's colour names: the numbers themselves)
+  const dark = `#${HEX.ink.toString(16).padStart(6, "0")}`, light = `#${HEX.paper.toString(16).padStart(6, "0")}`;
+  function paint(): void {
+    if (!pick || veil.style.display === "none") return;
+    const { clientWidth: w, clientHeight: h } = flat, ratio = window.devicePixelRatio, g = flat.getContext("2d")!;
+    flat.width = w * ratio; flat.height = h * ratio;
+    g.scale(ratio, ratio);
+    const k = Math.min((w - 48) / pick.photo.width, (h - 48) / pick.photo.height);
+    place = { k, x: (w - pick.photo.width * k) / 2, y: (h - pick.photo.height * k) / 2 };
+    g.drawImage(pick.photo, place.x, place.y, pick.photo.width * k, pick.photo.height * k);
+    const at = pick.corners.map(([x, y]) => [place.x + x * k, place.y + y * k] as const);
+    g.beginPath();
+    at.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    // (dark under light, so the lines show on any picture)
+    for (const [colour_, thick] of [[dark, 4], [light, 2]] as const) { g.strokeStyle = colour_; g.lineWidth = thick; g.stroke(); }
+    for (const [x, y] of at) {
+      g.beginPath(); g.arc(x, y, 10, 0, 2 * Math.PI);
+      for (const [colour_, thick] of [[dark, 5], [light, 2]] as const) { g.strokeStyle = colour_; g.lineWidth = thick; g.stroke(); }
+    }
+  }
+  const spot = (e: PointerEvent): [number, number] => {
+    const r = flat.getBoundingClientRect();
+    return [Math.min(pick!.photo.width - 1, Math.max(0, (e.clientX - r.left - place.x) / place.k)), Math.min(pick!.photo.height - 1, Math.max(0, (e.clientY - r.top - place.y) / place.k))];
+  };
+  flat.addEventListener("pointerdown", (e) => {
+    if (!pick) return;
+    const [x, y] = spot(e), far = pick.corners.map(([cx, cy]) => Math.hypot(cx - x, cy - y) * place.k);
+    const nearest = far.indexOf(Math.min(...far));
+    if (far[nearest]! > 40) return;
+    dragged = nearest; flat.setPointerCapture(e.pointerId);
+  });
+  flat.addEventListener("pointermove", (e) => { if (pick && dragged >= 0) { pick.corners[dragged] = spot(e); paint(); } });
+  for (const type of ["pointerup", "pointercancel"]) flat.addEventListener(type, () => { dragged = -1; });
+  function picked(keep: boolean): void {
+    const was = pick;
+    pick = null;
+    showing(true, false);
+    was?.done(keep ? was.corners : null);
+  }
 
   // the picture of the relief: its own small three.js scene, drawn only when something changes
   let renderer: THREE.WebGLRenderer | null = null, texture: THREE.Texture | null = null, shown: HTMLCanvasElement | null = null, across = 100;
@@ -60,7 +124,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   scene.add(mesh, lamp, new THREE.AmbientLight(0xffffff, 1.4));
   let turn = 0, tilt = 0, near = 1;
   function draw(): void {
-    if (veil.style.display === "none") return;
+    if (veil.style.display === "none" || pick) return;
     renderer ??= new THREE.WebGLRenderer({ canvas: view, antialias: true, alpha: true });
     const { clientWidth: w, clientHeight: h } = view;
     renderer.setPixelRatio(window.devicePixelRatio);
@@ -89,7 +153,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
     else if (e.type === "keydown" && e.key === "Enter" && !e.repeat && e.target instanceof HTMLInputElement) { e.preventDefault(); changed(); } // (a key stopped at the window never reaches the box)
   };
   for (const type of ["pointerdown", "wheel", "contextmenu"]) veil.addEventListener(type, (e) => { e.stopPropagation(); if (type === "contextmenu") e.preventDefault(); });
-  window.addEventListener("resize", draw);
+  window.addEventListener("resize", () => { draw(); paint(); });
 
   return {
     open(typed: ReliefTyped): void {
@@ -103,14 +167,20 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
     },
     close(): void {
       veil.style.display = card.style.display = "none";
+      pick = null;
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("keyup", onKey, true);
+    },
+    /** Show the photo and let the four corners be dragged; `done` gets them, or null for the panel to be found by itself. */
+    pick(photo: HTMLCanvasElement, from: Corners, done: (set: Corners | null) => void): void {
+      pick = { photo, corners: from.map((c) => [...c]) as Corners, done };
+      showing(true, true);
+      paint();
     },
     /** `made`: the panel and its picture, or null before there is one. */
     show(note_: string | null, made: { mesh: PanelMesh; picture: HTMLCanvasElement; width: number } | null): void {
       setNote(note, note_);
-      for (const el of [...sizes.map((r) => r.el), smoothRow.el, modelRow.el, colourRow.el, save, buttons.lastElementChild as HTMLElement]) el.style.display = made ? "" : "none";
-      view.style.display = made ? "block" : "none";
+      showing(!!made, !!pick);
       if (!made) return;
       if (shown !== made.picture) {
         shown = made.picture; turn = tilt = 0; near = 1;

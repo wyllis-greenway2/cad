@@ -7197,4 +7197,9 @@ export const TH: Record<string, string> = {
   "Reading the depth. This can take a minute.": "กำลังอ่านความลึก อาจใช้เวลาหนึ่งนาที",
   "Drag to turn. The depth comes from the depth model.": "ลากเพื่อหมุน ความลึกมาจากโมเดลความลึก",
   "The depth model could not run. The depth is guessed from light and shade.": "ไม่สามารถรันโมเดลความลึกได้ ความลึกคาดเดาจากแสงและเงา",
+  "Fine detail": "รายละเอียดเล็ก",
+  "Set panel corners": "กำหนดมุมแผง",
+  "Use these corners": "ใช้มุมเหล่านี้",
+  "Find the panel by itself": "หาแผงอัตโนมัติ",
+  "Drag the four round marks to the corners of the panel.": "ลากเครื่องหมายกลมทั้งสี่ไปที่มุมของแผง",
 };

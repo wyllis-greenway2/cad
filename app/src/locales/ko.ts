@@ -7197,4 +7197,9 @@ export const KO: Record<string, string> = {
   "Reading the depth. This can take a minute.": "깊이를 읽는 중입니다. 1분 정도 걸릴 수 있습니다.",
   "Drag to turn. The depth comes from the depth model.": "끌어서 돌립니다. 깊이는 깊이 모델에서 나옵니다.",
   "The depth model could not run. The depth is guessed from light and shade.": "깊이 모델을 실행하지 못했습니다. 깊이는 빛과 그림자로 추정합니다.",
+  "Fine detail": "세부 묘사",
+  "Set panel corners": "패널 모서리 지정",
+  "Use these corners": "이 모서리 사용",
+  "Find the panel by itself": "패널 자동 찾기",
+  "Drag the four round marks to the corners of the panel.": "둥근 표시 네 개를 패널 모서리로 끌어 놓으세요.",
 };

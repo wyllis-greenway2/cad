@@ -7197,4 +7197,9 @@ export const FI: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Syvyyttä luetaan. Tämä voi kestää minuutin.",
   "Drag to turn. The depth comes from the depth model.": "Käännä vetämällä. Syvyys tulee syvyysmallista.",
   "The depth model could not run. The depth is guessed from light and shade.": "Syvyysmallia ei voitu ajaa. Syvyys arvataan valosta ja varjosta.",
+  "Fine detail": "Hienot yksityiskohdat",
+  "Set panel corners": "Aseta levyn kulmat",
+  "Use these corners": "Käytä näitä kulmia",
+  "Find the panel by itself": "Etsi levy automaattisesti",
+  "Drag the four round marks to the corners of the panel.": "Vedä neljä pyöreää merkkiä levyn kulmiin.",
 };

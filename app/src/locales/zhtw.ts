@@ -7197,4 +7197,9 @@ export const ZHTW: Record<string, string> = {
   "Reading the depth. This can take a minute.": "正在讀取深度，可能需要一分鐘。",
   "Drag to turn. The depth comes from the depth model.": "拖曳可旋轉。深度來自深度模型。",
   "The depth model could not run. The depth is guessed from light and shade.": "深度模型無法執行。深度是依明暗推測的。",
+  "Fine detail": "精細細節",
+  "Set panel corners": "設定面板四角",
+  "Use these corners": "使用這些角",
+  "Find the panel by itself": "自動尋找面板",
+  "Drag the four round marks to the corners of the panel.": "把四個圓形標記拖到面板的四角。",
 };

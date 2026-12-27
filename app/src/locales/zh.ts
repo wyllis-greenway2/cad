@@ -7197,4 +7197,9 @@ export const ZH: Record<string, string> = {
   "Reading the depth. This can take a minute.": "正在读取深度，可能需要一分钟。",
   "Drag to turn. The depth comes from the depth model.": "拖动可旋转。深度来自深度模型。",
   "The depth model could not run. The depth is guessed from light and shade.": "深度模型无法运行。深度是根据明暗推测的。",
+  "Fine detail": "精细细节",
+  "Set panel corners": "设置面板四角",
+  "Use these corners": "使用这些角",
+  "Find the panel by itself": "自动查找面板",
+  "Drag the four round marks to the corners of the panel.": "把四个圆形标记拖到面板的四角。",
 };

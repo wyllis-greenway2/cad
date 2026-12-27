@@ -7197,4 +7197,9 @@ export const FR: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Lecture de la profondeur. Cela peut prendre une minute.",
   "Drag to turn. The depth comes from the depth model.": "Faites glisser pour tourner. La profondeur vient du modèle de profondeur.",
   "The depth model could not run. The depth is guessed from light and shade.": "Le modèle de profondeur n'a pas pu s'exécuter. La profondeur est estimée d'après les ombres et les lumières.",
+  "Fine detail": "Détails fins",
+  "Set panel corners": "Placer les coins du panneau",
+  "Use these corners": "Utiliser ces coins",
+  "Find the panel by itself": "Trouver le panneau seul",
+  "Drag the four round marks to the corners of the panel.": "Faites glisser les quatre repères ronds aux coins du panneau.",
 };

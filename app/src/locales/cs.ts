@@ -7197,4 +7197,9 @@ export const CS: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Zjišťuje se hloubka. Může to trvat minutu.",
   "Drag to turn. The depth comes from the depth model.": "Tažením otáčíte. Hloubka pochází z modelu hloubky.",
   "The depth model could not run. The depth is guessed from light and shade.": "Model hloubky se nepodařilo spustit. Hloubka je odhadnuta ze světla a stínu.",
+  "Fine detail": "Jemné detaily",
+  "Set panel corners": "Nastavit rohy panelu",
+  "Use these corners": "Použít tyto rohy",
+  "Find the panel by itself": "Najít panel automaticky",
+  "Drag the four round marks to the corners of the panel.": "Přetáhněte čtyři kulaté značky do rohů panelu.",
 };

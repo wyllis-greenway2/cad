@@ -7197,4 +7197,9 @@ export const HI: Record<string, string> = {
   "Reading the depth. This can take a minute.": "गहराई पढ़ी जा रही है। इसमें एक मिनट लग सकता है।",
   "Drag to turn. The depth comes from the depth model.": "घुमाने के लिए खींचें। गहराई डेप्थ मॉडल से आती है।",
   "The depth model could not run. The depth is guessed from light and shade.": "डेप्थ मॉडल नहीं चल सका। गहराई का अनुमान रोशनी और छाया से लगाया गया है।",
+  "Fine detail": "बारीक विवरण",
+  "Set panel corners": "पैनल के कोने तय करें",
+  "Use these corners": "इन कोनों का उपयोग करें",
+  "Find the panel by itself": "पैनल अपने आप ढूँढें",
+  "Drag the four round marks to the corners of the panel.": "चारों गोल निशान पैनल के कोनों तक खींचें।",
 };
