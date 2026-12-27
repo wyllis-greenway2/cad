@@ -19,7 +19,7 @@ import { sendHelp } from "./platform/help-send.ts";
 import { readEnvironment, readLayout } from "./platform/environment.ts";
 import { attachInput } from "./platform/dom-input.ts";
 import { createRecognizer } from "./interaction/recognizer.ts";
-import { createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, settleSession, run, scene, selection, refresh } from "./interaction/session.ts";
+import { createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, settleSession, run, scene, selection, refresh, goToCursor } from "./interaction/session.ts";
 import type { Session } from "./interaction/session.ts";
 import type { ReceiverValues, ReceiverPlan } from "./interaction/addpart.ts";
 import { pickPlace, dragTarget, rowOf, movedBy, movedTarget } from "./interaction/holemove.ts";
@@ -118,7 +118,7 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitSize } from "./ui/splitsize.ts";
 import { createConnectPanel } from "./ui/connectpanel.ts";
-import { CONNECT_ID, connectFaces, kindsFor, seatFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { CONNECT_ID, connectFaces, kindsFor, seatFaces, stepFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
@@ -2307,7 +2307,7 @@ let lastText: Partial<TextAnswers> | null = null;
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
 /** Connect (`dec_connect_tool`): the lip is made at once, sized from the wall; the window then makes it again for each number, or takes it away. */
-let connectJob: { base: Session; faces: ConnectFaces; step: string; kind: LipValues["kind"]; /** the mate made first, of faces that stood apart */ seat: Command | null } | null = null;
+let connectJob: { base: Session; faces: ConnectFaces; step: string; kind: LipValues["kind"]; /** the mate made first, of faces that stood apart */ seat: Command | null; /** a connector opened again by its step's pencil: the session as the window last left it */ edit?: Session } | null = null;
 function connectStart() {
   const q = connectFaces(scene(state.session), selection(state.session));
   if (!q.ok) return say(`Connect: ${q.why}`);
@@ -2325,8 +2325,23 @@ function connectStart() {
   connectPanel.open(values, kindsFor(faces));
   connectMake(values);
 }
-/** Whether the lip is still the last thing done: after anything else the window lets go and the lip stays as it is (undo takes it). */
-const connectHeld = (): boolean => scene(state.session).steps.at(-1)?.id === connectJob?.step;
+/** A connector's pencil: its window again, on the step's own numbers (the numbers in the list are there too). */
+function connectReopen(id: string, params: Readonly<Record<string, number | string>>) {
+  const h = state.session.history;
+  let at = 0;
+  while (at <= h.commands.length && !(h.snapshots[at] ?? h.base).steps.some((x) => x.id === id)) at++;
+  const faces = stepFaces(scene(goToCursor(state.session, Math.max(0, at - 1))), params);
+  const kind = String(params.kind ?? "lip") as LipValues["kind"];
+  const values: LipValues = { kind, width: Number(params.width), height: Number(params.height), gap: Number(params.gap), count: Number(params.count ?? 2), flip: Number(params.flip) === 1 };
+  connectJob = { base: state.session, faces, step: id, seat: null, kind, edit: state.session };
+  connectPanel.typed.clear();
+  connectPanel.open(values, kindsFor(faces));
+}
+/** Whether the lip is still the last thing done (opened again: whether nothing but the window has changed the history): after anything else the window lets go and the lip stays as it is (undo takes it). */
+const connectHeld = (): boolean => {
+  const was = connectJob?.edit?.history, h = state.session.history;
+  return was ? h.commands === was.commands && h.cursor === was.cursor : scene(state.session).steps.at(-1)?.id === connectJob?.step;
+};
 function connectMake(v: LipValues) {
   if (!connectJob) return;
   if (v.kind !== connectJob.kind) { // (another type: its own sizes, but for the numbers typed)
@@ -2335,17 +2350,22 @@ function connectMake(v: LipValues) {
     connectJob.kind = v.kind;
     connectPanel.open(v, kindsFor(connectJob.faces));
   }
-  const lip = lipCommand(connectJob.step, connectJob.faces, v);
+  const lip: Command = connectJob.edit
+    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, flip: v.flip ? 1 : 0 } }
+    : lipCommand(connectJob.step, connectJob.faces, v);
   const next = run(connectJob.base, connectJob.seat ? { type: "batch", commands: [connectJob.seat, lip] } : lip, { watchAll: true });
   state = { ...state, session: next };
+  if (connectJob.edit) connectJob.edit = next;
   connectPanel.say(next.outcome.errors[connectJob.step] ?? (connectJob.faces.wall !== null && v.width + v.gap >= connectJob.faces.wall ? "the connector is as wide as the wall or wider" : null));
   saidAgain();
   dirty = true;
 }
 function connectEnd(keep: boolean) {
   if (connectJob && !keep && connectHeld()) { state = { ...state, session: connectJob.base }; saidAgain(); dirty = true; }
+  const reopened = connectJob?.edit ? connectJob.step : null;
   connectJob = null;
   connectPanel.close();
+  if (reopened && state.stepEdit === reopened) dispatch({ type: "stepEdit", id: reopened }); // (the pencil closed with its window: a model gone back to the step comes to the end again)
 }
 /** Carve face (`dec_mesh_bodies`): the two faces are taken from what is selected, the pattern is asked, and the step is made. */
 async function carveFlow() {
@@ -3204,6 +3224,10 @@ function dispatch(i: Intent, again = false) {
   } else {
     // pointing around does not close a menu; any other intent does
     if (!["hover", "hoverEnd", "runAction"].includes(i.type) && (menu.open || (ring.open && !recognizer.game))) closeMenus(); // (in game mode keys and the view do not close the ring, `in_441`, `in_467`)
+  }
+  if (state.stepEdit && state.stepEdit !== before.stepEdit) { // (a connector's pencil opens the Connect window again)
+    const st = scene(state.session).steps.find((x) => x.id === state.stepEdit);
+    if (st?.type === "lip") connectReopen(st.id, st.params);
   }
   dirty = true;
 }

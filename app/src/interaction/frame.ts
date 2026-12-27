@@ -1611,6 +1611,7 @@ function toolOf(s: AppState, answer: KernelResult["mesh"] | null, /** the kernel
  */
 let wallMemo: { kernel: unknown; key: string; base: ReturnType<typeof wallBase> } | null = null;
 function hollowGhost(s: AppState, op: Op): { tris: number[]; rim: [Vec3, Vec3][]; look: "body" } | null {
+  if (op.stepOpen) return null; // (a hollow opened again: the body drawn is hollow already, and moving its surfaces in moved the outside and the inside at once; the kernel's preview is drawn)
   const sess = op.made ? undone(s.session) : s.session;
   const k = sess.outcome.kernel;
   if (!k || !k.mesh || !k.faces || k.stale) return null;

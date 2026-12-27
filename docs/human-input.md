@@ -15809,3 +15809,7 @@ One cage over several faces (`dec_smooth_cage`): answering "Build one cage acros
 (Asked whether to test the four cylinder fixes in a browser.)
 
 > Test on my cylinder
+
+## in_3724 — 2026-12-27 — directive
+
+> I will check. There was a bug in this file where for some reason the bottom body couldn't be made visible no matter how many times I clicked the eye symbol in history. Can you see that in the file data? Also there seems to be a problem with editing history steps in general, like for example editing a lip doesn't bring back up the full lip menu, editing a hollow doesn't actually do the original hollow operation, instead it seems to inflate or deflate both surfaces at the same time?

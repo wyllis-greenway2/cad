@@ -129,6 +129,24 @@ export function lipValues(f: ConnectFaces, kind: ConnectKind = kindsFor(f)[0]!):
   return { kind, width, height, gap: c.gapMm, count: wall === null ? 2 : 4, flip: false };
 }
 
+/**
+ * The faces of a connector made before, so that its window can be opened again: found on the model as it stood before the step, by their lasting names or else their planes. Where they are not found the
+ * wall is told from the step's own width (`settings.connect.widthOfWall`), which keeps the types the step could be changed to.
+ */
+export function stepFaces(before: Scene, p: Readonly<Record<string, number | string>>): ConnectFaces {
+  const find = (text: string, body: string): Ref | undefined => {
+    const f = text.split(","), [x, y, z, d] = f.slice(0, 4).map(Number), name = f[7] ?? "";
+    const rims = (Object.keys(before.parts) as Ref[]).flatMap((r) => { const q = rimAt(before, r); return q && q.body === body ? [q] : []; });
+    return (rims.find((q) => !!name && q.name === name) ?? rims.find((q) => q.n[0] * x! + q.n[1] * y! + q.n[2] * z! > 0.99999 && Math.abs(q.d - d!) < 1e-3))?.ref;
+  };
+  const [a, abody, b, bbody] = [String(p.a), String(p.abody), String(p.b), String(p.bbody)];
+  const [ra, rb] = [find(a, abody), find(b, bbody)];
+  const found = ra && rb ? connectFaces(before, [ra, rb]) : null;
+  const kind = String(p.kind ?? "lip"), width = Number(p.width);
+  const told = kind === "lip" ? width / settings.connect.widthOfWall : kind === "tongue" ? width * 3 : null;
+  return { a, abody, b, bbody, wall: found?.ok ? found.faces.wall : told, span: found?.ok ? found.faces.span : width * 6, apart: null };
+}
+
 export const lipCommand = (id: string, f: ConnectFaces, v: LipValues): Command => ({
   type: "addStep",
   step: { id, type: "lip", parts: [], params: { a: f.a, abody: f.abody, b: f.b, bbody: f.bbody, kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, ...(v.flip ? { flip: 1 } : {}) } },
