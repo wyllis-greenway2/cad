@@ -16310,3 +16310,8 @@ A Mesh detail slider in Scan 3's window, proposed in answer to the question befo
 Undo in a tool in hand must step back, not close it; asks which other operations close on Ctrl+Z, how work in Sculpt is kept safe, and whether edits should be applied as they are made (the last is a question, not decided).
 
 > Ctrl Z seems to entirely cancel and close the deform with cage operation, it should just undo a step but not undo the operation. Can you see if ctrl z cancels our other operations too? Also I am a little worried about what happens if someone does a lot of work in sculpt and then it is all lost if the apply doesn't work properly. How can we prevent against this? Do you think it might make sense to actually just apply the edits as you go kind of like they are each individual body operations instead of setting up one giant operation in a certain way? kind of like how in sketching each line is added even if sketch mode is exited?
+
+## in_3825 — 2026-12-27 — directive
+After the report on `in_3745` listed the cases still silent.
+
+> Fix the silent ones that are left
