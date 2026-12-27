@@ -11,7 +11,7 @@ import { newHistory } from "../operation/history.ts";
 import { canStayThrough, askAll } from "../operation/throughcut.ts";
 import type { Command } from "../operation/commands.ts";
 import { run, type Session } from "./session.ts";
-import { graphOf, GEAR_ADRIFT } from "./engine.ts";
+import { graphOf, GEAR_ADRIFT, sameSide } from "./engine.ts";
 import { initialClick } from "./selection.ts";
 import { startOp, opCommand, wallSaid, type Op } from "./operations.ts";
 import { markPulls } from "./holecarry.ts";
@@ -223,6 +223,14 @@ function stillThere(sc: Scene, st: Step): Ref[] {
     }))];
   }
   const found = named("plane", String(p.fname ?? ""));
+  // (the name has gone to another piece than the one that was picked, told by what bounds it: the piece that is it, if one can be told, and never the one that only has the name)
+  const side = p.fside === undefined ? null : String(p.fside);
+  const sideCuts = String(p.fcuts ?? "").split(" ").filter(Boolean);
+  const sideOfRef = (r: Ref): "same" | "other" | null => { const q = sc.parts[r]; return q?.kind === "plane" ? sameSide(side, q.beside, sideCuts) : null; };
+  if (found.some((r) => sideOfRef(r) === "other")) {
+    const same = inBody(Object.values(sc.parts).filter((q) => q.kind === "plane" && q.origin === "body" && sameSide(side, q.beside, sideCuts) === "same").map((q) => q.ref));
+    return same.length === 1 && typeof pullOf(sc, st, same[0]!) !== "string" ? same : [];
+  }
   // (a cut put earlier in the history has divided the face: the name may be on a piece that was never picked, so it is not taken by name, `dec_split_face_both_pieces`)
   const divided = nameInDoubt(sc, found, p.fcuts);
   const by = divided ? [] : found;
@@ -265,8 +273,8 @@ export function repickAnswered(s: AppState): AppState {
 /** The numbers of a step that say which edges or which face it works on. */
 const EDGE_REFS = ["ranks", "sigs", "enames", "ecuts", "eothers", "eranked", "fbody", "face", "dface"];
 const HOLLOW_REFS = ["mode", "faces", "ocuts", "ooutline", "fbody"];
-const SPLIT_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "fname", "fothers", "fcuts", "fbody"];
-const FACE_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "cax", "cdx", "cdy", "cdz", "ccx", "ccy", "ccz", "cr", "clo", "chi", "cconvex", "fname", "fothers", "fcuts", "fnth", "fjoins", "foutline", "fbody", "early", "carry", "through"];
+const SPLIT_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "fname", "fothers", "fcuts", "fside", "fbody"];
+const FACE_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "cax", "cdx", "cdy", "cdz", "ccx", "ccy", "ccz", "cr", "clo", "chi", "cconvex", "fname", "fothers", "fcuts", "fnth", "fjoins", "foutline", "fside", "fbody", "early", "carry", "through"];
 
 /** The step's numbers with what says where it works taken from `made`; all else (its size) stays. */
 const replaced = (st: Step, made: Step["params"], keys: readonly string[]): Record<string, string | number> => ({

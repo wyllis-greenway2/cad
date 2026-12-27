@@ -1037,7 +1037,7 @@ const bodyOfParts = (scene: Scene, refs: readonly (Ref | undefined)[]): Record<s
  * Only of a flat face: a round wall has a lasting name too (along a world axis `curved`, about a tilted axis `rounded`, `in_2977`), which is a round face's and is given by the round wall's own builders; as a
  * flat face's name it would give the wall's axis for the way the face looks (after review).
  */
-const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved && !p.rounded ? { fname: p.stable, ...(p.stableOthers?.length ? { fothers: p.stableOthers.join(" ") } : {}), fcuts: cutsSaid(p), fjoins: p.joins?.join(" ") || "-", ...outlineParam(p) } : {}; };
+const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved && !p.rounded ? { fname: p.stable, ...(p.stableOthers?.length ? { fothers: p.stableOthers.join(" ") } : {}), fcuts: cutsSaid(p), fjoins: p.joins?.join(" ") || "-", ...(p.beside ? { fside: p.beside } : {}), ...outlineParam(p) } : {}; };
 /** The outline of the flat face a step picks, kept in it (`foutline`, `ooutline`; `dec_split_face_both_pieces`, `in_3487`): by it the pieces are told when a cut put earlier divides the face again. */
 function outlineParam(p: Part | undefined): { foutline?: string } {
   const foutline = p?.kind === "plane" && !p.curved && !p.rounded ? outlineText(p.mesh, normalOfPlane(p)) : undefined;

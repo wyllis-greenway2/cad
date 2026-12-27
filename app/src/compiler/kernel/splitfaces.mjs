@@ -81,6 +81,131 @@ export function wallPlace(names, name) {
   return { list, at: list.indexOf(own) };
 }
 
+/** The face a name's face was first cut from. */
+const rootOf = (m) => m.split?.[0]?.[0] ?? m.name;
+
+/** For each face name, the faces that have an edge with it, each by the face it was first cut from: what bounds a piece, which stays when the cut that made the piece is moved or resized. */
+function besides(names, edges) {
+  const byName = new Map(names.map((m) => [m.name, m]));
+  const out = new Map();
+  const add = (name, other) => { if (!out.has(name)) out.set(name, new Set()); out.get(name).add(byName.has(other) ? rootOf(byName.get(other)) : other); };
+  for (const e of edges) {
+    const [x, y] = (e.pairs?.[0] ?? e.name.replace(/#\d+$/, "")).split("|");
+    if (y === undefined) continue;
+    add(x, y);
+    add(y, x);
+  }
+  return (name) => out.get(name) ?? new Set();
+}
+
+/**
+ * What a step keeps of the piece it is picked on (`fside`), as a function of the piece's name: `@<the face it was cut from>`, `+f` for a face beside it that is not beside every piece of that face, `-f` for one
+ * beside another piece and not it. Undefined for a face that was never divided, or where the pieces have the same faces beside them.
+ */
+export function sidesSaid(names, edges) {
+  let near = null;
+  const families = new Map();
+  return (name) => {
+    const own = (names ?? []).find((m) => m.name === name);
+    if (!own || own.kind || !own.split?.length) return undefined;
+    near ??= besides(names, edges ?? []);
+    const root = rootOf(own), key = `${root} ${own.n.map((v) => v.toFixed(6)).join()}`;
+    let family = families.get(key);
+    if (!family) {
+      const kin = names.filter((m) => !m.kind && rootOf(m) === root && along(m.n, own.n) >= 1 - 1e-6);
+      const count = new Map();
+      for (const m of kin) for (const f of near(m.name)) count.set(f, (count.get(f) ?? 0) + 1);
+      families.set(key, (family = { size: kin.length, told: [...count].filter(([, k]) => k < kin.length).map(([f]) => f).sort() }));
+    }
+    if (family.size < 2 || !family.told.length) return undefined;
+    const mine = near(own.name);
+    return [`@${root}`, ...family.told.map((f) => (mine.has(f) ? "+" : "-") + f)].join(" ");
+  };
+}
+
+/** Whether a face beside was made by the step that made the face the pieces were cut from (`root`), or by a cut that divided it: what says most of a piece. A hole or a boss that stands on one says less. */
+function bounds(root, cuts) {
+  const marks = [`${root.split(":")[0]}:`, ...cuts.map((c) => `${stepOfCut(c)}:`)];
+  return (f) => f.startsWith(marks[0]) || marks.slice(1).some((m) => f.startsWith(m) || f.includes(m));
+}
+
+/**
+ * Whether the face that says `now` of itself (`sidesSaid`) is the piece a step kept as `kept`: "same", "other", or null when it cannot be told. `cuts`: the ops that had divided the face; the faces they and the
+ * face's own step made are asked first (`bounds`).
+ */
+export function sameSide(kept, now, cuts = []) {
+  if (!kept || !now) return null;
+  const [a, ...was] = String(kept).split(" "), [b, ...is] = String(now).split(" ");
+  if (a !== b) return "other";
+  const has = new Set(is), first = bounds(a.slice(1), cuts);
+  const said = (list) => ({ agree: list.some((t) => t[0] === "+" && has.has(t)), against: list.some((t) => has.has((t[0] === "+" ? "-" : "+") + t.slice(1))) });
+  const main = said(was.filter((t) => first(t.slice(1))));
+  if (main.against) return "other";
+  if (main.agree) return "same";
+  const all = said(was);
+  return all.agree === all.against ? null : all.agree ? "same" : "other";
+}
+
+/**
+ * Which piece a step was picked on, told by what bounds each (`side`, `sidesSaid`), not by where the name's point fell. `own`: the face that has the step's name, when one does; `n`: the way the step saw its face
+ * look; `cuts`: the ops that had divided it. The faces of the face's own step and of those cuts are asked first; all that was kept only when they do not single one piece out. A face a cut made moves with the
+ * cut, so the faces of the body that were there before say more than the cut's own walls.
+ * `{ pieces }`: told. With `unsure`: the best there is, to be said; with `whole`, there is only one. `{ gone }`: what is left is none of it. Null: nothing has the name and nothing tells.
+ */
+export function pieceBeside(names, edges, side, cuts, own, n) {
+  const [root, ...told] = String(side).split(" ").filter(Boolean);
+  const fits = !!own && rootOf(own) === root.slice(1);
+  const way = fits ? own.n : n; // (the body may have been turned since: the face's own way; a name that went to another face says nothing of it)
+  const kin = names.filter((m) => !m.kind && rootOf(m) === root.slice(1) && along(m.n, way) >= 1 - 1e-6);
+  const unsure = () => (!own ? null : !fits && along(own.n, n) < 1 - 1e-6 ? { gone: true } : { pieces: [own], unsure: true });
+  if (!kin.length) return unsure();
+  const near = besides(names, edges);
+  const ops = cuts.map(stepOfCut);
+  const made = (f) => ops.some((op) => f.startsWith(`${op}:`) || f.includes(`${op}:`));
+  const first = bounds(root.slice(1), cuts);
+  // (a pull made before a round is judged on the body without it: the round's face is not there, and every piece still reaches the face that the round took from the others, which tells nothing)
+  const absent = told.some((t) => !names.some((m) => rootOf(m) === t.slice(1)));
+  const telling = absent && kin.length > 1 ? told.filter((t) => !kin.every((m) => near(m.name).has(t.slice(1)))) : told;
+  const marked = (list) => kin.map((m) => {
+    const by = near(m.name);
+    const count = (sign, f) => list.filter((t) => t[0] === sign && f(t.slice(1)) && by.has(t.slice(1))).length;
+    const net = (f) => count("+", f) - count("-", f);
+    return { m, outer: net((f) => first(f) && !made(f)), wall: net(made), rest: net((f) => !first(f)), yes: count("+", () => true), no: count("-", () => true), exact: list.every((t) => (t[0] === "+") === by.has(t.slice(1))) };
+  });
+  // One piece has beside it just what the picked one had; or some have nothing against them, and none is partly both.
+  const singled = (marks) => {
+    const exact = marks.filter((x) => x.yes && x.exact);
+    if (exact.length === 1) return exact;
+    const sure = marks.filter((x) => x.yes && !x.no);
+    return sure.length && marks.every((x) => !x.yes || !x.no) ? sure : null;
+  };
+  const main = singled(marked(telling.filter((t) => first(t.slice(1)))));
+  if (main?.length === 1) return { pieces: [main[0].m] };
+  const marks = marked(telling);
+  const sure = singled(marks);
+  if (sure) return { pieces: sure.map((x) => x.m) };
+  if (marks.every((x) => !x.yes)) return marks.every((x) => x.no) ? { gone: true } : unsure();
+  const best = [...marks].sort((a, b) => b.outer - a.outer || b.wall - a.wall || b.rest - a.rest || (b.m === own) - (a.m === own))[0];
+  return { pieces: [best.m], unsure: true, whole: marks.length === 1 };
+}
+
+/**
+ * `pieces` and every other part that a cut made later (not in `cuts`, after all of them) has divided from the face each was divided from: a part with nothing beside it that tells is still of the picked piece,
+ * and a part a later cut made of another piece is not.
+ */
+export function withHalves(names, pieces, cuts, order) {
+  const last = Math.max(-1, ...cuts.map((c) => order?.get(stepOfCut(c)) ?? -1));
+  const later = ([, op]) => !cuts.includes(op) && (order?.get(stepOfCut(op)) ?? Infinity) > last;
+  const key = ([face, op]) => `${face} ${op}`;
+  const out = new Set(pieces);
+  for (;;) {
+    const divided = new Set([...out].flatMap((m) => (m.split ?? []).filter(later).map(key)));
+    const more = names.filter((m) => !m.kind && !out.has(m) && (m.split ?? []).some((e) => divided.has(key(e))) && [...out].some((o) => rootOf(o) === rootOf(m) && along(o.n, m.n) >= 1 - 1e-6));
+    if (!more.length) return [...out];
+    for (const m of more) out.add(m);
+  }
+}
+
 const along = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 /** mm a point must lie inside a face's box to be over it, and a box side shorter than twice this is the flat side of the box. */
 const OVER = 1e-3;
