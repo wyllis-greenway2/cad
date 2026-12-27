@@ -15865,3 +15865,8 @@ The AI asked to replay the saved model in the kernel to check the fix.
 Round caps and Inflate on the smooth cage (`dec_smooth_cage`): answering "Do you want me to add both?"
 
 > Add caps and Inflate
+
+## in_3735 — 2026-12-27 — directive
+The cage should carry on round a body's corners (`dec_smooth_cage`).
+
+> It doesn't seem like you can't sculpt around corners of a body to start the next face under the tool as a cage

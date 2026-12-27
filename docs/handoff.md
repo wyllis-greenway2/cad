@@ -11912,3 +11912,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3285 — 2026-12-27
 
 `in_3734`: cage on round end caps (`capPatch`), Inflate brush in the cage. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app.
+
+## Handoff 3286 — 2026-12-27
+
+`in_3735`: one selected face no longer limits the cage; a reopened cage grows to the rest of the body. Cause found by reading, not reproduced. Add line is now only on a body with one cageable face. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app.

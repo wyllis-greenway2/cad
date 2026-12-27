@@ -71,7 +71,7 @@ function joined(faces: readonly Face[], nets: readonly Net[], soft: readonly boo
     if (i < LAST) { near[n]!.add(row[i + 1]!); near[row[i + 1]!]!.add(n); }
     if (j < LAST) { near[n]!.add(p.at[j + 1]![i]!); near[p.at[j + 1]![i]!]!.add(n); }
   }));
-  const m: Multi = { patches, seams, pts, flat, rim, near: near.map((s) => [...s]), soft: seams.map((_, i) => (soft ? !!soft[i] : smooth[i]!)), off: new Map() };
+  const m: Multi = { patches, seams, pts, flat, rim, near: near.map((s) => [...s]), soft: seams.map((_, i) => soft?.[i] ?? smooth[i]!), off: new Map() };
   for (const [n, met] of corners(m)) if (!m.rim[n] && met.every((e) => smooth[e.seam])) { const to = mean(met.map((e) => pts[e.next]!)); m.off.set(n, [0, 1, 2].map((k) => pts[n]![k]! - to[k]!) as V3); }
   return m;
 }
