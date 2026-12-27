@@ -10,7 +10,8 @@ import { settings } from "../../shared/settings.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
 import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
-import { takeBackLast, putBackLast, dropTakenBack, scene as sceneOf, selection as selectionOf, run, suppressTold, standingOf, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
+import { bodyOfPart } from "../../operation/roundbody.ts";
+import { takeBackLast, putBackLast, dropTakenBack, scene as sceneOf, selection as selectionOf, run, suppressTold, wallPullTold, standingOf, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
 import { nearCommand, recentCommand, snapCommand, lockCommand, lockAllCommand, lockId, lockMate, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction, refusal } from "../actions.ts";
@@ -45,7 +46,7 @@ import { faceSketchCommand } from "../offsetbody.ts";
 import { placements, MOST } from "../../operation/repeat.ts";
 import type { Part } from "../../operation/part.ts";
 import { runOp } from "../runop.ts";
-import { lookup, nextId, figuresOf, isSuppressed, isLinked } from "../../operation/scene.ts";
+import { lookup, nextId, figuresOf, figureRefs, isSuppressed, isLinked } from "../../operation/scene.ts";
 import { sketchIdOf } from "../../operation/ownership.ts";
 import { evaluate } from "../../operation/parameters.ts";
 import { valuesOf } from "../../operation/paramscene.ts";
@@ -441,6 +442,9 @@ function foldMove(op: NonNullable<AppState["op"]>): NonNullable<AppState["op"]> 
 }
 /** The state after a push that took the whole body away: the tool is put away and the bar says so (`in_3059`). */
 export const wholeCut = (s: AppState, session: Session): AppState => ({ ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: WHOLE_BODY_CUT } });
+/** Whether a circle makes material in some step (a post, a disc): a circle that only cuts is a hole or a slot, and every body it goes through changing with it is what was asked. */
+const addsWith = (scene: Scene, circle: string): boolean => scene.steps.some((st) => st.type !== "pattern" && st.params.mode !== "cut" && figureRefs(st).includes(circle as never));
+
 export function commitOp(s0: AppState): AppState {
   if (!s0.op) return s0;
   const s = s0.op.free && s0.op.typed !== "" ? { ...s0, op: foldMove(s0.op) } : s0; // (a number typed after Tab: folded into the move's vector)
@@ -482,7 +486,11 @@ export function commitOp(s0: AppState): AppState {
   const shared = lim || atMost !== null || made0.message ? null : sharedCircleNote(sceneOf(made0), s.op.edit); // (a wall of a circle that other linked bodies are made from: said, nothing asked, `in_2913`)
   const sharedSide = shared || s.op.kind !== "pushpull" ? null : sharedSideOf(sceneOf(sess), s.op.edit, s.op.stable); // (a side of a linked body whose sketch line other linked bodies share: said with Unlink beside it, `in_3035`)
   const slides = shared || sharedSide || s.op.kind !== "pushpull" ? null : farEndSlides(sceneOf(sess), s.op.edit); // (a body turned about its middle whose end pull edits the step's depth: the other end moves, said, `in_3049`)
-  const next = shared ? { ...made0, message: shared } : slides === "copied" ? { ...made0, message: FAR_END_MOVES } : lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} of ${lengthSetText(lim.asked)} ${unitName("mm")} is cut down; a sliver is left` } : atMost !== null ? { ...made0, message: `Limit ${lengthSetText(atMost)} ${unitName("mm")}: the largest ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} here; a sliver is left` } : made0;
+  const next0 = shared ? { ...made0, message: shared } : slides === "copied" ? { ...made0, message: FAR_END_MOVES } : lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} of ${lengthSetText(lim.asked)} ${unitName("mm")} is cut down; a sliver is left` } : atMost !== null ? { ...made0, message: `Limit ${lengthSetText(atMost)} ${unitName("mm")}: the largest ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} here; a sliver is left` } : made0;
+  const pulled = s.op.kind === "pushpull" && s.op.edit?.kind === "radius" && s.op.parts[0] ? bodyOfPart(sceneOf(sess), s.op.parts[0]) : null; // (a round wall that changes its circle: the other pieces cut from it change too, and may join)
+  const picked = pulled ? sceneOf(sess).parts[pulled] : undefined;
+  const wall = pulled ? sceneOf(sess).parts[s.op.parts[0]!] : undefined;
+  const next = picked?.kind === "body" ? wallPullTold(next0, { before: sceneOf(sess), body: picked.id, part: wall?.kind === "plane" && !!wall.round && addsWith(sceneOf(sess), (s.op.edit as { circle: string }).circle) }) : next0;
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   const pastModel = s.op.kind === "move" && s.op.target === "sheet" && s.op.typed !== "" && sectionPastModel(sceneOf(next), s.op.parts[0]!); // (a section typed far out goes there, and it is said, `in_3176`)

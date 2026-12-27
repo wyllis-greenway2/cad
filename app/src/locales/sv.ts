@@ -7144,4 +7144,11 @@ export const SV: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "en gering kräver att båda brädorna slutar i samma hörn",
   "a snap hook needs a snap catch above zero": "en snäpphake kräver ett snäppdjup över noll",
   "this arm is short for how far it bends: it may break": "armen är kort för hur mycket den böjs: den kan gå av",
+  "part of the sketch of this step is over nothing now: check it": "en del av stegets skiss ligger nu över tomma luften: kontrollera",
+  "one shape of this step cuts nothing now: check it": "en form i detta steg skär nu ingenting: kontrollera",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "ett namn, en färg eller en flytt kan nu sitta på en annan kropp, eller på ingen: kontrollera kropparna eller ångra",
+  "this pull joined two bodies into one: undo if that was not meant": "det här draget slog ihop två kroppar till en: ångra om det inte var meningen",
+  "this pull took a whole body away: undo if that was not meant": "det här draget tog bort en hel kropp: ångra om det inte var meningen",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "en annan kropp delar den här runda väggen och ändrades med: ångra, eller Koppla loss för att ändra bara en",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "den här runda väggen finns i två kroppar och den här biten kan inte ändras ensam",
 };

@@ -2,6 +2,7 @@
 // each operation by a marker, a point inside it (the middle of its box, kept up to date): the solid that holds a body's marker is that body, a solid with no marker is a new body (named by the operation that made it), and a
 // marker with no solid of its own any more (two bodies joined, one cut away) is gone. A marker also says which solid it was given (`lump`, `key`): a step that names a body takes that solid, and where two solids are
 // equally near a marker (two bodies in the same place) the body is told by its solid, not by the order of the list (`in_2801`). Pure geometry on plain numbers and replicad shapes; nothing here leaves the kernel folder.
+import { handsOf, sameHand, unranked } from "../../../shared/pieceside.mjs";
 import { getOC } from "replicad";
 import { facesOf } from "./topo.mjs";
 import { lineageOf } from "./booleans.mjs";
@@ -110,7 +111,7 @@ export function trackBodies(prev, shape, opId, pins = [], from = null, told = nu
  * (`told.walls`): a piece is on its side of a line wherever the cut is moved and however the body is resized. Then, for what has no such walls, the faces of the body as it was before the cut that only this piece
  * has. Written after the first answer (`told.out`, the piece the marker chose), and read from then on. A piece trimmed away leaves the others their own names, never the one it had. Where this does not tell, the
  * place of the piece among the others (lowest corner first) is taken, and that is said (`told.unsure`).
- * The record: JSON `[[the body's name, [[slot, place, [faces], [walls]]]]]`; slot -1 keeps the body's name, slot n is the n-th new name of the step (`opId`, `opId.1`).
+ * The record: JSON `[[the body's name, [[slot, place, [faces], [walls], the hands of a look-alike by face (`handAlike`)]]]]`; slot -1 keeps the body's name, slot n is the n-th new name of the step (`opId`, `opId.1`).
  */
 const slotId = (opId, n) => (n ? `${opId}.${n}` : opId);
 const byPlace = (a, b) => { const p = [...a.min, ...a.max], q = [...b.min, ...b.max]; for (let i = 0; i < 6; i++) if (Math.abs(p[i] - q[i]) > BOX_SLACK) return p[i] - q[i]; return 0; };
@@ -125,14 +126,14 @@ function piecesNamed(prev, from, shape, opId, told) {
   was.forEach((s, i) => facesOf(s).forEach((f) => owner.set(f.hashCode, i)));
   const groups = new Map(); // a solid of before -> the solids made of it alone, each with the faces it has of it
   for (const s of now) {
-    const src = new Set(), faces = new Set(), made = new Set();
+    const src = new Set(), faces = new Set(), made = new Set(), named = new Map(); // (`named`: the name before of each face that has one)
     for (const f of facesOf(s)) {
       // (back through the booleans a step of several made one after the other)
       let old = false;
       for (let todo = [f.hashCode], hop = 0; todo.length && hop < 8; hop++) {
         const next = [];
         for (const h of todo) {
-          if (owner.has(h)) { old = true; src.add(owner.get(h)); if (told.names.has(h)) faces.add(told.names.get(h)); }
+          if (owner.has(h)) { old = true; src.add(owner.get(h)); if (told.names.has(h)) { faces.add(told.names.get(h)); named.set(f.hashCode, told.names.get(h)); } }
           else next.push(...(lineageOf(h) ?? []).filter((x) => x !== h));
         }
         todo = next;
@@ -142,7 +143,7 @@ function piecesNamed(prev, from, shape, opId, told) {
     if (src.size !== 1) continue;
     const [i] = [...src];
     if (!groups.has(i)) groups.set(i, []);
-    groups.get(i).push({ solid: s, faces, made });
+    groups.get(i).push({ solid: s, faces, made, named });
   }
   const gone = new Set(); // (bodies of before whose own piece is not there)
   const out = { prev, pins: [], born: new Map(), slots: new Set(), record, fresh: [], grown: false };
@@ -154,6 +155,7 @@ function piecesNamed(prev, from, shape, opId, told) {
     if (!entries && list.length < 2) continue;
     for (const p of list) { p.key = solidKey(p.solid); p.box = box(p.solid); p.walls = told.walls?.(p.solid, p.made) ?? new Set(); }
     list.sort((a, b) => byPlace(a.box, b.box));
+    handAlike(list, told, opId);
     if (!entries) { out.fresh.push({ from: m.id, list }); continue; }
     const got = matched(entries, list, told);
     let kept = false;
@@ -165,14 +167,83 @@ function piecesNamed(prev, from, shape, opId, told) {
         while (out.slots.has(slot)) slot++;
         out.slots.add(slot);
         const known = (w) => entries.some((e) => e[3]?.includes(w));
-        if ([...p.walls].some((w) => !known(w)) || !entries.some((e) => e[3]?.length)) { entries.push([slot, k, told_(list, k), [...p.walls].sort()]); out.grown = true; }
+        if ([...p.walls].some((w) => !known(w)) || !entries.some((e) => e[3]?.length)) { entries.push([slot, k, told_(list, k), [...p.walls].sort(), ...(p.hand ? [p.hand] : [])]); out.grown = true; }
       }
       if (slot < 0) { out.pins.push({ id: m.id, key: p.key }); kept = true; } else out.born.set(p.key, slotId(opId, slot));
     });
     if (!kept) gone.add(m.id);
   }
+  if (record.size) out.fresh = out.fresh.filter((f) => !borrowed(f, out, prev, opId));
   if (gone.size) out.prev = prev.filter((m) => !gone.has(m.id)); // (the others stay in their order, which is the order of the bodies)
   return out;
+}
+/**
+ * A cut moved in the History divides a body the step has no record of (it was recorded dividing that body's other shape). The walls are still the cut's own, so what the step remembers of them, for a body that is
+ * still there, says which side kept the divided body's name and which got which new one: without it the middle of the old box chose, and a name, a colour or a Move passed to the other piece with no word. True
+ * when every piece is told so, one of them keeping the name; else nothing is done and the pieces are named as new ones. Not written into the record: it says the same again each time, and written it would be
+ * read for this body after the cut is moved back.
+ */
+function borrowed({ from, list }, out, prev, opId) {
+  const all = [...out.record].filter(([id]) => prev.some((m) => m.id === id)).flatMap(([, entries]) => entries).filter((e) => e[3]?.length);
+  const told = list.map((p) => {
+    const score = all.map((e) => { const n = e[3].filter((w) => p.walls.has(w)).length; return n ? n / (e[3].length + p.walls.size - n) : 0; });
+    const best = Math.max(0, ...score), hit = all.filter((_, i) => best && score[i] === best);
+    if (!hit.length || new Set(hit.map((e) => e[0] < 0)).size > 1) return null;
+    return { walls: hit[0][3].join(), want: hit.map((e) => e[0]).sort((a, b) => a - b) };
+  });
+  if (told.some((x) => !x) || new Set(told.map((x) => x.walls)).size < list.length || told.filter((x) => x.want[0] < 0).length !== 1) return false;
+  const used = new Set([...out.born.values(), ...prev.map((m) => m.id)]);
+  list.forEach((p, k) => {
+    if (told[k].want[0] < 0) { out.pins.push({ id: from, key: p.key }); return; }
+    let slot = told[k].want.find((n) => !used.has(slotId(opId, n)));
+    if (slot === undefined) for (slot = 0; used.has(slotId(opId, slot)) || out.slots.has(slot); slot++);
+    used.add(slotId(opId, slot));
+    out.slots.add(slot);
+    out.born.set(p.key, slotId(opId, slot));
+  });
+  return true;
+}
+/**
+ * Pieces that lie on the same surfaces (the two halves of a ring cut through by two holes): the ranks and the names of the faces' pieces go by place and pass from one piece to the other, so each also gets its
+ * `hand` (`handsOf`), by the flat face it is seen along: one for each flat face they all have, which a body moved, turned or made another size keeps. Each face by itself, since two faces that look opposite ways
+ * say opposite hands, and a later cut can take one of them away.
+ */
+function handAlike(list, told, opId) {
+  if (!told.surfaces || list.length < 2) return;
+  const seen = list.map((p) => {
+    const flat = new Map(), walls = new Map(), on = new Set();
+    for (const f of told.surfaces(p.solid)) {
+      on.add(surfaceKey(f));
+      const was = p.named.get(f.face?.hashCode);
+      const line = was === undefined && f.kind === "cyl" && p.made.has(f.face?.hashCode) ? [...(told.walls?.(p.solid, new Set([f.face.hashCode])) ?? [])][0] : undefined;
+      const name = was !== undefined ? unranked(was) : line !== undefined ? `${opId}:side:${line}` : undefined;
+      if (name === undefined) continue;
+      if (f.kind === "cyl") walls.set(name, { o: f.o, axis: f.n, p: f.c });
+      else if (f.kind === "plane") flat.set(name, f.n);
+    }
+    return { flat, walls, on: `${[...on].sort().join()};${[...p.walls].sort().join()}` };
+  });
+  if (!seen.every((s) => s.on === seen[0].on)) return;
+  const hands = list.map(() => ({}));
+  for (const ref of [...seen[0].flat.keys()].sort()) {
+    if (!seen.every((s) => s.flat.has(ref))) continue;
+    const got = seen.map((s) => handsOf(s.flat.get(ref), s.walls));
+    if (got.every((h, i) => h && got.every((o, j) => i === j || sameHand(h, o) === false))) got.forEach((h, i) => { hands[i][ref] = h; });
+  }
+  if (Object.keys(hands[0]).length) list.forEach((p, k) => { p.hand = hands[k]; });
+}
+/** What surface a face lies on, to 0.001 mm. */
+function surfaceKey(f) {
+  const r = (v) => Math.round(v * 1000) + 0, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  if (f.kind === "plane") return `p ${f.n.map(r)} ${r(dot(f.n, f.c))}`;
+  if (f.kind !== "cyl") return f.kind;
+  const sign = Math.sign(f.n.map(r).find((v) => v) ?? 1), axis = f.n.map((v) => v * sign), along = dot(f.o, axis);
+  return `c ${r(f.r)} ${axis.map(r)} ${f.o.map((v, i) => r(v - along * axis[i]))}`;
+}
+/** Whether two look-alikes are on the same hand, seen along the first face both were seen along; null when there is none. */
+function sameLook(was, now) {
+  const ref = Object.keys(was).find((k) => now[k] !== undefined);
+  return ref === undefined ? null : sameHand(was[ref], now[ref]);
 }
 /** The faces of before that only the k-th of these pieces has. */
 const told_ = (list, k) => [...list[k].faces].filter((f) => list.every((q, j) => j === k || !q.faces.has(f))).sort();
@@ -186,6 +257,11 @@ function matched(entries, list, told) {
   const score = (p, e) => levels.map((l) => e[2].filter((f) => at(f) === l && p.faces.has(f)).length);
   const cmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
   const any = (v) => v.some(Boolean);
+  // (look-alikes, `handAlike`: by the hand each is on alone)
+  if (list.length === entries.length && list.every((p) => p.hand) && entries.every((e) => typeof e[4] === "object")) {
+    const got = list.map((p) => entries.filter((e) => sameLook(e[4], p.hand) === true));
+    if (got.every((g) => g.length === 1) && new Set(got.map((g) => g[0])).size === list.length) return got.map((g) => g[0]);
+  }
   const wallsOf = (e) => e[3] ?? [];
   const only = entries.map((e) => wallsOf(e).filter((w) => entries.every((o) => o === e || !wallsOf(o).includes(w))));
   const walled = (p) => entries.map((_, i) => only[i].filter((w) => p.walls.has(w)).length);
@@ -238,7 +314,7 @@ function keepPieces(cut, markers, opId, told) {
     const entries = list.map((p, k) => {
       const id = markers.find((m) => m.key === p.key)?.id;
       const slot = id === from ? -1 : id === opId ? 0 : id?.startsWith(`${opId}.`) ? Number(id.slice(opId.length + 1)) : NaN;
-      return [slot, k, told_(list, k), [...p.walls].sort()];
+      return [slot, k, told_(list, k), [...p.walls].sort(), ...(p.hand ? [p.hand] : [])];
     });
     if (entries.some((e) => Number.isNaN(e[0])) || !entries.some((e) => e[0] < 0)) continue;
     cut.record.set(from, entries);

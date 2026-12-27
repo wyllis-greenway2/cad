@@ -7144,4 +7144,11 @@ export const JA: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "留め継ぎには2枚の板が同じ角で終わる必要があります",
   "a snap hook needs a snap catch above zero": "スナップフックには0より大きいかかり量が必要です",
   "this arm is short for how far it bends: it may break": "たわみ量に対して腕が短く、折れる恐れがあります",
+  "part of the sketch of this step is over nothing now: check it": "このステップのスケッチの一部は何もない所にあります: 確認してください",
+  "one shape of this step cuts nothing now: check it": "このステップの図形の1つは何も削っていません: 確認してください",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "名前、色、移動が別のボディに付いたか、どれにも付いていない可能性があります: ボディを確認するか、元に戻してください",
+  "this pull joined two bodies into one: undo if that was not meant": "この引っ張りで 2 つのボディが 1 つになりました: 意図しない場合は元に戻してください",
+  "this pull took a whole body away: undo if that was not meant": "この引っ張りでボディが 1 つ丸ごと無くなりました: 意図しない場合は元に戻してください",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "別のボディもこの丸い壁を共有していて一緒に変わりました: 元に戻すか、リンク解除して片方だけ変えてください",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "この丸い壁は 2 つのボディに分かれていて、この部分だけを変えることはできません",
 };

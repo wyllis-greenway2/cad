@@ -7144,4 +7144,11 @@ export const PT: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "uma meia-esquadria precisa que as duas tábuas terminem no mesmo canto",
   "a snap hook needs a snap catch above zero": "um gancho de encaixe precisa de um encaixe acima de zero",
   "this arm is short for how far it bends: it may break": "este braço é curto para o quanto dobra: pode partir",
+  "part of the sketch of this step is over nothing now: check it": "parte do esboço deste passo está agora sobre o vazio: verifique",
+  "one shape of this step cuts nothing now: check it": "uma forma deste passo já não corta nada: verifique",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "um nome, cor ou movimento pode estar agora em outro corpo, ou em nenhum: confira os corpos ou desfaça",
+  "this pull joined two bodies into one: undo if that was not meant": "este puxão juntou dois corpos em um: desfaça se não era a intenção",
+  "this pull took a whole body away: undo if that was not meant": "este puxão removeu um corpo inteiro: desfaça se não era a intenção",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "outro corpo compartilha esta parede redonda e mudou junto: desfaça, ou Desvincule para mudar só um",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "esta parede redonda está em dois corpos e este pedaço não pode ser mudado sozinho",
 };

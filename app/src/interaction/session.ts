@@ -1,6 +1,7 @@
 // A session: the history of the scene (every scene already compiled: solved, with body parts and derived faces), the selection, and what the pointer is over.
 // This is the one object the app holds. Commands are checked against the whole scene, so a relation to a body corner or a drawing on a body face is valid
 // (the gap noted in Handoff 084).
+import { LOOKS_MOVED, looksMoved, reshuffles, wallPullSaid } from "./bodylooks.ts";
 import { t } from "../shared/i18n.ts";
 import { carriedByEdit, sketchesOverFaces, sketchesLeftBehind } from "./editcarry.ts";
 import type { OverFace } from "./editcarry.ts";
@@ -61,6 +62,10 @@ export interface Session {
   /** the kernel answers later than it is asked (its own thread): what is shown is made again when the answer comes, and after an undo or redo */
   readonly lagging: boolean;
   /** steps just made while the kernel's answer was still to come: when it comes and one of them could not be made, it is taken back */
+  /** the model as it was before steps were removed, suppressed or moved, while the answer is awaited (`looksSaid`) */
+  readonly checkLooks?: Scene;
+  /** the same for the radius of a round wall pulled (`wallPullTold`) */
+  readonly checkPull?: { before: Scene; body: string | undefined; part: boolean };
   readonly checkSteps?: string[];
   /** a sketch put on a face picked anew while the answer was awaited: taken back if the answer says the face did not take it (`interaction/repick.ts`) */
   readonly checkPlace?: { sketch: string; made: Command };
@@ -190,20 +195,22 @@ export function throughAnswered(h: History, o: CompileOutcome | undefined): Hist
 
 /**
  * The history with what the kernel found tells the pieces of a cut body apart written into the step that cut it (`pieces`): from then on each piece keeps its own name, however the cut is moved or resized.
+ * So too how a step's figures stood on the body when it was made (`footing`, `compiler/footing.ts`).
  * Written into the last command that makes or sets the step, as `throughAnswered` writes (`amend`: not a step of its own). Null when there is nothing to write.
  */
 export function piecesAnswered(h: History, o: CompileOutcome | undefined): History | null {
-  if (!o?.pieces || o.kernel?.stale) return null;
-  const sets = (c: Command, id: string): boolean => (c.type === "batch" ? c.commands.some((x) => sets(x, id)) : (c.type === "addStep" && c.step.id === id) || (c.type === "setStepParams" && c.id === id));
+  if (!(o?.pieces || o?.footing) || o.kernel?.stale) return null;
+  // ("Keep it" sets a step's `footing` too: what is written later goes into it, or made again it would bring the answered one back)
+  const sets = (c: Command, id: string): boolean => (c.type === "batch" ? c.commands.some((x) => sets(x, id)) : (c.type === "addStep" && c.step.id === id) || (c.type === "setStepParams" && c.id === id) || (c.type === "keepChoice" && c.footing?.[id] !== undefined));
   let out: History | null = null;
-  for (const [id, pieces] of Object.entries(o.pieces)) {
+  for (const [id, key, value] of [...Object.entries(o.pieces ?? {}).map(([id, v]) => [id, "pieces", v] as const), ...Object.entries(o.footing ?? {}).map(([id, v]) => [id, "footing", v] as const)]) {
     const now: History = out ?? h;
-    if (now.scene.steps.find((x) => x.id === id)?.params.pieces === pieces) continue;
+    if (now.scene.steps.find((x) => x.id === id)?.params[key] === value) continue;
     let index = now.cursor - 1;
     while (index >= 0 && !sets(now.commands[index]!, id)) index--;
     if (index < 0) continue;
-    const written = (c: Command): Command => c.type === "batch" ? { ...c, commands: c.commands.map(written) } : c.type === "addStep" && c.step.id === id ? { ...c, step: { ...c.step, params: { ...c.step.params, pieces } } } : c.type === "setStepParams" && c.id === id ? { ...c, params: { ...c.params, pieces } } : c;
-    const patch = (sc: Scene): Scene => (sc.steps.some((x) => x.id === id && x.params.pieces !== pieces) ? { ...sc, steps: sc.steps.map((x) => (x.id === id ? { ...x, params: { ...x.params, pieces } } : x)) } : sc);
+    const written = (c: Command): Command => c.type === "batch" ? { ...c, commands: c.commands.map(written) } : c.type === "addStep" && c.step.id === id ? { ...c, step: { ...c.step, params: { ...c.step.params, [key]: value } } } : c.type === "setStepParams" && c.id === id ? { ...c, params: { ...c.params, [key]: value } } : c.type === "keepChoice" && key === "footing" && c.footing?.[id] !== undefined ? { ...c, footing: { ...c.footing, [id]: value } } : c;
+    const patch = (sc: Scene): Scene => (sc.steps.some((x) => x.id === id && x.params[key] !== value) ? { ...sc, steps: sc.steps.map((x) => (x.id === id ? { ...x, params: { ...x.params, [key]: value } } : x)) } : sc);
     const next = amend(now, index, written(now.commands[index]!), patch, now.commands.length, (c) => sets(c, id));
     if (next !== now) out = next;
   }
@@ -580,9 +587,23 @@ function fewest(s: Session, c: Command, all: string[], opts: Parameters<typeof r
 
 export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** what the command draws is a tool's own, not the person's (`in_3323`) */ tool?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean; /** the numbers of a step that the person gave: theirs even where they are the ones it had (`keepingLinks`) */ typed?: readonly string[] } = {}): Session {
   const first: typeof opts & { carried?: boolean } = { ...opts, carried: false } as typeof opts;
-  const out = runOnce(s, c, first);
+  let out = runOnce(s, c, first);
   // (a carried sketch with a dimension to something its own face does not carry cannot go: the number is then changed alone, as it always could be, and the sketch left behind is said)
-  return first.carried && out.history === s.history ? runOnce(s, c, { ...opts, uncarried: true }) : out;
+  if (first.carried && out.history === s.history) out = runOnce(s, c, { ...opts, uncarried: true });
+  return out.history !== s.history && reshuffles(c) ? looksSaid(out, s.history.scene) : out;
+}
+/** Says that a round wall's new radius joined, removed or changed a body that was not picked (`bodylooks.ts`), or keeps what was there to be compared when the answer comes. */
+export function wallPullTold(out: Session, pull: { before: Scene; body: string | undefined; /** the wall picked is a piece of a round wall, not all the way round */ part: boolean }): Session {
+  if (out.outcome.kernel?.stale) return { ...out, checkPull: pull };
+  const said = wallPullSaid(pull.before, out.history.scene, pull.body, pull.part);
+  return said ? { ...out, checkPull: undefined, message: out.message ? `${out.message}. Also: ${said}` : said } : { ...out, checkPull: undefined };
+}
+/** Says that a name, colour or Move did not stay with its body (`bodylooks.ts`), or, while the answer is awaited, keeps what was there to be compared when it comes. */
+function looksSaid(out: Session, before: Scene): Session {
+  if (out.outcome.kernel?.stale) return { ...out, checkLooks: before };
+  const unmade = new Set([...Object.keys(out.outcome.errors), ...Object.keys(out.outcome.skipped ?? {}), ...(out.outcome.passed ?? [])]);
+  if (!looksMoved(before, out.history.scene, unmade)) return { ...out, checkLooks: undefined };
+  return { ...out, checkLooks: undefined, message: out.message ? `${out.message}. Also: ${LOOKS_MOVED}` : LOOKS_MOVED };
 }
 function runOnce(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** what the command draws is a tool's own, not the person's (`in_3323`) */ tool?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean; /** the numbers of a step that the person gave: theirs even where they are the ones it had (`keepingLinks`) */ typed?: readonly string[]; /** do not carry the sketches on faces with a changed number (`editcarry.ts`) */ uncarried?: boolean; /** set here when some were carried */ carried?: boolean }): Session {
   c = keepingLinks(s.history.scene, c, opts.typed ?? []);
@@ -738,7 +759,11 @@ export const bodyVolume = (x: Session): number => Object.values(x.history.scene.
 const bodyCount = (x: Session): number => Object.values(x.history.scene.parts).filter((q) => q.kind === "body").length;
 /** The same history compiled again (the kernel's worker has an answer that was not there when the history was last compiled). */
 export function refresh(s: Session): Session {
-  const out = refreshed(s);
+  const got = refreshed(s);
+  // (only while the change asked about is still the last thing done)
+  const same = got.history.cursor === s.history.cursor && got.history.commands.length === s.history.commands.length;
+  const looked = s.checkLooks && same ? looksSaid(got, s.checkLooks) : { ...got, checkLooks: undefined };
+  const out = s.checkPull && same ? wallPullTold(looked, s.checkPull) : { ...looked, checkPull: undefined };
   // a step suppressed while the answer was awaited: what it left unable to be made, or hanging, is said now that the answer is here (`dec_feature_history_rows`, `in_2704`)
   return s.awaitSuppress ? suppressTold(s.awaitSuppress.before, out, s.awaitSuppress, { prior: s.message }) : out;
 }

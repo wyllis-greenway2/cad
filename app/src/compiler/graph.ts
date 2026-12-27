@@ -1170,6 +1170,8 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
   for (const [k, o] of ops.entries()) { const spare = o.target ? spares.get(o.id) : undefined; if (spare) ops[k] = { ...o, spare } as KernelOp; }
   // (what a step remembers of the pieces it cut a body in, `piecesNamed` in the kernel)
   for (const st of scene.steps) if (typeof st.params.pieces === "string") for (const o of ops) if (o.id === `x_${st.id}`) Object.assign(o, { pieces: st.params.pieces });
+  // (the drawn extrusions and revolves say how their figures stand on the body, `footing.ts`: not a gear's own steps, nor a preview)
+  for (const st of scene.steps) if ((st.type === "extrude" || st.type === "revolve") && !st.params.gear && !st.params.preview) for (const o of ops) if (o.id === `x_${st.id}`) Object.assign(o, { foot: true });
   return { graph: { params: {}, ops: easeTouching(ops), names: true }, errors, ...(floated ? { floated: true as const } : {}), ...(ahead.length ? { ahead, behind } : {}) };
 }
 

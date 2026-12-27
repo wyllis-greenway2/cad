@@ -7144,4 +7144,11 @@ export const BN: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "মাইটারে দুটি তক্তা একই কোণে শেষ হতে হবে",
   "a snap hook needs a snap catch above zero": "স্ন্যাপ হুকে শূন্যের বেশি আঁকড় লাগে",
   "this arm is short for how far it bends: it may break": "বাঁকের তুলনায় বাহুটি ছোট: ভেঙে যেতে পারে",
+  "part of the sketch of this step is over nothing now: check it": "এই ধাপের স্কেচের একটি অংশ এখন ফাঁকার ওপর: দেখে নিন",
+  "one shape of this step cuts nothing now: check it": "এই ধাপের একটি আকৃতি এখন কিছুই কাটে না: দেখে নিন",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "কোনো নাম, রং বা সরানো এখন অন্য বডিতে থাকতে পারে, বা কোনোটিতেই নয়: বডিগুলো দেখুন, বা আনডু করুন",
+  "this pull joined two bodies into one: undo if that was not meant": "এই টানে দুটি বডি জুড়ে একটি হয়ে গেছে: তা না চাইলে আনডু করুন",
+  "this pull took a whole body away: undo if that was not meant": "এই টানে একটি পুরো বডি চলে গেছে: তা না চাইলে আনডু করুন",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "আরেকটি বডির এই গোল দেয়ালটিই ছিল, সেটিও বদলেছে: আনডু করুন, বা একা বদলাতে আনলিঙ্ক করুন",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "এই গোল দেয়ালটি দুটি বডিতে আছে এবং এর এই টুকরোটি একা বদলানো যায় না",
 };

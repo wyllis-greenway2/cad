@@ -5,7 +5,7 @@ import type { Scene, Relation, EdgeAnchor } from "./scene.ts";
 import { lookup } from "./scene.ts";
 import type { Plane, Part } from "./part.ts";
 import { normalOfPlane, roundOf, traceOfFace } from "./part.ts";
-import { edgeFits, sameSide, samePiece } from "../shared/pieceside.mjs";
+import { edgeFits, handSaid, sameSide, samePiece, unranked } from "../shared/pieceside.mjs";
 import { NONE, applyPoint, applyDir, compose, motionOf, leftAlone } from "./frames.ts";
 import type { Rigid } from "./frames.ts";
 
@@ -270,9 +270,11 @@ function cornerFaces(scene: Scene): Map<Ref, { faces: Faces; cuts: string[] }> {
 /** Whether the faces at a corner now are those kept: "same", "other" (a face that keeps its name is another piece), or null. */
 function cornerFits(kept: [string, string][], now: Faces, cuts: string[]): "same" | "other" | null {
   const left = new Map(now);
+  // (beside a piece told by its hand, the other faces' ranks go round with the pieces: they are compared without them)
+  const placed = kept.some(([, s]) => handSaid(s)), name = (n: string): string => (placed ? unranked(n) : n);
   // (pieces first, by what bounds them; then the rest by name)
   for (const [n, s] of [...kept].sort((x, y) => Number(!!y[1]) - Number(!!x[1]))) {
-    const hit = [...left].find(([m, t]) => { const v = samePiece(s, t, cuts); return v === "same" || (v === null && m === n); });
+    const hit = [...left].find(([m, t]) => { const v = samePiece(s, t, cuts); return v === "same" || (v === null && name(m) === name(n)); });
     if (!hit) return kept.some(([m, was]) => samePiece(was, now.get(m), cuts) === "other") ? "other" : null;
     left.delete(hit[0]);
   }

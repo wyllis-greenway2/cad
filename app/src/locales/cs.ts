@@ -7144,4 +7144,11 @@ export const CS: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "pokos potřebuje, aby obě desky končily ve stejném rohu",
   "a snap hook needs a snap catch above zero": "zacvakávací hák potřebuje hloubku západky větší než nula",
   "this arm is short for how far it bends: it may break": "toto rameno je na takový ohyb krátké: může prasknout",
+  "part of the sketch of this step is over nothing now: check it": "část náčrtu tohoto kroku teď leží nad prázdnem: zkontrolujte to",
+  "one shape of this step cuts nothing now: check it": "jeden tvar tohoto kroku teď nic neřeže: zkontrolujte to",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "název, barva nebo posun mohou teď být na jiném tělese, nebo na žádném: zkontrolujte tělesa, nebo vraťte zpět",
+  "this pull joined two bodies into one: undo if that was not meant": "tento tah spojil dvě tělesa v jedno: pokud to nebyl záměr, vraťte zpět",
+  "this pull took a whole body away: undo if that was not meant": "tento tah odebral celé těleso: pokud to nebyl záměr, vraťte zpět",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "tuto kulatou stěnu má i jiné těleso a změnilo se s ní: vraťte zpět, nebo Odpojte a změňte jen jedno",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "tato kulatá stěna je ve dvou tělesech a tento její kus nelze změnit samostatně",
 };

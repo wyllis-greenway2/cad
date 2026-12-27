@@ -7144,4 +7144,11 @@ export const ZH: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "斜接需要两块板在同一角结束",
   "a snap hook needs a snap catch above zero": "卡扣钩需要大于零的卡扣深度",
   "this arm is short for how far it bends: it may break": "这根臂相对弯曲量太短：可能折断",
+  "part of the sketch of this step is over nothing now: check it": "此步骤的草图有一部分现在悬空：请检查",
+  "one shape of this step cuts nothing now: check it": "此步骤的一个图形现在什么也没切掉：请检查",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "名称、颜色或移动现在可能在另一个实体上，或不在任何实体上：请检查实体，或撤销",
+  "this pull joined two bodies into one: undo if that was not meant": "这次拉动把两个实体连成了一个：如非本意，请撤销",
+  "this pull took a whole body away: undo if that was not meant": "这次拉动去掉了一整个实体：如非本意，请撤销",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "另一个实体共用这个圆壁，也跟着改变了：请撤销，或取消关联后单独修改",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "这个圆壁分在两个实体里，这一段无法单独修改",
 };

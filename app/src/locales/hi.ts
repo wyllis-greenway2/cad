@@ -7144,4 +7144,11 @@ export const HI: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "माइटर के लिए दोनों तख़्ते एक ही कोने पर ख़त्म होने चाहिए",
   "a snap hook needs a snap catch above zero": "स्नैप हुक को शून्य से अधिक पकड़ चाहिए",
   "this arm is short for how far it bends: it may break": "यह भुजा अपने झुकाव के लिए छोटी है: टूट सकती है",
+  "part of the sketch of this step is over nothing now: check it": "इस चरण के स्केच का एक हिस्सा अब खाली जगह पर है: जाँच लें",
+  "one shape of this step cuts nothing now: check it": "इस चरण की एक आकृति अब कुछ नहीं काटती: जाँच लें",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "कोई नाम, रंग या खिसकाना अब किसी दूसरी बॉडी पर हो सकता है, या किसी पर नहीं: बॉडी जाँचें, या पूर्ववत करें",
+  "this pull joined two bodies into one: undo if that was not meant": "इस खिंचाव ने दो बॉडी को एक में जोड़ दिया: ऐसा न चाहा हो तो पूर्ववत करें",
+  "this pull took a whole body away: undo if that was not meant": "इस खिंचाव ने एक पूरी बॉडी हटा दी: ऐसा न चाहा हो तो पूर्ववत करें",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "यह गोल दीवार एक और बॉडी की भी है और वह भी बदली: पूर्ववत करें, या अकेले बदलने के लिए अनलिंक करें",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "यह गोल दीवार दो बॉडी में है और इसका यह टुकड़ा अकेले नहीं बदला जा सकता",
 };

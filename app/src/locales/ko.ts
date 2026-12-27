@@ -7144,4 +7144,11 @@ export const KO: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "연귀맞춤은 두 판이 같은 모서리에서 끝나야 합니다",
   "a snap hook needs a snap catch above zero": "스냅 훅은 0보다 큰 걸림 깊이가 필요합니다",
   "this arm is short for how far it bends: it may break": "휘는 양에 비해 팔이 짧아 부러질 수 있습니다",
+  "part of the sketch of this step is over nothing now: check it": "이 단계의 스케치 일부가 지금 빈 곳 위에 있습니다: 확인하세요",
+  "one shape of this step cuts nothing now: check it": "이 단계의 도형 하나가 지금 아무것도 자르지 않습니다: 확인하세요",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "이름, 색 또는 이동이 이제 다른 바디에 있거나 어디에도 없을 수 있습니다: 바디를 확인하거나 실행을 취소하세요",
+  "this pull joined two bodies into one: undo if that was not meant": "이 당김으로 두 바디가 하나로 합쳐졌습니다: 의도한 것이 아니면 실행을 취소하세요",
+  "this pull took a whole body away: undo if that was not meant": "이 당김으로 바디 하나가 통째로 없어졌습니다: 의도한 것이 아니면 실행을 취소하세요",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "다른 바디도 이 둥근 벽을 공유해 함께 바뀌었습니다: 실행 취소하거나, 링크 해제 후 하나만 바꾸세요",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "이 둥근 벽은 두 바디에 나뉘어 있어 이 조각만 바꿀 수 없습니다",
 };

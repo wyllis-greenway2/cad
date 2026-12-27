@@ -7144,4 +7144,11 @@ export const FI: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "jiiri vaatii, että molemmat laudat päättyvät samaan kulmaan",
   "a snap hook needs a snap catch above zero": "napsautuskoukku vaatii nollaa suuremman napsautussyvyyden",
   "this arm is short for how far it bends: it may break": "varsi on lyhyt taipumaansa nähden: se voi katketa",
+  "part of the sketch of this step is over nothing now: check it": "osa tämän vaiheen luonnoksesta on nyt tyhjän päällä: tarkista",
+  "one shape of this step cuts nothing now: check it": "yksi tämän vaiheen muoto ei nyt leikkaa mitään: tarkista",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "nimi, väri tai siirto voi nyt olla toisessa kappaleessa tai ei missään: tarkista kappaleet tai kumoa",
+  "this pull joined two bodies into one: undo if that was not meant": "tämä veto liitti kaksi kappaletta yhdeksi: kumoa, jos sitä ei tarkoitettu",
+  "this pull took a whole body away: undo if that was not meant": "tämä veto poisti kokonaisen kappaleen: kumoa, jos sitä ei tarkoitettu",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "toinen kappale jakaa tämän pyöreän seinän ja muuttui mukana: kumoa, tai Pura linkki ja muuta vain yhtä",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "tämä pyöreä seinä on kahdessa kappaleessa, eikä tätä palaa voi muuttaa yksin",
 };

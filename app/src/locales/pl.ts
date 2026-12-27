@@ -7144,4 +7144,11 @@ export const PL: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "ucios wymaga, by obie deski kończyły się w tym samym narożniku",
   "a snap hook needs a snap catch above zero": "zaczep zatrzaskowy wymaga zaczepu większego od zera",
   "this arm is short for how far it bends: it may break": "to ramię jest krótkie jak na takie ugięcie: może pęknąć",
+  "part of the sketch of this step is over nothing now: check it": "część szkicu tego kroku leży teraz nad pustką: sprawdź to",
+  "one shape of this step cuts nothing now: check it": "jeden kształt tego kroku niczego teraz nie wycina: sprawdź to",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "nazwa, kolor lub przesunięcie mogą być teraz na innej bryle albo na żadnej: sprawdź bryły lub cofnij",
+  "this pull joined two bodies into one: undo if that was not meant": "to przeciągnięcie połączyło dwie bryły w jedną: cofnij, jeśli to nie było zamierzone",
+  "this pull took a whole body away: undo if that was not meant": "to przeciągnięcie usunęło całą bryłę: cofnij, jeśli to nie było zamierzone",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "inna bryła ma tę samą okrągłą ścianę i też się zmieniła: cofnij albo Rozłącz, aby zmienić tylko jedną",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "ta okrągła ściana jest w dwóch bryłach i tego jej fragmentu nie można zmienić osobno",
 };

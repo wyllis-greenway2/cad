@@ -7144,4 +7144,11 @@ export const TR: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "gönye için iki tahta aynı köşede bitmeli",
   "a snap hook needs a snap catch above zero": "geçmeli kanca sıfırdan büyük geçme payı ister",
   "this arm is short for how far it bends: it may break": "bu kol, büküldüğü kadar için kısa: kırılabilir",
+  "part of the sketch of this step is over nothing now: check it": "bu adımın eskizinin bir kısmı artık boşluk üzerinde: kontrol edin",
+  "one shape of this step cuts nothing now: check it": "bu adımın bir şekli artık hiçbir şey kesmiyor: kontrol edin",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "bir ad, renk veya taşıma artık başka bir gövdede olabilir ya da hiçbirinde olmayabilir: gövdeleri kontrol edin veya geri alın",
+  "this pull joined two bodies into one: undo if that was not meant": "bu çekme iki gövdeyi tek gövde yaptı: istemediyseniz geri alın",
+  "this pull took a whole body away: undo if that was not meant": "bu çekme bir gövdeyi tümüyle kaldırdı: istemediyseniz geri alın",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "başka bir gövde bu yuvarlak duvarı paylaşıyor ve onunla değişti: geri alın ya da tekini değiştirmek için Bağlantıyı kaldırın",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "bu yuvarlak duvar iki gövdede ve bu parçası tek başına değiştirilemez",
 };

@@ -9,6 +9,7 @@ export const asKept = (x: unknown): string => JSON.stringify(x, (k, v) => (k ===
 
 export function keepChoice(s: Scene, c: Extract<Command, { type: "keepChoice" }>): Scene {
   let out: Scene = Object.keys(c.marks).length ? { ...s, kept: { ...s.kept, ...c.marks } } : s;
+  if (c.footing) out = { ...out, steps: out.steps.map((st) => (c.footing![st.id] === undefined ? st : { ...st, params: { ...st.params, footing: c.footing![st.id]! } })) };
   if (c.curves?.length && out.projections) {
     out = { ...out, projections: out.projections.map((r) => {
       const names = curveNames(r);

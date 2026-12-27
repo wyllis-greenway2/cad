@@ -7144,4 +7144,11 @@ export const ZHTW: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "斜接需要兩塊板在同一角結束",
   "a snap hook needs a snap catch above zero": "卡扣鉤需要大於零的卡扣深度",
   "this arm is short for how far it bends: it may break": "這根臂相對彎曲量太短：可能折斷",
+  "part of the sketch of this step is over nothing now: check it": "此步驟的草圖有一部分現在懸空：請檢查",
+  "one shape of this step cuts nothing now: check it": "此步驟的一個圖形現在什麼也沒切掉：請檢查",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "名稱、顏色或移動現在可能在另一個實體上，或不在任何實體上：請檢查實體，或復原",
+  "this pull joined two bodies into one: undo if that was not meant": "這次拉動把兩個實體連成了一個：如非本意，請復原",
+  "this pull took a whole body away: undo if that was not meant": "這次拉動去掉了一整個實體：如非本意，請復原",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "另一個實體共用這個圓壁，也跟著改變了：請復原，或取消連結後單獨修改",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "這個圓壁分在兩個實體裡，這一段無法單獨修改",
 };

@@ -7144,4 +7144,11 @@ export const TH: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "การเข้ามุมสี่สิบห้าต้องให้ไม้ทั้งสองจบที่มุมเดียวกัน",
   "a snap hook needs a snap catch above zero": "ตะขอสแนปต้องมีระยะเกี่ยวมากกว่าศูนย์",
   "this arm is short for how far it bends: it may break": "แขนสั้นเกินไปสำหรับการงอ: อาจหัก",
+  "part of the sketch of this step is over nothing now: check it": "บางส่วนของสเก็ตช์ในขั้นนี้อยู่เหนือที่ว่าง: โปรดตรวจ",
+  "one shape of this step cuts nothing now: check it": "รูปหนึ่งในขั้นนี้ไม่ได้ตัดอะไรแล้ว: โปรดตรวจ",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "ชื่อ สี หรือการย้าย อาจไปอยู่ที่ชิ้นอื่น หรือไม่อยู่ที่ชิ้นใดเลย: ตรวจดูชิ้นงาน หรือเลิกทำ",
+  "this pull joined two bodies into one: undo if that was not meant": "การดึงนี้รวมสองชิ้นเป็นชิ้นเดียว: ถ้าไม่ตั้งใจ ให้เลิกทำ",
+  "this pull took a whole body away: undo if that was not meant": "การดึงนี้ทำให้ชิ้นงานหายไปทั้งชิ้น: ถ้าไม่ตั้งใจ ให้เลิกทำ",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "ชิ้นอื่นใช้ผนังกลมนี้ร่วมกันและเปลี่ยนตามไปด้วย: เลิกทำ หรือยกเลิกลิงก์เพื่อแก้ชิ้นเดียว",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "ผนังกลมนี้อยู่ในสองชิ้น และแก้เฉพาะส่วนนี้ไม่ได้",
 };

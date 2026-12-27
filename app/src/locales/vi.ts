@@ -7144,4 +7144,11 @@ export const VI: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "ghép vát cần hai tấm ván kết thúc ở cùng một góc",
   "a snap hook needs a snap catch above zero": "móc bấm cần độ bấu lớn hơn không",
   "this arm is short for how far it bends: it may break": "tay móc ngắn so với độ uốn: có thể gãy",
+  "part of the sketch of this step is over nothing now: check it": "một phần bản phác của bước này giờ nằm trên chỗ trống: hãy kiểm tra",
+  "one shape of this step cuts nothing now: check it": "một hình của bước này giờ không cắt gì: hãy kiểm tra",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "tên, màu hoặc phép dời có thể đang ở khối khác, hoặc không ở khối nào: kiểm tra các khối, hoặc hoàn tác",
+  "this pull joined two bodies into one: undo if that was not meant": "lần kéo này đã nối hai khối thành một: hoàn tác nếu không muốn vậy",
+  "this pull took a whole body away: undo if that was not meant": "lần kéo này đã làm mất cả một khối: hoàn tác nếu không muốn vậy",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "một khối khác dùng chung thành tròn này và đã đổi theo: hoàn tác, hoặc Bỏ liên kết để chỉ đổi một khối",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "thành tròn này nằm trong hai khối và không thể đổi riêng phần này",
 };

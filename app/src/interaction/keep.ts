@@ -27,8 +27,9 @@ export function keepCommand(s: Session, id: string): Extract<Command, { type: "k
     return rel.parts.flatMap((q) => (rel.anchors![q]?.guessed ? [{ id: rel.id, ref: q as Ref, was: asKept(rel.anchors![q]) }] : []));
   });
   const picks = projectionsOf(sc).flatMap((r) => (r.sketch && sketches.has(r.sketch) && r.guess && r.guess !== r.agreed ? [{ id: r.id, guess: r.guess }] : []));
-  if (!Object.keys(marks).length && !curves.length && !anchors.length && !picks.length) return null;
-  return { type: "keepChoice", marks, ...(curves.length ? { curves } : {}), ...(anchors.length ? { anchors } : {}), ...(picks.length ? { picks } : {}) };
+  const footing = Object.fromEntries([...keys].flatMap((k) => (s.outcome.footingKept?.[k] === undefined ? [] : [[k, s.outcome.footingKept[k]!]])));
+  if (!Object.keys(marks).length && !curves.length && !anchors.length && !picks.length && !Object.keys(footing).length) return null;
+  return { type: "keepChoice", marks, ...(Object.keys(footing).length ? { footing } : {}), ...(curves.length ? { curves } : {}), ...(anchors.length ? { anchors } : {}), ...(picks.length ? { picks } : {}) };
 }
 
 /** The rows with a "?" get the button. */

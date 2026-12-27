@@ -7144,4 +7144,11 @@ export const ID: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "sambungan serong memerlukan kedua papan berakhir di sudut yang sama",
   "a snap hook needs a snap catch above zero": "kait klik memerlukan kaitan di atas nol",
   "this arm is short for how far it bends: it may break": "lengan ini pendek untuk sejauh itu menekuk: bisa patah",
+  "part of the sketch of this step is over nothing now: check it": "sebagian sketsa langkah ini sekarang berada di atas kosong: periksa",
+  "one shape of this step cuts nothing now: check it": "satu bentuk pada langkah ini sekarang tidak memotong apa pun: periksa",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "nama, warna, atau pemindahan mungkin kini ada pada benda lain, atau tidak pada satu pun: periksa benda, atau urungkan",
+  "this pull joined two bodies into one: undo if that was not meant": "tarikan ini menyatukan dua benda menjadi satu: urungkan jika tidak dimaksudkan",
+  "this pull took a whole body away: undo if that was not meant": "tarikan ini menghilangkan satu benda utuh: urungkan jika tidak dimaksudkan",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "benda lain berbagi dinding bulat ini dan ikut berubah: urungkan, atau Lepas tautan untuk mengubah satu saja",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "dinding bulat ini ada pada dua benda dan potongan ini tidak bisa diubah sendiri",
 };

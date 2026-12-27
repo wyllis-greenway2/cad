@@ -7144,4 +7144,11 @@ export const NL: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "een verstek vraagt dat beide planken op dezelfde hoek eindigen",
   "a snap hook needs a snap catch above zero": "een klikhaak heeft een klikdiepte boven nul nodig",
   "this arm is short for how far it bends: it may break": "deze arm is kort voor hoe ver hij buigt: hij kan breken",
+  "part of the sketch of this step is over nothing now: check it": "een deel van de schets van deze stap ligt nu boven niets: controleer dit",
+  "one shape of this step cuts nothing now: check it": "een vorm van deze stap snijdt nu niets: controleer dit",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "een naam, kleur of verplaatsing kan nu op een ander lichaam zitten, of op geen: controleer de lichamen of maak ongedaan",
+  "this pull joined two bodies into one: undo if that was not meant": "deze trek voegde twee lichamen samen tot één: maak ongedaan als dat niet de bedoeling was",
+  "this pull took a whole body away: undo if that was not meant": "deze trek haalde een heel lichaam weg: maak ongedaan als dat niet de bedoeling was",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "een ander lichaam deelt deze ronde wand en veranderde mee: maak ongedaan, of Ontkoppel om er één te wijzigen",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "deze ronde wand zit in twee lichamen en dit stuk ervan kan niet alleen worden gewijzigd",
 };

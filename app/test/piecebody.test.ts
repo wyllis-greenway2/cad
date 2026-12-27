@@ -1,5 +1,6 @@
 // A body cut in two keeps each half's own name when the cut is moved or the body resized: what tells the halves apart is kept on the step that cut them (`pieces`). A figure joined to a body that stands clear of it
 // now is said to be a body of its own.
+import { PART_OVER_NOTHING } from "../src/compiler/footing.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
@@ -108,7 +109,7 @@ test("a boss left standing clear of its body says so, and one that touches it do
   const s = step(run(on.s, c.command), [c.circle], { depth: 3, mode: "add" });
   assert.equal(s.outcome.doubts?.[boss], undefined);
   assert.match(slotTo(g, s, 0.5, 6).outcome.doubts?.[boss] ?? "", /a body of its own/);
-  assert.equal(slotTo(g, s, 2, 6).outcome.doubts?.[boss], undefined);
+  assert.equal(slotTo(g, s, 2, 6).outcome.doubts?.[boss], PART_OVER_NOTHING, "half of it over the slot: said, `footing.ts`");
 });
 
 const spans = (s: Session) => Object.fromEntries(bodies(s).map((b) => [`${Math.round(b.bbox.min[0])}-${Math.round(b.bbox.max[0])}`, b.id]));

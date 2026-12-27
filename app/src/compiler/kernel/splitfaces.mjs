@@ -4,7 +4,7 @@
  * kernel and the page read the record the same way.
  */
 import { flatten, inside } from "./faceoutline.mjs";
-import { bounds, sameSide, samePiece, stepOfCut } from "../../shared/pieceside.mjs";
+import { bounds, handSaid, handsOf, sameHand, sameSide, samePiece, stepOfCut, unranked } from "../../shared/pieceside.mjs";
 
 /** What is said of a sketch a step is made from when `unsure` (below): it goes with the piece that has the face's name, which may not be the one it was drawn on. */
 export const UNSURE_SKETCH = "a cut added earlier in the history divided this face again: check which piece the sketch is on";
@@ -106,6 +106,20 @@ function besides(names, edges) {
   return of;
 }
 
+/** The hand of the flat piece `m` (`handsOf`): the round walls that have an edge with it, each by the name without its rank. */
+function handOfPiece(names, edges, byName, m) {
+  const walls = new Map();
+  for (const e of edges) {
+    for (const pair of e.pairs ?? [e.name]) {
+      // (a `#n` at the end is the rank of the second face, or of the edge among those of the two: the face that has the whole name is taken, else the one without)
+      const [x, y] = pair.split("|").map((p) => (byName.has(p) ? p : p.replace(/#\d+$/, "")));
+      const other = x === m.name ? y : y === m.name ? x : undefined, w = other === undefined ? undefined : byName.get(other);
+      if (w?.kind === "cyl" && w.o) walls.set(unranked(rootOf(w)), { o: w.o, axis: w.n, p: w.c });
+    }
+  }
+  return handsOf(m.n, walls);
+}
+
 /**
  * What a step keeps of the piece it is picked on (`fside`), as a function of the piece's name: `@<the face it was cut from>`, `+f` for a face beside it that is not beside every piece of that face, `-f` for one
  * beside another piece and not it. Undefined for a face that was never divided, or where the pieces have the same faces beside them.
@@ -122,13 +136,27 @@ export function sidesSaid(names, edges) {
     let family = families.get(key);
     if (!family) {
       const kin = names.filter((m) => !m.kind && rootOf(m) === root && along(m.n, own.n) >= 1 - 1e-6);
-      const count = new Map();
-      for (const m of kin) for (const f of near(m.name)) count.set(f, (count.get(f) ?? 0) + 1);
-      families.set(key, (family = { size: kin.length, told: [...count].filter(([, k]) => k < kin.length).map(([f]) => f).sort() }));
+      const told = (of) => {
+        const count = new Map();
+        for (const m of kin) for (const f of of(m)) count.set(f, (count.get(f) ?? 0) + 1);
+        return [...count].filter(([, k]) => k < kin.length).map(([f]) => f).sort();
+      };
+      // (without the ranks, which go by place and pass from one piece to another: pieces with the same faces beside them so are look-alikes, told by where they lie among each other)
+      const bare = (m) => new Set([...near(m.name)].map(unranked));
+      const groups = new Map();
+      for (const m of kin) { const k = [...bare(m)].sort().join(); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(m); }
+      // (only where the hand tells every one of them from every other: else they are kept by their ranked names, as any piece)
+      const alike = new Map([...groups.values()].filter((g) => g.length > 1).flatMap((g) => {
+        const hands = g.map((m) => handOfPiece(names, edges ?? [], byName, m));
+        return hands.every((h, i) => h && hands.every((o, j) => i === j || sameHand(h, o) === false)) ? g.map((m, i) => [m.name, `?${hands[i]}`]) : [];
+      }));
+      families.set(key, (family = { size: kin.length, told: told((m) => near(m.name)), bare, bared: alike.size ? told(bare) : [], alike }));
     }
-    if (family.size < 2 || !family.told.length) return undefined;
-    const mine = near(own.name);
-    return [`@${root}`, ...family.told.map((f) => (mine.has(f) ? "+" : "-") + f)].join(" ");
+    if (family.size < 2) return undefined;
+    const hand = family.alike.get(own.name);
+    const list = hand ? family.bared : family.told, mine = hand ? family.bare(own) : near(own.name);
+    if (!list.length && !hand) return undefined;
+    return [`@${root}`, ...list.map((f) => (mine.has(f) ? "+" : "-") + f), ...(hand ? [hand] : [])].join(" ");
   };
 }
 
@@ -139,13 +167,23 @@ export function sidesSaid(names, edges) {
  * `{ pieces }`: told. With `unsure`: the best there is, to be said; with `whole`, there is only one. `{ gone }`: what is left is none of it. Null: nothing has the name and nothing tells.
  */
 export function pieceBeside(names, edges, side, cuts, own, n) {
-  const [root, ...told] = String(side).split(" ").filter(Boolean);
+  const [root, ...tokens] = String(side).split(" ").filter(Boolean);
+  const told = tokens.filter((t) => t[0] !== "?"), hand = handSaid(side);
   const fits = !!own && rootOf(own) === root.slice(1);
   const way = fits ? own.n : n; // (the body may have been turned since: the face's own way; a name that went to another face says nothing of it)
   const kin = names.filter((m) => !m.kind && rootOf(m) === root.slice(1) && along(m.n, way) >= 1 - 1e-6);
   const unsure = () => (!own ? null : !fits && along(own.n, n) < 1 - 1e-6 ? { gone: true } : { pieces: [own], unsure: true });
   if (!kin.length) return unsure();
   const near = besides(names, edges);
+  if (hand) { // (look-alikes: by which hand each is on, which a later step that gave one of them a face the other has not leaves as it was)
+    const said = sidesSaid(names, edges);
+    const found = kin.map((m) => ({ m, same: sameHand(hand, handSaid(said(m.name))), against: sameSide(side, said(m.name), cuts) === "other" }));
+    const same = found.filter((x) => x.same === true && !x.against);
+    // (`alike`: that one and no other, so no half of it is looked for, as after a drag of the History rows that lists another of the two cuts as the later one)
+    if (same.length === 1) return { pieces: [same[0].m], alike: true };
+    // (none or several say so, a later cut among them: by the name, as any piece; said when all that can be told are of the other hand)
+    return own ? { pieces: [own], ...(found.some((x) => x.same !== null) && !same.length ? { unsure: true } : {}) } : null;
+  }
   const ops = cuts.map(stepOfCut);
   const made = (f) => ops.some((op) => f.startsWith(`${op}:`) || f.includes(`${op}:`));
   const first = bounds(root.slice(1), cuts);
@@ -286,7 +324,7 @@ export function faceNow(names, edges, face, side, cuts, order) {
   if (!told) return same;
   if (told.gone) return { gone: true };
   if (told.pieces.includes(own)) return { names: null, unsure: told.unsure };
-  return { names: withHalves(names, told.pieces, cuts, order).map((m) => m.name), unsure: told.unsure };
+  return { names: (told.alike ? told.pieces : withHalves(names, told.pieces, cuts, order)).map((m) => m.name), unsure: told.unsure };
 }
 
 /**
@@ -299,6 +337,14 @@ export function edgeOnPieces(names, faces, r, order) {
   const sides = r.name.slice(0, r.name.length - rank.length).split("|"), kept = r.beside.split("|");
   if (sides.length !== 2) return null;
   const got = sides.map((face, i) => faceNow(faces, names, face, kept[i], r.cuts ?? [], order));
+  // (beside a piece told by its hand, a face named by rank may be any of the faces of that name: the ranks go round with the pieces)
+  for (let i = 0; i < 2; i++) {
+    if (!handSaid(kept[i]) || kept[1 - i] || got[1 - i].names) continue;
+    const bare = unranked(sides[1 - i]), all = faces.filter((m) => unranked(m.name) === bare).map((m) => m.name);
+    const mine = got[i].names ?? [sides[i]];
+    const meets = (x) => names.some((e) => e.pairs?.some((p) => mine.some((u) => p === [u, x].sort().join("|"))));
+    if (all.length > 1 && !meets(sides[1 - i])) got[1 - i] = { names: all.filter(meets), unsure: got[1 - i].unsure };
+  }
   // (a round wall is kept by its place along the axis, which a groove moved past another changes: where the face on the other side meets only one of the wall's pieces, that is the edge, whichever place it has now)
   for (let i = 0; i < 2; i++) {
     if (kept[i]?.[0] !== "%" || kept[1 - i]?.[0] === "%" || got[1 - i].gone) continue;

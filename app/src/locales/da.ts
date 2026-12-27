@@ -7144,4 +7144,11 @@ export const DA: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "en gering kræver, at de to brædder ender i samme hjørne",
   "a snap hook needs a snap catch above zero": "en klikkrog kræver en klikdybde over nul",
   "this arm is short for how far it bends: it may break": "armen er kort i forhold til udbøjningen: den kan knække",
+  "part of the sketch of this step is over nothing now: check it": "en del af trinnets skitse ligger nu over ingenting: tjek det",
+  "one shape of this step cuts nothing now: check it": "en form i dette trin skærer nu intet: tjek det",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo": "et navn, en farve eller en flytning kan nu være på et andet legeme eller på intet: tjek legemerne, eller fortryd",
+  "this pull joined two bodies into one: undo if that was not meant": "dette træk satte to legemer sammen til ét: fortryd, hvis det ikke var meningen",
+  "this pull took a whole body away: undo if that was not meant": "dette træk fjernede et helt legeme: fortryd, hvis det ikke var meningen",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone": "et andet legeme deler denne runde væg og ændrede sig med: fortryd, eller Fjern kæde for at ændre kun ét",
+  "this round wall is in two bodies and this piece of it cannot be changed alone": "denne runde væg er i to legemer, og dette stykke af den kan ikke ændres alene",
 };

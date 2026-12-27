@@ -32,6 +32,7 @@ import { outlineText, sidesOf } from "./kernel/faceoutline.mjs";
 import { sketchLabel } from "../operation/sketchnames.ts";
 import { sketchesOfStep } from "../operation/ownership.ts";
 import { stepMark, sketchMark } from "./keptchoice.ts";
+import { judgeFooting } from "./footing.ts";
 
 export interface CompileOutcome {
   /** The scene with solved positions and the current body parts. */
@@ -59,6 +60,10 @@ export interface CompileOutcome {
   modes?: Record<string, "cut" | "add" | "new">;
   /** steps whose record of the pieces they cut a body in has more to say than the step has (`pieces` in its numbers): written into the step (`piecesAnswered`) */
   pieces?: Record<string, string>;
+  /** steps whose record of how their figures stand on the body (`footing.ts`) is not what the step has: written into the step (`piecesAnswered`) */
+  footing?: Record<string, string>;
+  /** steps of which `footing.ts` says something: the record "Keep it" writes, the figures as they stand now */
+  footingKept?: Record<string, string>;
   /** Step id -> a cut that asked whether it comes out of the far side of what it cuts: the kernel's answer, the ways it does (bit 1 the way its depth points, bit 2 the other way, and above them what each such way came out of, `withWalls`; `dec_feature_through_cut`, `operation/throughcut.ts`) */
   through?: Record<string, number>;
   /** relations to an edge of the body that is gone and that no edge looks like now (`in_309`): they hold nothing until the body is as it was */
@@ -364,12 +369,22 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
   const modes: Record<string, "cut" | "add" | "new"> = {};
   const cuts: Record<string, string[]> = {};
   const pieces: Record<string, string> = {};
+  const footing: Record<string, string> = {};
+  const footingSaid: Record<string, string> = {}, footingKept: Record<string, string> = {};
   const through: Record<string, number> = {};
   const reach: Record<string, [number | null, number | null]> = {};
   for (const op of result.ops) {
     if (op.through !== undefined || op.reach) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made && op.through !== undefined) through[made.id] = withWalls(op.through, op.walls); if (made && op.reach) reach[made.id] = op.reach; }
     if (op.cutInto) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) cuts[made.id] = op.cutInto; }
     if (op.pieces) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) pieces[made.id] = op.pieces; }
+    if (op.foot && !op.error && !result.stale) {
+      const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id);
+      if (made) {
+        const got = judgeFooting(graph, op.id, op.foot, made.params.footing);
+        if (got.record && got.record !== made.params.footing) footing[made.id] = got.record;
+        if (got.said && !op.doubt?.includes(CUT_IDLE) && !op.doubt?.includes("stands apart") /* i18n:ok the kernel's own sentence, looked for */) { footingSaid[made.id] = got.said; footingKept[made.id] = got.kept!; }
+      }
+    }
     if (op.used) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) modes[made.id] = op.used; }
     if (op.skipped) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) skipped[made.id] = op.skipped; }
     if (op.note) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id || `s_${s.id}` === op.id || op.id.startsWith(`s_${s.id}_f`)); if (made) notes[made.id] = op.note; }
@@ -417,6 +432,8 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
     if (derived.kept?.[key] === mark) delete doubts[key];
     else marks[key] = mark;
   }
+  // (not answered by a mark, which any change before the step would undo: "Keep it" writes the figures as they stand into the step's record, `footingKept`)
+  for (const [key, words] of Object.entries(footingSaid)) doubts[key] = also(doubts[key], words);
   // what the drawing took to another edge by likeness is said on its sketch and on the steps made from it (`in_3487`)
   const sketchDoubt = (sketch: string, words: string): void => {
     doubts[`sk:${sketch}`] = also(doubts[`sk:${sketch}`], words);
@@ -428,7 +445,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
   }
   for (const r of projectionsOf(derived)) if (r.unsure?.length && r.sketch) sketchDoubt(r.sketch, PROJECTION_GUESS);
   for (const r of projectionsOf(derived)) if (r.guess && r.guess !== r.agreed && r.sketch) sketchDoubt(r.sketch, PROJECTION_DIVIDED);
-  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(doubts).length ? { doubts } : {}), ...(Object.keys(marks).length ? { marks } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(passed.length ? { passed } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(pieces).length ? { pieces } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }, plain, without, held, standing));
+  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(doubts).length ? { doubts } : {}), ...(Object.keys(marks).length ? { marks } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(passed.length ? { passed } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(pieces).length ? { pieces } : {}), ...(Object.keys(footing).length ? { footing } : {}), ...(Object.keys(footingKept).length ? { footingKept } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }, plain, without, held, standing));
 }
 /**
  * The sketches drawn on a face that the kernel placed again where the face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): their plane and what is drawn on it are put there in the scene too, so the drawing is

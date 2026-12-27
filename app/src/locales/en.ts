@@ -7144,4 +7144,11 @@ export const EN: readonly string[] = [
   "a mitre needs the two boards to end at the same corner",
   "a snap hook needs a snap catch above zero",
   "this arm is short for how far it bends: it may break",
+  "part of the sketch of this step is over nothing now: check it",
+  "one shape of this step cuts nothing now: check it",
+  "a name, colour or move may now be on another body, or on none: check the bodies, or undo",
+  "this pull joined two bodies into one: undo if that was not meant",
+  "this pull took a whole body away: undo if that was not meant",
+  "another body shares this round wall and changed with it: undo, or Unlink to change one alone",
+  "this round wall is in two bodies and this piece of it cannot be changed alone",
 ];

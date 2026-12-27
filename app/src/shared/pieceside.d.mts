@@ -6,3 +6,7 @@ export function edgeFits(kept: { name: string; beside?: string }, now: { name: s
 export function withoutSides<T extends Record<string, number | string>>(params: T): T;
 export function packSides(list: readonly string[]): string;
 export function unpackSides(text: unknown): string[];
+export function handSaid(side: string | null | undefined): string | null;
+export function sameHand(was: string | null | undefined, now: string | null | undefined): boolean | null;
+export function handsOf(n: readonly number[], walls: Iterable<[string, { o: readonly number[]; axis: readonly number[]; p: readonly number[] }]>): string;
+export function unranked(name: string): string;

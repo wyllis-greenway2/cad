@@ -210,7 +210,8 @@ test("the thin-wall body (`in_229`, `in_2036`): a side of a trimmed sketch pulle
     assert.deepEqual(out.session.outcome.errors, {}, `${d}: every step is made`);
     const steps = scene(out.session).steps;
     assert.equal(steps.length, sc.steps.length + 1, `${d}: one step was added`);
-    assert.deepEqual(steps.slice(0, -1), sc.steps, `${d}: the steps before it are as they were`);
+    const bare = (list: typeof steps) => list.map((x) => { const { footing: _f, ...params } = x.params; return { ...x, params }; }); // (what a step remembers of its footing is written when first read, `footing.ts`)
+    assert.deepEqual(bare(steps.slice(0, -1)), bare(sc.steps), `${d}: the steps before it are as they were`);
     assert.equal(steps.at(-1)!.type, "pushPull");
     assert.equal(steps.at(-1)!.params.depth, d);
     assert.ok(Math.abs(out.session.outcome.kernel!.volume! - (s.outcome.kernel!.volume! + area * d)) < 0.5, `${d}: the volume changed by the prism, ${area} x ${d} (${s.outcome.kernel!.volume} to ${out.session.outcome.kernel!.volume})`);
