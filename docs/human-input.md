@@ -16223,3 +16223,8 @@ Scan 3's opening screen and origin, the light, per-part matte or gloss, and pict
 Scan 3: all in the 3D view, the photo matte, and the look of work while the depth is read.
 
 > Okay can we try so it just stays in 3d actually? so it asks to upload an image in the menu, and the image goes right into 3d world, and you can crop it there with dragging the corners. Can we also have it so that when the image is on the model (color) then the part goes to matte, then back to normal whatever it was when the image is removed. Also can we have it slowly bring in a little bit of the shadow based 3d depth into it while its loading to make it look like its doing 3d stuff, and then replace that with the AI model based depth once it arrives and the loading is done.
+
+## in_3807 — 2026-12-27 — approval
+Asked whether to make the handle fix automatic.
+
+> Make it automatic

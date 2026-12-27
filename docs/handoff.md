@@ -12162,3 +12162,8 @@ Next: make that automatic, without knowing where the handle is.
 ## Handoff 3347 — 2026-12-27
 
 `in_3806`: Scan 3 stays in the world view (the upload screen and the flat corner canvas are gone; `scan3d/ui/cropmarks.ts` draws the marks over the view); a worn photo is matte (`matte()` in `ui/view/content.ts`); while the depth is read a coarse shape rises part way and morphs into the model's. Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3348 — 2026-12-27
+
+`in_3807`: carve.py now ignores a view's "outside" on points hidden behind the object; the mug's handle comes out whole.
+Not tried on any other object.
