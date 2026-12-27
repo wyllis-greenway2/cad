@@ -7234,4 +7234,5 @@ export const DA: Record<string, string> = {
   "Auto": "Auto",
   "Light and quality": "Lys og kvalitet",
   "The All parts gloss setting is covering each part's own finish.": "Indstillingen »Glans på alt« dækker hver dels egen overflade.",
+  "Show photo": "Vis fotoet",
 };

@@ -964,6 +964,9 @@ const scan3d = createScan3d({
   session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
   show: (part) => { view.setTrial(part); dirty = true; },
   move: (positions) => { view.trialMove(positions); dirty = true; },
+  look: (photo, finish) => { view.trialLook(photo, finish); dirty = true; },
+  usualFinish: () => settings.view.allGloss ?? 0.5,
+  rows: (finish, reset) => lookRows([...lookSliders.slice(0, 4), finish], () => { Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1 }); reset(); lookChanged(); }),
   project: (p) => { const r = host.getBoundingClientRect(), q = projector(state.cam, view.size().w, view.size().h).project(p); return [q[0] + r.left, q[1] + r.top]; },
   onPlane: (x, y, z) => {
     const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top), k = (z - o[2]) / d[2];
@@ -4185,6 +4188,7 @@ function drawFrame(now: number) {
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
     lookMenu.update(dctx.open ? null : controls.rect());
+    scan3d.sync();
     dirty = sliding || panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
   }
   requestAnimationFrame(frame);

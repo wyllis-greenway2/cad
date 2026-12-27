@@ -114,9 +114,14 @@ iblIrradiance *= uSoft;
 #endif`);
 }
 
-/** This one material is matte, whatever the finishes are set to. */
-export function matte(m: THREE.Material): void {
-  m.onBeforeCompile = (shader, renderer) => finished(shader, renderer, { value: 0 });
+/** A material wearing a picture that can fade into the body's own grey (`photo` 1 the picture, 0 the grey), with a finish of its own in place of the bodies'. */
+export function worn(m: THREE.Material, own: { photo: { value: number }; plain: { value: THREE.Color }; finish: { value: number } }): void {
+  m.onBeforeCompile = (shader, renderer) => {
+    finished(shader, renderer, own.finish);
+    Object.assign(shader.uniforms, { uPhoto: own.photo, uPlain: own.plain });
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uPhoto; uniform vec3 uPlain;")
+      .replace("#include <map_fragment>", "#ifdef USE_MAP\ndiffuseColor.rgb *= mix(uPlain, texture2D(map, vMapUv).rgb, uPhoto);\n#endif"); // i18n:ok shader code, never shown
+  };
 }
 
 /** The material every body is drawn in: the one place its look is made (the tool of a pending pull or push is drawn in it too, `toolpass.ts`). */

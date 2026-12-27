@@ -7234,4 +7234,5 @@ export const VI: Record<string, string> = {
   "Auto": "Tự động",
   "Light and quality": "Ánh sáng và chất lượng",
   "The All parts gloss setting is covering each part's own finish.": "Cài đặt “Độ bóng tất cả” đang che bề mặt riêng của từng chi tiết.",
+  "Show photo": "Hiện ảnh",
 };

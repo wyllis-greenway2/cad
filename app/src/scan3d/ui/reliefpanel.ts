@@ -15,7 +15,8 @@ export interface ReliefSays {
 /** What there is so far: no picture; the photo, its part being marked; the flat photo while its depth is read; the panel. */
 export type Stage = "none" | "marking" | "waiting" | "made";
 
-export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
+/** `looking`: the rows of the light and of the part's finish, shown while there is a part. */
+export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: { els: HTMLElement[]; sync(): void }) {
   const card = panelShell(host, "scan3d", () => say.close(), undefined, "left");
   const armed = guardOpenClicks(card);
 
@@ -66,7 +67,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   useModel.addEventListener("change", () => { fineRow.el.style.display = deeperRow.el.style.display = useModel.checked ? "" : "none"; say.useModel(useModel.checked); });
   const colour = document.createElement("input");
   colour.type = "checkbox"; colour.checked = true;
-  const colourRow = panelRow(t("Colour"), colour);
+  const colourRow = panelRow(t("Show photo"), colour);
   colour.addEventListener("change", () => say.colour(colour.checked));
   const save = textButton("Save with colour", { click: () => say.save() });
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Add to model", click: () => say.add() });
@@ -74,8 +75,8 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const reselect = textButton("Change the selection", { click: () => say.select() });
   const make = textButton("Make 3D", { tone: "primary", click: () => say.make() });
   const whole = textButton("Use the whole photo", { click: () => say.whole() });
-  card.append(panelTitle(t("Scan 3")), note, ask, choose, reselect, make, whole, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el, save, buttons);
-  const ofPanel = [reselect, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el];
+  card.append(panelTitle(t("Scan 3")), note, ask, choose, reselect, make, whole, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el, ...looking.els, save, buttons);
+  const ofPanel = [reselect, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el, ...looking.els];
   // a small turning mark, in a corner, while the depth is being read
   const wait = document.createElement("div");
   wait.style.cssText = `position:fixed;right:24px;bottom:90px;z-index:${LAYER.window};width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:4px solid transparent;border-top-color:${C.ink};border-left-color:${C.ink};display:none`;
@@ -90,6 +91,9 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
       card.style.display = "block";
     },
     close(): void { card.style.display = wait.style.display = "none"; },
+    /** The box beside Show photo, as it is now. */
+    photo(on: boolean): void { colour.checked = on; },
+    sync(): void { looking.sync(); },
     show(note_: string | null, stage: Stage, cutting: boolean): void {
       setNote(note, note_);
       cut.checked = cutting;

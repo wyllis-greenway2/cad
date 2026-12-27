@@ -11,6 +11,7 @@ import { inputOf } from "./compiler/depth.ts";
 import { createDepthFrame } from "./platform/depthframe.ts";
 import { createReliefPanel, type ReliefTyped } from "./ui/reliefpanel.ts";
 import { createCropMarks, type Seen } from "./ui/cropmarks.ts";
+import type { LookSlider } from "../ui/lookmenu.ts";
 import type { TrialPart } from "../ui/view/trial.ts";
 
 /** What Scan 3 needs of the app: the work as it is, somewhere to put the work with the panel in it, and the world view. */
@@ -20,6 +21,12 @@ export interface Scan3dHost extends Seen {
   show(part: TrialPart | null): void;
   /** The corners of the part shown are moved. */
   move(positions: Float32Array): void;
+  /** How much of the photo is seen on the part, 0 to 1, and its finish, 0 matte to 1 glossy. */
+  look(photo: number, finish: number): void;
+  /** The finish a part with no photo has when none is chosen for it here. */
+  usualFinish(): number;
+  /** The rows of the light and `finish`, with their button back to the default, which calls `reset` too. */
+  rows(finish: LookSlider, reset: () => void): { els: HTMLElement[]; sync(): void };
   /** The view comes to a part of this half size round this point. */
   lookAt(at: [number, number, number], radius: number): void;
 }
@@ -32,7 +39,7 @@ const TRIANGLES = 470000;
 const MODEL = 770;
 const MARK_HELP = "Drag the four round marks around the part you want, then press Make 3D.";
 
-export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** a picture dropped on the page */ drop(file: File): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
+export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** a picture dropped on the page */ drop(file: File): void; sync(): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
   const kept: {
     photo: Photo | null;
     /** what the relief is made from: the photo, or the panel laid flat by its corners */
@@ -49,6 +56,25 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, mesh: null, loading: null, note: null, useModel: true, depth: null, reading: false, failed: false };
   const model = createDepthFrame();
   const marks = createCropMarks(document.body, host);
+  /** the finish chosen here for the part with its photo (matte to start with) and without (null: the usual) */
+  const finish: { photo: number; plain: number | null } = { photo: 0, plain: null };
+  /** how much of the photo is seen now; it goes towards 1 or 0 by `fade` */
+  let seen = 1, fading = 0;
+  const finishNow = (amount: number): number => { const plain = finish.plain ?? host.usualFinish(); return plain + (finish.photo - plain) * amount; };
+  const worn = (amount: number): void => host.look(amount, finishNow(amount));
+  /** The photo goes over `ms` to be seen (1) or not (0), after `wait` ms. */
+  function fade(to: number, ms: number, wait = 0): void {
+    const mine = ++fading, from = seen, start = performance.now() + wait;
+    const tick = (now: number): void => {
+      if (mine !== fading) return;
+      const k = Math.min(1, Math.max(0, (now - start) / ms));
+      seen = from + (to - from) * k;
+      if (active && !kept.marking) worn(seen);
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  /** the box Show photo */
   let active = false, colour = true, framed: HTMLCanvasElement | null = null, lying: TrialPart | null = null;
   /** counts up when the moving shape is to stop moving */
   let run = 0;
@@ -67,9 +93,15 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     make: () => made(),
     whole: () => { if (!kept.photo) return; kept.marking = wholePhoto(kept.photo); mark(); },
     cut: (on) => { kept.cut = on; kept.source = null; if (kept.marking) marks.patches(on ? removed(kept.marking) : []); },
-    colour: (on) => { colour = on; show(kept.note); },
+    colour: (on) => { colour = on; fade(on ? 1 : 0, 600); },
     close: () => close(),
-  });
+  }, host.rows(
+    { label: "Matte or gloss", min: 0, max: 100, step: 5,
+      now: () => Math.round((colour ? finish.photo : finish.plain ?? host.usualFinish()) * 100),
+      set: (v) => { if (colour) finish.photo = v / 100; else finish.plain = v / 100; if (!kept.marking) worn(seen); },
+      words: (v) => `${v}%` },
+    () => { finish.photo = 0; finish.plain = null; if (!kept.marking) worn(seen); },
+  ));
   /** The photo as it lies flat in the world view, its lower left corner at the origin. */
   function flatPhoto(): { part: TrialPart; size: [number, number] } {
     const { photo, sizes: [width, , z] } = kept, size: [number, number] = [width, (width * photo!.h) / photo!.w];
@@ -89,10 +121,10 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (!active) return;
     const mesh = kept.loading ?? kept.mesh;
     panel.show(note, kept.marking ? "marking" : kept.loading ? "waiting" : mesh ? "made" : "none", kept.cut);
-    if (kept.marking) return host.show(flatPhoto().part);
+    if (kept.marking) { host.show(flatPhoto().part); return worn(1); }
     if (!mesh || !kept.picture) return host.show(null);
-    // (the flat photo and the moving shape wear the photo whatever Colour says: grey and flat they would show nothing)
-    host.show({ positions: mesh.positions, uvs: mesh.uvs, triangles: mesh.triangles, picture: colour || kept.loading ? kept.picture : null });
+    host.show({ positions: mesh.positions, uvs: mesh.uvs, triangles: mesh.triangles, picture: kept.picture });
+    worn(seen);
     if (framed !== kept.picture) { framed = kept.picture; frame(); }
   }
   function close(): void {
@@ -232,6 +264,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     // (the same choice as before keeps the depth already read; a change of Remove background forgets the source)
     if (kept.source && JSON.stringify(corners) === JSON.stringify(kept.corners)) make();
     else use(corners);
+    // (the photo goes as the shape comes up; Show photo brings it back)
+    colour = false; panel.photo(false); seen = 1; worn(seen); fade(0, 6000, 800);
     void read();
   }
   function use(corners: Corners | null): void {
@@ -252,6 +286,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (!active) return;
     if (!photo) return show("This picture cannot be read.");
     Object.assign(kept, { photo, source: null, found: null, picture: null, mesh: null, loading: null, corners: null, marking: null, cut: false, depth: null, failed: false });
+    fading++; seen = 1; colour = true; panel.photo(true);
     mark();
   }
   async function add(): Promise<void> {
@@ -268,6 +303,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     webFiles.saveBytes("panel.glb", glbOf(built(SAVED), new Uint8Array(await blob.arrayBuffer()), "image/jpeg"), "model/gltf-binary");
   }
   return {
+    /** The sliders show what is set now (another window may have moved the light). */
+    sync: () => { if (active) panel.sync(); },
     open(): void {
       const [width, depth, thickness] = kept.sizes;
       active = true; framed = null;

@@ -7234,4 +7234,5 @@ export const CS: Record<string, string> = {
   "Auto": "Auto",
   "Light and quality": "Světlo a kvalita",
   "The All parts gloss setting is covering each part's own finish.": "Nastavení „Lesk všech“ překrývá vlastní povrch každé součásti.",
+  "Show photo": "Zobrazit fotku",
 };

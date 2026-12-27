@@ -7234,4 +7234,5 @@ export const JA: Record<string, string> = {
   "Auto": "自動",
   "Light and quality": "光と画質",
   "The All parts gloss setting is covering each part's own finish.": "「全部品の光沢」の設定が各部品の仕上げより優先されています。",
+  "Show photo": "写真を表示",
 };

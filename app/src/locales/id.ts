@@ -7234,4 +7234,5 @@ export const ID: Record<string, string> = {
   "Auto": "Otomatis",
   "Light and quality": "Cahaya dan kualitas",
   "The All parts gloss setting is covering each part's own finish.": "Setelan “Kilap semua” menutupi permukaan tiap bagian.",
+  "Show photo": "Tampilkan foto",
 };

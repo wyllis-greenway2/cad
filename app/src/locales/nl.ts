@@ -7234,4 +7234,5 @@ export const NL: Record<string, string> = {
   "Auto": "Auto",
   "Light and quality": "Licht en kwaliteit",
   "The All parts gloss setting is covering each part's own finish.": "De instelling ‘Glans van alles’ bedekt de eigen afwerking van elk onderdeel.",
+  "Show photo": "Foto tonen",
 };

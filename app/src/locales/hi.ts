@@ -7234,4 +7234,5 @@ export const HI: Record<string, string> = {
   "Auto": "स्वतः",
   "Light and quality": "प्रकाश और गुणवत्ता",
   "The All parts gloss setting is covering each part's own finish.": "“सब भागों की चमक” सेटिंग हर भाग की अपनी सतह को ढक रही है।",
+  "Show photo": "फ़ोटो दिखाएँ",
 };

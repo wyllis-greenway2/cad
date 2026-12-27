@@ -7234,4 +7234,5 @@ export const KO: Record<string, string> = {
   "Auto": "자동",
   "Light and quality": "빛과 품질",
   "The All parts gloss setting is covering each part's own finish.": "‘전체 광택’ 설정이 각 부품의 마감을 덮고 있습니다.",
+  "Show photo": "사진 보기",
 };

@@ -7234,4 +7234,5 @@ export const ZHTW: Record<string, string> = {
   "Auto": "自動",
   "Light and quality": "光線和畫質",
   "The All parts gloss setting is covering each part's own finish.": "「全部零件光澤」設定正蓋過各零件自己的表面。",
+  "Show photo": "顯示照片",
 };

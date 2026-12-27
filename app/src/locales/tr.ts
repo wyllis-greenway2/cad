@@ -7234,4 +7234,5 @@ export const TR: Record<string, string> = {
   "Auto": "Otomatik",
   "Light and quality": "Işık ve kalite",
   "The All parts gloss setting is covering each part's own finish.": "“Tümünün parlaklığı” ayarı her parçanın kendi yüzeyini örtüyor.",
+  "Show photo": "Fotoğrafı göster",
 };

@@ -7234,4 +7234,5 @@ export const TH: Record<string, string> = {
   "Auto": "อัตโนมัติ",
   "Light and quality": "แสงและคุณภาพ",
   "The All parts gloss setting is covering each part's own finish.": "การตั้งค่า “ความเงาทุกชิ้น” กำลังทับผิวของแต่ละชิ้น",
+  "Show photo": "แสดงรูปถ่าย",
 };

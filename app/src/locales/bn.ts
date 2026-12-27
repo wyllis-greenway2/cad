@@ -7234,4 +7234,5 @@ export const BN: Record<string, string> = {
   "Auto": "স্বয়ংক্রিয়",
   "Light and quality": "আলো ও মান",
   "The All parts gloss setting is covering each part's own finish.": "“সব অংশের চমক” সেটিংটি প্রতিটি অংশের নিজস্ব পৃষ্ঠকে ঢেকে দিচ্ছে।",
+  "Show photo": "ছবি দেখান",
 };

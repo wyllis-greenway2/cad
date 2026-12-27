@@ -7234,4 +7234,5 @@ export const FI: Record<string, string> = {
   "Auto": "Auto",
   "Light and quality": "Valo ja laatu",
   "The All parts gloss setting is covering each part's own finish.": "Asetus ”Kaikkien kiilto” peittää kunkin osan oman pinnan.",
+  "Show photo": "Näytä kuva",
 };

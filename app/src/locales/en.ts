@@ -7234,4 +7234,5 @@ export const EN: readonly string[] = [
   "Auto",
   "Light and quality",
   "The All parts gloss setting is covering each part's own finish.",
+  "Show photo",
 ];

@@ -12171,3 +12171,7 @@ Not tried on any other object.
 ## Handoff 3349 — 2026-12-27
 
 `in_3808`: the knobs are sliders (`ui/lookmenu.ts`): a window from a button beside the XYZ column, and a Settings section, each with Back to default; picture quality defaults to Automatic (`settings.autoSpeed`; kept under `cad.look2`, so a kept choice from before is dropped). Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; no tests written or run (one that expects the speed help by default may now be out of date).
+
+## Handoff 3350 — 2026-12-27
+
+`in_3809`: the dials were already removed (`in_3808`). Scan 3's window has the four light sliders and a matte-or-gloss one for its part (not carried into the model); after Make 3D the photo fades out as the shape rises, **Show photo** brings it back (`worn()` in `ui/view/content.ts`). Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; no tests written or run.

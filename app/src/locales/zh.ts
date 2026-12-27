@@ -7234,4 +7234,5 @@ export const ZH: Record<string, string> = {
   "Auto": "自动",
   "Light and quality": "光线和画质",
   "The All parts gloss setting is covering each part's own finish.": "“全部零件光泽”设置正覆盖各零件自己的表面。",
+  "Show photo": "显示照片",
 };

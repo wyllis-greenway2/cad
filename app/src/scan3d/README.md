@@ -18,7 +18,8 @@ nothing) adds the light's finer part to the model's shape. **Detail depth** (100
 area deeper or shallower and leaves the broad shape. The light is the app's own, set by the sliders of Light and quality (beside XYZ, and in Settings).
 
 While the depth is read the light and shade's guess comes slowly up in the flat photo, to half its height at most, then goes over into the model's
-shape. A photo worn on the part is drawn matte.
+shape. A photo worn on the part is drawn matte. After **Make 3D** the photo fades out; **Show photo** brings it back. The window has the light sliders
+and a matte-or-gloss slider for the part.
 
 The photo and the panel are drawn in the world view (`ui/view/trial.ts`, the app's own) with the model out of sight; looking round and game
 mode work, nothing else is picked or changed, Esc leaves. The panel's lower left corner is at the origin, there and in the model.

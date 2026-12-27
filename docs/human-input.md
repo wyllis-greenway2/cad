@@ -16233,3 +16233,8 @@ Asked whether to make the handle fix automatic.
 The light and quality settings in the world view and in Settings, and Automatic as the default.
 
 > in the world view lighting and quality settings, the knobs area really hard to adjust, can we just have it open in a regular menu and have regular sliders? Can we have the same stuff in the settings area, in both places it should have a button to set back to default. Can we also have it default to auto so it always prioritizes speed over beauty
+
+## in_3809 — 2026-12-27 — directive
+The old dials, the light and matte settings in Scan 3's own window, and the photo fading away after Make 3D.
+
+> okay did we get rid of the old round dials for the world view things for light and matte etc? Can we also have the light and matte settings directly on the menu for the 3d part editor? Also can we have it so it fades out the photo after you click to go 3d but you can add the photo back if you want.
