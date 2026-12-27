@@ -11944,3 +11944,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3293 — 2026-12-27
 
 `in_3742`: Carve face now takes a cylinder's end cap (no side face needed). Traced carving and new patterns are proposed, not started. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app.
+
+## Handoff 3294 — 2026-12-27
+
+`in_3743`: Traced trim built (`dec_traced_trim`): `math/molding.ts`, step type `molding`, tool `tool:molding`. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app or the kernel.

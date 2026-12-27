@@ -843,6 +843,12 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         ops.push({ id: xid, type: "carve", ref: face(p.face), ...(p.from ? { from: face(p.from) } : {}), pattern: String(p.pattern ?? "flutes"), pitch: Number(p.pitch), width: Number(p.width), depth: Number(p.depth), follow: String(p.follow ?? "edge"), ...(p.picture ? { picture: String(p.picture) } : {}) } as unknown as (typeof ops)[number]);
         break;
       }
+      case "molding": {
+        // a section run along a path drawn on a body (`dec_traced_trim`): made on triangles, as a carving is
+        const p = st.params;
+        ops.push({ id: xid, type: "molding", body: String(p.body ?? ""), path: String(p.path ?? ""), profile: String(p.profile ?? "round"), width: Number(p.width), depth: Number(p.depth), pitch: Number(p.pitch), mode: String(p.mode ?? "add") } as unknown as (typeof ops)[number]);
+        break;
+      }
       case "lip": {
         // a lip on the seam of two bodies (`dec_connect_tool`): one side of the two faces gets the raised ring, the other the groove (`flip` swaps them)
         if (!prev) { errors[st.id] = "there is no body yet"; break; }

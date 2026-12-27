@@ -138,6 +138,8 @@ import { DAB_SPACING, SCULPT_ID, clayChoice, sculpting, sculptAnywhere, sculptTa
 import { createClayButton, createSculptBar } from "./ui/sculptbar.ts";
 import { CAGE_ID, caging } from "./interaction/cage.ts";
 import { SLASH_ID, slashChange, slashChoice, slashCommand } from "./interaction/slash.ts";
+import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart } from "./interaction/molding.ts";
+import { createMoldingBar } from "./ui/moldingbar.ts";
 import { createSlashUi } from "./ui/slash.ts";
 import { pictureOf, savedPicture } from "./interaction/picture.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
@@ -628,6 +630,7 @@ function ringPick(id: string): void {
   if (id === SCULPT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); sculptOpen(); return; }
   if (id === CAGE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); cageOpen(); return; }
   if (id === SLASH_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); slashOpen(); return; }
+  if (id === MOLDING_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); slashOpen(true); return; }
   if (id === CONNECT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); connectStart(); return; }
   if (id === REPAIR_ID) { // (Shape, Repair mesh: the file doctor on the part selected)
     if (state.exploded !== null) return say(EXPLODED_SAYS);
@@ -2457,7 +2460,7 @@ function sculptCancel(): void {
   if (job?.changed()) { sculptKept = job; state = { ...state, canceled: canceledNow(state, null, "sculpt") }; }
 }
 let sculptKept: Sculpting | null = null; // (the strokes of a sculpting that was canceled, for Undo)
-let slashKept: { from: number; count: number } | null = null;
+let slashKept: { from: number; count: number; trim?: boolean } | null = null;
 /** Undo after Sculpt or Slash was canceled: back into it, with what was done (`dec_cancel_undo`). False when there is nothing of the page's to give back. */
 function takeUpCanceled(): boolean {
   const held = state.canceled;
@@ -2465,7 +2468,7 @@ function takeUpCanceled(): boolean {
   state = { ...state, canceled: null };
   dirty = true;
   if (held.page === "sculpt" && sculptKept) { sculptJob = sculptKept; sculptKept = null; view.setBrush([]); sculptBar.show(!!sculptJob.cage, sculptJob.noMirror, sculptJob.noLines); sculptDraw(); return true; }
-  if (held.page === "slash" && slashKept) { const { from, count } = slashKept; slashKept = null; for (let n = 0; n < count; n++) dispatch({ type: "redo" }); slashing = { from }; return true; }
+  if (held.page === "slash" && slashKept) { const { from, count, trim } = slashKept; slashKept = null; for (let n = 0; n < count; n++) dispatch({ type: "redo" }); slashing = { from, trim }; return true; }
   return false;
 }
 let sculptWanted = false; // (chosen while the model was still being worked out: it opens when that is done)
@@ -2625,7 +2628,7 @@ function sculptInput(raw: RawInput): boolean {
   return true;
 }
 // Slash (`dec_slash`): while it is in hand a drag across the view cuts the part along it; each drag is its own History step. The cross takes back what was slashed since it was taken up, Done keeps it.
-let slashing: { from: number } | null = null;
+let slashing: { from: number; trim?: boolean } | null = null; // (`trim`: the same hand on the model, drawing a traced trim, `dec_traced_trim`)
 let slashStroke: { id: number; points: [number, number][] } | null = null;
 let slashPress: Extract<RawInput, { id: number }> | null = null; // (kept for the view, should a second finger come)
 const slashUi = createSlashUi(document.body, (what) => {
@@ -2633,33 +2636,53 @@ const slashUi = createSlashUi(document.body, (what) => {
   if (command) slashRun(command);
 });
 for (const el of slashUi.els) toolChip.add(el);
+const moldingBar = createMoldingBar((what) => {
+  const command = moldingChange(scene(state.session), what);
+  if (command) slashRun(command);
+});
+for (const el of moldingBar.els) toolChip.add(el);
 function slashRun(command: Command): void {
   state = { ...state, session: run(state.session, command, { watchAll: true }) };
   saidAgain();
   dirty = true;
 }
-function slashOpen(): void {
+function slashOpen(trim = false): void {
   if (sculptJob) sculptDone();
   if (state.op) { state = doApply(state); dirty = true; }
   if (busyNow(state)) return say("Slash: finish what is open first");
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
-  slashing = { from: state.session.history.cursor };
+  slashing = { from: state.session.history.cursor, trim };
   dirty = true;
-  say("Drag across the part to slash it");
+  say(trim ? "Drag along a part to lay trim" : "Drag across the part to slash it");
 }
 function slashEnd(): void { slashing = null; slashStroke = null; slashPress = null; slashUi.drag([]); dirty = true; }
 function slashCancel(): void {
-  const from = slashing?.from ?? Infinity;
+  const from = slashing?.from ?? Infinity, trim = !!slashing?.trim;
   slashEnd();
   const count = state.session.history.cursor - from;
   for (let n = count; n > 0; n--) dispatch({ type: "undo" });
-  if (count > 0) { slashKept = { from, count }; state = { ...state, canceled: canceledNow(state, null, "slash") }; dirty = true; }
+  if (count > 0) { slashKept = { from, count, trim }; state = { ...state, canceled: canceledNow(state, null, "slash") }; dirty = true; }
 }
 function slashCut(points: readonly [number, number][]): void {
   const answer = state.session.outcome.kernel;
   if (!answer?.mesh || answer.stale) return say("Slash: wait for the model to be worked out, then try again");
   const pj = projector(state.cam, view.size().w, view.size().h), b = basis(state.cam), mid = view.size();
   const made = slashCommand(scene(state.session), answer.mesh.vertices, { right: b.right as [number, number, number], up: b.up as [number, number, number], forward: pj.ray(mid.w / 2, mid.h / 2).d as [number, number, number], ray: (x, y) => pj.ray(x, y) }, points);
+  if (!made.ok) return say(made.why);
+  slashRun(made.command);
+}
+const rayAt = (x: number, y: number) => projector(state.cam, view.size().w, view.size().h).ray(x, y) as { o: [number, number, number]; d: [number, number, number] };
+function trimDraw(points: readonly [number, number][]): void {
+  const answer = state.session.outcome.kernel;
+  if (!answer?.mesh || answer.stale) return say("Traced trim: wait for the model, then try again");
+  // (the drag is sampled closely, so that a quick one still follows the surface)
+  const dense = points.flatMap((p, i) => {
+    const next = points[i + 1];
+    if (!next) return [p];
+    const n = Math.max(1, Math.ceil(Math.hypot(next[0] - p[0], next[1] - p[1]) / 6));
+    return Array.from({ length: n }, (_, k) => [p[0] + ((next[0] - p[0]) * k) / n, p[1] + ((next[1] - p[1]) * k) / n] as [number, number]);
+  });
+  const made = moldingCommand(scene(state.session), answer, dense.map(([x, y]) => rayAt(x, y)));
   if (!made.ok) return say(made.why);
   slashRun(made.command);
 }
@@ -2682,7 +2705,7 @@ function slashInput(raw: RawInput): boolean {
     return false;
   }
   if (raw.kind === "down") {
-    if (slashPress || listOpen || raw.button !== 0) return false;
+    if (slashPress || listOpen || raw.button !== 0 || (slashing.trim && !onPart(state.session.outcome.kernel, rayAt(raw.x, raw.y)))) return false; // (a trim is begun on the part: elsewhere the view is turned)
     slashPress = raw;
     slashStroke = { id: raw.id, points: [[raw.x, raw.y]] };
     return true;
@@ -2695,7 +2718,7 @@ function slashInput(raw: RawInput): boolean {
   }
   const points = slashStroke.points;
   slashStroke = null; slashPress = null; slashUi.drag([]);
-  if (raw.kind === "up" && points.some((p) => Math.hypot(p[0] - points[0]![0], p[1] - points[0]![1]) > 12)) slashCut(points);
+  if (raw.kind === "up" && points.some((p) => Math.hypot(p[0] - points[0]![0], p[1] - points[0]![1]) > 12)) (slashing.trim ? trimDraw : slashCut)(points);
   return true;
 }
 async function textFlow() {
@@ -3651,10 +3674,11 @@ function drawFrame(now: number) {
     backButton.update(dctx.open);
     clayButton.update(dctx.open || sculptJob || state.tool ? null : clayChoice(scene(state.session))?.cut ?? null);
     slashUi.update(dctx.open || sculptJob || state.tool ? null : slashChoice(scene(state.session))?.kind ?? null);
+    moldingBar.update(dctx.open || sculptJob || state.tool ? null : moldingChoice(scene(state.session)));
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.openCut?.id ?? f.sketchId;
-      toolChip.update(dctx.open ? drawingToolFrame() : sculptJob || slashing ? null : f.tool, dctx.open ? null : slashing ? { kind: "slash", label: "Slash" } : sculptJob ? (sculptJob.cage ? { kind: "cage", label: "Smooth cage" } : { kind: "sculpt", label: "Detail mesh" }) /* (Sculpt has the bar's cross and apply button, as an operation has) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || sculptJob ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
+      toolChip.update(dctx.open ? drawingToolFrame() : sculptJob || slashing ? null : f.tool, dctx.open ? null : slashing ? (slashing.trim ? { kind: "molding", label: "Traced trim" } : { kind: "slash", label: "Slash" }) : sculptJob ? (sculptJob.cage ? { kind: "cage", label: "Smooth cage" } : { kind: "sculpt", label: "Detail mesh" }) /* (Sculpt has the bar's cross and apply button, as an operation has) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || sculptJob ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);

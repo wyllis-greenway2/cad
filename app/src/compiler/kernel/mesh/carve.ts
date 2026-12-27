@@ -9,6 +9,7 @@ import type { ClayMove } from "../../../math/claymove.ts";
 import { rounded } from "../../../math/rounded.ts";
 import { faceFrame } from "../../../math/sculptface.ts";
 import { unpackShells } from "../../meshkeep.ts";
+import { trimmed } from "./molding.ts";
 
 interface FaceRef { n: number[]; d: number; name?: string }
 export type Pattern = "flutes" | "ribs" | "dimples" | "diamonds" | "picture";
@@ -30,7 +31,7 @@ function planeNow(r: KernelResult, ref: FaceRef, body: string | null): { n: numb
 /** The id of the body a carving is on, or null when its face is gone. */
 export function carvedBody(r: KernelResult, op: KernelOp): string | null {
   if (!r.bodies?.length) return null;
-  if (op.type === "sculpt" && !op.ref) return r.bodies.length === 1 ? r.bodies[0]!.id : r.bodies.find((b) => b.id === op.body)?.id ?? null; // (clay names its body, not a face)
+  if (op.type === "molding" || (op.type === "sculpt" && !op.ref)) return r.bodies.length === 1 ? r.bodies[0]!.id : r.bodies.find((b) => b.id === op.body)?.id ?? null; // (clay and trim name their body, not a face)
   const at = planeNow(r, op.ref as FaceRef, null);
   if (!at) return null;
   return r.bodies.length === 1 ? r.bodies[0]!.id : at.body ?? null;
@@ -163,6 +164,12 @@ export function carved(r: KernelResult, index: number, ops: readonly KernelOp[],
   const done: number[][] = []; // (planes already sculpted)
   for (const op of ops) {
     try {
+      if (op.type === "molding") {
+        const next = trimmed(body, op, surfaces);
+        body.delete();
+        body = next;
+        continue;
+      }
       if (op.type === "sculpt" && !op.ref) {
         const b = r.bodies![index]!;
         body = clayed(body, String(op.data), op.id, surfaces, op.was as Box | undefined, { min: b.min, max: b.max } as Box, op.moves as ClayMove[] | undefined);
@@ -259,7 +266,7 @@ export function carved(r: KernelResult, index: number, ops: readonly KernelOp[],
 
 /** The exact edges and corners of a carved body that are still there: those not on a carved face. A sculpted face keeps all of its own: the brushes never move its rim, so they are picked, chamfered and filleted as before. */
 export function offCarving(r: KernelResult, index: number, ops: readonly KernelOp[], made?: Manifold): { edges: NonNullable<KernelResult["edges"]>; vertices: Vec[] } {
-  const there = made && ops.some((op) => op.type === "sculpt") ? onSurface(made) : null;
+  const there = made && ops.some((op) => op.type === "sculpt" || op.type === "molding") ? onSurface(made) : null;
   const planes = ops.filter((op) => op.type === "carve").flatMap((op) => { const f = planeNow(r, op.ref as FaceRef, r.bodies![index]!.id); return f ? [f] : []; });
   const clear = (p: ArrayLike<number>): boolean => planes.every((f) => Math.abs(p[0]! * f.n[0]! + p[1]! * f.n[1]! + p[2]! * f.n[2]! - f.d) > 1e-3);
   const one = r.bodies!.length === 1;

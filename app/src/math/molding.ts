@@ -1,0 +1,209 @@
+// Traced trim (`dec_traced_trim`): a path drawn on a surface, and the solid a cross-section makes run along it. The section is wrapped onto the surface, so it lies on flat, round and mesh shapes alike. Pure numbers.
+
+export type V3 = [number, number, number];
+export type Profile = "round" | "bead" | "ogee" | "dentil" | "rope";
+export interface PathPoint { at: V3; n: V3 }
+export interface Path { points: PathPoint[]; closed: boolean }
+export interface Trim { profile: Profile; width: number; depth: number; pitch: number; raised: boolean }
+export interface Surface { vertices: ArrayLike<number>; triangles: ArrayLike<number> }
+
+const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
+const sub = (a: V3, b: V3): V3 => add(a, b, -1);
+const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const corner = (s: Surface, i: number): V3 => [s.vertices[3 * i]!, s.vertices[3 * i + 1]!, s.vertices[3 * i + 2]!];
+
+/** Where a ray from `o` along `d` (any length) meets a triangle, as a share of `d`; null when it misses. */
+function meets(o: V3, d: V3, a: V3, b: V3, c: V3): number | null {
+  const e = sub(b, a), f = sub(c, a), p = cross(d, f), det = dot(e, p);
+  if (Math.abs(det) < 1e-12) return null;
+  const s = sub(o, a), u = dot(s, p) / det;
+  if (u < -1e-9 || u > 1 + 1e-9) return null;
+  const q = cross(s, e), v = dot(d, q) / det;
+  return v < -1e-9 || u + v > 1 + 1e-9 ? null : dot(f, q) / det;
+}
+
+/** The nearest point of the triangles `among` (their first corners' places in `triangles`) that a ray meets, with the way that triangle faces. */
+export function rayHit(s: Surface, among: ArrayLike<number>, o: V3, d: V3): PathPoint | null {
+  let best = Infinity, on: V3[] | null = null;
+  for (let k = 0; k < among.length; k++) {
+    const t = among[k]!, abc = [0, 1, 2].map((j) => corner(s, s.triangles[t + j]!));
+    const at = meets(o, d, abc[0]!, abc[1]!, abc[2]!);
+    if (at !== null && at > 1e-9 && at < best) { best = at; on = abc; }
+  }
+  return on ? { at: add(o, d, best), n: unit(cross(sub(on[1]!, on[0]!), sub(on[2]!, on[0]!))) } : null;
+}
+
+const lengths = (p: readonly PathPoint[]): number[] => p.reduce<number[]>((l, q, i) => (i ? [...l, l[i - 1]! + Math.hypot(...sub(q.at, p[i - 1]!.at))] : [0]), []);
+
+/** The path at even steps of its length. */
+function spaced(p: readonly PathPoint[], count: number): PathPoint[] {
+  const l = lengths(p), all = l[l.length - 1]!;
+  const out: PathPoint[] = [];
+  for (let i = 0, j = 0; i <= count; i++) {
+    const at = (all * i) / count;
+    while (j < p.length - 2 && l[j + 1]! < at) j++;
+    const k = Math.max(0, Math.min(1, (at - l[j]!) / (l[j + 1]! - l[j]! || 1))), a = p[j]!, b = p[j + 1]!;
+    out.push({ at: add(a.at, sub(b.at, a.at), k), n: unit(add(a.n, sub(b.n, a.n), k)) });
+  }
+  return out;
+}
+
+/** The path a drag over the surface makes: a straight line where it nearly is one on one flat face, else smoothed; closed where it comes back to its start. Null when it is too short for the width. */
+export function tracedPath(hits: readonly PathPoint[], width: number): Path | null {
+  const p = hits.filter((q, i) => !i || Math.hypot(...sub(q.at, hits[i - 1]!.at)) > 1e-6);
+  if (p.length < 2) return null;
+  const all = lengths(p)[p.length - 1]!;
+  if (all < width / 2) return null;
+  const first = p[0]!, last = p[p.length - 1]!, chord = sub(last.at, first.at), way = unit(chord);
+  const off = (q: V3): number => { const r = sub(q, first.at); return Math.hypot(...sub(r, add([0, 0, 0], way, dot(r, way)))); };
+  if (p.every((q) => dot(q.n, first.n) > 0.996 && off(q.at) < Math.max(width * 0.35, all * 0.02))) return { points: [first, { at: last.at, n: first.n }], closed: false };
+  const closed = all > 4 * width && Math.hypot(...chord) < 1.5 * width;
+  const count = Math.max(2, Math.min(400, Math.ceil(all / (width / 4))));
+  const even = spaced(closed ? [...p, first] : p, count);
+  if (closed) even.pop();
+  const n = even.length, reach = 3;
+  const points = even.map((q, i) => {
+    const r = closed ? reach : Math.min(reach, i, n - 1 - i);
+    let at: V3 = [0, 0, 0], facing: V3 = [0, 0, 0];
+    for (let k = -r; k <= r; k++) at = add(at, even[(i + k + n) % n]!.at, 1 / (2 * r + 1));
+    for (let k = -reach; k <= reach; k++) facing = add(facing, even[closed ? (i + k + n) % n : Math.max(0, Math.min(n - 1, i + k))]!.n);
+    return { at: r ? at : q.at, n: unit(facing) };
+  });
+  return { points, closed };
+}
+
+export const packPath = (p: Path): string => `${p.closed ? "o" : "l"}:${p.points.map((q) => [...q.at, ...q.n].map((v) => Math.round(v * 1e4) / 1e4).join(",")).join(";")}`;
+
+export function unpackPath(text: string): Path | null {
+  const [head, body] = text.split(":");
+  const points = (body ?? "").split(";").map((t) => { const v = t.split(",").map(Number); return { at: [v[0]!, v[1]!, v[2]!] as V3, n: [v[3]!, v[4]!, v[5]!] as V3 }; });
+  return points.length > 1 && points.every((q) => [...q.at, ...q.n].every(Number.isFinite)) ? { points, closed: head === "o" } : null;
+}
+
+/** How high the section stands (0 to 1) at `u` across it (-1 to 1), `l` along the path. A cut takes out the same shape. */
+export function height(profile: Profile, u: number, l: number, pitch: number, width: number): number {
+  const half = (t: number): number => Math.sqrt(Math.max(0, 1 - t * t));
+  switch (profile) {
+    case "bead": return Math.abs(u) < 0.65 ? Math.max(0.25, half(u / 0.65)) : 0.25;
+    case "ogee": return 0.1 + 0.45 * (1 - Math.cos((Math.PI * (u + 1)) / 2));
+    case "dentil": return ((l % pitch) + pitch) % pitch < pitch * 0.6 ? 1 : 0;
+    case "rope": return half(u) * (0.55 + 0.45 * Math.abs(Math.sin((Math.PI * (l + (u * width) / 2)) / pitch)));
+    default: return half(u);
+  }
+}
+
+/** Triangles by the cube of a grid they reach into, so that a short ray looks at the few near it. */
+function grid(s: Surface, cell: number, lo: V3, hi: V3): (a: V3, b: V3) => number[] {
+  const cells = new Map<string, number[]>(), at = (v: number): number => Math.floor(v / cell);
+  const each = (a: V3, b: V3, f: (key: string) => void): void => {
+    for (let x = at(a[0]); x <= at(b[0]); x++) for (let y = at(a[1]); y <= at(b[1]); y++) for (let z = at(a[2]); z <= at(b[2]); z++) f(`${x},${y},${z}`);
+  };
+  for (let t = 0; t < s.triangles.length; t += 3) {
+    const c = [0, 1, 2].map((j) => corner(s, s.triangles[t + j]!));
+    const a = [0, 1, 2].map((k) => Math.max(lo[k]!, Math.min(c[0]![k]!, c[1]![k]!, c[2]![k]!))) as V3;
+    const b = [0, 1, 2].map((k) => Math.min(hi[k]!, Math.max(c[0]![k]!, c[1]![k]!, c[2]![k]!))) as V3;
+    if (a.some((v, k) => v > b[k]!)) continue;
+    each(a, b, (key) => { const had = cells.get(key); if (had) had.push(t); else cells.set(key, [t]); });
+  }
+  return (a, b) => {
+    const found = new Set<number>();
+    each([0, 1, 2].map((k) => Math.min(a[k]!, b[k]!)) as V3, [0, 1, 2].map((k) => Math.max(a[k]!, b[k]!)) as V3, (key) => { for (const t of cells.get(key) ?? []) found.add(t); });
+    return [...found];
+  };
+}
+
+/** Columns across the section. */
+const ACROSS = 16;
+
+/** The solid to put on the surface (raised) or take out of it (cut): the section run along the path, its face wrapped onto the surface. Closed, facing out. Null when the path lies on none of the surface. */
+export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: number[]; triangles: number[] } | null {
+  const { width, depth, closed } = { ...o, closed: path.closed };
+  const p = closed ? [...path.points, path.points[0]!] : path.points;
+  const long = lengths(p)[p.length - 1]!;
+  const patterned = o.profile === "dentil" || o.profile === "rope";
+  // (a pattern's repeats are fitted to the path, so a closed one has no broken repeat)
+  const pitch = patterned ? long / Math.max(1, Math.round(long / o.pitch)) : o.pitch;
+  const step = Math.min(width / 6, patterned ? pitch / 12 : Infinity);
+  const count = Math.max(2, Math.min(3000, Math.ceil(long / step)));
+  const even = spaced(p, count);
+  if (closed) even.pop();
+  const over = depth + width / 4 + 0.5, pad = width + over;
+  const lo = [0, 1, 2].map((k) => Math.min(...even.map((q) => q.at[k]!)) - pad) as V3, hi = [0, 1, 2].map((k) => Math.max(...even.map((q) => q.at[k]!)) + pad) as V3;
+  const near = grid(surface, Math.max(width, long / 200), lo, hi);
+  const n = even.length, row = 2 * (ACROSS + 1);
+  const vertices: number[] = [];
+  let found = 0, l = 0;
+  even.forEach((q, i) => {
+    if (i) l += Math.hypot(...sub(q.at, even[i - 1]!.at));
+    const before = even[closed ? (i - 1 + n) % n : Math.max(0, i - 1)]!, after = even[closed ? (i + 1) % n : Math.min(n - 1, i + 1)]!;
+    const t = unit(sub(after.at, before.at)), up = unit(sub(q.n, add([0, 0, 0], t, dot(q.n, t)))), side = cross(t, up);
+    // (how far the surface lies from the flat across the path at each column, from the middle outward; past an edge it goes on as it was)
+    const lift = new Array<number>(ACROSS + 1).fill(0);
+    const drop = (j: number, was: number): number => {
+      const u = (2 * j) / ACROSS - 1, from = add(add(q.at, side, (u * width) / 2), up, over), to = add(from, up, -2 * over);
+      let best: number | null = null;
+      for (const tri of near(from, to)) {
+        const c = [0, 1, 2].map((k) => corner(surface, surface.triangles[tri + k]!));
+        const at = meets(from, sub(to, from), c[0]!, c[1]!, c[2]!);
+        if (at === null || at < 0 || at > 1) continue;
+        const h = over - 2 * over * at;
+        if (best === null || Math.abs(h - was) < Math.abs(best - was)) best = h;
+      }
+      if (best === null || Math.abs(best - was) > width / 2) return was;
+      found++;
+      return best;
+    };
+    const mid = ACROSS / 2;
+    lift[mid] = drop(mid, 0);
+    for (let j = mid + 1; j <= ACROSS; j++) lift[j] = drop(j, lift[j - 1]!);
+    for (let j = mid - 1; j >= 0; j--) lift[j] = drop(j, lift[j + 1]!);
+    const at = (j: number, h: number): V3 => add(add(q.at, side, (((2 * j) / ACROSS - 1) * width) / 2), up, lift[j]! + h);
+    const rise = (j: number): number => depth * height(o.profile, (2 * j) / ACROSS - 1, l, pitch, width);
+    const sink = Math.min(depth, width / 4) + 0.1;
+    // (the lower row, then the upper: where the section has no height the face stays just off the surface, so nothing is left there)
+    for (let j = 0; j <= ACROSS; j++) { const r = rise(j); vertices.push(...at(j, o.raised ? -sink : r > 0.01 ? -r : 0.02)); }
+    for (let j = 0; j <= ACROSS; j++) { const r = rise(j); vertices.push(...at(j, o.raised ? (r > 0.01 ? r : -0.02) : sink)); }
+  });
+  if (!found) return null;
+  // (round the section: along the lower row, then back along the upper)
+  const ring = [...Array.from({ length: ACROSS + 1 }, (_, j) => j), ...Array.from({ length: ACROSS + 1 }, (_, j) => row - 1 - j)];
+  const triangles: number[] = [];
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const a = i * row, b = ((i + 1) % n) * row;
+    for (let k = 0; k < row; k++) { const u = ring[k]!, v = ring[(k + 1) % row]!; triangles.push(a + u, b + u, b + v, a + u, b + v, a + v); }
+  }
+  if (!closed) for (const [base, last] of [[0, false], [(n - 1) * row, true]] as const) for (let j = 0; j < ACROSS; j++) {
+    const l0 = base + j, l1 = base + j + 1, u0 = base + ACROSS + 1 + j, u1 = u0 + 1;
+    // (each end faces away from the run of the walls)
+    if (last) triangles.push(l0, u1, l1, l0, u0, u1); else triangles.push(l0, l1, u1, l0, u1, u0);
+  }
+  let volume = 0;
+  for (let t = 0; t < triangles.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => { const i = triangles[t + k]!; return [vertices[3 * i]!, vertices[3 * i + 1]!, vertices[3 * i + 2]!] as V3; }) as [V3, V3, V3];
+    volume += dot(a, cross(b, c));
+  }
+  if (volume < 0) for (let t = 0; t < triangles.length; t += 3) { const b = triangles[t + 1]!; triangles[t + 1] = triangles[t + 2]!; triangles[t + 2] = b; }
+  return { vertices, triangles };
+}
+
+/** A move, turn or scale of the body since the path was drawn, as the history says it: the path goes with it. */
+export interface Place { mode: string; value: number; axis: number; pivot?: V3; dir?: number[]; vec?: number[] }
+export function placedPath(path: Path, o: Trim, places: readonly Place[]): { path: Path; trim: Trim } {
+  let points = path.points, trim = o;
+  for (const p of places) {
+    const pivot = p.pivot ?? [0, 0, 0];
+    if (p.mode === "move") { const by = (p.vec ?? [0, 1, 2].map((i) => (i === p.axis ? p.value : 0))) as V3; points = points.map((q) => ({ at: add(q.at, by), n: q.n })); continue; }
+    if (p.mode === "scale") {
+      if (!(p.value > 1e-6)) continue;
+      points = points.map((q) => ({ at: add(pivot, sub(q.at, pivot), p.value), n: q.n }));
+      trim = { ...trim, width: trim.width * p.value, depth: trim.depth * p.value, pitch: trim.pitch * p.value };
+      continue;
+    }
+    const k = unit((p.dir ?? [0, 1, 2].map((i) => (i === p.axis ? 1 : 0))) as V3), a = (p.value * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    const turn = (v: V3): V3 => add(add(add([0, 0, 0], v, c), cross(k, v), s), k, dot(k, v) * (1 - c));
+    points = points.map((q) => ({ at: add(pivot, turn(sub(q.at, pivot))), n: turn(q.n) }));
+  }
+  return { path: { points, closed: path.closed }, trim };
+}
