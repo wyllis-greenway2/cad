@@ -11863,3 +11863,7 @@ The owner's video scan gave a lump (`prototypes/scan-3d/README.md`, last note): 
 ## Handoff 3273 — 2026-12-26
 
 `in_3722`: smooth cage over several faces (`math/multicage.ts`; `interaction/cage.ts` now works on a model, one face or several; the kernel `cage` op takes a list). **Run:** typecheck and the record, text and layer checks. **Not run:** nothing of it in the app. How sharp the near-corner tangent error looks is unmeasured.
+
+## Handoff 3274 — 2026-12-27
+
+`in_3723`: the cylinder fixes tried in a browser (scratch Playwright scripts on the model sent, not kept). Three faults found and fixed: a rim click on a flat face could land off the mesh (`onRim`); a pie wedge's loop was spanned across the chord (`twoPlanes`); Apply cuts handed back the preview's stale kernel answer and stayed "Working" (`refresh` in `previewing`). Then: wedge 60° (13674 of 82054), ring two bodies (43611 + 38442), both applied. **Run:** those scripts, typecheck, check_docs. **Not run:** unit tests; touch.

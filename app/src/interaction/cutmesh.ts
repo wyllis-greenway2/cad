@@ -117,15 +117,10 @@ function edgesOf(m: Mesh): ArrayLike<number> {
   return found;
 }
 
-/**
- * The point under the pointer on a surface, taken to what is near it on the screen: a sharp edge, and level or in line with an earlier point along a world axis. `level` is the point the line comes from
- * (all three axes); `heights` are other points of the cut, for the height only.
- */
-export function snapped(m: Mesh, look: Look, hit: Spot, x: number, y: number, level: Vec3 | null, heights: readonly Vec3[], near: number): Spot {
+/** The point of a sharp edge near the pointer: where it is level or in line with an earlier point if that is near, else the nearest of it. */
+export function edgeNear(m: Mesh, look: Look, x: number, y: number, wanted: readonly [number, number][], near: number): Vec3 | null {
   const off = (p: Vec3): number => { const [px, py] = look.project(p); return Math.hypot(px - x, py - y); };
   const seen = (p: Vec3): boolean => { const [px, py] = look.project(p), ray = look.ray(px, py), first = surfaceHit(m, ray.o, ray.d); return !first || dist(first.at, p) < 0.5 || dist(ray.o, first.at) >= dist(ray.o, p) - 0.5; };
-  const wanted: [number, number][] = [...(level ? [[2, level[2]], [0, level[0]], [1, level[1]]] as [number, number][] : []), ...heights.map((h): [number, number] => [2, h[2]])];
-  // a sharp edge: where it is level or in line with an earlier point if that is near, else the nearest of it
   const e = edgesOf(m);
   let along: Vec3 | null = null, alongOff = near, any: Vec3 | null = null, anyOff = near;
   for (let i = 0; i + 5 < e.length; i += 6) {
@@ -143,7 +138,18 @@ export function snapped(m: Mesh, look: Look, hit: Spot, x: number, y: number, le
       if (d < alongOff && seen(c)) { along = c; alongOff = d; }
     }
   }
-  if (along || any) { const at = (along ?? any)!; return { at, n: normalAt(m, at) ?? hit.n }; }
+  return along ?? any;
+}
+
+/**
+ * The point under the pointer on a surface, taken to what is near it on the screen: a sharp edge, and level or in line with an earlier point along a world axis. `level` is the point the line comes from
+ * (all three axes); `heights` are other points of the cut, for the height only.
+ */
+export function snapped(m: Mesh, look: Look, hit: Spot, x: number, y: number, level: Vec3 | null, heights: readonly Vec3[], near: number): Spot {
+  const off = (p: Vec3): number => { const [px, py] = look.project(p); return Math.hypot(px - x, py - y); };
+  const wanted: [number, number][] = [...(level ? [[2, level[2]], [0, level[0]], [1, level[1]]] as [number, number][] : []), ...heights.map((h): [number, number] => [2, h[2]])];
+  const edge = edgeNear(m, look, x, y, wanted, near);
+  if (edge) return { at: edge, n: normalAt(m, edge) ?? hit.n };
   // on the surface: one axis at a time, each kept if it stays near the pointer
   let got = hit;
   const held = new Set<number>();
