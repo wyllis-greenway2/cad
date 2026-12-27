@@ -12215,3 +12215,7 @@ Not tried on any other object.
 ## Handoff 3360 — 2026-12-27
 
 `in_3820`. Authorised measurement, headless with software graphics (the graphics card's time is not measured), 10, 40 and 100 extruded cylinders (100: 25k triangles). At 100: `frameOf` 3 ms a frame, body rebuild 1.5 ms (5.5 max), an edit waits about 240 ms on the kernel. So neither approved item (reusing `frameOf` work, rebuilding only changed bodies) is worth building for this kind of model. A CPU profile of orbiting showed `learn.frame` working out its facts about the whole model every frame (`factsOf`, `sketchesOfStep`), about 40% of the app's own frame time; offered to the owner, not changed.
+
+## Handoff 3361 — 2026-12-27
+
+`in_3821`. Answered from reading `learn.ts` `frame`: with the tutorial off it still reads the model every frame, and what the person does is marked as learned (`did`), so a tutorial opened later skips it. Recommended: tutorial off, look only when the model changes; on, keep the model facts until the model changes. Nothing built; waiting for the owner.

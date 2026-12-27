@@ -16292,3 +16292,7 @@ Build going back to the finer mesh, with the failure checks listed in answer to 
 Answering "Should I measure orbiting and editing on a heavy model before building the rest?".
 
 > Measure them
+
+## in_3821 — 2026-12-27 — question
+
+> Okay so what are the speed fixes you recommend? Also for the watcher maybe it would make sense to turn it off entirely unless the tutorial is on and even then maybe we could make it smarter? Why does it need to watch all the time? just to guild along an open tutorial right? but what if the tutorial isn't open?
