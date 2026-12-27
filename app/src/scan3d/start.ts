@@ -54,10 +54,10 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     marking: Corners | null;
     /** cut a plain background away: only when the person ticks it */
     cut: boolean;
-    typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; mesh: PanelMesh | null;
+    typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; /** Mesh detail: the share of the triangles the panel could have */ share: number; mesh: PanelMesh | null;
     /** the coarse shape that moves while the depth is read, and since when */ loading: (PanelMesh & { since: number }) | null; note: string | null;
     useModel: boolean; /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
-  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, mesh: null, loading: null, note: null, useModel: true, depth: null, reading: false, failed: false };
+  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, share: 100, mesh: null, loading: null, note: null, useModel: true, depth: null, reading: false, failed: false };
   const model = createDepthFrame();
   const marks = createCropMarks(document.body, host);
   /** the finish chosen here for the part with its photo (matte to start with) and without (null: the usual) */
@@ -111,7 +111,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     Object.assign(finish, then.finish);
     if (then.light) host.setLight(then.light);
     const [width, depth, thickness] = kept.sizes;
-    panel.set(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.useModel, colour);
+    panel.set(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.useModel, colour);
     if (kept.marking) return mark();
     marks.hide();
     if (!kept.source) { framed = null; return show(null); }
@@ -121,11 +121,11 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   const panel = createReliefPanel(document.body, {
     step: (which) => step(which),
     choose: () => void choose(),
-    change: (typed, smoothing, detail, boost) => {
+    change: (typed, smoothing, detail, boost, share) => {
       const mm = [typed.width, typed.depth, typed.thickness].map((x) => typedLength(x));
       if (mm.some((v) => v === null || !(v > 0))) return show("Type a size above 0.");
-      if (smoothing !== kept.smoothing || detail !== kept.detail || boost !== kept.boost || mm.some((v, i) => v !== kept.sizes[i])) remember();
-      Object.assign(kept, { typed, smoothing, detail, boost, sizes: mm as [number, number, number] });
+      if (smoothing !== kept.smoothing || detail !== kept.detail || boost !== kept.boost || share !== kept.share || mm.some((v, i) => v !== kept.sizes[i])) remember();
+      Object.assign(kept, { typed, smoothing, detail, boost, share, sizes: mm as [number, number, number] });
       make();
     },
     add: () => void add(),
@@ -234,6 +234,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       return true;
     });
   }
+  /** The cells along the longer side for the share of triangles chosen, out of `most` (triangles go by the square of the cells). */
+  const cells = (most: number): number => Math.max(8, Math.round(most * Math.sqrt(kept.share / 100)));
   function make(): void {
     if (!kept.source || kept.marking) return;
     run++;
@@ -243,7 +245,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       return show("Reading the depth. This can take a minute.");
     }
     kept.loading = null;
-    kept.mesh = built(fitting());
+    kept.mesh = built(cells(fitting()));
+    panel.count(kept.mesh.triangles.length / 3);
     if (kept.useModel && kept.depth) show("Drag to turn. The depth comes from the depth model.");
     else if (kept.useModel && kept.failed) show("The depth model could not run. The depth is guessed from light and shade.");
     else show("Drag to turn. The depth is guessed from light and shade.");
@@ -347,7 +350,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (!kept.picture || !kept.mesh) return;
     const blob = await new Promise<Blob | null>((done) => kept.picture!.toBlob(done, "image/jpeg", 0.92));
     if (!blob) return;
-    webFiles.saveBytes("panel.glb", glbOf(built(SAVED), new Uint8Array(await blob.arrayBuffer()), "image/jpeg"), "model/gltf-binary");
+    webFiles.saveBytes("panel.glb", glbOf(built(cells(SAVED)), new Uint8Array(await blob.arrayBuffer()), "image/jpeg"), "model/gltf-binary");
   }
   return {
     step,

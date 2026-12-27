@@ -12222,4 +12222,8 @@ Not tried on any other object.
 
 ## Handoff 3362 — 2026-12-27
 
-`in_3822`: the report that Ctrl+Z closes Deform cage was not reproduced (demo box and the person's panel, Ctrl and Meta, held or not). Undo sent as an action is now the tool's own step in Sculpt, the cages and Slash; a refused Done leaves the tool open; leaving the page with unapplied work asks first. Push pull, Fillet, Hollow, Move, Rotate, Scale, Mirror and Pattern close on the first Ctrl+Z without changing history (seen, not changed). Offered, not built: a draft of the tool's work saved after each stroke. **Run:** Ctrl+Z in the browser in 17 tools, typecheck, the record check. **Not run:** the two guards in the browser; unit tests.
+`in_3822`: Scan 3's window has a Mesh detail slider (5 to 100%, triangle count), the panel built from the depth at that grid; Undo covers it. **Not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3363 — 2026-12-27
+
+`in_3823`: the report that Ctrl+Z closes Deform cage was not reproduced (demo box and the person's panel, Ctrl and Meta, held or not). Undo sent as an action is now the tool's own step in Sculpt, the cages and Slash; a refused Done leaves the tool open; leaving the page with unapplied work asks first. Push pull, Fillet, Hollow, Move, Rotate, Scale, Mirror and Pattern close on the first Ctrl+Z without changing history (seen, not changed). Offered, not built: a draft of the tool's work saved after each stroke. **Run:** Ctrl+Z in the browser in 17 tools, typecheck, the record check. **Not run:** the two guards in the browser; unit tests.

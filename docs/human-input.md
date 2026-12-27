@@ -16297,7 +16297,12 @@ Answering "Should I measure orbiting and editing on a heavy model before buildin
 
 > Okay so what are the speed fixes you recommend? Also for the watcher maybe it would make sense to turn it off entirely unless the tutorial is on and even then maybe we could make it smarter? Why does it need to watch all the time? just to guild along an open tutorial right? but what if the tutorial isn't open?
 
-## in_3822 — 2026-12-27 — directive
+## in_3822 — 2026-12-27 — approval
+A Mesh detail slider in Scan 3's window, proposed in answer to the question before it.
+
+> Add it to Scan 3
+
+## in_3823 — 2026-12-27 — directive
 Undo in a tool in hand must step back, not close it; asks which other operations close on Ctrl+Z, how work in Sculpt is kept safe, and whether edits should be applied as they are made (the last is a question, not decided).
 
 > Ctrl Z seems to entirely cancel and close the deform with cage operation, it should just undo a step but not undo the operation. Can you see if ctrl z cancels our other operations too? Also I am a little worried about what happens if someone does a lot of work in sculpt and then it is all lost if the apply doesn't work properly. How can we prevent against this? Do you think it might make sense to actually just apply the edits as you go kind of like they are each individual body operations instead of setting up one giant operation in a certain way? kind of like how in sketching each line is added even if sketch mode is exited?

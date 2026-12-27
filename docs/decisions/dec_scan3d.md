@@ -52,6 +52,8 @@ the photo is matte and the part without it takes the usual finish, each with its
 
 Undo and Redo while Scan 3 is open step through what was done in it (the photo, the marks, Make 3D, the settings, the light and finish sliders), not the model's history (`in_3814`).
 
+Its window has a Mesh detail slider: the panel is built from the depth with 5 to 100 percent of the triangles, with the count shown (`in_3822`).
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.
