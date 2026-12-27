@@ -5,6 +5,8 @@ Update it at the end of each session.
 
 ## Now
 
+- Pinned 2026-12-27: `python3 tools/check_i18n.py` reports two unregistered sentences in `picture-thread.ts` and `picture-worker.ts` (from another session's work on the main line; not changed).
+
 - Pinned 2026-12-27: `python3 tools/check_layers.py` reports `app/src/shared/memory.ts` using `navigator` in the shared layer (from the mesh-detail and memory work on the main line; not changed).
 
 - **Security, found by `npm audit` 2026-12-27, not touched:** vite 8.3.5 (the dev server) has a critical advisory (GHSA-p4f5-76q4-ffq7, a dev server open to the network can run code); `tools/preview.sh` can serve with `--host`. A fix is `npm audit fix` in `app/`; ask the owner.

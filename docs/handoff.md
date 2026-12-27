@@ -12285,3 +12285,7 @@ shallower. Next: cut out at higher resolution still, or a better capture from th
 ## Handoff 3377 — 2026-12-27
 
 `in_3825`: third round on silent wrong references; `tools/naming_stress` now has the families `alike`, `partial`, `size`, `looks`, `holepocket`. What is left is in `docs/roadmap.md`. **Run after the merge:** typecheck, 120 related test files (24 failures, the same on the main line without this work), naming_stress 1-500 (0 silent wrong), check_docs; check_layers and check_i18n fail on the main line's own files (pinned). **Before the merge:** naming_stress 20001-20500 and the families, four browser cases. **Not run:** the full suite; speed of many-hole parts was not re-timed; no reviewer looked at the last two mends.
+
+## Handoff 3378 — 2026-12-27
+
+`in_3839`, `dec_tools_in_hand`: built. Changes of behaviour: opening any of these tools puts down the one in hand; leaving the project puts Mesh detail and Slash down too; Deform cage's bar Undo follows the cage's own steps. **Run:** typecheck, the record, text and word checks, a read of the diff. **Not run:** no page check and no unit tests since the change; to be looked at: apply, cancel, Esc, Enter, Undo, right click and the drafts in each tool.

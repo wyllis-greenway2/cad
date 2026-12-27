@@ -16379,3 +16379,8 @@ Asked whether the capture page should walk through a low, a middle and a high pa
 Answering "Should I time the click again on your mesh?".
 
 > Time the click
+
+## in_3839 — 2026-12-27 — approval
+Answer to "Do you want me to build that shared framework?" (`dec_tools_in_hand`).
+
+> Build shared framework
