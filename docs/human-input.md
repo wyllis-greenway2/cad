@@ -15912,3 +15912,9 @@ After the AI proposed carving along a path drawn on any surface, with cove, ogee
 Build the other joints discussed (`dec_connect_tool`, `q_key_tool`).
 
 > okay now can you build the other mate surfaces we discussed without further input from me till they are ready to try?
+
+## in_3745 — 2026-12-27 — directive
+After the report on `in_3728` listed the ways a reference can still go to the wrong piece without a word.
+
+> Fix the silent ones that are left
+
