@@ -7245,4 +7245,12 @@ export const DE: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "Netzfeinheit verlassen und die Änderung verwerfen?",
   "the mesh detail kept in this step is damaged": "die in diesem Schritt gespeicherte Netzfeinheit ist beschädigt",
   "the mesh body this detail was set on is gone": "der Netzkörper, für den diese Feinheit galt, ist nicht mehr da",
+  "It cannot be reduced that far without changing the shape.": "So weit lässt es sich nicht verringern, ohne die Form zu ändern.",
+  "Thin parts may pass through themselves this coarse: look closely.": "So grob können dünne Teile sich selbst durchdringen: genau hinsehen.",
+  "That setting would break the surface, so it was not used.": "Diese Einstellung würde die Oberfläche zerstören und wurde nicht verwendet.",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "Dieses Teil wurde nach der Netzfeinheit modelliert, daher lässt sich das feinere Netz nicht ohne Verlust zurückholen. Zum Zurückgehen den Modellierschritt im Verlauf entfernen.",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "Das feinere Netz ließ sich nicht neu erzeugen, daher wurde die Netzfeinheit nicht geöffnet.",
+  "Later changes to the model show again when you apply.": "Spätere Änderungen am Modell erscheinen beim Anwenden wieder.",
+  "Mesh detail could not be opened on this body.": "Die Netzfeinheit ließ sich für diesen Körper nicht öffnen.",
+  "Mesh detail was not applied, because a step would fail": "Netzfeinheit nicht angewendet, weil ein Schritt fehlschlagen würde",
 };

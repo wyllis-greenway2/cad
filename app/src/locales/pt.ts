@@ -7245,4 +7245,12 @@ export const PT: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "Sair do Detalhe da malha e perder a alteração?",
   "the mesh detail kept in this step is damaged": "o detalhe de malha guardado neste passo está danificado",
   "the mesh body this detail was set on is gone": "o corpo de malha em que este detalhe foi definido já não existe",
+  "It cannot be reduced that far without changing the shape.": "Não é possível reduzir tanto sem mudar a forma.",
+  "Thin parts may pass through themselves this coarse: look closely.": "Tão grosseiro, as partes finas podem atravessar-se: olhe de perto.",
+  "That setting would break the surface, so it was not used.": "Essa definição estragaria a superfície, por isso não foi usada.",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "Esta peça foi esculpida depois do Detalhe da malha, por isso a malha fina não pode voltar sem perder esse trabalho. Para voltar, remova o passo de escultura no Histórico.",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "Não foi possível refazer a malha fina, por isso o Detalhe da malha não foi aberto.",
+  "Later changes to the model show again when you apply.": "As alterações posteriores ao modelo voltam a aparecer ao aplicar.",
+  "Mesh detail could not be opened on this body.": "Não foi possível abrir o Detalhe da malha neste corpo.",
+  "Mesh detail was not applied, because a step would fail": "O Detalhe da malha não foi aplicado, porque um passo falharia",
 };

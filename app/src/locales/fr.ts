@@ -7245,4 +7245,12 @@ export const FR: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "Quitter la finesse du maillage et perdre la modification ?",
   "the mesh detail kept in this step is damaged": "la finesse de maillage gardée dans cette étape est endommagée",
   "the mesh body this detail was set on is gone": "le corps maillé auquel cette finesse s’appliquait n’existe plus",
+  "It cannot be reduced that far without changing the shape.": "Impossible de réduire autant sans changer la forme.",
+  "Thin parts may pass through themselves this coarse: look closely.": "Aussi grossier, les parties fines peuvent se traverser : regardez de près.",
+  "That setting would break the surface, so it was not used.": "Ce réglage abîmerait la surface, il n’a donc pas été utilisé.",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "Cette pièce a été sculptée après la finesse du maillage : le maillage fin ne peut pas revenir sans perdre ce travail. Pour revenir, retirez l’étape de sculpture dans l’historique.",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "Le maillage fin n’a pas pu être refait, la finesse du maillage n’a donc pas été ouverte.",
+  "Later changes to the model show again when you apply.": "Les changements ultérieurs du modèle réapparaissent à l’application.",
+  "Mesh detail could not be opened on this body.": "La finesse du maillage n’a pas pu être ouverte sur ce corps.",
+  "Mesh detail was not applied, because a step would fail": "Finesse du maillage non appliquée, car une étape échouerait",
 };

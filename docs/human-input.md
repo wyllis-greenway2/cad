@@ -16282,3 +16282,8 @@ Build the Mesh detail tool proposed in answer to in_3813 and in_3814 (previewed,
 Answering the list of speed savings (saving in the background, orbit reuse, memory limits, redraw only what changed, drop effects first).
 
 > okay those all sound good, except saving in the background, what is the maximum amount that could get lost if it crashed generally speaking? Would that make our auto save system much worse? Also how much speed did we lose by saying it cant go all the way to matte? it can still go towards matte if tha thelps, but not too much.
+
+## in_3819 — 2026-12-27 — approval
+Build going back to the finer mesh, with the failure checks listed in answer to the question before it.
+
+> Build it with checks

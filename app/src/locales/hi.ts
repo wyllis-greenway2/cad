@@ -7245,4 +7245,12 @@ export const HI: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "मेश की बारीकी छोड़कर बदलाव खो दें?",
   "the mesh detail kept in this step is damaged": "इस चरण में रखी मेश की बारीकी खराब हो गई है",
   "the mesh body this detail was set on is gone": "जिस मेश बॉडी पर यह बारीकी लगाई गई थी वह अब नहीं है",
+  "It cannot be reduced that far without changing the shape.": "आकार बदले बिना इतना घटाया नहीं जा सकता।",
+  "Thin parts may pass through themselves this coarse: look closely.": "इतना मोटा होने पर पतले हिस्से खुद के आर-पार जा सकते हैं: ध्यान से देखें।",
+  "That setting would break the surface, so it was not used.": "इस सेटिंग से सतह टूट जाती, इसलिए इसे नहीं लगाया गया।",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "इस हिस्से को मेश की बारीकी के बाद स्कल्प्ट किया गया है, इसलिए उसे खोए बिना बारीक मेश वापस नहीं आ सकता। वापस जाने के लिए History से स्कल्प्ट वाला चरण हटाएँ।",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "बारीक मेश दोबारा नहीं बन सका, इसलिए मेश की बारीकी नहीं खोली गई।",
+  "Later changes to the model show again when you apply.": "लागू करने पर मॉडल के बाद के बदलाव फिर दिखेंगे।",
+  "Mesh detail could not be opened on this body.": "इस बॉडी पर मेश की बारीकी नहीं खुल सकी।",
+  "Mesh detail was not applied, because a step would fail": "मेश की बारीकी लागू नहीं हुई, क्योंकि एक चरण विफल हो जाता",
 };

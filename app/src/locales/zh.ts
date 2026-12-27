@@ -7245,4 +7245,12 @@ export const ZH: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "退出网格精细度并放弃更改？",
   "the mesh detail kept in this step is damaged": "此步骤保存的网格精细度已损坏",
   "the mesh body this detail was set on is gone": "设置此精细度的网格实体已不存在",
+  "It cannot be reduced that far without changing the shape.": "无法在不改变形状的情况下减少到这个程度。",
+  "Thin parts may pass through themselves this coarse: look closely.": "这么粗时，薄的部分可能会自身穿插：请仔细查看。",
+  "That setting would break the surface, so it was not used.": "该设置会破坏表面，因此未采用。",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "此零件在设置网格精细度后又做过雕刻，要找回精细网格就会丢失雕刻。如需返回，请在历史记录中删除雕刻步骤。",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "无法重新生成精细网格，因此未打开网格精细度。",
+  "Later changes to the model show again when you apply.": "应用后，模型之后的更改会重新显示。",
+  "Mesh detail could not be opened on this body.": "无法在此实体上打开网格精细度。",
+  "Mesh detail was not applied, because a step would fail": "网格精细度未应用，因为会有步骤失败",
 };

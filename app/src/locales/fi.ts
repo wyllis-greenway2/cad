@@ -7245,4 +7245,12 @@ export const FI: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "Poistutaanko Verkon tarkkuudesta ja hylätään muutos?",
   "the mesh detail kept in this step is damaged": "tähän vaiheeseen tallennettu verkon tarkkuus on vioittunut",
   "the mesh body this detail was set on is gone": "verkkokappaletta, jolle tämä tarkkuus asetettiin, ei enää ole",
+  "It cannot be reduced that far without changing the shape.": "Sitä ei voi vähentää näin paljon muotoa muuttamatta.",
+  "Thin parts may pass through themselves this coarse: look closely.": "Näin karkeana ohuet osat voivat mennä itsensä läpi: katso tarkasti.",
+  "That setting would break the surface, so it was not used.": "Tämä asetus rikkoisi pinnan, joten sitä ei käytetty.",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "Osaa on muotoiltu Verkon tarkkuuden jälkeen, joten tarkempaa verkkoa ei saa takaisin menettämättä sitä. Palaa poistamalla muotoiluvaihe historiasta.",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "Tarkempaa verkkoa ei voitu tehdä uudelleen, joten Verkon tarkkuutta ei avattu.",
+  "Later changes to the model show again when you apply.": "Myöhemmät muutokset näkyvät taas, kun otat käyttöön.",
+  "Mesh detail could not be opened on this body.": "Verkon tarkkuutta ei voitu avata tälle kappaleelle.",
+  "Mesh detail was not applied, because a step would fail": "Verkon tarkkuutta ei otettu käyttöön, koska jokin vaihe epäonnistuisi",
 };

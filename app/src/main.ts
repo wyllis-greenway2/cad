@@ -19,7 +19,7 @@ import { sendHelp } from "./platform/help-send.ts";
 import { readEnvironment, readLayout } from "./platform/environment.ts";
 import { attachInput } from "./platform/dom-input.ts";
 import { createRecognizer } from "./interaction/recognizer.ts";
-import { createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, settleSession, run, scene, selection, refresh, goToCursor } from "./interaction/session.ts";
+import { createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, settleSession, run, scene, selection, refresh, goToCursor, dropRedo } from "./interaction/session.ts";
 import type { Session } from "./interaction/session.ts";
 import type { ReceiverValues, ReceiverPlan } from "./interaction/addpart.ts";
 import { pickPlace, dragTarget, rowOf, movedBy, movedTarget } from "./interaction/holemove.ts";
@@ -141,8 +141,9 @@ import { createClayButton, createSculptBar } from "./ui/sculptbar.ts";
 import { CAGE_ID, caging } from "./interaction/cage.ts";
 import { DEFORM_ID, deforming as deformOn, type Deforming } from "./interaction/deform.ts";
 import { createDeformUi } from "./ui/deform.ts";
-import { DETAIL_ID, detailing, type Detailing } from "./interaction/meshdetail.ts";
+import { DETAIL_ID, detailFound, detailing, welded, type Detailing, type Found } from "./interaction/meshdetail.ts";
 import { createMeshDetailUi } from "./ui/meshdetail.ts";
+import { EXPORT_QUALITY } from "./interaction/exportstl.ts";
 import { SLASH_ID, slashChange, slashChoice, slashCommand } from "./interaction/slash.ts";
 import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart, moldingAlong, linePoints } from "./interaction/molding.ts";
 import { startTrimDrawing, layDrawnTrim } from "./interaction/control/cutter.ts";
@@ -2689,20 +2690,33 @@ function deformInput(raw: RawInput): boolean {
   return true;
 }
 for (const el of deformUi.els) toolChip.add(el);
-// Mesh detail (`dec_mesh_detail`): a mesh body previewed with fewer or more triangles; Done keeps it as one History step.
+// Mesh detail (`dec_mesh_detail`): a mesh body previewed with fewer or more triangles; Done keeps it as one History step, or changes the one the body has.
 let detailJob: Detailing | null = null;
+/** counts up when the tool is opened or put away: an answer that comes late is for no one */
+let detailTurn = 0;
+/** a change just applied: if a step that could be made before cannot be now, it is taken back */
+let detailCheck: { before: ReadonlySet<string>; at: number } | null = null;
 const detailUi = createMeshDetailUi({
   set: (percent) => {
     if (!detailJob) return;
     say("Working…"); // (a large mesh takes a moment: the words are drawn first)
-    setTimeout(() => { detailJob?.set(percent); unsay("Working…"); detailDraw(); }, 30);
+    setTimeout(() => {
+      const job = detailJob;
+      if (!job) return unsay("Working…");
+      let done = false;
+      try { done = job.set(percent); } catch { done = false; }
+      unsay("Working…");
+      detailDraw();
+      if (!done) say("That setting would break the surface, so it was not used.");
+      else { const warning = job.warning(); if (warning) say(warning); }
+    }, 30);
   },
   step: (which) => detailStep(which),
 });
 function detailDraw(): void {
   if (!detailJob) return;
   view.setSculpt({ still: detailJob.still, live: detailJob.buffers(), wire: true });
-  detailUi.show({ stops: detailJob.stops, percent: detailJob.percent(), triangles: detailJob.triangles() });
+  detailUi.show({ stops: detailJob.stops, percent: detailJob.percent(), triangles: detailJob.triangles(), warning: detailJob.warning() });
   dirty = true;
 }
 function detailStep(which: "undo" | "redo"): void { if (detailJob && (which === "undo" ? detailJob.undo() : detailJob.redo())) detailDraw(); }
@@ -2712,17 +2726,48 @@ function detailOpen(): void {
   if (busyNow(state)) return say("Mesh detail: finish what is open first");
   const answer = state.session.outcome.kernel;
   if (!answer || answer.stale) return say("Mesh detail: wait for the model, then try again");
-  const made = detailing(scene(state.session), answer, selection(state.session));
-  if (!made.ok) return say(made.why);
-  detailJob = made.job;
+  const got = detailFound(scene(state.session), answer, selection(state.session));
+  if (!got.ok) return say(got.why);
+  const found = got.found, turn = ++detailTurn, from = state.session.history;
+  if (!found.had) {
+    detailBegin(found, found.now);
+    if (found.sculpted) say("This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.");
+    return;
+  }
+  say("Working…");
+  void engine.exportMesh(found.had.graph, { ...EXPORT_QUALITY, bodies: [found.body] }).then((m) => {
+    unsay("Working…");
+    if (turn !== detailTurn || state.session.history !== from) return; // (another tool was opened or the model changed meanwhile)
+    if (!m.ok || !m.triangles.length) return say("The finer mesh could not be made again, so Mesh detail was not opened.");
+    detailBegin(found, welded(m.vertices, Array.from(m.triangles)));
+    if (found.had!.later) say("Later changes to the model show again when you apply.");
+  });
+}
+function detailBegin(found: Found, from: Parameters<typeof detailing>[1]): void {
+  try { detailJob = detailing(found, from); } catch { return say("Mesh detail could not be opened on this body."); }
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
   detailDraw();
 }
-function detailEnd(): void { detailJob = null; view.setSculpt(null); detailUi.hide(); dirty = true; }
+function detailEnd(): void { detailTurn++; detailJob = null; view.setSculpt(null); detailUi.hide(); dirty = true; }
 function detailDone(): void {
   const command = detailJob?.command(scene(state.session));
   detailEnd();
-  if (command) slashRun(command);
+  if (!command) return;
+  const before = new Set(Object.keys(state.session.outcome.errors));
+  slashRun(command);
+  detailCheck = { before, at: state.session.history.cursor };
+}
+/** Once the kernel has answered: a step that fails only since the change means the change is taken back, and said. */
+function detailChecked(): void {
+  if (!detailCheck || state.session.outcome.kernel?.stale) return;
+  const { before, at } = detailCheck;
+  detailCheck = null;
+  if (state.session.history.cursor !== at) return;
+  const failed = Object.entries(state.session.outcome.errors).find(([id]) => !before.has(id));
+  if (!failed) return;
+  dispatch({ type: "undo" });
+  state = { ...state, session: dropRedo(state.session) };
+  say(`${t("Mesh detail was not applied, because a step would fail")}: ${t(failed[1])}`);
 }
 function detailCancel(): void {
   if (detailJob?.changed() && !window.confirm(t("Leave Mesh detail and lose the change?"))) return;
@@ -3981,6 +4026,7 @@ function drawFrame(now: number) {
     view.setSection(m.sections);
     if (sculptJob && state.cam !== sculptSeen) { sculptSeen = state.cam; if (sculptPointer) sculptRing(...sculptPointer); } // (zoomed or turned: the disc keeps its size on the screen)
     deformDots(); // (the cage's points stay on the body as the view turns)
+    detailChecked();
     view.setUnclipped(m.unclipped);
     view.setWorldHidden(m.worldHidden);
     { const pg = host.getBoundingClientRect(); const pr = projector(state.cam, size.w, size.h); hardMarks.update(f.hardMarks, (q) => { const c = pr.project(q); return c && c[0] > -10 && c[1] > -10 && c[0] < size.w + 10 && c[1] < size.h + 10 ? [c[0] + pg.left, c[1] + pg.top] : null; }); }

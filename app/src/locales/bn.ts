@@ -7245,4 +7245,12 @@ export const BN: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "মেশের সূক্ষ্মতা ছেড়ে পরিবর্তনটি বাতিল করবেন?",
   "the mesh detail kept in this step is damaged": "এই ধাপে রাখা মেশের সূক্ষ্মতা নষ্ট হয়ে গেছে",
   "the mesh body this detail was set on is gone": "যে মেশ বডিতে এই সূক্ষ্মতা দেওয়া হয়েছিল সেটি আর নেই",
+  "It cannot be reduced that far without changing the shape.": "আকৃতি না বদলে এতটা কমানো যায় না।",
+  "Thin parts may pass through themselves this coarse: look closely.": "এত মোটা হলে পাতলা অংশ নিজের ভেতর দিয়ে চলে যেতে পারে: ভালো করে দেখুন।",
+  "That setting would break the surface, so it was not used.": "এই মানে পৃষ্ঠ ভেঙে যেত, তাই এটি ব্যবহার করা হয়নি।",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "মেশের সূক্ষ্মতার পরে এই অংশে স্কাল্পট করা হয়েছে, তাই তা না হারিয়ে সূক্ষ্ম মেশ ফেরানো যায় না। ফিরতে হলে History থেকে স্কাল্পটের ধাপটি সরান।",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "সূক্ষ্ম মেশটি আবার বানানো যায়নি, তাই মেশের সূক্ষ্মতা খোলা হয়নি।",
+  "Later changes to the model show again when you apply.": "প্রয়োগ করলে মডেলের পরের পরিবর্তনগুলো আবার দেখা যাবে।",
+  "Mesh detail could not be opened on this body.": "এই বডিতে মেশের সূক্ষ্মতা খোলা যায়নি।",
+  "Mesh detail was not applied, because a step would fail": "মেশের সূক্ষ্মতা প্রয়োগ হয়নি, কারণ একটি ধাপ ব্যর্থ হতো",
 };

@@ -7245,4 +7245,12 @@ export const ZHTW: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "離開網格精細度並放棄變更？",
   "the mesh detail kept in this step is damaged": "此步驟儲存的網格精細度已損壞",
   "the mesh body this detail was set on is gone": "設定此精細度的網格實體已不存在",
+  "It cannot be reduced that far without changing the shape.": "無法在不改變形狀的情況下減少到這個程度。",
+  "Thin parts may pass through themselves this coarse: look closely.": "這麼粗時，薄的部分可能會自身穿插：請仔細查看。",
+  "That setting would break the surface, so it was not used.": "此設定會破壞表面，因此未採用。",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "此零件在設定網格精細度後又做過雕刻，要找回精細網格就會失去雕刻。如需返回，請在歷史記錄中刪除雕刻步驟。",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "無法重新產生精細網格，因此未開啟網格精細度。",
+  "Later changes to the model show again when you apply.": "套用後，模型之後的變更會重新顯示。",
+  "Mesh detail could not be opened on this body.": "無法在此實體上開啟網格精細度。",
+  "Mesh detail was not applied, because a step would fail": "網格精細度未套用，因為會有步驟失敗",
 };

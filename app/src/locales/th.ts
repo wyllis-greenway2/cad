@@ -7245,4 +7245,12 @@ export const TH: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "ออกจากความละเอียดเมชและทิ้งการเปลี่ยนแปลงหรือไม่",
   "the mesh detail kept in this step is damaged": "ความละเอียดเมชที่เก็บในขั้นตอนนี้เสียหาย",
   "the mesh body this detail was set on is gone": "บอดีเมชที่ตั้งความละเอียดนี้ไว้ไม่อยู่แล้ว",
+  "It cannot be reduced that far without changing the shape.": "ลดลงขนาดนั้นไม่ได้โดยไม่เปลี่ยนรูปทรง",
+  "Thin parts may pass through themselves this coarse: look closely.": "หยาบขนาดนี้ ส่วนบางอาจทะลุตัวเองได้: ดูให้ละเอียด",
+  "That setting would break the surface, so it was not used.": "ค่านี้จะทำให้พื้นผิวเสีย จึงไม่ได้ใช้",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "ชิ้นนี้ถูกปั้นหลังตั้งความละเอียดเมช จึงกลับไปเมชละเอียดไม่ได้โดยไม่เสียงานปั้น หากต้องการกลับ ให้ลบขั้นตอนปั้นในประวัติ",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "สร้างเมชละเอียดขึ้นใหม่ไม่ได้ จึงไม่ได้เปิดความละเอียดเมช",
+  "Later changes to the model show again when you apply.": "การเปลี่ยนแปลงภายหลังจะแสดงอีกครั้งเมื่อคุณใช้",
+  "Mesh detail could not be opened on this body.": "เปิดความละเอียดเมชกับบอดีนี้ไม่ได้",
+  "Mesh detail was not applied, because a step would fail": "ไม่ได้ใช้ความละเอียดเมช เพราะจะมีขั้นตอนล้มเหลว",
 };

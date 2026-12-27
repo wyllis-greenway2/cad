@@ -7245,4 +7245,12 @@ export const TR: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "Ağ ayrıntısından çıkıp değişiklik atılsın mı?",
   "the mesh detail kept in this step is damaged": "bu adımda saklanan ağ ayrıntısı bozuk",
   "the mesh body this detail was set on is gone": "bu ayrıntının ayarlandığı ağ gövde artık yok",
+  "It cannot be reduced that far without changing the shape.": "Şekli değiştirmeden bu kadar azaltılamaz.",
+  "Thin parts may pass through themselves this coarse: look closely.": "Bu kadar kabayken ince parçalar kendi içinden geçebilir: yakından bakın.",
+  "That setting would break the surface, so it was not used.": "Bu ayar yüzeyi bozacağı için kullanılmadı.",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "Bu parça Ağ ayrıntısından sonra yontuldu; o işi kaybetmeden ince ağ geri gelemez. Geri dönmek için Geçmiş’ten yontma adımını kaldırın.",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "İnce ağ yeniden oluşturulamadığı için Ağ ayrıntısı açılmadı.",
+  "Later changes to the model show again when you apply.": "Uygulayınca modeldeki sonraki değişiklikler yeniden görünür.",
+  "Mesh detail could not be opened on this body.": "Bu gövdede Ağ ayrıntısı açılamadı.",
+  "Mesh detail was not applied, because a step would fail": "Bir adım başarısız olacağı için Ağ ayrıntısı uygulanmadı",
 };

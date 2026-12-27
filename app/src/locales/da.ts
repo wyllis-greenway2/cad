@@ -7245,4 +7245,12 @@ export const DA: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "Forlad Netdetalje og mist ændringen?",
   "the mesh detail kept in this step is damaged": "netdetaljen gemt i dette trin er beskadiget",
   "the mesh body this detail was set on is gone": "netlegemet, denne detalje blev sat på, findes ikke længere",
+  "It cannot be reduced that far without changing the shape.": "Den kan ikke reduceres så meget uden at ændre formen.",
+  "Thin parts may pass through themselves this coarse: look closely.": "Så groft kan tynde dele gå gennem sig selv: se godt efter.",
+  "That setting would break the surface, so it was not used.": "Den indstilling ville ødelægge overfladen, så den blev ikke brugt.",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "Delen er formet efter Netdetalje, så det finere net kan ikke komme tilbage uden at miste det. Fjern formningstrinnet i Historik for at gå tilbage.",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "Det finere net kunne ikke laves igen, så Netdetalje blev ikke åbnet.",
+  "Later changes to the model show again when you apply.": "Senere ændringer af modellen vises igen, når du anvender.",
+  "Mesh detail could not be opened on this body.": "Netdetalje kunne ikke åbnes på dette legeme.",
+  "Mesh detail was not applied, because a step would fail": "Netdetalje blev ikke anvendt, fordi et trin ville fejle",
 };

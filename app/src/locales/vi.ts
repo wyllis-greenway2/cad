@@ -7245,4 +7245,12 @@ export const VI: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "Thoát Độ mịn lưới và bỏ thay đổi?",
   "the mesh detail kept in this step is damaged": "độ mịn lưới lưu trong bước này bị hỏng",
   "the mesh body this detail was set on is gone": "khối lưới được đặt độ mịn này không còn nữa",
+  "It cannot be reduced that far without changing the shape.": "Không thể giảm nhiều đến vậy mà không đổi hình dạng.",
+  "Thin parts may pass through themselves this coarse: look closely.": "Thô thế này, phần mỏng có thể xuyên qua chính nó: hãy xem kỹ.",
+  "That setting would break the surface, so it was not used.": "Mức đó sẽ làm hỏng bề mặt nên không được dùng.",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "Phần này đã được điêu khắc sau Độ mịn lưới, nên không thể lấy lại lưới mịn mà không mất phần đó. Để quay lại, hãy xóa bước điêu khắc trong Lịch sử.",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "Không tạo lại được lưới mịn nên Độ mịn lưới không được mở.",
+  "Later changes to the model show again when you apply.": "Các thay đổi sau đó của mô hình sẽ hiện lại khi bạn áp dụng.",
+  "Mesh detail could not be opened on this body.": "Không mở được Độ mịn lưới trên khối này.",
+  "Mesh detail was not applied, because a step would fail": "Không áp dụng Độ mịn lưới vì sẽ có một bước bị lỗi",
 };

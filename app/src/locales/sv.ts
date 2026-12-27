@@ -7245,4 +7245,12 @@ export const SV: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "Lämna Nätdetalj och förlora ändringen?",
   "the mesh detail kept in this step is damaged": "nätdetaljen som sparats i detta steg är skadad",
   "the mesh body this detail was set on is gone": "nätkroppen som detaljen gällde finns inte längre",
+  "It cannot be reduced that far without changing the shape.": "Det går inte att minska så mycket utan att ändra formen.",
+  "Thin parts may pass through themselves this coarse: look closely.": "Så grovt kan tunna delar gå genom sig själva: titta noga.",
+  "That setting would break the surface, so it was not used.": "Den inställningen skulle skada ytan och användes inte.",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "Delen har skulpterats efter Nätdetalj, så det finare nätet kan inte komma tillbaka utan att det går förlorat. Ta bort skulpteringssteget i Historik för att gå tillbaka.",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "Det finare nätet kunde inte skapas igen, så Nätdetalj öppnades inte.",
+  "Later changes to the model show again when you apply.": "Senare ändringar av modellen visas igen när du verkställer.",
+  "Mesh detail could not be opened on this body.": "Nätdetalj kunde inte öppnas för den här kroppen.",
+  "Mesh detail was not applied, because a step would fail": "Nätdetalj verkställdes inte, eftersom ett steg skulle misslyckas",
 };

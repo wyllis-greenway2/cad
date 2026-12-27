@@ -7245,4 +7245,12 @@ export const ES: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "¿Salir de Detalle de malla y perder el cambio?",
   "the mesh detail kept in this step is damaged": "el detalle de malla guardado en este paso está dañado",
   "the mesh body this detail was set on is gone": "el cuerpo de malla al que se aplicó este detalle ya no existe",
+  "It cannot be reduced that far without changing the shape.": "No se puede reducir tanto sin cambiar la forma.",
+  "Thin parts may pass through themselves this coarse: look closely.": "Tan basta, las partes finas pueden atravesarse a sí mismas: míralo de cerca.",
+  "That setting would break the surface, so it was not used.": "Ese ajuste rompería la superficie, así que no se ha usado.",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "Esta pieza se esculpió después de Detalle de malla, así que la malla fina no puede volver sin perder eso. Para volver, quita el paso de escultura en el Historial.",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "No se pudo rehacer la malla fina, así que no se abrió Detalle de malla.",
+  "Later changes to the model show again when you apply.": "Los cambios posteriores del modelo vuelven a verse al aplicar.",
+  "Mesh detail could not be opened on this body.": "No se pudo abrir Detalle de malla en este cuerpo.",
+  "Mesh detail was not applied, because a step would fail": "No se aplicó Detalle de malla porque un paso fallaría",
 };

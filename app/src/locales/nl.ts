@@ -7245,4 +7245,12 @@ export const NL: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "Meshdetail verlaten en de wijziging kwijtraken?",
   "the mesh detail kept in this step is damaged": "het meshdetail in deze stap is beschadigd",
   "the mesh body this detail was set on is gone": "het meshlichaam waarvoor dit detail was ingesteld, is er niet meer",
+  "It cannot be reduced that far without changing the shape.": "Zo ver kan het niet omlaag zonder de vorm te veranderen.",
+  "Thin parts may pass through themselves this coarse: look closely.": "Zo grof kunnen dunne delen door zichzelf heen gaan: kijk goed.",
+  "That setting would break the surface, so it was not used.": "Die instelling zou het oppervlak beschadigen en is niet gebruikt.",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "Dit deel is na Meshdetail geboetseerd, dus de fijnere mesh kan niet terug zonder dat te verliezen. Verwijder de boetseerstap in de geschiedenis om terug te gaan.",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "De fijnere mesh kon niet opnieuw worden gemaakt, dus Meshdetail is niet geopend.",
+  "Later changes to the model show again when you apply.": "Latere wijzigingen aan het model verschijnen weer als je toepast.",
+  "Mesh detail could not be opened on this body.": "Meshdetail kon niet op dit lichaam worden geopend.",
+  "Mesh detail was not applied, because a step would fail": "Meshdetail is niet toegepast, omdat een stap zou mislukken",
 };

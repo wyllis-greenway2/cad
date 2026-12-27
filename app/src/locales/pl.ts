@@ -7245,4 +7245,12 @@ export const PL: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "Wyjść z gęstości siatki i stracić zmianę?",
   "the mesh detail kept in this step is damaged": "gęstość siatki zapisana w tym kroku jest uszkodzona",
   "the mesh body this detail was set on is gone": "bryły siatkowej, dla której ustawiono tę gęstość, już nie ma",
+  "It cannot be reduced that far without changing the shape.": "Nie da się zmniejszyć aż tak bez zmiany kształtu.",
+  "Thin parts may pass through themselves this coarse: look closely.": "Przy takiej zgrubności cienkie części mogą przenikać same siebie: obejrzyj z bliska.",
+  "That setting would break the surface, so it was not used.": "To ustawienie uszkodziłoby powierzchnię, więc nie zostało użyte.",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "Tę część rzeźbiono po ustawieniu gęstości siatki, więc gęstsza siatka nie może wrócić bez utraty tej pracy. Aby wrócić, usuń krok rzeźbienia w Historii.",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "Nie udało się odtworzyć gęstszej siatki, więc gęstość siatki nie została otwarta.",
+  "Later changes to the model show again when you apply.": "Późniejsze zmiany modelu pojawią się ponownie po zastosowaniu.",
+  "Mesh detail could not be opened on this body.": "Nie udało się otworzyć gęstości siatki dla tej bryły.",
+  "Mesh detail was not applied, because a step would fail": "Gęstości siatki nie zastosowano, bo któryś krok by zawiódł",
 };

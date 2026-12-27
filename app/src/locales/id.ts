@@ -7245,4 +7245,12 @@ export const ID: Record<string, string> = {
   "Leave Mesh detail and lose the change?": "Tinggalkan detail mesh statis dan buang perubahannya?",
   "the mesh detail kept in this step is damaged": "detail mesh yang disimpan di langkah ini rusak",
   "the mesh body this detail was set on is gone": "benda mesh tempat detail ini diatur sudah tidak ada",
+  "It cannot be reduced that far without changing the shape.": "Tidak bisa dikurangi sejauh itu tanpa mengubah bentuk.",
+  "Thin parts may pass through themselves this coarse: look closely.": "Sekasar ini, bagian tipis bisa menembus dirinya sendiri: periksa dari dekat.",
+  "That setting would break the surface, so it was not used.": "Pengaturan itu akan merusak permukaan, jadi tidak dipakai.",
+  "This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.": "Bagian ini dipahat setelah Detail mesh statis, jadi mesh halus tidak bisa kembali tanpa kehilangan pahatan itu. Untuk kembali, hapus langkah pahat di Riwayat.",
+  "The finer mesh could not be made again, so Mesh detail was not opened.": "Mesh halus tidak bisa dibuat lagi, jadi Detail mesh statis tidak dibuka.",
+  "Later changes to the model show again when you apply.": "Perubahan model yang lebih baru tampil lagi saat diterapkan.",
+  "Mesh detail could not be opened on this body.": "Detail mesh statis tidak bisa dibuka pada benda ini.",
+  "Mesh detail was not applied, because a step would fail": "Detail mesh statis tidak diterapkan, karena ada langkah yang akan gagal",
 };

@@ -479,3 +479,5 @@ In `prototypes/scan-fresh/`; judged on the mug by eye and against real measureme
 5. Use the surface, not only the outline: texture between frames or a pretrained depth model (licence first).
 6. Capture guidance: flat stiff backing, soft even light, a slow low pass.
 7. Later, optional: fit simple shapes to get clean CAD.
+
+- `python3 tools/check_layers.py` fails: `shared/memory.ts` uses `navigator` in the shared layer (seen 2026-12-27, not fixed here).

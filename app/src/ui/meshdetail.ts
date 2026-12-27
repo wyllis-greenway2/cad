@@ -24,13 +24,15 @@ export function createMeshDetailUi(on: { set(percent: number): void; step(which:
   });
   return {
     els: [el] as readonly HTMLElement[],
-    show(of: { stops: readonly number[]; percent: number; triangles: number }): void {
+    show(of: { stops: readonly number[]; percent: number; triangles: number; warning: string | null }): void {
       stops = of.stops;
       el.style.display = "inline-flex";
       words.textContent = t("Mesh detail");
       slider.max = String(stops.length - 1);
       slider.value = String(stops.indexOf(of.percent));
       count.textContent = `${of.percent}% · ${of.triangles.toLocaleString()} ${t("triangles")}`;
+      el.title = of.warning ? t(of.warning) : "";
+      count.style.color = of.warning ? C.ink : C.faded;
     },
     hide(): void { el.style.display = "none"; },
   };
