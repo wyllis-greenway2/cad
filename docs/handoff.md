@@ -12174,4 +12174,8 @@ Not tried on any other object.
 
 ## Handoff 3350 — 2026-12-27
 
-`in_3809`: the dials were already removed (`in_3808`). Scan 3's window has the four light sliders and a matte-or-gloss one for its part (not carried into the model); after Make 3D the photo fades out as the shape rises, **Show photo** brings it back (`worn()` in `ui/view/content.ts`). Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; no tests written or run.
+`in_3809`, `in_3810`: the list of scan improvements is in the roadmap; the 180-view build of the mug is running.
+
+## Handoff 3351 — 2026-12-27
+
+`in_3811`: the dials were already removed (`in_3808`). Scan 3's window has the four light sliders and a matte-or-gloss one for its part (not carried into the model); after Make 3D the photo fades out as the shape rises, **Show photo** brings it back (`worn()` in `ui/view/content.ts`). Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; no tests written or run.

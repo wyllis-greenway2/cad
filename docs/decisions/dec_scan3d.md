@@ -46,7 +46,7 @@ screen over the view. A photo worn on the part is matte. While the depth is read
 replaces it when it arrives (this takes the place of the flat panel of `in_3799`). The AI's choices, not reviewed: half the guessed height at most; the
 drop box with the picture mark in the window.
 
-**Its own light and finish, and the photo fading** (`in_3809`, the human's): the window has the light sliders and a matte-or-gloss slider for the part;
+**Its own light and finish, and the photo fading** (`in_3811`, the human's): the window has the light sliders and a matte-or-gloss slider for the part;
 after **Make 3D** the photo fades out, and **Show photo** brings it back. The AI's choices, not reviewed: it fades over six seconds while the shape rises;
 the photo is matte and the part without it takes the usual finish, each with its own slider value; the finish is not carried into the model.
 

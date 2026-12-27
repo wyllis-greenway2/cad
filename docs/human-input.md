@@ -16235,6 +16235,16 @@ The light and quality settings in the world view and in Settings, and Automatic 
 > in the world view lighting and quality settings, the knobs area really hard to adjust, can we just have it open in a regular menu and have regular sliders? Can we have the same stuff in the settings area, in both places it should have a button to set back to default. Can we also have it default to auto so it always prioritizes speed over beauty
 
 ## in_3809 — 2026-12-27 — directive
+Said after the automatic handle fix.
+
+> Okay that is definitely better, maybe part of the problem here is that our camera position sensors need to be on to report camera position better? also What else can we do to improve further? this seems closer but it seems like we must be able to do better. There seems to be a handle abberation projected on the side of the mug too, are you sure more video and overlaying more meshes or more pictures wouldn't smooth out and arrive at a smoother more confident accurate surface?
+
+## in_3810 — 2026-12-27 — directive
+Said about the listed ways to improve the scan.
+
+> Okay all those ideas sound good, lets do them, but also you dont think that basically multiple scans arriving at meshes, and then averaging those those meshes or distilling only down to the points they all agree on or mostly agree on would arrive at a better model?
+
+## in_3811 — 2026-12-27 — directive
 The old dials, the light and matte settings in Scan 3's own window, and the photo fading away after Make 3D.
 
 > okay did we get rid of the old round dials for the world view things for light and matte etc? Can we also have the light and matte settings directly on the menu for the 3d part editor? Also can we have it so it fades out the photo after you click to go 3d but you can add the photo back if you want.
