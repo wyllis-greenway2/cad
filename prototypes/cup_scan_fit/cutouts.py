@@ -8,6 +8,7 @@ import cv2
 import numpy as np
 import onnxruntime
 
+MOST = 180  # frames to cut out, spread evenly: each takes several seconds
 MEAN, STD = np.float32([0.485, 0.456, 0.406]), np.float32([0.229, 0.224, 0.225])
 
 
@@ -16,8 +17,10 @@ def main(model, poses, out, videos):
     name = net.get_inputs()[0].name
     p = np.load(poses)
     masks, index = [], []
-    for v in (1, 2):  # video 0 is the empty mat
-        wanted = {int(f): n for n, (vv, f) in enumerate(zip(p["video"], p["frame"])) if vv == v}
+    cup = np.nonzero(p["video"] > 0)[0]  # video 0 is the empty mat or page
+    cup = set(cup[np.linspace(0, len(cup) - 1, min(len(cup), MOST)).astype(int)].tolist())
+    for v in range(1, len(videos)):
+        wanted = {int(p["frame"][n]): n for n in sorted(cup) if p["video"][n] == v}
         cap = cv2.VideoCapture(videos[v])
         i = -1
         while True:

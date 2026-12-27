@@ -19,7 +19,7 @@ MARGIN, TALLEST = 0.0, 200.0
 
 
 def grid():
-    w, d = 7 * 26.0, 9 * 26.0
+    w, d = 220.0, 300.0  # covers the printed mat and a sheet of paper
     axes = [np.arange(-MARGIN, w + MARGIN, VOXEL), np.arange(-MARGIN, d + MARGIN, VOXEL),
             np.arange(-TALLEST, VOXEL, VOXEL)]
     return axes, np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)

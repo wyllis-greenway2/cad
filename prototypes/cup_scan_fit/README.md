@@ -16,6 +16,11 @@ and calipers measurements?
 - Outlines say nothing about the inside: wall and floor in `export.py` are guesses.
 - Not yet known: real accuracy. It needs the measured 100 mm line and caliper measurements.
 
+**Any sheet of paper instead of the mat (`pages.py`):** an ordinary printed page works for camera positions
+(332 frames over six videos, about 1 px). It needs the true paper size, the whole page in view in the bare-page
+video, and frame-to-frame tracking for near-level views. Run `python3 pages.py D $V`, then the steps below
+from `cutouts.py` on with `V="D/v0.mp4 D/v1.mp4 ..."`. Use a page with nothing personal on it.
+
 ## Running
 `V="empty.mp4 cup1.mp4 cup2.mp4"`, with the BiRefNet-general swin-v1-tiny ONNX from the rembg releases (as `birefnet.onnx`) and a work folder `D`:
 
