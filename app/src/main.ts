@@ -987,7 +987,7 @@ const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld(
   (l) => { if (connectJob?.layout && connectHeld()) { connectJob.layout = l; connectMake(connectJob.values); } },
   () => { if (connectJob?.layout && connectHeld()) { connectJob.layout = { ...connectJob.layout, moved: {}, removed: [] }; connectJob.picked = null; connectMake(connectJob.values); } },
   (s) => { if (connectJob?.faces.place && connectHeld()) { connectJob.faces = { ...connectJob.faces, place: s }; connectMake(connectJob.values); } });
-const splitSize = createSplitSize(document.body, (text) => dispatch({ type: "runAction", id: `cutter:max:${text}` }), () => dispatch({ type: "runAction", id: "cutter:drop" }), () => dispatch({ type: "runAction", id: "cutter:show" }), (kind) => dispatch({ type: "runAction", id: `cutter:joint:${kind}` }));
+const splitSize = createSplitSize(document.body, (text) => dispatch({ type: "runAction", id: `cutter:max:${text}` }), () => dispatch({ type: "runAction", id: "cutter:drop" }), () => dispatch({ type: "runAction", id: "cutter:show" }), () => dispatch({ type: "runAction", id: "cutter:apply" }), (kind) => dispatch({ type: "runAction", id: `cutter:joint:${kind}` }));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID }), () => dispatch({ type: "explodeReset" })); // (the exploded view: Reset, one slider and the way back, `dec_feature_assembly_aids`)
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
@@ -2226,16 +2226,18 @@ let lastText: Partial<TextAnswers> | null = null;
 /** The joints of a split, put on once its pieces are made (`jointsDue`): one change of History for all of them. A joint that cannot be made takes those after it with it, so it is left out and the rest tried again. */
 function putJoints() {
   const due = state.jointsDue;
-  if (!due || state.partCut || state.session.outcome.kernel?.stale) return;
+  if (due?.shown && !state.partCut?.preview) { state = { ...state, jointsDue: null }; return; } // (the preview was left)
+  if (!due || (state.partCut && !due.shown) || state.session.outcome.kernel?.stale) return;
   let { base, commands, left } = due.trial ?? { base: state.session, commands: [] as Command[], left: 0 };
   if (!due.trial) {
     const now = scene(base), made = now.steps.at(-1)?.id === due.step ? jointsCommand(now, due.step, due.kind) : null;
-    if (made?.type !== "batch") { state = { ...state, jointsDue: null }; return say("no two pieces touch face to face: no joints were made"); }
+    if (made?.type !== "batch") { state = { ...state, jointsDue: null }; return due.shown ? undefined : say("no two pieces touch face to face: no joints were made"); }
     commands = [...made.commands];
   } else {
     const bad = commands.findIndex((c) => c.type === "addStep" && state.session.outcome.errors[c.step.id]);
     if (bad < 0) {
       state = { ...state, jointsDue: null };
+      if (due.shown) state = { ...state, partCut: { ...state.partCut!, preview: { ...state.partCut!.preview!, joints: commands } } };
       if (left) say(`joints that do not fit and were left out: ${left}`);
       return;
     }
@@ -4022,7 +4024,7 @@ function drawFrame(now: number) {
     cutMark.update(dctx.open ? null : f.cutMark ?? null);
     if (connectJob && !connectHeld()) connectEnd(true);
     connectWaiting();
-    splitSize.update(dctx.open ? null : f.splitMax ?? null, f.splitJoint);
+    splitSize.update(dctx.open ? null : f.splitMax ?? null, f.splitJoint, f.splitShown);
     view.setSection(m.sections);
     if (sculptJob && state.cam !== sculptSeen) { sculptSeen = state.cam; if (sculptPointer) sculptRing(...sculptPointer); } // (zoomed or turned: the disc keeps its size on the screen)
     deformDots(); // (the cage's points stay on the body as the view turns)

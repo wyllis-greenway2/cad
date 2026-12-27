@@ -16296,3 +16296,8 @@ Answering "Should I measure orbiting and editing on a heavy model before buildin
 ## in_3821 — 2026-12-27 — question
 
 > Okay so what are the speed fixes you recommend? Also for the watcher maybe it would make sense to turn it off entirely unless the tutorial is on and even then maybe we could make it smarter? Why does it need to watch all the time? just to guild along an open tutorial right? but what if the tutorial isn't open?
+
+## in_3822 — 2026-12-27 — directive
+(After trying Split part with its joint menu.)
+
+> The auto part splitter doesn't quite work like I would expect. Working with the normal apply cuts and preview cuts tools for the cutter seems to close the menu for the auto, also I think it would be simpler if there was only one menu for the auto tool so maybe it combined the operation options into one menu? Ideally I think what should happen is the auto cutter already goes into the preview step, with a peg default joint type also already previewed. Is it even possible to preview the joints on the exploded view pieces even before the cuts are technically officially made?

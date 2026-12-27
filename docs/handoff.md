@@ -12219,3 +12219,7 @@ Not tried on any other object.
 ## Handoff 3361 — 2026-12-27
 
 `in_3821`. Answered from reading `learn.ts` `frame`: with the tutorial off it still reads the model every frame, and what the person does is marked as learned (`did`), so a tutorial opened later skips it. Recommended: tutorial off, look only when the model changes; on, keep the model facts until the model changes. Nothing built; waiting for the owner.
+
+## Handoff 3362 — 2026-12-27
+
+`in_3822`: Split part is one window over the preview, pegs shown before the cut is kept (`keptCut`, `shownAgain`, `jointsDue.shown`, `ui/splitsize.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser; a test that expects Split part to open on lines, if there is one, is out of date.
