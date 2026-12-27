@@ -7159,4 +7159,12 @@ export const TH: Record<string, string> = {
   "Reset positions": "รีเซ็ตตำแหน่ง",
   "every one is taken out: Reset positions puts them back": "เอาออกหมดแล้ว: รีเซ็ตตำแหน่งจะคืนกลับ",
   "some of them overlap: use fewer, smaller ones or another row": "บางตัวทับกัน: ใช้น้อยลง เล็กลง หรือเพิ่มแถว",
+  "This face only": "เฉพาะผิวนี้",
+  "Pick mating face": "เลือกผิวคู่ประกบ",
+  "Across": "แนวขวาง",
+  "Up": "แนวตั้ง",
+  "Turn": "หมุน",
+  "From one edge": "จากขอบหนึ่ง",
+  "From the other edge": "จากขอบอีกด้าน",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "ลากเส้นขอบไปยังตำแหน่ง คลิกขอบเพื่อวัดจากขอบนั้น",
 };

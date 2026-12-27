@@ -7159,4 +7159,12 @@ export const NL: Record<string, string> = {
   "Reset positions": "Posities herstellen",
   "every one is taken out: Reset positions puts them back": "alles is weggehaald: Posities herstellen zet ze terug",
   "some of them overlap: use fewer, smaller ones or another row": "sommige overlappen: gebruik er minder, kleinere of nog een rij",
+  "This face only": "Alleen dit vlak",
+  "Pick mating face": "Tegenvlak kiezen",
+  "Across": "Dwars",
+  "Up": "Omhoog",
+  "Turn": "Draaiing",
+  "From one edge": "Vanaf een rand",
+  "From the other edge": "Vanaf de andere rand",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "Sleep de omtrek naar zijn plek. Klik een rand om daarvanaf te meten.",
 };

@@ -7159,4 +7159,12 @@ export const CS: Record<string, string> = {
   "Reset positions": "Obnovit polohy",
   "every one is taken out: Reset positions puts them back": "všechny jsou odebrány: Obnovit polohy je vrátí",
   "some of them overlap: use fewer, smaller ones or another row": "některé se překrývají: použijte méně, menší nebo další řadu",
+  "This face only": "Jen tato plocha",
+  "Pick mating face": "Vybrat protiplochu",
+  "Across": "Napříč",
+  "Up": "Nahoru",
+  "Turn": "Otočení",
+  "From one edge": "Od jedné hrany",
+  "From the other edge": "Od druhé hrany",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "Přetáhněte obrys na místo. Kliknutím na hranu měříte od ní.",
 };

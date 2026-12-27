@@ -7159,4 +7159,12 @@ export const SV: Record<string, string> = {
   "Reset positions": "Återställ lägen",
   "every one is taken out: Reset positions puts them back": "alla är borttagna: Återställ lägen tar tillbaka dem",
   "some of them overlap: use fewer, smaller ones or another row": "några överlappar: använd färre, mindre eller en rad till",
+  "This face only": "Bara denna yta",
+  "Pick mating face": "Välj motytan",
+  "Across": "Tvärs",
+  "Up": "Uppåt",
+  "Turn": "Vridning",
+  "From one edge": "Från ena kanten",
+  "From the other edge": "Från andra kanten",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "Dra konturen på plats. Klicka på en kant för att mäta från den.",
 };

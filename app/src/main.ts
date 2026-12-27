@@ -118,10 +118,11 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitSize } from "./ui/splitsize.ts";
 import { createConnectPanel } from "./ui/connectpanel.ts";
-import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, LAID, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
-import { layFace, layOut, defaultLayout, layoutView, type Layout, type LayFace, type Laid } from "./interaction/connectlayout.ts";
+import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, LAID, connectAlone, placing, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { layFace, layOut, defaultLayout, layoutView, placingOf, dragPlace, measureFrom, sidesOf as placeSides, placeLines, placed as placedOn, type Placing, type Layout, type LayFace, type Laid } from "./interaction/connectlayout.ts";
 import { nearestOnLine } from "./interaction/holemove.ts";
 import { dot } from "./math/vec.ts";
+import { placeText, flatten } from "./interaction/engine.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScan2d } from "./scan2d/start.ts";
 import { createDoctor } from "./doctor-page.ts";
@@ -896,7 +897,8 @@ const scan2d = createScan2d({ session: () => state.session, made: (session) => {
 const cutMark = createCutMark(document.body);
 const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld()) connectMake(v); else connectEnd(true); }, () => connectEnd(true), () => connectEnd(false),
   (l) => { if (connectJob?.layout && connectHeld()) { connectJob.layout = l; connectMake(connectJob.values); } },
-  () => { if (connectJob?.layout && connectHeld()) { connectJob.layout = { ...connectJob.layout, moved: {}, removed: [] }; connectJob.picked = null; connectMake(connectJob.values); } });
+  () => { if (connectJob?.layout && connectHeld()) { connectJob.layout = { ...connectJob.layout, moved: {}, removed: [] }; connectJob.picked = null; connectMake(connectJob.values); } },
+  (s) => { if (connectJob?.faces.place && connectHeld()) { connectJob.faces = { ...connectJob.faces, place: s }; connectMake(connectJob.values); } });
 const splitSize = createSplitSize(document.body, (text) => dispatch({ type: "runAction", id: `cutter:max:${text}` }), () => dispatch({ type: "runAction", id: "cutter:drop" }), () => dispatch({ type: "runAction", id: "cutter:show" }));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID }), () => dispatch({ type: "explodeReset" })); // (the exploded view: Reset, one slider and the way back, `dec_feature_assembly_aids`)
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
@@ -2133,7 +2135,7 @@ let lastText: Partial<TextAnswers> | null = null;
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
 /** Connect (`dec_connect_tool`): the lip is made at once, sized from the wall; the window then makes it again for each number, or takes it away. */
-let connectJob: { base: Session; faces: ConnectFaces; step: string; kind: LipValues["kind"]; values: LipValues; /** the model before the connector, which its places are laid on */ before: ReturnType<typeof scene>; /** where the parts stand, for the types whose parts have places */ layout: Layout | null; face: LayFace | null; laid: Laid | null; picked: number | null; drag: number | null; /** a connector opened again by its step's pencil: the session as the window last left it */ edit?: Session } | null = null;
+let connectJob: { base: Session; faces: ConnectFaces; step: string; kind: LipValues["kind"]; values: LipValues; /** the model before the connector, which its places are laid on */ before: ReturnType<typeof scene>; /** where the parts stand, for the types whose parts have places */ layout: Layout | null; face: LayFace | null; laid: Laid | null; picked: number | null; drag: number | null; /** a face of a different shape being put on the larger one, and the drag of its outline */ placing: Placing | null; grab: [number, number, number] | null; /** a connector opened again by its step's pencil: the session as the window last left it */ edit?: Session } | null = null;
 /** the faces picked so far while the window asks for them */
 let connectPicks: Ref[] | null = null;
 function connectStart() {
@@ -2141,7 +2143,29 @@ function connectStart() {
   const q = connectFaces(scene(state.session), selection(state.session));
   if (q.ok) return connectBegin(q.faces);
   connectPicks = selection(state.session).filter((r) => isConnectFace(scene(state.session), r)).slice(0, 1);
-  connectPanel.wait(connectPicks.length ? "Select the face that mates with it" : "Select two faces that mate");
+  connectAsk();
+}
+/** The window asks for faces; with one picked it can be taken alone, its mate picked later. */
+function connectAsk() {
+  const one = connectPicks?.length === 1 ? connectPicks[0]! : null;
+  connectPanel.wait(one ? "Select the face that mates with it" : "Select two faces that mate");
+  connectPanel.extra(one ? "This face only" : null, () => { const f = one ? connectAlone(scene(state.session), one) : null; if (f) connectBegin(f); });
+}
+/** A connector made on one face alone, now to be paired: its step is taken back, the mate is asked for, and it is made again with both. */
+let connectKept: { values: LipValues; layout: Layout | null; restore: Session } | null = null;
+function connectPair() {
+  const job = connectJob;
+  if (!job?.faces.refs) return;
+  const restore = job.edit ? job.edit : job.base;
+  connectKept = { values: job.values, layout: job.layout, restore };
+  const bare = job.edit ? run(job.edit, { type: "removeStep", id: job.step }, { watchAll: true }) : job.base;
+  const ref = job.faces.refs[0];
+  connectJob = null;
+  state = { ...state, session: bare };
+  saidAgain();
+  dirty = true;
+  connectPicks = [ref];
+  connectAsk();
 }
 /** While the window asks: each face selected is kept, and with two the connector is made. */
 function connectWaiting() {
@@ -2152,7 +2176,7 @@ function connectWaiting() {
   connectPicks = [...connectPicks, ...fresh].slice(-2);
   if (connectPicks.length < 2) {
     const alone = connectFaces(s, connectPicks); // (a face with another lying on it needs no second pick)
-    return alone.ok ? connectBegin(alone.faces) : connectPanel.wait("Select the face that mates with it");
+    return alone.ok ? connectBegin(alone.faces) : connectAsk();
   }
   const q = connectFaces(s, connectPicks);
   if (q.ok) return connectBegin(q.faces);
@@ -2161,9 +2185,12 @@ function connectWaiting() {
 }
 function connectBegin(found: ConnectFaces) {
   connectPicks = null;
-  const faces = fitted(scene(state.session), found);
-  const values = lipValues(faces);
-  connectJob = { base: state.session, faces, step: nextId(scene(state.session), "s"), kind: values.kind, values, before: scene(state.session), layout: null, face: null, laid: null, picked: null, drag: null };
+  const faces = found.apart && found.differ ? placing(found) : fitted(scene(state.session), found);
+  const kept = connectKept;
+  connectKept = null;
+  const values = kept && kindsFor(faces).includes(kept.values.kind) ? kept.values : lipValues(faces);
+  connectJob = { base: state.session, faces, step: nextId(scene(state.session), "s"), kind: values.kind, values, before: scene(state.session), layout: null, face: null, laid: null, picked: null, drag: null, placing: null, grab: null };
+  if (kept && faces.lay === "a" && values.kind === kept.values.kind) connectJob.layout = kept.layout;
   connectPanel.typed.clear();
   connectPanel.open(values, kindsFor(faces));
   connectMake(values);
@@ -2178,11 +2205,21 @@ function connectReopen(id: string, params: Readonly<Record<string, number | stri
   const kind = String(params.kind ?? "lip") as LipValues["kind"];
   const values: LipValues = { kind, width: Number(params.width), height: Number(params.height), gap: Number(params.gap), count: Number(params.count ?? 2), snap: Number(params.snap ?? 0), flip: Number(params.flip) === 1 };
   connectPicks = null;
-  connectJob = { base: state.session, faces, step: id, kind, edit: state.session, values, before, layout: null, face: null, laid: null, picked: null, drag: null };
+  connectJob = { base: state.session, faces, step: id, kind, edit: state.session, values, before, layout: null, face: null, laid: null, picked: null, drag: null, placing: null, grab: null };
   if (typeof params.layout === "string" && params.layout) { try { connectJob.layout = JSON.parse(params.layout) as Layout; } catch { /* (made again from nothing) */ } }
   connectPanel.typed.clear();
   connectPanel.open(values, kindsFor(faces));
+  connectShow();
   connectLay(values);
+}
+/** The window's parts for this connector: where a face of another size goes, and the mate still to be picked. */
+function connectShow() {
+  const job = connectJob;
+  if (!job) return;
+  const f = job.faces;
+  job.placing = f.place && f.refs ? placingOf(job.before, f.refs[f.lay === "b" ? 1 : 0], f.refs[f.lay === "b" ? 0 : 1]) : null;
+  connectPanel.place(job.placing ? f.place! : null);
+  connectPanel.extra(f.alone ? "Pick mating face" : null, connectPair);
 }
 /** The places of the parts, from the layout (a new one for a type just chosen); why there are none, or null. */
 function connectLay(v: LipValues): string | null {
@@ -2199,11 +2236,61 @@ function connectLay(v: LipValues): string | null {
   return null;
 }
 /** The places marked in the view while the window is open, each to be dragged. */
-const connectMarks = (): ToolpathView | null => (connectJob?.face && connectJob.laid ? layoutView(connectJob.face, connectJob.laid, connectJob.values.width, connectJob.picked) : null);
+function connectMarks(): ToolpathView | null {
+  const job = connectJob;
+  if (!job) return null;
+  const view0 = job.face && job.laid ? layoutView(job.face, job.laid, job.values.width, job.picked) : null;
+  if (!job.placing || !job.faces.place) return view0;
+  const put = placeLines(job.placing, job.faces.place);
+  const base: ToolpathView = view0 ?? { surfaces: [], done: {}, rest: {}, head: null, stock: [] };
+  return { ...base, done: { ...base.done, score: put.wire, travel: [...(base.done.travel ?? []), ...put.dims] } };
+}
+/** A face of another size put in place by hand: its outline dragged over the larger face, or a side of that face clicked to measure from. */
+function connectPlacePointer(raw: Extract<RawInput, { id: number }>): boolean {
+  const job = connectJob;
+  if (!job?.placing || !job.faces.place) return false;
+  const spot = job.faces.place, p = job.placing;
+  const pj = projector(state.cam, view.size().w, view.size().h);
+  const onFace = (): Vec3 | null => {
+    const ray = pj.ray(raw.x, raw.y), den = dot(ray.d, p.n);
+    if (Math.abs(den) < 1e-6) return null;
+    const t = (p.d - dot(ray.o, p.n)) / den;
+    return [ray.o[0] + ray.d[0] * t, ray.o[1] + ray.d[1] * t, ray.o[2] + ray.d[2] * t];
+  };
+  const put = (next: typeof spot): void => { job.faces = { ...job.faces, place: next }; connectPanel.place(next); dirty = true; };
+  if (raw.kind === "down") {
+    const hit = onFace();
+    if (!hit) return false;
+    const got = placedOn(p, spot), at = flatten(p.n, hit), loop = got.footprint.map((v) => flatten(p.n, v));
+    let inside = false;
+    loop.forEach((a, i) => { const b = loop[(i + 1) % loop.length]!; if ((a[1]! > at[1]!) !== (b[1]! > at[1]!) && at[0]! < a[0]! + ((at[1]! - a[1]!) * (b[0]! - a[0]!)) / (b[1]! - a[1]!)) inside = !inside; });
+    if (inside) { // (held where it was taken: what is between the press and the outline's middle stays)
+      job.grab = [got.anchor[0] - hit[0], got.anchor[1] - hit[1], got.anchor[2] - hit[2]];
+      return true;
+    }
+    for (const side of placeSides(p, spot)) {
+      const [a, b] = [pj.project(side.line[0]), pj.project(side.line[1])];
+      const dx = b[0] - a[0], dy = b[1] - a[1], s = Math.max(0, Math.min(1, ((raw.x - a[0]) * dx + (raw.y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(raw.x - a[0] - dx * s, raw.y - a[1] - dy * s) <= 10) { put(measureFrom(p, spot, side.axis, side.side)); connectMake(job.values); return true; }
+    }
+    return false;
+  }
+  if (!job.grab) return false;
+  if (raw.kind === "move") {
+    const hit = onFace();
+    if (hit) put(dragPlace(p, spot, [hit[0] + job.grab[0], hit[1] + job.grab[1], hit[2] + job.grab[2]], raw.mods.alt ? 0 : 8 * ((pj.halfH * 2) / Math.max(1, view.size().h))));
+    return true;
+  }
+  job.grab = null;
+  connectMake(job.values);
+  return true;
+}
 /** A place of the connector dragged over its face, or the one picked taken out with Delete. */
 function connectPointer(raw: RawInput): boolean {
   const job = connectJob;
-  if (!job?.face || !job.laid || !job.layout || asking()) return false;
+  if (!job || asking()) return false;
+  if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && job.drag === null && connectPlacePointer(raw)) return true;
+  if (!job.face || !job.laid || !job.layout) return false;
   if (raw.kind === "key") {
     if (!raw.down || (raw.key !== "Delete" && raw.key !== "Backspace") || job.picked === null || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "")) return false;
     job.layout = { ...job.layout, removed: [...job.layout.removed, job.picked] };
@@ -2265,6 +2352,7 @@ function connectMake(v: LipValues) {
     connectJob.picked = null;
     connectPanel.open(v, kindsFor(connectJob.faces));
   }
+  connectShow();
   const unlaid = connectLay(v);
   if (connectJob.laid) v = { ...v, count: Math.min(100, connectJob.laid.spots.length) };
   connectJob.values = v;
@@ -2272,7 +2360,7 @@ function connectMake(v: LipValues) {
   const laid = connectJob.laid ? { at: connectJob.laid.at, layout: JSON.stringify(connectJob.layout) } : undefined;
   const crowd = v.kind !== "rail" && !!connectJob.laid?.spots.some((a, i, all) => all.slice(i + 1).some((b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2]) < v.width + 2 * v.gap));
   const lip: Command = connectJob.edit
-    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, snap: v.snap, flip: v.flip ? 1 : 0, at: laid?.at ?? "", layout: laid?.layout ?? "", lay: connectJob.faces.lay } }
+    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, snap: v.snap, flip: v.flip ? 1 : 0, at: laid?.at ?? "", layout: laid?.layout ?? "", lay: connectJob.faces.lay, put: connectJob.faces.place ? placeText(connectJob.faces.place) : "" } }
     : lipCommand(connectJob.step, connectJob.faces, v, laid);
   const next = run(connectJob.base, lip, { watchAll: true });
   state = { ...state, session: next };
@@ -2283,6 +2371,8 @@ function connectMake(v: LipValues) {
 }
 function connectEnd(keep: boolean) {
   if (connectJob && !keep && connectHeld()) { state = { ...state, session: connectJob.base }; saidAgain(); dirty = true; }
+  if (!connectJob && connectKept) { state = { ...state, session: connectKept.restore }; saidAgain(); dirty = true; } // (closed while the mate was asked for: the face's own parts come back)
+  connectKept = null;
   const reopened = connectJob?.edit ? connectJob.step : null;
   connectJob = null;
   connectPicks = null;

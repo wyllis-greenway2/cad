@@ -7159,4 +7159,12 @@ export const DE: Record<string, string> = {
   "Reset positions": "Positionen zurücksetzen",
   "every one is taken out: Reset positions puts them back": "alle sind entfernt: Positionen zurücksetzen bringt sie zurück",
   "some of them overlap: use fewer, smaller ones or another row": "einige überlappen: weniger, kleinere oder eine weitere Reihe verwenden",
+  "This face only": "Nur diese Fläche",
+  "Pick mating face": "Gegenfläche wählen",
+  "Across": "Quer",
+  "Up": "Hoch",
+  "Turn": "Drehung",
+  "From one edge": "Von einer Kante",
+  "From the other edge": "Von der anderen Kante",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "Umriss an seinen Platz ziehen. Eine Kante anklicken, um von ihr zu messen.",
 };

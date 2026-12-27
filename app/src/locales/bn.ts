@@ -7159,4 +7159,12 @@ export const BN: Record<string, string> = {
   "Reset positions": "অবস্থান রিসেট",
   "every one is taken out: Reset positions puts them back": "সব সরানো হয়েছে: অবস্থান রিসেট ফিরিয়ে আনে",
   "some of them overlap: use fewer, smaller ones or another row": "কিছু একটার ওপর একটা পড়ছে: কম, ছোট বা আরেকটি সারি নিন",
+  "This face only": "শুধু এই তল",
+  "Pick mating face": "জোড়ার তল বাছুন",
+  "Across": "আড়াআড়ি",
+  "Up": "খাড়া",
+  "Turn": "ঘোরানো",
+  "From one edge": "এক কিনারা থেকে",
+  "From the other edge": "অন্য কিনারা থেকে",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "রূপরেখাটি জায়গায় টেনে নিন। কোনো কিনারা থেকে মাপতে সেটিতে ক্লিক করুন।",
 };

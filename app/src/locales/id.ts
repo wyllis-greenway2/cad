@@ -7159,4 +7159,12 @@ export const ID: Record<string, string> = {
   "Reset positions": "Atur ulang posisi",
   "every one is taken out: Reset positions puts them back": "semuanya dibuang: Atur ulang posisi mengembalikannya",
   "some of them overlap: use fewer, smaller ones or another row": "beberapa tumpang tindih: pakai lebih sedikit, lebih kecil, atau baris lain",
+  "This face only": "Muka ini saja",
+  "Pick mating face": "Pilih muka pasangan",
+  "Across": "Melintang",
+  "Up": "Ke atas",
+  "Turn": "Putaran",
+  "From one edge": "Dari satu tepi",
+  "From the other edge": "Dari tepi lain",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "Seret garis luar ke tempatnya. Klik tepi untuk mengukur darinya.",
 };

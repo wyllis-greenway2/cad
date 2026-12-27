@@ -7159,4 +7159,12 @@ export const FI: Record<string, string> = {
   "Reset positions": "Palauta paikat",
   "every one is taken out: Reset positions puts them back": "kaikki on poistettu: Palauta paikat tuo ne takaisin",
   "some of them overlap: use fewer, smaller ones or another row": "jotkin menevät päällekkäin: käytä vähemmän, pienempiä tai toista riviä",
+  "This face only": "Vain tämä pinta",
+  "Pick mating face": "Valitse vastapinta",
+  "Across": "Sivusuunta",
+  "Up": "Pystysuunta",
+  "Turn": "Kierto",
+  "From one edge": "Yhdestä reunasta",
+  "From the other edge": "Toisesta reunasta",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "Vedä ääriviiva paikalleen. Napsauta reunaa mitataksesi siitä.",
 };

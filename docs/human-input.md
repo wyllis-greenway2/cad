@@ -16028,3 +16028,8 @@ Scan part's longest-length fix is to be restored (the rest of the scanner work s
 Said after trying the fresh capture page again.
 
 > Okay it is still really hard to get the low scan and I am not sure why. I basically just couldn't capture it. Maybe it cant go low enough? Or maybe it can't register the page at those low angles? Its also kind of odd how the green dashed progress bar starts on the left then jumps to the right then progresses from right to left. Is there any way we can give feedback to the user to inform them what the good spots are and the dead spots to help them position the camera to capture the dead spots? Also is it okay to rotate the camera 90 degrees basically going from portrait to landscape because sometimes that is the only way to scan lower.
+
+## in_3768 — 2026-12-27 — directive
+Connect one face alone and pair it later; put a differently shaped face on the other by dragging and measuring (`dec_connect_tool`).
+
+> Why don't we try this, how about you can actually mate one face alone or both together. If you mate one face alone you can select its pairing mate face later. If the pairing mate face is different then the outline of the smaller is project to the larger and it asks you to locate the set position, it should let you click to drag around the profile, and measure to it like sketches so you can set dimensions to edges or set constraints

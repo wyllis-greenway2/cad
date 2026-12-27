@@ -7159,4 +7159,12 @@ export const VI: Record<string, string> = {
   "Reset positions": "Đặt lại vị trí",
   "every one is taken out: Reset positions puts them back": "đã bỏ hết: Đặt lại vị trí sẽ khôi phục",
   "some of them overlap: use fewer, smaller ones or another row": "một số chồng lên nhau: dùng ít hơn, nhỏ hơn hoặc thêm hàng",
+  "This face only": "Chỉ mặt này",
+  "Pick mating face": "Chọn mặt ghép",
+  "Across": "Ngang",
+  "Up": "Dọc",
+  "Turn": "Xoay",
+  "From one edge": "Từ một mép",
+  "From the other edge": "Từ mép kia",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "Kéo đường viền đến chỗ của nó. Bấm một mép để đo từ đó.",
 };

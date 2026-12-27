@@ -14,7 +14,7 @@ import type { RowSurface } from "./holerows.ts";
 import { guideLines } from "./holepreview.ts";
 import type { ToolpathView } from "./toolpathview.ts";
 import { faceEdges } from "./offsetbody.ts";
-import { flatten } from "./engine.ts";
+import { flatten, spin as turned, turnsOf, placeOn, type PlaceSpec } from "./engine.ts";
 
 export interface Layout {
   pattern: "outline" | "midline" | "edge"; by: "count" | "distance"; count: number; every: number; inset: number; rows: number; rowGap: number; /** deg, of hooks and rails */ angle: number;
@@ -115,4 +115,77 @@ export function layoutView(f: LayFace, laid: Laid, width: number, picked: number
     push(s.at, add(s.at, e1, width));
   }
   return { surfaces: [], done: { wire, ...(cut.length ? { cut } : {}), travel: laid.guide.flatMap((g) => guideLines(g)) }, rest: {}, head: null, stock: [] };
+}
+
+/** A face of a different size put on a larger one (`facefit.mjs`): the larger face's corners in its own two numbers, and the smaller one's in space about its middle. */
+export interface Placing { n: Vec3; d: number; outline: number[][]; small: Vec3[]; smallN: Vec3 }
+export interface Placed { /** the point of the larger face the smaller one's middle goes to */ anchor: Vec3; /** the smaller face's outline where it goes, on the larger */ footprint: Vec3[]; /** the larger face's corners */ around: Vec3[]; /** the line of each distance, from its side to the outline */ dims: [Vec3, Vec3][]; put: ReturnType<typeof placeOn> }
+
+const lift = (n: Vec3, d: number, q: readonly number[]): Vec3 => {
+  const axes = [0, 1, 2].map((i) => flatten(n, [0, 1, 2].map((j) => (i === j ? 1 : 0))));
+  return [0, 1, 2].map((i) => axes[i]![0]! * q[0]! + axes[i]![1]! * q[1]! + n[i]! * d) as unknown as Vec3;
+};
+const corners = (s: Scene, ref: Ref): { n: Vec3; d: number; loop: number[][]; middle: Vec3 } | null => {
+  const f = s.parts[ref];
+  const laid = layFace(s, ref, false);
+  if (f?.kind !== "plane" || !f.kernelPlane || !laid || !laid.surf.outline.ok) return null;
+  const n = unit(f.kernelPlane.n as unknown as Vec3), d = f.kernelPlane.d;
+  // (a curved side in short pieces)
+  const loop = laid.surf.outline.value.segs.flatMap((x) => {
+    const one: Path = { segs: [x], closed: false }, parts = x.bulge ? 8 : 1;
+    return Array.from({ length: parts }, (_, i) => { const r = laid.surf.map(pointAt(one, (lengthOf(one) * i) / parts).at); return flatten(n, r.ok ? r.value.centre : laid.middle); });
+  });
+  return { n, d, loop, middle: laid.middle };
+};
+export function placingOf(s: Scene, small: Ref, big: Ref): Placing | null {
+  const a = corners(s, small), b = corners(s, big);
+  return a && b ? { n: b.n, d: b.d, outline: b.loop, smallN: a.n, small: a.loop.map((q) => add(lift(a.n, a.d, q), a.middle, -1)) } : null;
+}
+export function placed(p: Placing, spec: PlaceSpec): Placed {
+  const turns = turnsOf(p.smallN, p.n, spec.deg);
+  const profile = p.small.map((v) => flatten(p.n, turns.reduce<number[]>((q, t) => turned(q, t.axis, t.deg), [...v])));
+  const put = placeOn(p.outline.map((q, i) => [q, p.outline[(i + 1) % p.outline.length]!]), profile, spec);
+  const at3 = (t1: number, t2: number): Vec3 => lift(p.n, p.d, [put.e1[0] * t1 + put.e2[0] * t2, put.e1[1] * t1 + put.e2[1] * t2]);
+  const dims: [Vec3, Vec3][] = [spec.x, spec.y].map((s, i): [Vec3, Vec3] => {
+    const other = put.t[1 - i]! + (put.small[1 - i]![0] + put.small[1 - i]![1]) / 2;
+    const from = s.mode === "lo" ? put.big[i]![0] : s.mode === "hi" ? put.big[i]![1] : (put.big[i]![0] + put.big[i]![1]) / 2;
+    const to = put.t[i]! + (s.mode === "lo" ? put.small[i]![0] : s.mode === "hi" ? put.small[i]![1] : (put.small[i]![0] + put.small[i]![1]) / 2);
+    return i === 0 ? [at3(from, other), at3(to, other)] : [at3(other, from), at3(other, to)];
+  });
+  return { anchor: lift(p.n, p.d, put.at), footprint: profile.map((q) => lift(p.n, p.d, [q[0]! + put.at[0], q[1]! + put.at[1]])), around: p.outline.map((q) => lift(p.n, p.d, q)), dims, put };
+}
+const hundredth = (v: number): number => Math.round(v * 100) / 100 + 0;
+/** The distances of the outline's middle moved to a point of the larger face: centred when near the middle (`tol`), else measured from the nearer side. */
+export function dragPlace(p: Placing, spec: PlaceSpec, hit: Vec3, tol: number): PlaceSpec {
+  const { put } = placed(p, spec), q = flatten(p.n, hit);
+  const way = [put.e1, put.e2];
+  const [x, y] = [0, 1].map((i) => {
+    const t = q[0]! * way[i]![0] + q[1]! * way[i]![1], [lo, hi] = put.big[i]!, [a, b] = put.small[i]!;
+    const off = t + (a + b) / 2 - (lo + hi) / 2;
+    if (Math.abs(off) <= tol) return { mode: "c" as const, d: 0 };
+    return off < 0 ? { mode: "lo" as const, d: hundredth(t + a - lo) } : { mode: "hi" as const, d: hundredth(hi - t - b) };
+  });
+  return { x: x!, y: y!, deg: spec.deg };
+}
+/** A side of the larger face clicked: that way is measured from it, the outline staying where it is. */
+export function measureFrom(p: Placing, spec: PlaceSpec, axis: 0 | 1, side: "lo" | "hi"): PlaceSpec {
+  const { put } = placed(p, spec);
+  const [lo, hi] = put.big[axis], [a, b] = put.small[axis];
+  const d = hundredth(side === "lo" ? put.t[axis] + a - lo : hi - put.t[axis] - b);
+  return axis === 0 ? { ...spec, x: { mode: side, d } } : { ...spec, y: { mode: side, d } };
+}
+/** The four sides of the larger face's frame, as lines of the view. */
+export function sidesOf(p: Placing, spec: PlaceSpec): { axis: 0 | 1; side: "lo" | "hi"; line: [Vec3, Vec3] }[] {
+  const { put } = placed(p, spec);
+  const at3 = (t1: number, t2: number): Vec3 => lift(p.n, p.d, [put.e1[0] * t1 + put.e2[0] * t2, put.e1[1] * t1 + put.e2[1] * t2]);
+  const [[x0, x1], [y0, y1]] = put.big;
+  return [{ axis: 0, side: "lo", line: [at3(x0, y0), at3(x0, y1)] }, { axis: 0, side: "hi", line: [at3(x1, y0), at3(x1, y1)] }, { axis: 1, side: "lo", line: [at3(x0, y0), at3(x1, y0)] }, { axis: 1, side: "hi", line: [at3(x0, y1), at3(x1, y1)] }];
+}
+/** The footprint and its two distances in the view. */
+export function placeLines(p: Placing, spec: PlaceSpec): { wire: number[]; dims: number[] } {
+  const got = placed(p, spec), wire: number[] = [], dims: number[] = [];
+  const lifted = (v: Vec3): Vec3 => add(v, p.n, 0.08);
+  got.footprint.forEach((a, i) => wire.push(...lifted(a), ...lifted(got.footprint[(i + 1) % got.footprint.length]!)));
+  for (const [a, b] of got.dims) dims.push(...guideLines([lifted(a), lifted(b)], 2, 1.5), ...lifted(a), ...lifted(b));
+  return { wire, dims };
 }

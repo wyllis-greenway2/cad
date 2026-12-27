@@ -7159,4 +7159,12 @@ export const PT: Record<string, string> = {
   "Reset positions": "Repor posições",
   "every one is taken out: Reset positions puts them back": "foram todos retirados: Repor posições volta a pô-los",
   "some of them overlap: use fewer, smaller ones or another row": "alguns sobrepõem-se: use menos, menores ou outra fila",
+  "This face only": "Só esta face",
+  "Pick mating face": "Escolher face de encaixe",
+  "Across": "Horizontal",
+  "Up": "Vertical",
+  "Turn": "Rotação",
+  "From one edge": "A partir de uma borda",
+  "From the other edge": "A partir da outra borda",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "Arraste o contorno para o lugar. Clique numa borda para medir a partir dela.",
 };

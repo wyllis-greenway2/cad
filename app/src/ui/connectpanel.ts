@@ -3,9 +3,10 @@ import { panelShell, panelTitle, panelRow, numberInput, choiceSelect, fillSelect
 import { lengthTypedText, typedLength, unitName } from "../shared/units.ts";
 import type { LipValues, ConnectKind } from "../interaction/connect.ts";
 import type { Layout } from "../interaction/connectlayout.ts";
+import type { PlaceSpec } from "../interaction/engine.ts";
 import { textButton } from "./look.ts";
 
-export interface ConnectPanel { open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void; /** the places of the parts that have their own; null: this type has none */ lay(l: Layout | null, kind: ConnectKind): void }
+export interface ConnectPanel { open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void; /** the places of the parts that have their own; null: this type has none */ lay(l: Layout | null, kind: ConnectKind): void; /** where a face of a different size goes on the larger one; null: nothing to place */ place(spec: PlaceSpec | null): void; /** one more button, or none */ extra(label: string | null, click?: () => void): void }
 
 /** Per joint: the first and second numbers' names ("" for none), and which of gap, snap catch, count and the raised side it has. */
 const SHOWN: Record<ConnectKind, [string, string, string]> = {
@@ -18,7 +19,7 @@ const NAMES: Record<ConnectKind, string> = {
   mitre: "Mitre with spline", halflap: "Half-lap", scarf: "Scarf", fingerscarf: "Finger scarf",
 };
 
-export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => void, done: () => void, cancel: () => void, relay: (l: Layout) => void, reset: () => void): ConnectPanel {
+export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => void, done: () => void, cancel: () => void, relay: (l: Layout) => void, reset: () => void, replaced: (s: PlaceSpec) => void): ConnectPanel {
   const el = panelShell(host, "connect", () => done()); // (closing the window keeps the lip)
   el.style.display = "none";
   let values: LipValues = { kind: "lip", width: 0, height: 0, gap: 0, count: 2, snap: 0, flip: false };
@@ -68,11 +69,31 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
   const laidForm = document.createElement("div");
   laidForm.append(...Object.values(laidRows).map((r) => r.el), textButton("Reset positions", { click: reset }));
   laidForm.style.display = "none";
+  // where a face of a different shape goes on the larger one: dragged in the view, or typed here
+  let spot: PlaceSpec | null = null;
+  const respot = (): void => {
+    if (!spot) return;
+    const d = (b: HTMLInputElement, was: number): number => typedLength(b.value) ?? was;
+    const next: PlaceSpec = { x: { mode: fromX.value as PlaceSpec["x"]["mode"], d: d(dx, spot.x.d) }, y: { mode: fromY.value as PlaceSpec["y"]["mode"], d: d(dy, spot.y.d) }, deg: Number.isFinite(Number(turn.value)) ? Number(turn.value) : spot.deg };
+    if (JSON.stringify(next) === JSON.stringify(spot)) return;
+    spot = next;
+    replaced(next);
+  };
+  const spotBox = (): HTMLInputElement => { const b = numberInput({ onInput: () => {}, onEnter: respot, onEscape: cancel }); b.addEventListener("change", respot); return b; };
+  const fromX = choiceSelect(respot), fromY = choiceSelect(respot), dx = spotBox(), dy = spotBox(), turn = spotBox();
+  const spotRows = [panelRow("Across", fromX), panelRow("Distance", dx, unitName("mm")), panelRow("Up", fromY), panelRow("Distance", dy, unitName("mm")), panelRow("Turn", turn, "°")];
+  const spotForm = document.createElement("div"), spotNote = noteBox("info");
+  setNote(spotNote, "Drag the outline to where it goes. Click an edge to measure from it.");
+  spotForm.append(spotNote, ...spotRows.map((r) => r.el));
+  spotForm.style.display = "none";
+  let more: (() => void) | null = null;
+  const moreButton = textButton("", { click: () => more?.() });
+  moreButton.style.display = "none";
   const prompt = noteBox("info"), typeRow = panelRow("Type", type);
   setNote(prompt, null);
   const form = document.createElement("div");
-  form.append(typeRow.el, sided.el, ...rows.map((r) => r.el), snapped.el, counted.el, laidForm);
-  el.append(panelTitle("Connect"), prompt, note, form, panelButtons({ label: "Cancel", click: cancel }, { label: "Done", click: () => { read(); done(); } }));
+  form.append(typeRow.el, sided.el, ...rows.map((r) => r.el), snapped.el, counted.el, laidForm, spotForm);
+  el.append(panelTitle("Connect"), prompt, note, form, moreButton, panelButtons({ label: "Cancel", click: cancel }, { label: "Done", click: () => { read(); done(); } }));
   return {
     typed,
     open: (v, kinds) => {
@@ -95,6 +116,15 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
     wait: (text) => { setNote(prompt, text); setNote(note, null); form.style.display = "none"; el.style.display = "block"; },
     say: (text) => setNote(note, text),
     close: () => { el.style.display = "none"; },
+    place: (s) => {
+      spot = s;
+      spotForm.style.display = s ? "" : "none";
+      if (!s) return;
+      const ways = [{ id: "c", label: "Centred" }, { id: "lo", label: "From one edge" }, { id: "hi", label: "From the other edge" }];
+      fillSelect(fromX, ways, s.x.mode); fillSelect(fromY, ways, s.y.mode);
+      dx.value = lengthTypedText(s.x.d); dy.value = lengthTypedText(s.y.d); turn.value = String(s.deg);
+    },
+    extra: (label, click) => { more = click ?? null; moreButton.textContent = label ?? ""; moreButton.style.display = label ? "" : "none"; },
     lay: (l, kind) => {
       layout = l;
       laidForm.style.display = l ? "" : "none";

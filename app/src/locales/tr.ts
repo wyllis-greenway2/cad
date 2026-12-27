@@ -7159,4 +7159,12 @@ export const TR: Record<string, string> = {
   "Reset positions": "Konumları sıfırla",
   "every one is taken out: Reset positions puts them back": "hepsi kaldırıldı: Konumları sıfırla geri getirir",
   "some of them overlap: use fewer, smaller ones or another row": "bazıları üst üste biniyor: daha az, daha küçük veya bir sıra daha kullanın",
+  "This face only": "Yalnız bu yüz",
+  "Pick mating face": "Eş yüzü seç",
+  "Across": "Yatay",
+  "Up": "Dikey",
+  "Turn": "Dönüş",
+  "From one edge": "Bir kenardan",
+  "From the other edge": "Diğer kenardan",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "Ana hattı yerine sürükleyin. Bir kenardan ölçmek için ona tıklayın.",
 };

@@ -7159,4 +7159,12 @@ export const DA: Record<string, string> = {
   "Reset positions": "Nulstil placeringer",
   "every one is taken out: Reset positions puts them back": "alle er fjernet: Nulstil placeringer sætter dem tilbage",
   "some of them overlap: use fewer, smaller ones or another row": "nogle overlapper: brug færre, mindre eller en række mere",
+  "This face only": "Kun denne flade",
+  "Pick mating face": "Vælg modfladen",
+  "Across": "På tværs",
+  "Up": "Opad",
+  "Turn": "Drejning",
+  "From one edge": "Fra den ene kant",
+  "From the other edge": "Fra den anden kant",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "Træk omridset på plads. Klik på en kant for at måle fra den.",
 };

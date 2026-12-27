@@ -7159,4 +7159,12 @@ export const ZH: Record<string, string> = {
   "Reset positions": "重置位置",
   "every one is taken out: Reset positions puts them back": "已全部移除：“重置位置”可恢复",
   "some of them overlap: use fewer, smaller ones or another row": "部分重叠：请减少数量、缩小尺寸或增加一行",
+  "This face only": "仅此面",
+  "Pick mating face": "选择配合面",
+  "Across": "横向",
+  "Up": "纵向",
+  "Turn": "旋转",
+  "From one edge": "从一侧边",
+  "From the other edge": "从另一侧边",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "将轮廓拖到目标位置。点击某条边可从该边量起。",
 };

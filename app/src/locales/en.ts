@@ -7159,4 +7159,12 @@ export const EN: readonly string[] = [
   "Reset positions",
   "every one is taken out: Reset positions puts them back",
   "some of them overlap: use fewer, smaller ones or another row",
+  "This face only",
+  "Pick mating face",
+  "Across",
+  "Up",
+  "Turn",
+  "From one edge",
+  "From the other edge",
+  "Drag the outline to where it goes. Click an edge to measure from it.",
 ];

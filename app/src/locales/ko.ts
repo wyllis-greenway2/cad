@@ -7159,4 +7159,12 @@ export const KO: Record<string, string> = {
   "Reset positions": "위치 초기화",
   "every one is taken out: Reset positions puts them back": "모두 제거되었습니다: 위치 초기화로 되돌립니다",
   "some of them overlap: use fewer, smaller ones or another row": "일부가 겹칩니다: 개수나 크기를 줄이거나 줄을 추가하세요",
+  "This face only": "이 면만",
+  "Pick mating face": "맞물릴 면 선택",
+  "Across": "가로",
+  "Up": "세로",
+  "Turn": "회전",
+  "From one edge": "한쪽 모서리에서",
+  "From the other edge": "반대쪽 모서리에서",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "윤곽을 원하는 위치로 끌어 놓으세요. 모서리를 클릭하면 거기서부터 잽니다.",
 };

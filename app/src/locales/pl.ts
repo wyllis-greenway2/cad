@@ -7159,4 +7159,12 @@ export const PL: Record<string, string> = {
   "Reset positions": "Przywróć położenia",
   "every one is taken out: Reset positions puts them back": "usunięto wszystkie: Przywróć położenia je przywraca",
   "some of them overlap: use fewer, smaller ones or another row": "niektóre się nakładają: użyj mniej, mniejszych lub kolejnego rzędu",
+  "This face only": "Tylko ta ściana",
+  "Pick mating face": "Wybierz ścianę parującą",
+  "Across": "W poprzek",
+  "Up": "W górę",
+  "Turn": "Obrót",
+  "From one edge": "Od jednej krawędzi",
+  "From the other edge": "Od drugiej krawędzi",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "Przeciągnij obrys na miejsce. Kliknij krawędź, by mierzyć od niej.",
 };

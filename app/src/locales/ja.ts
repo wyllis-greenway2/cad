@@ -7159,4 +7159,12 @@ export const JA: Record<string, string> = {
   "Reset positions": "位置をリセット",
   "every one is taken out: Reset positions puts them back": "すべて削除されています：「位置をリセット」で戻ります",
   "some of them overlap: use fewer, smaller ones or another row": "重なっているものがあります：数か大きさを減らすか、列を増やしてください",
+  "This face only": "この面のみ",
+  "Pick mating face": "相手の面を選ぶ",
+  "Across": "横",
+  "Up": "縦",
+  "Turn": "回転",
+  "From one edge": "一方の辺から",
+  "From the other edge": "反対の辺から",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "輪郭を置きたい位置へドラッグします。辺をクリックするとそこから測ります。",
 };

@@ -16,3 +16,32 @@ export function turnsOf(a, b, twist) {
   if (twist) turns.push({ axis: unit(b), deg: twist });
   return turns;
 }
+
+/**
+ * Where the outline of a smaller face goes on a larger one (`dec_connect_tool`): in the larger face's own two numbers. `outline`: the straight pieces of its outline (a curve in short ones), each its two ends; `profile`: the smaller face's corners about its own middle, as they lie
+ * once it faces the larger one. `spec`: for each of the two ways, centred (`c`, shifted by `d`) or its side `d` in from the low (`lo`) or high (`hi`) side. Returns the middle's place, the two ways and the extents along them.
+ */
+export function placeOn(outline, profile, spec) {
+  const sides = new Map();
+  outline.forEach(([p, q]) => {
+    let x = q[0] - p[0], y = q[1] - p[1];
+    const l = Math.hypot(x, y);
+    if (l < 1e-9) return;
+    x /= l; y /= l;
+    if (x < -1e-6 || (Math.abs(x) <= 1e-6 && y < 0)) { x = -x; y = -y; }
+    const key = Math.round(Math.atan2(y, x) * 1000);
+    const was = sides.get(key) ?? { way: [x, y], length: 0 };
+    was.length += l;
+    sides.set(key, was);
+  });
+  // (the frame is the way most of the outline runs; of equals the one nearer the first of the two numbers)
+  const e1 = [...sides.values()].sort((a, b) => (Math.abs(a.length - b.length) > 1e-3 ? b.length - a.length : Math.abs(b.way[0]) - Math.abs(a.way[0])))[0]?.way ?? [1, 0];
+  const e2 = [-e1[1], e1[0]];
+  const span = (points, way) => { const at = points.map((p) => p[0] * way[0] + p[1] * way[1]); return [Math.min(...at), Math.max(...at)]; };
+  const ends = outline.flat(), big = [span(ends, e1), span(ends, e2)], small = [span(profile, e1), span(profile, e2)];
+  const t = [spec.x, spec.y].map((s, i) => (s.mode === "lo" ? big[i][0] + s.d - small[i][0] : s.mode === "hi" ? big[i][1] - s.d - small[i][1] : (big[i][0] + big[i][1]) / 2 - (small[i][0] + small[i][1]) / 2 + s.d));
+  return { at: [e1[0] * t[0] + e2[0] * t[1], e1[1] * t[0] + e2[1] * t[1]], e1, e2, t, big, small };
+}
+/** The step's text of a place (`xmode,d,ymode,d,turn`), and back. */
+export const placeText = (s) => [s.x.mode, s.x.d, s.y.mode, s.y.d, s.deg].join(",");
+export const placeOfText = (text) => { const [xm, xd, ym, yd, deg] = String(text).split(","); return { x: { mode: xm, d: Number(xd) }, y: { mode: ym, d: Number(yd) }, deg: Number(deg) }; };

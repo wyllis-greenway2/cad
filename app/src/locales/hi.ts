@@ -7159,4 +7159,12 @@ export const HI: Record<string, string> = {
   "Reset positions": "स्थान रीसेट करें",
   "every one is taken out: Reset positions puts them back": "सब हटा दिए गए: स्थान रीसेट करें से लौटेंगे",
   "some of them overlap: use fewer, smaller ones or another row": "कुछ एक-दूसरे पर चढ़ रहे हैं: कम, छोटे या एक और पंक्ति लें",
+  "This face only": "केवल यह फलक",
+  "Pick mating face": "जोड़ीदार फलक चुनें",
+  "Across": "आड़ा",
+  "Up": "खड़ा",
+  "Turn": "घुमाव",
+  "From one edge": "एक किनारे से",
+  "From the other edge": "दूसरे किनारे से",
+  "Drag the outline to where it goes. Click an edge to measure from it.": "रूपरेखा को उसकी जगह खींचें। किसी किनारे से नापने के लिए उसे क्लिक करें।",
 };
