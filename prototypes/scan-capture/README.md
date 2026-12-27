@@ -15,4 +15,4 @@ Anyone on the same network can open the page and send files while it runs. Stop 
 
 Videos land in `prototypes/scan-capture/captures/<time>/` (not committed): `bare`, `object`, `report.json`
 (what the page said and when, sensor readings, errors, small snapshots, your notes, the moments worth keeping). The processing in `../cup_scan_fit` does not yet
-read `meta.json`; give it the two videos.
+read `report.json`; give it the two videos.
