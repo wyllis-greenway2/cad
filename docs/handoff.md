@@ -11928,3 +11928,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3289 — 2026-12-27
 
 `in_3738`. The pull arrow (and its heads) was sized by `cam.distance`, the distance to the view's centre, not to the arrow: zoomed in on a part behind the centre it shrank. Now sized by the depth at the arrow (`camera.ts` `reachAt`; `gizmo.ts` `gizmoFor`, `view.ts` `setGizmo`). Read and `typecheck` only, not seen in a browser. Still sized by the centre: the mover's arrows on a selected body, joint and clearance handles.
+
+## Handoff 3290 — 2026-12-27
+
+`in_3739`: next joint types proposed in `q_key_tool`; nothing built.

@@ -15883,3 +15883,8 @@ The cage should carry on round a body's corners (`dec_smooth_cage`).
 ## in_3738 — 2026-12-27 — directive
 
 > Huh yea you are right, the problem seems to be gone, there is another problem though, here in this file the pull arrow gets super tiny as you zoom in.
+
+## in_3739 — 2026-12-27 — question
+Which more joints: board joints, clips, snapping grooves (`q_key_tool`).
+
+> Okay that looks pretty good, thank you! Now what else should we do to make it better? what other joint types should we offer? Finger joint? dove tail? What about other types of joints that are not purely surface joints, like for example different scarf joints, or finger scarf joints, or finger joints for boards meeting at a corner at 90 degrees etc? Also what about clips and clasps designed to latch on to a a receiving part? maybe the tongue and groof and groove mates should have lips that can pop into receptive bumps as well?
