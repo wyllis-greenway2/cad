@@ -46,6 +46,9 @@ const NO_SENSOR = 40; // tilt assumed when the phone gives none
 
 // The report: everything needed to see afterwards what the page did on this phone.
 const log = [], errors = [], shots = [];
+// Sensor readings timed from the start of each video, to compare with the angle read from the picture.
+const sensor = [];
+let sensorAt = 0;
 let said, camera = null, turned = 0;
 addEventListener("error", (e) => errors.push(`${e.message} (line ${e.lineno})`));
 addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
@@ -63,6 +66,11 @@ addEventListener("deviceorientation", (e) => {
   if (e.beta == null) return;
   turned++;
   $("sensor").hidden = true;
+  const now = performance.now();
+  if ((stage === "bare" || stage === "object") && now - sensorAt >= 100) {
+    sensorAt = now;
+    sensor.push([stage, +((now - started) / 1000).toFixed(2), ...[e.alpha, e.beta, e.gamma].map((d) => d == null ? null : +d.toFixed(1))]);
+  }
   const [b, g] = [e.beta, e.gamma].map((d) => d * Math.PI / 180);
   down = Math.asin(Math.max(-1, Math.min(1, Math.cos(b) * Math.cos(g)))) * 180 / Math.PI;
   // Which way is up in the camera's picture (not defined when looking nearly straight down).
@@ -202,7 +210,7 @@ function finish() {
 const report = () => JSON.stringify({
   notes: $("notes").value, errors, phone: navigator.userAgent, screen: [screen.width, screen.height], camera,
   orientationEvents: turned, paper: $("paper").value, turnedBy: Math.round(turnedBy), lowest: lowest && Math.round(lowest), stage, counts,
-  videos: files.map(([name, blob]) => [name, blob.size]), kept, log, shots,
+  videos: files.map(([name, blob]) => [name, blob.size]), kept, log, sensor, shots,
 });
 const newSession = () => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
 
