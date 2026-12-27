@@ -12052,3 +12052,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3320 — 2026-12-27
 
 `in_3779`. Authorised targeted browser check (headless, throwaway script) of the arc tangent snap, Offset on a rectangle plus arc with all lines selected, and Shift click adding to an open Offset: all worked, no page errors. It showed open runs offsetting different ways (arc out, sides in); `offset.ts` `pieces` now turns every open run away from the middle of the selection, checked again in the same script. `typecheck`, `check_docs`.
+
+## Handoff 3321 — 2026-12-27
+
+`in_3780` (`dec_scan_fresh_link`): the `BUILD=1` preview has "Scan 3D (trial)" and `/__fresh/` too (`FRESH_SCAN`, set by `preview.sh`). Typecheck, i18n and docs checked; not built or run.

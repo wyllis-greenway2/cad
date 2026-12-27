@@ -16088,3 +16088,8 @@ The AI asked to open the fresh capture page in a browser to reproduce the Start 
 Answering "Should I check all three in a browser?".
 
 > Check all three
+
+## in_3780 — 2026-12-27 — approval
+The AI offered to include the scan trial in the `BUILD=1` preview while keeping it out of releases.
+
+> yes add it to BUILD=1

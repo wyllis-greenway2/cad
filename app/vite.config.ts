@@ -1,6 +1,6 @@
 // The page shows which build it is (in the menu), so you can tell at a glance whether the browser has the latest.
 import { defineConfig } from "vite";
-import type { Plugin } from "vite";
+import type { Connect as ViteConnect, Plugin } from "vite";
 import type { IncomingMessage } from "node:http";
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -88,13 +88,12 @@ const compressedKernel = (): Plugin => ({
   },
 });
 /**
- * A trial (`dec_scan_fresh_link`): the guided phone capture of `prototypes/scan-fresh/capture`, served at `/__fresh/` by the dev server only and opened from the ⋯ list. Its files are read, not imported; what the phone sends is saved in its `captures/`
+ * A trial (`dec_scan_fresh_link`): the guided phone capture of `prototypes/scan-fresh/capture`, served at `/__fresh/` by the dev server, and by the built copy that `BUILD=1` of `tools/preview.sh` serves (`FRESH_SCAN`); no other build. It is opened from the ⋯ list. Its files are read, not imported; what the phone sends is saved in its `captures/`
  * folder (not kept in git), under these names only and from this page only.
  */
-const scanFresh = (): Plugin => ({
-  name: "scan-fresh",
-  apply: "serve",
-  configureServer(server) {
+const FRESH_SCAN = !!process.env.FRESH_SCAN;
+const scanFresh = (): Plugin => {
+  const serve = (server: { config: { root: string }; middlewares: ViteConnect.Server }): void => {
     const dir = resolve(server.config.root, "..", "prototypes", "scan-fresh", "capture");
     server.middlewares.use("/__fresh", (req, res) => {
       const answer = (status: number, body = "", type = "text/plain"): void => { res.writeHead(status, { "Content-Type": `${type}; charset=utf-8`, "Cache-Control": "no-store" }); res.end(body); };
@@ -121,10 +120,16 @@ const scanFresh = (): Plugin => ({
         } catch (e) { console.error(e); answer(500, "could not save"); }
       });
     });
-  },
-});
+  };
+  return {
+    name: "scan-fresh",
+    apply: "serve",
+    configureServer: serve,
+    configurePreviewServer(server) { if (FRESH_SCAN) serve(server); },
+  };
+};
 export default defineConfig({
   optimizeDeps: { exclude: ["harfbuzzjs"] }, // (it finds its WebAssembly beside its own file, which the bundler's packing of a dependency would move)
   plugins: [earlyKernel(), styleVariables(), compressedKernel(), scanFresh()],
-  define: { __KERNEL__: JSON.stringify(kernelStamp()), __ENGINE__: JSON.stringify(engineStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },
+  define: { __FRESH_SCAN__: JSON.stringify(FRESH_SCAN), __KERNEL__: JSON.stringify(kernelStamp()), __ENGINE__: JSON.stringify(engineStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },
 });
