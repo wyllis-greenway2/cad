@@ -7144,4 +7144,10 @@ export const BN: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "মাইটারে দুটি তক্তা একই কোণে শেষ হতে হবে",
   "a snap hook needs a snap catch above zero": "স্ন্যাপ হুকে শূন্যের বেশি আঁকড় লাগে",
   "this arm is short for how far it bends: it may break": "বাঁকের তুলনায় বাহুটি ছোট: ভেঙে যেতে পারে",
+  "Around the edges": "কিনারা বরাবর",
+  "Along the middle": "মাঝ বরাবর",
+  "Along one edge": "এক কিনারা বরাবর",
+  "Reset positions": "অবস্থান রিসেট",
+  "every one is taken out: Reset positions puts them back": "সব সরানো হয়েছে: অবস্থান রিসেট ফিরিয়ে আনে",
+  "some of them overlap: use fewer, smaller ones or another row": "কিছু একটার ওপর একটা পড়ছে: কম, ছোট বা আরেকটি সারি নিন",
 };

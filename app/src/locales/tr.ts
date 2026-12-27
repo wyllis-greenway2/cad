@@ -7144,4 +7144,10 @@ export const TR: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "gönye için iki tahta aynı köşede bitmeli",
   "a snap hook needs a snap catch above zero": "geçmeli kanca sıfırdan büyük geçme payı ister",
   "this arm is short for how far it bends: it may break": "bu kol, büküldüğü kadar için kısa: kırılabilir",
+  "Around the edges": "Kenarlar boyunca",
+  "Along the middle": "Orta boyunca",
+  "Along one edge": "Tek kenar boyunca",
+  "Reset positions": "Konumları sıfırla",
+  "every one is taken out: Reset positions puts them back": "hepsi kaldırıldı: Konumları sıfırla geri getirir",
+  "some of them overlap: use fewer, smaller ones or another row": "bazıları üst üste biniyor: daha az, daha küçük veya bir sıra daha kullanın",
 };

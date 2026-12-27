@@ -7144,4 +7144,10 @@ export const HI: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "माइटर के लिए दोनों तख़्ते एक ही कोने पर ख़त्म होने चाहिए",
   "a snap hook needs a snap catch above zero": "स्नैप हुक को शून्य से अधिक पकड़ चाहिए",
   "this arm is short for how far it bends: it may break": "यह भुजा अपने झुकाव के लिए छोटी है: टूट सकती है",
+  "Around the edges": "किनारों के साथ",
+  "Along the middle": "बीच के साथ",
+  "Along one edge": "एक किनारे के साथ",
+  "Reset positions": "स्थान रीसेट करें",
+  "every one is taken out: Reset positions puts them back": "सब हटा दिए गए: स्थान रीसेट करें से लौटेंगे",
+  "some of them overlap: use fewer, smaller ones or another row": "कुछ एक-दूसरे पर चढ़ रहे हैं: कम, छोटे या एक और पंक्ति लें",
 };

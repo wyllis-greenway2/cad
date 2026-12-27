@@ -7144,4 +7144,10 @@ export const FI: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "jiiri vaatii, että molemmat laudat päättyvät samaan kulmaan",
   "a snap hook needs a snap catch above zero": "napsautuskoukku vaatii nollaa suuremman napsautussyvyyden",
   "this arm is short for how far it bends: it may break": "varsi on lyhyt taipumaansa nähden: se voi katketa",
+  "Around the edges": "Reunoja pitkin",
+  "Along the middle": "Keskilinjaa pitkin",
+  "Along one edge": "Yhtä reunaa pitkin",
+  "Reset positions": "Palauta paikat",
+  "every one is taken out: Reset positions puts them back": "kaikki on poistettu: Palauta paikat tuo ne takaisin",
+  "some of them overlap: use fewer, smaller ones or another row": "jotkin menevät päällekkäin: käytä vähemmän, pienempiä tai toista riviä",
 };

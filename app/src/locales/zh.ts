@@ -7144,4 +7144,10 @@ export const ZH: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "斜接需要两块板在同一角结束",
   "a snap hook needs a snap catch above zero": "卡扣钩需要大于零的卡扣深度",
   "this arm is short for how far it bends: it may break": "这根臂相对弯曲量太短：可能折断",
+  "Around the edges": "沿边缘",
+  "Along the middle": "沿中线",
+  "Along one edge": "沿一条边",
+  "Reset positions": "重置位置",
+  "every one is taken out: Reset positions puts them back": "已全部移除：“重置位置”可恢复",
+  "some of them overlap: use fewer, smaller ones or another row": "部分重叠：请减少数量、缩小尺寸或增加一行",
 };

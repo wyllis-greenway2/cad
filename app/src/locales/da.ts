@@ -7144,4 +7144,10 @@ export const DA: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "en gering kræver, at de to brædder ender i samme hjørne",
   "a snap hook needs a snap catch above zero": "en klikkrog kræver en klikdybde over nul",
   "this arm is short for how far it bends: it may break": "armen er kort i forhold til udbøjningen: den kan knække",
+  "Around the edges": "Langs kanterne",
+  "Along the middle": "Langs midten",
+  "Along one edge": "Langs én kant",
+  "Reset positions": "Nulstil placeringer",
+  "every one is taken out: Reset positions puts them back": "alle er fjernet: Nulstil placeringer sætter dem tilbage",
+  "some of them overlap: use fewer, smaller ones or another row": "nogle overlapper: brug færre, mindre eller en række mere",
 };

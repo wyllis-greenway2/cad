@@ -7144,4 +7144,10 @@ export const TH: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "การเข้ามุมสี่สิบห้าต้องให้ไม้ทั้งสองจบที่มุมเดียวกัน",
   "a snap hook needs a snap catch above zero": "ตะขอสแนปต้องมีระยะเกี่ยวมากกว่าศูนย์",
   "this arm is short for how far it bends: it may break": "แขนสั้นเกินไปสำหรับการงอ: อาจหัก",
+  "Around the edges": "ตามขอบ",
+  "Along the middle": "ตามแนวกลาง",
+  "Along one edge": "ตามขอบเดียว",
+  "Reset positions": "รีเซ็ตตำแหน่ง",
+  "every one is taken out: Reset positions puts them back": "เอาออกหมดแล้ว: รีเซ็ตตำแหน่งจะคืนกลับ",
+  "some of them overlap: use fewer, smaller ones or another row": "บางตัวทับกัน: ใช้น้อยลง เล็กลง หรือเพิ่มแถว",
 };

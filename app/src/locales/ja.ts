@@ -7144,4 +7144,10 @@ export const JA: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "留め継ぎには2枚の板が同じ角で終わる必要があります",
   "a snap hook needs a snap catch above zero": "スナップフックには0より大きいかかり量が必要です",
   "this arm is short for how far it bends: it may break": "たわみ量に対して腕が短く、折れる恐れがあります",
+  "Around the edges": "縁に沿って",
+  "Along the middle": "中央に沿って",
+  "Along one edge": "片側の辺に沿って",
+  "Reset positions": "位置をリセット",
+  "every one is taken out: Reset positions puts them back": "すべて削除されています：「位置をリセット」で戻ります",
+  "some of them overlap: use fewer, smaller ones or another row": "重なっているものがあります：数か大きさを減らすか、列を増やしてください",
 };

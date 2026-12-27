@@ -7144,4 +7144,10 @@ export const VI: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "ghép vát cần hai tấm ván kết thúc ở cùng một góc",
   "a snap hook needs a snap catch above zero": "móc bấm cần độ bấu lớn hơn không",
   "this arm is short for how far it bends: it may break": "tay móc ngắn so với độ uốn: có thể gãy",
+  "Around the edges": "Theo các mép",
+  "Along the middle": "Theo đường giữa",
+  "Along one edge": "Theo một mép",
+  "Reset positions": "Đặt lại vị trí",
+  "every one is taken out: Reset positions puts them back": "đã bỏ hết: Đặt lại vị trí sẽ khôi phục",
+  "some of them overlap: use fewer, smaller ones or another row": "một số chồng lên nhau: dùng ít hơn, nhỏ hơn hoặc thêm hàng",
 };

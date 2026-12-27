@@ -117,7 +117,10 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitSize } from "./ui/splitsize.ts";
 import { createConnectPanel } from "./ui/connectpanel.ts";
-import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, LAID, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { layFace, layOut, defaultLayout, layoutView, type Layout, type LayFace, type Laid } from "./interaction/connectlayout.ts";
+import { nearestOnLine } from "./interaction/holemove.ts";
+import { dot } from "./math/vec.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
@@ -1072,7 +1075,9 @@ function scanMake(width: string): void {
   scanPanel.close();
 }
 const cutMark = createCutMark(document.body);
-const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld()) connectMake(v); else connectEnd(true); }, () => connectEnd(true), () => connectEnd(false));
+const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld()) connectMake(v); else connectEnd(true); }, () => connectEnd(true), () => connectEnd(false),
+  (l) => { if (connectJob?.layout && connectHeld()) { connectJob.layout = l; connectMake(connectJob.values); } },
+  () => { if (connectJob?.layout && connectHeld()) { connectJob.layout = { ...connectJob.layout, moved: {}, removed: [] }; connectJob.picked = null; connectMake(connectJob.values); } });
 const splitSize = createSplitSize(document.body, (text) => dispatch({ type: "runAction", id: `cutter:max:${text}` }), () => dispatch({ type: "runAction", id: "cutter:drop" }), () => dispatch({ type: "runAction", id: "cutter:show" }));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID }), () => dispatch({ type: "explodeReset" })); // (the exploded view: Reset, one slider and the way back, `dec_feature_assembly_aids`)
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
@@ -2309,7 +2314,7 @@ let lastText: Partial<TextAnswers> | null = null;
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
 /** Connect (`dec_connect_tool`): the lip is made at once, sized from the wall; the window then makes it again for each number, or takes it away. */
-let connectJob: { base: Session; faces: ConnectFaces; step: string; kind: LipValues["kind"]; /** a connector opened again by its step's pencil: the session as the window last left it */ edit?: Session } | null = null;
+let connectJob: { base: Session; faces: ConnectFaces; step: string; kind: LipValues["kind"]; values: LipValues; /** the model before the connector, which its places are laid on */ before: ReturnType<typeof scene>; /** where the parts stand, for the types whose parts have places */ layout: Layout | null; face: LayFace | null; laid: Laid | null; picked: number | null; drag: number | null; /** a connector opened again by its step's pencil: the session as the window last left it */ edit?: Session } | null = null;
 /** the faces picked so far while the window asks for them */
 let connectPicks: Ref[] | null = null;
 function connectStart() {
@@ -2339,7 +2344,7 @@ function connectBegin(found: ConnectFaces) {
   connectPicks = null;
   const faces = fitted(scene(state.session), found);
   const values = lipValues(faces);
-  connectJob = { base: state.session, faces, step: nextId(scene(state.session), "s"), kind: values.kind };
+  connectJob = { base: state.session, faces, step: nextId(scene(state.session), "s"), kind: values.kind, values, before: scene(state.session), layout: null, face: null, laid: null, picked: null, drag: null };
   connectPanel.typed.clear();
   connectPanel.open(values, kindsFor(faces));
   connectMake(values);
@@ -2349,13 +2354,82 @@ function connectReopen(id: string, params: Readonly<Record<string, number | stri
   const h = state.session.history;
   let at = 0;
   while (at <= h.commands.length && !(h.snapshots[at] ?? h.base).steps.some((x) => x.id === id)) at++;
-  const faces = stepFaces(scene(goToCursor(state.session, Math.max(0, at - 1))), params);
+  const before = scene(goToCursor(state.session, Math.max(0, at - 1)));
+  const faces = stepFaces(before, params);
   const kind = String(params.kind ?? "lip") as LipValues["kind"];
   const values: LipValues = { kind, width: Number(params.width), height: Number(params.height), gap: Number(params.gap), count: Number(params.count ?? 2), snap: Number(params.snap ?? 0), flip: Number(params.flip) === 1 };
   connectPicks = null;
-  connectJob = { base: state.session, faces, step: id, kind, edit: state.session };
+  connectJob = { base: state.session, faces, step: id, kind, edit: state.session, values, before, layout: null, face: null, laid: null, picked: null, drag: null };
+  if (typeof params.layout === "string" && params.layout) { try { connectJob.layout = JSON.parse(params.layout) as Layout; } catch { /* (made again from nothing) */ } }
   connectPanel.typed.clear();
   connectPanel.open(values, kindsFor(faces));
+  connectLay(values);
+}
+/** The places of the parts, from the layout (a new one for a type just chosen); why there are none, or null. */
+function connectLay(v: LipValues): string | null {
+  const job = connectJob;
+  if (!job) return null;
+  job.laid = null; job.face = null;
+  if (LAID.includes(v.kind) && job.faces.refs) job.face = layFace(job.before, job.faces.refs[job.faces.lay === "b" ? 1 : 0], job.faces.wall !== null);
+  if (!job.face) { connectPanel.lay(null, v.kind); return null; }
+  job.layout ??= defaultLayout(job.face, v.kind, v.count, v.width, job.faces.wall);
+  connectPanel.lay(job.layout, v.kind);
+  const made = layOut(job.face, v.kind, job.layout);
+  if (!made.ok) return made.error;
+  job.laid = made.value;
+  return null;
+}
+/** The places marked in the view while the window is open, each to be dragged. */
+const connectMarks = (): ToolpathView | null => (connectJob?.face && connectJob.laid ? layoutView(connectJob.face, connectJob.laid, connectJob.values.width, connectJob.picked) : null);
+/** A place of the connector dragged over its face, or the one picked taken out with Delete. */
+function connectPointer(raw: RawInput): boolean {
+  const job = connectJob;
+  if (!job?.face || !job.laid || !job.layout || asking()) return false;
+  if (raw.kind === "key") {
+    if (!raw.down || (raw.key !== "Delete" && raw.key !== "Backspace") || job.picked === null || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "")) return false;
+    job.layout = { ...job.layout, removed: [...job.layout.removed, job.picked] };
+    job.picked = null;
+    connectMake(job.values);
+    return true;
+  }
+  if (raw.kind !== "down" && raw.kind !== "move" && raw.kind !== "up" && raw.kind !== "cancel") return false;
+  const pj = projector(state.cam, view.size().w, view.size().h);
+  if (raw.kind === "down") {
+    let best: number | null = null, near = 16;
+    for (const q of job.laid.spots) {
+      const points = q.line ? Array.from({ length: 41 }, (_, i) => q.line![0].map((x, k) => x + ((q.line![1][k]! - x) * i) / 40) as unknown as Vec3) : [q.at];
+      for (const p of points) { const [px, py] = pj.project(p); const d = Math.hypot(px - raw.x, py - raw.y); if (d <= near) { near = d; best = q.index; } }
+    }
+    if (best === null) return false;
+    job.picked = job.drag = best;
+    dirty = true;
+    return true;
+  }
+  if (job.drag === null) return false;
+  if (raw.kind === "move") {
+    const q = job.laid.spots.find((x) => x.index === job.drag);
+    if (!q) return true;
+    const ray = pj.ray(raw.x, raw.y), n = job.face.n, den = dot(ray.d, n);
+    if (Math.abs(den) < 1e-6) return true;
+    const t = dot([q.at[0] - ray.o[0], q.at[1] - ray.o[1], q.at[2] - ray.o[2]], n) / den;
+    let hit: Vec3 = [ray.o[0] + ray.d[0] * t, ray.o[1] + ray.d[1] * t, ray.o[2] + ray.d[2] * t];
+    let to: number[] = [...hit];
+    if (q.line) { // (a rail goes across only)
+      const side: Vec3 = [n[1] * q.dir[2] - n[2] * q.dir[1], n[2] * q.dir[0] - n[0] * q.dir[2], n[0] * q.dir[1] - n[1] * q.dir[0]];
+      to = [(job.layout.moved[job.drag]?.[0] ?? 0) + dot([hit[0] - q.at[0], hit[1] - q.at[1], hit[2] - q.at[2]], side)];
+    } else if (!raw.mods.alt) { // (drawn to the line of the pattern when near it; Alt holds it free)
+      const reach = 22 * ((pj.halfH * 2) / Math.max(1, view.size().h));
+      for (const g of job.laid.guide) { if (g.length < 2) continue; const on = nearestOnLine(g, hit); if (on.dist <= reach) { hit = on.at; to = [...hit]; break; } }
+    }
+    job.layout = { ...job.layout, moved: { ...job.layout.moved, [job.drag]: to } };
+    const made = layOut(job.face, job.values.kind, job.layout);
+    if (made.ok) job.laid = made.value;
+    dirty = true;
+    return true;
+  }
+  job.drag = null;
+  connectMake(job.values); // (let go: the parts are built where they were put)
+  return true;
 }
 /** Whether the lip is still the last thing done (opened again: whether nothing but the window has changed the history): after anything else the window lets go and the lip stays as it is (undo takes it). */
 const connectHeld = (): boolean => {
@@ -2368,15 +2442,23 @@ function connectMake(v: LipValues) {
     const own = lipValues(connectJob.faces, v.kind);
     v = { ...own, flip: v.flip, ...Object.fromEntries([...connectPanel.typed].map((k) => [k, v[k]])) };
     connectJob.kind = v.kind;
+    connectJob.layout = null;
+    connectJob.picked = null;
     connectPanel.open(v, kindsFor(connectJob.faces));
   }
+  const unlaid = connectLay(v);
+  if (connectJob.laid) v = { ...v, count: Math.min(100, connectJob.laid.spots.length) };
+  connectJob.values = v;
+  if (unlaid) { connectPanel.say(unlaid); dirty = true; return; }
+  const laid = connectJob.laid ? { at: connectJob.laid.at, layout: JSON.stringify(connectJob.layout) } : undefined;
+  const crowd = v.kind !== "rail" && !!connectJob.laid?.spots.some((a, i, all) => all.slice(i + 1).some((b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2]) < v.width + 2 * v.gap));
   const lip: Command = connectJob.edit
-    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, snap: v.snap, flip: v.flip ? 1 : 0 } }
-    : lipCommand(connectJob.step, connectJob.faces, v);
+    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, snap: v.snap, flip: v.flip ? 1 : 0, at: laid?.at ?? "", layout: laid?.layout ?? "", lay: connectJob.faces.lay } }
+    : lipCommand(connectJob.step, connectJob.faces, v, laid);
   const next = run(connectJob.base, lip, { watchAll: true });
   state = { ...state, session: next };
   if (connectJob.edit) connectJob.edit = next;
-  connectPanel.say(next.outcome.errors[connectJob.step] ?? (v.kind === "hook" && connectJob.faces.wall !== null && (1.5 * connectJob.faces.wall * 0.4 * v.snap) / (v.height * v.height) > 0.03 ? "this arm is short for how far it bends: it may break" : (v.kind === "lip" || v.kind === "tongue" || v.kind === "pegs" || v.kind === "pins") && connectJob.faces.wall !== null && v.width + v.gap >= connectJob.faces.wall ? "the connector is as wide as the wall or wider" : null));
+  connectPanel.say(next.outcome.errors[connectJob.step] ?? (crowd ? "some of them overlap: use fewer, smaller ones or another row" : v.kind === "hook" && connectJob.faces.wall !== null && (1.5 * connectJob.faces.wall * 0.4 * v.snap) / (v.height * v.height) > 0.03 ? "this arm is short for how far it bends: it may break" : (v.kind === "lip" || v.kind === "tongue" || v.kind === "pegs" || v.kind === "pins") && connectJob.faces.wall !== null && v.width + v.gap >= connectJob.faces.wall ? "the connector is as wide as the wall or wider" : null));
   saidAgain();
   dirty = true;
 }
@@ -3366,6 +3448,7 @@ bus.on("input", (raw) => {
   if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; setDevice(raw.device); setReach(raw.device === "touch"); dirty = true; } // (the words follow the hand in use: tap and the check where a mouse says click and Enter, `shared/words.ts`, `in_2809` item 4)
   if (sculptInput(raw)) return; // (a stroke of a brush, `dec_sculpt`)
   if (slashInput(raw)) return; // (`dec_slash`)
+  if (connectPointer(raw)) return; // (a connector's place moved by hand, `connectlayout.ts`)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && holesPointer(raw)) return; // (a previewed hole moved by hand is not a click or a drag of the view)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && insertPointer(raw)) return; // (the click that places a file that waits for it, `dec_feature_assembly_aids`)
   if (raw.kind === "key" && raw.key === "Escape" && raw.down && pendingInsert) { dropInsert(); return; } // (Esc gives up the file that waited for its click)
@@ -3680,7 +3763,7 @@ function drawFrame(now: number) {
       barSketchId = f.openCut?.id ?? f.sketchId;
       toolChip.update(dctx.open ? drawingToolFrame() : sculptJob || slashing ? null : f.tool, dctx.open ? null : slashing ? (slashing.trim ? { kind: "molding", label: "Traced trim" } : { kind: "slash", label: "Slash" }) : sculptJob ? (sculptJob.cage ? { kind: "cage", label: "Smooth cage" } : { kind: "sculpt", label: "Detail mesh" }) /* (Sculpt has the bar's cross and apply button, as an operation has) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || sculptJob ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
-    { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
+    { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : connectMarks() ?? f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);
     motionBar.update(f.motionBar);
     explodeBar.update(f.explodeBar);

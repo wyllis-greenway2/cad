@@ -7144,4 +7144,10 @@ export const KO: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "연귀맞춤은 두 판이 같은 모서리에서 끝나야 합니다",
   "a snap hook needs a snap catch above zero": "스냅 훅은 0보다 큰 걸림 깊이가 필요합니다",
   "this arm is short for how far it bends: it may break": "휘는 양에 비해 팔이 짧아 부러질 수 있습니다",
+  "Around the edges": "가장자리를 따라",
+  "Along the middle": "가운데를 따라",
+  "Along one edge": "한 모서리를 따라",
+  "Reset positions": "위치 초기화",
+  "every one is taken out: Reset positions puts them back": "모두 제거되었습니다: 위치 초기화로 되돌립니다",
+  "some of them overlap: use fewer, smaller ones or another row": "일부가 겹칩니다: 개수나 크기를 줄이거나 줄을 추가하세요",
 };

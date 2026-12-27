@@ -7144,4 +7144,10 @@ export const EN: readonly string[] = [
   "a mitre needs the two boards to end at the same corner",
   "a snap hook needs a snap catch above zero",
   "this arm is short for how far it bends: it may break",
+  "Around the edges",
+  "Along the middle",
+  "Along one edge",
+  "Reset positions",
+  "every one is taken out: Reset positions puts them back",
+  "some of them overlap: use fewer, smaller ones or another row",
 ];

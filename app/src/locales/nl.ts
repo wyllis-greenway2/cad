@@ -7144,4 +7144,10 @@ export const NL: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "een verstek vraagt dat beide planken op dezelfde hoek eindigen",
   "a snap hook needs a snap catch above zero": "een klikhaak heeft een klikdiepte boven nul nodig",
   "this arm is short for how far it bends: it may break": "deze arm is kort voor hoe ver hij buigt: hij kan breken",
+  "Around the edges": "Langs de randen",
+  "Along the middle": "Langs het midden",
+  "Along one edge": "Langs één rand",
+  "Reset positions": "Posities herstellen",
+  "every one is taken out: Reset positions puts them back": "alles is weggehaald: Posities herstellen zet ze terug",
+  "some of them overlap: use fewer, smaller ones or another row": "sommige overlappen: gebruik er minder, kleinere of nog een rij",
 };

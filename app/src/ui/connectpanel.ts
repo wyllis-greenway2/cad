@@ -2,8 +2,10 @@
 import { panelShell, panelTitle, panelRow, numberInput, choiceSelect, fillSelect, noteBox, setNote, panelButtons } from "./panelkit.ts";
 import { lengthTypedText, typedLength, unitName } from "../shared/units.ts";
 import type { LipValues, ConnectKind } from "../interaction/connect.ts";
+import type { Layout } from "../interaction/connectlayout.ts";
+import { textButton } from "./look.ts";
 
-export interface ConnectPanel { open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void }
+export interface ConnectPanel { open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void; /** the places of the parts that have their own; null: this type has none */ lay(l: Layout | null, kind: ConnectKind): void }
 
 /** Per joint: the first and second numbers' names ("" for none), and which of gap, snap catch, count and the raised side it has. */
 const SHOWN: Record<ConnectKind, [string, string, string]> = {
@@ -16,7 +18,7 @@ const NAMES: Record<ConnectKind, string> = {
   mitre: "Mitre with spline", halflap: "Half-lap", scarf: "Scarf", fingerscarf: "Finger scarf",
 };
 
-export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => void, done: () => void, cancel: () => void): ConnectPanel {
+export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => void, done: () => void, cancel: () => void, relay: (l: Layout) => void, reset: () => void): ConnectPanel {
   const el = panelShell(host, "connect", () => done()); // (closing the window keeps the lip)
   el.style.display = "none";
   let values: LipValues = { kind: "lip", width: 0, height: 0, gap: 0, count: 2, snap: 0, flip: false };
@@ -41,10 +43,35 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
   const counted = panelRow("Count", boxes.count), snapped = panelRow("Snap catch", boxes.snap, unitName("mm")), sided = panelRow("Raised side", side);
   const note = noteBox("warn");
   setNote(note, null);
+  // where the parts stand (`connectlayout.ts`): the Fastener tool's patterns, by number or spacing; each part is then dragged in the view
+  let layout: Layout | null = null;
+  const relaid = (): void => {
+    if (!layout) return;
+    const length = (b: HTMLInputElement, was: number): number => typedLength(b.value) ?? was;
+    const next: Layout = {
+      pattern: pattern.value as Layout["pattern"], by: by.value as Layout["by"],
+      count: Math.max(1, Math.min(100, Math.round(Number(inCount.value)) || layout.count)), every: length(every, layout.every), inset: Math.max(0, length(inset, layout.inset)),
+      rows: Math.max(1, Math.min(20, Math.round(Number(inRows.value)) || layout.rows)), rowGap: length(rowGap, layout.rowGap), angle: Number.isFinite(Number(angle.value)) ? Number(angle.value) : layout.angle,
+      moved: layout.moved, removed: layout.removed,
+    };
+    if (JSON.stringify(next) === JSON.stringify(layout)) return;
+    layout = { ...next, moved: {}, removed: [] }; // (the rules changed: the places are made again)
+    relay(layout);
+  };
+  const laidBox = (): HTMLInputElement => { const b = numberInput({ onInput: () => {}, onEnter: relaid, onEscape: cancel }); b.addEventListener("change", relaid); return b; };
+  const pattern = choiceSelect(relaid), by = choiceSelect(relaid);
+  const inCount = laidBox(), every = laidBox(), inset = laidBox(), inRows = laidBox(), rowGap = laidBox(), angle = laidBox();
+  const laidRows = {
+    pattern: panelRow("Pattern", pattern), by: panelRow("Spacing", by), count: panelRow("Number", inCount), every: panelRow("Every", every, unitName("mm")), inset: panelRow("Inset", inset, unitName("mm")),
+    rows: panelRow("Rows", inRows), rowGap: panelRow("Row spacing", rowGap, unitName("mm")), angle: panelRow("Angle", angle, "°"),
+  };
+  const laidForm = document.createElement("div");
+  laidForm.append(...Object.values(laidRows).map((r) => r.el), textButton("Reset positions", { click: reset }));
+  laidForm.style.display = "none";
   const prompt = noteBox("info"), typeRow = panelRow("Type", type);
   setNote(prompt, null);
   const form = document.createElement("div");
-  form.append(typeRow.el, sided.el, ...rows.map((r) => r.el), snapped.el, counted.el);
+  form.append(typeRow.el, sided.el, ...rows.map((r) => r.el), snapped.el, counted.el, laidForm);
   el.append(panelTitle("Connect"), prompt, note, form, panelButtons({ label: "Cancel", click: cancel }, { label: "Done", click: () => { read(); done(); } }));
   return {
     typed,
@@ -68,5 +95,18 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
     wait: (text) => { setNote(prompt, text); setNote(note, null); form.style.display = "none"; el.style.display = "block"; },
     say: (text) => setNote(note, text),
     close: () => { el.style.display = "none"; },
+    lay: (l, kind) => {
+      layout = l;
+      laidForm.style.display = l ? "" : "none";
+      if (!l) return;
+      counted.el.style.display = "none"; // (the number is one of the layout's)
+      fillSelect(pattern, [{ id: "outline", label: "Around the edges" }, { id: "midline", label: "Along the middle" }, { id: "edge", label: "Along one edge" }], l.pattern);
+      fillSelect(by, [{ id: "count", label: "Number" }, { id: "distance", label: "Every" }], l.by);
+      for (const [b, v] of [[every, l.every], [inset, l.inset], [rowGap, l.rowGap]] as const) b.value = lengthTypedText(v);
+      for (const r of [laidRows.every, laidRows.inset, laidRows.rowGap]) r.unit.textContent = unitName("mm");
+      inCount.value = String(l.count); inRows.value = String(l.rows); angle.value = String(l.angle);
+      const rail = kind === "rail";
+      for (const [row, shown] of [[laidRows.pattern, !rail], [laidRows.by, !rail], [laidRows.count, rail || l.by === "count"], [laidRows.every, !rail && l.by === "distance"], [laidRows.inset, !rail], [laidRows.rows, !rail], [laidRows.rowGap, rail || l.rows > 1], [laidRows.angle, rail || kind === "hook"]] as const) row.el.style.display = shown ? "" : "none";
+    },
   };
 }

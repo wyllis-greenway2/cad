@@ -11964,3 +11964,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3298 — 2026-12-27
 
 `in_3747`. "Nothing in view" close up to a face: `lastseen.ts` `inView` dropped the box corners behind the eye; it now cuts the box at the eye. Read and `typecheck` only, not seen in a browser.
+
+## Handoff 3299 — 2026-12-27
+
+`in_3748`: Connect lays pegs, pins, hooks and rails with the Fastener tool's rows, dragged and deleted in the view (`connectlayout.ts`, `connectPointer` in `main.ts`). **Run:** typecheck, node --check, check_i18n, check_words, check_layers, check_docs. **Not run:** nothing in the kernel or the app.

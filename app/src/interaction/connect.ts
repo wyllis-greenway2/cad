@@ -11,7 +11,7 @@ export const CONNECT_ID = "tool:connect";
 
 /** A flat body face that can take a lip: how the step keeps it, whose it is, and the outer edge and largest opening in the face's own two numbers (`flatten`; null: no opening). */
 interface Rim { /** the longest side and the area of the face's outline */ long: number; area: number; ref: Ref; name: string; on: Vec3; body: string; n: Vec3; d: number; outer: Pt[] | null; opening: Pt[] | null; wall: number | null; span: number }
-export interface ConnectFaces { a: string; abody: string; b: string; bbody: string; /** the thinnest wall of the two rims; null: one of the faces has no opening */ wall: number | null; /** the shortest width of the two faces */ span: number; /** the two faces do not lie on each other: each is cut to fit where it is, the second turned `twist` degrees to the first (worked out by `fitted`) */ apart: { first: Ref; second: Ref } | null; twist?: number; /** the longest side of the smaller face */ long: number; /** two solid faces that lie on each other: a board's end on another's side, or end to end; else null */ meet: "corner" | "end" | null }
+export interface ConnectFaces { a: string; abody: string; b: string; bbody: string; /** the thinnest wall of the two rims; null: one of the faces has no opening */ wall: number | null; /** the shortest width of the two faces */ span: number; /** the two faces do not lie on each other: each is cut to fit where it is, the second turned `twist` degrees to the first (worked out by `fitted`) */ apart: { first: Ref; second: Ref } | null; twist?: number; /** the longest side of the smaller face */ long: number; /** two solid faces that lie on each other: a board's end on another's side, or end to end; else null */ meet: "corner" | "end" | null; /** the two faces as parts, and which is the smaller one, that the parts are laid on */ refs: [Ref, Ref] | null; lay: "a" | "b" }
 export type ConnectKind = "lip" | "tongue" | "pegs" | "pins" | "hook" | "rail" | "finger" | "dovetail" | "mitre" | "halflap" | "scarf" | "fingerscarf";
 export interface LipValues { kind: ConnectKind; width: number; height: number; gap: number; count: number; /** how far a bead on a lip or tongue catches, mm; 0: no bead */ snap: number; flip: boolean }
 /** The connectors the two faces can take: a lip and a tongue go round a rim; a dovetail rail needs solid faces; the board joints need two solid faces that lie on each other. */
@@ -89,7 +89,7 @@ export function connectFaces(s: Scene, selection: readonly Ref[]): { ok: true; f
   if (!b) return { ok: false, why: "no other body's face lies on this one: select both faces" };
   if (a.body === b.body) return { ok: false, why: "the two faces must be of two bodies" };
   const meet = a.wall !== null || b.wall !== null || !meets(a, b) ? null : Math.min(a.area, b.area) < 0.9 * Math.max(a.area, b.area) ? "corner" : "end";
-  return { ok: true, faces: { meet, long: (a.area < b.area ? a : b).long, a: textOf(a.n, a.d, a.on, a.name), abody: a.body, b: textOf(b.n, b.d, b.on, b.name), bbody: b.body, wall: a.wall !== null && b.wall !== null ? Math.min(a.wall, b.wall) : null, span: Math.min(a.span, b.span), apart: meets(a, b) ? null : { first: a.ref, second: b.ref } } };
+  return { ok: true, faces: { refs: [a.ref, b.ref], lay: b.area < a.area ? "b" : "a", meet, long: (a.area < b.area ? a : b).long, a: textOf(a.n, a.d, a.on, a.name), abody: a.body, b: textOf(b.n, b.d, b.on, b.name), bbody: b.body, wall: a.wall !== null && b.wall !== null ? Math.min(a.wall, b.wall) : null, span: Math.min(a.span, b.span), apart: meets(a, b) ? null : { first: a.ref, second: b.ref } } };
 }
 
 /** The turn about the middle, rad, that lays the opening `from` best over `to` (both about their own middles): the least of the largest distance left, and of equals the smallest turn. */
@@ -166,10 +166,12 @@ export function stepFaces(before: Scene, p: Readonly<Record<string, number | str
   const found = ra && rb ? connectFaces(before, [ra, rb]) : null;
   const kind = String(p.kind ?? "lip"), width = Number(p.width);
   const told = kind === "lip" ? width / settings.connect.widthOfWall : kind === "tongue" ? width * 3 : null;
-  return { a, abody, b, bbody, wall: found?.ok ? found.faces.wall : told, span: found?.ok ? found.faces.span : width * 6, long: found?.ok ? found.faces.long : width * 12, meet: found?.ok ? found.faces.meet : ["finger", "dovetail", "mitre"].includes(kind) ? "corner" : ["halflap", "scarf", "fingerscarf"].includes(kind) ? "end" : null, apart: null };
+  return { refs: ra && rb ? [ra, rb] : null, lay: p.lay === "b" ? "b" : "a", a, abody, b, bbody, wall: found?.ok ? found.faces.wall : told, span: found?.ok ? found.faces.span : width * 6, long: found?.ok ? found.faces.long : width * 12, meet: found?.ok ? found.faces.meet : ["finger", "dovetail", "mitre"].includes(kind) ? "corner" : ["halflap", "scarf", "fingerscarf"].includes(kind) ? "end" : null, apart: null };
 }
 
-export const lipCommand = (id: string, f: ConnectFaces, v: LipValues): Command => ({
+/** The connectors whose parts have places of their own, laid by the person (`connectlayout.ts`). */
+export const LAID: readonly ConnectKind[] = ["pegs", "pins", "hook", "rail"];
+export const lipCommand = (id: string, f: ConnectFaces, v: LipValues, laid?: { at: string; layout: string }): Command => ({
   type: "addStep",
-  step: { id, type: "lip", parts: [], params: { a: f.a, abody: f.abody, b: f.b, bbody: f.bbody, ...(f.apart ? { fit: f.twist ?? 0 } : {}), kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, ...(v.snap > 0 && (v.kind === "lip" || v.kind === "tongue" || v.kind === "hook") ? { snap: v.snap } : {}), ...(v.flip ? { flip: 1 } : {}) } },
+  step: { id, type: "lip", parts: [], params: { a: f.a, abody: f.abody, b: f.b, bbody: f.bbody, ...(f.apart ? { fit: f.twist ?? 0 } : {}), kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, ...(v.snap > 0 && (v.kind === "lip" || v.kind === "tongue" || v.kind === "hook") ? { snap: v.snap } : {}), ...(v.flip ? { flip: 1 } : {}), ...(laid ? { ...laid, lay: f.lay } : {}) } },
 });

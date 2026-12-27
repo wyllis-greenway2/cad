@@ -7144,4 +7144,10 @@ export const SV: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "en gering kräver att båda brädorna slutar i samma hörn",
   "a snap hook needs a snap catch above zero": "en snäpphake kräver ett snäppdjup över noll",
   "this arm is short for how far it bends: it may break": "armen är kort för hur mycket den böjs: den kan gå av",
+  "Around the edges": "Längs kanterna",
+  "Along the middle": "Längs mitten",
+  "Along one edge": "Längs en kant",
+  "Reset positions": "Återställ lägen",
+  "every one is taken out: Reset positions puts them back": "alla är borttagna: Återställ lägen tar tillbaka dem",
+  "some of them overlap: use fewer, smaller ones or another row": "några överlappar: använd färre, mindre eller en rad till",
 };

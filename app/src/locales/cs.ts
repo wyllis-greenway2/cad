@@ -7144,4 +7144,10 @@ export const CS: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "pokos potřebuje, aby obě desky končily ve stejném rohu",
   "a snap hook needs a snap catch above zero": "zacvakávací hák potřebuje hloubku západky větší než nula",
   "this arm is short for how far it bends: it may break": "toto rameno je na takový ohyb krátké: může prasknout",
+  "Around the edges": "Podél hran",
+  "Along the middle": "Podél středu",
+  "Along one edge": "Podél jedné hrany",
+  "Reset positions": "Obnovit polohy",
+  "every one is taken out: Reset positions puts them back": "všechny jsou odebrány: Obnovit polohy je vrátí",
+  "some of them overlap: use fewer, smaller ones or another row": "některé se překrývají: použijte méně, menší nebo další řadu",
 };

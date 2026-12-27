@@ -53,7 +53,7 @@ import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { faceNow, piecesOf, pieceBeside, withHalves, stepOfCut, wallPlace, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH, MOVED_SKETCH } from "../splitfaces.mjs";
-import { piecesWithin, sidesOf } from "../faceoutline.mjs";
+import { piecesWithin, sidesOf, flatten } from "../faceoutline.mjs";
 import { spin, turnsOf } from "../facefit.mjs";
 import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, wallsOf, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
@@ -2514,6 +2514,22 @@ const OPS = {
     const back = (p) => (apart ? [...turns].reverse().reduce((q, t) => spin(q, t.axis, -t.deg), p.map((v, i) => v - cb[i])).map((v, i) => v + ca[i]) : p);
     let [first, second] = found.picked;
     const pins = [];
+    // (the places the person laid, `connectlayout.ts`: from the middle of a face in its own two numbers; each with a way it is turned)
+    const laid = (() => {
+      if (!op.at) return null;
+      const base = op.layOther ? met : face, norm = op.layOther ? b.n.map((x) => x / Math.hypot(...b.n)) : n, d = op.layOther ? b.d / Math.hypot(...b.n) : a.d / len;
+      const axes = [0, 1, 2].map((i) => flatten(norm, [0, 1, 2].map((j) => (i === j ? 1 : 0))));
+      const lift = (q, h) => [0, 1, 2].map((i) => axes[i][0] * q[0] + axes[i][1] * q[1] + norm[i] * h);
+      const [lo, hi] = base.boundingBox.bounds;
+      const c = flatten(norm, lo.map((x, i) => (x + hi[i]) / 2));
+      const here = op.layOther ? back : (p) => p;
+      return String(op.at).split(";").map((t) => {
+        const [du, dv, dx, dy] = t.split(",").map(Number);
+        const p = lift([c[0] + du, c[1] + dv], d), q = lift([c[0] + du + dx, c[1] + dv + dy], d);
+        const at = here(p), dir = here(q).map((x, i) => x - at[i]);
+        return { at, dir: dir.map((x) => x / Math.hypot(...dir)) };
+      });
+    })();
     if (op.kind === "lip" || op.kind === "tongue") {
       const prism = (wire, h) => basicFaceExtrusion(makeFace(wire), new Vector(n.map((x) => x * h)));
       const ring = (from, to, h) => prism(outward(to), h).cut(prism(outward(from), h));
@@ -2530,15 +2546,32 @@ const OPS = {
         second = second.cut(over(bead(gap)));
       }
     } else if (op.kind === "rail") {
-      const made = rail(frameOf(face, n), width, height, gap);
-      first = first.fuse(made.add);
-      second = second.cut(over(made.cut));
+      if (!laid) {
+        const made = rail(frameOf(face, n), width, height, gap);
+        first = first.fuse(made.add);
+        second = second.cut(over(made.cut));
+      } else {
+        // (each rail runs through to the edges: it is clipped to the face it is laid on, and its groove to the other body)
+        const clip = basicFaceExtrusion((op.layOther && op.fit === undefined ? met : face).clone(), new Vector(n.map((x) => x * height)));
+        const reach = 2 * Math.hypot(...[0, 1, 2].map((i) => face.boundingBox.bounds[1][i] - face.boundingBox.bounds[0][i]));
+        for (const r of laid) {
+          const v = [n[1] * r.dir[2] - n[2] * r.dir[1], n[2] * r.dir[0] - n[0] * r.dir[2], n[0] * r.dir[1] - n[1] * r.dir[0]];
+          const frame = { n, u: r.dir, v, u0: -reach, u1: reach, v0: -reach, v1: reach, at: (x, y, z) => r.at.map((c, i) => c + r.dir[i] * x + v[i] * y + n[i] * z) };
+          const made = rail(frame, width, height, gap);
+          first = first.fuse(made.add.intersect(clip));
+          second = second.cut(over(made.cut));
+        }
+      }
     } else if (op.kind === "hook") {
       const catches = resolve(op.snap ?? 0, ctx.params);
       if (!(catches > 0)) throw new Error("a snap hook needs a snap catch above zero");
       // (on a rim: round the middle of the wall, the hook turned outwards; on a solid face: in a row along its longer side, turned across it)
       let thick, spots;
-      if (rim) {
+      if (laid) {
+        thick = rim ? wall() * 0.4 : Math.min(width / 2, height / 4);
+        const half = rim ? wall() / 2 : thick / 2;
+        spots = laid.map((q) => ({ at: q.at.map((x, i) => x - q.dir[i] * half), out: q.dir, along: [n[1] * q.dir[2] - n[2] * q.dir[1], n[2] * q.dir[0] - n[0] * q.dir[2], n[0] * q.dir[1] - n[1] * q.dir[0]] }));
+      } else if (rim) {
         thick = wall() * 0.4;
         if (wall() - thick - catches - gap < 0.1 - 1e-6) throw new Error("the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width");
         const middle = outward(wall() / 2), c = makeFace(rim.w.clone()).center;
@@ -2565,7 +2598,8 @@ const OPS = {
       const small = measureArea(met) < measureArea(face) ? met : face;
       const hole = holes(small).map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
       const here = small === met ? back : (p) => p;
-      if (hole) {
+      if (laid) places = laid.map((q) => q.at);
+      else if (hole) {
         const half = measureDistanceBetween(hole.w, outer(small)) / 2;
         const middle = outward(half, hole);
         places = Array.from({ length: count }, (_, i) => { const p = middle.pointAt((i + 0.5) / count); return here([p.x, p.y, p.z]); });

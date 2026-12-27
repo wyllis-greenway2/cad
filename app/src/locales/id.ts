@@ -7144,4 +7144,10 @@ export const ID: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "sambungan serong memerlukan kedua papan berakhir di sudut yang sama",
   "a snap hook needs a snap catch above zero": "kait klik memerlukan kaitan di atas nol",
   "this arm is short for how far it bends: it may break": "lengan ini pendek untuk sejauh itu menekuk: bisa patah",
+  "Around the edges": "Sepanjang tepi",
+  "Along the middle": "Sepanjang tengah",
+  "Along one edge": "Sepanjang satu tepi",
+  "Reset positions": "Atur ulang posisi",
+  "every one is taken out: Reset positions puts them back": "semuanya dibuang: Atur ulang posisi mengembalikannya",
+  "some of them overlap: use fewer, smaller ones or another row": "beberapa tumpang tindih: pakai lebih sedikit, lebih kecil, atau baris lain",
 };

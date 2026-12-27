@@ -7144,4 +7144,10 @@ export const ES: Record<string, string> = {
   "a mitre needs the two boards to end at the same corner": "un inglete necesita que las dos tablas terminen en la misma esquina",
   "a snap hook needs a snap catch above zero": "un gancho a presión necesita un enganche mayor que cero",
   "this arm is short for how far it bends: it may break": "este brazo es corto para lo que se dobla: puede romperse",
+  "Around the edges": "Por los bordes",
+  "Along the middle": "Por el centro",
+  "Along one edge": "Por un borde",
+  "Reset positions": "Restablecer posiciones",
+  "every one is taken out: Reset positions puts them back": "se quitaron todos: Restablecer posiciones los recupera",
+  "some of them overlap: use fewer, smaller ones or another row": "algunos se solapan: usa menos, más pequeños u otra fila",
 };

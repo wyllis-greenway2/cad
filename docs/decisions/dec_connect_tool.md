@@ -3,7 +3,7 @@ id: dec_connect_tool
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708, in_3718, in_3721, in_3727, in_3741, in_3744
+human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708, in_3718, in_3721, in_3727, in_3741, in_3744, in_3748
 date: 2026-12-26
 depends_on:
   - dec_feature_fastener_tool: the tool sits beside that one
@@ -32,6 +32,8 @@ The AI's own, not reviewed: width half and height three quarters of the thinnest
 **Snap bead** (`in_3741`): a lip or a tongue takes a **Snap catch**, 0 (none) unless typed: a bead with 45° flanks round the outer side of the raised ring and its hollow in the groove's wall. It refuses where less than 0.1 mm of wall would be left outside the hollow or the lip is too low. The shape and limits are the AI's. Compiled, **not run**.
 
 **The other joints** (`in_3744`): snap hooks (face to face), a sliding dovetail rail (solid faces), and, for two boards that touch, finger, dovetail and mitre with spline at a corner (a board's end on the other's side) or half-lap, scarf and finger scarf end to end (faces of like size). The board end is the smaller face. `compiler/kernel/occt/joints.mjs`. Hinged latches are not built. Every shape, default and limit is the AI's. Compiled, **not run**.
+
+**Places** (`in_3748`): pegs, pins, hooks and rails are laid with the Fastener tool's own rows (`holerows.ts`): around the edges, along the middle or one edge, by number or spacing, in rows; hooks and rails take an angle; each is dragged in the view and Delete takes it out. The step keeps each place from the middle of its face (`connectlayout.ts`, params `at`, `layout`, `lay`). The Fastener tool's Automatic choice and drawn lines are not carried over. Compiled, **not run**.
 
 ## Rationale
 
