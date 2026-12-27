@@ -1,6 +1,6 @@
-# Scan 3: a picture of a carving made into a 3D panel
+# Scan to Impression (the folder's first name, Scan 3): a picture of a carving made into a 3D panel
 
-**⋯ → Scan 3.** A trial (`dec_scan3d`), kept in this one folder so it can be taken out.
+**⋯ → Scan to Impression.** A trial (`dec_scan3d`), kept in this one folder so it can be taken out.
 The plain background is cut off, the depth comes from a depth model (Depth Anything V2 Small, with a little of the light and shade for the
 fine carving; switched off, or if it cannot run, light and shade alone: bright stands out, dark is cut in), and the panel can be
 added to the model as a mesh body or saved as a `.glb` with the picture's colour on it.
@@ -42,7 +42,7 @@ are non-commercial: never put one of those in its place. The training pictures' 
 
 ## Texts only this folder uses
 
-- "Scan 3"
+- "Scan to Impression"
 - "Smoothing"
 - "Save with colour"
 - "Add to model"

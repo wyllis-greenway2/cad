@@ -1,6 +1,6 @@
 # The 2D scan system
 
-A photo of something flat or carved becomes a sketch: **⋯ → Scan part…** (part trace, line art, filled shapes, repeated shape).
+A photo of something flat or carved becomes a sketch: **⋯ → Scan to Sketch** (part trace, line art, filled shapes, repeated shape).
 A trial (`dec_scan_part`, `dec_scan_line_art`, `dec_scan_area_filled`, `dec_scan_repeat`): kept in this one folder so it can be taken out.
 The folders inside are the app's layers, and `tools/check_layers.py` holds them to the same rules; only `main.ts` may import from here.
 
@@ -26,6 +26,7 @@ along the way. They are not part of this.
 - "Designed"
 - "Idealized"
 - "Make sketch"
+- "Scan to Sketch"
 - "A flat part on a plain background, shot from above."
 - "Tracing the photo…"
 - "No part was found. Try a plainer background."

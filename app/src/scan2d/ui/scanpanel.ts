@@ -101,7 +101,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
   const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Make sketch", click: () => say.make(width.value) });
-  card.append(panelTitle(t("Scan part")), note, choose, kindRow.el, areaPick, areaAll, dialRow.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
+  card.append(panelTitle(t("Scan to Sketch")), note, choose, kindRow.el, areaPick, areaAll, dialRow.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
 
   // while the screen is open its keys and pointers are its own: nothing reaches the model
   const onKey = (e: KeyboardEvent): void => {

@@ -94,7 +94,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   const reselect = textButton("Change the selection", { click: () => say.select() });
   const make = textButton("Make 3D", { tone: "primary", click: () => say.make() });
   const whole = textButton("Use the whole photo", { click: () => say.whole() });
-  card.append(panelTitle(t("Scan 3")), note, ask, choose, reselect, make, whole, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, coarseRow.el, triangles, colourRow.el, ...looking.els, save, buttons);
+  card.append(panelTitle(t("Scan to Impression")), note, ask, choose, reselect, make, whole, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, coarseRow.el, triangles, colourRow.el, ...looking.els, save, buttons);
   const ofPanel = [reselect, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, coarseRow.el, triangles, colourRow.el, ...looking.els];
   // a small turning mark, in a corner, while the depth is being read
   const wait = document.createElement("div");
