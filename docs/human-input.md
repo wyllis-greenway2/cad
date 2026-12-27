@@ -16173,3 +16173,8 @@ To the question whether to apply the fixes to Scan 3 with the fine detail slider
 Said after asking whether camera position jitter was the main cause.
 
 > okay lets try correcting the camera positions
+
+## in_3797 — 2026-12-27 — directive
+Scan 3 after trying it on a dark carved panel.
+
+> okay it looks a lot better, nice job! Lets keep trying though, so it seems like it only shows the bad shadow only model untill the depth model arrives? maybe we should just have a loading symbol? Also some completely cut out stuff entirely, I think because the whole color is dark and that gets confused with shadows? see this one.

@@ -7202,4 +7202,5 @@ export const SV: Record<string, string> = {
   "Use these corners": "Använd dessa hörn",
   "Find the panel by itself": "Hitta panelen själv",
   "Drag the four round marks to the corners of the panel.": "Dra de fyra runda märkena till panelens hörn.",
+  "Remove background": "Ta bort bakgrunden",
 };

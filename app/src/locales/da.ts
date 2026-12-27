@@ -7202,4 +7202,5 @@ export const DA: Record<string, string> = {
   "Use these corners": "Brug disse hjørner",
   "Find the panel by itself": "Find panelet automatisk",
   "Drag the four round marks to the corners of the panel.": "Træk de fire runde mærker til panelets hjørner.",
+  "Remove background": "Fjern baggrund",
 };

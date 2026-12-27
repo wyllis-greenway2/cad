@@ -7202,4 +7202,5 @@ export const JA: Record<string, string> = {
   "Use these corners": "この角を使う",
   "Find the panel by itself": "パネルを自動で探す",
   "Drag the four round marks to the corners of the panel.": "4つの丸印をパネルの角へドラッグします。",
+  "Remove background": "背景を除く",
 };

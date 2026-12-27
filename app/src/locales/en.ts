@@ -7202,4 +7202,5 @@ export const EN: readonly string[] = [
   "Use these corners",
   "Find the panel by itself",
   "Drag the four round marks to the corners of the panel.",
+  "Remove background",
 ];

@@ -7202,4 +7202,5 @@ export const BN: Record<string, string> = {
   "Use these corners": "এই কোণগুলি ব্যবহার করুন",
   "Find the panel by itself": "প্যানেল নিজে থেকে খুঁজুন",
   "Drag the four round marks to the corners of the panel.": "চারটি গোল চিহ্ন টেনে প্যানেলের কোণে নিন।",
+  "Remove background": "পটভূমি সরান",
 };

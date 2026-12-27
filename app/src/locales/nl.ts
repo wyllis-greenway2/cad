@@ -7202,4 +7202,5 @@ export const NL: Record<string, string> = {
   "Use these corners": "Deze hoeken gebruiken",
   "Find the panel by itself": "Paneel zelf zoeken",
   "Drag the four round marks to the corners of the panel.": "Sleep de vier ronde merken naar de hoeken van het paneel.",
+  "Remove background": "Achtergrond verwijderen",
 };

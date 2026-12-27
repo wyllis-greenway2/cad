@@ -7202,4 +7202,5 @@ export const FI: Record<string, string> = {
   "Use these corners": "Käytä näitä kulmia",
   "Find the panel by itself": "Etsi levy automaattisesti",
   "Drag the four round marks to the corners of the panel.": "Vedä neljä pyöreää merkkiä levyn kulmiin.",
+  "Remove background": "Poista tausta",
 };

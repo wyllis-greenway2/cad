@@ -12,6 +12,7 @@ added to the model as a mesh body or saved as a `.glb` with the picture's colour
 - A background that is not plain is kept as part of the panel. Holes right through the panel are not cut.
 - A mesh body in the model has no colour.
 
+**Remove background** cuts a plain background away; it is on by itself only when the photo's edge is mostly one light colour.
 **Set panel corners** shows the photo with four marks to drag: the panel is cut out by them and laid flat. **Fine detail** (starts at
 nothing) adds the light's finer part to the model's shape.
 
@@ -43,6 +44,7 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "The panel could not be added to the model."
 - "Panel added to the model"
 - "Depth model"
+- "Remove background"
 - "Fine detail"
 - "Set panel corners"
 - "Use these corners"

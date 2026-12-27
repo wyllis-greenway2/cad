@@ -7202,4 +7202,5 @@ export const ID: Record<string, string> = {
   "Use these corners": "Pakai sudut ini",
   "Find the panel by itself": "Cari panel otomatis",
   "Drag the four round marks to the corners of the panel.": "Seret keempat tanda bulat ke sudut panel.",
+  "Remove background": "Hapus latar",
 };

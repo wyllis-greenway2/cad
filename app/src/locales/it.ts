@@ -7202,4 +7202,5 @@ export const IT: Record<string, string> = {
   "Use these corners": "Usa questi angoli",
   "Find the panel by itself": "Trova il pannello da solo",
   "Drag the four round marks to the corners of the panel.": "Trascina i quattro segni tondi agli angoli del pannello.",
+  "Remove background": "Rimuovi sfondo",
 };

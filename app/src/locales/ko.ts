@@ -7202,4 +7202,5 @@ export const KO: Record<string, string> = {
   "Use these corners": "이 모서리 사용",
   "Find the panel by itself": "패널 자동 찾기",
   "Drag the four round marks to the corners of the panel.": "둥근 표시 네 개를 패널 모서리로 끌어 놓으세요.",
+  "Remove background": "배경 제거",
 };

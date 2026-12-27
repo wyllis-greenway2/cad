@@ -24,6 +24,10 @@ storage and no connections. Open: the model's training pictures' terms (a lawyer
 a **Fine detail** slider that starts at nothing for the light's finer part; the depth range is taken from the panel's points; **Set panel
 corners** cuts the panel out by four dragged corners and lays it flat. Light and shade alone is still used if the model is off or cannot run.
 
+**While the depth is read** (`in_3797`, the human's) a turning mark is shown, not the light-and-shade panel. **The background** is cut away by
+itself only when the photo's edge is mostly one light colour (a dark photo lost its carving to the cut); **Remove background** switches it (the
+AI's rule and tick box).
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

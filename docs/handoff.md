@@ -12121,3 +12121,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 
 `in_3796`: camera positions of the owner's mug scan corrected from the cutouts (`prototypes/scan-fresh/fit/refine.py`,
 numbers in its README); the pin is taken off the roadmap. Body smoother, handle still broken at the top.
+
+## Handoff 3338 — 2026-12-27
+
+`in_3797`: a turning mark while the depth is read; background removal only for a light plain edge (`lightGround`), with a tick box. Typecheck, layers, i18n, words, docs pass; `lightGround` gave the right answer on the owner's three photos (a one-off script). The screen was not run in a browser by the AI.

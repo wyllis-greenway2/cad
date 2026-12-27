@@ -4,7 +4,7 @@ import { webFiles } from "../platform/web-files.ts";
 import { readPhoto, cropPhoto, type Photo } from "../platform/photo.ts";
 import type { Session } from "../interaction/session.ts";
 import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
-import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels } from "./compiler/relief.ts";
+import { findPanel, lightGround, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels } from "./compiler/relief.ts";
 import { stlOf, glbOf } from "./compiler/files.ts";
 import { straighten, type Corners } from "./compiler/straighten.ts";
 import { inputOf } from "./compiler/depth.ts";
@@ -27,9 +27,11 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     source: Pixels | null; found: Found | null; picture: HTMLCanvasElement | null;
     /** the corners the person set; null: the panel is found by itself */
     corners: Corners | null;
+    /** cut a plain background away (on by itself only for a light one) */
+    cut: boolean;
     typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; mesh: PanelMesh | null; note: string | null;
     useModel: boolean; /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
-  } = { photo: null, source: null, found: null, picture: null, corners: null, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, mesh: null, note: START_HELP, useModel: true, depth: null, reading: false, failed: false };
+  } = { photo: null, source: null, found: null, picture: null, corners: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, mesh: null, note: START_HELP, useModel: true, depth: null, reading: false, failed: false };
   const model = createDepthFrame();
   const panel = createReliefPanel(document.body, {
     choose: () => void choose(),
@@ -45,26 +47,30 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     corners: () => {
       const { photo } = kept;
       if (!photo) return;
-      const [x, y, w, h] = findPanel(photo).box;
+      const [x, y, w, h] = kept.cut ? findPanel(photo).box : [0, 0, photo.w, photo.h];
       show("Drag the four round marks to the corners of the panel.");
       panel.pick(photo.picture, kept.corners ?? [[x, y], [x + w - 1, y], [x + w - 1, y + h - 1], [x, y + h - 1]], (set) => { use(set); });
     },
+    cut: (on) => { kept.cut = on; use(null); },
     close: () => panel.close(),
   });
   const show = (note: string | null): void => {
     kept.note = note;
-    panel.show(note, kept.mesh && kept.picture ? { mesh: kept.mesh, picture: kept.picture, width: kept.sizes[0] } : null);
+    const made = kept.mesh && kept.picture ? { mesh: kept.mesh, picture: kept.picture, width: kept.sizes[0] } : null;
+    panel.show(note, waiting() ? "waiting" : made, { on: kept.cut, offered: !kept.corners });
   };
   const built = (long: number): PanelMesh => panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, kept.useModel ? kept.depth : null, kept.detail), ...kept.sizes);
+  /** Whether the depth model's answer is still to come: nothing is made meanwhile. */
+  const waiting = (): boolean => !!kept.source && kept.useModel && !kept.depth && !kept.failed;
   function make(): void {
     if (!kept.source) return;
-    kept.mesh = built(SHOWN);
-    if (kept.useModel && kept.reading) show("Reading the depth. This can take a minute.");
+    kept.mesh = waiting() ? null : built(SHOWN);
+    if (waiting()) show("Reading the depth. This can take a minute.");
     else if (kept.useModel && kept.depth) show("Drag to turn. The depth comes from the depth model.");
     else if (kept.useModel && kept.failed) show("The depth model could not run. The depth is guessed from light and shade.");
     else show("Drag to turn. The depth is guessed from light and shade.");
   }
-  /** Ask the model for this photo's depth, once; the panel made from light and shade is shown meanwhile. */
+  /** Ask the model for this panel's depth, once; a turning mark is shown meanwhile. */
   async function read(): Promise<void> {
     const { source, found } = kept;
     if (!source || !found || !kept.useModel || kept.depth || kept.reading || kept.failed) return;
@@ -80,7 +86,8 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
   function use(corners: Corners | null): void {
     const photo = kept.photo!;
     const source: Pixels = corners ? straighten(photo, corners) : photo;
-    const found: Found = corners ? { box: [0, 0, source.w, source.h], mask: new Uint8Array(source.w * source.h).fill(1) } : findPanel(photo);
+    const whole = (): Found => ({ box: [0, 0, source.w, source.h], mask: new Uint8Array(source.w * source.h).fill(1) });
+    const found: Found = !corners && kept.cut ? findPanel(photo) : whole();
     const [, , w, h] = found.box;
     const picture = document.createElement("canvas");
     picture.width = w; picture.height = h;
@@ -94,7 +101,7 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     if (!file) return;
     const photo = await readPhoto(file.bytes);
     if (!photo) return show("This picture cannot be read.");
-    kept.photo = photo;
+    Object.assign(kept, { photo, cut: lightGround(photo) });
     use(null);
   }
   async function add(): Promise<void> {
@@ -105,7 +112,7 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     panel.close();
   }
   async function save(): Promise<void> {
-    if (!kept.picture) return;
+    if (!kept.picture || !kept.mesh) return;
     const blob = await new Promise<Blob | null>((done) => kept.picture!.toBlob(done, "image/jpeg", 0.92));
     if (!blob) return;
     webFiles.saveBytes("panel.glb", glbOf(built(SAVED), new Uint8Array(await blob.arrayBuffer()), "image/jpeg"), "model/gltf-binary");

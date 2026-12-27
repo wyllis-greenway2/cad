@@ -5,6 +5,17 @@ export interface Pixels { data: Uint8ClampedArray; w: number; h: number }
 /** The panel found in the picture: its box in the picture's pixels, and which pixels of the box are panel (1). */
 export interface Found { box: [number, number, number, number]; mask: Uint8Array }
 
+/** Whether the picture's border is mostly one light colour: a backdrop, safe to cut away. A dark border is not: dark wood and its
+ *  shadows are the same colour, and the cut would run into the carving. */
+export function lightGround({ data, w, h }: Pixels): boolean {
+  const border: number[] = [];
+  for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) border.push(y * w, y * w + w - 1);
+  const ground = [0, 1, 2].map((c) => border.map((i) => data[4 * i + c]!).sort((a, b) => a - b)[border.length >> 1]!);
+  const like = border.filter((i) => Math.hypot(data[4 * i]! - ground[0]!, data[4 * i + 1]! - ground[1]!, data[4 * i + 2]! - ground[2]!) < 36).length;
+  return 0.2126 * ground[0]! + 0.7152 * ground[1]! + 0.0722 * ground[2]! > 150 && like > border.length * 0.6;
+}
+
 /** The plain background round the panel is what can be reached from the picture's border in nearly the border's colour. */
 export function findPanel({ data, w, h }: Pixels): Found {
   const n = w * h, border: number[] = [];

@@ -7202,4 +7202,5 @@ export const VI: Record<string, string> = {
   "Use these corners": "Dùng các góc này",
   "Find the panel by itself": "Tự tìm tấm",
   "Drag the four round marks to the corners of the panel.": "Kéo bốn dấu tròn đến các góc của tấm.",
+  "Remove background": "Xóa nền",
 };

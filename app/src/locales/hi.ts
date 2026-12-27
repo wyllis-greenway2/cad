@@ -7202,4 +7202,5 @@ export const HI: Record<string, string> = {
   "Use these corners": "इन कोनों का उपयोग करें",
   "Find the panel by itself": "पैनल अपने आप ढूँढें",
   "Drag the four round marks to the corners of the panel.": "चारों गोल निशान पैनल के कोनों तक खींचें।",
+  "Remove background": "पृष्ठभूमि हटाएँ",
 };

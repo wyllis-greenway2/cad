@@ -7202,4 +7202,5 @@ export const TH: Record<string, string> = {
   "Use these corners": "ใช้มุมเหล่านี้",
   "Find the panel by itself": "หาแผงอัตโนมัติ",
   "Drag the four round marks to the corners of the panel.": "ลากเครื่องหมายกลมทั้งสี่ไปที่มุมของแผง",
+  "Remove background": "ลบพื้นหลัง",
 };
