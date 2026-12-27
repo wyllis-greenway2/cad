@@ -16123,3 +16123,8 @@ After the AI explained that the world view draws edge lines wherever a mesh's tr
 The AI offered to move the hover disc instead of rebuilding the highlight, and to skip the edge-line search on mesh bodies.
 
 > Fix both slowdowns
+
+## in_3787 — 2026-12-27 — directive
+Said about the capture page getting no tilt readings.
+
+> Okay maybe we should detect that for the user and prompt them to fix the settings? and could we also offer them a button fix for them or at least open a new tab directly to that browser setting in their browser page? And what about phone permissions? do we need to worry about that too?

@@ -12,6 +12,7 @@
   .bar { flex: 1; height: 14px; overflow: hidden; border-radius: 7px; }
   .bar { display: flex; gap: 2px; background: none; }
   .bar i { flex: 1; background: #333; } .bar i.one { background: #275; } .bar i.two { background: #4c8; }
+  #sensor { margin: 8px 12px; padding: 4px 12px; border: 2px solid #fc4; border-radius: 8px; }
   textarea { width: 90%; font: inherit; border-radius: 8px; }
   button, select { font: inherit; padding: 12px 18px; margin: 6px; border-radius: 8px; border: 0; }
 </style>
@@ -22,6 +23,12 @@
   addEventListener("error", (e) => { document.getElementById("say").textContent = "Error: " + (e.message || "a script could not be loaded"); }, true);
   addEventListener("unhandledrejection", (e) => { document.getElementById("say").textContent = "Error: " + (e.reason?.message || e.reason); });
 </script>
+<div id="sensor" hidden>
+  <p><b>Your browser is not sharing the phone's tilt</b>, so the page cannot tell how low you are filming.</p>
+  <p>In Brave or Chrome: menu → Settings → Site settings → Motion sensors → allow. Then come back and check again.</p>
+  <button onclick="location.reload()">I changed it, check again</button>
+  <p>You can also carry on without it.</p>
+</div>
 <div id="bars"></div>
 <div id="setup">
   <select id="paper"><option value="A4">A4 paper</option><option value="Letter">US Letter paper</option></select>
@@ -55,6 +62,7 @@ let previous, lastKept, sharps = [], kept = [], counts, started, session, files 
 addEventListener("deviceorientation", (e) => {
   if (e.beta == null) return;
   turned++;
+  $("sensor").hidden = true;
   const [b, g] = [e.beta, e.gamma].map((d) => d * Math.PI / 180);
   down = Math.asin(Math.max(-1, Math.min(1, Math.cos(b) * Math.cos(g)))) * 180 / Math.PI;
   // Which way is up in the camera's picture (not defined when looking nearly straight down).
@@ -231,14 +239,20 @@ async function send() {
 }
 
 $("say").textContent = "Tap Start to use the camera.";
+// A phone that shares its tilt does so at once; silence means it is blocked (or this is not a phone).
+setTimeout(() => { if (!turned) $("sensor").hidden = false; }, 1500);
 
 $("go").onclick = async () => {
   if (stage === "off") {
     $("say").textContent = "Asking for the camera…";
+    // iPhones ask the person before sharing tilt, and only from a tap.
+    DeviceOrientationEvent.requestPermission?.().catch((e) => errors.push(`tilt: ${e.message}`));
     if (!navigator.mediaDevices) { $("say").textContent = `No camera: the browser does not trust this address. Open brave://flags/#unsafely-treat-insecure-origin-as-secure (chrome:// in Chrome), enter exactly ${location.origin}, set Enabled, tap Relaunch.`; return; }
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } });
-    } catch (e) { errors.push(`camera: ${e.message}`); $("say").textContent = `Camera not available: ${e.message}`; return; }
+    } catch (e) { errors.push(`camera: ${e.message}`); $("say").textContent = e.name === "NotAllowedError"
+      ? "The camera is blocked. Allow it for this site (icon left of the address → Permissions), and for the browser in the phone's Settings → Apps → your browser → Permissions → Camera. Then tap Start again."
+      : `Camera not available: ${e.message}`; return; }
     camera = stream.getVideoTracks()[0].getSettings();
     view.srcObject = stream;
     $("say").textContent = "Starting the camera…";

@@ -12080,3 +12080,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3327 — 2026-12-27
 
 `in_3786`: a big mesh in the view. The pointer moving on a surface moves the hover disc's shader point instead of building the highlight again (`discFollows`; it still rebuilds while something is drawn through the bodies, a sketch open included); mesh bodies are not searched for edge lines while those are off (`outlineOf`). Timed outside the app on the owner's panel: the copy about 60-75 ms, the search about 0.4-0.5 s. **Run:** typecheck, check_layers, check_i18n, check_docs. **Not run:** no tests, nothing seen or timed in the app.
+
+## Handoff 3328 — 2026-12-27
+
+`in_3787`: the fresh capture page warns when the browser shares no tilt and when the camera is blocked, with the steps to allow them (a page cannot open browser settings). Syntax and docs checked; not run.
