@@ -3,7 +3,7 @@ id: dec_smooth_cage
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3713, in_3715, in_3719, in_3722, in_3726, in_3729, in_3730
+human_input: in_3713, in_3715, in_3719, in_3722, in_3726, in_3729, in_3730, in_3733
 date: 2026-12-26
 depends_on:
 alternative_to:
@@ -21,6 +21,8 @@ As built, the AI's choice and not reviewed (`math/multicage.ts`): each face has 
 Round faces can be caged too, alone or joined with flat ones (`in_3726`). As built, not reviewed: a face of a cylinder, cone, ring-shaped round or ball whose outline is the rectangle of its own two directions, turned into quarter pieces whose nets are exactly the face (`compiler/kernel/occt/patches.mjs`, `roundNet`). Edges the faces run across smoothly start soft. Faces with holes or other outlines, and pieces that come to a point, are not taken. No Add line on a round face.
 
 With no face selected the cage takes every face of the body that can take one; with faces selected only those (`in_3729`, `in_3730`). Straight after a cage, the tool opens that cage again.
+
+A flat round end (a full circle, no hole) can be caged, as a square patch with its sides on the circle, and the cage has Inflate (`in_3733`).
 
 ## Rationale
 

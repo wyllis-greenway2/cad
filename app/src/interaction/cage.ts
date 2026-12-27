@@ -72,6 +72,7 @@ export function caging(s: Scene, answer: KernelAnswer | null | undefined, select
       const flat = ofBody.filter(({ f }) => f.n && f.d !== undefined && f.n[0]! * p.n[0]! + f.n[1]! * p.n[1]! + f.n[2]! * p.n[2]! > 0.999 && Math.abs(f.d - p.d) < 0.01);
       const far = (i: number): number => Math.hypot(...middle(all, trianglesOf(all, answer.faces![i]!)).map((v, k) => v - p.near[k]!));
       const at = flat.sort((a, b) => far(a.i) - far(b.i))[0];
+      if (at?.f.patches) { if (!taken.has(at.i)) { taken.add(at.i); curved.push(...at.f.patches); } continue; } // (a round end)
       const corners = at && cornersOf(all.vertices, trianglesOf(all, at.f));
       if (!at || !corners) return no;
       if (taken.has(at.i)) continue;
@@ -314,7 +315,7 @@ function job(model: Model, corners: readonly V3[], still: Shape, lines: () => bo
       const here = nearest(p);
       if (brush === "line" || brush === "crease" || brush === "ridge") { drawing = { crease: brush !== "line", mirror }; drawn.push({ p: [...p] as V3, u: here.u, v: here.v }); return; }
       const others = images(p, centre, radius, usable(mirror)).map((i) => ({ at: i.at, n: here.n.map((v, k) => v * i.sign[k]!) as V3 }));
-      model.brush(brush === "add" || brush === "sub" || brush === "flat" ? brush : "smooth", [{ at: p, n: here.n }, ...others], radius, strength);
+      model.brush(brush === "add" || brush === "sub" || brush === "flat" || brush === "inflate" || brush === "deflate" ? brush : "smooth", [{ at: p, n: here.n }, ...others], radius, strength);
       dirty = true; remade();
     },
     grab(p, radius, _detail, mirror) {

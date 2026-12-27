@@ -1,6 +1,6 @@
 // The OCCT implementation of the kernel interface (see ../README.md): an operation graph in, a plain-data result out.
 // Nothing outside src/kernel/occt/ may import OCCT or replicad (inv_kernel_boundary).
-import { patchesOf } from "./patches.mjs";
+import { facePatches, patchesOf } from "./patches.mjs";
 import { loadOC } from "./oc.mjs";
 import { compile, finalSolid, volume, textHash } from "./interpreter.mjs";
 import { viewOf } from "./drawingview.mjs";
@@ -206,7 +206,8 @@ function describeSolid(shape, tess0, lite, vol0) {
       const d = Math.round((nv[0] * c.x + nv[1] * c.y + nv[2] * c.z) * 1e4) / 1e4;
       const axis = nv.findIndex((v) => Math.abs(v) > 0.9999);
       // every flat face, at any angle: its unit normal n and offset d (n . p = d); axis, sign and offset also when it faces along an axis
-      faces.push({ start: g.start, count: g.count, n: nv, d, dx: nv[0] * c.x + nv[1] * c.y + nv[2] * c.z, ...(axis >= 0 ? { axis, sign: Math.sign(nv[axis]), offset: Math.round([c.x, c.y, c.z][axis] * 1e4) / 1e4 } : {}) });
+      const cap = facePatches(f); // (a flat face bounded by a circle can be caged)
+      faces.push({ ...(cap ? { patches: cap } : {}), start: g.start, count: g.count, n: nv, d, dx: nv[0] * c.x + nv[1] * c.y + nv[2] * c.z, ...(axis >= 0 ? { axis, sign: Math.sign(nv[axis]), offset: Math.round([c.x, c.y, c.z][axis] * 1e4) / 1e4 } : {}) });
     }
     for (const c of round.values()) if (Math.abs(c.turn - 2 * Math.PI) >= 1e-6) other.push(...c.faces); // part of a round face (a fillet): selectable like any other curved face
     // which faces each edge lies between (`in_1948`): the kernel keeps a round surface as a sheet rolled up, and the line where the sheet's two sides meet (its seam) is an edge with the same face on both sides; it also cuts such a
