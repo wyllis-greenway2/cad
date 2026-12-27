@@ -7217,7 +7217,6 @@ export const ZHTW: Record<string, string> = {
   "Colour and finish": "顏色和表面",
   "Drag and drop a picture here": "將圖片拖放到這裡",
   "A carving, taken straight on, on a plain background works best.": "最好是在素色背景上正面拍攝的雕刻。",
-  "Use the last picture": "使用上次的圖片",
   "Upload image": "上傳圖片",
   "that finish of a body": "實體的那個表面",
   "back to the usual finish": "已恢復一般表面",

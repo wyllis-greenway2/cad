@@ -7217,7 +7217,6 @@ export const FI: Record<string, string> = {
   "Colour and finish": "Väri ja pinta",
   "Drag and drop a picture here": "Vedä ja pudota kuva tähän",
   "A carving, taken straight on, on a plain background works best.": "Paras: kaiverrus suoraan edestä tasaisella taustalla.",
-  "Use the last picture": "Käytä edellistä kuvaa",
   "Upload image": "Lataa kuva",
   "that finish of a body": "se kappaleen pinta",
   "back to the usual finish": "takaisin tavalliseen pintaan",

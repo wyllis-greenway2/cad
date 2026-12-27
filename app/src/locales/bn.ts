@@ -7217,7 +7217,6 @@ export const BN: Record<string, string> = {
   "Colour and finish": "রঙ ও পৃষ্ঠ",
   "Drag and drop a picture here": "এখানে ছবি টেনে এনে ছাড়ুন",
   "A carving, taken straight on, on a plain background works best.": "সবচেয়ে ভালো: সাদামাটা পটভূমিতে সোজা সামনে থেকে তোলা খোদাই।",
-  "Use the last picture": "আগের ছবিটি নিন",
   "Upload image": "ছবি আপলোড করুন",
   "that finish of a body": "কোনো বস্তুর সেই পৃষ্ঠ",
   "back to the usual finish": "সাধারণ পৃষ্ঠে ফেরানো হল",

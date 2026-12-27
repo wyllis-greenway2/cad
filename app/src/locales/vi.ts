@@ -7217,7 +7217,6 @@ export const VI: Record<string, string> = {
   "Colour and finish": "Màu và bề mặt",
   "Drag and drop a picture here": "Kéo và thả ảnh vào đây",
   "A carving, taken straight on, on a plain background works best.": "Tốt nhất: bức chạm chụp thẳng, trên nền trơn.",
-  "Use the last picture": "Dùng ảnh lần trước",
   "Upload image": "Tải ảnh lên",
   "that finish of a body": "bề mặt đó của một khối",
   "back to the usual finish": "trở lại bề mặt thường",

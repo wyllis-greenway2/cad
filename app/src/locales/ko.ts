@@ -7217,7 +7217,6 @@ export const KO: Record<string, string> = {
   "Colour and finish": "색과 마감",
   "Drag and drop a picture here": "여기에 그림을 끌어다 놓기",
   "A carving, taken straight on, on a plain background works best.": "단색 배경에서 정면으로 찍은 조각이 가장 좋습니다.",
-  "Use the last picture": "지난 그림 쓰기",
   "Upload image": "이미지 올리기",
   "that finish of a body": "바디의 그 마감",
   "back to the usual finish": "기본 마감으로 되돌렸습니다",

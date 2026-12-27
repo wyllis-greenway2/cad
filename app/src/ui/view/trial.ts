@@ -1,7 +1,7 @@
 // A part not yet in the model, drawn in the world view with the body's own material while the model is put out of sight (Scan 3, `dec_scan3d`).
 import * as THREE from "three";
 import { settings } from "../../shared/settings.ts";
-import { bodyMaterial } from "./content.ts";
+import { bodyMaterial, matte } from "./content.ts";
 
 export interface TrialPart { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array; /** worn on the surface in place of the body's colour */ picture: HTMLCanvasElement | null }
 
@@ -39,11 +39,20 @@ export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: 
         }
         material.map = texture;
         material.color.set(0xffffff);
+        matte(material); // (a photo is seen as it is, with no shine over it; without it the finish is the usual again)
       } else material.color.set(settings.theme.bodyColor);
       mesh = new THREE.Mesh(g, material);
       group.add(mesh);
     },
-    /** How far the part has risen from flat: 0 to 1. */
-    rise(k: number): void { if (mesh) mesh.scale.z = 0.05 + 0.95 * k; },
+    /** The corners of the part shown are moved, as many as it has. */
+    move(positions: Float32Array): void {
+      if (!mesh) return;
+      const at = mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+      if (at.array.length !== positions.length) return;
+      if (at.array !== positions) (at.array as Float32Array).set(positions);
+      at.needsUpdate = true;
+      mesh.geometry.computeVertexNormals();
+      mesh.geometry.computeBoundingSphere();
+    },
   };
 }

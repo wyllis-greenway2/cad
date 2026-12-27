@@ -7217,7 +7217,6 @@ export const ZH: Record<string, string> = {
   "Colour and finish": "颜色和表面",
   "Drag and drop a picture here": "把图片拖放到这里",
   "A carving, taken straight on, on a plain background works best.": "最好是在纯色背景上正面拍摄的雕刻。",
-  "Use the last picture": "使用上次的图片",
   "Upload image": "上传图片",
   "that finish of a body": "实体的那个表面",
   "back to the usual finish": "已恢复常规表面",

@@ -957,7 +957,12 @@ const scan2d = createScan2d({ session: () => state.session, made: (session) => {
 const scan3d = createScan3d({
   session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
   show: (part) => { view.setTrial(part); dirty = true; },
-  rise: (k) => { view.trialRise(k); dirty = true; },
+  move: (positions) => { view.trialMove(positions); dirty = true; },
+  project: (p) => { const r = host.getBoundingClientRect(), q = projector(state.cam, view.size().w, view.size().h).project(p); return [q[0] + r.left, q[1] + r.top]; },
+  onPlane: (x, y, z) => {
+    const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top), k = (z - o[2]) / d[2];
+    return Number.isFinite(k) && k > 0 ? [o[0] + k * d[0], o[1] + k * d[1]] : null;
+  },
   lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "top"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
 });
 const cutMark = createCutMark(document.body);
@@ -3060,12 +3065,13 @@ dropHint.style.cssText = `position:fixed;inset:10px;border:${lineOf(C.teal, "hea
 document.body.appendChild(dropHint);
 let dropTimer: ReturnType<typeof setTimeout> | undefined;
 const hideDrop = () => { dropHint.style.display = "none"; clearTimeout(dropTimer); };
-window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; dropHint.style.display = "flex"; clearTimeout(dropTimer); dropTimer = setTimeout(hideDrop, 400); } }); // (dragover repeats while the file is held; a pause of it means it left)
+window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; dropHint.textContent = scan3d.active ? "Drag and drop a picture here" : "Drop the file here to import it"; dropHint.style.display = "flex"; clearTimeout(dropTimer); dropTimer = setTimeout(hideDrop, 400); } }); // (dragover repeats while the file is held; a pause of it means it left)
 window.addEventListener("drop", (e) => {
   hideDrop();
   const files = Array.from(e.dataTransfer?.files ?? []);
   if (!files.length) return;
   e.preventDefault();
+  if (scan3d.active) return scan3d.drop(files[0]!);
   if (dropping) return say("a file is being imported: drop the next one when its dialog is done");
   dropping = true;
   void (async () => {

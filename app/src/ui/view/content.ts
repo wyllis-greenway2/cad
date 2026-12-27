@@ -94,8 +94,8 @@ function hatchedFill(at: readonly number[], u: readonly number[], v: readonly nu
 /** What every body's material reads at each drawing (`dec_look_controls`): the finish of all of them (-1: each its own) and the strength of the soft light. */
 export const bodyLook = { all: { value: -1 }, soft: { value: 1 } };
 // A body's finish is on its corners as how far it is from usual: 0 (also what a mesh without it reads) is usual, -0.5 matte, 0.5 glossy.
-function finished(shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }): void {
-  Object.assign(shader.uniforms, { uAllGloss: bodyLook.all, uSoft: bodyLook.soft });
+function finished(shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }, _renderer?: unknown, all: { value: number } = bodyLook.all): void {
+  Object.assign(shader.uniforms, { uAllGloss: all, uSoft: bodyLook.soft });
   shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float aGloss; varying float vGloss;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvGloss = aGloss;");
   shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vGloss; uniform float uAllGloss; uniform float uSoft;")
     .replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
@@ -112,6 +112,11 @@ function finished(shader: { uniforms: Record<string, unknown>; vertexShader: str
 #if defined( RE_IndirectDiffuse )
 iblIrradiance *= uSoft;
 #endif`);
+}
+
+/** This one material is matte, whatever the finishes are set to. */
+export function matte(m: THREE.Material): void {
+  m.onBeforeCompile = (shader, renderer) => finished(shader, renderer, { value: 0 });
 }
 
 /** The material every body is drawn in: the one place its look is made (the tool of a pending pull or push is drawn in it too, `toolpass.ts`). */

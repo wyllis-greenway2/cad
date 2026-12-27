@@ -12158,3 +12158,7 @@ Next: make that automatic, without knowing where the handle is.
 ## Handoff 3346 — 2026-12-27
 
 `in_3805`, `dec_look_controls` (replaces the light-direction entry): Scan 3 opens on an upload and drop screen; its panel's lower left corner is at the origin; knobs beside XYZ (`ui/lookknobs.ts`); per-body finish (`glossBodies`, `scene.bodyGloss`, a shader patch in `ui/view/content.ts`); `ui/lookcard.ts` and its bar button; Automatic quality (`interaction/autoquality.ts`). The ⋯ Light direction row is gone. Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**, the shader patch included; no tests written or run.
+
+## Handoff 3347 — 2026-12-27
+
+`in_3806`: Scan 3 stays in the world view (the upload screen and the flat corner canvas are gone; `scan3d/ui/cropmarks.ts` draws the marks over the view); a worn photo is matte (`matte()` in `ui/view/content.ts`); while the depth is read a coarse shape rises part way and morphs into the model's. Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; no tests written or run.

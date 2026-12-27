@@ -7217,7 +7217,6 @@ export const CS: Record<string, string> = {
   "Colour and finish": "Barva a povrch",
   "Drag and drop a picture here": "Přetáhněte sem obrázek",
   "A carving, taken straight on, on a plain background works best.": "Nejlépe: řezba focená zepředu na jednobarevném pozadí.",
-  "Use the last picture": "Použít poslední obrázek",
   "Upload image": "Nahrát obrázek",
   "that finish of a body": "ten povrch tělesa",
   "back to the usual finish": "zpět obvyklý povrch",

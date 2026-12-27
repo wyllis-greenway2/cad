@@ -7217,7 +7217,6 @@ export const NL: Record<string, string> = {
   "Colour and finish": "Kleur en afwerking",
   "Drag and drop a picture here": "Sleep een afbeelding hierheen",
   "A carving, taken straight on, on a plain background works best.": "Het best: houtsnijwerk recht van voren, op een egale achtergrond.",
-  "Use the last picture": "Vorige afbeelding gebruiken",
   "Upload image": "Afbeelding uploaden",
   "that finish of a body": "die afwerking van een lichaam",
   "back to the usual finish": "weer de gewone afwerking",

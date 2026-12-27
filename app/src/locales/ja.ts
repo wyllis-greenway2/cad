@@ -7217,7 +7217,6 @@ export const JA: Record<string, string> = {
   "Colour and finish": "色と仕上げ",
   "Drag and drop a picture here": "ここに画像をドラッグ＆ドロップ",
   "A carving, taken straight on, on a plain background works best.": "無地の背景で正面から撮った彫刻が最適です。",
-  "Use the last picture": "前の画像を使う",
   "Upload image": "画像をアップロード",
   "that finish of a body": "ボディのその仕上げ",
   "back to the usual finish": "いつもの仕上げに戻しました",

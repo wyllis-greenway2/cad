@@ -10,41 +10,48 @@ import { straighten, over, type Corners } from "./compiler/straighten.ts";
 import { inputOf } from "./compiler/depth.ts";
 import { createDepthFrame } from "./platform/depthframe.ts";
 import { createReliefPanel, type ReliefTyped } from "./ui/reliefpanel.ts";
+import { createCropMarks, type Seen } from "./ui/cropmarks.ts";
 import type { TrialPart } from "../ui/view/trial.ts";
 
-/** What Scan 3 needs of the app: the work as it is, and somewhere to put the work with the panel in it. */
-export interface Scan3dHost {
+/** What Scan 3 needs of the app: the work as it is, somewhere to put the work with the panel in it, and the world view. */
+export interface Scan3dHost extends Seen {
   session(): Session; made(session: Session): void;
-  /** The panel drawn in the world view in place of the model; null gives the model back. */
+  /** The part drawn in the world view in place of the model; null gives the model back. */
   show(part: TrialPart | null): void;
-  rise(k: number): void;
+  /** The corners of the part shown are moved. */
+  move(positions: Float32Array): void;
   /** The view comes to a part of this half size round this point. */
   lookAt(at: [number, number, number], radius: number): void;
 }
 
-// cells along the longer side: the most for the screen and the model, and for the saved file
-const SHOWN = 480, SAVED = 700;
+// cells along the longer side: the most for the screen and the model, for the saved file, and for the shape that moves while the depth is read
+const SHOWN = 480, SAVED = 700, LOADING = 240;
 // a mesh body holds 500,000 triangles; a panel with its background cut away has a back as fine as its face, and gets coarser cells to fit
 const TRIANGLES = 470000;
 // points on the longer side of what the depth model is given: finer finds more, and takes far more memory and time
 const MODEL = 770;
-const SETUP_HELP = "Drag the four round marks around the part you want, then press Make 3D.";
+const MARK_HELP = "Drag the four round marks around the part you want, then press Make 3D.";
 
-export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
+export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** a picture dropped on the page */ drop(file: File): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
   const kept: {
     photo: Photo | null;
     /** what the relief is made from: the photo, or the panel laid flat by its corners */
     source: Pixels | null; found: Found | null; picture: HTMLCanvasElement | null;
-    /** the corners the person set; null: the whole photo */
+    /** the corners the panel was made from; null: the whole photo */
     corners: Corners | null;
+    /** the corners as they are being marked; null: not marking */
+    marking: Corners | null;
     /** cut a plain background away: only when the person ticks it */
     cut: boolean;
-    typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; mesh: PanelMesh | null; /** the photo as a flat panel, shown while its depth is read */ flat: PanelMesh | null; note: string | null;
+    typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; mesh: PanelMesh | null;
+    /** the coarse shape that moves while the depth is read, and since when */ loading: (PanelMesh & { since: number }) | null; note: string | null;
     useModel: boolean; /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
-  } = { photo: null, source: null, found: null, picture: null, corners: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, mesh: null, flat: null, note: null, useModel: true, depth: null, reading: false, failed: false };
+  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, mesh: null, loading: null, note: null, useModel: true, depth: null, reading: false, failed: false };
   const model = createDepthFrame();
-  /** the first screen is up: nothing else is drawn or said until the person goes on from it */
-  let fronted = false, active = false, colour = true, flatShown = false, framed: HTMLCanvasElement | null = null;
+  const marks = createCropMarks(document.body, host);
+  let active = false, colour = true, framed: HTMLCanvasElement | null = null, lying: TrialPart | null = null;
+  /** counts up when the moving shape is to stop moving */
+  let run = 0;
   const panel = createReliefPanel(document.body, {
     choose: () => void choose(),
     change: (typed, smoothing, detail, boost) => {
@@ -56,45 +63,42 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     add: () => void add(),
     save: () => void save(),
     useModel: (on) => { kept.useModel = on; kept.failed = false; make(); void read(); },
-    select: () => setup(),
+    select: () => mark(),
+    make: () => made(),
+    whole: () => { if (!kept.photo) return; kept.marking = wholePhoto(kept.photo); mark(); },
+    cut: (on) => { kept.cut = on; kept.source = null; if (kept.marking) marks.patches(on ? removed(kept.marking) : []); },
     colour: (on) => { colour = on; show(kept.note); },
     close: () => close(),
-    dropped: (file) => void file.arrayBuffer().then((b) => take(new Uint8Array(b))),
-    again: () => { fronted = false; if (kept.source) make(); else setup(); },
   });
-  const frame = (): void => { if (kept.mesh || kept.flat) {
-    const mesh = kept.mesh ?? kept.flat!;
+  /** The photo as it lies flat in the world view, its lower left corner at the origin. */
+  function flatPhoto(): { part: TrialPart; size: [number, number] } {
+    const { photo, sizes: [width, , z] } = kept, size: [number, number] = [width, (width * photo!.h) / photo!.w];
+    const positions = Float32Array.of(0, size[1], z, 0, 0, z, size[0], 0, z, size[0], size[1], z);
+    if (!lying || lying.picture !== photo!.picture || lying.positions.some((v, i) => v !== positions[i])) lying = { positions, uvs: Float32Array.of(0, 0, 0, 1, 1, 1, 1, 0), triangles: Uint32Array.of(0, 1, 2, 0, 2, 3), picture: photo!.picture };
+    return { part: lying, size };
+  }
+  const frame = (): void => {
+    const mesh = kept.marking ? flatPhoto().part : kept.loading ?? kept.mesh;
+    if (!mesh) return;
     let right = 0, far = 0;
     for (let i = 0; i < mesh.positions.length; i += 3) { right = Math.max(right, mesh.positions[i]!); far = Math.max(far, mesh.positions[i + 1]!); }
     host.lookAt([right / 2, far / 2, kept.sizes[2]], Math.max(right, far) * 0.7);
-  } };
-  /** The relief comes up out of the flat panel, when the depth has arrived. */
-  function rise(): void {
-    const from = performance.now();
-    host.rise(0);
-    const step = (now: number): void => {
-      if (!active || flatShown) return;
-      const k = Math.min(1, Math.max(0, (now - from) / 900));
-      host.rise(k * k * (3 - 2 * k));
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-  const show = (note: string | null): void => {
-    kept.note = note;
-    if (!active || fronted) return;
-    const wait = waiting(), mesh = wait ? kept.flat : kept.mesh;
-    panel.show(note, mesh ? { waiting: wait } : null);
-    if (!mesh || !kept.picture) return host.show(null);
-    // (the flat panel wears the photo whatever Colour says: grey and flat it would show nothing)
-    host.show({ positions: mesh.positions, uvs: mesh.uvs, triangles: mesh.triangles, picture: colour || wait ? kept.picture : null });
-    if (framed !== kept.picture) { framed = kept.picture; frame(); }
-    const arrived = flatShown && !wait;
-    flatShown = wait;
-    if (arrived) rise();
   };
+  function show(note: string | null): void {
+    kept.note = note;
+    if (!active) return;
+    const mesh = kept.loading ?? kept.mesh;
+    panel.show(note, kept.marking ? "marking" : kept.loading ? "waiting" : mesh ? "made" : "none", kept.cut);
+    if (kept.marking) return host.show(flatPhoto().part);
+    if (!mesh || !kept.picture) return host.show(null);
+    // (the flat photo and the moving shape wear the photo whatever Colour says: grey and flat they would show nothing)
+    host.show({ positions: mesh.positions, uvs: mesh.uvs, triangles: mesh.triangles, picture: colour || kept.loading ? kept.picture : null });
+    if (framed !== kept.picture) { framed = kept.picture; frame(); }
+  }
   function close(): void {
     active = false;
+    run++;
+    marks.hide();
     panel.close();
     host.show(null);
   }
@@ -107,39 +111,79 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     for (let i = 0; i < at.length; i += 3) { at[i] = at[i]! - left; at[i + 1] = at[i + 1]! - near; }
     return mesh;
   }
-  /** Whether the depth model's answer is still to come: nothing is made meanwhile. */
-  const waiting = (): boolean => !!kept.source && kept.useModel && !kept.depth && !kept.failed;
+  /** Whether the depth model's answer is still to come. */
+  const pending = (): boolean => !!kept.source && kept.useModel && !kept.depth && !kept.failed;
   /** The cells the screen's panel can have and still be a mesh body. */
   function fitting(): number {
     const { box: [, , w, h], mask } = kept.found!, on = mask.reduce((a, b) => a + b, 0) / mask.length, faces = on === 1 ? 2 : 4;
     return Math.min(SHOWN, Math.floor(Math.sqrt(TRIANGLES / (faces * on * (Math.min(w, h) / Math.max(w, h))))));
   }
-  /** The panel with nothing raised: the photo alone, coarse, for while the depth is read. */
-  function flat(): PanelMesh {
-    const relief = reliefOf(kept.source!, kept.found!, 200, 0);
+  /** The shape's corners go from `from` towards `to` by `k`. */
+  function between(from: Float32Array, to: Float32Array, k: number): void {
+    const at = kept.loading!.positions;
+    for (let i = 0; i < at.length; i++) at[i] = from[i]! + (to[i]! - from[i]!) * k;
+    host.move(at);
+  }
+  /** Run `step` with the milliseconds since now, some ten times a second or as told, until it says it is done or the shape is stopped. */
+  function moving(every: number, step: (ms: number) => boolean): void {
+    const mine = ++run, from = performance.now();
+    let last = 0;
+    const tick = (now: number): void => {
+      if (mine !== run || !active || !kept.loading) return;
+      if (now - last >= every) { last = now; if (step(now - from)) return; }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+  /** While the depth is read: the flat photo, and the light and shade's guess slowly coming up in it, to half its height at most. */
+  function load(): void {
+    const since = kept.loading?.since ?? performance.now();
+    const relief = reliefOf(kept.source!, kept.found!, LOADING, kept.smoothing);
+    const guess = cornered(panelMesh(relief, ...kept.sizes));
     relief.height.fill(0);
-    return cornered(panelMesh(relief, ...kept.sizes));
+    const flat = cornered(panelMesh(relief, ...kept.sizes));
+    kept.loading = { positions: flat.positions.slice(), uvs: flat.uvs, triangles: flat.triangles, since };
+    const rise = (): void => between(flat.positions, guess.positions, 0.5 * (1 - Math.exp(-(performance.now() - since) / 10000)));
+    rise();
+    moving(100, () => { rise(); return false; });
+  }
+  /** The depth has come (or cannot): the moving shape goes over into it, and then the fine panel takes its place. */
+  function settle(): void {
+    const from = kept.loading!.positions.slice(), to = built(LOADING).positions;
+    if (to.length !== from.length) return make();
+    moving(0, (ms) => {
+      const k = Math.min(1, ms / 1400);
+      between(from, to, k * k * (3 - 2 * k));
+      if (k < 1) return false;
+      make();
+      return true;
+    });
   }
   function make(): void {
-    if (!kept.source) return;
-    kept.mesh = waiting() ? null : built(fitting());
-    kept.flat = waiting() ? flat() : null;
-    if (waiting()) show("Reading the depth. This can take a minute.");
-    else if (kept.useModel && kept.depth) show("Drag to turn. The depth comes from the depth model.");
+    if (!kept.source || kept.marking) return;
+    run++;
+    if (pending()) {
+      kept.mesh = null;
+      load();
+      return show("Reading the depth. This can take a minute.");
+    }
+    kept.loading = null;
+    kept.mesh = built(fitting());
+    if (kept.useModel && kept.depth) show("Drag to turn. The depth comes from the depth model.");
     else if (kept.useModel && kept.failed) show("The depth model could not run. The depth is guessed from light and shade.");
     else show("Drag to turn. The depth is guessed from light and shade.");
   }
-  /** Ask the model for this panel's depth, once; the flat photo is shown meanwhile. */
+  /** Ask the model for this panel's depth, once. */
   async function read(): Promise<void> {
     const { source, found } = kept;
     if (!source || !found || !kept.useModel || kept.depth || kept.reading || kept.failed) return;
     kept.reading = true;
-    make();
     const depth = await model.read(inputOf(source, found.box, MODEL));
     kept.reading = false;
     if (kept.source !== source) return void read(); // (another photo or other corners were chosen meanwhile)
     Object.assign(kept, { depth, failed: !depth });
-    make();
+    if (kept.marking) return;
+    if (active && kept.loading) settle(); else { kept.loading = null; make(); }
   }
   const wholePhoto = ({ w, h }: Photo): Corners => [[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]];
   /** The pixels the relief is made from, and which of them are panel. */
@@ -147,40 +191,57 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const source: Pixels = corners ? straighten(kept.photo!, corners) : kept.photo!;
     return { source, found: cut ? findPanel(source) : { box: [0, 0, source.w, source.h], mask: new Uint8Array(source.w * source.h).fill(1) } };
   }
-  /** What removing the background would take away, as four-cornered patches on the photo, to shade. */
+  /** What removing the background would take away, as four-cornered patches on the photo, to shade: a patch for each run along a row. */
   function removed(corners: Corners): [number, number][][] {
     const { source, found: { box: [x, y, w, h], mask } } = taken(corners, true), at = over(corners), patches: [number, number][][] = [];
     const cell = Math.max(2, Math.ceil(Math.max(source.w, source.h) / 160));
+    const gone = (i: number, j: number): boolean => { const mx = i + (cell >> 1) - x, my = j + (cell >> 1) - y; return !(mx >= 0 && my >= 0 && mx < w && my < h && mask[my * w + mx]); };
     for (let j = 0; j < source.h; j += cell) for (let i = 0; i < source.w; i += cell) {
-      const right = Math.min(source.w, i + cell), foot = Math.min(source.h, j + cell), mx = ((i + right) >> 1) - x, my = ((j + foot) >> 1) - y;
-      if (mx >= 0 && my >= 0 && mx < w && my < h && mask[my * w + mx]) continue;
-      patches.push([[i, j], [right, j], [right, foot], [i, foot]].map(([px, py]) => at(px! / source.w, py! / source.h)));
+      if (!gone(i, j)) continue;
+      const from = i;
+      while (i + cell < source.w && gone(i + cell, j)) i += cell;
+      const right = Math.min(source.w, i + cell), foot = Math.min(source.h, j + cell);
+      patches.push([[from, j], [right, j], [right, foot], [from, foot]].map(([px, py]) => at(px! / source.w, py! / source.h)));
     }
     return patches;
   }
-  /** The photo, for the person to choose the part and whether to remove the background. Nothing is made until they say so. */
-  function setup(): void {
+  /** The photo in the world view with its four marks, for the person to choose the part. Nothing is made until they say so. */
+  function mark(): void {
     const { photo } = kept;
     if (!photo) return;
-    fronted = false;
-    show(SETUP_HELP);
-    panel.pick(photo.picture, kept.corners ?? wholePhoto(photo), kept.cut, removed, (set, cut) => {
-      const corners = set.every(([x, y], i) => x === wholePhoto(photo)[i]![0] && y === wholePhoto(photo)[i]![1]) ? null : set;
-      // (the same choice as before keeps the depth already read)
-      if (kept.source && cut === kept.cut && JSON.stringify(corners) === JSON.stringify(kept.corners)) make();
-      else use(corners, cut);
+    run++;
+    kept.loading = null;
+    const corners = (kept.marking ?? kept.corners ?? wholePhoto(photo)).map((c) => [...c]) as Corners;
+    kept.marking = corners;
+    show(MARK_HELP);
+    const { size } = flatPhoto();
+    marks.show({
+      photo: [photo.w, photo.h], size, z: kept.sizes[2], corners, patches: kept.cut ? removed(corners) : [],
+      moved: (now) => { kept.marking = now; },
+      set: () => { if (kept.cut && kept.marking) marks.patches(removed(kept.marking)); },
     });
+    if (framed !== photo.picture) { framed = photo.picture; frame(); }
   }
-  /** Make the panel from the part chosen. */
-  function use(corners: Corners | null, cut: boolean): void {
-    const { source, found } = taken(corners, cut);
+  /** Make the panel from the part marked. */
+  function made(): void {
+    const { photo, marking } = kept;
+    if (!photo || !marking) return;
+    const corners = marking.every(([x, y], i) => x === wholePhoto(photo)[i]![0] && y === wholePhoto(photo)[i]![1]) ? null : marking;
+    kept.marking = null;
+    marks.hide();
+    // (the same choice as before keeps the depth already read; a change of Remove background forgets the source)
+    if (kept.source && JSON.stringify(corners) === JSON.stringify(kept.corners)) make();
+    else use(corners);
+    void read();
+  }
+  function use(corners: Corners | null): void {
+    const { source, found } = taken(corners, kept.cut);
     const [, , w, h] = found.box;
     const picture = document.createElement("canvas");
     picture.width = w; picture.height = h;
     picture.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(cropPhoto(source, found.box).data), w, h), 0, 0);
-    Object.assign(kept, { corners, cut, source, found, picture, depth: null, failed: false });
+    Object.assign(kept, { corners, source, found, picture, depth: null, failed: false, loading: null });
     make();
-    void read();
   }
   async function choose(): Promise<void> {
     const file = await webFiles.pick("image/*");
@@ -189,9 +250,9 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   async function take(bytes: Uint8Array): Promise<void> {
     const photo = await readPhoto(bytes);
     if (!active) return;
-    if (!photo) return panel.start(!!kept.photo, "This picture cannot be read.");
-    Object.assign(kept, { photo, source: null, found: null, picture: null, mesh: null, flat: null, corners: null, cut: false, depth: null, failed: false });
-    setup();
+    if (!photo) return show("This picture cannot be read.");
+    Object.assign(kept, { photo, source: null, found: null, picture: null, mesh: null, loading: null, corners: null, marking: null, cut: false, depth: null, failed: false });
+    mark();
   }
   async function add(): Promise<void> {
     if (!kept.mesh) return;
@@ -209,13 +270,14 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   return {
     open(): void {
       const [width, depth, thickness] = kept.sizes;
-      active = true; framed = null; flatShown = false;
+      active = true; framed = null;
       panel.open(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) });
-      fronted = true;
-      host.show(null);
-      panel.start(!!kept.photo);
+      if (kept.photo && (kept.marking || !kept.source)) mark();
+      else if (kept.source) { make(); void read(); }
+      else show(null);
     },
     close,
+    drop: (file) => void file.arrayBuffer().then((b) => take(new Uint8Array(b))),
     frame,
     get active(): boolean { return active; },
   };

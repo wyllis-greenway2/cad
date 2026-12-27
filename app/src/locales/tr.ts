@@ -7217,7 +7217,6 @@ export const TR: Record<string, string> = {
   "Colour and finish": "Renk ve yüzey",
   "Drag and drop a picture here": "Bir resmi buraya sürükleyip bırakın",
   "A carving, taken straight on, on a plain background works best.": "En iyisi: düz bir fon önünde, tam karşıdan çekilmiş bir oyma.",
-  "Use the last picture": "Son resmi kullan",
   "Upload image": "Resim yükle",
   "that finish of a body": "bir gövdenin o yüzeyi",
   "back to the usual finish": "olağan yüzeye dönüldü",

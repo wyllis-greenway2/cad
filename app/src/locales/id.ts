@@ -7217,7 +7217,6 @@ export const ID: Record<string, string> = {
   "Colour and finish": "Warna dan permukaan",
   "Drag and drop a picture here": "Seret dan lepas gambar ke sini",
   "A carving, taken straight on, on a plain background works best.": "Terbaik: ukiran difoto lurus dari depan, berlatar polos.",
-  "Use the last picture": "Pakai gambar terakhir",
   "Upload image": "Unggah gambar",
   "that finish of a body": "permukaan benda itu",
   "back to the usual finish": "kembali ke permukaan biasa",

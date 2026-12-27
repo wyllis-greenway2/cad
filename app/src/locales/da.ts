@@ -7217,7 +7217,6 @@ export const DA: Record<string, string> = {
   "Colour and finish": "Farve og overflade",
   "Drag and drop a picture here": "Træk og slip et billede her",
   "A carving, taken straight on, on a plain background works best.": "Bedst: et udskæringsarbejde set lige forfra på en ensfarvet baggrund.",
-  "Use the last picture": "Brug det forrige billede",
   "Upload image": "Upload billede",
   "that finish of a body": "den overflade på et legeme",
   "back to the usual finish": "tilbage til den sædvanlige overflade",

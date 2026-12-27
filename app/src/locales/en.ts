@@ -7217,7 +7217,6 @@ export const EN: readonly string[] = [
   "Colour and finish",
   "Drag and drop a picture here",
   "A carving, taken straight on, on a plain background works best.",
-  "Use the last picture",
   "Upload image",
   "that finish of a body",
   "back to the usual finish",

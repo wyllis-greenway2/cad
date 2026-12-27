@@ -7217,7 +7217,6 @@ export const SV: Record<string, string> = {
   "Colour and finish": "Färg och yta",
   "Drag and drop a picture here": "Dra och släpp en bild här",
   "A carving, taken straight on, on a plain background works best.": "Bäst: en snidning rakt framifrån mot enfärgad bakgrund.",
-  "Use the last picture": "Använd förra bilden",
   "Upload image": "Ladda upp bild",
   "that finish of a body": "den ytan på en kropp",
   "back to the usual finish": "tillbaka till vanlig yta",

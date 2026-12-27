@@ -7217,7 +7217,6 @@ export const TH: Record<string, string> = {
   "Colour and finish": "สีและผิว",
   "Drag and drop a picture here": "ลากรูปมาวางที่นี่",
   "A carving, taken straight on, on a plain background works best.": "ดีที่สุดคืองานแกะสลักถ่ายตรงจากด้านหน้า พื้นหลังเรียบ",
-  "Use the last picture": "ใช้รูปล่าสุด",
   "Upload image": "อัปโหลดรูป",
   "that finish of a body": "ผิวนั้นของชิ้นงาน",
   "back to the usual finish": "กลับเป็นผิวปกติแล้ว",

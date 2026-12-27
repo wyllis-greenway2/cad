@@ -7217,7 +7217,6 @@ export const HI: Record<string, string> = {
   "Colour and finish": "रंग और सतह",
   "Drag and drop a picture here": "चित्र को खींचकर यहाँ छोड़ें",
   "A carving, taken straight on, on a plain background works best.": "सबसे अच्छा: सादी पृष्ठभूमि पर सामने से ली गई नक्काशी।",
-  "Use the last picture": "पिछला चित्र लें",
   "Upload image": "चित्र अपलोड करें",
   "that finish of a body": "किसी पिंड की वह सतह",
   "back to the usual finish": "सामान्य सतह पर लौटाया गया",

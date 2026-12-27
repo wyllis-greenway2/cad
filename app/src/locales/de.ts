@@ -7217,7 +7217,6 @@ export const DE: Record<string, string> = {
   "Colour and finish": "Farbe und Oberfläche",
   "Drag and drop a picture here": "Bild hierher ziehen und ablegen",
   "A carving, taken straight on, on a plain background works best.": "Am besten: eine Schnitzerei, gerade von vorn, vor einfarbigem Hintergrund.",
-  "Use the last picture": "Letztes Bild verwenden",
   "Upload image": "Bild hochladen",
   "that finish of a body": "diese Oberfläche eines Körpers",
   "back to the usual finish": "wieder die übliche Oberfläche",

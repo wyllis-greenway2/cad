@@ -41,6 +41,11 @@ answer comes. No light-and-shade steps in between (the AI's choice: the model gi
 **In the world view** (`in_3802`, the human's): Scan 3's own preview is gone; the panel is drawn in the world view with the model put out of
 sight, and only looking is let through (the AI's choice). The light is turned by the app's own knobs (`dec_look_controls`).
 
+**All in the world view** (`in_3806`, the human's): the window asks for the picture, which lies in the world view and is cropped there by its corners; no
+screen over the view. A photo worn on the part is matte. While the depth is read, a little of the light-and-shade depth comes slowly up, and the model's
+replaces it when it arrives (this takes the place of the flat panel of `in_3799`). The AI's choices, not reviewed: half the guessed height at most; the
+drop box with the picture mark in the window.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.
