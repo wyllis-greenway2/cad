@@ -12104,3 +12104,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3333 — 2026-12-27
 
 `in_3793`: the capture report now carries the phone's tilt readings, timed against each video (not run). First model of the owner's mug: cutouts keep the handle's hole but drop the handle tip where it only peeks over the rim; building from either half of the video still breaks the handle. Next candidate: refine camera positions against the cutouts.
+
+## Handoff 3334 — 2026-12-27
+
+`in_3745`: the silent wrong references left after `in_3728` (look-alike pieces, partly missing figures in `compiler/footing.ts`, names through History in `interaction/bodylooks.ts`, split post pull). What is left is in `docs/roadmap.md`. **Run after the merge:** 113 related test files (24 failures, the same names on the main line without this work), naming_stress 1-500, typecheck, check_layers, check_i18n, check_words, check_docs. **Before the merge:** naming_stress 20001-20500, four browser cases. **Not run:** the full suite; no reviewer looked at the last five mends; mates, projections, copies and revolve footing only by existing tests.
