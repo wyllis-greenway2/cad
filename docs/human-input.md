@@ -15835,3 +15835,13 @@ Answering "Should I fix those other jumps to the wrong piece next?" (edge rounds
 > Fix those jumps too
 
 Asked whether the related test files, the naming stress test and browser checks may be run (not the full suite), the owner chose: "Yes, for this and later naming fixes (Recommended)", whose description read "Same checks, and I stop asking each time for face naming work."
+
+## in_3729 — 2026-12-27 — directive
+Whole-body cage and one body per brushing session (`dec_smooth_cage`, `dec_sculpt`).
+
+> Should we make it so that whatever surface you start sculpting on turns into a cage as well so it is continuous? at least for the same body? maybe we should do that for meshes too? limit to the body so you dont accidentially spread meshes to background things?
+
+## in_3730 — 2026-12-27 — approval
+Answering "Do you want me to build both and run that cage check?"
+
+> Build both

@@ -1850,12 +1850,16 @@ function cageFace(lump, face, data) {
     if (e.geomType !== "LINE") throw new Error("a smooth cage needs a face with four straight sides");
     for (const p of [e.startPoint, e.endPoint]) if (!ends.some((q) => Math.hypot(q[0] - p.x, q[1] - p.y, q[2] - p.z) < 1e-6)) ends.push([p.x, p.y, p.z]);
   }
-  if (ends.length !== 4) throw new Error("a smooth cage needs a face with four corners");
   const fn = face.normalAt(), l = Math.hypot(fn.x, fn.y, fn.z), n = [fn.x / l, fn.y / l, fn.z / l];
-  const mid = [0, 1, 2].map((k) => ends.reduce((s, p) => s + p[k], 0) / 4);
+  const mid = [0, 1, 2].map((k) => ends.reduce((s, p) => s + p[k], 0) / ends.length);
   const e1 = ends[0].map((v, k) => v - mid[k]), e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
   const angle = (p) => Math.atan2(p.reduce((s, v, k) => s + (v - mid[k]) * e2[k], 0), p.reduce((s, v, k) => s + (v - mid[k]) * e1[k], 0));
-  const round = ends.sort((a, b) => angle(a) - angle(b));
+  // (a side cut in two by a neighbour is still one side: a point straight along it is no corner)
+  const turned = ends.sort((a, b) => angle(a) - angle(b));
+  const way = (a, b) => { const d = b.map((v, k) => v - a[k]), l = Math.hypot(...d) || 1; return d.map((v) => v / l); };
+  const round = turned.filter((p, i) => { const a = way(turned[(i + turned.length - 1) % turned.length], p), b = way(p, turned[(i + 1) % turned.length]); return Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]) > 0.02; });
+  if (round.length !== 4) throw new Error("a smooth cage needs a face with four corners");
+  mid.splice(0, 3, ...[0, 1, 2].map((k) => round.reduce((s, p) => s + p[k], 0) / 4));
   // (which corner is which: the turn of them that fits the corners the step keeps, the middles laid on each other)
   const was = [0, 1, 2].map((k) => data.c.reduce((s, p) => s + p[k], 0) / 4);
   const fit = (r) => data.c.reduce((s, p, i) => s + Math.hypot(...[0, 1, 2].map((k) => p[k] - was[k] - (round[(i + r) % 4][k] - mid[k]))) ** 2, 0);

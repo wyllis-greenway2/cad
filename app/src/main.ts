@@ -2512,7 +2512,9 @@ function brushRadius(at: Vec3): number {
 /** The brush's disc where the pointer is (and across the middle, when mirrored). */
 function sculptRing(x: number, y: number): void {
   sculptPointer = [x, y];
+  const drawn = sculptJob!.still;
   const at = sculptAt(x, y);
+  if (sculptJob!.still !== drawn) sculptDraw(); // (another body came under the brush: it is drawn as the brush's)
   if (!at) return sculptRingOff();
   const radius = sculptStroke?.radius ?? brushRadius(at);
   const others = sculptJob!.mirrored(at as [number, number, number], radius, sculptBar.choice.mirror);
