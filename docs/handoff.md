@@ -12273,3 +12273,7 @@ shallower. Next: cut out at higher resolution still, or a better capture from th
 ## Handoff 3374 — 2026-12-27
 
 `in_3836`: experiment `prototypes/scan3d-repeat/`: reading the depth in overlapping pieces is clearly better on the owner's frieze; combining repeats/mirrors was worse with this alignment. The app is unchanged.
+
+## Handoff 3375 — 2026-12-27
+
+`in_3837`: the fresh capture page walks through three passes. Syntax and docs checked; not run in a browser.

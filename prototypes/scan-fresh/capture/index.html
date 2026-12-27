@@ -30,7 +30,9 @@
   <p>You can also carry on without it.</p>
 </div>
 <div id="bars"></div>
+<button id="next" hidden>Skip this pass</button>
 <div id="setup">
+  <p>Tape the page to stiff card, with nothing private printed on it. Keep the phone fairly still and turn the card.</p>
   <select id="paper"><option value="A4">A4 paper</option><option value="Letter">US Letter paper</option></select>
 </div>
 <button id="go">Start</button>
@@ -41,15 +43,20 @@ import { turnBetween } from "./turn.js";
 const $ = (id) => document.getElementById(id);
 const BARE_NEEDS = 12, SECTORS = 12, PER_SECTOR = 2;
 const DARK = 55, MOVING = 14, DIFFERENT = 3;
-const LOW = 35; // degrees of downward tilt: without any view under this, walls grow under whatever overhangs
-const NO_SENSOR = 40; // tilt assumed when the phone gives none
+// One turn at each height, lowest first: the angle is how far the phone looks down.
+const PASSES = [
+  { name: "Low", how: "Hold the phone nearly side-on, just high enough to still see the paper.", from: 5, to: 30 },
+  { name: "Middle", how: "Raise the phone to look down at about 45°.", from: 30, to: 52 },
+  { name: "High", how: "Raise the phone to look down at about 65°, into the top.", from: 52, to: 78 },
+];
 
 // The report: everything needed to see afterwards what the page did on this phone.
 const log = [], errors = [], shots = [];
 // Sensor readings timed from the start of each video, to compare with the angle read from the picture.
 const sensor = [];
 let sensorAt = 0;
-let said, camera = null, turned = 0;
+const passStarts = [];
+let said, camera = null, turned = 0, pass = 0;
 addEventListener("error", (e) => errors.push(`${e.message} (line ${e.lineno})`));
 addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
 
@@ -87,7 +94,7 @@ function follow() {
   const rgba = look.getImageData(0, 0, w, h).data;
   const grey = new Float32Array(w * h);
   for (let i = 0; i < grey.length; i++) grey[i] = (rgba[4 * i] + rgba[4 * i + 1] + rgba[4 * i + 2]) / 3;
-  const step = before ? turnBetween(before, grey, w, h, down ?? NO_SENSOR, roll) * 180 / Math.PI : 0;
+  const step = before ? turnBetween(before, grey, w, h, down ?? (PASSES[pass].from + PASSES[pass].to) / 2, roll) * 180 / Math.PI : 0;
   turnedBy += step;
   if (Math.abs(step) > 0.5) turnSeen = performance.now();
   before = grey;
@@ -116,7 +123,7 @@ function measure() {
 }
 
 const sector = () => Math.floor((((turnedBy % 360) + 360) % 360) / (360 / SECTORS)) % SECTORS;
-const missing = () => counts.sides.filter((c) => c < PER_SECTOR).length;
+const missing = () => counts.sides[pass].filter((c) => c < PER_SECTOR).length;
 
 function tick() {
   if (stage !== "bare" && stage !== "object") return;
@@ -128,7 +135,7 @@ function tick() {
   sharps.push(m.sharp); if (sharps.length > 60) sharps.shift();
   const usual = [...sharps].sort((a, b) => a - b)[sharps.length >> 1];
   if (stage === "object" && down != null && down > -5 && m.motion <= MOVING) lowest = Math.min(lowest ?? 90, down);
-  const full = stage === "bare" ? counts.bare >= BARE_NEEDS : counts.sides[sector()] >= PER_SECTOR;
+  const full = stage === "bare" ? counts.bare >= BARE_NEEDS : counts.sides[pass][sector()] >= PER_SECTOR;
 
   let say;
   if (m.light < DARK) say = "Too dark: add light.";
@@ -140,10 +147,16 @@ function tick() {
     else if (!full && m.change > 1) keep(m);
     if (full) say = "Got the page. Tap Next.";
   } else {
-    if (!full && m.change > DIFFERENT) keep(m);
-    if (missing()) say = full ? "This side is done: turn further." : "Keep turning the sheet slowly.";
-    else if (lowest != null && lowest > LOW) say = "All sides done. Do one more turn with the phone lower.";
-    else say = "That is enough. Tap Finish.";
+    const { name, how, from, to } = PASSES[pass];
+    const off = down == null ? "" : down > to ? "Lower the phone." : down < from ? "Raise the phone." : "";
+    if (!off && !full && m.change > DIFFERENT) keep(m);
+    const last = pass === PASSES.length - 1;
+    if (!missing()) say = last ? "All three passes done. Tap Finish." : `${name} pass done. Tap Next pass.`;
+    else if (off) say = `${off} ${how}`;
+    else say = full ? "This side is done: turn about 30° more." : "Turn about 30°, then hold still for a second.";
+    if (pass === 0 && missing()) say += " Where you can see through a gap, such as a handle, hold longer.";
+    $("next").hidden = last;
+    $("next").textContent = missing() ? "Skip this pass" : "Next pass";
   }
   $("say").textContent = stage === "object" ? `${say} Tilt ${down == null ? "?" : Math.round(down) + "°"}, turned ${Math.round(turnedBy)}°.${performance.now() - turnSeen > 4000 ? " Not seeing a turn." : ""}${down == null ? " No tilt sensor." : ""}` : say;
   if (say !== said || log.length === 0 || performance.now() - log.at(-1).at > 2000)
@@ -155,7 +168,7 @@ function tick() {
 
 function keep(m) {
   lastKept = m.grey;
-  kept.push({ stage, seconds: +((performance.now() - started) / 1000).toFixed(2), down: down && Math.round(down), turnedBy: Math.round(turnedBy), sharp: Math.round(m.sharp) });
+  kept.push({ stage, seconds: +((performance.now() - started) / 1000).toFixed(2), down: down && Math.round(down), turnedBy: Math.round(turnedBy), sharp: Math.round(m.sharp), pass });
   if (kept.length % 3 === 1 && shots.length < 40) {
     const c = document.createElement("canvas"), s = 320 / Math.max(view.videoWidth, view.videoHeight);
     c.width = view.videoWidth * s; c.height = view.videoHeight * s;
@@ -163,7 +176,7 @@ function keep(m) {
     shots.push(c.toDataURL("image/jpeg", 0.6));
   }
   if (stage === "bare") counts.bare++;
-  else counts.sides[sector()]++;
+  else counts.sides[pass][sector()]++;
 }
 
 function draw() {
@@ -177,17 +190,26 @@ function draw() {
 function dial() {
   const inner = 50, outer = 96;
   const point = (radius, degrees) => `${(radius * Math.cos(degrees * Math.PI / 180)).toFixed(1)} ${(-radius * Math.sin(degrees * Math.PI / 180)).toFixed(1)}`;
-  const parts = counts.sides.map((c, k) => {
+  const parts = counts.sides[pass].map((c, k) => {
     const to = -90 - k * 30 + turnedBy, from = to - 28;
     const colour = c >= PER_SECTOR ? "#4c8" : c ? "#275" : "#333";
     return `<path fill="${colour}" d="M${point(outer, from)} A${outer} ${outer} 0 0 0 ${point(outer, to)} L${point(inner, to)} A${inner} ${inner} 0 0 1 ${point(inner, from)}Z"/>`;
   }).join("");
-  const low = lowest == null ? "" : lowest > LOW
-    ? `<br>Lowest view so far: ${Math.round(lowest)}°. Try to get under ${LOW}°.`
-    : `<br>Lowest view so far: ${Math.round(lowest)}°. Good.`;
-  return `<svg viewBox="-100 -100 200 212" width="190" height="200">${parts}<path fill="#fc4" d="M0 99 L-8 111 L8 111Z"/></svg>
-    <div>Sides still missing: ${missing()} of ${SECTORS}.${low}</div>`;
+  const steps = PASSES.map((p, k) => {
+    const done = counts.sides[k].every((c) => c >= PER_SECTOR);
+    return `<span style="padding:0 6px;${k === pass ? "border-bottom:2px solid #fc4" : ""}">${k + 1}. ${p.name}${done ? " ✓" : ""}</span>`;
+  }).join("");
+  return `<div>${steps}</div><svg viewBox="-100 -100 200 212" width="190" height="200">${parts}<path fill="#fc4" d="M0 99 L-8 111 L8 111Z"/></svg>
+    <div>${PASSES[pass].how}<br>Sides still missing: ${missing()} of ${SECTORS}.</div>`;
 }
+
+$("next").onclick = () => {
+  if (stage !== "object" || pass >= PASSES.length - 1) return;
+  pass++;
+  passStarts.push({ pass, seconds: +((performance.now() - started) / 1000).toFixed(2) });
+  $("next").hidden = pass === PASSES.length - 1;
+  draw();
+};
 
 function record(name) {
   stage = name;
@@ -210,7 +232,7 @@ function finish() {
 const report = () => JSON.stringify({
   notes: $("notes").value, errors, phone: navigator.userAgent, screen: [screen.width, screen.height], camera,
   orientationEvents: turned, paper: $("paper").value, turnedBy: Math.round(turnedBy), lowest: lowest && Math.round(lowest), stage, counts,
-  videos: files.map(([name, blob]) => [name, blob.size]), kept, log, sensor, shots,
+  videos: files.map(([name, blob]) => [name, blob.size]), kept, passStarts, log, sensor, shots,
 });
 const newSession = () => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
 
@@ -267,7 +289,7 @@ $("go").onclick = async () => {
     await view.play();
     navigator.wakeLock?.request("screen").catch(() => {});
     session = newSession();
-    counts = { bare: 0, sides: Array(SECTORS).fill(0) };
+    counts = { bare: 0, sides: PASSES.map(() => Array(SECTORS).fill(0)) };
     $("setup").hidden = true;
     $("go").textContent = "Next: add the object";
     record("bare");
@@ -281,6 +303,7 @@ $("go").onclick = async () => {
     $("go").textContent = "Finish";
     record("object");
   } else if (stage === "object") {
+    $("next").hidden = true;
     await finish();
     send();
   } else if (stage === "failed") send();

@@ -16369,3 +16369,8 @@ Asked whether to try sharper outlines to remove the dent under the handle.
 Try combining repeats and mirrors on the frieze photo, proposed in answer to the question before it.
 
 > Try it on this photo
+
+## in_3837 — 2026-12-27 — approval
+Asked whether the capture page should walk through a low, a middle and a high pass.
+
+> yes, make the capture page walk me through the three passes
