@@ -7266,4 +7266,10 @@ export const VI: Record<string, string> = {
   "Later changes to the model show again when you apply.": "Các thay đổi sau đó của mô hình sẽ hiện lại khi bạn áp dụng.",
   "Mesh detail could not be opened on this body.": "Không mở được Độ mịn lưới trên khối này.",
   "Mesh detail was not applied, because a step would fail": "Không áp dụng Độ mịn lưới vì sẽ có một bước bị lỗi",
+  "Connection": "Mối ghép",
+  "Edit this connection": "Sửa mối ghép này",
+  "Change the mating face": "Đổi mặt ghép",
+  "Make the mating part": "Tạo chi tiết ghép",
+  "Part thickness": "Độ dày chi tiết",
+  "the mating part needs a thickness above zero": "chi tiết ghép cần độ dày lớn hơn không",
 };

@@ -7266,4 +7266,10 @@ export const JA: Record<string, string> = {
   "Later changes to the model show again when you apply.": "適用すると、後で行ったモデルの変更が再び表示されます。",
   "Mesh detail could not be opened on this body.": "このボディではメッシュの細かさを開けませんでした。",
   "Mesh detail was not applied, because a step would fail": "ステップが失敗するため、メッシュの細かさは適用されませんでした",
+  "Connection": "接合",
+  "Edit this connection": "この接合を編集",
+  "Change the mating face": "相手の面を変更",
+  "Make the mating part": "相手の部品を作る",
+  "Part thickness": "部品の厚さ",
+  "the mating part needs a thickness above zero": "相手の部品の厚さはゼロより大きくしてください",
 };

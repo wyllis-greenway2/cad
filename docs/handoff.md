@@ -12292,24 +12292,32 @@ shallower. Next: cut out at higher resolution still, or a better capture from th
 
 ## Handoff 3379 — 2026-12-27
 
-`in_3840`, branch `claude/serene-mccarthy-1887o9` (started from the main line). (1) The rows are Scan to Sketch, Scan to Impression and
+`in_3840`: reading the depth in pieces tried on 11 more photos: better only on the frieze, worse on 6 (`prototypes/scan3d-repeat/README.md`). Not added to the app.
+
+## Handoff 3380 — 2026-12-27
+
+`in_3841`: Connect icon on connected faces (`connectChipOf`, `connectAction`), Make the mating part (`make`), places stretched with the face (`facefit.mjs` `stretched`), faces read where they are now. **Run:** typecheck, node --check, check_i18n (two texts of `picture-thread`/`picture-worker` still fail, pinned before), check_words, check_layers (`shared/memory.ts`, pinned before). **Not run:** nothing in the kernel or the app.
+
+## Handoff 3381 — 2026-12-27
+
+`in_3842`, branch `claude/serene-mccarthy-1887o9` (started from the main line). (1) The rows are Scan to Sketch, Scan to Impression and
 Scan to 3D (`dec_scan_names`). (2) Line art has **Find patterns**, with ticks, Perfect and Strictness (`dec_scan_compose`,
 `scan2d/compiler/compose.ts`). **Run:** the finder and tracer in Node on the owner's pictures; typecheck, check_docs, check_words; check_i18n
 and check_layers fail only on files not touched (`picture-thread.ts`, `picture-worker.ts`, `shared/memory.ts`). **Not run:** nothing in the
 app's page (the panel and the thread are untried); no tests. On the grey mandala one setting takes about 8 s or more.
 
-## Handoff 3380 — 2026-12-27
-
-`in_3841`: experiment `prototypes/scan-zones/` (zones first, then the order in each): flower and vine borders found, rings not. The app is
-unchanged since 3379. Main line merged in. **Run:** the experiment, typecheck, check_docs. **Not run:** no tests, nothing in a browser.
-
-## Handoff 3381 — 2026-12-27
-
-`in_3842`: experiment `prototypes/scan-zones/depth.py`: the depth model's grooves cut the flower border right on all four sides; offered,
-not built into the app. **Run:** the experiment, check_docs. **Not run:** no tests, nothing in a browser.
-
 ## Handoff 3382 — 2026-12-27
 
-`in_3843`: experiment `prototypes/scan-zones/rebuild.py`: the depth reading of the deity panel rebuilt with straight frames, true circles,
+`in_3843`: experiment `prototypes/scan-zones/` (zones first, then the order in each): flower and vine borders found, rings not. The app is
+unchanged since 3379. Main line merged in. **Run:** the experiment, typecheck, check_docs. **Not run:** no tests, nothing in a browser.
+
+## Handoff 3383 — 2026-12-27
+
+`in_3844`: experiment `prototypes/scan-zones/depth.py`: the depth model's grooves cut the flower border right on all four sides; offered,
+not built into the app. **Run:** the experiment, check_docs. **Not run:** no tests, nothing in a browser.
+
+## Handoff 3384 — 2026-12-27
+
+`in_3845`: experiment `prototypes/scan-zones/rebuild.py`: the depth reading of the deity panel rebuilt with straight frames, true circles,
 one evenly spaced flower and a partial mirror; offered for the app, not built. **Run:** the experiment, check_docs. **Not run:** no tests,
 nothing in a browser.

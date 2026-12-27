@@ -7266,4 +7266,10 @@ export const ZHTW: Record<string, string> = {
   "Later changes to the model show again when you apply.": "套用後，模型之後的變更會重新顯示。",
   "Mesh detail could not be opened on this body.": "無法在此實體上開啟網格精細度。",
   "Mesh detail was not applied, because a step would fail": "網格精細度未套用，因為會有步驟失敗",
+  "Connection": "連接",
+  "Edit this connection": "編輯此連接",
+  "Change the mating face": "更換配合面",
+  "Make the mating part": "產生配合件",
+  "Part thickness": "零件厚度",
+  "the mating part needs a thickness above zero": "配合件的厚度必須大於零",
 };

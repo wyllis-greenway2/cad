@@ -7266,4 +7266,10 @@ export const PL: Record<string, string> = {
   "Later changes to the model show again when you apply.": "Późniejsze zmiany modelu pojawią się ponownie po zastosowaniu.",
   "Mesh detail could not be opened on this body.": "Nie udało się otworzyć gęstości siatki dla tej bryły.",
   "Mesh detail was not applied, because a step would fail": "Gęstości siatki nie zastosowano, bo któryś krok by zawiódł",
+  "Connection": "Połączenie",
+  "Edit this connection": "Edytuj to połączenie",
+  "Change the mating face": "Zmień ścianę parującą",
+  "Make the mating part": "Utwórz część parującą",
+  "Part thickness": "Grubość części",
+  "the mating part needs a thickness above zero": "część parująca wymaga grubości większej od zera",
 };

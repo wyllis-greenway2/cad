@@ -7266,4 +7266,10 @@ export const CS: Record<string, string> = {
   "Later changes to the model show again when you apply.": "Pozdější změny modelu se znovu ukážou po použití.",
   "Mesh detail could not be opened on this body.": "Jemnost sítě se na tomto tělese nepodařilo otevřít.",
   "Mesh detail was not applied, because a step would fail": "Jemnost sítě nebyla použita, protože by některý krok selhal",
+  "Connection": "Spoj",
+  "Edit this connection": "Upravit tento spoj",
+  "Change the mating face": "Změnit protiplochu",
+  "Make the mating part": "Vytvořit protikus",
+  "Part thickness": "Tloušťka dílu",
+  "the mating part needs a thickness above zero": "protikus potřebuje tloušťku větší než nula",
 };

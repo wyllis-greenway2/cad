@@ -7266,4 +7266,10 @@ export const PT: Record<string, string> = {
   "Later changes to the model show again when you apply.": "As alterações posteriores ao modelo voltam a aparecer ao aplicar.",
   "Mesh detail could not be opened on this body.": "Não foi possível abrir o Detalhe da malha neste corpo.",
   "Mesh detail was not applied, because a step would fail": "O Detalhe da malha não foi aplicado, porque um passo falharia",
+  "Connection": "Ligação",
+  "Edit this connection": "Editar esta ligação",
+  "Change the mating face": "Mudar a face de encaixe",
+  "Make the mating part": "Criar a peça correspondente",
+  "Part thickness": "Espessura da peça",
+  "the mating part needs a thickness above zero": "a peça correspondente precisa de uma espessura acima de zero",
 };

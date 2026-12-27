@@ -7266,4 +7266,10 @@ export const BN: Record<string, string> = {
   "Later changes to the model show again when you apply.": "প্রয়োগ করলে মডেলের পরের পরিবর্তনগুলো আবার দেখা যাবে।",
   "Mesh detail could not be opened on this body.": "এই বডিতে মেশের সূক্ষ্মতা খোলা যায়নি।",
   "Mesh detail was not applied, because a step would fail": "মেশের সূক্ষ্মতা প্রয়োগ হয়নি, কারণ একটি ধাপ ব্যর্থ হতো",
+  "Connection": "সংযোগ",
+  "Edit this connection": "এই সংযোগ সম্পাদনা",
+  "Change the mating face": "জোড়ার তল বদলান",
+  "Make the mating part": "জোড়ার অংশ বানান",
+  "Part thickness": "অংশের পুরুত্ব",
+  "the mating part needs a thickness above zero": "জোড়ার অংশের পুরুত্ব শূন্যের বেশি হতে হবে",
 };

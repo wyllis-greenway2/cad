@@ -7266,4 +7266,10 @@ export const KO: Record<string, string> = {
   "Later changes to the model show again when you apply.": "적용하면 이후의 모델 변경이 다시 표시됩니다.",
   "Mesh detail could not be opened on this body.": "이 바디에서는 메시 세밀도를 열 수 없습니다.",
   "Mesh detail was not applied, because a step would fail": "실패하는 단계가 있어 메시 세밀도를 적용하지 않았습니다",
+  "Connection": "결합",
+  "Edit this connection": "이 결합 편집",
+  "Change the mating face": "맞물릴 면 바꾸기",
+  "Make the mating part": "맞물릴 부품 만들기",
+  "Part thickness": "부품 두께",
+  "the mating part needs a thickness above zero": "맞물릴 부품의 두께는 0보다 커야 합니다",
 };

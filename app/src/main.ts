@@ -2268,8 +2268,12 @@ function connectStart() {
 function connectAsk() {
   const one = connectPicks?.length === 1 ? connectPicks[0]! : null;
   connectPanel.wait(one ? "Select the face that mates with it" : "Select two faces that mate");
-  connectPanel.extra(one ? "This face only" : null, () => { const f = one ? connectAlone(scene(state.session), one) : null; if (f) connectBegin(f); });
+  const alone = (make?: number) => { const f = one ? connectAlone(scene(state.session), one) : null; if (f) connectBegin(make ? { ...f, make } : f); };
+  connectPanel.thickness(null);
+  connectPanel.extra(one ? [{ label: "This face only", click: () => alone() }, { label: "Make the mating part", click: () => alone(MATE_THICK) }] : []);
 }
+/** How thick a part made to mate with a face is to begin with, mm. */
+const MATE_THICK = 5;
 /** A connector made on one face alone, now to be paired: its step is taken back, the mate is asked for, and it is made again with both. */
 let connectKept: { values: LipValues; layout: Layout | null; restore: Session } | null = null;
 function connectPair() {
@@ -2280,7 +2284,7 @@ function connectPair() {
   const bare = job.edit ? run(job.edit, { type: "removeStep", id: job.step }, { watchAll: true }) : job.base;
   const ref = job.faces.refs[0];
   connectJob = null;
-  state = { ...state, session: bare };
+  state = { ...state, session: { ...bare, click: { ...bare.click, selection: [] } } }; // (what was selected would be taken at once as the mate)
   saidAgain();
   dirty = true;
   connectPicks = [ref];
@@ -2333,6 +2337,17 @@ function connectReopen(id: string, params: Readonly<Record<string, number | stri
   connectShow();
   connectLay(values);
 }
+/** A connected face's icon: the window on that connector again, then, as asked, its mate or a part made for it. */
+function connectAction(id: string) {
+  const [, what, step] = id.split(":");
+  const found = scene(state.session).steps.find((x) => x.id === step);
+  if (!found) return;
+  connectEnd(true);
+  connectReopen(found.id, found.params);
+  if (what === "pair") return connectPair();
+  const job = connectHeld();
+  if (what === "make" && job) { connectJob!.faces = { ...connectJob!.faces, make: MATE_THICK }; connectShow(); connectMake(connectJob!.values); }
+}
 /** The window's parts for this connector: where a face of another size goes, and the mate still to be picked. */
 function connectShow() {
   const job = connectJob;
@@ -2340,7 +2355,9 @@ function connectShow() {
   const f = job.faces;
   job.placing = f.place && f.refs ? placingOf(job.before, f.refs[f.lay === "b" ? 1 : 0], f.refs[f.lay === "b" ? 0 : 1]) : null;
   connectPanel.place(job.placing ? f.place! : null);
-  connectPanel.extra(f.alone ? "Pick mating face" : null, connectPair);
+  const remake = (make: number | undefined): void => { if (!connectHeld() || !connectJob) return; const { make: _, ...rest } = connectJob.faces; connectJob.faces = make ? { ...rest, make } : rest; connectShow(); connectMake(connectJob.values); };
+  connectPanel.thickness(f.alone && f.make ? f.make : null, remake);
+  connectPanel.extra([{ label: f.alone && !f.make ? "Pick mating face" : "Change the mating face", click: connectPair }, ...(f.alone && !f.make ? [{ label: "Make the mating part", click: () => remake(MATE_THICK) }] : [])]);
 }
 /** The places of the parts, from the layout (a new one for a type just chosen); why there are none, or null. */
 function connectLay(v: LipValues): string | null {
@@ -2478,10 +2495,10 @@ function connectMake(v: LipValues) {
   if (connectJob.laid) v = { ...v, count: Math.min(100, connectJob.laid.spots.length) };
   connectJob.values = v;
   if (unlaid) { connectPanel.say(unlaid); dirty = true; return; }
-  const laid = connectJob.laid ? { at: connectJob.laid.at, layout: JSON.stringify(connectJob.layout) } : undefined;
+  const laid = connectJob.laid ? { at: connectJob.laid.at, sized: connectJob.laid.sized, layout: JSON.stringify(connectJob.layout) } : undefined;
   const crowd = v.kind !== "rail" && !!connectJob.laid?.spots.some((a, i, all) => all.slice(i + 1).some((b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2]) < v.width + 2 * v.gap));
   const lip: Command = connectJob.edit
-    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, snap: v.snap, flip: v.flip ? 1 : 0, at: laid?.at ?? "", layout: laid?.layout ?? "", lay: connectJob.faces.lay, put: connectJob.faces.place ? placeText(connectJob.faces.place) : "" } }
+    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, snap: v.snap, flip: v.flip ? 1 : 0, at: laid?.at ?? "", sized: laid?.sized ?? "", make: connectJob.faces.alone ? connectJob.faces.make ?? 0 : 0, layout: laid?.layout ?? "", lay: connectJob.faces.lay, put: connectJob.faces.place ? placeText(connectJob.faces.place) : "" } }
     : lipCommand(connectJob.step, connectJob.faces, v, laid);
   const next = run(connectJob.base, connectJob.edit ? withSiblings(connectJob, lip, v) : lip, { watchAll: true });
   state = { ...state, session: next };
@@ -3570,6 +3587,7 @@ function dispatch(i: Intent, again = false) {
   }
   if ((i.type === "undo" || (i.type === "runAction" && i.id === "undo")) && takeUpCanceled()) return;
   if (dctx.open && !SHEET_PASSES.has(i.type)) return;
+  if (i.type === "runAction" && i.id.startsWith("connect:")) return connectAction(i.id);
   if (i.type === "runAction" && i.id.startsWith("fastener:")) return fastenerAction(i.id, (i as { part?: Ref }).part);
   if (state?.repick && repickOf(state) && (i.type === "runAction" || i.type === "open" || (i.type === "menu" && i.button))) return; // (what the page does itself, a paste, a text, another file, the ⋯ list, waits until Pick again is left)
   if (dctx.open && i.type === "menu" && !i.button) return; // (a right click on a sheet is the sheet's ring, not the model's)

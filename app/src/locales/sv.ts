@@ -7266,4 +7266,10 @@ export const SV: Record<string, string> = {
   "Later changes to the model show again when you apply.": "Senare ändringar av modellen visas igen när du verkställer.",
   "Mesh detail could not be opened on this body.": "Nätdetalj kunde inte öppnas för den här kroppen.",
   "Mesh detail was not applied, because a step would fail": "Nätdetalj verkställdes inte, eftersom ett steg skulle misslyckas",
+  "Connection": "Fog",
+  "Edit this connection": "Redigera denna fog",
+  "Change the mating face": "Byt motyta",
+  "Make the mating part": "Skapa motstycket",
+  "Part thickness": "Delens tjocklek",
+  "the mating part needs a thickness above zero": "motstycket behöver en tjocklek över noll",
 };

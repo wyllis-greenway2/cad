@@ -7266,4 +7266,10 @@ export const ZH: Record<string, string> = {
   "Later changes to the model show again when you apply.": "应用后，模型之后的更改会重新显示。",
   "Mesh detail could not be opened on this body.": "无法在此实体上打开网格精细度。",
   "Mesh detail was not applied, because a step would fail": "网格精细度未应用，因为会有步骤失败",
+  "Connection": "连接",
+  "Edit this connection": "编辑此连接",
+  "Change the mating face": "更换配合面",
+  "Make the mating part": "生成配合件",
+  "Part thickness": "零件厚度",
+  "the mating part needs a thickness above zero": "配合件的厚度必须大于零",
 };
