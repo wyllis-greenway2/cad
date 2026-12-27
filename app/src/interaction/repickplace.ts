@@ -20,7 +20,7 @@ import { facePlaneFields } from "./tools.ts";
 import type { Session } from "./session.ts";
 
 /** Whether what is said of a sketch or a gear step is about which face it is on. */
-const aboutFace = (words: string | undefined): boolean => !!words && (words.includes("divided this face again: check which piece") /* i18n:ok matched, not shown */ || words.includes(TURNED_BACK) || words.includes(GEAR_ADRIFT));
+const aboutFace = (words: string | undefined): boolean => !!words && (words.includes("divided this face again: check which piece") /* i18n:ok matched, not shown */ || words.includes("the cut has changed: check which piece") /* i18n:ok matched, not shown */ || words.includes(TURNED_BACK) || words.includes(GEAR_ADRIFT));
 
 const gearOfStep = (sc: Scene, st: Step | undefined): string | null => (st && typeof st.params.gear === "string" && sc.gears?.some((g) => g.id === st.params.gear) ? st.params.gear : null);
 /** The gear a target is about: a gear's step, or the row of one that has no step. */

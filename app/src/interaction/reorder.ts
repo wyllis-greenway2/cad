@@ -20,6 +20,7 @@
 //    row 12); a turn or a scale and such a step do not change places, because the point a turn is about is the kernel's to say at the turn's place in the list.
 // A sketch is not a step and has no place of its own in the order (its row stands before the first step made from it, wherever that step goes), so a step cannot be put before its sketch.
 // What cannot be told from the model's own records is not refused: a later step that then cannot be made is kept, red, with why, as after any change (`dec_history_navigation`, `dec_insert_step`).
+import { withoutSides } from "../shared/pieceside.mjs";
 import type { Ref } from "../shared/ref.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import { figureRefs, usesFigures, isSuppressed, frozenOf } from "../operation/scene.ts";
@@ -95,9 +96,9 @@ function stepsNamed(text: string, ids: ReadonlySet<string>): string[] {
  */
 function namesKept(st: Step): Step["params"] {
   const fz = frozenOf(st);
-  if (!fz) return st.params;
-  const ops = fz.ops.map((o) => { const on = (o as { on?: Record<string, unknown> }).on; if (!on) return o; const { body: _body, ...rest } = on; return { ...(o as object), on: rest }; });
-  return { ...st.params, frozen: JSON.stringify({ ...fz, ops }) };
+  if (!fz) return withoutSides(st.params);
+  const ops = fz.ops.map((o) => { const on = (o as { on?: Record<string, unknown> }).on; if (!on) return o; const { body: _body, side: _side, ...rest } = on; return { ...(o as object), on: rest }; });
+  return { ...withoutSides(st.params), frozen: JSON.stringify({ ...fz, ops }) };
 }
 /**
  * For each step, the steps it needs before it and why (see the top of the file), read from the scene as it is. A step that names one more than one way is said by the first of: its body, its sketch's face,

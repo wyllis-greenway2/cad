@@ -5,6 +5,7 @@ import type { Scene, Relation, EdgeAnchor } from "./scene.ts";
 import { lookup } from "./scene.ts";
 import type { Plane, Part } from "./part.ts";
 import { normalOfPlane, roundOf, traceOfFace } from "./part.ts";
+import { edgeFits, sameSide, samePiece } from "../shared/pieceside.mjs";
 import { NONE, applyPoint, applyDir, compose, motionOf, leftAlone } from "./frames.ts";
 import type { Rigid } from "./frames.ts";
 
@@ -246,6 +247,80 @@ function cornerNames(scene: Scene): Map<Ref, string> {
   return out;
 }
 
+type Faces = Map<string, string>; // (face name -> what bounds it where it is a piece, else "")
+const AT_CORNERS = new WeakMap<Scene, Map<Ref, { faces: Faces; cuts: string[] }>>();
+/** The faces that meet at each corner of the body, each with what bounds it: told from the edges there, as `cornerNames` tells them. */
+function cornerFaces(scene: Scene): Map<Ref, { faces: Faces; cuts: string[] }> {
+  let out = AT_CORNERS.get(scene);
+  if (out) return out;
+  out = new Map();
+  for (const p of Object.values(scene.parts)) {
+    if (p.origin !== "body" || p.kind !== "line" || p.cut || p.piece || p.mid || !p.stable) continue;
+    const names = p.stable.replace(/#\d+$/, "").split("|"), sides = (p.beside ?? "").split("|");
+    for (const c of [p.a, p.b]) {
+      let at = out.get(c);
+      if (!at) out.set(c, (at = { faces: new Map(), cuts: [] }));
+      for (const [i, n] of names.entries()) if (!at.faces.get(n)) at.faces.set(n, sides[i] ?? "");
+      for (const cut of p.cuts ?? []) if (!at.cuts.includes(cut)) at.cuts.push(cut);
+    }
+  }
+  AT_CORNERS.set(scene, out);
+  return out;
+}
+/** Whether the faces at a corner now are those kept: "same", "other" (a face that keeps its name is another piece), or null. */
+function cornerFits(kept: [string, string][], now: Faces, cuts: string[]): "same" | "other" | null {
+  const left = new Map(now);
+  // (pieces first, by what bounds them; then the rest by name)
+  for (const [n, s] of [...kept].sort((x, y) => Number(!!y[1]) - Number(!!x[1]))) {
+    const hit = [...left].find(([m, t]) => { const v = samePiece(s, t, cuts); return v === "same" || (v === null && m === n); });
+    if (!hit) return kept.some(([m, was]) => samePiece(was, now.get(m), cuts) === "other") ? "other" : null;
+    left.delete(hit[0]);
+  }
+  return left.size ? null : "same";
+}
+/** What a description keeps of the pieces it is on (`beside`, `cuts`): nothing where no face beside the part is one piece of a divided face. */
+function piecesKept(scene: Scene, ref: Ref): { beside?: string; cuts?: string[] } {
+  const p = scene.parts[ref];
+  if (p?.kind === "corner") {
+    const at = cornerFaces(scene).get(ref);
+    return at && [...at.faces.values()].some(Boolean) ? { beside: [...at.faces].map(([n, s]) => `${n}=${s}`).join(";"), cuts: at.cuts } : {};
+  }
+  return (p?.kind === "line" || p?.kind === "plane") && p.beside ? { beside: p.beside, cuts: p.cuts ?? [] } : {};
+}
+
+/**
+ * Where a description on a piece of a divided face has gone, told by what bounds the pieces (`dec_split_face_both_pieces`): a cut moved or resized hands a face's name to another piece, and the edge, corner or
+ * face then under the old name, or standing at the old place, is not the one. `{ to }`: the one that is. `{ lost }`: the name is now on another piece and the kept one cannot be told. Null: read as ever.
+ */
+function onItsPiece(scene: Scene, kept: EdgeAnchor, inOwnBody: (r: Ref) => boolean): { to: Ref } | { lost: true } | null {
+  if (!kept.beside || !kept.name || kept.name.startsWith(SEAM)) return null;
+  const cuts = kept.cuts ?? [];
+  let all: { ref: Ref; fit: "same" | "other" | null; named: boolean }[];
+  if (kept.kind === "point") {
+    const faces = kept.beside.split(";").map((t): [string, string] => { const at = t.lastIndexOf("="); return [t.slice(0, at), t.slice(at + 1)]; });
+    const names = cornerNames(scene);
+    all = [...cornerFaces(scene)].map(([ref, at]) => ({ ref, fit: cornerFits(faces, at.faces, cuts), named: names.get(ref) === kept.name }));
+  } else {
+    const face = kept.kind === "face";
+    const base = (n: string): string => (face ? n : n.replace(/#\d+$/, ""));
+    all = Object.values(scene.parts).flatMap((p) => {
+      if (p.origin !== "body" || p.kind !== (face ? "plane" : "line") || !("stable" in p) || !p.stable) return [];
+      const beside = (p as { beside?: string }).beside;
+      const fit = face ? sameSide(kept.beside, beside, cuts) : edgeFits({ name: kept.name!, beside: kept.beside! }, { name: p.stable, ...(beside ? { beside } : {}) }, cuts);
+      return [{ ref: p.ref, fit, named: base(p.stable) === base(kept.name!) }];
+    });
+  }
+  // (something has the name and is not another piece: as ever)
+  if (all.some((x) => x.named && x.fit !== "other")) return null;
+  let found = all.filter((x) => x.fit === "same");
+  // (its own body's first: of two bodies a cut leaves, the names can pass from one to the other as the faces' do)
+  if (found.length > 1) found = found.filter((x) => inOwnBody(x.ref));
+  const rank = /#\d+$/.exec(kept.name)?.[0];
+  if (found.length > 1 && rank) found = found.filter((x) => (scene.parts[x.ref] as { stable?: string }).stable?.endsWith(rank));
+  if (found.length === 1) return { to: found[0]!.ref };
+  return all.some((x) => x.named) ? { lost: true } : null;
+}
+
 /** How a circular edge, a straight edge or a corner of the body looks now, or null if the part is none of these. `axis`: the facing of the sketch's plane, for a straight edge and a corner. */
 function describeEdge(scene: Scene, ref: Ref, axis: Vec3 | null): EdgeAnchor | null {
   const get = lookup(scene);
@@ -285,7 +360,7 @@ export function redescribed(scene: Scene, ref: Ref, a: EdgeAnchor): EdgeAnchor {
   const name = (scene.parts[ref] as { stable?: string } | undefined)?.stable;
   if (!now || !name) return a;
   const same = dot3(now.normal, a.normal) >= 0; // (its direction stays the one the relation's side is counted from)
-  return { ...a, ...now, name, ...(ranksAt(scene, ref) ? { ranked: ranksAt(scene, ref)! } : {}), normal: same ? now.normal : [-now.normal[0], -now.normal[1], -now.normal[2]], after: scene.steps[scene.steps.length - 1]?.id ?? "" };
+  return { ...a, ...now, name, ...piecesKept(scene, ref), ...(ranksAt(scene, ref) ? { ranked: ranksAt(scene, ref)! } : {}), normal: same ? now.normal : [-now.normal[0], -now.normal[1], -now.normal[2]], after: scene.steps[scene.steps.length - 1]?.id ?? "" };
 }
 
 /** The relation with a description of each part of the body it names (a circular edge, a straight edge, a corner), so that the part can be found again (`in_309`, `in_310`). */
@@ -300,7 +375,7 @@ export function withAnchors(scene: Scene, rel: Relation): Relation {
     const a = describeEdge(scene, r, axis);
     const of = get(r)?.of, owner = of ? get(of) : undefined, body = owner?.kind === "body" ? owner.id : undefined;
     const named = a?.kind === "point" ? cornerNames(scene).get(r) : (get(r) as { stable?: string } | undefined)?.stable;
-    if (a) anchors[r] = { ...a, after, ...(body ? { body } : {}), ...(named ? { name: named } : {}), ...(a.kind === "line" && ranksAt(scene, r) ? { ranked: ranksAt(scene, r)! } : {}) };
+    if (a) anchors[r] = { ...a, after, ...(body ? { body } : {}), ...(named ? { name: named } : {}), ...(a.kind === "line" && ranksAt(scene, r) ? { ranked: ranksAt(scene, r)! } : {}), ...(named ? piecesKept(scene, r) : {}) };
   }
   return Object.keys(anchors).length ? { ...rel, anchors } : rel;
 }
@@ -419,6 +494,20 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /**
       const there = get(ref) as { stable?: string } | undefined;
       // (not a named part of the body, or still there; a part standing at the old place that has another lasting name is not the one: an equal hole came to stand where the first was, `in_3037`, item 23)
       if (!kept) continue;
+      // (the face beside it that was picked may have handed its name to another piece: told by what bounds each, before the name or the place is believed)
+      const told = onItsPiece(scene, kept, (r) => !(bodies.has(kept.body ?? "") && bodyOf(r) !== undefined && bodyOf(r) !== kept.body));
+      // (what stands at the old place is another piece: the relation is marked where it is, "?"; with nothing there it is lost)
+      if (told && "lost" in told) { if (there) mark(ref, true); else lost.push(rel.id); continue; }
+      if (told) {
+        const to = told.to;
+        const name = kept.kind === "point" ? cornerNames(scene).get(to) : (get(to) as { stable?: string }).stable;
+        const at: EdgeAnchor = follow(to, { ...kept, ...(name ? { name, ...piecesKept(scene, to) } : {}), ...(kept.kind !== "point" && ranksAt(scene, to) ? { ranked: ranksAt(scene, to)! } : {}) });
+        parts = parts.map((q, k) => (k === i ? to : q));
+        const { [ref]: _was, ...others } = anchors;
+        anchors = { ...others, [to]: at };
+        mark(to, false);
+        continue;
+      }
       // a corner is told by the faces that meet at it (`cornerNames`): the one corner of its body with them is it. One still at the place stays unless its own is elsewhere.
       if (kept.kind === "point" && kept.name?.startsWith("@")) {
         const own = [...cornerNames(scene)].filter(([c, n]) => n === kept.name && !(bodies.has(kept.body ?? "") && bodyOf(c) !== undefined && bodyOf(c) !== kept.body)).map(([c]) => c);

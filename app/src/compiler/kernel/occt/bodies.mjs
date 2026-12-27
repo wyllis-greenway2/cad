@@ -94,9 +94,159 @@ export function moveMarkers(markers, tf) {
  * (`sameNear`): the very solid that had the name; else a solid the operation says it made of that body (`cameFrom`); never a solid that is another body's by either word; and for bodies moved all together, which have
  * no solid to be known by, the place in the list, which such a move keeps. Where one solid is nearer than the rest the name goes to it, as it always did: a file whose bodies share no middle is named as before.
  */
-export function trackBodies(prev, shape, opId, pins = [], from = null) {
-  try { if (from) heirsByRecord(prev, from, shape); return tracked(prev, shape, opId, pins); } finally { heirs.clear(); } // (what the operation said is of this shape only)
+export function trackBodies(prev, shape, opId, pins = [], from = null, told = null) {
+  try {
+    if (from) heirsByRecord(prev, from, shape);
+    const cut = from && told?.names?.size ? piecesNamed(prev, from, shape, opId, told) : null;
+    const markers = tracked(cut?.prev ?? prev, shape, opId, cut ? [...pins, ...cut.pins] : pins, cut?.born, cut?.slots);
+    if (cut) keepPieces(cut, markers, opId, told);
+    return markers;
+  } finally { heirs.clear(); } // (what the operation said is of this shape only)
 }
+
+/*
+ * Which piece of a body cut in two has which name. The middle of the old box (the marker) goes to the other piece when the cut is moved or resized, and name, colour, material, hiding and every step that
+ * names the body went with it. So the step that cut keeps, for each piece, what tells it apart (`pieces` in its numbers). First the walls the cut made on it, by the line of the drawing each came from
+ * (`told.walls`): a piece is on its side of a line wherever the cut is moved and however the body is resized. Then, for what has no such walls, the faces of the body as it was before the cut that only this piece
+ * has. Written after the first answer (`told.out`, the piece the marker chose), and read from then on. A piece trimmed away leaves the others their own names, never the one it had. Where this does not tell, the
+ * place of the piece among the others (lowest corner first) is taken, and that is said (`told.unsure`).
+ * The record: JSON `[[the body's name, [[slot, place, [faces], [walls]]]]]`; slot -1 keeps the body's name, slot n is the n-th new name of the step (`opId`, `opId.1`).
+ */
+const slotId = (opId, n) => (n ? `${opId}.${n}` : opId);
+const byPlace = (a, b) => { const p = [...a.min, ...a.max], q = [...b.min, ...b.max]; for (let i = 0; i < 6; i++) if (Math.abs(p[i] - q[i]) > BOX_SLACK) return p[i] - q[i]; return 0; };
+function readRecord(text) {
+  try { return new Map(text ? JSON.parse(text) : []); } catch { return new Map(); }
+}
+function piecesNamed(prev, from, shape, opId, told) {
+  const was = lumpsOf(from), now = lumpsOf(shape);
+  const record = readRecord(told.record);
+  if (now.length < 2 && !record.size) return null;
+  const owner = new Map();
+  was.forEach((s, i) => facesOf(s).forEach((f) => owner.set(f.hashCode, i)));
+  const groups = new Map(); // a solid of before -> the solids made of it alone, each with the faces it has of it
+  for (const s of now) {
+    const src = new Set(), faces = new Set(), made = new Set();
+    for (const f of facesOf(s)) {
+      // (back through the booleans a step of several made one after the other)
+      let old = false;
+      for (let todo = [f.hashCode], hop = 0; todo.length && hop < 8; hop++) {
+        const next = [];
+        for (const h of todo) {
+          if (owner.has(h)) { old = true; src.add(owner.get(h)); if (told.names.has(h)) faces.add(told.names.get(h)); }
+          else next.push(...(lineageOf(h) ?? []).filter((x) => x !== h));
+        }
+        todo = next;
+      }
+      if (!old) made.add(f.hashCode);
+    }
+    if (src.size !== 1) continue;
+    const [i] = [...src];
+    if (!groups.has(i)) groups.set(i, []);
+    groups.get(i).push({ solid: s, faces, made });
+  }
+  const gone = new Set(); // (bodies of before whose own piece is not there)
+  const out = { prev, pins: [], born: new Map(), slots: new Set(), record, fresh: [], grown: false };
+  for (const e of record.values()) for (const [slot] of e) if (slot >= 0) out.slots.add(slot);
+  for (const [i, list] of groups) {
+    const m = was.length === 1 && prev.length === 1 ? prev[0] : prev.find((p) => p.lump === i);
+    if (!m) continue;
+    const entries = record.get(m.id);
+    if (!entries && list.length < 2) continue;
+    for (const p of list) { p.key = solidKey(p.solid); p.box = box(p.solid); p.walls = told.walls?.(p.solid, p.made) ?? new Set(); }
+    list.sort((a, b) => byPlace(a.box, b.box));
+    if (!entries) { out.fresh.push({ from: m.id, list }); continue; }
+    const got = matched(entries, list, told);
+    let kept = false;
+    got.forEach((entry, k) => {
+      const p = list[k];
+      let slot = entry?.[0];
+      if (slot === undefined) { // (a piece the record has not: a new name, recorded when it has something of its own to be known by)
+        slot = 0;
+        while (out.slots.has(slot)) slot++;
+        out.slots.add(slot);
+        const known = (w) => entries.some((e) => e[3]?.includes(w));
+        if ([...p.walls].some((w) => !known(w)) || !entries.some((e) => e[3]?.length)) { entries.push([slot, k, told_(list, k), [...p.walls].sort()]); out.grown = true; }
+      }
+      if (slot < 0) { out.pins.push({ id: m.id, key: p.key }); kept = true; } else out.born.set(p.key, slotId(opId, slot));
+    });
+    if (!kept) gone.add(m.id);
+  }
+  if (gone.size) out.prev = prev.filter((m) => !gone.has(m.id)); // (the others stay in their order, which is the order of the bodies)
+  return out;
+}
+/** The faces of before that only the k-th of these pieces has. */
+const told_ = (list, k) => [...list[k].faces].filter((f) => list.every((q, j) => j === k || !q.faces.has(f))).sort();
+/**
+ * For each piece (in the order of their places), the entry of the record it is, or undefined for a piece the record has not. A wall only one entry has says which it is. Without one, the faces of the earliest
+ * step of the history that has any to say are asked first: a boss the cut moved past says less than the end of the body.
+ */
+function matched(entries, list, told) {
+  const at = (name) => told.order?.get(name.split(":")[0]) ?? Number.MAX_SAFE_INTEGER;
+  const levels = [...new Set(entries.flatMap((e) => e[2].map(at)))].sort((a, b) => a - b);
+  const score = (p, e) => levels.map((l) => e[2].filter((f) => at(f) === l && p.faces.has(f)).length);
+  const cmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+  const any = (v) => v.some(Boolean);
+  const wallsOf = (e) => e[3] ?? [];
+  const only = entries.map((e) => wallsOf(e).filter((w) => entries.every((o) => o === e || !wallsOf(o).includes(w))));
+  const walled = (p) => entries.map((_, i) => only[i].filter((w) => p.walls.has(w)).length);
+  if (list.length === 1) { // one piece is left: it keeps the body's name unless it is plainly another of the pieces, the body's own being cut away
+    const p = list[0], own = entries.find((e) => e[0] < 0), hit = entries.filter((_, i) => walled(p)[i]);
+    if (hit.includes(own)) return [own];
+    if (hit.length > 1) told.unsure = true;
+    if (hit.length) return [hit.length === 1 ? hit[0] : own];
+    if (p.walls.size || !own?.[2].length) return [own]; // (the cut no longer divides it)
+    const by = entries.filter((e) => any(score(p, e)));
+    return [by.length === 1 ? by[0] : own];
+  }
+  const claims = new Map();
+  list.forEach((p, k) => {
+    const w = walled(p), hits = w.filter(Boolean).length;
+    let i, cls, v;
+    if (hits === 1) { i = w.findIndex(Boolean); cls = 1; v = [w[i]]; }
+    else if (hits > 1) { told.unsure = true; return; }
+    else {
+      const best = entries.map((e, j) => ({ j, v: score(p, e) })).filter((x) => any(x.v)).sort((a, b) => cmp(b.v, a.v));
+      if (!best.length) return;
+      if (best.length > 1 && !cmp(best[0].v, best[1].v)) { told.unsure = true; return; }
+      i = best[0].j; cls = 0; v = best[0].v;
+    }
+    const had = claims.get(i);
+    if (had) told.unsure = true;
+    if (!had || cls > had.cls || (cls === had.cls && cmp(v, had.v) > 0)) claims.set(i, { k, cls, v });
+  });
+  const got = list.map(() => undefined);
+  for (const [i, { k }] of claims) got[k] = entries[i];
+  // (what only one piece had, on both sides, is now on several pieces each: the cut runs another way, and the walls alone say which is which, which is said)
+  if (entries.filter((e) => e[2].some((f) => list.filter((p) => p.faces.has(f)).length > 1)).length > 1) told.unsure = true;
+  // the rest by their places, which is said unless nothing else was left to be: never the name of a piece that had something to be known by when there are fewer pieces than were recorded
+  const free = entries.filter((e) => !got.includes(e)).sort((a, b) => a[1] - b[1]);
+  const left = got.filter((e) => !e).length, all = list.length === entries.length;
+  list.forEach((p, k) => {
+    if (got[k]) return;
+    const i = free.findIndex((e) => all || (!e[2].length && !wallsOf(e).length));
+    if (i < 0) return;
+    const [e] = free.splice(i, 1);
+    if (!all || left > 1 || wallsOf(e).length) told.unsure = true;
+    got[k] = e;
+  });
+  return got;
+}
+/** The record of the step with what it now knows (`told.out`), when that is more than it said. */
+function keepPieces(cut, markers, opId, told) {
+  let grown = cut.grown;
+  for (const { from, list } of cut.fresh) {
+    const entries = list.map((p, k) => {
+      const id = markers.find((m) => m.key === p.key)?.id;
+      const slot = id === from ? -1 : id === opId ? 0 : id?.startsWith(`${opId}.`) ? Number(id.slice(opId.length + 1)) : NaN;
+      return [slot, k, told_(list, k), [...p.walls].sort()];
+    });
+    if (entries.some((e) => Number.isNaN(e[0])) || !entries.some((e) => e[0] < 0)) continue;
+    cut.record.set(from, entries);
+    grown = true;
+  }
+  if (grown) told.out = JSON.stringify([...cut.record]);
+}
+
 /**
  * Heirs from the kernel's own record (`q_kernel_history_names`, `in_3076`, step 3): where the step has several bodies (before or after), each solid of the result whose faces all came, by the record of the boolean
  * (`lineageOf`) or by being a face the boolean left as it was, from the faces of one solid of `from` (the shape the step was made on) is that solid's heir, which is what `cameFrom` says; one that an operation
@@ -138,13 +288,15 @@ function oneLeft(prev, key, b) {
   const one = solid.length === 1 ? solid[0] : solid.length ? null : (() => { const held = prev.filter((m) => inside(b, m.at)); return held.length === 1 ? held[0] : null; })();
   return one && said(one) !== prev[0].id ? said(one) : undefined;
 }
-function tracked(prev, shape, opId, pins) {
+function tracked(prev, shape, opId, pins, named = null, slots = null) {
   const lumps = lumpsOf(shape);
   if (!lumps.length) return [];
-  if (lumps.length === 1 && !pins.length) { const b = quickBox(lumps[0]), key = keyWith(lumps[0], b), is = oneLeft(prev, key, b); return [{ id: prev[0]?.id ?? opId, at: centre(b), box: b, lump: 0, key, ...(is !== undefined ? { is } : {}) }]; } // (the marker only has to lie in the body's box: a quick box serves, the exact one of a body of freeform faces is far the dearer)
+  if (lumps.length === 1 && !pins.length) { const b = quickBox(lumps[0]), key = keyWith(lumps[0], b), own = named?.get(key), is = own ? undefined : oneLeft(prev, key, b); return [{ id: own ?? prev[0]?.id ?? opId, at: centre(b), box: b, lump: 0, key, ...(is !== undefined ? { is } : {}) }]; } // (the marker only has to lie in the body's box: a quick box serves, the exact one of a body of freeform faces is far the dearer)
   const keys = lumps.map(solidKey);
   const boxes = lumps.map((l, k) => boxKeyed(l, keys[k]));
   const claimed = new Set();
+  const given = new Map(); // (a solid the record of a cut names: no marker takes it)
+  keys.forEach((key, k) => { const id = named?.get(key); if (id !== undefined && !claimed.has(k)) { given.set(k, id); claimed.add(k); } });
   const taken = prev.map(() => -1);
   const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
   // `pins` (`in_2705`): bodies the operation kept whole and says so, each `{ id, key }`, the key that of the very solid (`solidKey`). Such a body is that solid, wherever the markers lie: a body kept beside what a
@@ -194,8 +346,13 @@ function tracked(prev, shape, opId, pins) {
   });
   const out = [];
   prev.forEach((m, pi) => { if (taken[pi] >= 0) out.push({ id: m.id, at: centre(boxes[taken[pi]]), box: boxes[taken[pi]], lump: taken[pi], key: keys[taken[pi]] }); });
+  for (const [k, id] of [...given].sort((a, b) => a[1].localeCompare(b[1], "en", { numeric: true }))) out.push({ id, at: centre(boxes[k]), box: boxes[k], lump: k, key: keys[k] });
   let born = 0;
-  lumps.forEach((_, k) => { if (!claimed.has(k)) out.push({ id: born++ ? `${opId}.${born - 1}` : opId, at: centre(boxes[k]), box: boxes[k], lump: k, key: keys[k] }); });
+  lumps.forEach((_, k) => {
+    if (claimed.has(k)) return;
+    while (slots?.has(born)) born++; // (a name the record keeps for a piece, there or not)
+    out.push({ id: slotId(opId, born++), at: centre(boxes[k]), box: boxes[k], lump: k, key: keys[k] });
+  });
   return out;
 }
 
@@ -272,29 +429,6 @@ export function lumpOf(shape, markers, id) {
     if (found.unsure) bodyTie.hit = true;
   }
   return i < 0 ? lumpAt(shape, m.at) : { lump: lumps[i], index: i, rest: lumps.filter((_, k) => k !== i) };
-}
-
-/**
- * A step that keeps the box its body had (`op.picked`, [min, max]): a piece's name goes to whichever piece holds the middle of the old box (`tracked`), so a cut moved past that middle gives it to the other piece.
- * The markers with the two names exchanged, so that the name stays with the piece that was picked. A place alone says nothing once the body was moved or resized, so it is only taken where the other piece still
- * has an outer side of the picked box that the named one has not, on the outside of the two together, and only while all the bodies together still take up the box they did (`was.whole`): with the bar
- * moved or resized, a side can come to lie where the picked one's was by chance. Else null, and the name is followed.
- */
-export function pickedBody(shape, markers, id, was) {
-  const at = centre(was);
-  const named = lumpOf(shape, markers, id);
-  if (!named || inside(box(named.lump), at)) return null;
-  const lumps = lumpsOf(shape);
-  const same = (a, b) => Math.abs(a - b) <= BOX_SLACK;
-  const all = lumps.map(box);
-  if (!was.whole || !["min", "max"].every((side) => [0, 1, 2].every((i) => same(Math[side](...all.map((b) => b[side][i])), was.whole[side][i])))) return null;
-  const held = lumps.map((l, k) => k).filter((k) => k !== named.index && inside(box(lumps[k]), at));
-  if (held.length !== 1) return null;
-  const [mine, theirs] = [box(named.lump), box(lumps[held[0]])];
-  const kept = ["min", "max"].some((side) => [0, 1, 2].some((i) => same(theirs[side][i], was[side][i]) && !same(mine[side][i], was[side][i]) && same(Math[side](mine[side][i], theirs[side][i]), was[side][i])));
-  if (!kept) return null;
-  const other = markers.find((m) => m.id !== id && ownLump(lumps, m) === held[0]);
-  return other ? markers.map((m) => (m.id === id ? { ...m, id: other.id } : m === other ? { ...m, id } : m)) : null;
 }
 
 /** The solids of the bodies named by `ids` (in that order), and the solids of the others; null for a name that is not a body of this shape. */

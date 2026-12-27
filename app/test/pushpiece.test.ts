@@ -110,7 +110,8 @@ test("a push made before a round is not doubted for the face the round took from
 test("where the piece cannot be told the step says so, and where it is gone the step is lost", () => {
   const g = pushed(0);
   const across = move(g.s, g.slot, (a) => [20 - (a[1] - 15), 15 + (a[0] - 12), a[2]]);
-  assert.deepEqual(doubts(across), [CHANGED], "a slot turned to run the other way");
+  // (nor can it be told which half keeps which body's name, which the cut step says)
+  assert.deepEqual(doubts(across), ["more than one body could be meant here: check which one was changed", CHANGED], "a slot turned to run the other way");
   const turned = move(g.s, g.slot, (a) => [24 - a[0], 30 - a[1], a[2]]);
   assert.deepEqual(said(turned), ["0..10 z22", "14..40 z20"]);
   assert.deepEqual(doubts(turned), [CHANGED]);

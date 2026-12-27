@@ -1,66 +1,36 @@
-// A body cut in two is named by which piece holds the middle of the old box, which changes when the cut is moved. A step on one body keeps where that body was: the piece there is taken, and it is said.
+// A body cut in two is named by which piece holds the middle of the old box, which changes when the cut is moved. The cut step keeps what tells its pieces apart (`pieces`), and each keeps its name.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
 
 await kernel.init();
-type R = { ops: { error: string | null; doubt?: string }[]; faceNames?: { n: number[]; c: number[] }[] };
+type R = { ops: { id: string; error: string | null; doubt?: string; pieces?: string }[]; faceNames?: { n: number[]; c: number[] }[] };
 const ev = (ops: unknown[]) => kernel.evaluate({ params: {}, names: true, ops } as never) as unknown as R;
-const bar = (x: number) => [
-  { id: "s", type: "sketch", shape: "rect", w: 40, d: 10, at: [20, 5], plane: "XY", origin: 0 }, { id: "x", type: "extrude", profile: "s", distance: 5 },
-  { id: "k", type: "sketch", shape: "rect", w: 2, d: 20, at: [x, 5], plane: "XY", origin: -1 }, { id: "c", type: "extrude", profile: "k", distance: 8, mode: "cut", target: "x" },
+const bar = (x: number, pieces?: string, len = 40, x0 = 0) => [
+  { id: "s", type: "sketch", shape: "rect", w: len, d: 10, at: [x0 + len / 2, 5], plane: "XY", origin: 0 }, { id: "x", type: "extrude", profile: "s", distance: 5 },
+  { id: "k", type: "sketch", shape: "rect", w: 2, d: 20, at: [x, 5], plane: "XY", origin: -1 }, { id: "c", type: "extrude", profile: "k", distance: 8, mode: "cut", target: "x", ...(pieces ? { pieces } : {}) },
 ];
-/** The right half as it was when the cut stood at 19. */
-const RIGHT = { min: [20, 0, 0], max: [40, 10, 5], whole: { min: [0, 0, 0], max: [40, 10, 5] } };
-const move = (prev: string, more: object) => ({ id: "m", type: "transform", target: prev, mode: "move", axis: 2, value: 30, ...more });
-/** The x of the middle of the top face that was lifted, and what is said. */
-function lifted(cut: number, more: object, then: object[] = []) {
-  const r = ev([...bar(cut), move("c", more), ...then]);
-  const last = r.ops[r.ops.length - 1]!;
-  assert.equal(last.error, null);
-  const up = r.faceNames!.filter((f) => f.n[2]! > 0.9 && f.c[2]! > 20);
-  return { x: up.map((f) => Math.round(f.c[0]!)), doubt: r.ops.find((_, i) => i === bar(cut).length)!.doubt };
-}
+const move = (prev: string, body: string) => ({ id: "m", type: "transform", target: prev, mode: "move", axis: 2, value: 30, body });
+const lifted = (r: R) => r.faceNames!.filter((f) => f.n[2]! > 0.9 && f.c[2]! > 20).map((f) => Math.round(f.c[0]!));
 
-test("a move of the right half stays on the right half when the cut moves past the middle", () => {
-  const first = lifted(19, { body: "x", picked: RIGHT });
-  assert.deepEqual(first, { x: [30], doubt: undefined });
-  const moved = lifted(21, { body: "x", picked: RIGHT });
-  assert.deepEqual(moved.x, [31]);
-  assert.match(moved.doubt ?? "", /body/);
-});
-
-test("the next move of the same body goes with it", () => {
-  const r = ev([...bar(21), move("c", { body: "x", picked: RIGHT }), { ...move("m", { body: "x" }), id: "m2" }]);
-  assert.deepEqual(r.faceNames!.filter((f) => f.n[2]! > 0.9 && f.c[2]! > 50).map((f) => Math.round(f.c[0]!)), [31]);
-});
-
-test("a step with no record of the place, or whose body still holds it, is as before", () => {
-  assert.equal(lifted(21, { body: "x" }).doubt, undefined);
-  assert.equal(lifted(15, { body: "x", picked: RIGHT }).doubt, undefined);
-  assert.equal(lifted(19, { body: "x", picked: { min: [290, 0, 0], max: [310, 10, 5] } }).doubt, undefined);
-});
-
-test("a bar moved so that the other half comes to where a side of the picked one was is followed by name", () => {
-  // the picked right half was [17, 40] (cut at 16); the bar is now 17 and then 25 further along, so that the left half has the old left or right side
-  const was = { min: [17, 0, 0], max: [40, 10, 5], whole: RIGHT.whole };
-  for (const x0 of [17, 25]) {
-    const ops: Record<string, unknown>[] = bar(x0 + 16);
-    ops[0] = { ...ops[0]!, at: [x0 + 20, 5] };
-    const r = ev([...ops, move("c", { body: "x", picked: was })]);
-    assert.equal(r.ops[r.ops.length - 1]!.doubt, undefined, `${x0}`);
-    const up = r.faceNames!.filter((f) => f.n[2]! > 0.9 && f.c[2]! > 20).map((f) => Math.round(f.c[0]!));
-    const plain = ev([...ops, move("c", { body: "x" })]).faceNames!.filter((f) => f.n[2]! > 0.9 && f.c[2]! > 20).map((f) => Math.round(f.c[0]!));
-    assert.deepEqual(up, plain, `${x0}`);
+test("the pieces a cut makes are recorded, and a move stays on its piece however the cut or the bar is changed", () => {
+  const first = ev([...bar(19), move("c", "x")]);
+  const pieces = first.ops.find((o) => o.id === "c")!.pieces!;
+  assert.ok(pieces);
+  assert.deepEqual(lifted(first), [30]); // the right piece
+  for (const [x, len, x0, want] of [[21, 40, 0, 31], [5, 40, 0, 23], [35, 40, 0, 38], [40, 40, 21, 51], [38, 80, 0, 60], [41, 40, 22, 52]]) {
+    const r = ev([...bar(x!, pieces, len, x0), move("c", "x")]);
+    assert.deepEqual(lifted(r), [want], `${x} ${len} ${x0}`);
+    assert.deepEqual(r.ops.map((o) => o.doubt ?? o.error).filter(Boolean), [], `${x} ${len} ${x0}`);
+    assert.equal(r.ops.find((o) => o.id === "c")!.pieces, undefined); // (nothing more to write)
   }
 });
 
-test("the whole bar moved or lengthened by its sketch keeps the step on its own half, with nothing said", () => {
-  for (const [x0, len, cut, want] of [[21, 40, 40, 51], [0, 80, 38, 60], [-20, 40, -1, 10], [22, 40, 41, 52]]) {
-    const ops: Record<string, unknown>[] = bar(cut!);
-    ops[0] = { ...ops[0]!, w: len!, at: [x0! + len! / 2, 5] };
-    const r = ev([...ops, move("c", { body: "x", picked: RIGHT })]);
-    assert.deepEqual(r.faceNames!.filter((f) => f.n[2]! > 0.9 && f.c[2]! > 20).map((f) => Math.round(f.c[0]!)), [want], `${x0} ${len} ${cut}`);
-    assert.equal(r.ops[r.ops.length - 1]!.doubt, undefined);
-  }
+test("a piece cut away leaves the other its own name", () => {
+  const pieces = ev(bar(19)).ops[3]!.pieces!;
+  const left = ev([...bar(0.5, pieces), move("c", "x")]); // the left piece goes: the right one is still "x"
+  assert.deepEqual(lifted(left), [21]);
+  const right = ev([...bar(39.5, pieces), move("c", "x")]); // the right one goes: the left is not taken for it
+  assert.match(right.ops[right.ops.length - 1]!.error ?? "", /not there/);
+  assert.deepEqual(lifted(right), []);
 });

@@ -1,5 +1,6 @@
 // The operations that take a number (`dec_interaction_spec`): extrude a closed figure, fillet or chamfer lines of the body (one operation: one way is a fillet, the other a chamfer), move, rotate or scale the body.
 // An operation starts from the selection (the menu or a key), shows its number, and is finished by Enter or a click: that adds ONE step to the scene, so it undoes in one go.
+import { packSides } from "../shared/pieceside.mjs";
 import { slashPull } from "./slash.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { typedNumber, appendTyped } from "../shared/numbers.ts";
@@ -853,7 +854,7 @@ const anyStop = (op: Op): boolean => (op.stops ?? []).slice(0, sectionsOf(op) - 
 export const chamferFaces = (_scene: Scene, op: Op): { ref: Ref; spec: string }[] => op.round?.faces ?? [];
 /** The face the first distance is measured along: the one chosen (the swap goes round them), else the first. */
 /** The lasting name of the face the first distance of a two-distance chamfer is along, as a step param (`in_3071`, item 16 of the position lookups): the direction the step records can swap when an earlier turn is edited, the name does not. */
-const chosenFaceName = (scene: Scene, face: { ref: Ref } | null): { dface?: string } => { const p = face ? scene.parts[face.ref] : undefined; return p && "stable" in p && typeof p.stable === "string" && p.stable ? { dface: p.stable } : {}; };
+const chosenFaceName = (scene: Scene, face: { ref: Ref } | null): { dface?: string; dside?: string } => { const p = face ? scene.parts[face.ref] : undefined; return p && "stable" in p && typeof p.stable === "string" && p.stable ? { dface: p.stable, ...(p.kind === "plane" && p.beside ? { dside: p.beside } : {}) } : {}; };
 export const chosenFace = (scene: Scene, op: Op): { ref: Ref; spec: string } | null => {
   const faces = chamferFaces(scene, op);
   return faces.length ? faces[(op.dfaceIx ?? 0) % faces.length]! : null;
@@ -1145,7 +1146,8 @@ const stableEdges = (scene: Scene, refs: readonly Ref[]): Record<string, string>
   const others = lines.map((p) => (p?.stableOthers ?? []).join(" "));
   // (`eranked`: how many pieces the line of a ranked name was in, `passedOn`)
   const ranked = lines.map((p) => p?.ranked ?? "");
-  return lines.some(Boolean) ? { enames: lines.map((p) => p?.stable ?? "").join(";"), ecuts: lines.map((p) => (p ? cutsSaid(p) : "")).join(";"), ...(ranked.some(Boolean) ? { eranked: ranked.join(";") } : {}), ...(others.some(Boolean) ? { eothers: others.join(";") } : {}) } : {};
+  const sides = lines.map((p) => p?.beside ?? ""); // (what bounded the pieces beside each, by which they are found when a cut is changed)
+  return lines.some(Boolean) ? { ...(sides.some(Boolean) ? { esides: packSides(sides) } : {}), enames: lines.map((p) => p?.stable ?? "").join(";"), ecuts: lines.map((p) => (p ? cutsSaid(p) : "")).join(";"), ...(ranked.some(Boolean) ? { eranked: ranked.join(";") } : {}), ...(others.some(Boolean) ? { eothers: others.join(";") } : {}) } : {};
 };
 /** The whole round wall (a post or a hole along a world axis) of a face of the body, or none (a piece of a wall, a fillet, a turned wall about a tilted axis): what the Mover can carry by its own surface. */
 /** How the body of a part of a body stands: `moved`, it has been moved or turned since it was made (its sketch is where it was drawn, not where the body is); `mated`, a standing mate holds it. Null for what is no part of a body. */
@@ -1299,14 +1301,12 @@ function figureCommand(scene: Scene, op: Op, turns: { axis: 0 | 1 | 2; angle: nu
 const rotTarget = (scene: Scene, op: Op): Angles => { const cur = turnAngles(scene, op); return cur.map((c, i) => (typedNumber(op.rot[i]!) ?? c)) as Angles; };
 
 /** A step of the move, turn or scale of one body of several: it names the body (`body`); the sketches of the step that made the body go with it (`carries`), the others stay. */
-function forBody(cmd: Command | null, id: string | null, carries: boolean, centre: Vec3 | null = null, box: readonly Vec3[] | null = null): Command | null {
+function forBody(cmd: Command | null, id: string | null, carries: boolean, centre: Vec3 | null = null): Command | null {
   if (!cmd) return cmd;
   if (cmd.type === "batch") {
     let first: string | undefined; // (the turns made together are all about the middle the body had before the first of them)
-    let placed = false; // (only the first of them says where the body was: the later ones find it turned)
     const kept = cmd.commands.filter((c) => carries || c.type === "addStep").map((c) => {
-      const one = forBody(c, id, carries, centre, placed ? null : box);
-      if (c.type === "addStep") placed = true;
+      const one = forBody(c, id, carries, centre);
       if (one?.type === "addStep" && one.step.params.rx !== undefined && (one.step.type === "rotate" || one.step.type === "scale")) {
         first ??= one.step.id;
         if (first !== one.step.id) return { ...one, step: { ...one.step, params: { ...one.step.params, rr: first } } };
@@ -1320,9 +1320,7 @@ function forBody(cmd: Command | null, id: string | null, carries: boolean, centr
   // a turn or a scale about a point: the point is kept as how far it is from the middle of the body's box (`rx`, `ry`, `rz`), so the step still turns about the same place of the body when the sketch that made it is moved (`dec_sketch_body_link`, `in_2862`)
   const rel: Record<string, number> = centre && (cmd.step.type === "rotate" || cmd.step.type === "scale") && rest.px !== undefined
     ? { rx: round6(Number(rest.px) - centre[0]), ry: round6(Number(rest.py) - centre[1]), rz: round6(Number(rest.pz) - centre[2]) } : {};
-  // (the box the body has as the step is made, then the box of all the bodies (`box`: the four corners, min and max of each): should its name later go to another piece of a cut body, the step stays with this one, `pickedBody`)
-  const at: Record<string, string> = id && box && (cmd.step.type === "move" || cmd.step.type === "rotate" || cmd.step.type === "scale") ? { pbox: box.flat().map(round6).join(" ") } : {};
-  return { ...cmd, step: { ...cmd.step, params: { ...rest, ...(carries && _f !== undefined ? { follow: _f } : {}), ...rel, ...at, ...(id ? { body: id } : {}) } } };
+  return { ...cmd, step: { ...cmd.step, params: { ...rest, ...(carries && _f !== undefined ? { follow: _f } : {}), ...rel, ...(id ? { body: id } : {}) } } };
 }
 const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
 /** A preview of an extrusion is marked so that the kernel may draw it without the boolean (`in_1064`): the picture of a figure beside a body is the picture of it fused; the step made for good is not marked. */
@@ -1371,14 +1369,7 @@ function opCommandCore(scene: Scene, op: Op, opts: { preview?: boolean; /** the 
   if (which?.kind === "body" && (which.ref === BODY_OBJECT || !which.id)) return forBody(opCommandOf(scene, op, opts), null, true, bodyCentre(scene, which.ref)); // (the one body: no name, but its pivot is kept relative too)
   if (which?.kind !== "body") return opCommandOf(scene, op, opts);
   // the sketches that made a body go with it, and what is drawn on its faces; the other bodies' stay
-  return forBody(opCommandOf(scene, { ...op, carryOnly: which.id }, opts), which.id ?? null, true, bodyCentre(scene, which.ref), pickedBoxes(scene, which.bbox));
-}
-/** The box of a body and the box of all the bodies, as a step keeps them (`pbox`). */
-function pickedBoxes(scene: Scene, own: { min: Vec3; max: Vec3 } | undefined): Vec3[] | null {
-  if (!own) return null;
-  const all = Object.values(scene.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [p.bbox] : []));
-  const end = (side: "min" | "max"): Vec3 => [0, 1, 2].map((i) => Math[side](...all.map((b) => b[side][i]!))) as unknown as Vec3;
-  return [own.min, own.max, end("min"), end("max")];
+  return forBody(opCommandOf(scene, { ...op, carryOnly: which.id }, opts), which.id ?? null, true, bodyCentre(scene, which.ref));
 }
 function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: boolean } = {}): Command | null {
   // the body dragged free: one move by a vector, with the sketches of the body carried by the same (`in_291`)
@@ -1689,7 +1680,7 @@ export const takesOld = (op: Op): boolean => (motionOpen(op) || (op.kind === "lo
 /**
  * What had divided each named face of a hollow when it was picked (`ocuts`, by name; `cutsSaid`). A step opened again keeps what it says of the faces it had, and one saved before, which says nothing, stays so.
  */
-const hollowCuts = (scene: Scene, op: Op): { ocuts?: string; ooutline?: string } => {
+const hollowCuts = (scene: Scene, op: Op): { ocuts?: string; ooutline?: string; oside?: string } => {
   const step = op.stepOpen ? scene.steps.find((x) => x.id === op.stepOpen) : undefined;
   if (step && step.params.ocuts === undefined) return {};
   const had = new Map(String(step?.params.ocuts ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; }));
@@ -1701,7 +1692,10 @@ const hollowCuts = (scene: Scene, op: Op): { ocuts?: string; ooutline?: string }
   const same = (name: string): boolean => then.get(name) === now.get(name);
   const drawn = new Map(String(step?.params.ooutline ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; }));
   const outlines = names.flatMap((name) => { const text = had.has(name) && same(name) ? drawn.get(name) : outlineParam(face(name)).foutline; return text ? [`${name}=${text}`] : []; });
-  return { ocuts: names.map((name) => `${name}=${(same(name) ? had.get(name) : undefined) ?? cutsSaid(face(name))}`).join(";"), ...(outlines.length ? { ooutline: outlines.join(";") } : {}) };
+  // (and what bounded it, by which the picked piece is found when the cut is changed)
+  const bounded = new Map(String(step?.params.oside ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; }));
+  const sides = names.flatMap((name) => { const p = face(name), text = had.has(name) && same(name) ? bounded.get(name) : p?.kind === "plane" ? p.beside : undefined; return text ? [`${name}=${text}`] : []; });
+  return { ocuts: names.map((name) => `${name}=${(same(name) ? had.get(name) : undefined) ?? cutsSaid(face(name))}`).join(";"), ...(outlines.length ? { ooutline: outlines.join(";") } : {}), ...(sides.length ? { oside: sides.join(";") } : {}) };
 };
 const hollowPoint = (op: Op, scene?: Scene): Record<string, number> => {
   if (!(op.hollowMode === "closed" && op.origin)) return {};

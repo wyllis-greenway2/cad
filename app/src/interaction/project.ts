@@ -67,13 +67,13 @@ function faceSource(p: Extract<Part, { kind: "plane" }>): ProjectedFace {
   const point: Vec3 = m && m.length >= 9 ? [(m[0]! + m[3]! + m[6]!) / 3, (m[1]! + m[4]! + m[7]!) / 3, (m[2]! + m[5]! + m[8]!) / 3] : p.at;
   const flat = !p.curved && !p.rounded;
   const outline = flat && p.stable ? outlineText(p.mesh, normalOfPlane(p)) : undefined;
-  return { ...(p.stable ? { name: p.stable, cuts: p.cuts ?? [] } : {}), point, ...(flat ? { n: normalOfPlane(p) } : {}), ...(outline ? { outline } : {}) };
+  return { ...(p.stable ? { name: p.stable, cuts: p.cuts ?? [], ...(p.beside ? { side: p.beside } : {}) } : {}), point, ...(flat ? { n: normalOfPlane(p) } : {}), ...(outline ? { outline } : {}) };
 }
 /** An edge of the body likewise: its ends and a point halfway along it. */
 function edgeSource(scene: Scene, p: Extract<Part, { kind: "line" }>): ProjectedEdge | null {
   const [a, b] = [corner(scene, p.a), corner(scene, p.b)];
   if (!a || !b) return null;
-  return { ...(p.stable ? { name: p.stable, cuts: p.cuts ?? [], stretch: true as const } : {}), ...(p.ranked ? { ranked: p.ranked } : {}), a, b, mid: p.mid ?? mid(a, b) };
+  return { ...(p.stable ? { name: p.stable, cuts: p.cuts ?? [], stretch: true as const, ...(p.beside ? { beside: p.beside } : {}) } : {}), ...(p.ranked ? { ranked: p.ranked } : {}), a, b, mid: p.mid ?? mid(a, b) };
 }
 
 /**

@@ -479,7 +479,7 @@ export function hostOfFace(scene: Scene, ref: Ref): HostRecord | null {
   };
   const first = rec && rec.kind !== "side" ? holds({ ...rec, ...(id ? { body: id } : {}) }) : null;
   // (of a push / pull's end its name is kept too: the face it stands on may move, which its own numbers do not say)
-  if (first) return first.kind === "prism" && f.stable ? { ...first, face: f.stable } : first;
+  if (first) return first.kind === "prism" && f.stable ? { ...first, face: f.stable, ...sideRecord(f) } : first;
   // a side is the side of the extrusion whose sketch has the line; the face in a sketch plane is found by the plane and the sketch it stands over. Where two extrusions could equally have made the face (two pieces
   // of one height), its name says which; the ends are looked for only in a step the name says
   const named = /^x_(s_\d+):/.exec(f.stable ?? "")?.[1];
@@ -507,6 +507,9 @@ export function hostOfFace(scene: Scene, ref: Ref): HostRecord | null {
   return ok.length === 1 ? ok[0]! : null;
 }
 
+/** What a record that keeps a face's name keeps of which piece of a divided face it is (`dec_split_face_both_pieces`). */
+const sideRecord = (f: Plane): { side?: string; cuts?: string[] } => (f.beside ? { side: f.beside, cuts: f.cuts ?? [] } : {});
+
 /**
  * The same for a face the steps behind it say nothing of (of a revolve, a loft, a sweep, a shell, a round wall): the record keeps the face's lasting name, which is read and never made here, and the point of the
  * face the hole is at (`mouth`, `out` the way out of the body there). Null for a face with no name.
@@ -516,7 +519,7 @@ export function namedHost(scene: Scene, ref: Ref, mouth: Vec3, out: Vec3): HostR
   if (f?.kind === "plane" && f.origin === "body" && f.rounded) return filletHost(scene, ref, mouth, out);
   if (f?.kind !== "plane" || f.origin !== "body" || !f.stable) return null;
   const body = bodyOfPart(scene, ref), id = body ? (scene.parts[body] as { id?: string } | undefined)?.id : undefined;
-  const of = { id: "", kind: "face" as const, face: f.stable, ...(id ? { body: id } : {}) };
+  const of = { id: "", kind: "face" as const, face: f.stable, ...sideRecord(f), ...(id ? { body: id } : {}) };
   const n = normalize(out);
   if (f.curved) {
     const axis: Vec3 = f.curved.dir ? normalize(f.curved.dir) : [0, 1, 2].map((k) => (k === f.curved!.axis ? 1 : 0)) as unknown as Vec3;

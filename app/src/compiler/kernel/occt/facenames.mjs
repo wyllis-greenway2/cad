@@ -2,7 +2,7 @@
 // and keeps it through the operations after, found again by matching (the same plane, and the same place on it) after the motion the operation is known to have made. Nothing here is OCCT's own history.
 // Plain numbers and replicad faces; nothing leaves the kernel folder.
 import { lineageOf } from "./booleans.mjs";
-import { piecesOf } from "../splitfaces.mjs";
+import { piecesOf, edgeOnPieces } from "../splitfaces.mjs";
 import { facesOf, edgesOf, solidsOf } from "./topo.mjs";
 import { getOC, makeVertex, measureDistanceBetween } from "replicad";
 import { moveMarkers, onlyHas } from "./bodies.mjs";
@@ -130,6 +130,27 @@ function keepFacts(f, quick, entry) {
   factsKept++;
 }
 const cloneFacts = (e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v]));
+
+/**
+ * The lines of a cutting figure whose walls a piece has (`made`: the identity numbers of the faces the operation made on it), by the roles of the tool's faces (`figureRoles`, `revolveRoles`): what tells which
+ * side of each line the piece is on (`piecesNamed`).
+ */
+export function wallsOf(solid, made, roles) {
+  const out = new Set();
+  const sides = (roles ?? []).filter((r) => r.role?.startsWith("side:") && (!r.kind || r.kind === "cyl"));
+  if (!sides.length || !made.size) return out;
+  const t = 2 * TOL;
+  const reaches = (m, f) => [0, 1, 2].every((k) => { const d = Math.min(m.hi[k], f.hi[k]) - Math.max(m.lo[k], f.lo[k]); return m.hi[k] - m.lo[k] > t && f.hi[k] - f.lo[k] > t ? d > t : d >= -t; });
+  for (const f of surfacesOf(solid)) {
+    if (f.kind === "surf" || !made.has(f.face?.hashCode)) continue;
+    for (const r of sides) {
+      if ((r.kind === "cyl") !== (f.kind === "cyl") || Math.abs(Math.abs(dot(f.n, r.n)) - 1) > 1e-6) continue;
+      const on = f.kind === "cyl" ? Math.abs(f.r - r.r) <= t && lineGap(f.o, f.n, r.o) <= t : Math.abs(dot(r.n, [r.c[0] - f.c[0], r.c[1] - f.c[1], r.c[2] - f.c[2]])) <= t && (!r.span || reaches(r.span, f));
+      if (on) out.add(r.role.slice(5));
+    }
+  }
+  return out;
+}
 
 /** The body a name says its face is on, to be written into the name it becomes; nothing for a name that does not say. */
 const bodySaid = (m) => ({ ...(m.body !== undefined ? { body: m.body } : {}), ...(m.cutFrom !== undefined ? { cutFrom: m.cutFrom } : {}), ...(m.split ? { split: m.split } : {}), ...(m.joins ? { joins: m.joins } : {}) });
@@ -1059,7 +1080,13 @@ export function namedEdgeRefs(names, refs, faces, order, said) {
   if (!names) return refs;
   return refs.flatMap((r) => {
     if (!r?.name) return [r];
-    const { rank: _rank, sig: _sig, cuts, ...rest } = r;
+    const { rank: _rank, sig: _sig, cuts, beside: _beside, ...rest } = r;
+    // (a face beside the edge has handed its name to another piece than the one picked: told by what bounds each, never by the name or by where the edge was)
+    const told = edgeOnPieces(names, faces, r, order);
+    if (told?.gone) { if (said) said.gone = true; throw new Error(`line not found (${r.name} was on a piece that is not there any more)`); } // i18n:ok never shown: `plainError` says it in plain words
+    if (told?.unsure && said) said.moved = true;
+    // (`was`: the name the step has, which the round's own face keeps being called by, `edgeRoles`)
+    if (told?.found) return told.found.map((x) => ({ ...rest, name: x.name, a: x.a, b: x.b, mid: x.mid, ...(told.found.length === 1 ? { was: r.name } : {}) }));
     const split = cuts && faces ? edgesOfPieces(names, r, cuts, faces, order, said) : null;
     if (split) return split.map((x) => ({ ...rest, name: x.name, a: x.a, b: x.b, mid: x.mid }));
     const m = edgeByName(names, r, said);
@@ -1168,7 +1195,7 @@ export function edgeRoles(op, edgeNames, size) {
     const t = [e.b[0] - e.a[0], e.b[1] - e.a[1], e.b[2] - e.a[2]];
     const l = Math.hypot(...t);
     if (l < 1e-9) continue; // (a closed edge: a circle has no one direction)
-    roles.push({ role: `round:${r.name.replaceAll("|", "+")}`, kind: "near", c: e.mid, t: t.map((v) => v / l), reach: 0 });
+    roles.push({ role: `round:${(r.was ?? r.name).replaceAll("|", "+")}`, kind: "near", c: e.mid, t: t.map((v) => v / l), reach: 0 });
   }
   return roles;
 }

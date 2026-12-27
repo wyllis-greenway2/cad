@@ -11,7 +11,7 @@ import type { Vec3 } from "../math/vec.ts";
 /** A model with no hole of the tool asks nothing. */
 export const wantsFacts = (s: Scene): boolean => s.steps.some((st) => st.params.host !== undefined || st.params.into !== undefined || !!holeOfStep(st));
 
-interface Wanted { pivot: { step: string; op: string }[]; face: { key: string; op: string; name: string }[] }
+interface Wanted { pivot: { step: string; op: string }[]; face: { key: string; op: string; name: string; side?: string; cuts?: string[]; n?: [number, number, number] }[] }
 function wanted(s: Scene, g: KernelGraph): Wanted {
   const at = new Map(g.ops.map((o) => [o.id, o]));
   const out: Wanted = { pivot: [], face: [] };
@@ -19,11 +19,11 @@ function wanted(s: Scene, g: KernelGraph): Wanted {
     const op = at.get(`x_${st.id}`);
     if (!op) continue;
     if ((st.type === "rotate" || st.type === "scale") && st.params.rx !== undefined) out.pivot.push({ step: st.id, op: op.id });
-    for (const h of hostsOf(st)) if (asksKernel(h) && typeof op.target === "string") out.face.push({ key: factKey(st.id, h), op: op.target, name: h.face! });
+    for (const h of hostsOf(st)) if (asksKernel(h) && typeof op.target === "string") out.face.push({ key: factKey(st.id, h), op: op.target, name: h.face!, ...(h.side && h.f ? { side: h.side, cuts: h.cuts ?? [], n: [h.f.n[0], h.f.n[1], h.f.n[2]] as [number, number, number] } : {}) });
   }
   return out;
 }
-export const probesOf = (s: Scene, g: KernelGraph): { op: string; name: string }[] => wanted(s, g).face.map(({ op, name }) => ({ op, name }));
+export const probesOf = (s: Scene, g: KernelGraph): NonNullable<KernelGraph["probes"]> => wanted(s, g).face.map(({ key: _k, ...q }) => q);
 
 /** The graph up to an op, without what the Fastener tool put in (which moves no face a hole is on): what a fact about that op depends on. */
 function prefixes(s: Scene, g: KernelGraph): (op: string) => string {
@@ -44,7 +44,7 @@ export function factsKept(s: Scene, g: KernelGraph): HostFacts {
   const w = wanted(s, g), text = prefixes(s, g);
   const pivots: Record<string, Vec3> = {}, faces: Record<string, FaceFact> = {};
   for (const q of w.pivot) { const v = kept.get(`p${text(q.op)}`); if (v) pivots[q.step] = v as Vec3; }
-  for (const q of w.face) { const v = kept.get(`f${q.name}\u001f${text(q.op)}`); if (v) faces[q.key] = v as FaceFact; }
+  for (const q of w.face) { const v = kept.get(`f${q.name}\u001f${q.side ?? ""}\u001f${text(q.op)}`); if (v) faces[q.key] = v as FaceFact; }
   return { pivots, faces };
 }
 
@@ -57,8 +57,8 @@ export function factsRead(s: Scene, g: KernelGraph, r: KernelResult): HostFacts 
     if (p) keep(`p${text(q.op)}`, (pivots[q.step] = [p[0]!, p[1]!, p[2]!]));
   }
   for (const q of w.face) {
-    const i = (g.probes ?? []).findIndex((x) => x.op === q.op && x.name === q.name), f = i < 0 ? null : r.probes?.[i];
-    if (f) keep(`f${q.name}\u001f${text(q.op)}`, (faces[q.key] = f));
+    const i = (g.probes ?? []).findIndex((x) => x.op === q.op && x.name === q.name && x.side === q.side), f = i < 0 ? null : r.probes?.[i];
+    if (f) keep(`f${q.name}\u001f${q.side ?? ""}\u001f${text(q.op)}`, (faces[q.key] = f));
   }
   return { pivots, faces };
 }

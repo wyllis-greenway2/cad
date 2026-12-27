@@ -51,13 +51,13 @@ import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { piecesOf, pieceBeside, withHalves, stepOfCut, wallPlace, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "../splitfaces.mjs";
+import { faceNow, piecesOf, pieceBeside, withHalves, stepOfCut, wallPlace, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH, MOVED_SKETCH } from "../splitfaces.mjs";
 import { piecesWithin, sidesOf } from "../faceoutline.mjs";
 import { spin, turnsOf } from "../facefit.mjs";
 import { pieceSides } from "./piecesides.mjs";
-import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
+import { clearNameCaches, turnedAbout, nameFaces, wallsOf, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { flatJoint, roundJoint, placeDowels, strokeCuts, inStages, heldPieces } from "../joints.mjs";
-import { lumpsOf, lumpAt, lumpOf, lumpsByName, pickedBody, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
+import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK, bodyTie } from "./bodies.mjs";
 import { netOf, netOfFace } from "../../../math/cage.ts";
 import { facePatches } from "./patches.mjs";
 
@@ -464,6 +464,10 @@ const flatFacing = (shape, n) => facesOf(shape).filter((f) => {
  */
 const FACE_GUESS = "the model changed since this step was made: check it is on the face you meant";
 const EDGE_GUESS = "the model changed since this step was made: check the edges are the ones you meant";
+/** A figure made to be joined to the body that stands clear of it now (its own figure or the body changed): it is one more body, and the step says so. A piece meant to stand apart is made as `new`. */
+const stoodApart = (op, target, made) => (op.mode === "add" && (made.shape.solids?.length ?? 1) > (target.solids?.length ?? 1) ? { ...made, doubt: allDoubts([made.doubt, "this no longer touches the body: it stands apart as a body of its own"]) } : made);
+/** Steps that cut no body in pieces: what stands apart after them is a copy or what was moved or read in, named by their own rules. */
+const PLACES = new Set(["transform", "pattern", "reshape", "sculpt", "cage", "import", "importMesh", "solid", "sewBodies"]);
 const BODY_GUESS = "more than one body could be meant here: check which one was changed";
 const CHAMFER_GUESS = "check which face each chamfer distance is measured along";
 const HIDDEN_GUESS = "a hidden body could not be told apart, so this step may have changed it: check";
@@ -1978,6 +1982,17 @@ const OPS = {
         // (the face in pieces, `dec_split_face_both_pieces`: level with each other they are one plane and the sketch goes with it; else it has no one plane to go with, stays, and says so)
         if (op.on.cuts && names) {
           let got = piecesOf(names, op.on.name, op.on.cuts, ctx.order);
+          // (the piece it was drawn on first, told by what bounds it, `on.side`: the name may have gone to another one; then the figure says among what that piece is now)
+          if (op.on.side && !got.unsure && !renamed) {
+            const told = pickedSide({ name: op.on.name, cuts: op.on.cuts, side: op.on.side, n }, ctx.peek(op.on.body, "solid"), got, ctx);
+            if (told?.gone) { found = null; got = { ...got, faces: [], kin: [] }; }
+            else if (told) {
+              const m = told.pieces.includes(told.own) ? told.own : told.pieces[0];
+              got = { ...got, faces: told.pieces };
+              found = refOfName([m], m.name);
+              if (told.unsure && !told.joined) doubt = MOVED_SKETCH;
+            }
+          }
           const pieces = got.faces.map((m) => refOfName([m], m.name));
           unsure = got.unsure;
           apart = pieces.some((q) => Math.abs(q.d - pieces[0].d) > 1e-6 || q.n.some((v, k) => Math.abs(v - pieces[0].n[k]) > 1e-6));
@@ -2020,7 +2035,7 @@ const OPS = {
             if (xl > 0) { origin = origin.map((v, k) => v + off * fn[k]); xDir = xs.map((v) => v / xl); normal = fn; }
           }
           if (renamed) doubt = TURNED_BACK;
-          if (unsure || inferred) doubt = UNSURE_SKETCH;
+          if (unsure || (inferred && !doubt)) doubt = UNSURE_SKETCH;
         } else if (names) adrift = found ? "turned" : "gone";
       }
       return { kind: "sketch", drawing, ...other, plane: new Plane(origin, xDir, normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}), ...(adrift ? { adrift } : {}), ...(doubt ? { doubt } : {}) };
@@ -2082,7 +2097,7 @@ const OPS = {
       return { kind: "solid", shape: cutOrAdd(target, solid).shape };
     }
     if (op.mode === "new") return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]) };
-    if (op.mode !== "cut") return { kind: "solid", shape: fuseInto(target, solid) };
+    if (op.mode !== "cut") return stoodApart(op, target, { kind: "solid", shape: fuseInto(target, solid) });
     const left = cutChecked(target, solid, 0);
     return { kind: "solid", shape: left, ...idleCut(target, left) };
   },
@@ -2121,7 +2136,7 @@ const OPS = {
       return { kind: "solid", shape: cutOrAdd(target, solid).shape };
     }
     if (op.mode === "new") { if (!isValidSolid(solid)) throw new Error("kernel returned an invalid solid"); return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]), checked: true, ...trusted }; } // (the bodies it stands beside were checked when they were made: only the new piece is)
-    if (op.mode !== "cut") return { kind: "solid", shape: fuseInto(target, solid) };
+    if (op.mode !== "cut") return stoodApart(op, target, { kind: "solid", shape: fuseInto(target, solid) });
     const left = cutChecked(target, solid, 0);
     return { kind: "solid", shape: left, ...idleCut(target, left) };
   },
@@ -2281,7 +2296,7 @@ const OPS = {
       const doubt = allDoubts([say.doubt, idle.doubt]);
       return { kind: "solid", shape: left, cutInto: cutInto(targetValue, t?.tool ?? tool), noCross: true /* (a prism cut out of a body that was looked at: the boolean cannot make the body pass through itself, and meshing the whole body at each of many cuts was a third of their time, `in_3065`) */, ...say, ...(doubt ? { doubt } : {}), ...(crossed ? { crossed } : {}) };
     }
-    return orWithCorner((piece) => ({ kind: "solid", shape: fuseInto(target, piece) }));
+    return stoodApart(op, target, orWithCorner((piece) => ({ kind: "solid", shape: fuseInto(target, piece) })));
   },
 
   /**
@@ -2425,7 +2440,7 @@ const OPS = {
     }
     if (op.mode === "new") { if (!isValidSolid(solid)) throw new Error("kernel returned an invalid solid"); return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]), checked: true }; } // (the bodies it stands beside were checked when they were made: only the new piece is)
     if (op.mode === "cut") { const left = cutChecked(target, solid, 0); return measureVolume(left) > 1e-6 ? { kind: "solid", shape: left, cutInto: cutInto(targetValue, solid), ...idleCut(target, left) } : cutAwayWhole(target, solid); } // (all of the body cut away, `in_2073`)
-    return { kind: "solid", shape: fuseInto(target, solid) };
+    return stoodApart(op, target, { kind: "solid", shape: fuseInto(target, solid) });
   },
 
   /**
@@ -2972,7 +2987,7 @@ const OPS = {
           if (want && set && !beside.length) throw Object.assign(new Error("the edges selected do not lie on one face: select edges of one face"), { final: true });
           const ranked = beside.map((f) => ({ f, dot: unit(f).reduce((acc, v, i) => acc + v * want[i], 0) })).sort((x, y) => y.dot - x.dot);
           // the face's lasting name, when the step has it and the body still has that face beside the edge: it says which face is first when the directions no longer do (`in_3071`, item 16: an earlier turn edited, the two distances swapped)
-          const named = op.face.name && beside.length > 1 ? (() => { try { const ref = refOfName(ctx.peek(op.target, "solid").faceNames, op.face.name); const got = ref ? findFace(t, ref) : null; return got ? ranked.find((r) => r.f.hashCode === got.hashCode) : null; } catch { return null; } })() : null;
+          const named = op.face.name && beside.length > 1 ? (() => { try { const body = ctx.peek(op.target, "solid"), ref = refOfName(body.faceNames, chamferFace(op, body, ctx)); const got = ref ? findFace(t, ref) : null; return got ? ranked.find((r) => r.f.hashCode === got.hashCode) : null; } catch { return null; } })() : null;
           if (named) { ranked.splice(ranked.indexOf(named), 1); ranked.unshift(named); }
           if (!ranked.length || (!named && ranked[0].dot < 0.2)) throw Object.assign(new Error("the face the first distance is measured along is not beside this edge any more (the model changed since this step was made)"), { final: true });
           const face = ranked[0].f;
@@ -3046,7 +3061,7 @@ const OPS = {
       // (nothing changed, all of it or one of its edges: said, never a round that is quietly not there)
       let idle = false;
       if (!op.inner && found) { const real = creaseTest(t); idle = edgesOf(t).some((x) => found.has(x.hashCode) && !real(x)) || (facesOf(shape).length <= facesOf(t).length && Math.abs(measureVolume(shape) - measureVolume(t)) <= tiny(measureVolume(t))); } // (a round that is made has a face of its own, so one that adds and takes as much is not taken for none)
-      const unsure = allDoubts([said.unsure ? UNSURE_PIECES : null, idle ? ROUND_IDLE : null]);
+      const unsure = allDoubts([said.unsure ? UNSURE_PIECES : null, said.moved ? PIECE_UNSURE : null, idle ? ROUND_IDLE : null]);
       return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}), ...(unsure ? { doubt: unsure } : {}), ...(ranInto ? { ranInto } : {}) };
     } catch (e) {
       // on failing for good: which of the edges cannot take the size on their own, and the most they can take, so the step can say (and the page can flash the ones that are the problem, `in_266`)
@@ -3472,10 +3487,7 @@ const OPS = {
   /** Move, rotate or scale the whole target. mode "move" (mm along axis), "rotate" (degrees about the axis through `pivot`, default the box centre), "scale" (factor about the box centre). */
   transform(op, ctx) {
     const target = ctx.get(op.target, "solid");
-    // (the name may have gone to another piece since the step was made: the body where the picked one was is taken, and it is said, `pickedBody`)
-    const renamed = op.body && op.picked && target.markers?.length > 1 ? pickedBody(target.shape, target.markers, op.body, op.picked) : null;
-    if (renamed) ctx.note(BODY_GUESS);
-    const markers = renamed ?? target.markers ?? [];
+    const markers = target.markers ?? [];
     // one body of several: only that solid is moved, turned or scaled (`op.body`: the body's name); a step with no body does the whole shape, as before (`in_270`)
     const one = op.body && markers.length > 1 ? lumpOf(target.shape, markers, op.body) : null;
     if (op.body && markers.length > 1 && !one) throw new Error(BODY_NOT_THERE);
@@ -3492,7 +3504,7 @@ const OPS = {
     const only = one ? op.body : part ? part.ids : null;
     const was = one ? quickBox(t) : part ? part.boxes : undefined; // (where the body stood: the names of its faces move with it and no other body's do, `in_999`)
     // (a move by a vector, from dragging the body free, `in_291`: `op.vec`; else along one axis)
-    if (op.mode === "move") { const by = op.vec ?? axis.map((a) => a * v); return { kind: "solid", shape: again(t.translate(by)), tf: { mode: "move", axis: op.axis, v, vec: op.vec, only, box: was }, ...(renamed ? { renamed } : {}) }; }
+    if (op.mode === "move") { const by = op.vec ?? axis.map((a) => a * v); return { kind: "solid", shape: again(t.translate(by)), tf: { mode: "move", axis: op.axis, v, vec: op.vec, only, box: was } }; }
     // a pivot kept relative (`dec_sketch_body_link`, `in_2862`): the middle of the body's box as it stood before the step (or before the first of the turns made together: `op.pivotFrom.op`) and the offset kept from it, so
     // a body moved by its sketch is turned or scaled about the same place of itself, not about the place where it used to be
     const relative = () => {
@@ -3514,14 +3526,14 @@ const OPS = {
       const after = facesOf(moved).map((f) => f.hashCode);
       // (which face became which: a turn lists the faces in the order they were, for the names of the faces, `nameFaces`)
       const faces = before.length === after.length ? before.map((h, i) => [h, after[i]]) : undefined;
-      return { kind: "solid", shape: again(moved), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was, faces }, ...(renamed ? { renamed } : {}) };
+      return { kind: "solid", shape: again(moved), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was, faces } };
     }
     if (op.mode === "scale") {
       if (!(v > 1e-6)) throw new Error("scale must be positive");
       // (a body made a hundred metres long or more is a slip of the keys, and the kernel does not come back from meshing it: `in_255`)
       if (v > 100) { const b = bounds(t); if (Math.max(...[0, 1, 2].map((i) => b.max[i] - b.min[i])) * v > 1e5) throw new Error("that scale would make the body more than 100 metres long"); }
       const pivot = relative() ?? op.pivot ?? middle();
-      return { kind: "solid", shape: again(t.scale(v, pivot)), tf: { mode: "scale", axis: 0, v, pivot, only, box: was }, ...(renamed ? { renamed } : {}) };
+      return { kind: "solid", shape: again(t.scale(v, pivot)), tf: { mode: "scale", axis: 0, v, pivot, only, box: was } };
     }
     throw new Error(`unknown transform ${op.mode}`);
   },
@@ -5999,6 +6011,7 @@ function swappedName(op, results, note) {
  */
 function namedOnBody(op, ctx, results) {
   const note = (m) => ctx.note?.(m);
+  if (op.ref?.cuts && op.ref.side) return op; // (a piece told by what bounds it, `pickedSide`: the face's name may be on another body than the step's, which is not an older name)
   if (op.ref?.cuts && op.target && op.type !== "split") { // (a face in pieces is found piece by piece, `splitStep`: nothing of the step's names or numbers is rewritten here)
     const names = results.get(op.target)?.value?.faceNames;
     const got = piecesOf(names, op.ref.name, op.ref.cuts, ctx.order);
@@ -6027,7 +6040,7 @@ function namedOnBody(op, ctx, results) {
     }
     if (op.type === "edgeMod" && from.edgeNames && [].concat(op.ref ?? []).some((r) => r?.name && r.others?.length)) {
       const edges = edgesOf(solid);
-      const has = (r, name) => { try { const now = namedEdgeRefs(from.edgeNames, [{ ...r, name }]); return now.length > 0 && now.every((q) => edges.some((e) => edgeMatches(e, q))); } catch { return false; } };
+      const has = (r, name) => { try { const now = namedEdgeRefs(from.edgeNames, [{ ...r, name }], from.faceNames, ctx.order); return now.length > 0 && now.every((q) => edges.some((e) => edgeMatches(e, q))); } catch { return false; } };
       let changed = false;
       const ref = [].concat(op.ref).map((r) => { const name = r?.name && r.others?.length ? [r.name, ...r.others].find((x) => has(r, x)) : null; if (!name || name === r.name) return r; changed = true; return { ...r, name }; });
       return changed ? { ...op, ref } : op;
@@ -6288,13 +6301,19 @@ function linesNamed(ctx, id, ref, said) {
   return namedEdgeRefs(body.edgeNames, [].concat(ref), body.faceNames, ctx.order, said);
 }
 
+/** The name the face of a two-distance chamfer's first distance has now: of a divided face, the piece that was picked (`op.face.side`). */
+function chamferFace(op, body, ctx) {
+  const cuts = [...new Set([].concat(op.ref ?? []).flatMap((r) => r?.cuts ?? []))];
+  return faceNow(body.faceNames, body.edgeNames ?? [], op.face.name, op.face.side, cuts, ctx.order).names?.[0] ?? op.face.name;
+}
+
 /** A two-distance chamfer on the edges of a face that is now in pieces (`dec_split_face_both_pieces`): no one face has every edge, so it is made on each piece's edges in turn, that piece the first distance's. Null when the edges are on one face. */
 function twoSidedPieces(op, ctx) {
   if (!op.dist2 || !op.face?.name || !op.ref) return null;
   const cuts = [...new Set([].concat(op.ref).flatMap((r) => r?.cuts ?? []))];
   if (![].concat(op.ref).some((r) => r?.cuts)) return null;
   const body = ctx.peek(op.target, "solid");
-  const got = piecesOf(body.faceNames, op.face.name, cuts, ctx.order), unsure = got.unsure;
+  const got = piecesOf(body.faceNames, chamferFace(op, body, ctx), cuts, ctx.order), unsure = got.unsure;
   const pieces = unsure ? got.kin : got.faces; // (not sure: the edges, found by where they were, say which pieces)
   if (pieces.length < 2) return null;
   let shape = ctx.get(op.target, "solid").shape;
@@ -6313,7 +6332,7 @@ function twoSidedPieces(op, ctx) {
   for (const g of groups) {
     const now = shape;
     const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: now.clone() } : ctx.get(id, kind)) };
-    value = OPS.edgeMod({ ...op, ref: g.ref.map(({ cuts: _c, ...r }) => r), face: g.face, together: undefined }, only);
+    value = OPS.edgeMod({ ...op, ref: g.ref.map(({ cuts: _c, beside: _b, ...r }) => r), face: g.face, together: undefined }, only);
     shape = value.shape;
   }
   return unsure ? { ...value, doubt: UNSURE_PIECES } : value;
@@ -6328,7 +6347,17 @@ function splitStep(op, ctx, from) {
   if (from?.kind !== "solid" || !from.faceNames) return null;
   if (op.type === "shell") return splitHollow(op, ctx, from);
   // (a cut body in two is made from one face's plane: which piece was meant is only said)
-  if (op.type === "split") return op.ref?.cuts && op.ref.name && piecesOf(from.faceNames, op.ref.name, op.ref.cuts, ctx.order).unsure ? { op, doubt: UNSURE_PIECES } : null;
+  if (op.type === "split") {
+    if (!op.ref?.cuts || !op.ref.name) return null;
+    const got = piecesOf(from.faceNames, op.ref.name, op.ref.cuts, ctx.order);
+    if (got.unsure) return { op, doubt: UNSURE_PIECES };
+    const told = pickedSide(op.ref, from, got, ctx);
+    if (told?.gone) throw new Error(PIECE_GONE);
+    if (!told) return null;
+    const m = told.pieces.includes(told.own) ? told.own : told.pieces[0];
+    // (and the body the piece is on: the names of the bodies a cut leaves can pass from one to the other as the face's do)
+    return { op: { ...op, ref: { ...op.ref, name: m.name }, ...(m.body !== undefined && op.body ? { body: m.body } : {}), ...(m.body !== undefined && op.ofBody ? { ofBody: m.body } : {}) }, doubt: told.unsure ? PIECE_UNSURE : null };
+  }
   if (!op.ref?.cuts) return lonePiece(op, from, ctx);
   if ((op.type !== "faceExtend" && op.type !== "cylRadius" && op.type !== "cylMove") || !op.ref.name) return null;
   // A round wall picked as one of several pieces is taken by its place along the axis, while there are as many as there were (`wallPlace`): the name goes to the longer piece, and moves with a groove.
@@ -6360,13 +6389,11 @@ function splitStep(op, ctx, from) {
   // The piece picked, told by what bounds it: a cut moved past the name's point hands the name to another piece (`ref.side`; a step saved without it is only checked, `otherPiece`)
   let moved = null, picked = false;
   if (op.type === "faceExtend") {
-    const own = from.faceNames.find((m) => m.name === op.ref.name) ?? from.faceNames.find((m) => m.also?.includes(op.ref.name));
-    const told = op.ref.side ? pieceBeside(from.faceNames, from.edgeNames ?? [], op.ref.side, op.ref.cuts, own, op.ref.n) : otherPiece(op.ref, from, own, got);
+    const told = pickedSide(op.ref, from, got, ctx);
     if (told?.gone) throw new Error(PIECE_GONE);
     if (told) {
       if (told.unsure) moved = told.whole ? PIECES_JOINED : PIECE_UNSURE;
-      // (and every part a later cut has made of it since, which may have nothing beside it that tells)
-      const pieces = op.ref.side ? withHalves(from.faceNames, told.pieces, op.ref.cuts, ctx.order) : told.pieces;
+      const pieces = told.pieces;
       if (pieces.length !== got.faces.length || pieces.some((m) => !got.faces.includes(m))) { got = { ...got, faces: pieces }; picked = true; }
     }
   }
@@ -6392,6 +6419,19 @@ function splitStep(op, ctx, from) {
   const named = from.faceNames.some((m) => m.name === op.ref.name || m.also?.includes(op.ref.name));
   const one = (!named || picked) && pieces.length === 1 ? { ...op, ref: { ...op.ref, name: pieces[0].name } } : op;
   return { op: op.type === "faceExtend" && pieces.length === 1 ? { ...one, alone: true } : one, doubt, ...(undivided.length ? { undivided } : {}) };
+}
+
+/**
+ * The piece of a divided flat face that a reference (`ref`: the face's name, what had divided it `cuts`, what bounds the picked piece `side`) was picked on, whatever piece has the name now (`got`: what `piecesOf`
+ * said, not `unsure`). A reference kept without `side` is only checked (`otherPiece`): nothing is changed for it but what is said. `{ pieces, own, unsure, whole }` (`own`: the face that has the name), `{ gone }`,
+ * or null: the name is to be taken as it stands.
+ */
+function pickedSide(ref, from, got, ctx) {
+  const own = from.faceNames.find((m) => m.name === ref.name) ?? from.faceNames.find((m) => m.also?.includes(ref.name));
+  const told = ref.side ? pieceBeside(from.faceNames, from.edgeNames ?? [], ref.side, ref.cuts, own, ref.n) : otherPiece(ref, from, own, got);
+  if (!told || told.gone) return told;
+  // (and every part a later cut has made of it since, which may have nothing beside it that tells)
+  return { ...told, own, pieces: ref.side ? withHalves(from.faceNames, told.pieces, ref.cuts, ctx.order) : told.pieces };
 }
 
 /** A thin slab right under the flat face, to tell whether another face lies over the same place. */
@@ -6563,9 +6603,15 @@ function splitHollow(op, ctx, from) {
       return found.map((m) => refOfName([m], m.name));
     }
     const own = from.faceNames.some((m) => m.name === r.name || m.also?.includes(r.name));
-    if (got.faces.length === 0 || (got.faces.length === 1 && own)) return [r];
+    const told = pickedSide(r, from, got, ctx);
+    if (told?.gone) throw new Error(PIECE_GONE);
+    let faces = got.faces;
+    if (told) {
+      if (told.unsure) doubt ??= PIECE_UNSURE;
+      faces = told.pieces; // (as they are now, also the one that has the name: the stored point may be in another body)
+    } else if (faces.length === 0 || (faces.length === 1 && own)) return [r];
     more = true;
-    return got.faces.map((m) => refOfName([m], m.name));
+    return faces.map((m) => refOfName([m], m.name));
   });
   if (!more) return { op, doubt };
   const whole = ctx.get(op.target, "solid").shape;
@@ -6747,7 +6793,7 @@ export function compile(graph, quick = false, enough = null) {
       if (value.kind === "solid") {
         // which bodies the result has, by the markers of the body it was made from (moved with it if this was a move)
         const from = op.target ? results.get(op.target)?.value : null;
-        const had = value.renamed ?? from?.markers ?? [];
+        const had = from?.markers ?? [];
         let prev = value.tf ? moveMarkers(had, value.tf) : had;
         const extras = (op.others ?? []).map((id) => results.get(id)).filter((r) => r && (!r.error || r.passed) && r.value.kind === "solid").map((r) => r.value); // (a join: the bodies of the other chains keep their names and their faces' names)
         if (extras.length) prev = [...prev, ...extras.flatMap((v) => v.markers ?? [])];
@@ -6757,7 +6803,12 @@ export function compile(graph, quick = false, enough = null) {
         if (value.first) prev = [...prev.filter((m) => m.id === value.first), ...prev.filter((m) => m.id !== value.first)]; // (the body that stays keeps its name when bodies are combined)
         const tM = performance.now();
         if (value.used) prev = prev.filter((m) => !value.used.includes(m.id)); // (the bodies an intersection used up while others were kept: their names go with them, `in_2705`)
-        value.markers = trackBodies(prev, value.shape, op.id, value.pins, extras.length ? null : from?.shape ?? null);
+        // (a body cut in pieces: each keeps its own name by what the step remembers of it, `piecesNamed`)
+        const roles = ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : null;
+        const told = !extras.length && !PLACES.has(op.type) && from?.faceNames?.byHash ? { names: from.faceNames.byHash, order: ctx.order, record: op.pieces, walls: (solid, made) => wallsOf(solid, made, roles) } : null;
+        value.markers = trackBodies(prev, value.shape, op.id, value.pins, extras.length ? null : from?.shape ?? null, told);
+        if (told?.out) value.pieces = told.out;
+        if (told?.unsure) value.doubt = allDoubts([value.doubt, BODY_GUESS]);
         if (op.gone) { // (pieces of a cut deleted since, `dec_part_cutter`: named with the rest, then left out, so that the others keep their names)
           const lumps = lumpsOf(value.shape), keep = value.markers.filter((m) => !op.gone.includes(m.id));
           if (keep.length && keep.length < value.markers.length) { value.shape = makeCompound(keep.map((m) => lumps[m.lump])); value.markers = keep.map((m, i) => ({ ...m, lump: i })); }

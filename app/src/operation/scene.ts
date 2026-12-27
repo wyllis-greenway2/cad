@@ -31,6 +31,9 @@ export interface EdgeAnchor {
   name?: string;
   /** with a ranked name `A|B#k`: how many pieces that line was in */
   ranked?: number;
+  /** what bounded the pieces of the faces beside it (`edgeSidesSaid`; of a flat face, `sidesSaid`; of a corner, `name=side` for each face that meets there, joined by `;`), and what had divided them: by it the same piece is found after a cut is moved */
+  beside?: string;
+  cuts?: string[];
   /** a circular edge (the default), a straight edge (`center` is its middle, `radius` half its length, `normal` its direction), a corner (`radius` 0) or a flat face (`center` its middle, `normal` which way it faces; `in_313`); the last two are judged across `axis`, the facing of the sketch's plane (`in_310`) */
   kind?: "line" | "point" | "face";
   center: [number, number, number]; radius: number; normal: [number, number, number]; t: number;
@@ -42,7 +45,7 @@ export interface EdgeAnchor {
   guessed?: 1;
 }
 /** What a mate keeps of one of its two sides: the lasting name (none where the model has none) and the ops that had divided it then. */
-export interface MateName { name?: string; cuts?: string[] }
+export interface MateName { name?: string; cuts?: string[]; /** what bounded the face then, where it was one piece of a divided one (`sidesSaid`) */ side?: string }
 export interface Relation {
   id: string;
   kind: string;

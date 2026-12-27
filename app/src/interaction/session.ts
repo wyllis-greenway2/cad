@@ -159,7 +159,8 @@ export function dropRedo(s: Session): Session {
 }
 function withHistory(s: Session, h0: History, message: string | null = null): Session {
   // a cut that asked whether it comes out of the far side has its answer written into the command that asked, once the kernel has said (`dec_feature_through_cut`)
-  const h = throughAnswered(h0, s.outcomeOf(h0)) ?? h0;
+  const h1 = throughAnswered(h0, s.outcomeOf(h0)) ?? h0;
+  const h = piecesAnswered(h1, s.outcomeOf(h1)) ?? h1;
   // the selection keeps only parts that still exist
   return { ...s, history: h, outcome: s.outcomeOf(h), message, conflict: null, already: undefined, click: { ...s.click, selection: s.click.selection.filter((r) => r in h.scene.parts) } };
 }
@@ -182,6 +183,28 @@ export function throughAnswered(h: History, o: CompileOutcome | undefined): Hist
     for (let i = index + 1; i < now.commands.length; i++) if (setsThrough(now.commands[i]!, id)) { upto = i; break; }
     const drop = addsStep(now.commands[index]!, id);
     const next = amend(now, index, answerThrough(now.commands[index]!, id, answer), (sc) => answeredScene(sc, id, answer, drop), upto, (c) => setsThrough(c, id));
+    if (next !== now) out = next;
+  }
+  return out;
+}
+
+/**
+ * The history with what the kernel found tells the pieces of a cut body apart written into the step that cut it (`pieces`): from then on each piece keeps its own name, however the cut is moved or resized.
+ * Written into the last command that makes or sets the step, as `throughAnswered` writes (`amend`: not a step of its own). Null when there is nothing to write.
+ */
+export function piecesAnswered(h: History, o: CompileOutcome | undefined): History | null {
+  if (!o?.pieces || o.kernel?.stale) return null;
+  const sets = (c: Command, id: string): boolean => (c.type === "batch" ? c.commands.some((x) => sets(x, id)) : (c.type === "addStep" && c.step.id === id) || (c.type === "setStepParams" && c.id === id));
+  let out: History | null = null;
+  for (const [id, pieces] of Object.entries(o.pieces)) {
+    const now: History = out ?? h;
+    if (now.scene.steps.find((x) => x.id === id)?.params.pieces === pieces) continue;
+    let index = now.cursor - 1;
+    while (index >= 0 && !sets(now.commands[index]!, id)) index--;
+    if (index < 0) continue;
+    const written = (c: Command): Command => c.type === "batch" ? { ...c, commands: c.commands.map(written) } : c.type === "addStep" && c.step.id === id ? { ...c, step: { ...c.step, params: { ...c.step.params, pieces } } } : c.type === "setStepParams" && c.id === id ? { ...c, params: { ...c.params, pieces } } : c;
+    const patch = (sc: Scene): Scene => (sc.steps.some((x) => x.id === id && x.params.pieces !== pieces) ? { ...sc, steps: sc.steps.map((x) => (x.id === id ? { ...x, params: { ...x.params, pieces } } : x)) } : sc);
+    const next = amend(now, index, written(now.commands[index]!), patch, now.commands.length, (c) => sets(c, id));
     if (next !== now) out = next;
   }
   return out;

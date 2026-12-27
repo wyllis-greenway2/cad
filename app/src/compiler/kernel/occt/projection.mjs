@@ -10,7 +10,7 @@
 // plane, seen and hidden, and the pieces kept are those with the body's shadow on one side and nothing on the other (the shadow is the body's faces, meshed finely and laid on the plane). So a hole that goes
 // right through is part of the outline, and an edge inside the shadow is not.
 import { edgeByName, namedEdgeRefs } from "./facenames.mjs";
-import { piecesOf } from "../splitfaces.mjs";
+import { piecesOf, pieceBeside, withHalves } from "../splitfaces.mjs";
 import { piecesWithin } from "../faceoutline.mjs";
 import { pieceSides } from "./piecesides.mjs";
 import { makeProjectedEdges, ProjectionCamera, makeVertex, measureDistanceBetween, getOC } from "replicad";
@@ -319,7 +319,21 @@ function onPieces(present, q, order) {
       guessed.push(...within.inside.map((m) => m.name));
       return within.inside.map((m) => ({ name: m.name, point: m.c, n: m.n }));
     }
-    const own = (present.faceNames ?? []).some((m) => m.name === f.name || m.also?.includes(f.name));
+    const holder = (present.faceNames ?? []).find((m) => m.name === f.name) ?? (present.faceNames ?? []).find((m) => m.also?.includes(f.name));
+    const own = !!holder;
+    // the piece that was picked, told by what bounds it (`f.side`): the name may be on another one now
+    const told = f.side ? pieceBeside(present.faceNames, present.edgeNames ?? [], f.side, f.cuts, holder, f.n) : null;
+    if (told?.gone) { gone.push("face"); return []; }
+    if (told) {
+      const pieces = withHalves(present.faceNames, told.pieces, f.cuts, order);
+      if (told.unsure) guessed.push(...pieces.map((m) => m.name));
+      return pieces.length === 1 && pieces[0] === holder ? [f] : pieces.map((m) => ({ name: m.name, point: m.c, ...(f.n ? { n: m.n } : {}) }));
+    }
+    // (pieces with the same faces beside them: the outline it had when picked is all there is, and only to say so)
+    if (!f.side && f.outline && f.n && holder && got.length === 1 && kin.length > 1) {
+      const within = piecesWithin(f.outline, f.n, f.point, kin, (m) => pieceSides(present.shape, m, f.n));
+      if (within && within.inside.length && !within.inside.includes(holder)) guessed.push(holder.name);
+    }
     return got.length === 0 || (got.length === 1 && own) ? [f] : got.map((m) => ({ name: m.name, point: m.c, ...(f.n ? { n: m.n } : {}) }));
   });
   const edges = q.edges?.flatMap((e) => {
@@ -328,9 +342,9 @@ function onPieces(present, q, order) {
     try {
       const got = namedEdgeRefs(present.edgeNames, [e], present.faceNames, order, said);
       if (said.guess || (said.unsure && !e.stretch)) { gone.push("edge"); return []; }
-      if (said.unsure) guessed.push(...got.map((x) => x.name));
+      if (said.unsure || said.moved) guessed.push(...got.map((x) => x.name));
       return got;
-    } catch { return [e]; }
+    } catch { if (said.gone) { gone.push("edge"); return []; } return [e]; }
   });
   return { ...q, ...(faces ? { faces } : {}), ...(edges ? { edges } : {}), ...(gone.length ? { gone } : {}), ...(guessed.length ? { guessed: [...guessed].sort().join(" ") } : {}) };
 }

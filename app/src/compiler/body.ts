@@ -10,7 +10,7 @@ import type { Part, Plane } from "../operation/part.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { exactStored } from "../operation/exactside.ts";
 import type { KernelResult, KernelEdge } from "./kernel/adapter.ts";
-import { wallPlace, sidesSaid } from "./kernel/splitfaces.mjs";
+import { wallPlace, sidesSaid, edgeSidesSaid } from "./kernel/splitfaces.mjs";
 import { sectionFaces, axesOf, sheetCuts } from "../operation/cutface.ts";
 /** The sections of a kernel answer are for these sheets (to the digit the graph carried). */
 const sameSheets = (a: readonly { at: readonly number[]; n: readonly number[]; bodies?: readonly string[] }[] | undefined, b: readonly { at: readonly number[]; n: readonly number[]; bodies?: readonly string[] }[]): boolean => !!a && a.length === b.length && a.every((s, i) => s.at.every((v, k) => v === b[i]!.at[k]) && s.n.every((v, k) => v === b[i]!.n[k]) && JSON.stringify(s.bodies ?? null) === JSON.stringify(b[i]!.bodies ?? null)); // (the bodies a sheet cuts are part of what the sections were made for, `in_2816`)
@@ -114,7 +114,9 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
   const sideOf = (name: string): { beside?: string } => { const s = sidesOfName(name); return s ? { beside: s } : {}; };
   /** of a round wall that is one of several pieces: its place among them along the axis (`wallPlace`) */
   const nthOf = (name: string): { nth?: string } => { const p = wallPlace(result.faceNames, name); return p && p.list.length > 1 ? { nth: `${p.at}/${p.list.length}` } : {}; };
-  const stableEdge = (k: string): { ranked?: number; stable?: string; stableOthers?: string[]; stableAlso?: string[]; cuts?: string[] } => { const all = namesAt.get(k); if (!all?.length) return {}; const stable = all[all.length - 1]!; const rest = [...new Set(all)].filter((x) => x !== stable); return { stable, ...ranksOf(stable), ...also(stable), ...cutsOf(...stable.replace(/#\d+$/, "").split("|")), ...(rest.length ? { stableOthers: rest } : {}) }; };
+  /** of a line beside a piece of a divided face: what bounds the pieces (`edgeSidesSaid`) */
+  const sidesOfEdge = edgeSidesSaid(result.faceNames, result.edgeNames);
+  const stableEdge = (k: string): { beside?: string; ranked?: number; stable?: string; stableOthers?: string[]; stableAlso?: string[]; cuts?: string[] } => { const all = namesAt.get(k); if (!all?.length) return {}; const stable = all[all.length - 1]!; const rest = [...new Set(all)].filter((x) => x !== stable); return { stable, ...ranksOf(stable), ...also(stable), ...cutsOf(...stable.replace(/#\d+$/, "").split("|")), ...(rest.length ? { stableOthers: rest } : {}), ...(sidesOfEdge(stable) ? { beside: sidesOfEdge(stable)! } : {}) }; };
   for (const e of result.edges ?? []) {
     const gear = reduced.get(e.body ?? 0);
     if (gear && !keepsGearEdge(e, gear)) continue;

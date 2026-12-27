@@ -4,9 +4,13 @@
  * kernel and the page read the record the same way.
  */
 import { flatten, inside } from "./faceoutline.mjs";
+import { bounds, sameSide, samePiece, stepOfCut } from "../../shared/pieceside.mjs";
 
 /** What is said of a sketch a step is made from when `unsure` (below): it goes with the piece that has the face's name, which may not be the one it was drawn on. */
 export const UNSURE_SKETCH = "a cut added earlier in the history divided this face again: check which piece the sketch is on";
+
+/** What is said of a sketch a step is made from when the cut was changed and what bounds the pieces cannot say for sure which one it was drawn on. */
+export const MOVED_SKETCH = "the cut has changed: check which piece the sketch is on";
 
 /** What is said of a step or a sketch saved with the name a pocket's floor had when it took its kept cutter's face name (`turnedBack`). */
 export const TURNED_BACK = "this face was saved under an older name: check it is the one you meant";
@@ -26,8 +30,7 @@ export function turnedBack(names, name, n, at, of) {
   return back.length === 1 ? back[0].name : null;
 }
 
-/** The op of an entry of `cuts`: itself, or for a face the op made in pieces (`<op>/<count>`, `nameFaces`) the op. */
-export const stepOfCut = (cut) => cut.split("/")[0];
+export { stepOfCut, sameSide };
 
 /** Whether `cut` marks a face made in pieces that was known, in `cuts`, with another number of them. */
 export const isRecount = (cut, cuts) => cut.includes("/") && cuts.some((c) => c !== cut && stepOfCut(c) === stepOfCut(cut));
@@ -84,8 +87,11 @@ export function wallPlace(names, name) {
 /** The face a name's face was first cut from. */
 const rootOf = (m) => m.split?.[0]?.[0] ?? m.name;
 
+const BESIDES = new WeakMap(); // (one answer's names are asked about by every reference to a piece: its edges are gone through once)
 /** For each face name, the faces that have an edge with it, each by the face it was first cut from: what bounds a piece, which stays when the cut that made the piece is moved or resized. */
 function besides(names, edges) {
+  const had = BESIDES.get(names);
+  if (had?.edges === edges) return had.of;
   const byName = new Map(names.map((m) => [m.name, m]));
   const out = new Map();
   const add = (name, other) => { if (!out.has(name)) out.set(name, new Set()); out.get(name).add(byName.has(other) ? rootOf(byName.get(other)) : other); };
@@ -95,7 +101,9 @@ function besides(names, edges) {
     add(x, y);
     add(y, x);
   }
-  return (name) => out.get(name) ?? new Set();
+  const of = (name) => out.get(name) ?? new Set();
+  BESIDES.set(names, { edges, of });
+  return of;
 }
 
 /**
@@ -103,10 +111,11 @@ function besides(names, edges) {
  * beside another piece and not it. Undefined for a face that was never divided, or where the pieces have the same faces beside them.
  */
 export function sidesSaid(names, edges) {
-  let near = null;
+  let near = null, byName = null;
   const families = new Map();
   return (name) => {
-    const own = (names ?? []).find((m) => m.name === name);
+    byName ??= new Map((names ?? []).map((m) => [m.name, m]));
+    const own = byName.get(name);
     if (!own || own.kind || !own.split?.length) return undefined;
     near ??= besides(names, edges ?? []);
     const root = rootOf(own), key = `${root} ${own.n.map((v) => v.toFixed(6)).join()}`;
@@ -121,29 +130,6 @@ export function sidesSaid(names, edges) {
     const mine = near(own.name);
     return [`@${root}`, ...family.told.map((f) => (mine.has(f) ? "+" : "-") + f)].join(" ");
   };
-}
-
-/** Whether a face beside was made by the step that made the face the pieces were cut from (`root`), or by a cut that divided it: what says most of a piece. A hole or a boss that stands on one says less. */
-function bounds(root, cuts) {
-  const marks = [`${root.split(":")[0]}:`, ...cuts.map((c) => `${stepOfCut(c)}:`)];
-  return (f) => f.startsWith(marks[0]) || marks.slice(1).some((m) => f.startsWith(m) || f.includes(m));
-}
-
-/**
- * Whether the face that says `now` of itself (`sidesSaid`) is the piece a step kept as `kept`: "same", "other", or null when it cannot be told. `cuts`: the ops that had divided the face; the faces they and the
- * face's own step made are asked first (`bounds`).
- */
-export function sameSide(kept, now, cuts = []) {
-  if (!kept || !now) return null;
-  const [a, ...was] = String(kept).split(" "), [b, ...is] = String(now).split(" ");
-  if (a !== b) return "other";
-  const has = new Set(is), first = bounds(a.slice(1), cuts);
-  const said = (list) => ({ agree: list.some((t) => t[0] === "+" && has.has(t)), against: list.some((t) => has.has((t[0] === "+" ? "-" : "+") + t.slice(1))) });
-  const main = said(was.filter((t) => first(t.slice(1))));
-  if (main.against) return "other";
-  if (main.agree) return "same";
-  const all = said(was);
-  return all.agree === all.against ? null : all.agree ? "same" : "other";
 }
 
 /**
@@ -186,7 +172,9 @@ export function pieceBeside(names, edges, side, cuts, own, n) {
   if (sure) return { pieces: sure.map((x) => x.m) };
   if (marks.every((x) => !x.yes)) return marks.every((x) => x.no) ? { gone: true } : unsure();
   const best = [...marks].sort((a, b) => b.outer - a.outer || b.wall - a.wall || b.rest - a.rest || (b.m === own) - (a.m === own))[0];
-  return { pieces: [best.m], unsure: true, whole: marks.length === 1 };
+  const whole = marks.length === 1, had = telling.filter((t) => t[0] === "+" && !made(t.slice(1)));
+  // (`joined`: the one face left still has all that bounded the picked piece, the cut's own walls aside, so what was drawn on that piece is on it)
+  return { pieces: [best.m], unsure: true, whole, ...(whole && had.length && had.every((t) => near(best.m.name).has(t.slice(1))) ? { joined: true } : {}) };
 }
 
 /**
@@ -242,4 +230,99 @@ export function pieceUnder(got, n, points, level, sidesIn) {
   if (!under.length && sidesIn) under = over(() => null); // (a figure in a hole of a piece is on no piece's own shape: by the boxes, as without an outline)
   if (!under.length) return got.unsure ? { stay: true } : null;
   return under.every((q) => same(q, under[0])) ? { follow: under[0] } : { apart: true };
+}
+
+/**
+ * What a reference to an edge or a corner keeps of one face beside it, as a function of the face's name: a flat piece as `sidesSaid` says it; a round wall that is one of several pieces
+ * `%<the face it was cut from> <its place along the axis>/<how many>` (`wallPlace`). "" for a face that is whole.
+ */
+export function faceSideSaid(names, edges) {
+  const flat = sidesSaid(names, edges), had = new Map();
+  let byName = null;
+  return (name) => {
+    let said = had.get(name);
+    if (said !== undefined) return said;
+    byName ??= new Map((names ?? []).map((m) => [m.name, m]));
+    const own = byName.get(name);
+    if (own?.kind !== "cyl") said = flat(name) ?? "";
+    else {
+      const place = own.split?.length ? wallPlace(names, name) : null;
+      said = place && place.list.length > 1 ? `%${rootOf(own)} ${place.at}/${place.list.length}` : "";
+    }
+    had.set(name, said);
+    return said;
+  };
+}
+
+/** What a reference to an edge keeps of the two faces beside it (`beside` of a line, `esides` of a step): in the order of the faces in its name, joined by `|`. Undefined where neither is a piece. */
+export function edgeSidesSaid(names, edges) {
+  const face = faceSideSaid(names, edges);
+  return (name) => {
+    const said = name.replace(/#\d+$/, "").split("|").map(face);
+    return said.some(Boolean) ? said.join("|") : undefined;
+  };
+}
+
+/**
+ * The names the face of a reference has now, told by what bounds the piece that was picked (`side`, `faceSideSaid`), when that is not the face that has the name `face`: `{ names }`, `{ gone }` when the piece is
+ * not there any more. `{ names: null }`: the name is to be taken as it stands. `unsure`: the best there is, to be said.
+ */
+export function faceNow(names, edges, face, side, cuts, order) {
+  const same = { names: null };
+  if (!side || !names) return same;
+  const own = names.find((m) => m.name === face) ?? names.find((m) => m.also?.includes(face));
+  if (own && !own.split?.length) return same; // (the face is whole)
+  if (piecesOf(names, face, cuts, order).unsure) return same; // (a cut put earlier: told by where things were)
+  if (side[0] === "%") {
+    const [root, place] = side.slice(1).split(" "), [nth, of] = place.split("/").map(Number);
+    const wall = own?.kind === "cyl" && rootOf(own) === root ? own : names.find((m) => m.kind === "cyl" && m.split?.length && rootOf(m) === root);
+    const got = wall ? wallPlace(names, wall.name) : null;
+    return got && got.list.length === of && got.list[nth] !== own ? { names: [got.list[nth].name] } : same;
+  }
+  const root = side.split(" ")[0].slice(1);
+  const n = (own && rootOf(own) === root ? own : names.find((m) => !m.kind && rootOf(m) === root))?.n;
+  if (!n) return same;
+  const told = pieceBeside(names, edges, side, cuts, own, n);
+  if (!told) return same;
+  if (told.gone) return { gone: true };
+  if (told.pieces.includes(own)) return { names: null, unsure: told.unsure };
+  return { names: withHalves(names, told.pieces, cuts, order).map((m) => m.name), unsure: told.unsure };
+}
+
+/**
+ * The edges a reference `r` (`name`, `beside`, `cuts`, `ranked`) means when a face in its name has handed the name to another piece (`dec_split_face_both_pieces`): `{ found }`, the edges between the pieces that
+ * were picked; `{ gone }`. Null when the name is to be taken as it stands. `unsure`: to be said.
+ */
+export function edgeOnPieces(names, faces, r, order) {
+  if (!r.beside || !r.name || !faces) return null;
+  const rank = /#\d+$/.exec(r.name)?.[0] ?? "";
+  const sides = r.name.slice(0, r.name.length - rank.length).split("|"), kept = r.beside.split("|");
+  if (sides.length !== 2) return null;
+  const got = sides.map((face, i) => faceNow(faces, names, face, kept[i], r.cuts ?? [], order));
+  // (a round wall is kept by its place along the axis, which a groove moved past another changes: where the face on the other side meets only one of the wall's pieces, that is the edge, whichever place it has now)
+  for (let i = 0; i < 2; i++) {
+    if (kept[i]?.[0] !== "%" || kept[1 - i]?.[0] === "%" || got[1 - i].gone) continue;
+    const root = kept[i].slice(1).split(" ")[0], other = new Set(got[1 - i].names ?? [sides[1 - i]]);
+    const family = new Set(faces.filter((m) => m.kind === "cyl" && m.split?.length && rootOf(m) === root).map((m) => m.name));
+    const met = new Set(), edges = names.filter((x) => x.pairs?.some((p) => {
+      const [u, v] = p.split("|"), wall = other.has(u) && family.has(v) ? v : other.has(v) && family.has(u) ? u : null;
+      if (wall) met.add(wall);
+      return !!wall;
+    }));
+    if (met.size !== 1) continue;
+    if (!rank || edges.length === 1) return { found: edges, unsure: got[1 - i].unsure };
+  }
+  if (got.some((g) => g.gone)) return { gone: true };
+  let unsure = got.some((g) => g.unsure);
+  if (!got.some((g) => g.names)) return unsure ? { found: null, unsure } : null;
+  const [a, b] = sides.map((face, i) => got[i].names ?? [face]);
+  const pairs = new Set(a.flatMap((x) => b.map((y) => [x, y].sort().join("|"))));
+  let found = names.filter((x) => x.pairs?.some((p) => pairs.has(p)));
+  if (rank && found.length > 1) {
+    // (ranks go by place, so the same rank among as many pieces is the same piece of the line)
+    const at = found.filter((x) => x.name.endsWith(rank));
+    if (at.length !== 1 || (r.ranked && found.length !== r.ranked)) unsure = true;
+    found = [at[0] ?? found[0]];
+  }
+  return found.length ? { found, unsure } : { gone: true };
 }

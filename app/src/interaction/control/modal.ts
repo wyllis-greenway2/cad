@@ -1,4 +1,5 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
+import { withoutSides } from "../../shared/pieceside.mjs";
 import { isCutSketch } from "../../operation/sketchnames.ts";
 import { cutterEnter, takeCutter, reopenCut, exitCut, splitPart } from "./cutter.ts";
 import { fitAct, pullDone, typedDone, type FitChange } from "../fits.ts";
@@ -1841,7 +1842,7 @@ function usersOfStep(sc: ReturnType<typeof sceneOf>, id: string, at: number, own
   const mine = new Set(Object.values(sc.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${id}` || p.id.startsWith(`x_${id}.`))).map((p) => p.ref));
   const on = new Set<string>(Object.values(sc.parts).filter((p) => p.kind === "plane" && p.origin === "drawn" && (named.test(String((p as { face?: string }).face ?? "")) || named.test(String((p as { body?: string }).body ?? "")))).map((p) => p.ref)); // (the sketch planes on a face it made, or on its body)
   const planeOf = (r: string): string | null => (sc.parts[r] as { plane?: string | null } | undefined)?.plane ?? null;
-  const later = sc.steps.slice(at + 1).filter((st) => !own.includes(st.id)).filter((st) => [...bodiesOfSelection(sc, st.parts)].some((b) => mine.has(b)) || named.test(JSON.stringify(st.params)) || st.parts.some((r) => named.test(r) || on.has(planeOf(r) ?? "")));
+  const later = sc.steps.slice(at + 1).filter((st) => !own.includes(st.id)).filter((st) => [...bodiesOfSelection(sc, st.parts)].some((b) => mine.has(b)) || named.test(JSON.stringify(withoutSides(st.params))) || st.parts.some((r) => named.test(r) || on.has(planeOf(r) ?? "")));
   const self = sc.steps[at];
   const taken = new Set([...later, ...(self ? [self] : [])].flatMap((st) => sketchesOfStep(sc, st)));
   const sketches = new Set(Object.values(sc.parts).flatMap((p) => { const k = (p as { sketch?: string }).sketch; return p.origin === "drawn" && p.kind !== "plane" && k && !taken.has(k) && !toolSketchIds(sc).has(k) && on.has(planeOf(p.ref) ?? "") ? [k] : []; }));

@@ -3,6 +3,7 @@
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot, normalize, dist } from "../math/vec.ts";
+import { sameSide as samePiece } from "../shared/pieceside.mjs";
 import type { Scene, Relation, MateName } from "./scene.ts";
 import { lookup } from "./scene.ts";
 import type { Part } from "./part.ts";
@@ -275,7 +276,8 @@ export function mateName(scene: Scene, f: MateFeature): MateName {
     const own = p!.kind === "line" ? [name, ...p!.stableOthers].filter((n) => facesIn(scene, f.body, n).length === rankless(n).split("|").length) : [];
     name = own.length === 1 ? own[0] : undefined;
   }
-  return name ? { name, ...(p!.cuts?.length ? { cuts: [...p!.cuts] } : {}) } : {};
+  const side = p!.kind === "plane" ? (p as { beside?: string }).beside : undefined;
+  return name ? { name, ...(p!.cuts?.length ? { cuts: [...p!.cuts] } : {}), ...(side ? { side } : {}) } : {};
 }
 
 /** Every side of a body of the kind this side of the mate joins. */
@@ -305,7 +307,16 @@ function byName(scene: Scene, body: Ref, mode: MateMode, side: 0 | 1, want: Want
   const there = all.filter(at);
   if (!was.name) return there[0] ? { f: there[0] } : { f: null, why: "gone" };
   const own = all.filter((f) => mateName(scene, f).name === was.name);
-  const hit = own.length ? own : all.filter((f) => namesOf(scene, f).includes(was.name!));
+  let hit = own.length ? own : all.filter((f) => namesOf(scene, f).includes(was.name!));
+  if (was.side) { // (the face was one piece of a divided one: the piece that is bounded as it was, whatever name that has now, `dec_split_face_both_pieces`)
+    const said = (f: MateFeature): "same" | "other" | null => samePiece(was.side, (scene.parts[f.ref] as { beside?: string } | undefined)?.beside, was.cuts);
+    if (!hit.length || (hit.some((f) => said(f) === "other") && !hit.some((f) => said(f) === "same"))) {
+      const same = all.filter((f) => said(f) === "same");
+      if (same.length) hit = same.some(at) ? same.filter(at) : same;
+      else if (bodies(scene).some((b) => { const ref = canonBody(scene, b.ref); return ref !== body && sidesOf(scene, ref, mode, side, want).some((f) => said(f) === "same"); })) return { f: null, why: "body" }; // (the piece is on another body now: not followed, as a name is not)
+      else if (hit.length) return { f: hit.find(at) ?? hit[0]!, unsure: true };
+    }
+  }
   if (!hit.length) {
     const elsewhere = bodies(scene).some((b) => { const ref = canonBody(scene, b.ref); return ref !== body && sidesOf(scene, ref, mode, side, want).some((f) => namesOf(scene, f).includes(was.name!)); });
     if (elsewhere) return { f: null, why: "body" };

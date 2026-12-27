@@ -1,6 +1,8 @@
 // A number of a step edited in History moves a body or a copy of it, and what is drawn on its faces goes with it (`dec_sketch_on_face_follows_body`): by the exact motion the numbers give, never by where a
 // face seems to be. And what was over a face and is not after a change is found, so it can be said. Pure: scenes in, commands and answers out.
 import type { Ref } from "../shared/ref.ts";
+import { sameSide } from "./engine.ts";
+import type { Plane } from "../operation/part.ts";
 import { drawnRef } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot } from "../math/vec.ts";
@@ -160,10 +162,13 @@ function boxes(scene: Scene, figure: readonly Ref[]): { over: boolean; face: num
     if (p?.kind === "corner") put(mine, p.at);
     else if (p?.kind === "circle") { const c = scene.parts[p.center]; if (c?.kind === "corner") put(mine, c.at, p.radius); }
   }
-  for (const q of Object.values(scene.parts)) {
-    if (q.kind !== "plane" || q.origin !== "body" || !q.mesh || !(q.stable === pl.face || q.stableAlso?.includes(pl.face) || q.stableOthers?.includes(pl.face))) continue;
-    for (let i = 0; i + 2 < q.mesh.length; i += 3) {
-      const p: Vec3 = [q.mesh[i]!, q.mesh[i + 1]!, q.mesh[i + 2]!];
+  // (of a face in pieces, the piece the sketch was drawn on, told by what bounds it: the name may be on another one now, `dec_split_face_both_pieces`)
+  const flats = Object.values(scene.parts).filter((q): q is Plane => q.kind === "plane" && q.origin === "body" && !!q.mesh);
+  const picked = pl.faceSide ? flats.filter((q) => sameSide(pl.faceSide, q.beside, pl.faceCuts) === "same") : [];
+  const named = flats.filter((q) => (q.stable === pl.face || q.stableAlso?.includes(pl.face!) || q.stableOthers?.includes(pl.face!)) && sameSide(pl.faceSide, q.beside, pl.faceCuts) !== "other");
+  for (const q of picked.length ? picked : named) {
+    for (let i = 0; i + 2 < q.mesh!.length; i += 3) {
+      const p: Vec3 = [q.mesh![i]!, q.mesh![i + 1]!, q.mesh![i + 2]!];
       put(face, p);
       p.forEach((v, k) => { world[k] = Math.min(world[k]!, v); world[k + 3] = Math.max(world[k + 3]!, v); });
     }

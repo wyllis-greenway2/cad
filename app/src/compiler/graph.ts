@@ -2,6 +2,7 @@
 // Pure: no kernel, no browser. A step that cannot be built is reported with the reason, and the steps after it that need it are skipped by the kernel.
 import { madeOrder } from "../operation/holehost.ts";
 import { stepOfCut } from "./kernel/splitfaces.mjs";
+import { withoutSides, unpackSides } from "../shared/pieceside.mjs";
 import { planesContaining } from "../operation/edgeplane.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -255,9 +256,6 @@ export const distanceBack = (d: number, after: readonly PlacingOp[]): number => 
  * `standing` (`in_3017`): the pulls, by step id, that are not put in front of a cut (`floatRounds`, `cutsPassed`): the kernel said the cut's tool meets what such a pull adds or takes (`crossed`), so the
  * pull is made where the list has it, after the cut, as before `in_3017`.
  */
-/** The box a step's body had and the box of all the bodies then (`pbox`, twelve numbers), as the kernel takes them (`pickedBody`). */
-const pickedBox = (s: string): { min: number[]; max: number[]; whole: { min: number[]; max: number[] } } => { const v = s.split(" ").map(Number); return { min: v.slice(0, 3), max: v.slice(3, 6), whole: { min: v.slice(6, 9), max: v.slice(9, 12) } }; };
-
 export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = false, failed?: Readonly<Record<string, string>>, held?: Readonly<Record<string, readonly string[]>>, standing?: ReadonlySet<string>): GraphResult {
   const get = lookup(scene);
   const getScene = get;
@@ -315,7 +313,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     const id = sid;
     // (a sketch on a face of the body: the face's lasting name and the body before this step, so the kernel puts the sketch where its face is now, `dec_normal_cad_sketches` stage 6, `in_1975`)
     // (`points`: where everything on the plane is drawn, read back as the frame is, for telling which piece of a divided face the sketch is on: the same for every figure and hole of the plane)
-    const on = plane.face && prev && back.k === 1 ? { on: { body: prev, name: plane.face, plane: plane.ref, step: st.id, ...(plane.faceCuts ? { cuts: plane.faceCuts, ...(plane.faceOutline ? { outline: plane.faceOutline } : {}), points: drawnPoints(scene, plane).map((p) => [...applyPoint(back, p)].map(r9)) } : {}) } } : {};
+    const on = plane.face && prev && back.k === 1 ? { on: { body: prev, name: plane.face, plane: plane.ref, step: st.id, ...(plane.faceCuts ? { cuts: plane.faceCuts, ...(plane.faceOutline ? { outline: plane.faceOutline } : {}), ...(plane.faceSide ? { side: plane.faceSide } : {}), points: drawnPoints(scene, plane).map((p) => [...applyPoint(back, p)].map(r9)) } : {}) } } : {};
     if (first.kind === "circle") {
       const c = pointOf(get, first.center);
       if (!c) return "the circle's centre is gone";
@@ -416,7 +414,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
   const dependsOnRound = (st: Step): boolean => {
     if (!roundIds.length) return false;
     const faces = st.parts.flatMap((r) => { const pl = getScene(r)?.plane; const f = pl ? (getScene(pl) as { face?: string } | undefined)?.face : undefined; return f ? [f] : []; });
-    const text = JSON.stringify([st.parts, { ...st.params, fside: undefined }, faces]); // (what bounded the picked piece tells which it was: the step does not need it)
+    const text = JSON.stringify([st.parts, withoutSides(st.params), faces]); // (what bounded the picked piece tells which it was: the step does not need it)
     return roundIds.some((id) => text.includes(`x_${id}:`) || text.includes(`x_${id}.`) || text.includes(`x_${id}_`));
   };
   const retarget = (v: unknown, from: string, to: string | null): void => {
@@ -864,6 +862,8 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const mode = String(p.mode ?? "open");
         const ocuts = new Map(String(p.ocuts ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; })); // (by the face's name: what had divided it when it was picked)
         const outlines = new Map(String(p.ooutline ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; }));
+        const osides = new Map(String(p.oside ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; }));
+        for (const r of refs) { const name = (r as { name?: string }).name; if (name && osides.has(name)) Object.assign(r, { side: osides.get(name) }); }
         for (const r of refs) { const name = (r as { name?: string }).name; if (name && ocuts.has(name)) Object.assign(r, cutsOfParam(ocuts.get(name)), outlines.get(name) ? { outline: outlines.get(name) } : {}); }
         if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true, ...(p.px !== undefined && p.py !== undefined && p.pz !== undefined ? { point: [Number(p.px), Number(p.py), Number(p.pz)] } : {}), ...ofBody(st) });
         else if (!refs.length) { errors[st.id] = "choose the faces"; break; }
@@ -946,7 +946,8 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const eothers = String(st.params.eothers ?? "").split(";"); // (and of the other edges that lay in exactly the same place, `othersOf`)
         const ecuts = String(st.params.ecuts ?? "").split(";"); // (and what had divided the faces beside each when it was picked, `cutsOfParam`)
         const eranked = String(st.params.eranked ?? "").split(";");
-        const refs = st.parts.map((r, i) => { const e = decodeEdge(r); return e ? { ...e, ...(ranks[i] && ranks[i] !== "-" ? { rank: ranks[i] } : {}), ...(sigs[i] ? { sig: sigs[i] } : {}), ...(enames[i] ? { name: enames[i], ...othersOf(eothers[i]), ...cutsOfParam(ecuts[i] || undefined), ...(eranked[i] ? { ranked: Number(eranked[i]) } : {}) } : {}) } : e; });
+        const esides = unpackSides(st.params.esides); // (and what bounded the pieces of those faces, `edgeSidesSaid`)
+        const refs = st.parts.map((r, i) => { const e = decodeEdge(r); return e ? { ...e, ...(ranks[i] && ranks[i] !== "-" ? { rank: ranks[i] } : {}), ...(sigs[i] ? { sig: sigs[i] } : {}), ...(enames[i] ? { name: enames[i], ...othersOf(eothers[i]), ...cutsOfParam(ecuts[i] || undefined), ...(eranked[i] ? { ranked: Number(eranked[i]) } : {}), ...(esides[i] ? { beside: esides[i] } : {}) } : {}) } : e; });
         if (refs.some((r) => !r)) { errors[st.id] = "select lines of the body"; break; }
         const mode = String(st.params.mode ?? "fillet");
         const value = Number(st.params.value ?? 0);
@@ -964,7 +965,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const continues: boolean = !two && !!chain && last?.type === "edgeMod" && last.id === prev && chain.mode === mode && end === undefined && !(last as { end?: number }).end;
         const here = { ref: refs, value };
         chain = continues ? { ...chain!, mods: [...chain!.mods, here] } : { base: prev, mode, mods: [here] };
-        ops.push({ id: xid, type: "edgeMod", target: prev, ref: refs, mode, value, ...(two && two.length === 7 ? { dist2: Number(st.params.d2), face: { n: [two[0]!, two[1]!, two[2]!], d: two[3]!, point: [two[4]!, two[5]!, two[6]!], ...(typeof st.params.dface === "string" && st.params.dface ? { name: st.params.dface } : {}) } } : {}), ...(end !== undefined ? { stations: stationsOf(value, end, st.params) } : {}), ...(st.params.corner ? { corner: true } : {}), ...(chain.mods.length > 1 ? { together: { base: chain.base, mods: chain.mods } } : {}), ...ofBody(st) });
+        ops.push({ id: xid, type: "edgeMod", target: prev, ref: refs, mode, value, ...(two && two.length === 7 ? { dist2: Number(st.params.d2), face: { n: [two[0]!, two[1]!, two[2]!], d: two[3]!, point: [two[4]!, two[5]!, two[6]!], ...(typeof st.params.dface === "string" && st.params.dface ? { name: st.params.dface, ...(st.params.dside ? { side: String(st.params.dside) } : {}) } : {}) } } : {}), ...(end !== undefined ? { stations: stationsOf(value, end, st.params) } : {}), ...(st.params.corner ? { corner: true } : {}), ...(chain.mods.length > 1 ? { together: { base: chain.base, mods: chain.mods } } : {}), ...ofBody(st) });
         prev = xid;
         break;
       }
@@ -979,7 +980,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
           prev = xid;
           break;
         }
-        ops.push({ id: xid, type: "split", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts) } : {}) }, depth: Number(p.depth ?? 0), gap: Number(p.gap ?? 0), ...(p.fbody ? { body: String(p.fbody) } : {}), ...ofBody(st) });
+        ops.push({ id: xid, type: "split", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...cutsOfParam(p.fcuts), ...(p.fside ? { side: String(p.fside) } : {}) } : {}) }, depth: Number(p.depth ?? 0), gap: Number(p.gap ?? 0), ...(p.fbody ? { body: String(p.fbody) } : {}), ...ofBody(st) });
         prev = xid;
         break;
       }
@@ -1058,7 +1059,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const pivot = st.params.px !== undefined ? [Number(st.params.px), Number(st.params.py), Number(st.params.pz)] : undefined; // rotate about this point (default: the middle of the body)
         before.set(st.id, prev);
         const relFrom = st.type !== "move" && st.params.rx !== undefined ? before.get(String(st.params.rr ?? st.id)) ?? prev : null;
-        ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(relFrom ? { pivotFrom: { op: relFrom, offset: [Number(st.params.rx), Number(st.params.ry ?? 0), Number(st.params.rz ?? 0)] } } : {}), ...(st.params.body ? { body: String(st.params.body), ...(st.params.pbox !== undefined ? { picked: pickedBox(String(st.params.pbox)) } : {}) } : exceptOf(st)), ...(drawnOnLater(st) ? { holds: true } : {}) });
+        ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(relFrom ? { pivotFrom: { op: relFrom, offset: [Number(st.params.rx), Number(st.params.ry ?? 0), Number(st.params.rz ?? 0)] } } : {}), ...(st.params.body ? { body: String(st.params.body) } : exceptOf(st)), ...(drawnOnLater(st) ? { holds: true } : {}) });
         prev = xid;
         break;
       }
@@ -1161,6 +1162,8 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
   // a step made while bodies were hidden leaves them alone (`dec_hidden_bodies`): every op of it that works on the model is told their names, for the kernel
   const spares = new Map<string, string[]>(scene.steps.flatMap((st) => (st.params.spare ? [[`x_${st.id}`, String(st.params.spare).split(" ")] as [string, string[]]] : [])));
   for (const [k, o] of ops.entries()) { const spare = o.target ? spares.get(o.id) : undefined; if (spare) ops[k] = { ...o, spare } as KernelOp; }
+  // (what a step remembers of the pieces it cut a body in, `piecesNamed` in the kernel)
+  for (const st of scene.steps) if (typeof st.params.pieces === "string") for (const o of ops) if (o.id === `x_${st.id}`) Object.assign(o, { pieces: st.params.pieces });
   return { graph: { params: {}, ops: easeTouching(ops), names: true }, errors, ...(floated ? { floated: true as const } : {}), ...(ahead.length ? { ahead, behind } : {}) };
 }
 

@@ -12,6 +12,7 @@ import { canStayThrough, askAll } from "../operation/throughcut.ts";
 import type { Command } from "../operation/commands.ts";
 import { run, type Session } from "./session.ts";
 import { graphOf, GEAR_ADRIFT, sameSide } from "./engine.ts";
+import { edgeFits, unpackSides } from "../shared/pieceside.mjs";
 import { initialClick } from "./selection.ts";
 import { startOp, opCommand, wallSaid, type Op } from "./operations.ts";
 import { markPulls } from "./holecarry.ts";
@@ -192,6 +193,7 @@ function linesWithin(sc: Scene, was: Ref): Ref[] {
 function openStill(sc: Scene, st: Step): Ref[] {
   const p = st.params;
   const cuts = new Map(String(p.ocuts ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; }));
+  const sides = new Map(String(p.oside ?? "").split(";").flatMap((t) => { const at = t.lastIndexOf("="); return at > 0 ? [[t.slice(0, at), t.slice(at + 1)] as const] : []; }));
   const body = Object.values(sc.parts).filter((q) => q.kind === "plane" && q.origin === "body" && (p.fbody === undefined || (bodyIdOf(sc, objectOf(sc, q.ref)) ?? p.fbody) === p.fbody)); // (a model of one body does not name it)
   return [...new Set(String(p.faces ?? "").split(";").filter(Boolean).flatMap((entry): Ref[] => {
     const f = entry.split(","), name = f[7];
@@ -202,6 +204,9 @@ function openStill(sc: Scene, st: Step): Ref[] {
       const n = normalOfPlane(q);
       return dot(n, [Number(f[0]), Number(f[1]), Number(f[2])]) > 1 - 1e-6 && Math.abs(dot(n, q.at) - Number(f[3])) < 1e-3;
     }).map((q) => q.ref);
+    // (the name may have gone to another piece than the one picked, told by what bounds it)
+    const side = name ? sides.get(name) : undefined, saidOf = (r: Ref): "same" | "other" | null => { const q = sc.parts[r]; return q?.kind === "plane" ? sameSide(side, q.beside, cuts.get(name!)?.split(" ").filter((x) => x !== "-")) : null; };
+    if (side && found.some((r) => saidOf(r) === "other")) { const same = body.map((q) => q.ref).filter((r) => saidOf(r) === "same"); return same.length === 1 ? same : []; }
     return found.length === 1 && !(name && nameInDoubt(sc, found, p.ocuts === undefined ? undefined : cuts.get(name))) ? found : [];
   }))];
 }
@@ -214,8 +219,21 @@ function stillThere(sc: Scene, st: Step): Ref[] {
   const here = (r: Ref | undefined, kind: "line" | "plane"): Ref[] => (r && sc.parts[r]?.kind === kind && sc.parts[r]?.origin === "body" ? [r] : []);
   if (st.type === "edgeMod") {
     const names = String(p.enames ?? "").split(";"), ecuts = String(p.ecuts ?? "").split(";");
+    const esides = unpackSides(p.esides);
     return [...new Set(st.parts.flatMap((r, i) => {
       const found = named("line", names[i] ?? "");
+      // (a face beside the edge has handed its name to another piece than the one picked: the edge between the pieces that were picked, if one can be told)
+      if (esides[i] && names[i]) {
+        const cuts = String(ecuts[i] ?? "").split(" ").filter((x) => x && x !== "-");
+        const fit = (x: Ref): "same" | "other" | null => { const q = sc.parts[x]; return q?.kind === "line" && q.stable ? edgeFits({ name: names[i]!, beside: esides[i]! }, { name: q.stable, ...(q.beside ? { beside: q.beside } : {}) }, cuts) : null; };
+        const wrong = found.some((x) => fit(x) === "other");
+        if (wrong || !found.length) {
+          const fitting = Object.values(sc.parts).filter((q) => q.kind === "line" && q.origin === "body" && fit(q.ref) === "same").map((q) => q.ref);
+          const same = fitting.length > 1 ? inBody(fitting) : fitting; // (the names of the bodies a cut leaves can pass from one to the other)
+          if (same.length === 1) return withTwin(sc, same[0]!);
+          if (wrong) return [];
+        }
+      }
       const divided = nameInDoubt(sc, found, p.ecuts === undefined ? undefined : ecuts[i]);
       const by = divided ? [] : found;
       const exact = by.length ? by : here(r, "line");
@@ -271,8 +289,8 @@ export function repickAnswered(s: AppState): AppState {
 }
 
 /** The numbers of a step that say which edges or which face it works on. */
-const EDGE_REFS = ["ranks", "sigs", "enames", "ecuts", "eothers", "eranked", "fbody", "face", "dface"];
-const HOLLOW_REFS = ["mode", "faces", "ocuts", "ooutline", "fbody"];
+const EDGE_REFS = ["ranks", "sigs", "enames", "esides", "dside", "ecuts", "eothers", "eranked", "fbody", "face", "dface"];
+const HOLLOW_REFS = ["mode", "faces", "ocuts", "ooutline", "oside", "fbody"];
 const SPLIT_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "fname", "fothers", "fcuts", "fside", "fbody"];
 const FACE_REFS = ["nx", "ny", "nz", "fd", "px", "py", "pz", "cax", "cdx", "cdy", "cdz", "ccx", "ccy", "ccz", "cr", "clo", "chi", "cconvex", "fname", "fothers", "fcuts", "fnth", "fjoins", "foutline", "fside", "fbody", "early", "carry", "through"];
 

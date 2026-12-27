@@ -1,5 +1,6 @@
 // A cut of the Fastener tool after it is made (`dec_fastener_holes_special`): what it was made from is kept on its steps, so that the icon on one of its holes can open the tool again on it or put the fasteners in,
 // and its walls are put into a clearance group (`dec_clearance_tool`), so that the extra room for a material is one number for all of them.
+import { sameSide } from "./engine.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
@@ -17,7 +18,7 @@ import { t } from "../shared/i18n.ts";
 import type { ReceiverValues } from "./addpart.ts";
 
 /** What a Cut was made from: the tool's answers, what was selected, and the face (its lasting name, and the first hole's mouth and the way out of it, for when the name no longer answers). */
-export interface CutRecord { v: ReceiverValues; sel: Ref[]; face: string; at: Vec3; out: Vec3 }
+export interface CutRecord { v: ReceiverValues; sel: Ref[]; face: string; /** what bounded that face, where it was a piece of a divided one, and what had divided it */ side?: string; cuts?: string[]; at: Vec3; out: Vec3 }
 
 /** The record a hole's step keeps, or null (a cut made before the record was kept, or any other step). */
 export function recordOfStep(st: Step): CutRecord | null {
@@ -31,7 +32,12 @@ export function recordOfStep(st: Step): CutRecord | null {
 
 /** The face a record's Cut was made on, as the model is now. */
 export function faceOfRecord(sc: Scene, r: CutRecord): Ref | null {
-  const faces = Object.values(sc.parts).filter((p): p is Plane => p.kind === "plane" && p.origin === "body" && !p.cap);
+  let faces = Object.values(sc.parts).filter((p): p is Plane => p.kind === "plane" && p.origin === "body" && !p.cap);
+  if (r.side) { // (the name may be on another piece now: the one that is bounded as the picked one was, and never one that is not)
+    const same = faces.filter((f) => sameSide(r.side, f.beside, r.cuts) === "same");
+    if (same.length === 1) return same[0]!.ref;
+    faces = faces.filter((f) => sameSide(r.side, f.beside, r.cuts) !== "other");
+  }
   const named = r.face ? faces.filter((f) => f.stable === r.face || !!f.stableAlso?.includes(r.face)) : [];
   const holds = (f: Plane): boolean => {
     const m = f.mesh;

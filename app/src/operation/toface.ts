@@ -81,9 +81,9 @@ export function toFace(s: Scene, c: ToFace): Result<Scene> {
       type Kept = { frame?: { origin: Vec3; xDir: Vec3; normal: Vec3 }; on?: { plane: Ref; points?: Vec3[] } & Record<string, unknown> };
       const ops = (kept.ops as Kept[]).map((o) => {
         if (!o.on || !o.frame || (o.on.plane !== c.from && o.on.plane !== oldRef)) return o;
-        const { cuts: _c, outline: _o, points, ...on } = o.on;
-        const { face, faceCuts, faceOutline } = c.plane;
-        return { ...o, frame: { origin: point(o.frame.origin), xDir: dir(o.frame.xDir), normal: dir(o.frame.normal) }, on: { ...on, name: face, plane: target, ...(faceCuts ? { cuts: faceCuts, ...(faceOutline ? { outline: faceOutline } : {}), points: (points ?? []).map(point) } : {}) } };
+        const { cuts: _c, outline: _o, side: _s, points, ...on } = o.on;
+        const { face, faceCuts, faceOutline, faceSide } = c.plane;
+        return { ...o, frame: { origin: point(o.frame.origin), xDir: dir(o.frame.xDir), normal: dir(o.frame.normal) }, on: { ...on, name: face, plane: target, ...(faceCuts ? { cuts: faceCuts, ...(faceOutline ? { outline: faceOutline } : {}), ...(faceSide ? { side: faceSide } : {}), points: (points ?? []).map(point) } : {}) } };
       });
       p = { ...p, frozen: JSON.stringify({ ...kept, ops }) };
     }

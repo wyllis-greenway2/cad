@@ -1,5 +1,6 @@
 // Add part (`dec_parts_interface`, `dec_parts_fastener_pilot`): a dialog with the families, a size and (for a screw) a length, and the steps that make the part at the origin. The tables and the drawing are in `operation/fasteners.ts`;
 // this file asks, checks and runs them.
+import { sameSide } from "./engine.ts";
 import type { Session } from "./session.ts";
 import { run, scene, selection } from "./session.ts";
 import type { Dialog } from "./transfer.ts";
@@ -214,12 +215,17 @@ function bodyBoxOf(sc: Scene, face: Extract<Part, { kind: "plane" }>): { min: Ve
   if (!bodies.length) return undefined;
   return { min: [0, 1, 2].map((k) => Math.min(...bodies.map((b) => b.bbox!.min[k]!))) as unknown as Vec3, max: [0, 1, 2].map((k) => Math.max(...bodies.map((b) => b.bbox!.max[k]!))) as unknown as Vec3 };
 }
+/** What a Cut's record keeps of which piece of a divided face it was made on (`dec_split_face_both_pieces`). */
+const pieceKept = (f: Part | undefined): { side?: string; cuts?: string[] } => (f?.kind === "plane" && f.beside ? { side: f.beside, cuts: f.cuts ?? [] } : {});
 /** The flat face of a body that a drawn plane was made on (`planeForDrawing`): the one with that face's name, or, where the face has none, the one that lies in the plane. Undefined when there is not exactly one. */
 function faceDrawnOn(sc: Scene, ref: Ref): Extract<Part, { kind: "plane" }> | undefined {
   const p = sc.parts[ref];
   if (p?.kind !== "plane" || !p.onBody) return undefined;
   const n = normalOfPlane(p);
-  const found = Object.values(sc.parts).filter(isFlatFace).filter((f) => {
+  // (the face's name may be on another piece now: one that is bounded otherwise than the plane's is not it, and the one that is bounded so is)
+  const picked = p.faceSide ? Object.values(sc.parts).filter(isFlatFace).filter((f) => sameSide(p.faceSide, f.beside, p.faceCuts) === "same" && dot(normalOfPlane(f), n) > 1 - 1e-6) : [];
+  if (picked.length === 1) return picked[0];
+  const found = Object.values(sc.parts).filter(isFlatFace).filter((f) => sameSide(p.faceSide, f.beside, p.faceCuts) !== "other").filter((f) => {
     const owner = f.of ? (sc.parts[f.of] as { id?: string } | undefined)?.id : undefined;
     return dot(normalOfPlane(f), n) > 1 - 1e-6 && Math.abs(dot([f.at[0] - p.at[0], f.at[1] - p.at[1], f.at[2] - p.at[2]], n)) < 1e-4 && (!owner || !p.body || owner === p.body) && (!p.face || !f.stable || f.stable === p.face || !!f.stableAlso?.includes(p.face));
   });
@@ -965,7 +971,7 @@ export function cutReceiver(session: Session, v: ReceiverValues, replaces?: { be
   }
   const key = nextId(base, "s");
   const { snapLine: _line, ...answers } = v;
-  const record: CutRecord = { v: answers, sel: [...selection(session)], face: (scene(session).parts[faceRef] as { stable?: string } | undefined)?.stable ?? "", at: spots[0]!.centre, out: outOfSpot(spots[0]!.u, spots[0]!.v) };
+  const record: CutRecord = { v: answers, sel: [...selection(session)], face: (scene(session).parts[faceRef] as { stable?: string } | undefined)?.stable ?? "", ...pieceKept(scene(session).parts[faceRef]), at: spots[0]!.centre, out: outOfSpot(spots[0]!.u, spots[0]!.v) };
   const c = oneCommand(base, recorded(record, oneCut(key, steps)));
   if (!c.ok) return c;
   const made = apply(base, c.value);

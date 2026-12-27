@@ -470,7 +470,7 @@ function applyCore(asked: Scene, c: Command): Result<Scene> {
         // with that plane when it is moved or turned, as the shapes left behind do (and as a shape that is alone on its plane does, whose plane is moved in place with its tie). A drawn plane the figure is on
         // that is itself moved all the time is not there to be tied to: only the tie it already has is passed on.
         const tie = pl.origin === "drawn" && pl.from && pl.from in s.parts ? pl.from : null;
-        parts[c.newPlane] = { ref: c.newPlane, kind: "plane", origin: "drawn", plane: null, movable: false, at: move(pl.at), u: turn(pl.u), v: turn(pl.v), ...(pl.onBody ? { onBody: true as const } : {}), ...(pl.body ? { body: pl.body } : {}), ...(tie ? { from: tie } : {}), ...(c.keepFace && pl.face ? { face: pl.face, ...(pl.faceCuts ? { faceCuts: pl.faceCuts } : {}), ...(pl.faceOutline ? { faceOutline: pl.faceOutline } : {}) } : {}) };
+        parts[c.newPlane] = { ref: c.newPlane, kind: "plane", origin: "drawn", plane: null, movable: false, at: move(pl.at), u: turn(pl.u), v: turn(pl.v), ...(pl.onBody ? { onBody: true as const } : {}), ...(pl.body ? { body: pl.body } : {}), ...(tie ? { from: tie } : {}), ...(c.keepFace && pl.face ? { face: pl.face, ...(pl.faceCuts ? { faceCuts: pl.faceCuts } : {}), ...(pl.faceOutline ? { faceOutline: pl.faceOutline } : {}), ...(pl.faceSide ? { faceSide: pl.faceSide } : {}) } : {}) };
       }
       for (const ref of c.planes ?? []) { const q = parts[ref]; if (q?.kind === "plane" && q.origin === "drawn" && ref !== target) parts[ref] = { ...q, at: move(q.at), u: turn(q.u), v: turn(q.v) }; }
       for (const ref of c.parts) {
@@ -539,7 +539,7 @@ function applyCore(asked: Scene, c: Command): Result<Scene> {
       const untie = [...Object.keys(c.params).filter((k) => !c.keep?.includes(k)), ...(c.replace && c.keep ? Object.keys(st.links ?? {}).filter((k) => !(k in c.params)) : [])];
       // (a kept number is the step's as it stands here, not the one written in the command: after a change at an earlier step the formula gives another, and the command made again left the number it had then beside it)
       const kept = Object.fromEntries((c.keep ?? []).flatMap((k) => (st.params[k] === undefined ? [] : [[k, st.params[k]!]])));
-      return ok({ ...s, steps: s.steps.map((x) => (x.id === c.id ? unlinked({ ...x, ...(c.parts ? { parts: [...c.parts] } : {}), params: c.replace ? { ...(x.params.spare !== undefined ? { spare: x.params.spare } : {}), ...c.params, ...kept } : { ...x.params, ...c.params, ...kept } }, untie) : x)) }); // (a number typed over a tied one lets it go)
+      return ok({ ...s, steps: s.steps.map((x) => (x.id === c.id ? unlinked({ ...x, ...(c.parts ? { parts: [...c.parts] } : {}), params: c.replace ? { ...(x.params.spare !== undefined ? { spare: x.params.spare } : {}), ...(x.params.pieces !== undefined ? { pieces: x.params.pieces } : {}), ...c.params, ...kept } : { ...x.params, ...c.params, ...kept } }, untie) : x)) }); // (a number typed over a tied one lets it go)
     }
     case "removeStep":
       if (!s.steps.some((x) => x.id === c.id)) return err(`step ${c.id} does not exist`);
