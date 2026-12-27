@@ -6952,6 +6952,7 @@ export const TR: Record<string, string> = {
   "Sculpt: stretched": "Yontma: esnetildi",
   "What this push does to the sculpting": "Bu itme veya çekmenin yontmaya etkisi",
   "Flatten": "Düzleştir",
+  "Brush strength: {0}%": "Fırça gücü: %{0}",
   "Select faces of one body": "Tek bir gövdenin yüzeylerini seçin",
   "Smooth cage": "Pürüzsüz kafes",
   "Detail mesh": "Ayrıntı ağı",

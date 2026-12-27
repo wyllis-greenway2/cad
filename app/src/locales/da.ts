@@ -6952,6 +6952,7 @@ export const DA: Record<string, string> = {
   "Sculpt: stretched": "Formning: strakt",
   "What this push does to the sculpting": "Hvad dette skub eller træk gør ved formningen",
   "Flatten": "Udjævn fladt",
+  "Brush strength: {0}%": "Penselstyrke: {0} %",
   "Select faces of one body": "Vælg flader på ét legeme",
   "Smooth cage": "Glat bur",
   "Detail mesh": "Detaljenet",

@@ -6952,6 +6952,7 @@ export const ID: Record<string, string> = {
   "Sculpt: stretched": "Pahatan: diregangkan",
   "What this push does to the sculpting": "Apa yang dilakukan dorongan atau tarikan ini pada pahatan",
   "Flatten": "Ratakan",
+  "Brush strength: {0}%": "Kekuatan kuas: {0}%",
   "Select faces of one body": "Pilih muka dari satu benda",
   "Smooth cage": "Sangkar halus",
   "Detail mesh": "Mesh detail",

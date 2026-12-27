@@ -2397,7 +2397,7 @@ const SCULPT_PASSES: ReadonlySet<Intent["type"]> = new Set<Intent["type"]>(["orb
 const SCULPT_HELD: ReadonlySet<Intent["type"]> = new Set<Intent["type"]>(["hover", "click", "tapAim", "latch", "hold", "holdFlash", "holdHidden", "learnHold", "typed"]);
 const sculptBar = createSculptBar(document.body, { changed: () => sculptDraw() });
 /** Where the pointer last was over the view (for the brush's disc, which follows a zoom too), and the radius on the model of the stroke being made. */
-let sculptPointer: [number, number] | null = null, sculptSeen: unknown = null;
+let sculptPointer: [number, number] | null = null, sculptSeen: unknown = null, sculptCtrl = false;
 for (const el of sculptBar.els) toolChip.add(el); // (in the bar's one row, beside its cross and its apply button)
 const clayButton = createClayButton(() => {
   const c = clayChoice(scene(state.session));
@@ -2527,11 +2527,22 @@ function sculptDrag(x: number, y: number): void {
 function sculptInput(raw: RawInput): boolean {
   if (!sculptJob) return false;
   const listOpen = menu.open || ring.open;
+  // (Ctrl and the wheel size the brush. A trackpad's pinch also says Ctrl, with no key down: it goes on zooming)
+  if (raw.kind === "key" && (raw.key === "Control" || raw.key === "Meta")) { sculptCtrl = raw.down; return false; }
+  if (raw.kind === "wheel") {
+    if (!raw.mods.ctrl) sculptCtrl = false;
+    if (!sculptCtrl || listOpen || sculptStroke) return false;
+    const px = raw.dy * [1, 33, 300][raw.unit]!;
+    sculptBar.resize(sculptBar.choice.size * Math.exp(-Math.max(-150, Math.min(150, px)) * 0.0015));
+    sculptRing(raw.x, raw.y);
+    return true;
+  }
   if (raw.kind === "key") {
     if (!raw.down || listOpen) return false; // (an open list takes its own keys)
     if (raw.key === "Escape") { if (sculptSizing) { sculptBar.resize(sculptSizing.from); sculptSizing = null; if (sculptPointer) sculptRing(...sculptPointer); } else if (!sculptBar.close()) sculptCancel(); }
     else if (raw.key.toLowerCase() === "f" && !raw.mods.ctrl && !raw.mods.alt) { if (sculptSizing) sculptSizing = null; else if (sculptPointer && !sculptStroke) sculptSizing = { x: sculptPointer[0], from: sculptBar.choice.size }; }
     else if (raw.key === "Enter") sculptDone();
+    else if (!raw.mods.ctrl && !raw.mods.alt && ["+", "=", "-", "_"].includes(raw.key)) say(t("Brush strength: {0}%", sculptBar.strengthen(raw.key === "-" || raw.key === "_" ? -1 : 1)));
     else if (raw.mods.ctrl && (raw.key.toLowerCase() === "z" || raw.key.toLowerCase() === "y")) sculptStep(raw.key.toLowerCase() === "y" || raw.mods.shift ? "redo" : "undo");
     else return raw.key === "Delete" || raw.key === "Backspace";
     return true;

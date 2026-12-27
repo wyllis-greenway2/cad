@@ -168,6 +168,13 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
       size.value = String(choice.size);
       return choice.size;
     },
+    /** the brush's strength a step up or down (the + and - keys); the answer is what it came to, in percent */
+    strengthen(steps: number): number {
+      const to = Math.max(5, Math.min(100, Math.round(choice.strength * 20 + steps) * 5));
+      choice.strength = to / 100;
+      strength.value = String(to);
+      return to;
+    },
     /** puts an open list away; whether one was open */
     close(): boolean { const was = opened(tools) || opened(set); if (was) open(null); return was; },
     /** the triangles there are; `true` the first time the limit is met */

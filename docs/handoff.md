@@ -11875,3 +11875,7 @@ The owner's video scan gave a lump (`prototypes/scan-3d/README.md`, last note): 
 ## Handoff 3276 — 2026-12-27
 
 `in_3724`. (1) The bottom body and the eye: the report file (build e1a323fb3) records the clicks as show then hide; before the last fix (the lit hidden row) a shown and a hidden body looked alike under the pointer. No further change. (2) A hollow opened again: its drag ghost moved every surface of the already hollow body; no ghost now for an opened step (`frame.ts` `hollowGhost`). (3) A lip opened again shows the Connect window on the step's numbers (`main.ts` `connectReopen`, `connect.ts` `stepFaces`). Read and `typecheck` only, not run in a browser. Not looked at: the pencils of the step kinds that still give number boxes only (cage, split, reshape, the chamfers, sew, delete, import, carve, sculpt, solid; combine when its bubbles cannot be rebuilt).
+
+## Handoff 3277 — 2026-12-27
+
+`in_3725`: Ctrl+wheel brush size, +/- strength. Cages on round faces, fillets, spheres: asked, answered, not built. **Run:** typecheck and the record, text and layer checks. **Not run:** the controls in the app.

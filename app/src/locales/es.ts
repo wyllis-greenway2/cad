@@ -6952,6 +6952,7 @@ export const ES: Record<string, string> = {
   "Sculpt: stretched": "Escultura: estirada",
   "What this push does to the sculpting": "Qué hace este empuje o tirón con la escultura",
   "Flatten": "Aplanar",
+  "Brush strength: {0}%": "Fuerza del pincel: {0} %",
   "Select faces of one body": "Selecciona caras de un solo cuerpo",
   "Smooth cage": "Jaula suave",
   "Detail mesh": "Malla de detalle",

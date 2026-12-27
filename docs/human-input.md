@@ -15813,3 +15813,8 @@ One cage over several faces (`dec_smooth_cage`): answering "Build one cage acros
 ## in_3724 — 2026-12-27 — directive
 
 > I will check. There was a bug in this file where for some reason the bottom body couldn't be made visible no matter how many times I clicked the eye symbol in history. Can you see that in the file data? Also there seems to be a problem with editing history steps in general, like for example editing a lip doesn't bring back up the full lip menu, editing a hollow doesn't actually do the original hollow operation, instead it seems to inflate or deflate both surfaces at the same time?
+
+## in_3725 — 2026-12-27 — directive
+Brush controls, and a question on cages on other shapes (`dec_sculpt`, `dec_smooth_cage`).
+
+> Could we apply cages to other shapes? Like a cylinder wall or a sphere or over fillets chamfers etc? Also can we make it so that if you hold down ctrl and scroll wheel then it changes the size of the brush, then plus and minus do strength. Or what do you think would be good controls?
