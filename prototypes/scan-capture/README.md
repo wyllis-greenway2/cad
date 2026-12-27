@@ -2,7 +2,9 @@
 
 **To learn:** does live guidance on the phone get better scan videos (sharp, slow, all heights covered)?
 
-**Learned:** nothing yet; not tried on a phone.
+**Learned:** first phone try (Brave, 2026-12-27): counting "the picture changed" filled a height within a quarter turn,
+so it now measures how far the sheet has turned (`turn.js`) and wants snapshots all round. Low views never registered,
+most likely because Brave blocks motion sensors; the page now says so and lets the height be picked by hand.
 
 ## Run
     LAN=1 bash tools/preview.sh scan-capture

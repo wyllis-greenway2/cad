@@ -18,6 +18,10 @@ createServer((req, res) => {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
     return res.end(readFileSync(join(here, "index.html")));
   }
+  if (req.method === "GET" && url.pathname === "/turn.js") {
+    res.writeHead(200, { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" });
+    return res.end(readFileSync(join(here, "turn.js")));
+  }
   if (req.method === "POST" && url.pathname === "/save") {
     const session = url.searchParams.get("session") ?? "";
     const name = url.searchParams.get("name") ?? "";

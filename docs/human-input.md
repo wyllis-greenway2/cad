@@ -14156,3 +14156,8 @@ Said about the phone-scanner prototype, for the overnight work, after the AI lis
 Said about the phone capture page, asking to try it.
 
 > Okay what can I do to test this? Can I try it on my phone and can it produce a feedback I can send to you so you can learn what needs to be fixed?
+
+## in_3389 — 2026-12-27 — directive
+Said after first trying the phone capture page.
+
+> Okay there are some problems with it, it seems to very rapidly capture all the middle shots it needs even with just 1/4 rotation or less. Maybe it should understand how much the sheet has rotated to get snapshots within about about 1 full turn or more? Also it keeps saying go lower lower lower, I even rotated my camera 90 degrees to get my phone case resting on the floor and it still said to go lower, it got lower then the rim of the coffee mug but still said it had to go lower in order to capture anything, so it failed there, I couldn't get any lower shots.

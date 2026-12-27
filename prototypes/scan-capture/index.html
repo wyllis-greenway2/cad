@@ -10,7 +10,8 @@
   .row { display: flex; gap: 6px; margin: 6px 12px; align-items: center; }
   .row span { width: 4.5em; text-align: left; }
   .bar { flex: 1; height: 14px; background: #333; border-radius: 7px; overflow: hidden; }
-  .bar i { display: block; height: 100%; width: 0; background: #4c8; }
+  .bar { display: flex; gap: 2px; background: none; }
+  .bar i { flex: 1; background: #333; } .bar i.one { background: #275; } .bar i.two { background: #4c8; }
   .row.here span { color: #fc4; }
   textarea { width: 90%; font: inherit; border-radius: 8px; }
   button, select { font: inherit; padding: 12px 18px; margin: 6px; border-radius: 8px; border: 0; }
@@ -18,18 +19,20 @@
 <video id="view" playsinline muted></video>
 <div id="say">Tap Start to use the camera.</div>
 <div id="bars"></div>
+<select id="height" hidden><option value="0">My camera is low</option><option value="1" selected>My camera is at middle height</option><option value="2">My camera is high</option></select>
 <div id="setup">
   <select id="paper"><option value="A4">A4 paper</option><option value="Letter">US Letter paper</option></select>
-  <select id="move"><option value="turn">I turn the sheet</option><option value="walk">I walk around it</option></select>
 </div>
 <button id="go">Start</button>
 <div><textarea id="notes" rows="3" placeholder="What was confusing or wrong? (optional)"></textarea></div>
 <button id="report">Send report only</button>
 <script type="module">
+import { turnBetween } from "./turn.js";
 const $ = (id) => document.getElementById(id);
 const BANDS = [["Low", 0, 20], ["Middle", 20, 45], ["High", 45, 90]]; // degrees the camera looks down
-const BARE_NEEDS = 12, TURN_NEEDS = 24, SECTORS = 12, PER_SECTOR = 2;
-const DARK = 55, MOVING = 14, DIFFERENT = 6;
+const BARE_NEEDS = 12, SECTORS = 12, PER_SECTOR = 2;
+const DARK = 55, MOVING = 14, DIFFERENT = 3;
+const MIDDLE_OF = [10, 32, 65]; // assumed tilt of each height when the phone gives none
 
 // The report: everything needed to see afterwards what the page did on this phone.
 const log = [], errors = [], shots = [];
@@ -41,18 +44,30 @@ const view = $("view");
 const small = document.createElement("canvas");
 small.width = 160; small.height = 90;
 const ink = small.getContext("2d", { willReadFrequently: true });
-let stream, recorder, chunks, stage = "off", down = null, heading = 0;
+let stream, recorder, chunks, stage = "off", down = null, turnedBy = 0, before = null;
+const big = document.createElement("canvas");
+const look = big.getContext("2d", { willReadFrequently: true });
 let previous, lastKept, sharps = [], kept = [], counts, started, session, files = [];
 
 addEventListener("deviceorientation", (e) => {
   if (e.beta == null) return;
   turned++;
-  const [a, b, g] = [e.alpha ?? 0, e.beta, e.gamma].map((d) => d * Math.PI / 180);
+  const [b, g] = [e.beta, e.gamma].map((d) => d * Math.PI / 180);
   down = Math.asin(Math.max(-1, Math.min(1, Math.cos(b) * Math.cos(g)))) * 180 / Math.PI;
-  const x = -(Math.cos(a) * Math.sin(g) + Math.sin(a) * Math.sin(b) * Math.cos(g));
-  const y = -(Math.sin(a) * Math.sin(g) - Math.cos(a) * Math.sin(b) * Math.cos(g));
-  heading = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360;
 });
+
+// Adds up how far the sheet has turned, as seen by the camera.
+function follow() {
+  const s = 320 / Math.max(view.videoWidth, view.videoHeight);
+  const w = Math.round(view.videoWidth * s), h = Math.round(view.videoHeight * s);
+  if (big.width !== w || big.height !== h) { big.width = w; big.height = h; before = null; }
+  look.drawImage(view, 0, 0, w, h);
+  const rgba = look.getImageData(0, 0, w, h).data;
+  const grey = new Float32Array(w * h);
+  for (let i = 0; i < grey.length; i++) grey[i] = (rgba[4 * i] + rgba[4 * i + 1] + rgba[4 * i + 2]) / 3;
+  if (before) turnedBy += turnBetween(before, grey, w, h, down ?? MIDDLE_OF[+$("height").value]) * 180 / Math.PI;
+  before = grey;
+}
 
 function measure() {
   // Keep the picture's shape: a phone held upright gives a tall frame.
@@ -76,12 +91,11 @@ function measure() {
   return { grey, light: light / grey.length, sharp: edge2 / n - (edge / n) ** 2, motion: apart(previous), change: apart(lastKept) };
 }
 
-const bandOf = () => down == null ? 1 : BANDS.findIndex(([, lo, hi]) => down >= lo - 90 * (lo === 0) && down < hi + (hi === 90));
-const sector = () => Math.floor(heading / (360 / SECTORS)) % SECTORS;
-const walking = () => $("move").value === "walk";
+const bandOf = () => down == null ? +$("height").value
+  : BANDS.findIndex(([, lo, hi]) => down >= lo - 90 * (lo === 0) && down < hi + (hi === 90));
+const sector = () => Math.floor((((turnedBy % 360) + 360) % 360) / (360 / SECTORS)) % SECTORS;
 const bandDone = (i) => stage === "bare" ? counts.bare / BARE_NEEDS
-  : walking() ? counts.sectors[i].reduce((s, c) => s + Math.min(c, PER_SECTOR), 0) / (SECTORS * PER_SECTOR)
-  : counts.band[i] / TURN_NEEDS;
+  : counts.sectors[i].reduce((s, c) => s + Math.min(c, PER_SECTOR), 0) / (SECTORS * PER_SECTOR);
 
 function tick() {
   if (stage !== "bare" && stage !== "object") return;
@@ -89,11 +103,13 @@ function tick() {
   if (!view.videoWidth) return;
   const m = measure();
   previous = m.grey;
+  if (stage === "object") follow();
+  // No tilt reading: the browser is blocking motion sensors, so ask.
+  $("height").hidden = !(stage === "object" && down == null && performance.now() - started > 1500);
   sharps.push(m.sharp); if (sharps.length > 60) sharps.shift();
   const usual = [...sharps].sort((a, b) => a - b)[sharps.length >> 1];
   const band = Math.max(0, bandOf());
-  const full = stage === "bare" ? bandDone(0) >= 1
-    : walking() ? counts.sectors[band][sector()] >= PER_SECTOR : counts.band[band] >= TURN_NEEDS;
+  const full = stage === "bare" ? bandDone(0) >= 1 : counts.sectors[band][sector()] >= PER_SECTOR;
 
   let say;
   if (m.light < DARK) say = "Too dark: add light.";
@@ -108,21 +124,22 @@ function tick() {
     if (!full && m.change > DIFFERENT) keep(m, band);
     const short = BANDS.map((_, i) => i).filter((i) => bandDone(i) < 1);
     if (!short.length) say = "That is enough. Tap Finish.";
-    else if (!full) say = walking() ? "Keep circling slowly." : "Keep turning the sheet slowly.";
-    else if (bandDone(band) < 1) say = walking() ? "This side is done: move on round." : "Turn the sheet further.";
-    else say = `Now go ${short[0] > band ? "higher" : "lower"}.`;
+    else if (bandDone(band) < 1) say = full ? "This side is done: turn further." : "Keep turning the sheet slowly.";
+    else say = down == null ? `Now go ${short[0] > band ? "higher" : "lower"} and pick that height below.`
+      : `Now go ${short[0] > band ? "higher" : "lower"}.`;
+    if (down == null) say += " (No tilt sensor.)";
   }
-  $("say").textContent = say;
+  $("say").textContent = stage === "object" ? `${say} Turned ${Math.round(turnedBy)}°.` : say;
   if (say !== said || log.length === 0 || performance.now() - log.at(-1).at > 2000)
     log.push({ at: Math.round(performance.now()), stage, say, light: Math.round(m.light), motion: +m.motion.toFixed(1),
-      sharp: Math.round(m.sharp), usual: Math.round(usual), down: down && Math.round(down), heading: Math.round(heading) });
+      sharp: Math.round(m.sharp), usual: Math.round(usual), down: down && Math.round(down), turnedBy: Math.round(turnedBy) });
   said = say;
   draw(band);
 }
 
 function keep(m, band) {
   lastKept = m.grey;
-  kept.push({ stage, seconds: +((performance.now() - started) / 1000).toFixed(2), down: down && Math.round(down), heading: Math.round(heading), sharp: Math.round(m.sharp) });
+  kept.push({ stage, seconds: +((performance.now() - started) / 1000).toFixed(2), down: down && Math.round(down), turnedBy: Math.round(turnedBy), sharp: Math.round(m.sharp) });
   if (kept.length % 3 === 1 && shots.length < 40) {
     const c = document.createElement("canvas"), s = 320 / Math.max(view.videoWidth, view.videoHeight);
     c.width = view.videoWidth * s; c.height = view.videoHeight * s;
@@ -130,18 +147,22 @@ function keep(m, band) {
     shots.push(c.toDataURL("image/jpeg", 0.6));
   }
   if (stage === "bare") counts.bare++;
-  else { counts.band[band]++; counts.sectors[band][sector()]++; }
+  else counts.sectors[band][sector()]++;
 }
 
 function draw(band) {
   const rows = stage === "bare" ? [["Page", 0]] : BANDS.map(([name], i) => [name, i]).reverse();
-  $("bars").innerHTML = rows.map(([name, i]) =>
-    `<div class="row${stage === "object" && i === band ? " here" : ""}"><span>${name}</span><div class="bar"><i style="width:${Math.min(1, bandDone(i)) * 100}%"></i></div></div>`).join("");
+  $("bars").innerHTML = rows.map(([name, i]) => {
+    const cells = stage === "bare"
+      ? `<i style="flex:${bandDone(0)}" class="two"></i><i style="flex:${Math.max(0, 1 - bandDone(0))}"></i>`
+      : counts.sectors[i].map((c) => `<i class="${c >= PER_SECTOR ? "two" : c ? "one" : ""}"></i>`).join("");
+    return `<div class="row${stage === "object" && i === band ? " here" : ""}"><span>${name}</span><div class="bar">${cells}</div></div>`;
+  }).join("");
 }
 
 function record(name) {
   stage = name;
-  chunks = []; previous = lastKept = null; sharps = []; started = performance.now();
+  chunks = []; previous = lastKept = before = null; turnedBy = 0; sharps = []; started = performance.now();
   const type = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
   recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6 });
   recorder.ondataavailable = (e) => chunks.push(e.data);
@@ -159,7 +180,7 @@ function finish() {
 
 const report = () => JSON.stringify({
   notes: $("notes").value, errors, phone: navigator.userAgent, screen: [screen.width, screen.height], camera,
-  orientationEvents: turned, paper: $("paper").value, mode: $("move").value, stage, counts,
+  orientationEvents: turned, paper: $("paper").value, turnedBy: Math.round(turnedBy), stage, counts,
   videos: files.map(([name, blob]) => [name, blob.size]), kept, log, shots,
 });
 const newSession = () => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
@@ -207,7 +228,7 @@ $("go").onclick = async () => {
     await view.play();
     navigator.wakeLock?.request("screen").catch(() => {});
     session = newSession();
-    counts = { bare: 0, band: [0, 0, 0], sectors: BANDS.map(() => Array(SECTORS).fill(0)) };
+    counts = { bare: 0, sectors: BANDS.map(() => Array(SECTORS).fill(0)) };
     $("setup").hidden = true;
     $("go").textContent = "Next: add the object";
     record("bare");
