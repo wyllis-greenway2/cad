@@ -7186,4 +7186,8 @@ export const ZH: Record<string, string> = {
   "Panel added to the model": "面板已添加到模型",
   "Mesh edge lines": "网格边线",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "网格实体上三角面急转处的深色线条。隐藏后网格只靠明暗显示。",
+  "Depth model": "深度模型",
+  "Reading the depth. This can take a minute.": "正在读取深度，可能需要一分钟。",
+  "Drag to turn. The depth comes from the depth model.": "拖动可旋转。深度来自深度模型。",
+  "The depth model could not run. The depth is guessed from light and shade.": "深度模型无法运行。深度是根据明暗推测的。",
 };

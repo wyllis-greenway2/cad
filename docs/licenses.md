@@ -37,13 +37,13 @@ planned licensing review).
 | @types/three | 0.187.x (dev only) | MIT | `app/` | Type declarations for three.js; nothing ships. Added 2026-11-05. |
 | onnxruntime-web | 1.31.1 | MIT | `prototypes/line-art` (prototype only; not committed, not in `app/`) | Runs a trained model in the browser (WebAssembly, 15 MB). |
 | U²-Netp weights (`u2netp.onnx`, npm `@rmbg/model-u2netp` 0.0.1; sha256 `309c8469…f4ddd8`) | u2netp | Apache-2.0 (the authors, github.com/xuebinqin/U-2-Net, as stated by `@flatsolid/bg-remove`'s notices; the npm wrapper states none) | `prototypes/line-art` (not committed) | Finds the subject of a picture, 4.6 MB. **Before any product use:** read the upstream licence itself, and what the licences of its training pictures (DUTS) allow. |
+| onnxruntime-web | 1.31.1 | MIT | `app/` (Scan 3 only, `app/src/scan3d/`, `dec_scan3d`) | Runs the depth model in the browser (WebAssembly, about 14 MB, fetched only when used). Brings onnxruntime-common (MIT), flatbuffers and long (Apache-2.0), protobufjs (BSD-3-Clause), guid-typescript (ISC), platform (MIT); **as declared by the packages**. Recorded 2026-12-27, before it was added. |
+| Depth Anything V2 Small, `model_quantized.onnx` (huggingface.co/onnx-community/depth-anything-v2-small; sha256 `fcf51f1b230362b28690bb9d1809bf0431f29cad20534e3f589bd7285547f20d`) | the file of 2026-12-27 | **Apache-2.0** (the authors, for the Small size only: Base, Large and Giant are CC-BY-NC-4.0 and may not be used) | `app/src/scan3d/model/` | Depth from one picture, 27 MB, unchanged. The licence text and the authors go with it (`model/LICENSE.txt`). **Before any paid release:** the terms of its training pictures are not checked (595K synthetic, 62M real pictures of public datasets, some believed research-only): a lawyer's question. |
 
 Transitive dependencies (scan on 2026-11-04: 22 packages in the two OCCT prototypes and 22 in `cad-ui` (which now uses OCCT too, behind `src/kernel/occt/`); same license mix, no GPL/AGPL/unknown): MIT 14, ISC 3, Apache-2.0 1,
 BSD-3-Clause 1, LGPL-2.1-only 1 (the OCCT build above), MPL-2.0 2. The two MPL-2.0 packages are
 `lightningcss` (a CSS minifier used by Vite at build time; not shipped to users). No GPL, AGPL or
 unknown licenses.
-
-Tried, not adopted yet (2026-12-27, scratch folder only, nothing committed): Depth Anything V2 Small ONNX (Apache-2.0 as stated by its authors; training pictures' terms not checked) run with onnxruntime (MIT).
 
 Prototype-only: opencv-python-headless (Apache-2.0; its wheel bundles FFmpeg, LGPL), onnxruntime (MIT), U-2-Net weights u2net.onnx (Apache-2.0, fetched, not committed), BiRefNet weights (MIT, fetched, not committed), protobuf and grpcio-tools (BSD-3 / Apache-2.0, to read dataset files). Not shipped.
 

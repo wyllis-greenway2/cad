@@ -7186,4 +7186,8 @@ export const DE: Record<string, string> = {
   "Panel added to the model": "Tafel zum Modell hinzugefügt",
   "Mesh edge lines": "Netz-Kantenlinien",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Die dunklen Linien auf Netzkörpern, wo die Dreiecke scharf abknicken. Ausgeblendet wird ein Netz nur durch seine Schattierung gezeichnet.",
+  "Depth model": "Tiefenmodell",
+  "Reading the depth. This can take a minute.": "Die Tiefe wird ermittelt. Das kann eine Minute dauern.",
+  "Drag to turn. The depth comes from the depth model.": "Zum Drehen ziehen. Die Tiefe stammt aus dem Tiefenmodell.",
+  "The depth model could not run. The depth is guessed from light and shade.": "Das Tiefenmodell konnte nicht laufen. Die Tiefe wird aus Licht und Schatten geschätzt.",
 };

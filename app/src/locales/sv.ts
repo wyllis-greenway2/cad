@@ -7186,4 +7186,8 @@ export const SV: Record<string, string> = {
   "Panel added to the model": "Panelen har lagts till i modellen",
   "Mesh edge lines": "Kantlinjer på mesh",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "De mörka linjerna på mesh-kroppar, där trianglarna viker skarpt. Dolda ritas ett mesh bara med sin skuggning.",
+  "Depth model": "Djupmodell",
+  "Reading the depth. This can take a minute.": "Läser djupet. Det kan ta en minut.",
+  "Drag to turn. The depth comes from the depth model.": "Dra för att vrida. Djupet kommer från djupmodellen.",
+  "The depth model could not run. The depth is guessed from light and shade.": "Djupmodellen kunde inte köras. Djupet gissas utifrån ljus och skugga.",
 };

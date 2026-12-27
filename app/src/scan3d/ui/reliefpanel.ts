@@ -11,7 +11,7 @@ import { unitName } from "../../shared/units.ts";
 type PanelMesh = { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array };
 
 export interface ReliefTyped { width: string; depth: string; thickness: string }
-export interface ReliefSays { choose(): void; /** a size or the smoothing changed */ change(typed: ReliefTyped, smoothing: number): void; add(): void; save(): void; close(): void }
+export interface ReliefSays { choose(): void; /** a size or the smoothing changed */ change(typed: ReliefTyped, smoothing: number): void; /** the depth model switched on or off */ useModel(on: boolean): void; add(): void; save(): void; close(): void }
 
 export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const veil = document.createElement("div");
@@ -38,13 +38,17 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const sizes = [panelRow(t("Width"), width, unitName("mm")), panelRow(t("Depth"), depth, unitName("mm")), panelRow(t("Thickness"), thickness, unitName("mm"))];
   const smoothRow = panelRow(t("Smoothing"), smooth);
   smooth.addEventListener("change", changed);
+  const useModel = document.createElement("input");
+  useModel.type = "checkbox"; useModel.checked = true;
+  const modelRow = panelRow(t("Depth model"), useModel);
+  useModel.addEventListener("change", () => say.useModel(useModel.checked));
   const colour = document.createElement("input");
   colour.type = "checkbox"; colour.checked = true;
   const colourRow = panelRow(t("Colour"), colour);
   colour.addEventListener("change", () => { material.map = colour.checked ? texture : null; material.color.set(colour.checked ? 0xffffff : 0xb8b8b8); material.needsUpdate = true; draw(); });
   const save = textButton("Save with colour", { click: () => say.save() });
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Add to model", click: () => say.add() });
-  card.append(panelTitle(t("Scan 3")), note, choose, ...sizes.map((r) => r.el), smoothRow.el, colourRow.el, save, buttons);
+  card.append(panelTitle(t("Scan 3")), note, choose, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, colourRow.el, save, buttons);
 
   // the picture of the relief: its own small three.js scene, drawn only when something changes
   let renderer: THREE.WebGLRenderer | null = null, texture: THREE.Texture | null = null, shown: HTMLCanvasElement | null = null, across = 100;
@@ -105,7 +109,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
     /** `made`: the panel and its picture, or null before there is one. */
     show(note_: string | null, made: { mesh: PanelMesh; picture: HTMLCanvasElement; width: number } | null): void {
       setNote(note, note_);
-      for (const el of [...sizes.map((r) => r.el), smoothRow.el, colourRow.el, save, buttons.lastElementChild as HTMLElement]) el.style.display = made ? "" : "none";
+      for (const el of [...sizes.map((r) => r.el), smoothRow.el, modelRow.el, colourRow.el, save, buttons.lastElementChild as HTMLElement]) el.style.display = made ? "" : "none";
       view.style.display = made ? "block" : "none";
       if (!made) return;
       if (shown !== made.picture) {

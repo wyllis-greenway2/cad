@@ -4,8 +4,10 @@ import { webFiles } from "../platform/web-files.ts";
 import { readPhoto, cropPhoto, type Photo } from "../platform/photo.ts";
 import type { Session } from "../interaction/session.ts";
 import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
-import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh } from "./compiler/relief.ts";
+import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth } from "./compiler/relief.ts";
 import { stlOf, glbOf } from "./compiler/files.ts";
+import { inputOf } from "./compiler/depth.ts";
+import { createDepthFrame } from "./platform/depthframe.ts";
 import { createReliefPanel, type ReliefTyped } from "./ui/reliefpanel.ts";
 
 /** What Scan 3 needs of the app: the work as it is, and somewhere to put the work with the panel in it. */
@@ -13,11 +15,14 @@ export interface Scan3dHost { session(): Session; made(session: Session): void }
 
 // cells along the longer side: for the screen and the model (a mesh body holds 500,000 triangles; this makes about 250,000), and for the saved file
 const SHOWN = 360, SAVED = 700;
+// points on the longer side of what the depth model is given: finer finds more, and takes far more memory and time
+const MODEL = 770;
 const START_HELP = "Choose a photo of a carving, taken straight on, on a plain background.";
 
 export function createScan3d(host: Scan3dHost): { open(): void } {
-  const kept: { photo: Photo | null; found: Found | null; picture: HTMLCanvasElement | null; typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; mesh: PanelMesh | null; note: string | null } =
-    { photo: null, found: null, picture: null, typed: null, sizes: [300, 20, 8], smoothing: 0.4, mesh: null, note: START_HELP };
+  const kept: { photo: Photo | null; found: Found | null; picture: HTMLCanvasElement | null; typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; mesh: PanelMesh | null; note: string | null; useModel: boolean; /** the model's depth of this photo, once read */ depth: Depth | null; reading: boolean; failed: boolean } =
+    { photo: null, found: null, picture: null, typed: null, sizes: [300, 20, 8], smoothing: 0.4, mesh: null, note: START_HELP, useModel: true, depth: null, reading: false, failed: false };
+  const model = createDepthFrame();
   const panel = createReliefPanel(document.body, {
     choose: () => void choose(),
     change: (typed, smoothing) => {
@@ -28,17 +33,33 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     },
     add: () => void add(),
     save: () => void save(),
+    useModel: (on) => { kept.useModel = on; kept.failed = false; make(); void read(); },
     close: () => panel.close(),
   });
   const show = (note: string | null): void => {
     kept.note = note;
     panel.show(note, kept.mesh && kept.picture ? { mesh: kept.mesh, picture: kept.picture, width: kept.sizes[0] } : null);
   };
-  const built = (long: number): PanelMesh => panelMesh(reliefOf(kept.photo!, kept.found!, long, kept.smoothing), ...kept.sizes);
+  const built = (long: number): PanelMesh => panelMesh(reliefOf(kept.photo!, kept.found!, long, kept.smoothing, kept.useModel ? kept.depth : null), ...kept.sizes);
   function make(): void {
     if (!kept.photo) return;
     kept.mesh = built(SHOWN);
-    show("Drag to turn. The depth is guessed from light and shade.");
+    if (kept.useModel && kept.reading) show("Reading the depth. This can take a minute.");
+    else if (kept.useModel && kept.depth) show("Drag to turn. The depth comes from the depth model.");
+    else if (kept.useModel && kept.failed) show("The depth model could not run. The depth is guessed from light and shade.");
+    else show("Drag to turn. The depth is guessed from light and shade.");
+  }
+  /** Ask the model for this photo's depth, once; the panel made from light and shade is shown meanwhile. */
+  async function read(): Promise<void> {
+    const { photo, found } = kept;
+    if (!photo || !found || !kept.useModel || kept.depth || kept.reading || kept.failed) return;
+    kept.reading = true;
+    make();
+    const depth = await model.read(inputOf(photo, found.box, MODEL));
+    kept.reading = false;
+    if (kept.photo !== photo) return void read(); // (another photo was chosen meanwhile)
+    Object.assign(kept, { depth, failed: !depth });
+    make();
   }
   async function choose(): Promise<void> {
     const file = await webFiles.pick("image/*");
@@ -49,8 +70,9 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     const picture = document.createElement("canvas");
     picture.width = w; picture.height = h;
     picture.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(cropPhoto(photo, found.box).data), w, h), 0, 0);
-    Object.assign(kept, { photo, found, picture });
+    Object.assign(kept, { photo, found, picture, depth: null, failed: false });
     make();
+    void read();
   }
   async function add(): Promise<void> {
     if (!kept.mesh) return;

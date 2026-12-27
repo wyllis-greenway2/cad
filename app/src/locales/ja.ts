@@ -7186,4 +7186,8 @@ export const JA: Record<string, string> = {
   "Panel added to the model": "パネルをモデルに追加しました",
   "Mesh edge lines": "メッシュのエッジ線",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "三角形が急に折れる場所でメッシュボディに描く濃い線。非表示ならメッシュは陰影だけで描かれます。",
+  "Depth model": "深度モデル",
+  "Reading the depth. This can take a minute.": "奥行きを読み取っています。1分ほどかかることがあります。",
+  "Drag to turn. The depth comes from the depth model.": "ドラッグで回転。奥行きは深度モデルによるものです。",
+  "The depth model could not run. The depth is guessed from light and shade.": "深度モデルを実行できませんでした。奥行きは明暗からの推定です。",
 };

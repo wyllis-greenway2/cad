@@ -1,19 +1,27 @@
 # Scan 3: a picture of a carving made into a 3D panel
 
 **⋯ → Scan 3.** A trial (`dec_scan3d`), kept in this one folder so it can be taken out.
-The plain background is cut off, the depth is guessed from light and shade (bright stands out, dark is cut in), and the panel can be
+The plain background is cut off, the depth comes from a depth model (Depth Anything V2 Small, with a little of the light and shade for the
+fine carving; switched off, or if it cannot run, light and shade alone: bright stands out, dark is cut in), and the panel can be
 added to the model as a mesh body or saved as a `.glb` with the picture's colour on it.
 
 ## Limits
 
-- One picture holds no depth: figures come out as shallow reliefs, a dark stain reads as a hole, a bright one as a bump.
+- One picture holds no depth: the model guesses it, and without the model a dark stain reads as a hole and a bright one as a bump.
 - The picture should be taken straight on: a slant is not undone.
 - A background that is not plain is kept as part of the panel. Holes right through the panel are not cut.
 - A mesh body in the model has no colour.
 
+## The depth model
+
+`model/depth-anything-v2-small.onnx` (27 MB, Apache-2.0, `model/LICENSE.txt`, checksum in `docs/licenses.md`), run by onnxruntime-web
+(MIT). Both are fetched from the app's own server, only when a photo is chosen. The runtime runs in a sealed frame
+(`platform/depthframe.ts`): no access to what the browser keeps for the app, and no connections. Base, Large and Giant of the same model
+are non-commercial: never put one of those in its place. The training pictures' terms are not checked: ask a lawyer before a paid release.
+
 ## Taking it out
 
-1. Delete this folder.
+1. Delete this folder, and `npm uninstall onnxruntime-web` in `app/` (and its two rows in `docs/licenses.md`).
 2. `app/src/main.ts`: the `createScan3d` import and line, the `scan:three` branch, and `"scan:three"` in `MENU_KEYS`.
 3. `app/src/interaction/appmenu.ts`: the `scan:three` row, icon and place. `app/src/interaction/preferences.ts`: the `scanThree` row.
 4. `tools/check_layers.py`: `"scan3d"` in `FEATURES`.
@@ -31,3 +39,7 @@ added to the model as a mesh body or saved as a `.glb` with the picture's colour
 - "Drag to turn. The depth is guessed from light and shade."
 - "The panel could not be added to the model."
 - "Panel added to the model"
+- "Depth model"
+- "Reading the depth. This can take a minute."
+- "Drag to turn. The depth comes from the depth model."
+- "The depth model could not run. The depth is guessed from light and shade."

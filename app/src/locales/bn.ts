@@ -7186,4 +7186,8 @@ export const BN: Record<string, string> = {
   "Panel added to the model": "প্যানেল মডেলে যোগ হয়েছে",
   "Mesh edge lines": "মেশের প্রান্তরেখা",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "মেশ বডিতে যেখানে ত্রিভুজগুলো তীব্রভাবে বাঁকে সেখানকার গাঢ় রেখা। লুকানো থাকলে মেশ শুধু শেডিং দিয়ে আঁকা হয়।",
+  "Depth model": "ডেপথ মডেল",
+  "Reading the depth. This can take a minute.": "গভীরতা পড়া হচ্ছে। এতে এক মিনিট লাগতে পারে।",
+  "Drag to turn. The depth comes from the depth model.": "ঘোরাতে টানুন। গভীরতা ডেপথ মডেল থেকে আসে।",
+  "The depth model could not run. The depth is guessed from light and shade.": "ডেপথ মডেল চালানো যায়নি। আলো-ছায়া থেকে গভীরতা অনুমান করা হয়েছে।",
 };

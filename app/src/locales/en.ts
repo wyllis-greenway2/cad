@@ -7186,4 +7186,8 @@ export const EN: readonly string[] = [
   "Panel added to the model",
   "Mesh edge lines",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.",
+  "Depth model",
+  "Reading the depth. This can take a minute.",
+  "Drag to turn. The depth comes from the depth model.",
+  "The depth model could not run. The depth is guessed from light and shade.",
 ];

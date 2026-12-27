@@ -15,6 +15,11 @@ The AI's choices, not reviewed: the plain background is cut off; depth is guesse
 dependency; starting sizes 300 mm wide, 20 mm deep, 8 mm thick; "Add to model" makes a mesh body; "Save with colour" writes a `.glb`
 with the picture on it; "scan 3" was taken as the row's name.
 
+**The depth model** (`in_3790`, the human's): the depth comes from Depth Anything V2 Small, run in the browser (`app/src/scan3d/model/`,
+licence in `docs/licenses.md`). The AI's choices, not reviewed: the 27 MB file; 770 points on the longer side; a little of the light's fine
+part added back; a "Depth model" tick box to compare with light and shade alone; the runtime sealed in a frame with no access to the app's
+storage and no connections. Open: the model's training pictures' terms (a lawyer, before a paid release).
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

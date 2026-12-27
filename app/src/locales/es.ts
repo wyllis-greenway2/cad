@@ -7186,4 +7186,8 @@ export const ES: Record<string, string> = {
   "Panel added to the model": "Panel añadido al modelo",
   "Mesh edge lines": "Líneas de arista de mallas",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Las líneas oscuras de los cuerpos de malla, donde los triángulos giran bruscamente. Ocultas, la malla se dibuja solo con su sombreado.",
+  "Depth model": "Modelo de profundidad",
+  "Reading the depth. This can take a minute.": "Leyendo la profundidad. Puede tardar un minuto.",
+  "Drag to turn. The depth comes from the depth model.": "Arrastra para girar. La profundidad viene del modelo de profundidad.",
+  "The depth model could not run. The depth is guessed from light and shade.": "El modelo de profundidad no pudo ejecutarse. La profundidad se estima por luces y sombras.",
 };

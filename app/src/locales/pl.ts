@@ -7186,4 +7186,8 @@ export const PL: Record<string, string> = {
   "Panel added to the model": "Płycina dodana do modelu",
   "Mesh edge lines": "Linie krawędzi siatek",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Ciemne linie na bryłach siatkowych, tam gdzie trójkąty ostro się załamują. Ukryte: siatkę rysuje samo cieniowanie.",
+  "Depth model": "Model głębi",
+  "Reading the depth. This can take a minute.": "Odczytywanie głębi. Może to potrwać minutę.",
+  "Drag to turn. The depth comes from the depth model.": "Przeciągnij, aby obrócić. Głębia pochodzi z modelu głębi.",
+  "The depth model could not run. The depth is guessed from light and shade.": "Nie udało się uruchomić modelu głębi. Głębokość jest zgadywana ze światła i cienia.",
 };

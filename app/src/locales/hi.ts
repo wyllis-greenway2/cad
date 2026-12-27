@@ -7186,4 +7186,8 @@ export const HI: Record<string, string> = {
   "Panel added to the model": "पैनल मॉडल में जोड़ा गया",
   "Mesh edge lines": "मेश की किनारा रेखाएँ",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "मेश बॉडी पर गहरी रेखाएँ, जहाँ त्रिभुज तेज़ी से मुड़ते हैं। छिपाने पर मेश केवल शेडिंग से दिखता है।",
+  "Depth model": "डेप्थ मॉडल",
+  "Reading the depth. This can take a minute.": "गहराई पढ़ी जा रही है। इसमें एक मिनट लग सकता है।",
+  "Drag to turn. The depth comes from the depth model.": "घुमाने के लिए खींचें। गहराई डेप्थ मॉडल से आती है।",
+  "The depth model could not run. The depth is guessed from light and shade.": "डेप्थ मॉडल नहीं चल सका। गहराई का अनुमान रोशनी और छाया से लगाया गया है।",
 };

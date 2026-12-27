@@ -7186,4 +7186,8 @@ export const PT: Record<string, string> = {
   "Panel added to the model": "Painel adicionado ao modelo",
   "Mesh edge lines": "Linhas de aresta de malhas",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "As linhas escuras nos corpos de malha, onde os triângulos dobram bruscamente. Ocultas, a malha é desenhada só pelo sombreamento.",
+  "Depth model": "Modelo de profundidade",
+  "Reading the depth. This can take a minute.": "Lendo a profundidade. Pode levar um minuto.",
+  "Drag to turn. The depth comes from the depth model.": "Arraste para girar. A profundidade vem do modelo de profundidade.",
+  "The depth model could not run. The depth is guessed from light and shade.": "O modelo de profundidade não pôde ser executado. A profundidade é estimada pela luz e sombra.",
 };

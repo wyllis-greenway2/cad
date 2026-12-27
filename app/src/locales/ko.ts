@@ -7186,4 +7186,8 @@ export const KO: Record<string, string> = {
   "Panel added to the model": "패널을 모델에 추가했습니다",
   "Mesh edge lines": "메시 모서리 선",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "삼각형이 급하게 꺾이는 곳에 메시 바디에 그리는 어두운 선. 숨기면 메시는 음영만으로 그려집니다.",
+  "Depth model": "깊이 모델",
+  "Reading the depth. This can take a minute.": "깊이를 읽는 중입니다. 1분 정도 걸릴 수 있습니다.",
+  "Drag to turn. The depth comes from the depth model.": "끌어서 돌립니다. 깊이는 깊이 모델에서 나옵니다.",
+  "The depth model could not run. The depth is guessed from light and shade.": "깊이 모델을 실행하지 못했습니다. 깊이는 빛과 그림자로 추정합니다.",
 };

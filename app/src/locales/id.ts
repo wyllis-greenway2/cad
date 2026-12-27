@@ -7186,4 +7186,8 @@ export const ID: Record<string, string> = {
   "Panel added to the model": "Panel ditambahkan ke model",
   "Mesh edge lines": "Garis tepi mesh",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Garis gelap pada badan mesh, tempat segitiganya berbelok tajam. Jika disembunyikan, mesh digambar dengan bayangan saja.",
+  "Depth model": "Model kedalaman",
+  "Reading the depth. This can take a minute.": "Membaca kedalaman. Ini bisa memakan semenit.",
+  "Drag to turn. The depth comes from the depth model.": "Seret untuk memutar. Kedalaman berasal dari model kedalaman.",
+  "The depth model could not run. The depth is guessed from light and shade.": "Model kedalaman tidak dapat dijalankan. Kedalaman diperkirakan dari terang dan bayangan.",
 };

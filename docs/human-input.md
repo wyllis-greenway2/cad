@@ -16138,3 +16138,8 @@ Said after asking whether reading the height from the picture would lose quality
 About the depth model for Scan 3 (Depth Anything V2 Small).
 
 > Okay can you test the model to see if it will work for us before we use it?
+
+## in_3790 — 2026-12-27 — approval
+To the question whether to use the depth model tried on the panel in Scan 3.
+
+> Build the depth model into Scan 3

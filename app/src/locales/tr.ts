@@ -7186,4 +7186,8 @@ export const TR: Record<string, string> = {
   "Panel added to the model": "Panel modele eklendi",
   "Mesh edge lines": "Ağ kenar çizgileri",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Ağ gövdelerinde üçgenlerin keskin döndüğü yerlerdeki koyu çizgiler. Gizliyken ağ yalnızca gölgelendirmesiyle çizilir.",
+  "Depth model": "Derinlik modeli",
+  "Reading the depth. This can take a minute.": "Derinlik okunuyor. Bu bir dakika sürebilir.",
+  "Drag to turn. The depth comes from the depth model.": "Döndürmek için sürükleyin. Derinlik, derinlik modelinden gelir.",
+  "The depth model could not run. The depth is guessed from light and shade.": "Derinlik modeli çalıştırılamadı. Derinlik ışık ve gölgeden tahmin edildi.",
 };

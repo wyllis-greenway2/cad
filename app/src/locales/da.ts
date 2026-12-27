@@ -7186,4 +7186,8 @@ export const DA: Record<string, string> = {
   "Panel added to the model": "Panelet er føjet til modellen",
   "Mesh edge lines": "Kantlinjer på mesh",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "De mørke linjer på mesh-legemer, hvor trekanterne knækker skarpt. Skjult tegnes et mesh kun med skygger.",
+  "Depth model": "Dybdemodel",
+  "Reading the depth. This can take a minute.": "Læser dybden. Det kan tage et minut.",
+  "Drag to turn. The depth comes from the depth model.": "Træk for at dreje. Dybden kommer fra dybdemodellen.",
+  "The depth model could not run. The depth is guessed from light and shade.": "Dybdemodellen kunne ikke køre. Dybden gættes ud fra lys og skygge.",
 };

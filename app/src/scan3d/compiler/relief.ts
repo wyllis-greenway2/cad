@@ -61,7 +61,37 @@ function blur(a: Float32Array, w: number, h: number, r: number): Float32Array {
 /** The panel sampled on a grid of cells: a height (0 to 1) and whether it is panel, at each corner of a cell. */
 export interface Relief { nx: number; ny: number; height: Float32Array; inside: Uint8Array }
 
-export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number): Relief {
+/** What the depth model says of the panel's box: a number for each of its points, larger is nearer, in no unit (`depth.ts`). */
+export interface Depth { data: Float32Array; w: number; h: number }
+
+/** `a` set so that its 2nd and 98th hundredths among the panel's points become 0 and 1, outside the panel 0. */
+function levelled(a: Float32Array, inside: Uint8Array): Float32Array {
+  const sorted = a.filter((_, i) => inside[i] === 1).sort();
+  const lo = sorted[Math.floor(sorted.length * 0.02)] ?? 0, hi = sorted[Math.floor(sorted.length * 0.98)] ?? 1;
+  return a.map((v, i) => (inside[i] ? Math.min(1, Math.max(0, (v - lo) / Math.max(1e-6, hi - lo))) : 0));
+}
+
+/** The model's depth at each corner of the grid, any overall slant taken out: the panel is flat, and a slant is the model's guess about a room. */
+function sampled({ data, w, h }: Depth, nx: number, ny: number, inside: Uint8Array): Float32Array {
+  const out = new Float32Array((nx + 1) * (ny + 1));
+  const m = [0, 0, 0, 0, 0, 0, 0, 0, 0], v = [0, 0, 0]; // (the plane of least squares through the panel's points: m p = v)
+  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+    const x = (i / nx) * (w - 1), y = (j / ny) * (h - 1), x0 = Math.min(w - 2, Math.floor(x)), y0 = Math.min(h - 2, Math.floor(y)), fx = x - x0, fy = y - y0, at = y0 * w + x0;
+    const d = (data[at]! * (1 - fx) + data[at + 1]! * fx) * (1 - fy) + (data[at + w]! * (1 - fx) + data[at + w + 1]! * fx) * fy;
+    const k = j * (nx + 1) + i;
+    out[k] = d;
+    if (!inside[k]) continue;
+    const row = [i / nx - 0.5, j / ny - 0.5, 1];
+    for (let a = 0; a < 3; a++) { v[a]! += row[a]! * d; for (let b = 0; b < 3; b++) m[3 * a + b]! += row[a]! * row[b]!; }
+  }
+  const det = (q: number[]): number => q[0]! * (q[4]! * q[8]! - q[5]! * q[7]!) - q[1]! * (q[3]! * q[8]! - q[5]! * q[6]!) + q[2]! * (q[3]! * q[7]! - q[4]! * q[6]!);
+  const whole = det(m);
+  if (Math.abs(whole) < 1e-9) return out;
+  const [a, b, c] = [0, 1, 2].map((col) => det(m.map((q, i) => (i % 3 === col ? v[(i / 3) | 0]! : q))) / whole) as [number, number, number];
+  return out.map((d, k) => d - (a * ((k % (nx + 1)) / nx - 0.5) + b * (((k / (nx + 1)) | 0) / ny - 0.5) + c));
+}
+
+export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null): Relief {
   const [bx, by, bw, bh] = found.box;
   const k = Math.min(1, long / Math.max(bw, bh));
   const nx = Math.max(2, Math.round(bw * k)), ny = Math.max(2, Math.round(bh * k)), w = nx + 1, n = w * (ny + 1);
@@ -85,9 +115,12 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
   let height: Float32Array = new Float32Array(n);
   for (let i = 0; i < n; i++) height[i] = near[i]! - 0.5 * wide[i]! + grain * (light[i]! - near[i]!);
   height = blur(height, w, ny + 1, Math.round(smoothing * side / 200));
-  const sorted = height.filter((_, i) => inside[i] === 1).sort();
-  const lo = sorted[Math.floor(sorted.length * 0.02)] ?? 0, hi = sorted[Math.floor(sorted.length * 0.98)] ?? 1;
-  for (let i = 0; i < n; i++) height[i] = inside[i] ? Math.min(1, Math.max(0, (height[i]! - lo) / Math.max(1e-6, hi - lo))) : 0;
+  height = levelled(height, inside);
+  if (depth) {
+    // the model gives what stands in front of what; a little of the light's finer part puts back the carving it smooths away (less of it, the more smoothing)
+    const model = levelled(sampled(depth, nx, ny, inside), inside), broad = blur(height, w, ny + 1, Math.max(1, Math.round(side / 100))), fine = 0.5 * (1 - smoothing);
+    height = levelled(model.map((d, i) => 0.85 * d + fine * (height[i]! - broad[i]!)), inside);
+  }
   return { nx, ny, height, inside };
 }
 

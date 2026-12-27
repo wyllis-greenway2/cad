@@ -12092,3 +12092,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3330 — 2026-12-27
 
 `in_3789`: Depth Anything V2 Small tried outside the app (Python, ONNX Runtime, scratch folder; nothing added to `app/`) on the owner's panel. Far better layering than brightness; blended with a little of our fine detail looked best. The 27 MB `model_quantized.onnx` (sha256 `fcf51f1b…7f20d`) is close to the 99 MB `model.onnx` (`afb6a5c2…1df10c`): mean difference 2 % of the depth range, a slight grain. At 1036 px: 4 to 5 s on this container's processor; **browser speed not tried**. One picture only. Not agreed: building it into Scan 3.
+
+## Handoff 3331 — 2026-12-27
+
+`in_3790`: the depth model is in Scan 3 (`app/src/scan3d/`: `model/`, `platform/depthframe.ts`, `compiler/depth.ts`; onnxruntime-web 1.31.1, MIT). Typecheck, layers, i18n, words, docs pass. **Never run in a browser** (no page check was asked for): the sealed frame, the thread in it, loading the runtime from text, speed and memory are unproven. The model itself was tried in Python only. No tests written.

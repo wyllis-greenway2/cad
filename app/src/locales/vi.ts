@@ -7186,4 +7186,8 @@ export const VI: Record<string, string> = {
   "Panel added to the model": "Đã thêm tấm vào mô hình",
   "Mesh edge lines": "Đường cạnh của lưới",
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Các đường tối trên khối lưới, nơi các tam giác gấp gắt. Khi ẩn, lưới chỉ được vẽ bằng bóng đổ.",
+  "Depth model": "Mô hình độ sâu",
+  "Reading the depth. This can take a minute.": "Đang đọc độ sâu. Việc này có thể mất một phút.",
+  "Drag to turn. The depth comes from the depth model.": "Kéo để xoay. Độ sâu lấy từ mô hình độ sâu.",
+  "The depth model could not run. The depth is guessed from light and shade.": "Không chạy được mô hình độ sâu. Độ sâu được đoán từ sáng và tối.",
 };
