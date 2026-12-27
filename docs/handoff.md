@@ -12040,3 +12040,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3317 — 2026-12-27
 
 `in_3776`: cause not found by reading or compiling. The fresh capture page now shows loading state and errors on screen. Not run.
+
+## Handoff 3318 — 2026-12-27
+
+`in_3777`: on top faces of 100x60, 40x30, 200x20 and 16x12, Connect's Automatic places equal the Fastener tool's (M4 clearance, peg 4.5 mm, the same head radius); pegs built with no kernel error on each pair. **Not checked:** in the app, rims, hooks, pins, rails, placing on a larger face, board joints, the snap bead.

@@ -16073,3 +16073,8 @@ Traced trim goes wrong round edges; asks for the choice of over the edge or on o
 Said about the fresh capture page.
 
 > The start button doesn't work
+
+## in_3777 — 2026-12-27 — approval
+The AI offered to compare Connect's layouts with the Fastener tool's on test blocks.
+
+> Compare the layouts
