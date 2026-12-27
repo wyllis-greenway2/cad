@@ -12281,3 +12281,7 @@ shallower. Next: cut out at higher resolution still, or a better capture from th
 ## Handoff 3376 — 2026-12-27
 
 `in_3838`. Authorised timing of the click on the owner's mesh (headless, software graphics). Page-thread drawing for the click: about 900 ms first, 420 ms after the three fixes, 180 ms now (highlight 63, `extremes` 60 once, the orb 40). Orbiting with the surface selected: about 12 ms of page work a frame, the corner loop gone. No page errors.
+
+## Handoff 3377 — 2026-12-27
+
+`in_3825`: third round on silent wrong references; `tools/naming_stress` now has the families `alike`, `partial`, `size`, `looks`, `holepocket`. What is left is in `docs/roadmap.md`. **Run after the merge:** typecheck, 120 related test files (24 failures, the same on the main line without this work), naming_stress 1-500 (0 silent wrong), check_docs; check_layers and check_i18n fail on the main line's own files (pinned). **Before the merge:** naming_stress 20001-20500 and the families, four browser cases. **Not run:** the full suite; speed of many-hole parts was not re-timed; no reviewer looked at the last two mends.
