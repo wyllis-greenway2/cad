@@ -85,3 +85,10 @@ Four longest page edges, two vanishing points, focal length learned from the rig
 123 of 194 frames, median error 3.7 degrees. Below 45: median error 23 degrees, and none of 28 views under 35 was
 recognised as low (the page runs out of frame and the mug hides its far edge). Not good enough to replace the tilt
 sensor for spotting low views.
+
+## Camera tilt by following the page's marks (`marks.py`, 2026-12-27, the same video)
+The owner's idea: judge the tilt from how the bare page's print is squeezed towards the horizon. Small frames, optical
+flow against the bare-page shot, ORB to find the page again when lost. Followed in 81% of frames, 14 ms a frame on the
+development machine (not measured on a phone). Median error: 2 degrees under 35 (11 of 28 such frames read), 6 from 35
+to 45 (11 of 13), 3 above 45 (167 of 194). Without the ORB step it lost the page going low and read no low view.
+The reference angles come from the full processing of the same video, not from a sensor.

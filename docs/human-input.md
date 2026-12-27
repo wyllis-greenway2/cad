@@ -16143,3 +16143,13 @@ About the depth model for Scan 3 (Depth Anything V2 Small).
 To the question whether to use the depth model tried on the panel in Scan 3.
 
 > Build the depth model into Scan 3
+
+## in_3791 — 2026-12-27 — directive
+Proposed how to read the camera's tilt without the sensor.
+
+> what if detecting the tilt was just based off th e perspective of the original sheet you scanned? so direct down has no perspective shift, and at a low angle the things on the paper and the paper edges itself shrink to the horizon
+
+## in_3792 — 2026-12-27 — approval
+Asked whether to try that idea on the recorded video.
+
+> Try it on my video

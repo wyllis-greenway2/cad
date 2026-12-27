@@ -12096,3 +12096,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3331 — 2026-12-27
 
 `in_3790`: the depth model is in Scan 3 (`app/src/scan3d/`: `model/`, `platform/depthframe.ts`, `compiler/depth.ts`; onnxruntime-web 1.31.1, MIT). Typecheck, layers, i18n, words, docs pass. **Never run in a browser** (no page check was asked for): the sealed frame, the thread in it, loading the runtime from text, speed and memory are unproven. The model itself was tried in Python only. No tests written.
+
+## Handoff 3332 — 2026-12-27
+
+`in_3791`, `in_3792`: tilt from the page's printed marks works on the owner's video, low views included (`prototypes/scan-fresh/fit/marks.py`, numbers in its README). Not yet on the phone.
