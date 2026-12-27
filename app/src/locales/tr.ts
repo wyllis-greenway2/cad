@@ -7182,4 +7182,6 @@ export const TR: Record<string, string> = {
   "Drag to turn. The depth is guessed from light and shade.": "Döndürmek için sürükleyin. Derinlik ışık ve gölgeden tahmin edilir.",
   "The panel could not be added to the model.": "Panel modele eklenemedi.",
   "Panel added to the model": "Panel modele eklendi",
+  "Mesh edge lines": "Ağ kenar çizgileri",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Ağ gövdelerinde üçgenlerin keskin döndüğü yerlerdeki koyu çizgiler. Gizliyken ağ yalnızca gölgelendirmesiyle çizilir.",
 };

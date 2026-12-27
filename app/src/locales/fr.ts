@@ -7182,4 +7182,6 @@ export const FR: Record<string, string> = {
   "Drag to turn. The depth is guessed from light and shade.": "Faites glisser pour tourner. La profondeur est estimée d'après les ombres et les lumières.",
   "The panel could not be added to the model.": "Le panneau n'a pas pu être ajouté au modèle.",
   "Panel added to the model": "Panneau ajouté au modèle",
+  "Mesh edge lines": "Arêtes des maillages",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Les traits sombres des corps maillés, là où les triangles tournent brusquement. Masqués, le maillage n'est dessiné que par son ombrage.",
 };

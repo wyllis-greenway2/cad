@@ -158,6 +158,7 @@ export const settings = {
     previewWire: HEX.ink,
     /** the edge of the sheet in the toolpath preview (`in_572`) */
     previewSheet: HEX.ink,
+    meshOutlines: false, // edge lines on mesh bodies too (`dec_mesh_edge_lines`)
     outlines: true, // the dark lines along a body's edges: off, the body is drawn by its shading alone (`in_459`; the menu row switches it, the choice is kept)
     /** The colours of a sketch's marks, in one place (`dec_refactor_old_app` 3): what is lit on the parts, the lines that go with a mark, and a bubble's own colours. The values are those the drawing files held each for itself. */
     sketch: {

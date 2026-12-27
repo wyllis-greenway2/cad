@@ -239,7 +239,7 @@ export function describe(solid: Manifold, surfaces: Surfaces): Described {
 export function answerOf(bodies: readonly { id: string; solid: Manifold }[], surfaces: Surfaces): KernelResult {
   const parts = bodies.map((b) => ({ id: b.id, d: describe(b.solid, surfaces) }));
   const nV = parts.reduce((a, p) => a + p.d.vertices.length, 0), nT = parts.reduce((a, p) => a + p.d.triangles.length, 0), nS = parts.reduce((a, p) => a + p.d.sharp.length, 0);
-  const mesh = { vertices: new Float32Array(nV), normals: new Float32Array(nV), triangles: new Uint32Array(nT), sharp: new Float32Array(nS), sharpDeg: 40 };
+  const mesh = { vertices: new Float32Array(nV), normals: new Float32Array(nV), triangles: new Uint32Array(nT), sharp: new Float32Array(nS), sharpDeg: 40, skins: Uint32Array.of(0, nT) }; // (all of it is mesh bodies)
   const faces: KernelFace[] = [];
   let [vo, to, so] = [0, 0, 0];
   parts.forEach((p, body) => {

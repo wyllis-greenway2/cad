@@ -71,14 +71,15 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
   /** `r` without the bodies `gone` (their places in `r.bodies`): the triangles of the bodies that stay, so that deleting one body of many does not blank the rest while the answer is worked out; null when the answer does not say whose each triangle is (a rough one). */
   const without = (r: KernelResult, gone: Set<number>): KernelResult | null => {
     if (!r.mesh || !r.faces?.length || !r.bodies) return null;
-    const keep: number[] = [];
+    const keep: number[] = [], skins: number[] = [], mine = r.mesh.skins ?? [];
+    const meshed = (at: number): boolean => { for (let i = 0; i < mine.length; i += 2) if (at >= mine[i]! && at < mine[i]! + mine[i + 1]!) return true; return false; };
     for (const f of r.faces) {
       if (f.body === undefined) return null;
       if (gone.has(f.body)) continue;
-      for (const g of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) for (let i = g.start; i < g.start + g.count; i++) keep.push(r.mesh.triangles[i]!);
+      for (const g of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) for (let i = g.start; i < g.start + g.count; i++) { if (i === g.start && meshed(i)) skins.push(keep.length, g.count); keep.push(r.mesh.triangles[i]!); }
     }
     // (no faces, edges or corners: their places in the mesh are no longer these; the lines of the corners go with them, as they do not say whose they are)
-    return { ...r, mesh: { vertices: r.mesh.vertices, normals: r.mesh.normals, triangles: Uint32Array.from(keep) }, bodies: r.bodies.filter((_, i) => !gone.has(i)), faces: null, edges: null, vertices: null, vertexBodies: undefined, sections: undefined };
+    return { ...r, mesh: { vertices: r.mesh.vertices, normals: r.mesh.normals, triangles: Uint32Array.from(keep), ...(skins.length ? { skins: Uint32Array.from(skins) } : {}) }, bodies: r.bodies.filter((_, i) => !gone.has(i)), faces: null, edges: null, vertices: null, vertexBodies: undefined, sections: undefined };
   };
   let busy: { id: number; key: string; graph: KernelGraph; /** the whole answer to ask for when this rough one is in (`in_2200`) */ after?: { key: string; graph: KernelGraph }; asked?: { resolve: (r: ExportResult | StepResult | ReplayAnswer) => void }; /** the job is a project being made again, not a model */ replay?: true; at?: number; posted?: number; /** the answers so far of a model made in pieces have begun to come (`dec_progressive_open`) */ pieces?: boolean; /** and the thread has been asked to stop (a newer question is waiting) */ stopping?: boolean; /** asked for a project that has since been left (`clear`): its answer is not what stands in */ old?: boolean } | null = null;
   const replays: { text: string; resolve: (r: ReplayAnswer) => void }[] = []; // (the projects waiting to be made again against the kernel's answers, `in_2100`: each is answered, none is dropped for a newer one)

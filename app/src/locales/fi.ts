@@ -7182,4 +7182,6 @@ export const FI: Record<string, string> = {
   "Drag to turn. The depth is guessed from light and shade.": "Käännä vetämällä. Syvyys arvataan valosta ja varjosta.",
   "The panel could not be added to the model.": "Paneelia ei voitu lisätä malliin.",
   "Panel added to the model": "Paneeli lisätty malliin",
+  "Mesh edge lines": "Verkkomallien reunaviivat",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Verkkokappaleiden tummat viivat, joissa kolmiot taittuvat jyrkästi. Piilotettuina verkko piirretään pelkällä varjostuksella.",
 };

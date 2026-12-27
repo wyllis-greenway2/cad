@@ -7182,4 +7182,6 @@ export const ID: Record<string, string> = {
   "Drag to turn. The depth is guessed from light and shade.": "Seret untuk memutar. Kedalaman diperkirakan dari terang dan bayangan.",
   "The panel could not be added to the model.": "Panel tidak dapat ditambahkan ke model.",
   "Panel added to the model": "Panel ditambahkan ke model",
+  "Mesh edge lines": "Garis tepi mesh",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Garis gelap pada badan mesh, tempat segitiganya berbelok tajam. Jika disembunyikan, mesh digambar dengan bayangan saja.",
 };

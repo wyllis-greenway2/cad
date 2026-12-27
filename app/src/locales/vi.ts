@@ -7182,4 +7182,6 @@ export const VI: Record<string, string> = {
   "Drag to turn. The depth is guessed from light and shade.": "Kéo để xoay. Độ sâu được đoán từ sáng và tối.",
   "The panel could not be added to the model.": "Không thể thêm tấm vào mô hình.",
   "Panel added to the model": "Đã thêm tấm vào mô hình",
+  "Mesh edge lines": "Đường cạnh của lưới",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Các đường tối trên khối lưới, nơi các tam giác gấp gắt. Khi ẩn, lưới chỉ được vẽ bằng bóng đổ.",
 };

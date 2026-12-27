@@ -7182,4 +7182,6 @@ export const EN: readonly string[] = [
   "Drag to turn. The depth is guessed from light and shade.",
   "The panel could not be added to the model.",
   "Panel added to the model",
+  "Mesh edge lines",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.",
 ];

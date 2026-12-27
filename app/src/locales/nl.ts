@@ -7182,4 +7182,6 @@ export const NL: Record<string, string> = {
   "Drag to turn. The depth is guessed from light and shade.": "Sleep om te draaien. De diepte is geschat uit licht en schaduw.",
   "The panel could not be added to the model.": "Het paneel kon niet aan het model worden toegevoegd.",
   "Panel added to the model": "Paneel aan het model toegevoegd",
+  "Mesh edge lines": "Randlijnen van meshes",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "De donkere lijnen op mesh-lichamen, waar de driehoeken scherp knikken. Verborgen wordt een mesh alleen met zijn schaduw getekend.",
 };

@@ -16108,3 +16108,8 @@ Asks for the trim fix to be checked on the three model files (`dec_traced_trim`)
 (Asked whether to test the joints of Split part in a browser on a split block.)
 
 > Test the joints
+
+## in_3784 — 2026-12-27 — directive
+After the AI explained that the world view draws edge lines wherever a mesh's triangles turn sharply.
+
+> Okay I think that the line rule works well normally, but maybe we should just make meshes normally be an exception and not show edge lines? It should probably be a setting you can toggle and it defaults to off because sometimes it might be useful to see mesh edge

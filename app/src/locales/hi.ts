@@ -7182,4 +7182,6 @@ export const HI: Record<string, string> = {
   "Drag to turn. The depth is guessed from light and shade.": "घुमाने के लिए खींचें। गहराई का अनुमान रोशनी और छाया से लगाया जाता है।",
   "The panel could not be added to the model.": "पैनल को मॉडल में नहीं जोड़ा जा सका।",
   "Panel added to the model": "पैनल मॉडल में जोड़ा गया",
+  "Mesh edge lines": "मेश की किनारा रेखाएँ",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "मेश बॉडी पर गहरी रेखाएँ, जहाँ त्रिभुज तेज़ी से मुड़ते हैं। छिपाने पर मेश केवल शेडिंग से दिखता है।",
 };

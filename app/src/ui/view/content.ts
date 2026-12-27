@@ -10,7 +10,7 @@ import { clearGroup, trisMesh, rgb } from "./pen.ts";
 import { cornerEdgesOf } from "./edges.ts";
 import { ownSegments, splitSegments } from "./split.ts";
 
-export interface BodyMesh { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; /** the sharp edges found by the kernel (`dec_sharp_edges_once`) and the angle they were found for */ sharp?: Float32Array; sharpDeg?: number }
+export interface BodyMesh { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; /** the sharp edges found by the kernel (`dec_sharp_edges_once`) and the angle they were found for */ sharp?: Float32Array; sharpDeg?: number; /** the mesh bodies' triangles: a start and a count in `triangles` for each run */ skins?: Uint32Array }
 
 /**
  * One look for every line (`in_115`): drawn lines and the body's outline are the same thin charcoal line, from the same material. Corners are not dotted anywhere:
@@ -100,6 +100,15 @@ function onTop<M extends THREE.Material>(m: M): M {
   m.customProgramCacheKey = () => "sketch-line";
   return m;
 }
+/** The outline without the mesh bodies' own lines: a mesh's triangles turn sharply all over, and the lines cover its shape (`dec_mesh_edge_lines`). */
+function withoutSkins(edges: number[], { vertices, triangles, skins }: BodyMesh): number[] {
+  if (!skins?.length) return edges;
+  const mine = new Uint8Array(triangles.length);
+  for (let i = 0; i < skins.length; i += 2) mine.fill(1, skins[i]!, skins[i]! + skins[i + 1]!);
+  if (mine.every((m) => m === 1)) return [];
+  return ownSegments(edges, vertices, triangles.filter((_, i) => mine[i] === 1), triangles.filter((_, i) => mine[i] === 0)).stay;
+}
+
 export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the old face's outline left out under a pull's tool */ dropEdges: (pred: ((x: number, y: number, z: number) => boolean) | null, sig: string) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null, focus?: string | null) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are left out of the body (a body fading out or back in is drawn faintly in a group of its own); null or none brings them back */ tint: (items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) => void; hide: (items: { tris: [number, number][] }[] | null) => void } | null {
   const tBuild = performance.now();
   clearGroup(content);
@@ -220,7 +229,8 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   g.setAttribute("normal", new THREE.BufferAttribute(mesh.normals, 3));
   g.setIndex(new THREE.BufferAttribute(mesh.triangles, 1));
   const tCorners = performance.now();
-  const corners = cornerEdgesOf(mesh, settings.extrude.edgeAngleDeg).edges;
+  const found = cornerEdgesOf(mesh, settings.extrude.edgeAngleDeg).edges;
+  const corners = settings.theme.meshOutlines ? found : withoutSkins(found, mesh);
   buildStats.cornersMs = performance.now() - tCorners;
   buildStats.triangles = mesh.triangles.length / 3; // where the surface turns by more than 30 degrees
   let edgePos: THREE.BufferAttribute | null = null; // (the outline of what is drawn in full: all of it, less the hidden bodies')

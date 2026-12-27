@@ -7182,4 +7182,6 @@ export const PL: Record<string, string> = {
   "Drag to turn. The depth is guessed from light and shade.": "Przeciągnij, aby obrócić. Głębokość jest zgadywana ze światła i cienia.",
   "The panel could not be added to the model.": "Nie udało się dodać płyciny do modelu.",
   "Panel added to the model": "Płycina dodana do modelu",
+  "Mesh edge lines": "Linie krawędzi siatek",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Ciemne linie na bryłach siatkowych, tam gdzie trójkąty ostro się załamują. Ukryte: siatkę rysuje samo cieniowanie.",
 };

@@ -18,7 +18,7 @@ export interface BuiltInFamily { id: string; label: string; preset: PresetId }
  * `denom` are the length format (`dec_length_formats`).
  */
 export interface ProfileRest {
-  units: NumberSystem; decimals: number | null; kind: NumberKind; denom: Denominator; outlines: boolean; detailed: boolean; snapSketch: boolean; autoConstraints: Auto;
+  units: NumberSystem; decimals: number | null; kind: NumberKind; denom: Denominator; outlines: boolean; meshOutlines: boolean; detailed: boolean; snapSketch: boolean; autoConstraints: Auto;
   scrollMode: "auto" | "pan" | "zoom"; panScale: number; middleButton: "pan" | "orbit"; wheelReversed: boolean; spaceFly: "hold" | "toggle";
   /** the settings of `dec_settings_more`: the angle format, the theme, light graphics, zooming toward the pointer, the grid's spacing and the arrow key step (millimetres; null: the usual), and what a new drawing starts with */
   angle: "decimal" | "dms"; mark: "auto" | "point" | "comma"; theme: "light" | "dark" | "system"; light: boolean; plain: boolean; zoomToCursor: boolean; gridStep: number | null; step: number | null; drawing: DrawingDefaults;
@@ -39,7 +39,7 @@ export function restFromJSON(x: unknown): Partial<ProfileRest> | undefined {
   if (o.decimals === null || (typeof o.decimals === "number" && DECIMAL_CHOICES.includes(o.decimals))) out.decimals = o.decimals as number | null;
   if (NUMBER_KINDS.includes(o.kind as NumberKind)) out.kind = o.kind as NumberKind;
   if (DENOMINATORS.includes(o.denom as Denominator)) out.denom = o.denom as Denominator;
-  for (const k of ["outlines", "detailed", "snapSketch", "wheelReversed", "cuts", "axes", "speedCheck"] as const) if (isBool(o[k])) out[k] = o[k] as boolean;
+  for (const k of ["outlines", "meshOutlines", "detailed", "snapSketch", "wheelReversed", "cuts", "axes", "speedCheck"] as const) if (isBool(o[k])) out[k] = o[k] as boolean;
   if (o.scrollMode === "auto" || o.scrollMode === "pan" || o.scrollMode === "zoom") out.scrollMode = o.scrollMode;
   if (typeof o.panScale === "number" && Number.isFinite(o.panScale) && o.panScale > 0 && o.panScale <= 10) out.panScale = o.panScale;
   if (o.middleButton === "pan" || o.middleButton === "orbit") out.middleButton = o.middleButton;
@@ -68,7 +68,7 @@ export function restFromJSON(x: unknown): Partial<ProfileRest> | undefined {
 
 /** THE APP AS IT COMES, every setting of the page a profile holds (`in_3582`): what "Default" puts back. The language, the usage statistics and what goes into a saved file are choices about the person, not looks: not here. */
 export const APP_DEFAULTS: ProfileRest = {
-  units: "mm", decimals: null, kind: "decimal", denom: 16, outlines: true, detailed: false, snapSketch: true, autoConstraints: Object.fromEntries(AUTO_KINDS.map((k) => [k.id, false])) as Auto,
+  units: "mm", decimals: null, kind: "decimal", denom: 16, outlines: true, meshOutlines: false, detailed: false, snapSketch: true, autoConstraints: Object.fromEntries(AUTO_KINDS.map((k) => [k.id, false])) as Auto,
   scrollMode: "auto", panScale: 1, middleButton: "pan", wheelReversed: false, spaceFly: "hold", angle: "decimal", mark: "auto", theme: "system", light: false, plain: false, zoomToCursor: true,
   gridStep: null, step: null, drawing: NO_DRAWING_DEFAULTS, cuts: false, axes: true, speedCheck: true,
 };

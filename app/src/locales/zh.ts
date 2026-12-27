@@ -7182,4 +7182,6 @@ export const ZH: Record<string, string> = {
   "Drag to turn. The depth is guessed from light and shade.": "拖动可旋转。深度是根据明暗推测的。",
   "The panel could not be added to the model.": "无法将面板添加到模型。",
   "Panel added to the model": "面板已添加到模型",
+  "Mesh edge lines": "网格边线",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "网格实体上三角面急转处的深色线条。隐藏后网格只靠明暗显示。",
 };

@@ -7182,4 +7182,6 @@ export const DE: Record<string, string> = {
   "Drag to turn. The depth is guessed from light and shade.": "Zum Drehen ziehen. Die Tiefe wird aus Licht und Schatten geschätzt.",
   "The panel could not be added to the model.": "Die Tafel konnte nicht zum Modell hinzugefügt werden.",
   "Panel added to the model": "Tafel zum Modell hinzugefügt",
+  "Mesh edge lines": "Netz-Kantenlinien",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Die dunklen Linien auf Netzkörpern, wo die Dreiecke scharf abknicken. Ausgeblendet wird ein Netz nur durch seine Schattierung gezeichnet.",
 };

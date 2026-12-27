@@ -7182,4 +7182,6 @@ export const CS: Record<string, string> = {
   "Drag to turn. The depth is guessed from light and shade.": "Tažením otáčíte. Hloubka je odhadnuta ze světla a stínu.",
   "The panel could not be added to the model.": "Panel se nepodařilo přidat do modelu.",
   "Panel added to the model": "Panel přidán do modelu",
+  "Mesh edge lines": "Hrany sítí",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Tmavé linky na tělesech ze sítě, kde se trojúhelníky ostře lámou. Skryté: síť se kreslí jen stínováním.",
 };

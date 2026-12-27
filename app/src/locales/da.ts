@@ -7182,4 +7182,6 @@ export const DA: Record<string, string> = {
   "Drag to turn. The depth is guessed from light and shade.": "Træk for at dreje. Dybden gættes ud fra lys og skygge.",
   "The panel could not be added to the model.": "Panelet kunne ikke føjes til modellen.",
   "Panel added to the model": "Panelet er føjet til modellen",
+  "Mesh edge lines": "Kantlinjer på mesh",
+  "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "De mørke linjer på mesh-legemer, hvor trekanterne knækker skarpt. Skjult tegnes et mesh kun med skygger.",
 };
