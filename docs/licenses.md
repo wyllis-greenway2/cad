@@ -46,6 +46,8 @@ unknown licenses.
 | onnxruntime (Python), scikit-image, fast-simplification; and what they pull: scipy, networkx, imageio, tifffile, lazy-loader, pillow, protobuf, flatbuffers, packaging | as installed by pip | MIT (onnxruntime, fast-simplification), BSD-3-Clause (scikit-image, scipy, networkx, imageio, tifffile, lazy-loader, protobuf), Apache-2.0 (flatbuffers; packaging is Apache-2.0 or BSD), MIT-CMU (pillow) | `prototypes/scan-3d` (in its own folder, not in git) | Trial only, on the owner's computer. The licences are as these projects state them; the built packages' bundled libraries were **not** checked. Recorded 2026-12-26, before the code was added. |
 | U²-Netp weights (the file in the row above), used again | 0.0.1 | Apache-2.0 | `prototypes/scan-3d/solid.py` (fetched by `run.sh` from the npm registry, checked by sha256) | The same caveat as for `prototypes/line-art`: read the upstream licence and that of its training pictures before any product use. |
 
+Prototype-only: opencv-python-headless (Apache-2.0; its wheel bundles FFmpeg, LGPL), onnxruntime (MIT), U-2-Net weights u2net.onnx (Apache-2.0, fetched, not committed), BiRefNet weights (MIT, fetched, not committed), protobuf and grpcio-tools (BSD-3 / Apache-2.0, to read dataset files). Not shipped.
+
 ## OCCT (LGPL-2.1) obligations
 OCCT can be used in closed-source commercial products if we:
 1. Keep its copyright and license notices and show them in the app's Licenses screen.
