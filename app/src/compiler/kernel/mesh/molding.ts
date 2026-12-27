@@ -8,7 +8,7 @@ import { placedPath, trimSolid, unpackPath, type Place, type Profile } from "../
 export function trimmed(body: Manifold, op: KernelOp, surfaces: Surfaces): Manifold {
   const kept = unpackPath(String(op.path));
   if (!kept) throw new Error("the path kept in this trim is damaged");
-  const given = { profile: String(op.profile) as Profile, width: Number(op.width), depth: Number(op.depth), pitch: Number(op.pitch), raised: op.mode !== "cut", shift: Number(op.shift ?? 0) || 0 };
+  const given = { profile: String(op.profile) as Profile, width: Number(op.width), depth: Number(op.depth), pitch: Number(op.pitch), raised: op.mode !== "cut", shift: Number(op.shift ?? 0) || 0, rounded: !!op.rounded };
   if (!(given.width > 0 && given.depth > 0 && given.pitch > 0)) throw new Error("the width, depth and pitch of a trim are all more than nothing");
   const { path, trim } = placedPath(kept, given, (op.places as Place[] | undefined) ?? []);
   const m = body.getMesh();

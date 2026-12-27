@@ -16108,3 +16108,8 @@ Asks for the trim fix to be checked on the three model files (`dec_traced_trim`)
 (Asked whether to test the joints of Split part in a browser on a split block.)
 
 > Test the joints
+
+## in_3784 — 2026-12-27 — directive
+Rounded or peaked over an edge: both, as a choice (`dec_traced_trim`).
+
+> Maybe we make it an option to round over or peak? I am not sure what people would want

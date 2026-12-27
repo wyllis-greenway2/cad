@@ -6955,6 +6955,8 @@ export const ZHTW: Record<string, string> = {
   "Sculpt: stretched": "雕刻：拉伸",
   "What this push does to the sculpting": "這次推拉對雕刻的影響",
   "Flatten": "壓平",
+  "Crest: peaked": "脊線：尖",
+  "Crest: rounded": "脊線：圓",
   "On edge: over both": "稜邊上：跨兩面",
   "On edge: one face": "稜邊上：單面",
   "On edge: other face": "稜邊上：另一面",

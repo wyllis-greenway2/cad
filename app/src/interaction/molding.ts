@@ -64,7 +64,7 @@ function trimStep(s: Scene, a: Answer, body: number, make: (width: number) => Pa
   const path = make(width);
   if (!path) return { ok: false, why: "Drag further for a trim" };
   const edge = path.points.filter((q, i) => i > 0 && onEdge(mesh, [0, 1, 2].map((k) => (q.at[k]! + path.points[i - 1]!.at[k]!) / 2) as V3)).length > path.points.length / 4;
-  const params = { ...(edge ? { edge: 1 } : {}), body: a.bodies?.[body]?.id ?? "", path: packPath(path), profile: String(kept?.profile ?? "round"), mode: String(kept?.mode ?? "add"), width, depth: Number(kept?.depth ?? round(width * 0.35)), pitch: Number(kept?.pitch ?? width), align: Number(kept?.align ?? 0), offset: Number(kept?.offset ?? 0) };
+  const params = { ...(edge ? { edge: 1 } : {}), ...(kept?.rounded ? { rounded: 1 } : {}), body: a.bodies?.[body]?.id ?? "", path: packPath(path), profile: String(kept?.profile ?? "round"), mode: String(kept?.mode ?? "add"), width, depth: Number(kept?.depth ?? round(width * 0.35)), pitch: Number(kept?.pitch ?? width), align: Number(kept?.align ?? 0), offset: Number(kept?.offset ?? 0) };
   return { ok: true, command: { type: "addStep", step: { id: nextId(s, "s"), type: "molding", parts: [], params } } };
 }
 type Made = { ok: true; command: Command } | { ok: false; why: string };
@@ -179,20 +179,20 @@ export function moldingAlong(s: Scene, a: Answer, lines: readonly V3[][], extend
 }
 
 /** What can still be chosen about the newest trim. `side`: which part of it is on its line. */
-export function moldingChoice(s: Scene): { profile: Profile; raised: boolean; side: "middle" | "outer" | "inner" | "left" | "right" | "both" | "one" | "other" } | null {
+export function moldingChoice(s: Scene): { profile: Profile; raised: boolean; side: "middle" | "outer" | "inner" | "left" | "right" | "both" | "one" | "other"; /** how the top goes over an edge, for a trim that wraps one */ crest: "peak" | "round" | null } | null {
   const last = lastTrim(s);
   if (!last) return null;
   const align = Number(last.params.align ?? 0), closed = String(last.params.path).startsWith("o");
-  return { profile: String(last.params.profile) as Profile, raised: last.params.mode !== "cut", side: last.params.edge ? (!align ? "both" : align > 0 ? "one" : "other") : !align ? "middle" : closed ? (align > 0 ? "outer" : "inner") : align > 0 ? "right" : "left" };
+  return { crest: last.params.edge && !align ? (last.params.rounded ? "round" : "peak") : null, profile: String(last.params.profile) as Profile, raised: last.params.mode !== "cut", side: last.params.edge ? (!align ? "both" : align > 0 ? "one" : "other") : !align ? "middle" : closed ? (align > 0 ? "outer" : "inner") : align > 0 ? "right" : "left" };
 }
 
 const NEXT: Record<Profile, Profile> = { round: "bead", bead: "ogee", ogee: "dentil", dentil: "rope", rope: "round" };
 
 /** The newest trim with the next section, turned from raised to cut and back, or with another part of it on its line. */
-export function moldingChange(s: Scene, what: "profile" | "mode" | "side"): Command | null {
+export function moldingChange(s: Scene, what: "profile" | "mode" | "side" | "crest"): Command | null {
   const last = lastTrim(s);
   if (!last) return null;
   const align = Number(last.params.align ?? 0);
-  const params: Record<string, string | number> = what === "mode" ? { mode: last.params.mode === "cut" ? "add" : "cut" } : what === "side" ? { align: align === 0 ? 1 : align === 1 ? -1 : 0 } : { profile: NEXT[String(last.params.profile) as Profile] ?? "round" };
+  const params: Record<string, string | number> = what === "crest" ? { rounded: last.params.rounded ? 0 : 1 } : what === "mode" ? { mode: last.params.mode === "cut" ? "add" : "cut" } : what === "side" ? { align: align === 0 ? 1 : align === 1 ? -1 : 0 } : { profile: NEXT[String(last.params.profile) as Profile] ?? "round" };
   return { type: "setStepParams", id: last.id, params };
 }

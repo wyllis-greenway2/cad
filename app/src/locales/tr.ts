@@ -6955,6 +6955,8 @@ export const TR: Record<string, string> = {
   "Sculpt: stretched": "Yontma: esnetildi",
   "What this push does to the sculpting": "Bu itme veya çekmenin yontmaya etkisi",
   "Flatten": "Düzleştir",
+  "Crest: peaked": "Tepe: sivri",
+  "Crest: rounded": "Tepe: yuvarlak",
   "On edge: over both": "Kenarda: iki yüze",
   "On edge: one face": "Kenarda: tek yüz",
   "On edge: other face": "Kenarda: öteki yüz",

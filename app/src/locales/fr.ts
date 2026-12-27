@@ -6955,6 +6955,8 @@ export const FR: Record<string, string> = {
   "Sculpt: stretched": "Sculpture : étirée",
   "What this push does to the sculpting": "Ce que cette poussée ou traction fait à la sculpture",
   "Flatten": "Aplatir",
+  "Crest: peaked": "Crête : pointue",
+  "Crest: rounded": "Crête : arrondie",
   "On edge: over both": "Sur l'arête : les deux",
   "On edge: one face": "Sur l'arête : une face",
   "On edge: other face": "Sur l'arête : l'autre face",

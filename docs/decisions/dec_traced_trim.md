@@ -3,7 +3,7 @@ id: dec_traced_trim
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3742, in_3743, in_3749, in_3763, in_3775, in_3782
+human_input: in_3742, in_3743, in_3749, in_3763, in_3775, in_3782, in_3784
 date: 2026-12-27
 depends_on:
   - dec_mesh_bodies: a trim is triangles on a body that stays exact underneath, as a carving is
@@ -20,6 +20,8 @@ It is drawn freehand, or with the Part cutter's own pen, with all its snaps (`in
 On an edge it goes over both faces at 45 degrees, or lies on one face or the other (`in_3775`). At a corner the two runs meet in a true mitre, however the section is tilted.
 
 A dentil trim has a solid block on every sharp corner and fits its blocks between corners, so none is cut aslant in a mitre.
+
+A trim over both faces of an edge has a crest that is peaked, as the edge is, or rounded, chosen with a button (`in_3784`); peaked unless chosen.
 
 ## Rationale
 

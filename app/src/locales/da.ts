@@ -6955,6 +6955,8 @@ export const DA: Record<string, string> = {
   "Sculpt: stretched": "Formning: strakt",
   "What this push does to the sculpting": "Hvad dette skub eller træk gør ved formningen",
   "Flatten": "Udjævn fladt",
+  "Crest: peaked": "Kam: spids",
+  "Crest: rounded": "Kam: afrundet",
   "On edge: over both": "På kanten: over begge",
   "On edge: one face": "På kanten: én flade",
   "On edge: other face": "På kanten: den anden",
