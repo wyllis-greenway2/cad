@@ -235,7 +235,7 @@ $("say").textContent = "Tap Start to use the camera.";
 $("go").onclick = async () => {
   if (stage === "off") {
     $("say").textContent = "Asking for the camera…";
-    if (!navigator.mediaDevices) { $("say").textContent = "No camera here: this address is not treated as secure. See the README."; return; }
+    if (!navigator.mediaDevices) { $("say").textContent = `No camera: the browser does not trust this address. Open brave://flags/#unsafely-treat-insecure-origin-as-secure (chrome:// in Chrome), enter exactly ${location.origin}, set Enabled, tap Relaunch.`; return; }
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } });
     } catch (e) { errors.push(`camera: ${e.message}`); $("say").textContent = `Camera not available: ${e.message}`; return; }

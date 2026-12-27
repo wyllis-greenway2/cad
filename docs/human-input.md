@@ -16078,3 +16078,8 @@ Said about the fresh capture page.
 The AI offered to compare Connect's layouts with the Fastener tool's on test blocks.
 
 > Compare the layouts
+
+## in_3778 — 2026-12-27 — approval
+The AI asked to open the fresh capture page in a browser to reproduce the Start problem.
+
+> Yes, run that check

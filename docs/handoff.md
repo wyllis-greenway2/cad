@@ -12044,3 +12044,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3318 — 2026-12-27
 
 `in_3777`: on top faces of 100x60, 40x30, 200x20 and 16x12, Connect's Automatic places equal the Fastener tool's (M4 clearance, peg 4.5 mm, the same head radius); pegs built with no kernel error on each pair. **Not checked:** in the app, rims, hooks, pins, rails, placing on a larger face, board joints, the snap bead.
+
+## Handoff 3319 — 2026-12-27
+
+`in_3778`: ran the fresh capture page once in headless Chromium with a simulated camera, on the dev server. On `localhost`, Start, both recordings and saving worked. On a plain http network address the page has no camera and says so; it now names the address to put in the browser's flag. The phone's own failure was not reproduced.
