@@ -12243,3 +12243,7 @@ Not tried on any other object.
 ## Handoff 3367 — 2026-12-27
 
 `in_3829`, `dec_tool_drafts`: built. **Run:** in the browser on the person's 337,792-triangle panel (Sculpt and Deform cage: a stroke is in the stored project; Ctrl+Z and Cancel take it out; a Sculpt stroke survives a reload and opens with no errors), typecheck, the record check. About three pauses of 0.4 s after a stroke there (software renderer). After a reload that panel is too big for the restore offer, so the project is opened from the list. **Not run:** smooth cage drafts, a small project's restore offer, the second-finger and canceled-then-Undo paths, unit tests.
+
+## Handoff 3368 — 2026-12-27
+
+`in_3830`: Deform cage's apply button did nothing (no case for it in the bar's handler). The bar now asks one function (`inHand`, `main.ts`) for the tool in hand; `tool:molding` added to the page tools in `modal.ts`. These tools are not operations of the operation code; making them one kind with one set of hooks is offered, not decided. **Run:** apply and cancel clicked in the browser for Detail mesh, Smooth cage, Deform cage, Slash and Traced trim on the demo box, typecheck, the record check. **Not run:** Mesh detail (the box is not a mesh body), touch, unit tests.
