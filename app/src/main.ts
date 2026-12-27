@@ -2348,7 +2348,7 @@ function connectReopen(id: string, params: Readonly<Record<string, number | stri
   while (at <= h.commands.length && !(h.snapshots[at] ?? h.base).steps.some((x) => x.id === id)) at++;
   const faces = stepFaces(scene(goToCursor(state.session, Math.max(0, at - 1))), params);
   const kind = String(params.kind ?? "lip") as LipValues["kind"];
-  const values: LipValues = { kind, width: Number(params.width), height: Number(params.height), gap: Number(params.gap), count: Number(params.count ?? 2), flip: Number(params.flip) === 1 };
+  const values: LipValues = { kind, width: Number(params.width), height: Number(params.height), gap: Number(params.gap), count: Number(params.count ?? 2), snap: Number(params.snap ?? 0), flip: Number(params.flip) === 1 };
   connectPicks = null;
   connectJob = { base: state.session, faces, step: id, kind, edit: state.session };
   connectPanel.typed.clear();
@@ -2368,7 +2368,7 @@ function connectMake(v: LipValues) {
     connectPanel.open(v, kindsFor(connectJob.faces));
   }
   const lip: Command = connectJob.edit
-    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, flip: v.flip ? 1 : 0 } }
+    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, snap: v.snap, flip: v.flip ? 1 : 0 } }
     : lipCommand(connectJob.step, connectJob.faces, v);
   const next = run(connectJob.base, lip, { watchAll: true });
   state = { ...state, session: next };

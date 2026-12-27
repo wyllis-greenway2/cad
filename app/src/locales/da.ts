@@ -7109,4 +7109,7 @@ export const DA: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "disse mål passer ikke på fladerne: prøv mindre eller færre",
   "Select the face that mates with it": "Vælg den flade, der passer til den",
   "Select two faces that mate": "Vælg to flader, der passer sammen",
+  "Snap catch": "Klikdybde",
+  "Snap catch (mm)": "Klikdybde (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "væggen er for tynd eller læben for lav til dette klik: mindsk klikdybden eller bredden",
 };

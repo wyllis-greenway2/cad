@@ -7109,4 +7109,7 @@ export const FI: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "mitat eivät mahdu pinnoille: kokeile pienempiä tai harvempia",
   "Select the face that mates with it": "Valitse siihen sopiva pinta",
   "Select two faces that mate": "Valitse kaksi yhteen sopivaa pintaa",
+  "Snap catch": "Napsautussyvyys",
+  "Snap catch (mm)": "Napsautussyvyys (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "seinämä on liian ohut tai huuli liian matala tähän napsautukseen: pienennä syvyyttä tai leveyttä",
 };

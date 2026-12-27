@@ -13,7 +13,7 @@ export const CONNECT_ID = "tool:connect";
 interface Rim { ref: Ref; name: string; on: Vec3; body: string; n: Vec3; d: number; outer: Pt[] | null; opening: Pt[] | null; wall: number | null; span: number }
 export interface ConnectFaces { a: string; abody: string; b: string; bbody: string; /** the thinnest wall of the two rims; null: one of the faces has no opening */ wall: number | null; /** the shortest width of the two faces */ span: number; /** the two faces do not lie on each other: each is cut to fit where it is, the second turned `twist` degrees to the first (worked out by `fitted`) */ apart: { first: Ref; second: Ref } | null; twist?: number }
 export type ConnectKind = "lip" | "tongue" | "pegs" | "pins";
-export interface LipValues { kind: ConnectKind; width: number; height: number; gap: number; count: number; flip: boolean }
+export interface LipValues { kind: ConnectKind; width: number; height: number; gap: number; count: number; /** how far a bead on a lip or tongue catches, mm; 0: no bead */ snap: number; flip: boolean }
 /** The connectors the two faces can take: a lip and a tongue go round a rim. */
 export const kindsFor = (f: ConnectFaces): ConnectKind[] => (f.wall === null ? ["pegs", "pins"] : ["lip", "tongue", "pegs", "pins"]);
 
@@ -122,7 +122,7 @@ export function lipValues(f: ConnectFaces, kind: ConnectKind = kindsFor(f)[0]!):
   const sized = (v: number): number => Math.round(Math.max(c.minMm, Math.min(c.maxMm, v)) * 10) / 10;
   const wall = f.wall, peg = sized(wall === null ? f.span / 6 : wall * c.widthOfWall);
   const [width, height] = kind === "lip" ? [sized(wall! * c.widthOfWall), sized(wall! * c.heightOfWall)] : kind === "tongue" ? [sized(wall! / 3), sized(wall! * c.heightOfWall)] : [peg, sized(peg * 1.5)];
-  return { kind, width, height, gap: c.gapMm, count: wall === null ? 2 : 4, flip: false };
+  return { kind, width, height, gap: c.gapMm, count: wall === null ? 2 : 4, snap: 0, flip: false };
 }
 
 /**
@@ -145,5 +145,5 @@ export function stepFaces(before: Scene, p: Readonly<Record<string, number | str
 
 export const lipCommand = (id: string, f: ConnectFaces, v: LipValues): Command => ({
   type: "addStep",
-  step: { id, type: "lip", parts: [], params: { a: f.a, abody: f.abody, b: f.b, bbody: f.bbody, ...(f.apart ? { fit: f.twist ?? 0 } : {}), kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, ...(v.flip ? { flip: 1 } : {}) } },
+  step: { id, type: "lip", parts: [], params: { a: f.a, abody: f.abody, b: f.b, bbody: f.bbody, ...(f.apart ? { fit: f.twist ?? 0 } : {}), kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, ...(v.snap > 0 && (v.kind === "lip" || v.kind === "tongue") ? { snap: v.snap } : {}), ...(v.flip ? { flip: 1 } : {}) } },
 });

@@ -7109,4 +7109,7 @@ export const BN: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "এই মাপ তলে ধরে না: ছোট বা কম চেষ্টা করুন",
   "Select the face that mates with it": "এর সঙ্গে মেলে এমন তল বাছুন",
   "Select two faces that mate": "পরস্পর মেলে এমন দুটি তল বাছুন",
+  "Snap catch": "স্ন্যাপ আঁকড়",
+  "Snap catch (mm)": "স্ন্যাপ আঁকড় (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "এই স্ন্যাপের জন্য দেয়াল খুব পাতলা বা লিপ খুব নিচু: আঁকড় বা প্রস্থ কমান",
 };

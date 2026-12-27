@@ -7109,4 +7109,7 @@ export const TR: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "bu ölçüler yüzlere sığmıyor: daha küçük veya daha az deneyin",
   "Select the face that mates with it": "Bununla eşleşen yüzü seçin",
   "Select two faces that mate": "Eşleşen iki yüz seçin",
+  "Snap catch": "Geçme payı",
+  "Snap catch (mm)": "Geçme payı (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "bu geçme için duvar çok ince veya dudak çok alçak: geçme payını veya genişliği azaltın",
 };

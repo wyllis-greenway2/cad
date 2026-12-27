@@ -2494,6 +2494,15 @@ const OPS = {
       const inset = op.kind === "tongue" ? Math.max(0, (wall() - width) / 2) : 0;
       first = first.fuse(ring(inset, inset + width, height));
       second = second.cut(over(ring(inset - gap, inset + width + gap, height + gap)));
+      const snap = resolve(op.snap ?? 0, ctx.params);
+      if (snap > 0) { // (a bead round the outer side of the raised ring, with 45° flanks, and its hollow in the groove's wall: `snap` is how far the bead catches behind that wall)
+        const at = inset + width, out = gap + snap, lap = out / 4, half = out + lap, z = height - half - lap;
+        if (z - half < -1e-6 || width <= 2 * lap || wall() - (at + out + gap) < 0.1 - 1e-6) throw new Error("the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width");
+        const level = (by, up) => outward(by).translate(n.map((x) => x * up));
+        const bead = (grow) => loft([level(at - lap + grow, z - half), level(at + out + grow, z), level(at - lap + grow, z + half)], { ruled: true }).cut(prism(outward(at - 2 * lap), height));
+        first = first.fuse(bead(0));
+        second = second.cut(over(bead(gap)));
+      }
     } else {
       let places;
       // (placed by the smaller of the two faces, so that they stand on both whichever side is raised)

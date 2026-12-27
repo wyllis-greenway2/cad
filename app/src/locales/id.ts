@@ -7109,4 +7109,7 @@ export const ID: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "ukuran ini tidak muat pada muka: coba lebih kecil atau lebih sedikit",
   "Select the face that mates with it": "Pilih muka yang berpasangan dengannya",
   "Select two faces that mate": "Pilih dua muka yang berpasangan",
+  "Snap catch": "Kaitan klik",
+  "Snap catch (mm)": "Kaitan klik (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "dinding terlalu tipis atau bibir terlalu rendah untuk klik ini: kecilkan kaitan atau lebarnya",
 };

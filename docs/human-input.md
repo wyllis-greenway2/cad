@@ -15892,3 +15892,8 @@ Which more joints: board joints, clips, snapping grooves (`q_key_tool`).
 ## in_3740 — 2026-12-27 — directive
 
 > Check the arrow
+
+## in_3741 — 2026-12-27 — approval
+The snap bead on lip and tongue (`dec_connect_tool`, `q_key_tool`).
+
+> Build the snap bead

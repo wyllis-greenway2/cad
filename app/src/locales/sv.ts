@@ -7109,4 +7109,7 @@ export const SV: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "måtten får inte plats på ytorna: prova mindre eller färre",
   "Select the face that mates with it": "Markera ytan som passar mot den",
   "Select two faces that mate": "Markera två ytor som passar ihop",
+  "Snap catch": "Snäppdjup",
+  "Snap catch (mm)": "Snäppdjup (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "väggen är för tunn eller läppen för låg för detta snäpp: minska snäppdjupet eller bredden",
 };

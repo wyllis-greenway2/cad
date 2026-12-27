@@ -7109,4 +7109,7 @@ export const TH: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "ขนาดนี้ไม่พอดีกับผิว: ลองเล็กลงหรือน้อยลง",
   "Select the face that mates with it": "เลือกผิวที่ประกบกับผิวนี้",
   "Select two faces that mate": "เลือกสองผิวที่ประกบกัน",
+  "Snap catch": "ระยะเกี่ยว",
+  "Snap catch (mm)": "ระยะเกี่ยว (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "ผนังบางเกินไปหรือลิ้นขอบเตี้ยเกินไปสำหรับสแนปนี้: ลดระยะเกี่ยวหรือความกว้าง",
 };

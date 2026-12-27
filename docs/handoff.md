@@ -11936,3 +11936,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3291 — 2026-12-27
 
 `in_3740`. Arrow check, headless browser, report file: the rounded face's arrow stays 43 to 44 px over 24 wheel notches. The view distance falls to its 0.3 mm floor in the first notches, which is why it had shrunk. Seen and not fixed: zoomed far in, "Nothing in view: Reset camera" shows though a face fills the view.
+
+## Handoff 3292 — 2026-12-27
+
+`in_3741`: snap bead on lip and tongue (`snap` in the `lip` step and op). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** the op in the kernel, the window in the app.

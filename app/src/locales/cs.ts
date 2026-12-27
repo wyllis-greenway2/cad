@@ -7109,4 +7109,7 @@ export const CS: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "tyto rozměry se na plochy nevejdou: zkuste menší nebo méně",
   "Select the face that mates with it": "Vyberte plochu, která k ní patří",
   "Select two faces that mate": "Vyberte dvě plochy, které k sobě patří",
+  "Snap catch": "Hloubka západky",
+  "Snap catch (mm)": "Hloubka západky (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "stěna je příliš tenká nebo lem příliš nízký pro tuto západku: zmenšete hloubku nebo šířku",
 };

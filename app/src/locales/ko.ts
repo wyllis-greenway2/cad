@@ -7109,4 +7109,7 @@ export const KO: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "이 치수는 면에 맞지 않습니다: 더 작게 하거나 개수를 줄이세요",
   "Select the face that mates with it": "맞물릴 면을 선택하세요",
   "Select two faces that mate": "맞물리는 두 면을 선택하세요",
+  "Snap catch": "걸림 깊이",
+  "Snap catch (mm)": "걸림 깊이 (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "이 스냅에는 벽이 너무 얇거나 립이 너무 낮습니다: 걸림 깊이나 폭을 줄이세요",
 };

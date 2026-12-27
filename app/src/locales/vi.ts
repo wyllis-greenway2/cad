@@ -7109,4 +7109,7 @@ export const VI: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "kích thước này không vừa các mặt: hãy thử nhỏ hơn hoặc ít hơn",
   "Select the face that mates with it": "Chọn mặt khớp với nó",
   "Select two faces that mate": "Chọn hai mặt khớp nhau",
+  "Snap catch": "Độ bấu",
+  "Snap catch (mm)": "Độ bấu (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "thành quá mỏng hoặc gờ quá thấp cho khớp bấm này: giảm độ bấu hoặc chiều rộng",
 };

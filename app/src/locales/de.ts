@@ -7109,4 +7109,7 @@ export const DE: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "diese Maße passen nicht auf die Flächen: versuche kleinere oder weniger",
   "Select the face that mates with it": "Wähle die Fläche, die dazu passt",
   "Select two faces that mate": "Wähle zwei Flächen, die zusammenpassen",
+  "Snap catch": "Rasttiefe",
+  "Snap catch (mm)": "Rasttiefe (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "die Wand ist zu dünn oder die Lippe zu niedrig für diese Rastung: Rasttiefe oder Breite verringern",
 };

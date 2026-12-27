@@ -7109,4 +7109,7 @@ export const PL: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "te wymiary nie mieszczą się na ścianach: spróbuj mniejszych lub mniej",
   "Select the face that mates with it": "Zaznacz ścianę, która do niej pasuje",
   "Select two faces that mate": "Zaznacz dwie pasujące ściany",
+  "Snap catch": "Zaczep",
+  "Snap catch (mm)": "Zaczep (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "ścianka jest za cienka lub warga za niska na ten zatrzask: zmniejsz zaczep lub szerokość",
 };

@@ -7109,4 +7109,7 @@ export const NL: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "deze maten passen niet op de vlakken: probeer kleinere of minder",
   "Select the face that mates with it": "Selecteer het vlak dat erbij past",
   "Select two faces that mate": "Selecteer twee vlakken die op elkaar passen",
+  "Snap catch": "Klikdiepte",
+  "Snap catch (mm)": "Klikdiepte (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "de wand is te dun of de lip te laag voor deze klik: verklein de klikdiepte of de breedte",
 };

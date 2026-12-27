@@ -7109,4 +7109,7 @@ export const IT: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "queste misure non stanno sulle facce: prova più piccole o di meno",
   "Select the face that mates with it": "Seleziona la faccia che combacia con questa",
   "Select two faces that mate": "Seleziona due facce che combaciano",
+  "Snap catch": "Aggancio",
+  "Snap catch (mm)": "Aggancio (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "la parete è troppo sottile o il labbro troppo basso per questo scatto: riduci l'aggancio o la larghezza",
 };

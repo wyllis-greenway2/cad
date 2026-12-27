@@ -326,7 +326,7 @@ function stepFields(st: Step): { key: string; label: string; value: number; expr
     case "pushPull": return one("depth", keptThrough(st).fwd ? "Distance (mm), kept through the body" : "Distance (mm)");
     case "edgeMod": return one("value", "Size (mm)");
     case "hollow": return one("thickness", "Wall (mm)");
-    case "lip": return [...one("width", "Width (mm)"), ...one("height", "Height (mm)"), ...one("gap", "Gap (mm)"), ...(p.kind === "pegs" || p.kind === "pins" ? one("count", "Count") : [])];
+    case "lip": return [...one("width", "Width (mm)"), ...one("height", "Height (mm)"), ...one("gap", "Gap (mm)"), ...(p.kind === "pegs" || p.kind === "pins" ? one("count", "Count") : p.snap !== undefined ? one("snap", "Snap catch (mm)") : [])];
     case "carve": return [...one("depth", "Depth (mm)"), ...(p.pattern === "picture" ? [] : [...one("pitch", "Pitch (mm)"), ...one("width", "Width (mm)")])];
     case "split": return [...one("depth", "Depth (mm)"), ...one("gap", "Gap (mm)")];
     case "move": return p.vx !== undefined ? [...one("vx", "X (mm)"), ...one("vy", "Y (mm)"), ...one("vz", "Z (mm)")] : one("value", "Distance (mm)");

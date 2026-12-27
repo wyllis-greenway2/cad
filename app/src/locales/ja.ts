@@ -7109,4 +7109,7 @@ export const JA: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "この寸法は面に収まりません：小さくするか数を減らしてください",
   "Select the face that mates with it": "合わせる相手の面を選択してください",
   "Select two faces that mate": "合わさる2つの面を選択してください",
+  "Snap catch": "かかり量",
+  "Snap catch (mm)": "かかり量 (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "このスナップには壁が薄すぎるか、リップが低すぎます：かかり量か幅を小さくしてください",
 };

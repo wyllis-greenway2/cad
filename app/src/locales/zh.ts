@@ -7109,4 +7109,7 @@ export const ZH: Record<string, string> = {
   "these sizes do not fit the faces: try smaller ones or fewer": "这些尺寸放不进这两个面：请改小或减少数量",
   "Select the face that mates with it": "请选择与它配合的面",
   "Select two faces that mate": "请选择两个相配合的面",
+  "Snap catch": "卡扣深度",
+  "Snap catch (mm)": "卡扣深度 (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width": "壁太薄或唇边太低，装不下这个卡扣：请减小卡扣深度或宽度",
 };

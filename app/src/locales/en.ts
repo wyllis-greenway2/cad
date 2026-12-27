@@ -7109,4 +7109,7 @@ export const EN: readonly string[] = [
   "these sizes do not fit the faces: try smaller ones or fewer",
   "Select the face that mates with it",
   "Select two faces that mate",
+  "Snap catch",
+  "Snap catch (mm)",
+  "the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width",
 ];
