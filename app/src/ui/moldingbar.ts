@@ -5,26 +5,30 @@ type Profile = "round" | "bead" | "ogee" | "dentil" | "rope";
 
 const SECTION: Record<Profile, string> = { round: "Trim: round", bead: "Trim: bead", ogee: "Trim: ogee", dentil: "Trim: dentil", rope: "Trim: rope" };
 
-export function createMoldingBar(press: (what: "profile" | "mode" | "draw") => void) {
-  const button = (words: string, what: "profile" | "mode" | "draw"): HTMLButtonElement => {
+const SIDE = { middle: "On line: middle", outer: "On line: outer edge", inner: "On line: inner edge", left: "On line: left edge", right: "On line: right edge" } as const;
+
+export function createMoldingBar(press: (what: "profile" | "mode" | "draw" | "side") => void) {
+  const button = (words: string, what: "profile" | "mode" | "draw" | "side"): HTMLButtonElement => {
     const b = textButton(words, {});
     b.style.display = "none"; b.style.flex = "none"; b.style.whiteSpace = "nowrap";
     onPress(b, () => press(what));
     return b;
   };
-  const draw = button("Draw: freehand", "draw"), profile = button("Trim: round", "profile"), mode = button("Raised", "mode");
+  const draw = button("Draw: freehand", "draw"), profile = button("Trim: round", "profile"), mode = button("Raised", "mode"), side = button("On line: middle", "side");
   return {
-    els: [draw, profile, mode] as readonly HTMLElement[],
+    els: [draw, profile, mode, side] as readonly HTMLElement[],
     /** `drawing`: how the tool in hand draws, or null with none in hand */
-    update(of: { profile: Profile; raised: boolean } | null, drawing: "free" | "points" | null): void {
+    update(of: { profile: Profile; raised: boolean; side: keyof typeof SIDE } | null, drawing: "free" | "points" | null): void {
       draw.style.display = drawing ? "inline-flex" : "none";
       const how = drawing ? t(drawing === "free" ? "Draw: freehand" : "Draw: point to point") : "";
       if (drawing && draw.textContent !== how) draw.textContent = how;
-      for (const b of [profile, mode]) b.style.display = of ? "inline-flex" : "none";
+      for (const b of [profile, mode, side]) b.style.display = of ? "inline-flex" : "none";
       if (!of) return;
       const a = t(SECTION[of.profile]), c = t(of.raised ? "Raised" : "Cut in");
       if (profile.textContent !== a) profile.textContent = a;
       if (mode.textContent !== c) mode.textContent = c;
+      const e = t(SIDE[of.side]);
+      if (side.textContent !== e) side.textContent = e;
     },
   };
 }

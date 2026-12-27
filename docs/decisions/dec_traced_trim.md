@@ -3,7 +3,7 @@ id: dec_traced_trim
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3742, in_3743, in_3749
+human_input: in_3742, in_3743, in_3749, in_3763
 date: 2026-12-27
 depends_on:
   - dec_mesh_bodies: a trim is triangles on a body that stays exact underneath, as a carving is
@@ -15,7 +15,7 @@ Shape, Sculpt, Traced trim: a drag over a part, on any surface (flat, round or m
 
 The path stays where it was drawn when a face is later pushed or pulled; it goes with the body when the body is moved, turned or scaled.
 
-It is drawn freehand or point by point (`in_3749`). Point by point uses the Part cutter's way of drawing on a surface: points snap to sharp edges and line up with earlier ones, each pair is joined by the straightest way over the surface, and the turn at a point is mitred. Clicking the last point again, or Enter, lays it; clicking the first closes it.
+It is drawn freehand, or with the Part cutter's own pen, with all its snaps (`in_3763`): Enter lays trim along the lines and they are not kept. It also follows lines picked before the tool is opened, or pressed while it is in hand: body edges, sketch lines and circles. Its middle, outer or inner edge lies on the line (left or right for an open one), and an offset moves it further.
 
 ## Rationale
 

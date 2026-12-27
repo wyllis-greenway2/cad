@@ -11988,3 +11988,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3304 — 2026-12-27
 
 `in_3762` (`dec_scan_fresh_link`): the ⋯ list has "Scan 3D (trial)" on the dev server; `vite.config.ts` serves `prototypes/scan-fresh/capture` at `/__fresh/`. Typecheck, i18n, words and docs checked; not tried in a browser.
+
+## Handoff 3305 — 2026-12-27
+
+`in_3763`: Traced trim draws with the Part cutter (`partCut.trim`), follows edges and sketch lines, and takes a side and an offset. My own point-by-point pen is gone. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app or the kernel.
