@@ -3,7 +3,7 @@ id: dec_scan_compose
 kind: decision
 status: accepted
 origin: human
-human_input: in_3839
+human_input: in_3840
 date: 2026-12-27
 depends_on:
   - dec_scan_line_art: it works inside the line art of that screen, and the lines it gives are that screen's free curves
@@ -11,7 +11,7 @@ alternative_to:
 ---
 # Scan to Sketch finds what repeats and mirrors, and uses it as far as the person asks
 
-Asked (`in_3839`): a generic, flexible way, not one made for one picture: find repeats, symmetry and embedded geometry, think from the large
+Asked (`in_3840`): a generic, flexible way, not one made for one picture: find repeats, symmetry and embedded geometry, think from the large
 inward, and use them to make up for noise and lost parts, with sliders and other help from the person.
 
 **Built, in line art: Find patterns** (`scan2d/compiler/compose.ts`). The choices are the AI's, **not reviewed**:
@@ -29,6 +29,11 @@ broken and doubled, and do not close.
 
 **Not built:** patterns found again at other places (a small flower repeated in a border); a different turn for each ring of a mandala;
 a tilted picture set straight first; closed outlines from the perfected lines; straight lines and circles fitted to what is geometric.
+
+**Asked next (`in_3841`):** patterns piece by piece: different ones in different parts, small repeated shapes, large to small or small to
+large. **Tried, not in the app** (`prototypes/scan-zones`): zones from the large circles and squares, then the order inside each. The flower
+squares and the vine border of the deity panel are found; the rings are not. The AI's proposal, not decided: both directions, and the
+smaller a piece is, the more copies in the more regular order it must show.
 
 ## Rationale
 

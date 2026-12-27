@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { edgeSidesSaid } from "../src/compiler/kernel/splitfaces.mjs";
 import { createSession, scene, run, type Session } from "../src/interaction/session.ts";
-import { startOp } from "../src/interaction/operations.ts";
+import { startOp, opCommand } from "../src/interaction/operations.ts";
 import { createState } from "../src/interaction/controller.ts";
 import { startRepick } from "../src/interaction/repick.ts";
 import { runOp } from "../src/interaction/runop.ts";
@@ -202,5 +202,33 @@ test("a rim on a grooved post is still found when the other groove is moved past
     const ref = { name: e.name, a: e.a, b: e.b, mid: e.mid, beside: said(e.name), cuts: [...new Set(e.name.replace(/#\d+$/, "").split("|").flatMap((n) => ((was.faceNames.find((f) => f.name === n)?.split ?? []) as string[][]).map((x) => x[1])))] };
     const r = ev([...post(48), { id: "f", type: "edgeMod", target: "m", ref: [ref], value: 1, mode: "fillet" }]);
     assert.equal(r.ops[r.ops.length - 1]!.skipped, undefined, e.name);
+  }
+});
+
+// A size that changes along an edge (2 at one end, 6 at the other) on an edge a cut then breaks: each piece keeps the size it had at that place. It started over at 2 and went to 6 on each piece.
+test("a fillet or chamfer whose size changes along the edge keeps each place's size when a cut breaks the edge", () => {
+  for (const value of [2, -2]) for (const depth of [20, 5]) {
+    const whole = box(createSession(kernel), 0, 0, 40, 30, 20);
+    const o = startOp(scene(whole.s), [fronts(whole.s)[0]!.ref as never], "edge" as never);
+    assert.ok(o.ok);
+    const rounded = run(whole.s, opCommand(scene(whole.s), { ...o.op, value, typed: "2", variable: true, endTyped: "6" })!);
+    const on = onto(rounded, flats(rounded).find((f) => f.n[2] > 0.99)!.ref);
+    const slot = drawRectangle(scene(on.s), on.plane, [10, -5, 20], [14, 35, 20], [1, 0, 0], [0, 1, 0]);
+    let s = step(run(on.s, slot.command), slot.lines, { depth: -depth, mode: "cut" });
+    const id = scene(s).steps.find((x) => x.type === "edgeMod")!.id;
+    for (const [size, end] of [[2, 6], [3, 9]] as const) {
+      if (size === 3) s = run(s, { type: "setStepParams", id, params: { value: 3, end: 9 } } as never);
+      // how far in from the front the round reaches on the top, at each end of each piece: [x, y]
+      const reach = new Map<number, number>();
+      for (const p of Object.values(scene(s).parts)) {
+        if (p.kind !== "plane" || !p.mesh || !p.rounded) continue;
+        for (let i = 0; i < p.mesh.length; i += 3) if (Math.abs(p.mesh[i + 2]! - 20) < 1e-6) { const x = Math.round(p.mesh[i]!); reach.set(x, Math.max(reach.get(x) ?? 0, p.mesh[i + 1]!)); }
+      }
+      const at = (x: number) => reach.get(x)!;
+      const said = `${value} ${depth} ${size}: ${JSON.stringify([...reach])}`;
+      assert.ok(Math.abs(at(0) - size) < 0.01 && Math.abs(at(40) - end) < 0.01, said);
+      assert.ok(at(10) > size + 0.1 && at(10) < at(14) && at(14) < end - 0.1, said);
+      assert.deepEqual([Object.values(s.outcome.errors ?? {}), doubts(s)], [[], []], said);
+    }
   }
 });

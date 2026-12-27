@@ -8,6 +8,7 @@ import type { Session } from "../src/interaction/session.ts";
 import { startOp } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
 import type { Command } from "../src/operation/commands.ts";
+import { STARTS_INSIDE } from "../src/compiler/footing.ts";
 
 await kernel.init();
 const file = new URL("./fixtures/two-faces-pull-in_1363.cad.json", import.meta.url);
@@ -43,7 +44,8 @@ test("two end pieces of a cylinder's top, pulled down, stay made whatever is cha
   for (const [what, cmd] of changes) {
     const t = run(s, cmd);
     assert.deepEqual(t.outcome.errors, {}, `${what}: nothing is lost`);
-    assert.ok(!t.message, `${what}: ${t.message}`);
+    // (lengthened, the two cuts stay where they were drawn and are closed hollows inside the cylinder: that is said)
+    assert.equal(t.message ?? "", what === "a longer cylinder" ? STARTS_INSIDE : "", what);
     assert.ok(volume(t) > 0, what);
   }
   // the pocket is still cut when the cylinder is longer: the body is the longer cylinder less the two pieces
