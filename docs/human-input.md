@@ -16370,7 +16370,12 @@ Try combining repeats and mirrors on the frieze photo, proposed in answer to the
 
 > Try it on this photo
 
-## in_3837 — 2026-12-27 — directive
+## in_3837 — 2026-12-27 — approval
+Asked whether the capture page should walk through a low, a middle and a high pass.
+
+> yes, make the capture page walk me through the three passes
+
+## in_3838 — 2026-12-27 — directive
 Answering "Should I time the click again on your mesh?".
 
 > Time the click
