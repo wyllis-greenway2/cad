@@ -16033,3 +16033,8 @@ Said after trying the fresh capture page again.
 Connect one face alone and pair it later; put a differently shaped face on the other by dragging and measuring (`dec_connect_tool`).
 
 > Why don't we try this, how about you can actually mate one face alone or both together. If you mate one face alone you can select its pairing mate face later. If the pairing mate face is different then the outline of the smaller is project to the larger and it asks you to locate the set position, it should let you click to drag around the profile, and measure to it like sketches so you can set dimensions to edges or set constraints
+
+## in_3769 — 2026-12-27 — question
+Connect's places do not land as the Fastener tool's do (two screenshots).
+
+> It doesn't seem like it actually reuses the fastener placement code, the fasteners tend to go nicely in the corners etc, are we sure it is the same?

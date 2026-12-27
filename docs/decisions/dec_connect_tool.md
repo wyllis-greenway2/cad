@@ -3,7 +3,7 @@ id: dec_connect_tool
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708, in_3718, in_3721, in_3727, in_3741, in_3744, in_3748, in_3768
+human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708, in_3718, in_3721, in_3727, in_3741, in_3744, in_3748, in_3768, in_3769
 date: 2026-12-26
 depends_on:
   - dec_feature_fastener_tool: the tool sits beside that one
@@ -33,7 +33,7 @@ The AI's own, not reviewed: width half and height three quarters of the thinnest
 
 **The other joints** (`in_3744`): snap hooks (face to face), a sliding dovetail rail (solid faces), and, for two boards that touch, finger, dovetail and mitre with spline at a corner (a board's end on the other's side) or half-lap, scarf and finger scarf end to end (faces of like size). The board end is the smaller face. `compiler/kernel/occt/joints.mjs`. Hinged latches are not built. Every shape, default and limit is the AI's. Compiled, **not run**.
 
-**Places** (`in_3748`): pegs, pins, hooks and rails are laid with the Fastener tool's own rows (`holerows.ts`): around the edges, along the middle or one edge, by number or spacing, in rows; hooks and rails take an angle; each is dragged in the view and Delete takes it out. The step keeps each place from the middle of its face (`connectlayout.ts`, params `at`, `layout`, `lay`). The Fastener tool's Automatic choice and drawn lines are not carried over. Compiled, **not run**.
+**Places** (`in_3748`): pegs, pins, hooks and rails are laid with the Fastener tool's own rows (`holerows.ts`): around the edges, along the middle or one edge, by number or spacing, in rows; hooks and rails take an angle; each is dragged in the view and Delete takes it out. The step keeps each place from the middle of its face (`connectlayout.ts`, params `at`, `layout`, `lay`). A solid face starts on the Fastener tool's **Automatic** choice with its spacing and inset (`in_3769`; it had been left out); a rim goes round the middle of its wall, a corner each first. Drawn lines are not carried over. Compiled, **not run**.
 
 **One face alone, and faces of different shapes** (`in_3768`): with one face picked the window offers **This face only**; **Pick mating face** (also from the step's pencil) makes the connector again with both. Faces of different size that stand apart are not moved: the smaller one's outline is put on the larger, dragged, turned, and measured centred or from a side (a clicked side); the step keeps those distances (`put`), so they hold when the larger face changes size. These are the AI's stand-in for sketch dimensions and constraints: the sketcher itself is not used, and there are no other constraints yet. Compiled, **not run**.
 

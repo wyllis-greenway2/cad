@@ -12012,3 +12012,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3310 — 2026-12-27
 
 `in_3768`: one face alone then paired; outline placed on a larger face with distances (`facefit.mjs` `placeOn`, `connectPlacePointer`). **Run:** typecheck, node --check, check_i18n, check_words, check_layers, check_docs. **Not run:** nothing in the kernel or the app.
+
+## Handoff 3311 — 2026-12-27
+
+`in_3769`: Connect's places on solid faces use the Fastener tool's Automatic rows and starting numbers; outline by number puts one at each corner. **Run:** typecheck, check_i18n, check_layers, check_docs. **Not run:** the app.
