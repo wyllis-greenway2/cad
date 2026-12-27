@@ -16118,3 +16118,8 @@ Rounded or peaked over an edge: both, as a choice (`dec_traced_trim`).
 After the AI explained that the world view draws edge lines wherever a mesh's triangles turn sharply.
 
 > Okay I think that the line rule works well normally, but maybe we should just make meshes normally be an exception and not show edge lines? It should probably be a setting you can toggle and it defaults to off because sometimes it might be useful to see mesh edge
+
+## in_3786 — 2026-12-27 — approval
+The AI offered to move the hover disc instead of rebuilding the highlight, and to skip the edge-line search on mesh bodies.
+
+> Fix both slowdowns

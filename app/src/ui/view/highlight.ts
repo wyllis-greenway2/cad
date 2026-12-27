@@ -160,6 +160,16 @@ export function highlightKey(h: Highlight, nowMs: number, unit: number, stamp: s
   return JSON.stringify([stamp, unit, h.through ?? 0, h.seeThrough, h.hover ?? null, h.hoverPoint, !!h.sketching, h.selection, h.listed ?? [], h.shifts ?? null, h.amber ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
 }
 
+/**
+ * Whether the disc under the pointer is moved by telling its shader where the pointer is, with nothing built again: building the highlight again copies every triangle of what it lights, a quarter of a million on a big mesh.
+ * Not for a world plane, whose disc is made of its own triangles, nor while copies of the materials are drawn through the bodies (they keep their own place).
+ */
+export function discFollows(s: Scene | null, h: Highlight): boolean {
+  const p = s && h.hover !== undefined ? s.parts[h.hover] : undefined;
+  return !!h.hoverPoint && !(h.through ?? 0) && h.seeThrough === undefined && !h.listed?.length && !(p?.kind === "plane" && p.origin === "world");
+}
+export const moveDisc = (at: Vec3): void => { hoverOrb.uOrbC.value.set(...at); };
+
 /** More selected points than this and their dots are not drawn. */
 const CROWDED = 300;
 

@@ -12076,3 +12076,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3326 — 2026-12-27
 
 `in_3785`: mesh bodies are drawn without edge lines unless Settings, View, Mesh edge lines is on (`dec_mesh_edge_lines`; the kernel's answer says which triangles are mesh bodies', `skins`). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, nothing seen in the app.
+
+## Handoff 3327 — 2026-12-27
+
+`in_3786`: a big mesh in the view. The pointer moving on a surface moves the hover disc's shader point instead of building the highlight again (`discFollows`; it still rebuilds while something is drawn through the bodies, a sketch open included); mesh bodies are not searched for edge lines while those are off (`outlineOf`). Timed outside the app on the owner's panel: the copy about 60-75 ms, the search about 0.4-0.5 s. **Run:** typecheck, check_layers, check_i18n, check_docs. **Not run:** no tests, nothing seen or timed in the app.
