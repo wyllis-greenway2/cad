@@ -58,3 +58,22 @@ Volume overlap with perfect cutouts: block 0.88, L bracket 0.73, plate with a ho
 Outlines overfill inner corners, holes and hollows even when nothing else goes wrong.
 On the cup video, 40 frames scored the same as 144 (0.91), so more frames mostly cost time.
 
+
+## Overnight results (2026-12-27), size error = worst side of the bounding box against the truth
+| Video | Filmed round / looking down | Size error | Proportion error |
+|---|---|---|---|
+| metal cup (real) | 329 / 34..73 | 5% | 5% |
+| shoe pair (real) | 221 / 30..87 | 27% | 14% |
+| camera with strap (real) | 261 / 15..89 | 31% | 36% |
+| camera (real) | 253 / 41..88 | 52% | 24% |
+| camera (real) | 349 / 67..81 | 86% | 34% |
+| wine glass (real) | 233 / 21..87 | 38% | 25% |
+| shoe pair on clothes (real) | 130 / 40..77 | 77% | 26% |
+| camera (real) | 120 / 36..50 | 101% | 63% |
+| bottle (real) | 34 / 34..41 | 181% | 68% |
+| hollow cup (rendered) | 336 / 15..61 | 4% | 2% |
+| L bracket (rendered) | 336 / 17..62 | 7% | 4% |
+
+A bounding box says nothing about hollows or inner corners: the rendered cup came out solid and the bracket's corner
+is partly filled. The cutout model often took the whole page as part of the small bracket, which is the next thing to fix
+(idea: compare with the bare-page video, which we have).
