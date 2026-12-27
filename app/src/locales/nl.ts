@@ -6927,7 +6927,6 @@ export const NL: Record<string, string> = {
   "from one to the next": "van de een naar de volgende",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} geïmporteerd als meshlichaam van {1} driehoeken: geen vlakken om te duwen of af te ronden{2}",
   "large holes in the surface filled flat: look at those places": "grote gaten in het oppervlak vlak gedicht: controleer die plekken",
-  "no flat side face to count from: select one as the second face": "geen plat zijvlak om vanaf te tellen: selecteer er een als tweede vlak",
   "nothing is left of the bodies": "er blijft niets van de lichamen over",
   "reduced from {0} to {1} triangles; the original is kept for export": "verminderd van {0} naar {1} driehoeken; het origineel blijft bewaard voor export",
   "select a flat face of a body": "selecteer een plat vlak van een lichaam",

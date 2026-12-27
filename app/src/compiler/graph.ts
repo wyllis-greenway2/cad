@@ -840,7 +840,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
         const p = st.params;
         const face = (t: string | number | undefined) => { const [nx, ny, nz, d, name] = String(t ?? "").split(","); return { n: [Number(nx), Number(ny), Number(nz)], d: Number(d), ...(name ? { name } : {}) }; };
-        ops.push({ id: xid, type: "carve", ref: face(p.face), from: face(p.from), pattern: String(p.pattern ?? "flutes"), pitch: Number(p.pitch), width: Number(p.width), depth: Number(p.depth), follow: String(p.follow ?? "edge"), ...(p.picture ? { picture: String(p.picture) } : {}) } as unknown as (typeof ops)[number]);
+        ops.push({ id: xid, type: "carve", ref: face(p.face), ...(p.from ? { from: face(p.from) } : {}), pattern: String(p.pattern ?? "flutes"), pitch: Number(p.pitch), width: Number(p.width), depth: Number(p.depth), follow: String(p.follow ?? "edge"), ...(p.picture ? { picture: String(p.picture) } : {}) } as unknown as (typeof ops)[number]);
         break;
       }
       case "lip": {

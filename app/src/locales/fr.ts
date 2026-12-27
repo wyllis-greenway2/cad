@@ -6927,7 +6927,6 @@ export const FR: Record<string, string> = {
   "from one to the next": "de l'un au suivant",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} importé en corps maillé de {1} triangles : pas de faces à tirer ni de congés{2}",
   "large holes in the surface filled flat: look at those places": "grands trous de la surface bouchés à plat : vérifiez ces endroits",
-  "no flat side face to count from: select one as the second face": "aucune face latérale plane pour compter : sélectionnez-en une comme seconde face",
   "nothing is left of the bodies": "il ne reste rien des corps",
   "reduced from {0} to {1} triangles; the original is kept for export": "réduit de {0} à {1} triangles ; l'original est gardé pour l'export",
   "select a flat face of a body": "sélectionnez une face plane d'un corps",

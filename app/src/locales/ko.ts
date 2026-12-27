@@ -6927,7 +6927,6 @@ export const KO: Record<string, string> = {
   "from one to the next": "하나에서 다음까지",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0}을(를) 삼각형 {1}개의 메시 바디로 가져옴: 밀거나 필렛할 면이 없습니다{2}",
   "large holes in the surface filled flat: look at those places": "표면의 큰 구멍을 평평하게 막았습니다: 그 부분을 확인하세요",
-  "no flat side face to count from: select one as the second face": "기준이 될 평평한 옆면이 없습니다: 두 번째 면으로 하나를 선택하세요",
   "nothing is left of the bodies": "바디가 남지 않습니다",
   "reduced from {0} to {1} triangles; the original is kept for export": "삼각형을 {0}개에서 {1}개로 줄였습니다. 원본은 내보내기용으로 보관합니다",
   "select a flat face of a body": "바디의 평평한 면을 선택하세요",

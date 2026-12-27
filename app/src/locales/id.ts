@@ -6927,7 +6927,6 @@ export const ID: Record<string, string> = {
   "from one to the next": "dari satu ke berikutnya",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} diimpor sebagai benda mesh {1} segitiga: tidak ada muka untuk didorong atau dibulatkan{2}",
   "large holes in the surface filled flat: look at those places": "lubang besar di permukaan ditutup rata: periksa tempat itu",
-  "no flat side face to count from: select one as the second face": "tidak ada muka samping datar untuk acuan: pilih satu sebagai muka kedua",
   "nothing is left of the bodies": "tidak ada benda yang tersisa",
   "reduced from {0} to {1} triangles; the original is kept for export": "dikurangi dari {0} menjadi {1} segitiga; yang asli disimpan untuk ekspor",
   "select a flat face of a body": "pilih muka datar sebuah benda",

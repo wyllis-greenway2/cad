@@ -6927,7 +6927,6 @@ export const CS: Record<string, string> = {
   "from one to the next": "od jednoho k dalšímu",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} importováno jako síťové těleso s {1} trojúhelníky: žádné plochy k posunu či zaoblení{2}",
   "large holes in the surface filled flat: look at those places": "velké díry v povrchu zaslepeny rovně: zkontrolujte ta místa",
-  "no flat side face to count from: select one as the second face": "žádná rovná boční plocha pro počítání: vyberte ji jako druhou plochu",
   "nothing is left of the bodies": "z těles nic nezbude",
   "reduced from {0} to {1} triangles; the original is kept for export": "sníženo z {0} na {1} trojúhelníků; originál zůstává pro export",
   "select a flat face of a body": "vyberte rovnou plochu tělesa",

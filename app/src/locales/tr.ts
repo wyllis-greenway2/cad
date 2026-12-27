@@ -6927,7 +6927,6 @@ export const TR: Record<string, string> = {
   "from one to the next": "birinden diğerine",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0}, {1} üçgenlik ağ gövdesi olarak alındı: itilecek veya yuvarlanacak yüzey yok{2}",
   "large holes in the surface filled flat: look at those places": "yüzeydeki büyük delikler düz kapatıldı: oralara bakın",
-  "no flat side face to count from: select one as the second face": "sayılacak düz yan yüzey yok: birini ikinci yüzey olarak seçin",
   "nothing is left of the bodies": "gövdelerden bir şey kalmıyor",
   "reduced from {0} to {1} triangles; the original is kept for export": "{0} üçgenden {1} üçgene indirildi; asıl hali dışa aktarma için saklanır",
   "select a flat face of a body": "bir gövdenin düz bir yüzeyini seçin",

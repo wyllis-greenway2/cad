@@ -6927,7 +6927,6 @@ export const HI: Record<string, string> = {
   "from one to the next": "एक से अगले तक",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} को {1} त्रिभुजों की मेश बॉडी के रूप में लाया गया: धकेलने या गोल करने को कोई सतह नहीं{2}",
   "large holes in the surface filled flat: look at those places": "सतह के बड़े छेद सपाट भर दिए गए: उन जगहों को देखें",
-  "no flat side face to count from: select one as the second face": "गिनने के लिए कोई सपाट बगल की सतह नहीं: एक को दूसरी सतह के रूप में चुनें",
   "nothing is left of the bodies": "बॉडी में कुछ नहीं बचता",
   "reduced from {0} to {1} triangles; the original is kept for export": "{0} से घटाकर {1} त्रिभुज; मूल निर्यात के लिए रखा है",
   "select a flat face of a body": "किसी बॉडी की सपाट सतह चुनें",

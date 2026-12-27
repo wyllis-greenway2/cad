@@ -6927,7 +6927,6 @@ export const DA: Record<string, string> = {
   "from one to the next": "fra den ene til den næste",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "importerede {0} som mesh-legeme med {1} trekanter: ingen flader til skub eller runding{2}",
   "large holes in the surface filled flat: look at those places": "store huller i overfladen lukket fladt: se efter de steder",
-  "no flat side face to count from: select one as the second face": "ingen plan sideflade at tælle fra: vælg en som anden flade",
   "nothing is left of the bodies": "der er intet tilbage af legemerne",
   "reduced from {0} to {1} triangles; the original is kept for export": "reduceret fra {0} til {1} trekanter; originalen gemmes til eksport",
   "select a flat face of a body": "vælg en plan flade på et legeme",

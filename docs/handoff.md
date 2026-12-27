@@ -11940,3 +11940,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3292 — 2026-12-27
 
 `in_3741`: snap bead on lip and tongue (`snap` in the `lip` step and op). **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** the op in the kernel, the window in the app.
+
+## Handoff 3293 — 2026-12-27
+
+`in_3742`: Carve face now takes a cylinder's end cap (no side face needed). Traced carving and new patterns are proposed, not started. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app.

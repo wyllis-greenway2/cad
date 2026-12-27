@@ -6927,7 +6927,6 @@ export const TH: Record<string, string> = {
   "from one to the next": "จากอันหนึ่งถึงอันถัดไป",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "นำเข้า {0} เป็นชิ้นงานเมช {1} สามเหลี่ยม: ไม่มีผิวให้ดันหรือลบมุม{2}",
   "large holes in the surface filled flat: look at those places": "รูใหญ่บนผิวถูกอุดเรียบแล้ว: ตรวจดูตำแหน่งเหล่านั้น",
-  "no flat side face to count from: select one as the second face": "ไม่มีผิวข้างเรียบสำหรับนับระยะ: เลือกหนึ่งผิวเป็นผิวที่สอง",
   "nothing is left of the bodies": "ไม่มีชิ้นงานเหลือเลย",
   "reduced from {0} to {1} triangles; the original is kept for export": "ลดจาก {0} เหลือ {1} สามเหลี่ยม; เก็บต้นฉบับไว้สำหรับส่งออก",
   "select a flat face of a body": "เลือกผิวเรียบของชิ้นงาน",

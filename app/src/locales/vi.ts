@@ -6927,7 +6927,6 @@ export const VI: Record<string, string> = {
   "from one to the next": "từ cái này sang cái kế",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "đã nhập {0} thành vật thể lưới {1} tam giác: không có mặt để đẩy hay bo{2}",
   "large holes in the surface filled flat: look at those places": "đã bịt phẳng các lỗ lớn trên bề mặt: hãy xem lại các chỗ đó",
-  "no flat side face to count from: select one as the second face": "không có mặt bên phẳng để đếm: hãy chọn một mặt làm mặt thứ hai",
   "nothing is left of the bodies": "không còn lại gì của các vật thể",
   "reduced from {0} to {1} triangles; the original is kept for export": "đã giảm từ {0} xuống {1} tam giác; bản gốc được giữ để xuất",
   "select a flat face of a body": "chọn một mặt phẳng của vật thể",

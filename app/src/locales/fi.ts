@@ -6927,7 +6927,6 @@ export const FI: Record<string, string> = {
   "from one to the next": "yhdestä seuraavaan",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} tuotiin verkkokappaleena, {1} kolmiota: ei pintoja työnnettäväksi tai pyöristettäväksi{2}",
   "large holes in the surface filled flat: look at those places": "pinnan isot reiät täytetty tasaisiksi: tarkista ne kohdat",
-  "no flat side face to count from: select one as the second face": "ei tasaista sivupintaa, josta laskea: valitse sellainen toiseksi pinnaksi",
   "nothing is left of the bodies": "kappaleista ei jää mitään",
   "reduced from {0} to {1} triangles; the original is kept for export": "vähennetty {0} kolmiosta {1} kolmioon; alkuperäinen säilyy vientiä varten",
   "select a flat face of a body": "valitse kappaleen tasainen pinta",

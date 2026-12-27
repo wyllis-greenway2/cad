@@ -6927,7 +6927,6 @@ export const ZH: Record<string, string> = {
   "from one to the next": "相邻两个之间",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "已将 {0} 导入为 {1} 个三角形的网格实体：没有可推拉或倒圆的面{2}",
   "large holes in the surface filled flat: look at those places": "表面的大孔已按平面补上：请检查这些位置",
-  "no flat side face to count from: select one as the second face": "没有可作基准的平侧面：请选一个作为第二个面",
   "nothing is left of the bodies": "实体已无任何剩余",
   "reduced from {0} to {1} triangles; the original is kept for export": "已从 {0} 个三角形减到 {1} 个；原始数据保留用于导出",
   "select a flat face of a body": "请选择实体的一个平面",

@@ -6927,7 +6927,6 @@ export const BN: Record<string, string> = {
   "from one to the next": "একটি থেকে পরেরটি",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "{0} আনা হল {1} ত্রিভুজের মেশ বডি হিসেবে: ঠেলা বা গোল করার পৃষ্ঠ নেই{2}",
   "large holes in the surface filled flat: look at those places": "পৃষ্ঠের বড় ছিদ্র সমতলভাবে ভরা হয়েছে: জায়গাগুলো দেখে নিন",
-  "no flat side face to count from: select one as the second face": "গোনার মতো সমতল পাশের পৃষ্ঠ নেই: একটি দ্বিতীয় পৃষ্ঠ হিসেবে বাছুন",
   "nothing is left of the bodies": "বডির কিছুই থাকে না",
   "reduced from {0} to {1} triangles; the original is kept for export": "{0} থেকে কমিয়ে {1} ত্রিভুজ; মূলটি রপ্তানির জন্য রাখা আছে",
   "select a flat face of a body": "কোনো বডির সমতল পৃষ্ঠ বাছুন",

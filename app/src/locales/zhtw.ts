@@ -6927,7 +6927,6 @@ export const ZHTW: Record<string, string> = {
   "from one to the next": "相鄰兩個之間",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "已將 {0} 匯入為 {1} 個三角形的網格實體：沒有可推拉或導圓角的面{2}",
   "large holes in the surface filled flat: look at those places": "表面的大孔已按平面補上：請檢查這些位置",
-  "no flat side face to count from: select one as the second face": "沒有可作基準的平側面：請選一個作為第二個面",
   "nothing is left of the bodies": "實體已無任何剩餘",
   "reduced from {0} to {1} triangles; the original is kept for export": "已從 {0} 個三角形減到 {1} 個；原始資料保留供匯出",
   "select a flat face of a body": "請選擇實體的一個平面",

@@ -6927,7 +6927,6 @@ export const SV: Record<string, string> = {
   "from one to the next": "från en till nästa",
   "imported {0} as a mesh body of {1} triangles: no faces to push or fillet{2}": "importerade {0} som nätkropp med {1} trianglar: inga ytor att trycka eller runda{2}",
   "large holes in the surface filled flat: look at those places": "stora hål i ytan fyllda plant: titta på de ställena",
-  "no flat side face to count from: select one as the second face": "ingen plan sidoyta att räkna från: markera en som andra yta",
   "nothing is left of the bodies": "inget blir kvar av kropparna",
   "reduced from {0} to {1} triangles; the original is kept for export": "minskat från {0} till {1} trianglar; originalet sparas för export",
   "select a flat face of a body": "markera en plan yta på en kropp",

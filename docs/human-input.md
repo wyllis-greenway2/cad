@@ -15897,3 +15897,8 @@ Which more joints: board joints, clips, snapping grooves (`q_key_tool`).
 The snap bead on lip and tongue (`dec_connect_tool`, `q_key_tool`).
 
 > Build the snap bead
+
+## in_3742 — 2026-12-27 — directive
+Carving: round faces, tracing across surfaces, tiling and linear patterns (`dec_mesh_bodies`). Typed cage dimensions are declined.
+
+> Lets just keep it simple for now, no need to add that. Can we work on the carving thing, it cannot be added to round or cylinder end cap faces, can we make it so it could trace across any surface? even another mesh surface? And what is carving exactly? is that cad based perfect cut shapes or is it meshed based? because if it is cad then maybe we shouldn't have it run across mesh surfaces. Also can we expand the pattern? they should be tilable, and some can be linear, like for example a carved pattern that could be used for crown molding or trim

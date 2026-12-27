@@ -210,10 +210,11 @@ export function carved(r: KernelResult, index: number, ops: readonly KernelOp[],
         if (sculpted) sculpted[op.id] = { n: [...f.n], d: face.d, ...at };
         continue;
       }
-      const from = planeNow(r, op.from as FaceRef, id);
-      if (!from) throw new Error("the face the pattern is counted from is gone");
+      const from = op.from ? planeNow(r, op.from as FaceRef, id) : null;
+      if (op.from && !from) throw new Error("the face the pattern is counted from is gone");
       const n = unit(face.n);
-      const flat = sub(from.n, n.map((x) => x * dot(from.n, n)));
+      const side = from ? from.n : Math.abs(n[0]!) < 0.9 ? [-1, 0, 0] : [0, -1, 0]; // (with no side face, a fixed way across)
+      const flat = sub(side, n.map((x) => x * dot(side, n)));
       if (Math.hypot(...flat) < 0.1) throw new Error("the face the pattern is counted from no longer meets the carved one at an angle");
       const u = unit(flat).map((x) => -x), v = cross(n, u);
       const origin = n.map((x) => x * face.d);
@@ -234,7 +235,7 @@ export function carved(r: KernelResult, index: number, ops: readonly KernelOp[],
       if (!(pitch > 0 && width > 0 && depth > 0)) throw new Error("the pitch, width and depth of a carving are all more than nothing");
       if (op.pattern !== "picture" && (u1 - u0 < width || v1 - v0 < Math.min(width, 1))) throw new Error("the face is too small for this pattern");
       // where the pattern starts: at the face it is counted from, at the same place in space, or so that a whole number fits across
-      let start = (from.d - dot(from.n, origin)) / dot(from.n, u); // (where the two faces meet)
+      let start = from ? (from.d - dot(from.n, origin)) / dot(from.n, u) : (u0 + u1 - pitch) / 2; // (where the two faces meet; else a bay lies in the middle)
       if (op.follow === "space") start = -dot(origin, u);
       if (op.follow === "respace") { pitch = (u1 - u0) / Math.max(1, Math.floor((u1 - u0) / pitch)); start = u0; }
       const over = 3 + depth;
