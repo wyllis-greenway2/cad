@@ -23,3 +23,5 @@ read `report.json`; give it the two videos.
 
 Turn **screen rotation lock on** before recording: the phone may then be held on its side for low views, and the video keeps
 one size. Second try: low views still did not register; the cause is not known until a `report.json` comes back.
+
+Now one dial of sides instead of three heights; the page only notes the lowest view reached and never blocks Finish.
