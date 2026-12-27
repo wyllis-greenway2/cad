@@ -3,7 +3,7 @@ id: dec_tool_drafts
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3828
+human_input: in_3829
 date: 2026-12-27
 ---
 # Sculpt and the cages keep their work after every stroke
