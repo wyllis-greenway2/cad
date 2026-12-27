@@ -1,0 +1,116 @@
+// The Deform cage tool (`dec_deform_cage`): a lattice round one body, its points dragged, and the warp found in the part taken out by as much as is asked. Done keeps a History step `deform`.
+import type { Command } from "../operation/commands.ts";
+import type { Scene } from "../operation/scene.ts";
+import { nextId } from "../operation/scene.ts";
+import type { Ref } from "../shared/ref.ts";
+import { deformFor, deformed, handles, moved, netOf, readied, withPoints, type Deform, type Soup } from "../math/deform.ts";
+
+export const DEFORM_ID = "tool:deform";
+
+type V3 = [number, number, number];
+interface KernelAnswer {
+  mesh?: { vertices: ArrayLike<number>; normals: ArrayLike<number>; triangles: ArrayLike<number> } | null;
+  faces?: readonly { start: number; count: number; body?: number; ranges?: unknown }[] | null;
+  bodies?: readonly { id: string }[] | null;
+}
+export interface Shape { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }
+
+export interface Deforming {
+  /** the other bodies, drawn as they are */
+  readonly still: Shape | null;
+  /** the body as deformed so far, faceted as a mesh is */
+  buffers(): Shape;
+  net(): Float32Array;
+  handles(): readonly { at: V3; points: number[] }[];
+  /** a handle taken hold of; `by` from there; let go */
+  grab(handle: number): void;
+  drag(by: V3): void;
+  drop(): void;
+  flat(): number;
+  setFlat(amount: number): void;
+  points(): number;
+  /** the next number of points (the points moved are put back) */
+  morePoints(): void;
+  changed(): boolean;
+  undo(): boolean;
+  redo(): boolean;
+  canUndo(): boolean;
+  canRedo(): boolean;
+  command(s: Scene): Command | null;
+}
+
+const trianglesOf = (all: NonNullable<KernelAnswer["mesh"]>, f: NonNullable<KernelAnswer["faces"]>[number]): number[] => {
+  const out: number[] = [];
+  for (const g of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) for (let i = g.start; i < g.start + g.count; i++) out.push(all.triangles[i]!);
+  return out;
+};
+
+/** The corners that stand on one place made one, so that neighbouring faces halve their shared edges alike. */
+function joined(V: ArrayLike<number>, T: readonly number[]): Soup {
+  const at = new Map<string, number>(), vertices: number[] = [];
+  const triangles = T.map((i) => {
+    const key = `${V[3 * i]!.toFixed(4)},${V[3 * i + 1]!.toFixed(4)},${V[3 * i + 2]!.toFixed(4)}`;
+    let j = at.get(key);
+    if (j === undefined) { j = vertices.length / 3; vertices.push(V[3 * i]!, V[3 * i + 1]!, V[3 * i + 2]!); at.set(key, j); }
+    return j;
+  });
+  return { vertices, triangles };
+}
+
+/** Each triangle with its own corners and one way out: flat faces stay crisp. */
+function faceted(V: ArrayLike<number>, T: ArrayLike<number>): Shape {
+  const vertices = new Float32Array(3 * T.length), normals = new Float32Array(3 * T.length), triangles = new Uint32Array(T.length);
+  for (let t = 0; t < T.length; t += 3) {
+    for (let k = 0; k < 3; k++) { const i = 3 * T[t + k]!; vertices.set([V[i]!, V[i + 1]!, V[i + 2]!], 3 * (t + k)); triangles[t + k] = t + k; }
+    const u = [0, 1, 2].map((k) => vertices[3 * t + 3 + k]! - vertices[3 * t + k]!), v = [0, 1, 2].map((k) => vertices[3 * t + 6 + k]! - vertices[3 * t + k]!);
+    const n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!], l = Math.hypot(...n) || 1;
+    for (let k = 0; k < 3; k++) normals.set([n[0]! / l, n[1]! / l, n[2]! / l], 3 * (t + k));
+  }
+  return { vertices, normals, triangles };
+}
+
+export type Started = { ok: true; job: Deforming } | { ok: false; why: string };
+
+/** The job on the body the selection is on, or the only one. */
+export function deforming(s: Scene, answer: KernelAnswer | null | undefined, selection: readonly Ref[]): Started {
+  const all = answer?.mesh, bodies = answer?.bodies ?? [];
+  if (!all || !answer?.faces || !bodies.length) return { ok: false, why: "Deform cage: wait for the model, then try again" };
+  const chosen = selection.map((r) => { const p = s.parts[r]; return p?.kind === "body" ? p : p?.kind === "plane" && p.of ? s.parts[p.of] : undefined; }).find((p) => p?.kind === "body");
+  const id = (chosen?.kind === "body" ? chosen.id : bodies.length === 1 ? bodies[0]!.id : null) ?? null;
+  if (id === null) return { ok: false, why: "Deform cage: select one body first" };
+  const index = Math.max(0, bodies.findIndex((b) => b.id === id));
+  const mine = answer.faces.filter((f) => bodies.length < 2 || (f.body ?? 0) === index);
+  const mesh = readied(joined(all.vertices, mine.flatMap((f) => trianglesOf(all, f))));
+  const others = answer.faces.filter((f) => !mine.includes(f)).flatMap((f) => trianglesOf(all, f));
+
+  let df: Deform = deformFor(mesh, 3);
+  const past: Deform[] = [], future: Deform[] = [];
+  let held: { from: Deform; points: number[] } | null = null;
+  const keep = (): void => { past.push(df); future.length = 0; };
+  return {
+    ok: true,
+    job: {
+      still: others.length ? { vertices: Float32Array.from(all.vertices), normals: Float32Array.from(all.normals), triangles: Uint32Array.from(others) } : null,
+      buffers: () => faceted(deformed(df, mesh), mesh.triangles),
+      net: () => netOf(df, mesh),
+      handles: () => handles(df, mesh),
+      grab(handle) { const h = handles(df, mesh)[handle]; held = h ? { from: df, points: h.points } : null; },
+      drag(by) { if (held) df = moved(held.from, held.points, by); },
+      drop() { if (held && df !== held.from) { past.push(held.from); future.length = 0; } held = null; },
+      flat: () => df.flat,
+      setFlat(amount) { if (amount === df.flat) return; keep(); df = { ...df, flat: amount }; },
+      points: () => df.n[0],
+      morePoints() { keep(); df = withPoints(df, mesh, df.n[0] >= 5 ? 3 : df.n[0] + 1); },
+      changed: () => df.flat !== 0 || df.d.some((v) => v !== 0),
+      undo() { const got = past.pop(); if (!got) return false; future.push(df); df = got; return true; },
+      redo() { const got = future.pop(); if (!got) return false; past.push(df); df = got; return true; },
+      canUndo: () => past.length > 0,
+      canRedo: () => future.length > 0,
+      command(now) {
+        if (!this.changed()) return null;
+        const data = JSON.stringify(df, (_, v: unknown) => (typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v));
+        return { type: "addStep", step: { id: nextId(now, "s"), type: "deform", parts: [], params: { body: id, data } } };
+      },
+    },
+  };
+}

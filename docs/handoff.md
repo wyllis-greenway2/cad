@@ -12153,4 +12153,8 @@ Next: make that automatic, without knowing where the handle is.
 
 ## Handoff 3345 — 2026-12-27
 
-`in_3804`, `dec_look_controls` (replaces the light-direction entry): Scan 3 opens on an upload and drop screen; its panel's lower left corner is at the origin; knobs beside XYZ (`ui/lookknobs.ts`); per-body finish (`glossBodies`, `scene.bodyGloss`, a shader patch in `ui/view/content.ts`); `ui/lookcard.ts` and its bar button; Automatic quality (`interaction/autoquality.ts`). The ⋯ Light direction row is gone. Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**, the shader patch included; no tests written or run.
+`in_3804`: built Deform cage (`math/deform.ts`, the `deform` step, the tool with draggable points and a Flatten slider). Not there yet: reopening a step to move its points, or editing its flatten amount from History (undo and redo it, or add another). **Run:** typecheck, record, text, word and layer checks. **Not run:** the tool, in the app or the kernel.
+
+## Handoff 3346 — 2026-12-27
+
+`in_3805`, `dec_look_controls` (replaces the light-direction entry): Scan 3 opens on an upload and drop screen; its panel's lower left corner is at the origin; knobs beside XYZ (`ui/lookknobs.ts`); per-body finish (`glossBodies`, `scene.bodyGloss`, a shader patch in `ui/view/content.ts`); `ui/lookcard.ts` and its bar button; Automatic quality (`interaction/autoquality.ts`). The ⋯ Light direction row is gone. Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**, the shader patch included; no tests written or run.

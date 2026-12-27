@@ -9,6 +9,7 @@ import { splitMesh } from "./split.ts";
 import type { ClayMove, Prism } from "../../../math/claymove.ts";
 import { clayed } from "./clay.ts";
 import { trimmed } from "./molding.ts";
+import { deformedBody } from "./deform.ts";
 import { carved, carvedBody, offCarving, type SculptedFace } from "./carve.ts";
 import { answerOf, boxOf, decrumbed, sealedAir, smoothed, solidFrom, stoodOff, welded, type Plain, type Surfaces } from "./solid.ts";
 import { meshLibrary } from "./lib.ts";
@@ -22,7 +23,7 @@ export interface ExactKernel {
 }
 
 /** Whether a graph has anything made on triangles: a mesh body, or a carving. */
-export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => (o.type === "importMesh" && !!o.asMesh) || o.type === "carve" || o.type === "sculpt" || o.type === "molding");
+export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => (o.type === "importMesh" && !!o.asMesh) || o.type === "carve" || o.type === "sculpt" || o.type === "molding" || o.type === "deform");
 
 interface Body { id: string; solid: Manifold; /** loose pieces smaller than this are taken off after each step (mm3) */ crumbs?: number }
 type Report = KernelResult["ops"][number] & { note?: string };
@@ -186,7 +187,7 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
 
   // a step that works on the triangles of a carved body (a split, a Boolean) turns it into a mesh body first: the carving is made now, on the body as it is
   const clay = op.type === "sculpt" && !op.ref && unpackShells(String(op.data))?.length === 2; // (material added and scraped away, on a body that stays exact underneath)
-  if (carves.length && prev && (op.type === "split" || op.type === "combine" || (op.type === "sculpt" && !op.ref && !clay))) {
+  if (carves.length && prev && (op.type === "split" || op.type === "deform" || op.type === "combine" || (op.type === "sculpt" && !op.ref && !clay))) {
     const r = exactAt(exact, graph, given);
     for (const [index, b] of (r.bodies ?? []).entries()) {
       const mine = carves.filter((c) => carvedBody(r, c) === b.id);
@@ -198,7 +199,19 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
     }
   }
 
-  if (op.type === "molding") {
+  if (op.type === "deform") {
+    // (an exact body becomes a mesh body: it has no exact faces once bent)
+    const id = String(op.body), old = meshNamed(id);
+    let from = old;
+    if (!from) {
+      const now = prev && !consumed.includes(id) ? exactAt(exact, graph, given) : null, i = now?.bodies?.findIndex((b) => b.id === id) ?? -1;
+      if (!now || i < 0) throw new Error("the body this cage was put round is gone");
+      from = exactBody(now, i);
+    }
+    const made = { ...from, solid: deformedBody(from.solid, op, surfaces) };
+    if (old) bodies = bodies.map((b) => (b === old ? made : b));
+    else { from.solid.delete(); consumed = [...consumed, id]; bodies = [...bodies, made]; }
+  } else if (op.type === "molding") {
     const old = meshNamed(op.body);
     if (old) bodies = bodies.map((b) => (b === old ? { ...old, solid: trimmed(old.solid, op, surfaces) } : b));
     else {

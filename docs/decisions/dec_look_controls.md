@@ -3,7 +3,7 @@ id: dec_look_controls
 kind: decision
 status: accepted
 origin: human
-human_input: in_3802, in_3804
+human_input: in_3802, in_3805
 date: 2026-12-27
 ---
 # The light, the finish and the picture quality are set in the view; the usual look is kept
