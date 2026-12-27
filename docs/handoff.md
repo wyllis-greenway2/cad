@@ -12004,3 +12004,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3308 — 2026-12-27
 
 `in_3766`: Scan part moved to `app/src/scan2d/` (`dec_scan2d_folder`). Typecheck, check_layers, check_i18n, check_words, check_docs; not run in the app.
+
+## Handoff 3309 — 2026-12-27
+
+`in_3767`: `prototypes/scan-fresh/capture` shows a top-view dial of captured and missing sides, allows the phone on its side, and counts "low" up to 30°. Syntax and docs checked only; not run. Waiting on a `report.json`.

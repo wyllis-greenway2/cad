@@ -44,11 +44,14 @@ function follow(a, b, w, x, y) {
   return [bx + fine(cost(bx - 1, by), cost(bx + 1, by)), by + fine(cost(bx, by - 1), cost(bx, by + 1))];
 }
 
-export function turnBetween(before, after, w, h, downDegrees) {
+// rollDegrees: how far the phone is rolled from upright (90 when held on its side with screen rotation locked).
+export function turnBetween(before, after, w, h, downDegrees, rollDegrees = 0) {
   const f = 0.77 * Math.max(w, h); // a usual phone lens
   const d = Math.max(8, downDegrees) * Math.PI / 180;
+  const r = rollDegrees * Math.PI / 180;
   const onTable = (x, y) => {
-    const a = (x - w / 2) / f, b = (y - h / 2) / f;
+    const u = (x - w / 2) / f, v = (y - h / 2) / f;
+    const a = u * Math.cos(r) + v * Math.sin(r), b = v * Math.cos(r) - u * Math.sin(r);
     const fall = Math.sin(d) + b * Math.cos(d);
     if (fall < 0.12) return null; // at or above the horizon
     return [a / fall, (Math.cos(d) - b * Math.sin(d)) / fall, 1 / fall];

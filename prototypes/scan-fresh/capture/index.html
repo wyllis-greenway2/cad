@@ -5,7 +5,7 @@
 <title>Scan capture</title>
 <style>
   body { margin: 0; font: 16px system-ui, sans-serif; background: #111; color: #eee; text-align: center; }
-  video { width: 100%; max-height: 56vh; object-fit: contain; background: #000; }
+  video { width: 100%; max-height: 40vh; object-fit: contain; background: #000; }
   #say { font-size: 20px; min-height: 2.6em; margin: 8px; }
   .row { display: flex; gap: 6px; margin: 6px 12px; align-items: center; }
   .row span { width: 4.5em; text-align: left; }
@@ -29,10 +29,10 @@
 <script type="module">
 import { turnBetween } from "./turn.js";
 const $ = (id) => document.getElementById(id);
-const BANDS = [["Low", 0, 20], ["Middle", 20, 45], ["High", 45, 90]]; // degrees the camera looks down
+const BANDS = [["Low", 0, 30], ["Middle", 30, 50], ["High", 50, 90]]; // degrees the camera looks down
 const BARE_NEEDS = 12, SECTORS = 12, PER_SECTOR = 2;
 const DARK = 55, MOVING = 14, DIFFERENT = 3;
-const MIDDLE_OF = [10, 32, 65]; // assumed tilt of each height when the phone gives none
+const MIDDLE_OF = [18, 40, 65]; // assumed tilt of each height when the phone gives none
 
 // The report: everything needed to see afterwards what the page did on this phone.
 const log = [], errors = [], shots = [];
@@ -44,7 +44,7 @@ const view = $("view");
 const small = document.createElement("canvas");
 small.width = 160; small.height = 90;
 const ink = small.getContext("2d", { willReadFrequently: true });
-let stream, recorder, chunks, stage = "off", down = null, turnedBy = 0, before = null;
+let stream, recorder, chunks, stage = "off", down = null, turnedBy = 0, before = null, roll = 0, turnSeen = 0;
 const big = document.createElement("canvas");
 const look = big.getContext("2d", { willReadFrequently: true });
 let previous, lastKept, sharps = [], kept = [], counts, started, session, files = [];
@@ -54,6 +54,9 @@ addEventListener("deviceorientation", (e) => {
   turned++;
   const [b, g] = [e.beta, e.gamma].map((d) => d * Math.PI / 180);
   down = Math.asin(Math.max(-1, Math.min(1, Math.cos(b) * Math.cos(g)))) * 180 / Math.PI;
+  // Which way is up in the camera's picture (not defined when looking nearly straight down).
+  const x = -Math.cos(b) * Math.sin(g), y = Math.sin(b);
+  roll = Math.hypot(x, y) < 0.35 ? 0 : Math.atan2(x, y) * 180 / Math.PI - (screen.orientation?.angle ?? 0);
 });
 
 // Adds up how far the sheet has turned, as seen by the camera.
@@ -65,7 +68,9 @@ function follow() {
   const rgba = look.getImageData(0, 0, w, h).data;
   const grey = new Float32Array(w * h);
   for (let i = 0; i < grey.length; i++) grey[i] = (rgba[4 * i] + rgba[4 * i + 1] + rgba[4 * i + 2]) / 3;
-  if (before) turnedBy += turnBetween(before, grey, w, h, down ?? MIDDLE_OF[+$("height").value]) * 180 / Math.PI;
+  const step = before ? turnBetween(before, grey, w, h, down ?? MIDDLE_OF[+$("height").value], roll) * 180 / Math.PI : 0;
+  turnedBy += step;
+  if (Math.abs(step) > 0.5) turnSeen = performance.now();
   before = grey;
 }
 
@@ -129,10 +134,10 @@ function tick() {
       : `Now go ${short[0] > band ? "higher" : "lower"}.`;
     if (down == null) say += " (No tilt sensor.)";
   }
-  $("say").textContent = stage === "object" ? `${say} Turned ${Math.round(turnedBy)}°.` : say;
+  $("say").textContent = stage === "object" ? `${say} Tilt ${down == null ? "?" : Math.round(down) + "°"}, turned ${Math.round(turnedBy)}°.${performance.now() - turnSeen > 4000 ? " Not seeing a turn." : ""}` : say;
   if (say !== said || log.length === 0 || performance.now() - log.at(-1).at > 2000)
     log.push({ at: Math.round(performance.now()), stage, say, light: Math.round(m.light), motion: +m.motion.toFixed(1),
-      sharp: Math.round(m.sharp), usual: Math.round(usual), down: down && Math.round(down), turnedBy: Math.round(turnedBy) });
+      sharp: Math.round(m.sharp), usual: Math.round(usual), down: down && Math.round(down), roll: Math.round(roll), turnedBy: Math.round(turnedBy), size: [view.videoWidth, view.videoHeight] });
   said = say;
   draw(band);
 }
@@ -152,12 +157,28 @@ function keep(m, band) {
 
 function draw(band) {
   const rows = stage === "bare" ? [["Page", 0]] : BANDS.map(([name], i) => [name, i]).reverse();
-  $("bars").innerHTML = rows.map(([name, i]) => {
-    const cells = stage === "bare"
-      ? `<i style="flex:${bandDone(0)}" class="two"></i><i style="flex:${Math.max(0, 1 - bandDone(0))}"></i>`
-      : counts.sectors[i].map((c) => `<i class="${c >= PER_SECTOR ? "two" : c ? "one" : ""}"></i>`).join("");
-    return `<div class="row${stage === "object" && i === band ? " here" : ""}"><span>${name}</span><div class="bar">${cells}</div></div>`;
-  }).join("");
+  $("bars").innerHTML = stage === "bare"
+    ? `<div class="row"><span>Page</span><div class="bar"><i style="flex:${bandDone(0)}" class="two"></i><i style="flex:${Math.max(0, 1 - bandDone(0))}"></i></div></div>`
+    : dial(band);
+}
+
+// The object seen from above, you at the bottom. It turns as your sheet turns. Green: captured; dark: still missing.
+// Outer ring low views, middle ring middle, inner ring high.
+function dial(band) {
+  const RADII = [[74, 96], [50, 72], [26, 48]];
+  const point = (radius, degrees) => `${(radius * Math.cos(degrees * Math.PI / 180)).toFixed(1)} ${(-radius * Math.sin(degrees * Math.PI / 180)).toFixed(1)}`;
+  let out = "";
+  RADII.forEach(([inner, outer], i) => {
+    counts.sectors[i].forEach((c, k) => {
+      const to = -90 - k * 30 + turnedBy, from = to - 28;
+      const colour = c >= PER_SECTOR ? "#4c8" : c ? "#275" : "#333";
+      out += `<path fill="${colour}" d="M${point(outer, from)} A${outer} ${outer} 0 0 0 ${point(outer, to)} L${point(inner, to)} A${inner} ${inner} 0 0 1 ${point(inner, from)}Z"/>`;
+    });
+    if (i === band) out += `<circle r="${outer + 1}" fill="none" stroke="#fc4" stroke-width="2"/><circle r="${inner - 1}" fill="none" stroke="#fc4" stroke-width="2"/>`;
+  });
+  const missing = BANDS.map(([name], i) => `${name} ${counts.sectors[i].filter((c) => c < PER_SECTOR).length}`).reverse().join(", ");
+  return `<svg viewBox="-100 -100 200 212" width="190" height="200">${out}<path fill="#fc4" d="M0 99 L-8 111 L8 111Z"/></svg>
+    <div>Missing: ${missing}<br>Outer ring low, inner ring high. Arrow: you.</div>`;
 }
 
 function record(name) {

@@ -20,3 +20,6 @@ Anyone on the same network can open the page and send files while it runs. Stop 
 Videos land in `prototypes/scan-fresh/capture/captures/<time>/` (not committed): `bare`, `object`, `report.json`
 (what the page said and when, sensor readings, errors, small snapshots, your notes, the moments worth keeping). The processing in `../fit` does not yet
 read `report.json`; give it the two videos.
+
+Turn **screen rotation lock on** before recording: the phone may then be held on its side for low views, and the video keeps
+one size. Second try: low views still did not register; the cause is not known until a `report.json` comes back.

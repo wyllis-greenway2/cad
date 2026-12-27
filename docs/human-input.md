@@ -16023,3 +16023,8 @@ Scan part's longest-length fix is to be restored (the rest of the scanner work s
 ## in_3766 — 2026-12-27 — directive
 
 > okay could we move "Scan part: photo tracing, line art, filled shapes, Repeated shape" to its own folder too but still have it function the same in the app in order to isolate it as a prototype part in case it doesn't work out it should be easy to remove? I want to tag this as the 2d system, I have another approach I want to try for the 3d system
+
+## in_3767 — 2026-12-27 — directive
+Said after trying the fresh capture page again.
+
+> Okay it is still really hard to get the low scan and I am not sure why. I basically just couldn't capture it. Maybe it cant go low enough? Or maybe it can't register the page at those low angles? Its also kind of odd how the green dashed progress bar starts on the left then jumps to the right then progresses from right to left. Is there any way we can give feedback to the user to inform them what the good spots are and the dead spots to help them position the camera to capture the dead spots? Also is it okay to rotate the camera 90 degrees basically going from portrait to landscape because sometimes that is the only way to scan lower.
