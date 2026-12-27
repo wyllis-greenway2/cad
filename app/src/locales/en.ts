@@ -1172,7 +1172,6 @@ export const EN: readonly string[] = [
   "nothing is made: the size must be above 0. Type one or click the second point",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size",
   "nothing is made: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before",
   "nothing picked",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge",
   "numbers from: {0}; placed at the origin, drawn at its nominal size",

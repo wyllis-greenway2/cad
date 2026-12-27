@@ -1172,7 +1172,6 @@ export const PL: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "nic nie powstaje: rozmiar musi być większy niż 0. Wpisz go lub kliknij drugi punkt",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "nic nie powstaje: poniżej {0} {1}, najmniejszego możliwego rozmiaru dla {2}. Wpisz większy rozmiar",
   "nothing is made: {0}": "nic nie powstaje: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "nie ma już nic do cofnięcia w tym szkicu: wyjdź (Esc), aby cofnąć to, co było wcześniej",
   "nothing picked": "nic nie wybrano",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "nie ma tu czego wymiarować: zaznacz narysowaną część lub Wyjdź ze szkicu, aby zaokrąglić krawędź",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "liczby z: {0}; umieszczone w początku układu, rysowane w rozmiarze nominalnym",

@@ -12019,4 +12019,12 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 
 ## Handoff 3312 — 2026-12-27
 
-`in_3771`: joints from Split part (`jointsCommand`, `putJoints`, `withSiblings`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing tried in a browser; the pegs, pins, hooks and rail of Connect had never been run either.
+`in_3771`: Connect's places on solid faces use the Fastener tool's Automatic rows and starting numbers; outline by number puts one at each corner. **Run:** typecheck, check_i18n, check_layers, check_docs. **Not run:** the app.
+
+## Handoff 3313 — 2026-12-27
+
+`in_3772`. Ctrl+Z past the start of a sketch session now closes the sketch and undoes on, instead of refusing (`modal.ts` `doUndo`; `dec_history_inspect_2026_12_12` item 6 changed). `typecheck`, `check_i18n`, `check_docs` only; not tested or seen in a browser. A test that expects the old refusal is out of date.
+
+## Handoff 3314 — 2026-12-27
+
+`in_3773`: joints from Split part (`jointsCommand`, `putJoints`, `withSiblings`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing tried in a browser; the pegs, pins, hooks and rail of Connect had never been run either.

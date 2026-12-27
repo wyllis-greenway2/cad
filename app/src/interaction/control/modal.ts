@@ -1493,7 +1493,8 @@ export function doDelete(s: AppState): AppState {
 /** The pivot parts of a circular repeat (a point at the middle, the pivot point and the line between) that are in the scene while no repeat is open: they are only there for the setting up, so history that lands on them goes on past (`in_384`: undoing an applied repeat left the line). */
 const strayPivot = (s: AppState): boolean => !s.repeat && Object.keys(sceneOf(s.session).parts).some((r) => /\.rp$/.test(r));
 const settle = (s: AppState, step: (x: Session) => Session): AppState => { let next = s; for (let k = 0; k < 200 && strayPivot(next); k++) next = withSession(next, step(next.session)); return next; };
-export const doUndo = (s: AppState): AppState => {
+export const doUndo = (s0: AppState): AppState => {
+  let s = s0;
   if (s.repeat) return { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } };
   // a step opened again with its pencil: Ctrl+Z is Esc, the edit is given up and the model goes back to the end of the history (`history-ctrlz-during-step-edit-leaves-rollback`, `in_2670`)
   if (s.op && (s.op.stepOpen || s.op.roundStep) && !s.op.made) return doEscape(s);
@@ -1507,8 +1508,8 @@ export const doUndo = (s: AppState): AppState => {
   if (s.op && !s.op.made && !s.op.stepped && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
   // a figure half drawn (its first point is placed): the first undo takes that point back, not the figure that was finished before it, `sketch-undo-mid-figure`
   if (s.tool && s.tool.points.length && ["rect", "circle", "line", "arc", "spline", "polygon"].includes(s.tool.kind)) { const points = s.tool.points.slice(0, -1); return { ...s, menu: null, tool: { ...s.tool, points, cursor: points.at(-1) ?? s.tool.cursor, typed: ["", ""], ends: s.tool.ends?.slice(0, points.length) }, session: { ...s.session, message: null, conflict: null } }; }
-  // in sketch mode undo goes back through what was done in the sketch session only: the steps before it are undone after leaving it (`in_2670`)
-  if (s.sketchOn?.from !== undefined && s.session.history.cursor <= s.sketchOn.from) return { ...s, menu: null, session: { ...s.session, message: "nothing more to undo in this sketch: leave it (Esc) to undo what came before" } };
+  // undo past where the sketch was begun closes the sketch and goes on back (it stopped there, `in_2670`; the owner now has it go on, `in_3772`)
+  if (s.sketchOn?.from !== undefined && s.session.history.cursor <= s.sketchOn.from && s.session.history.cursor > 0) s = { ...s, sketchOn: null, tool: null, resume: null };
   return settle({ ...withSession(s, undoUser(s.session)), menu: null, op: s.op?.made || s.op?.stepped ? null : s.op }, undoUser);
 };
 // (a Subtract or Intersect step opened again by its pencil stands at the step it changes: Redo would move the model on under its bubbles, so it is asked to be applied or left first, as a repeat is, `in_2705` after review)

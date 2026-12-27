@@ -5,8 +5,9 @@ import type { LipValues, ConnectKind } from "../interaction/connect.ts";
 import type { Layout } from "../interaction/connectlayout.ts";
 import type { PlaceSpec } from "../interaction/engine.ts";
 import { textButton } from "./look.ts";
+import { settings } from "../shared/settings.ts";
 
-export interface ConnectPanel { /** the box that has a change made to every joint of the cut this one is of: shown for such a joint, ticked at first */ all(show: boolean): void; allOn(): boolean; open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void; /** the places of the parts that have their own; null: this type has none */ lay(l: Layout | null, kind: ConnectKind): void; /** where a face of a different size goes on the larger one; null: nothing to place */ place(spec: PlaceSpec | null): void; /** one more button, or none */ extra(label: string | null, click?: () => void): void }
+export interface ConnectPanel { /** the box that has a change made to every joint of the cut this one is of: shown for such a joint, ticked at first */ all(show: boolean): void; allOn(): boolean; open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void; /** the places of the parts that have their own; null: this type has none */ lay(l: Layout | null, kind: ConnectKind, rim?: boolean): void; /** where a face of a different size goes on the larger one; null: nothing to place */ place(spec: PlaceSpec | null): void; /** one more button, or none */ extra(label: string | null, click?: () => void): void }
 
 /** Per joint: the first and second numbers' names ("" for none), and which of gap, snap catch, count and the raised side it has. */
 const SHOWN: Record<ConnectKind, [string, string, string]> = {
@@ -61,6 +62,7 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
       moved: layout.moved, removed: layout.removed,
     };
     if (JSON.stringify(next) === JSON.stringify(layout)) return;
+    if (next.pattern === "auto" && layout.pattern !== "auto") Object.assign(next, { inset: settings.fastener.inset, every: settings.fastener.spacing });
     layout = { ...next, moved: {}, removed: [] }; // (the rules changed: the places are made again)
     relay(layout);
   };
@@ -132,12 +134,12 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
       dx.value = lengthTypedText(s.x.d); dy.value = lengthTypedText(s.y.d); turn.value = String(s.deg);
     },
     extra: (label, click) => { more = click ?? null; moreButton.textContent = label ?? ""; moreButton.style.display = label ? "" : "none"; },
-    lay: (l, kind) => {
+    lay: (l, kind, rim) => {
       layout = l;
       laidForm.style.display = l ? "" : "none";
       if (!l) return;
       counted.el.style.display = "none"; // (the number is one of the layout's)
-      fillSelect(pattern, [{ id: "outline", label: "Around the edges" }, { id: "midline", label: "Along the middle" }, { id: "edge", label: "Along one edge" }], l.pattern);
+      fillSelect(pattern, [...(rim ? [] : [{ id: "auto", label: "Automatic" }]), { id: "outline", label: "Around the edges" }, { id: "midline", label: "Along the middle" }, { id: "edge", label: "Along one edge" }], l.pattern);
       fillSelect(by, [{ id: "count", label: "Number" }, { id: "distance", label: "Every" }], l.by);
       for (const [b, v] of [[every, l.every], [inset, l.inset], [rowGap, l.rowGap]] as const) b.value = lengthTypedText(v);
       for (const r of [laidRows.every, laidRows.inset, laidRows.rowGap]) r.unit.textContent = unitName("mm");

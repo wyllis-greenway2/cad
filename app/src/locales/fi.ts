@@ -1172,7 +1172,6 @@ export const FI: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "mitään ei tehdä: koon on oltava yli 0. Kirjoita koko tai napsauta toista pistettä",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "mitään ei tehdä: alle {0} {1}, pienin mahdollinen {2}. Kirjoita suurempi koko",
   "nothing is made: {0}": "mitään ei tehdä: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "tässä luonnoksessa ei ole enempää kumottavaa: poistu siitä (Esc) kumotaksesi aiemman",
   "nothing picked": "mitään ei valittu",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "tässä ei ole mitään mitoitettavaa: valitse piirretty osa tai Poistu luonnoksesta pyöristääksesi reunan",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "luvut kohteesta: {0}; sijoitettu origoon, piirretty nimelliskokoonsa",

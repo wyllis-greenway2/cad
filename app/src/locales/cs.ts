@@ -1172,7 +1172,6 @@ export const CS: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "nic se nevytvoří: velikost musí být větší než 0. Zadejte ji nebo klikněte na druhý bod",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "nic se nevytvoří: pod {0} {1}, nejméně, jaké {2} může být. Zadejte větší velikost",
   "nothing is made: {0}": "nic se nevytvoří: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "v této skice už není co vrátit zpět: opusťte ji (Esc) a vraťte zpět, co bylo před tím",
   "nothing picked": "nic nevybráno",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "zde není co měnit velikost: vyberte nakreslený díl, nebo ukončete skicu a zaoblete hranu",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "čísla z: {0}; umístěno v počátku, nakresleno ve jmenovité velikosti",

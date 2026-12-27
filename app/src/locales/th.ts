@@ -1172,7 +1172,6 @@ export const TH: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "ไม่ได้สร้างอะไร: ขนาดต้องมากกว่า 0 พิมพ์ขนาดหรือคลิกจุดที่สอง",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "ไม่ได้สร้างอะไร: ต่ำกว่า {0} {1} ซึ่งเป็นค่าต่ำสุดของ {2} พิมพ์ขนาดที่ใหญ่กว่า",
   "nothing is made: {0}": "ไม่ได้สร้างอะไร: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "ไม่มีอะไรให้ย้อนกลับในสเก็ตช์นี้อีก: ออก (Esc) เพื่อย้อนสิ่งที่ทำก่อนหน้า",
   "nothing picked": "ไม่ได้เลือกอะไร",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "ไม่มีอะไรให้กำหนดขนาดที่นี่: เลือกส่วนที่วาด หรือออกจากสเก็ตช์เพื่อมนขอบ",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "ตัวเลขจาก: {0} วางที่จุดกำเนิด วาดที่ขนาดปกติ",

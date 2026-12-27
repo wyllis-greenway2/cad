@@ -1172,7 +1172,6 @@ export const ZHTW: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "未建立任何東西：尺寸必須大於 0。請輸入尺寸或點選第二點",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "未建立任何東西：小於 {0} {1}，即 {2} 的最小值。請輸入較大的尺寸",
   "nothing is made: {0}": "未建立任何東西：{0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "此草圖中已無可復原的步驟：離開（Esc）以復原之前的內容",
   "nothing picked": "未選取任何東西",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "此處沒有可標註大小的項目：請選取繪製的部分，或結束草圖以對邊圓角",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "編號來自：{0}；放在原點，以標稱尺寸繪製",

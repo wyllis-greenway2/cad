@@ -1172,7 +1172,6 @@ export const NL: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "er wordt niets gemaakt: de maat moet groter zijn dan 0. Typ er een of klik op het tweede punt",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "er wordt niets gemaakt: onder {0} {1}, het minimum voor een {2}. Typ een grotere maat",
   "nothing is made: {0}": "er wordt niets gemaakt: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "niets meer ongedaan te maken in deze schets: verlaat hem (Esc) om ongedaan te maken wat eraan voorafging",
   "nothing picked": "niets gekozen",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "hier valt niets te maten: selecteer een getekend onderdeel, of verlaat de schets om de rand af te ronden",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "getallen uit: {0}; op de oorsprong geplaatst, getekend op zijn nominale maat",

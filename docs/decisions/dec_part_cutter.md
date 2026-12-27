@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3771
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3773
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -73,7 +73,7 @@ The human's (`in_3720`): a line started on a flat face goes on over the edge ont
 
 As built (the AI's own, not reviewed): points snap to dots, sharp edges, and level or in line with the earlier point along the world's axes (within 10 pixels, no mark shown). Lines that go round the part, their clicked points in one plane, cut that plane.
 
-## Joints from Split part (`in_3771`)
+## Joints from Split part (`in_3773`)
 
 The human's: Split part applies Connect's joints, and one joint type menu changes them all.
 

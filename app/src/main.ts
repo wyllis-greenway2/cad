@@ -118,7 +118,7 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitSize } from "./ui/splitsize.ts";
 import { createConnectPanel } from "./ui/connectpanel.ts";
-import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, LAID, connectAlone, placing, jointsCommand, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, LAID, connectAlone, placing, jointsCommand, placesOn, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
 import { layFace, layOut, defaultLayout, layoutView, placingOf, dragPlace, measureFrom, sidesOf as placeSides, placeLines, placed as placedOn, type Placing, type Layout, type LayFace, type Laid } from "./interaction/connectlayout.ts";
 import { nearestOnLine } from "./interaction/holemove.ts";
 import { dot } from "./math/vec.ts";
@@ -2244,8 +2244,8 @@ function connectLay(v: LipValues): string | null {
   if (LAID.includes(v.kind) && job.faces.refs) job.face = layFace(job.before, job.faces.refs[job.faces.lay === "b" ? 1 : 0], job.faces.wall !== null);
   if (!job.face) { connectPanel.lay(null, v.kind); return null; }
   job.layout ??= defaultLayout(job.face, v.kind, v.count, v.width, job.faces.wall);
-  connectPanel.lay(job.layout, v.kind);
-  const made = layOut(job.face, v.kind, job.layout);
+  connectPanel.lay(job.layout, v.kind, job.face.rim);
+  const made = layOut(job.face, v.kind, job.layout, v.width);
   if (!made.ok) return made.error;
   job.laid = made.value;
   return null;
@@ -2343,7 +2343,7 @@ function connectPointer(raw: RawInput): boolean {
       for (const g of job.laid.guide) { if (g.length < 2) continue; const on = nearestOnLine(g, hit); if (on.dist <= reach) { hit = on.at; to = [...hit]; break; } }
     }
     job.layout = { ...job.layout, moved: { ...job.layout.moved, [job.drag]: to } };
-    const made = layOut(job.face, job.values.kind, job.layout);
+    const made = layOut(job.face, job.values.kind, job.layout, job.values.width);
     if (made.ok) job.laid = made.value;
     dirty = true;
     return true;
@@ -2393,7 +2393,9 @@ function withSiblings(job: NonNullable<typeof connectJob>, own: Command, v: LipV
     const p = x.params, same = p.kind === v.kind;
     const sizes = same ? { width: Number(p.width), height: Number(p.height), gap: Number(p.gap), count: Number(p.count), snap: Number(p.snap ?? 0) } : lipValues(stepFaces(job.before, p), v.kind);
     const { width, height, gap, count, snap } = { ...sizes, ...typed };
-    return { type: "setStepParams", id: x.id, params: { kind: v.kind, width, height, gap, count, snap, flip: v.flip ? 1 : 0, ...(same && !connectPanel.typed.has("count") ? {} : { at: "", layout: "" }) } };
+    // (another type or number: its places are laid again, as the window lays them)
+    const laid = same && !connectPanel.typed.has("count") ? null : placesOn(job.before, stepFaces(job.before, p), { ...v, width, height, gap, count, snap });
+    return { type: "setStepParams", id: x.id, params: { kind: v.kind, width, height, gap, count: laid?.count ?? count, snap, flip: v.flip ? 1 : 0, ...(same && !connectPanel.typed.has("count") ? {} : { at: laid?.at ?? "", layout: laid?.layout ?? "" }) } };
   });
   return { type: "batch", commands: [own, ...others] };
 }

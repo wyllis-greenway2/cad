@@ -1172,7 +1172,6 @@ export const ZH: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "未生成任何内容：尺寸必须大于 0。请输入一个尺寸或点击第二点",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "未生成任何内容：低于 {0} {1}，即{2}的最小值。请输入更大的尺寸",
   "nothing is made: {0}": "未生成任何内容：{0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "此草图中已无可撤销的内容：退出草图 (Esc) 可撤销之前的操作",
   "nothing picked": "未选取任何内容",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "此处无可调整大小的内容：请选择绘制的部分，或退出草图以对边倒圆",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "数字来自：{0}；放置在原点，按标称尺寸绘制",

@@ -1172,7 +1172,6 @@ export const SV: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "inget skapas: storleken måste vara över 0. Skriv en eller klicka på den andra punkten",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "inget skapas: under {0} {1}, minst vad en {2} kan vara. Skriv en större storlek",
   "nothing is made: {0}": "inget skapas: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "inget mer att ångra i den här skissen: lämna den (Esc) för att ångra det som kom före",
   "nothing picked": "inget valt",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "inget att dimensionera här: markera en ritad del, eller Avsluta skiss för att runda kanten",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "tal från: {0}; placerad i origo, ritad i nominell storlek",

@@ -1172,7 +1172,6 @@ export const JA: Record<string, string> = {
   "nothing is made: the size must be above 0. Type one or click the second point": "何も作成されません: サイズは 0 より大きくしてください。入力するか2点目をクリックしてください",
   "nothing is made: under {0} {1}, the least a {2} can be. Type a larger size": "何も作成されません: {2} の最小値 {0} {1} 未満です。もっと大きなサイズを入力してください",
   "nothing is made: {0}": "何も作成されません: {0}",
-  "nothing more to undo in this sketch: leave it (Esc) to undo what came before": "このスケッチではこれ以上元に戻せません: 前の操作を元に戻すには Esc で終了してください",
   "nothing picked": "何も選択されていません",
   "nothing to size here: select a drawn part, or Exit sketch to round the edge": "ここでサイズを決めるものはありません: 描いた部分を選択するか、スケッチを終了してエッジを丸めてください",
   "numbers from: {0}; placed at the origin, drawn at its nominal size": "数値の取得元: {0}。原点に配置し、公称サイズで描画",

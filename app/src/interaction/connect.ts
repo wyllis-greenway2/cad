@@ -2,6 +2,7 @@
 import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { formatId } from "../shared/ref.ts";
+import { layFace, defaultLayout, layOut } from "./connectlayout.ts";
 import type { Ref } from "../shared/ref.ts";
 import { outlineText, flatten, spin, turnsOf, placeText, placeOfText, type PlaceSpec } from "./engine.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -189,6 +190,14 @@ export const lipCommand = (id: string, f: ConnectFaces, v: LipValues, laid?: { a
   step: { id, type: "lip", parts: [], params: { a: f.a, abody: f.abody, ...(f.alone ? {} : { b: f.b, bbody: f.bbody }), ...(f.place ? { put: placeText(f.place), lay: f.lay } : f.apart ? { fit: f.twist ?? 0 } : {}), kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, ...(v.snap > 0 && (v.kind === "lip" || v.kind === "tongue" || v.kind === "hook") ? { snap: v.snap } : {}), ...(v.flip ? { flip: 1 } : {}), ...(laid ? { ...laid, lay: f.lay } : {}) } },
 });
 
+/** The places of a joint's parts as the Connect window first lays them (its automatic rows); null for a joint with no places, or where none can be laid (the kernel then spaces them). */
+export function placesOn(s: Scene, f: ConnectFaces, v: LipValues): { at: string; layout: string; count: number } | null {
+  const face = LAID.includes(v.kind) && f.refs ? layFace(s, f.refs[f.lay === "b" ? 1 : 0], f.wall !== null) : null;
+  if (!face) return null;
+  const layout = defaultLayout(face, v.kind, v.count, v.width, f.wall), made = layOut(face, v.kind, layout, v.width);
+  return made.ok ? { at: made.value.at, layout: JSON.stringify(layout), count: Math.min(100, made.value.spots.length) } : null;
+}
+
 /** The joints Split part offers: those that go on two solid faces lying on each other, as the pieces of a cut have. */
 export const SPLIT_JOINTS = ["pegs", "pins", "hook", "rail"] as const satisfies readonly ConnectKind[];
 
@@ -205,7 +214,8 @@ export function jointsCommand(s: Scene, split: string, kind: ConnectKind): Comma
   rims.forEach((a, i) => rims.slice(i + 1).forEach((b) => {
     const found = meets(a, b) ? connectFaces(s, [a.ref, b.ref]) : null;
     if (!found?.ok) return;
-    const made = lipCommand(formatId("s", s.counter + 1 + commands.length), found.faces, lipValues(found.faces, kind));
+    const values = lipValues(found.faces, kind), laid = placesOn(s, found.faces, values);
+    const made = lipCommand(formatId("s", s.counter + 1 + commands.length), found.faces, laid ? { ...values, count: laid.count } : values, laid ?? undefined);
     if (made.type === "addStep") commands.push({ ...made, step: { ...made.step, params: { ...made.step.params, cut: String(step.params.cutsketch) } } });
   }));
   return commands.length ? { type: "batch", commands } : null;
