@@ -35,6 +35,8 @@ With `in_3728` (the AI's, not reviewed): the same stored side now covers hollow 
 
 With `in_3745` (the AI's, not reviewed): look-alike pieces bounded by two round walls are told apart by which side of the line between the walls' axes they lie on; a drawn cut or boss remembers which figures lay wholly on the body (`footing`) and says so when a later edit leaves one partly over nothing; a History edit that may move a name, colour or Move says so; a radius pull on an unlinked half of a split post changes only that half. A pocket taking part of a hole is left quiet on purpose.
 
+With `in_3825` (the AI's, not reviewed): a turn edited, inserted or removed before a parting cut says that names or Moves may be on another body; repeat copies and loft sections keep their own footing records; a push or hollow on one piece no longer spreads to a piece that was never picked. A size pull on a rounded edge that a later cut divided changes every piece, since the one step owns them.
+
 ## Rationale
 
 Before this the app gave the name to the piece nearest to where the face was, so a later step could move to the other piece after a small change of size, with no message (audit findings 6, 27, 51).
