@@ -227,7 +227,7 @@ def main(work, videos):
     print(len(keep), "positions, median error px", round(float(np.median([k[5] for k in keep])), 2),
           "| per video", [sum(k[0] == v for k in keep) for v in range(len(videos))])
     np.savez(f"{work}/poses.npz", K=[k[4] for k in keep], dist=dist.ravel(), video=[k[0] for k in keep],
-             frame=[k[1] for k in keep], rvec=[k[2] for k in keep], tvec=[k[3] for k in keep])
+             frame=[k[1] for k in keep], rvec=[k[2] for k in keep], tvec=[k[3] / 1000 for k in keep])  # metres, as for the mat
 
 
 if __name__ == "__main__":
