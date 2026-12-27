@@ -12,15 +12,17 @@ added to the model as a mesh body or saved as a `.glb` with the picture's colour
 - A background that is not plain is kept as part of the panel. Holes right through the panel are not cut.
 - A mesh body in the model has no colour.
 
-A chosen photo is only shown: four marks are dragged around the part wanted (laid flat by them), **Remove background** (off by itself) shades
+It all happens in the world view. Scan 3's window asks for a picture: **Upload image**, or a picture dragged and dropped onto the page. The photo lies flat in the view and is only shown: four marks (`ui/cropmarks.ts`) are dragged around the part wanted (laid flat by them), **Remove background** (off by itself) shades
 what it would take away, and nothing is made until **Make 3D**. **Fine detail** (starts at
 nothing) adds the light's finer part to the model's shape. **Detail depth** (100% is the model as it is) makes the relief within each
-area deeper or shallower and leaves the broad shape; **Light direction** turns the preview's light.
+area deeper or shallower and leaves the broad shape. The light is the app's own, set by the sliders of Light and quality (beside XYZ, and in Settings).
 
-While the depth is read the photo is shown as a flat panel, which rises into relief when the answer comes.
+While the depth is read the light and shade's guess comes slowly up in the flat photo, to half its height at most, then goes over into the model's
+shape. A photo worn on the part is drawn matte. After **Make 3D** the photo fades out; **Show photo** brings it back. The window has the light sliders
+and a matte-or-gloss slider for the part.
 
-After **Make 3D** the panel is drawn in the world view (`ui/view/trial.ts`, the app's own) with the model out of sight; looking round and game
-mode work, nothing else is picked or changed, Esc leaves.
+The photo and the panel are drawn in the world view (`ui/view/trial.ts`, the app's own) with the model out of sight; looking round and game
+mode work, nothing else is picked or changed, Esc leaves. The panel's lower left corner is at the origin, there and in the model.
 
 ## The depth model
 
@@ -44,7 +46,9 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "Smoothing"
 - "Save with colour"
 - "Add to model"
-- "Choose a photo of a carving, taken straight on, on a plain background."
+- "Drag and drop a picture here"
+- "A carving, taken straight on, on a plain background works best."
+- "Upload image"
 - "Type a size above 0."
 - "Drag to turn. The depth is guessed from light and shade."
 - "The panel could not be added to the model."
@@ -55,7 +59,6 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "Use the whole photo"
 - "Drag the four round marks around the part you want, then press Make 3D."
 - "Detail depth"
-- "Usual light" ("Light direction" stays: the app's own light control, `ui/lightcontrol.ts`)
 - "Remove background"
 - "Fine detail"
 - "Reading the depth. This can take a minute."

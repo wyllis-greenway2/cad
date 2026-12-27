@@ -16215,6 +16215,41 @@ Approves building the lattice round a mesh with a one-press flatten (`dec_deform
 > Build cage and Flatten
 
 ## in_3805 — 2026-12-27 — directive
+Scan 3's opening screen and origin, the light, per-part matte or gloss, and picture quality.
+
+> Okay that looks pretty good, but can we have it so that it goes right to the image thing after you click scan 3 (not the world view) it should show the upload image button and also a large image logo on the back ground with a drag and drop ability. When it loads into the world, can we have it align lower left corner to origin. Can we have it so that light angle, light intensity is actually always available as a setting in the world view, maybe we include them as knobs that are available when you click the xyz button. Also can we make the light direction movement more full movement? it doesn't really seem to do 360 or shallow angles etc? Also what axis does it even move on because there are several right? Lets make sure we dont lose the default. Also can we have it so that individual parts can have a matte or gloss value? That should be available under the view options under color option. I think we should also have that color option icon available in the full width bar when you click on a body so you can change its matte and color there easily. Should we also have a all parts that changes matte gloss effect (overrides individual but doesn't forget them if settings go back) for the whole world view and a rendering quality dial maybe also next to the xyz things, and should we have a performance setting type called automatic that dials down the gloss and the rendering quality in exchange for speed when things get slow?
+
+## in_3806 — 2026-12-27 — directive
+Scan 3: all in the 3D view, the photo matte, and the look of work while the depth is read.
+
+> Okay can we try so it just stays in 3d actually? so it asks to upload an image in the menu, and the image goes right into 3d world, and you can crop it there with dragging the corners. Can we also have it so that when the image is on the model (color) then the part goes to matte, then back to normal whatever it was when the image is removed. Also can we have it slowly bring in a little bit of the shadow based 3d depth into it while its loading to make it look like its doing 3d stuff, and then replace that with the AI model based depth once it arrives and the loading is done.
+
+## in_3807 — 2026-12-27 — approval
+Asked whether to make the handle fix automatic.
+
+> Make it automatic
+
+## in_3808 — 2026-12-27 — directive
+The light and quality settings in the world view and in Settings, and Automatic as the default.
+
+> in the world view lighting and quality settings, the knobs area really hard to adjust, can we just have it open in a regular menu and have regular sliders? Can we have the same stuff in the settings area, in both places it should have a button to set back to default. Can we also have it default to auto so it always prioritizes speed over beauty
+
+## in_3809 — 2026-12-27 — directive
+Said after the automatic handle fix.
+
+> Okay that is definitely better, maybe part of the problem here is that our camera position sensors need to be on to report camera position better? also What else can we do to improve further? this seems closer but it seems like we must be able to do better. There seems to be a handle abberation projected on the side of the mug too, are you sure more video and overlaying more meshes or more pictures wouldn't smooth out and arrive at a smoother more confident accurate surface?
+
+## in_3810 — 2026-12-27 — directive
+Said about the listed ways to improve the scan.
+
+> Okay all those ideas sound good, lets do them, but also you dont think that basically multiple scans arriving at meshes, and then averaging those those meshes or distilling only down to the points they all agree on or mostly agree on would arrive at a better model?
+
+## in_3811 — 2026-12-27 — directive
+The old dials, the light and matte settings in Scan 3's own window, and the photo fading away after Make 3D.
+
+> okay did we get rid of the old round dials for the world view things for light and matte etc? Can we also have the light and matte settings directly on the menu for the 3d part editor? Also can we have it so it fades out the photo after you click to go 3d but you can add the photo back if you want.
+
+## in_3812 — 2026-12-27 — directive
 Deform cage did nothing on a large imported panel (`dec_deform_cage`). With a picture and the model file.
 
 > I can't seem to deform it? I click this part, go to select deform cage, and nothing happens.

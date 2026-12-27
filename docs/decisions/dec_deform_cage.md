@@ -3,7 +3,7 @@ id: dec_deform_cage
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3803, in_3804, in_3805
+human_input: in_3803, in_3804, in_3812
 date: 2026-12-27
 ---
 

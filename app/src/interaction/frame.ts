@@ -200,7 +200,7 @@ export interface Frame {
   bodySplit: { tris: [number, number][]; box: { min: Vec3; max: Vec3 } } | null;
   /** the bodies that are hidden (`dec_hidden_bodies`), each as its triangles (ranges of the mesh's index list): not drawn, and no part of the body that is drawn in full */
   /** the bodies drawn in a colour of their own (`dec_body_colours`): where their triangles are in the mesh, and the colour */
-  bodyColors: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null;
+  bodyColors: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null; gloss: number | null }[] | null;
   hiddenBodies: { /** the body, so the view knows one that was just hidden or shown and fades it (`in_2005`) */ ref: string; tris: [number, number][] }[] | null;
   /** the triangles of the places too thin to print, marked in the picture while the Measure tab is open (`in_626`) */
   thin: number[] | null;
@@ -1797,14 +1797,14 @@ function sketchStateOf(s: AppState, sc: Scene, outcome: CompileOutcome): { statu
 
 /** The triangles of each hidden body (`dec_hidden_bodies`): all of the mesh when it is the only body, else the faces the kernel says are its. Null when none is hidden. */
 /** The bodies that have a colour of their own or are glass, with their triangles (the whole mesh for a body of one). */
-function colouredItemsOf(sc: Scene, outcome: CompileOutcome): { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null {
-  const colors = sc.bodyColors ?? {}, glass = sc.bodyGlass ?? {}, k = outcome.kernel;
+function colouredItemsOf(sc: Scene, outcome: CompileOutcome): { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null; gloss: number | null }[] | null {
+  const colors = sc.bodyColors ?? {}, glass = sc.bodyGlass ?? {}, gloss = sc.bodyGloss ?? {}, k = outcome.kernel;
   if (!k?.mesh) return null;
   // (kept under each body's own name, `bodyKeyOf`: what a lone body wears is not worn by the next one made)
-  const refs = (Object.values(sc.parts) as Part[]).filter((p) => p.kind === "body" && (colors[bodyKeyOf(sc, p.ref)] || glass[bodyKeyOf(sc, p.ref)])).map((p) => p.ref);
+  const refs = (Object.values(sc.parts) as Part[]).filter((p) => p.kind === "body" && (colors[bodyKeyOf(sc, p.ref)] || glass[bodyKeyOf(sc, p.ref)] || gloss[bodyKeyOf(sc, p.ref)] !== undefined)).map((p) => p.ref);
   if (!refs.length) return null;
   const per = bodyTrisOf(sc, outcome, refs);
-  const out = refs.flatMap((r) => { const tris = per ? per[r] : [[0, k.mesh!.triangles.length] as [number, number]]; const own = bodyKeyOf(sc, r); return tris && tris.length ? [{ tris, color: colors[own] ?? null, glass: glass[own] ?? null }] : []; });
+  const out = refs.flatMap((r) => { const tris = per ? per[r] : [[0, k.mesh!.triangles.length] as [number, number]]; const own = bodyKeyOf(sc, r); return tris && tris.length ? [{ tris, color: colors[own] ?? null, glass: glass[own] ?? null, gloss: gloss[own] ?? null }] : []; });
   return out.length ? out : null;
 }
 /** A body the boolean tool takes away is not in the previewed result: with the pointer on it, its own triangles, drawn as a very faint outline so it can be found and clicked (`dec_boolean_cut`). */

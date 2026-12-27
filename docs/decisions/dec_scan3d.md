@@ -39,7 +39,16 @@ answer comes. No light-and-shade steps in between (the AI's choice: the model gi
 **Remove background** is off unless ticked and shades what it would take (the AI's choice; this replaces cutting by itself for a light edge).
 
 **In the world view** (`in_3802`, the human's): Scan 3's own preview is gone; the panel is drawn in the world view with the model put out of
-sight, and only looking is let through (the AI's choice). The light is turned by `dec_light_direction`.
+sight, and only looking is let through (the AI's choice). The light is turned by the app's own sliders (`dec_look_controls`).
+
+**All in the world view** (`in_3806`, the human's): the window asks for the picture, which lies in the world view and is cropped there by its corners; no
+screen over the view. A photo worn on the part is matte. While the depth is read, a little of the light-and-shade depth comes slowly up, and the model's
+replaces it when it arrives (this takes the place of the flat panel of `in_3799`). The AI's choices, not reviewed: half the guessed height at most; the
+drop box with the picture mark in the window.
+
+**Its own light and finish, and the photo fading** (`in_3811`, the human's): the window has the light sliders and a matte-or-gloss slider for the part;
+after **Make 3D** the photo fades out, and **Show photo** brings it back. The AI's choices, not reviewed: it fades over six seconds while the shape rises;
+the photo is matte and the part without it takes the usual finish, each with its own slider value; the finish is not carried into the model.
 
 ## Rationale
 

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { HEX } from "../../shared/style.ts";
 import type { Scene } from "../../interaction/api.ts";
 import { lookup, settings, consumed } from "../../interaction/api.ts";
+import { plainNow } from "../../shared/settings.ts";
 import { surfaceTriangles } from "../../interaction/surfaces.ts";
 import { sketchKeyOf, linePairsBySketch } from "../../interaction/linepairs.ts";
 import type { Pen } from "./pen.ts";
@@ -90,9 +91,44 @@ function hatchedFill(at: readonly number[], u: readonly number[], v: readonly nu
   return m;
 }
 
+/** What every body's material reads at each drawing (`dec_look_controls`): the finish of all of them (-1: each its own) and the strength of the soft light. */
+export const bodyLook = { all: { value: -1 }, soft: { value: 1 } };
+// A body's finish is on its corners as how far it is from usual: 0 (also what a mesh without it reads) is usual, -0.5 matte, 0.5 glossy.
+function finished(shader: { uniforms: Record<string, unknown>; vertexShader: string; fragmentShader: string }, _renderer?: unknown, all: { value: number } = bodyLook.all): void {
+  Object.assign(shader.uniforms, { uAllGloss: all, uSoft: bodyLook.soft });
+  shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float aGloss; varying float vGloss;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvGloss = aGloss;");
+  shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vGloss; uniform float uAllGloss; uniform float uSoft;")
+    .replace("#include <lights_physical_fragment>", `#include <lights_physical_fragment>
+{ float k = uAllGloss >= 0.0 ? uAllGloss * 2.0 - 1.0 : clamp(vGloss * 2.0, -1.0, 1.0);
+  float matte = max(-k, 0.0), shine = max(k, 0.0);
+  material.roughness = mix(mix(material.roughness, 1.0, matte), 0.1, shine);
+  material.specularColor *= 1.0 - 0.85 * matte; material.specularColorBlended *= 1.0 - 0.85 * matte; material.specularF90 *= 1.0 - 0.85 * matte;
+  #ifdef USE_CLEARCOAT
+  material.clearcoat = mix(material.clearcoat * (1.0 - matte), 1.0, shine);
+  material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.06, shine);
+  #endif
+}`)
+    .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>
+#if defined( RE_IndirectDiffuse )
+iblIrradiance *= uSoft;
+#endif`);
+}
+
+/** A material wearing a picture that can fade into the body's own grey (`photo` 1 the picture, 0 the grey), with a finish of its own in place of the bodies'. */
+export function worn(m: THREE.Material, own: { photo: { value: number }; plain: { value: THREE.Color }; finish: { value: number } }): void {
+  m.onBeforeCompile = (shader, renderer) => {
+    finished(shader, renderer, own.finish);
+    Object.assign(shader.uniforms, { uPhoto: own.photo, uPlain: own.plain });
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uPhoto; uniform vec3 uPlain;")
+      .replace("#include <map_fragment>", "#ifdef USE_MAP\ndiffuseColor.rgb *= mix(uPlain, texture2D(map, vMapUv).rgb, uPhoto);\n#endif"); // i18n:ok shader code, never shown
+  };
+}
+
 /** The material every body is drawn in: the one place its look is made (the tool of a pending pull or push is drawn in it too, `toolpass.ts`). */
 export function bodyMaterial(envMap: THREE.Texture): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({ color: settings.theme.bodyColor, roughness: settings.light.roughness, metalness: 0, clearcoat: settings.view.plainSurfaces ? 0 : settings.light.sheen, clearcoatRoughness: settings.light.sheenRoughness, envMap, envMapIntensity: settings.view.plainSurfaces ? 0 : settings.light.reflect, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const m = new THREE.MeshPhysicalMaterial({ color: settings.theme.bodyColor, roughness: settings.light.roughness, metalness: 0, clearcoat: plainNow() ? 0 : settings.light.sheen, clearcoatRoughness: settings.light.sheenRoughness, envMap, envMapIntensity: plainNow() ? 0 : settings.light.reflect, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  m.onBeforeCompile = finished;
+  return m;
 }
 /** A sketch's line is drawn over a body's edge that lies where it does, and not through it (`in_3210`): after the edges, and a hair nearer the eye than it is. */
 function onTop<M extends THREE.Material>(m: M): M {
@@ -118,7 +154,7 @@ function outlineOf(mesh: BodyMesh, deg: number): number[] {
   return cornerEdgesOf({ vertices, normals, triangles: exact }, deg).edges;
 }
 
-export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the old face's outline left out under a pull's tool */ dropEdges: (pred: ((x: number, y: number, z: number) => boolean) | null, sig: string) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null, focus?: string | null) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are left out of the body (a body fading out or back in is drawn faintly in a group of its own); null or none brings them back */ tint: (items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) => void; hide: (items: { tris: [number, number][] }[] | null) => void } | null {
+export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the old face's outline left out under a pull's tool */ dropEdges: (pred: ((x: number, y: number, z: number) => boolean) | null, sig: string) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null, focus?: string | null) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are left out of the body (a body fading out or back in is drawn faintly in a group of its own); null or none brings them back */ tint: (items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null; gloss: number | null }[] | null) => void; hide: (items: { tris: [number, number][] }[] | null) => void } | null {
   const tBuild = performance.now();
   clearGroup(content);
   pen.reset();
@@ -349,7 +385,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       const gm = new THREE.BufferGeometry();
       gm.setAttribute("position", g.getAttribute("position")!);
       gm.setAttribute("normal", g.getAttribute("normal")!);
-      if (g.getAttribute("color")) gm.setAttribute("color", g.getAttribute("color")!);
+      for (const name of ["color", "aGloss"]) if (g.getAttribute(name)) gm.setAttribute(name, g.getAttribute(name)!);
       gm.setIndex(new THREE.BufferAttribute(Uint32Array.from(mine[k]!), 1));
       kid.add(new THREE.Mesh(gm, material));
       if (lines) {
@@ -384,7 +420,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     gGlass.setIndex(new THREE.BufferAttribute(Uint32Array.from(idx), 1));
   };
   let lastHide: { tris: [number, number][]; alpha?: number }[] | null = null;
-  const tint = (items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null): void => {
+  const tint = (items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null; gloss: number | null }[] | null): void => {
     const solid = (items ?? []).filter((it) => !it.glass && it.color), glassy = (items ?? []).filter((it) => it.glass);
     const n = mesh.vertices.length / 3, c = new THREE.Color();
     const each = (list: typeof solid, fn: (v: number, it: (typeof solid)[number]) => void): void => { for (const it of list) for (const [start, count] of it.tris) for (let t = Math.floor(start / 3); t < Math.ceil((start + count) / 3); t++) for (let q = 0; q < 3; q++) { const v = mesh.triangles[3 * t + q]; if (v !== undefined) fn(v, it); } };
@@ -398,7 +434,14 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     material.color.setHex(solid.length ? HEX.paper : settings.theme.bodyColor);
     material.userData.base = material.color.getHex();
     material.needsUpdate = true;
-    mover.traverse((o) => { if (o instanceof THREE.Mesh && o.material === material) { const at = g.getAttribute("color"); if (at) o.geometry.setAttribute("color", at); else o.geometry.deleteAttribute("color"); } });
+    const finishes = (items ?? []).filter((it) => it.gloss !== null);
+    if (finishes.length) {
+      const col = new Float32Array(n);
+      each(finishes as typeof solid, (v, it) => { col[v] = (it as (typeof finishes)[number]).gloss! - 0.5; });
+      g.setAttribute("aGloss", new THREE.BufferAttribute(col, 1));
+      gGlass.setAttribute("aGloss", g.getAttribute("aGloss")!);
+    } else { g.deleteAttribute("aGloss"); gGlass.deleteAttribute("aGloss"); }
+    mover.traverse((o) => { if (o instanceof THREE.Mesh && o.material === material) for (const name of ["color", "aGloss"]) { const at = g.getAttribute(name); if (at) o.geometry.setAttribute(name, at); else o.geometry.deleteAttribute(name); } });
     if (glassy.length) {
       const col = new Float32Array(n * 4);
       glassTri = new Uint8Array(Math.ceil(fullIndex.length / 3));

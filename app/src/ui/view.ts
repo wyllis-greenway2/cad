@@ -13,7 +13,7 @@ import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX, orthoSpanMm,
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
-import { buildContent, bodyMaterial, HATCH_LINE, HATCH_SCALE, viewHeight, setSketchSeen, setSketchInk, setFadedDash, type Plane3 } from "./view/content.ts";
+import { buildContent, bodyMaterial, bodyLook, HATCH_LINE, HATCH_SCALE, viewHeight, setSketchSeen, setSketchInk, setFadedDash, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
 import { buildHighlight, highlightKey, discFollows, moveDisc, TEAL } from "./view/highlight.ts";
 import { sectionClip, makeOrb, orbMaterial } from "./orb.ts";
@@ -25,20 +25,24 @@ import { createToolPass } from "./view/toolpass.ts";
 import type { ToolFrame } from "../interaction/toolpreview.ts";
 import { HEX } from "../shared/style.ts";
 import { createTrial } from "./view/trial.ts";
+import { qualityNow, USUAL_LIGHT } from "../shared/settings.ts";
 
 export type { Highlight };
 type Preview = { segments: [Vec3, Vec3][]; faint?: number[]; construction?: true; guides?: [Vec3, Vec3][]; points?: Vec3[]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body"; /** the surface that stays while `tris` moves (a hollow, `in_2816`): drawn in the same look, so the stable and the moving surface show together */ stable?: ArrayLike<number> } };
 
 export function createView(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
-  renderer.setPixelRatio(settings.view.lightGraphics ? 1 : Math.min(window.devicePixelRatio, 2));
+  /** How many dots are drawn to a pixel of the screen, by the quality chosen (`dec_look_controls`). */
+  const sharpness = (): number => { const q = qualityNow(), ratio = q >= 3 ? Math.min(window.devicePixelRatio, 2) : q === 2 ? Math.min(window.devicePixelRatio, 1.25) : q === 1 ? 1 : 0.7; return settings.view.lightGraphics ? Math.min(ratio, 1) : ratio; };
+  renderer.setPixelRatio(sharpness());
   renderer.setClearColor(settings.theme.background);
   host.appendChild(renderer.domElement);
   const scene3 = new THREE.Scene();
   const persp = new THREE.PerspectiveCamera(settings.view.fovDeg, 1, 0.1, 10000);
   const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10000);
   // lights ride with the camera (to one side and above it), so the sheen moves as you orbit
-  scene3.add(new THREE.AmbientLight(HEX.white, settings.light.ambient * Math.PI));
+  const ambient = new THREE.AmbientLight(HEX.white, settings.light.ambient * Math.PI);
+  scene3.add(ambient);
   const key = new THREE.DirectionalLight(HEX.white, settings.light.key);
   const fill = new THREE.DirectionalLight(HEX.white, settings.light.fill);
   scene3.add(key, key.target, fill);
@@ -180,11 +184,11 @@ export function createView(host: HTMLElement) {
   let bodyMatrix: number[] | null = null;
   type Part = { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } };
   let splitter: ((items: Part[] | null) => void) | null = null;
-  let tinter: ((items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) => void) | null = null;
-  let tintNow: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null = null; // (the bodies with a colour of their own, `dec_body_colours`: kept so a picture built again has them)
+  let tinter: ((items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null; gloss: number | null }[] | null) => void) | null = null;
+  let tintNow: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null; gloss: number | null }[] | null = null; // (the bodies with a colour of their own, `dec_body_colours`: kept so a picture built again has them)
   let tintKey = "null";
   /** Painted only when the colours or the glass change: it is asked at every frame, and painting builds the hidden bodies' and the moved bodies' meshes again, which made turning an isolated or exploded model very slow (`in_3093`). A picture built again is painted by `setScene` itself. */
-  function setBodyColors(items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) {
+  function setBodyColors(items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null; gloss: number | null }[] | null) {
     tintNow = items && items.length ? items : null;
     const key = JSON.stringify(tintNow);
     if (key === tintKey) return;
@@ -885,7 +889,7 @@ export function createView(host: HTMLElement) {
   }
   /** The look that follows Settings (`in_3034`): the picture's sharpness (light graphics draw one pixel to a screen pixel) and the colour behind the model (the theme's). */
   function applyDisplay(): void {
-    renderer.setPixelRatio(settings.view.lightGraphics ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(sharpness());
     renderer.setClearColor(settings.theme.background);
     resize();
   }
@@ -917,10 +921,19 @@ export function createView(host: HTMLElement) {
     active.up.set(...b.up);
     active.lookAt(...cam.target);
     active.updateProjectionMatrix();
-    // (the key light stands up and to the left of the eye; turned by the person, it goes round the view at the same distance)
-    const turn = settings.view.lightTurnDeg, away_ = Math.hypot(0.7, 0.9);
-    const [lr, lu] = turn === null ? [-0.7, 0.9] : [Math.cos((turn * Math.PI) / 180) * away_, Math.sin((turn * Math.PI) / 180) * away_];
-    key.position.set(...([0, 1, 2].map((i) => eye[i]! + b.right[i]! * lr * cam.distance + b.up[i]! * lu * cam.distance) as unknown as Vec3));
+    // (the key light stands up and to the left of the eye; a person can put it anywhere round the view and at any height, `dec_look_controls`)
+    const { lightTurnDeg: turn, lightUpDeg: up, lightBright, lightSoft, allGloss } = settings.view;
+    if (turn === null && up === null) key.position.set(...([0, 1, 2].map((i) => eye[i]! - b.right[i]! * 0.7 * cam.distance + b.up[i]! * 0.9 * cam.distance) as unknown as Vec3));
+    else {
+      const rad = Math.PI / 180, az = (turn ?? USUAL_LIGHT.turn) * rad, el = (up ?? USUAL_LIGHT.up) * rad;
+      const back = [0, 1, 2].map((i) => eye[i]! - cam.target[i]!), long = Math.hypot(...back) || 1;
+      key.position.set(...([0, 1, 2].map((i) => cam.target[i]! + cam.distance * ((back[i]! / long) * Math.sin(el) + (b.right[i]! * Math.cos(az) + b.up[i]! * Math.sin(az)) * Math.cos(el))) as unknown as Vec3));
+    }
+    key.intensity = settings.light.key * lightBright;
+    ambient.intensity = settings.light.ambient * Math.PI * lightSoft;
+    fill.intensity = settings.light.fill * lightSoft;
+    bodyLook.soft.value = lightSoft;
+    bodyLook.all.value = allGloss ?? -1;
     key.target.position.set(...cam.target);
     fill.position.set(...eye);
     viewHeight.value = renderer.domElement.height; // (the hatch lines are spaced by it)
@@ -983,5 +996,5 @@ export function createView(host: HTMLElement) {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setTrial: trial.set, trialRise: trial.rise, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

@@ -12157,4 +12157,29 @@ Next: make that automatic, without knowing where the handle is.
 
 ## Handoff 3346 — 2026-12-27
 
-`in_3805`: Deform cage overflowed on a 337,792-triangle mesh (a spread in `Math.max`); fixed, the preview made faster, Flatten read from one face, the lattice squared to the part, fewer triangles added. **Run:** in the browser on the person's panel (open, drag, Done, Flatten), a script on a synthetic bowed slab, typecheck and the record, text, word and layer checks. **Not run:** unit tests; Cage points above 3; an exact body.
+`in_3805`, `dec_look_controls` (replaces the light-direction entry): Scan 3 opens on an upload and drop screen; its panel's lower left corner is at the origin; knobs beside XYZ (`ui/lookknobs.ts`); per-body finish (`glossBodies`, `scene.bodyGloss`, a shader patch in `ui/view/content.ts`); `ui/lookcard.ts` and its bar button; Automatic quality (`interaction/autoquality.ts`). The ⋯ Light direction row is gone. Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**, the shader patch included; no tests written or run.
+
+## Handoff 3347 — 2026-12-27
+
+`in_3806`: Scan 3 stays in the world view (the upload screen and the flat corner canvas are gone; `scan3d/ui/cropmarks.ts` draws the marks over the view); a worn photo is matte (`matte()` in `ui/view/content.ts`); while the depth is read a coarse shape rises part way and morphs into the model's. Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3348 — 2026-12-27
+
+`in_3807`: carve.py now ignores a view's "outside" on points hidden behind the object; the mug's handle comes out whole.
+Not tried on any other object.
+
+## Handoff 3349 — 2026-12-27
+
+`in_3808`: the knobs are sliders (`ui/lookmenu.ts`): a window from a button beside the XYZ column, and a Settings section, each with Back to default; picture quality defaults to Automatic (`settings.autoSpeed`; kept under `cad.look2`, so a kept choice from before is dropped). Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; no tests written or run (one that expects the speed help by default may now be out of date).
+
+## Handoff 3350 — 2026-12-27
+
+`in_3809`, `in_3810`: the list of scan improvements is in the roadmap; the 180-view build of the mug is running.
+
+## Handoff 3351 — 2026-12-27
+
+`in_3811`: the dials were already removed (`in_3808`). Scan 3's window has the four light sliders and a matte-or-gloss one for its part (not carried into the model); after Make 3D the photo fades out as the shape rises, **Show photo** brings it back (`worn()` in `ui/view/content.ts`). Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3352 — 2026-12-27
+
+`in_3812`: Deform cage overflowed on a 337,792-triangle mesh (a spread in `Math.max`); fixed, the preview made faster, Flatten read from one face, the lattice squared to the part, fewer triangles added. **Run:** in the browser on the person's panel (open, drag, Done, Flatten), a script on a synthetic bowed slab, typecheck and the record, text, word and layer checks. **Not run:** unit tests; Cage points above 3; an exact body.

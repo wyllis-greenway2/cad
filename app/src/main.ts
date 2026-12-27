@@ -7,7 +7,7 @@ import { typedLength } from "./shared/units.ts";
 import { createBus } from "./shared/events.ts";
 import type { RawInput } from "./shared/input.ts";
 import type { Intent } from "./shared/input.ts";
-import { settings, setReach } from "./shared/settings.ts";
+import { settings, setReach, plainNow, USUAL_LIGHT } from "./shared/settings.ts";
 import { createRecorder, clean } from "./shared/usage.ts";
 import { watchFriction } from "./shared/friction.ts";
 import { createOutbox } from "./shared/outbox.ts";
@@ -112,7 +112,9 @@ import { createMenu } from "./ui/menu.ts";
 import { createRing } from "./ui/ring.ts";
 import { createLearn } from "./learn.ts";
 import { practiceSession } from "./interaction/guide/fixtures.ts";
-import { ringItemsNow } from "./interaction/control/pointer.ts";
+import { ringItemsNow, BODY_COLOURS } from "./interaction/control/pointer.ts";
+import { selectedBodies } from "./interaction/control/bodies.ts";
+import { bodyKeyOf } from "./operation/commands.ts";
 import { createPreviewBar } from "./ui/previewbar.ts";
 import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
@@ -126,7 +128,6 @@ import { placeText, flatten } from "./interaction/engine.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScan2d } from "./scan2d/start.ts";
 import { createScan3d } from "./scan3d/start.ts";
-import { createLightCard } from "./ui/lightcontrol.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { doctorData, REPAIR_ID, repairTarget } from "./interaction/doctormesh.ts";
 import { deflateSync, inflateSync } from "fflate";
@@ -187,6 +188,9 @@ import { openFor, saysAgain } from "./interaction/noticestack.ts";
 import { createBackup } from "./platform/backup.ts";
 import { zipOf } from "./operation/zip.ts";
 import { createResetView } from "./ui/resetview.ts";
+import { createLookMenu, lookRows, type LookSlider } from "./ui/lookmenu.ts";
+import { createLookCard, type LookShown } from "./ui/lookcard.ts";
+import { createAutoQuality } from "./interaction/autoquality.ts";
 import { createCrosshair } from "./ui/crosshair.ts";
 import { createModeSwitch } from "./ui/modeswitch.ts";
 import { createHints } from "./ui/hint.ts";
@@ -317,10 +321,10 @@ if (webStore.get(AXES_KEY) === "0") settings.display.axes = false;
 const setCuts = (on: boolean): void => { settings.display.cuts = on; webStore.set(CUTS_KEY, on ? "1" : "0"); state = { ...state, showCuts: on }; dirty = true; };
 const setAxes = (on: boolean): void => { settings.display.axes = on; webStore.set(AXES_KEY, on ? "1" : "0"); if (!state.session.history.commands.length) state = { ...state, worldHidden: !on }; dirty = true; }; // (an empty project is a new one: it follows at once)
 /** Switch the detailed display, from Settings or from View in the right-click menu: only what is drawn changes. */
-// where the world view's light comes from, kept in this browser; nothing kept is the usual place
-const TURN_KEY = "cad.lightTurn";
-if (webStore.get(TURN_KEY)) settings.view.lightTurnDeg = Number(webStore.get(TURN_KEY));
-const light = { now: (): number | null => settings.view.lightTurnDeg, set: (turn: number | null): void => { settings.view.lightTurnDeg = turn; webStore.set(TURN_KEY, turn === null ? "" : String(turn)); dirty = true; } };
+// the light, the finish of all bodies and the picture quality (`dec_look_controls`), kept in this browser; what is not kept is the usual
+const LOOK_KEY = "cad.look2";
+const LOOK_FIELDS = ["lightTurnDeg", "lightUpDeg", "lightBright", "lightSoft", "allGloss", "quality"] as const;
+try { const was = JSON.parse(webStore.get(LOOK_KEY) ?? "{}") as Record<string, unknown>; for (const k of LOOK_FIELDS) if (typeof was[k] === "number" || (k === "quality" && was[k] === "auto")) (settings.view as Record<string, unknown>)[k] = was[k]; } catch { /* (what cannot be read is the usual) */ }
 const setMeshOutlines = (on: boolean): void => { settings.theme.meshOutlines = on; webStore.set(MESH_OUTLINE_KEY, on ? "1" : "0"); view.rebuild(); };
 const setDetailed = (on: boolean): void => { settings.display.detailed = on; webStore.set(DETAILED_KEY, on ? "1" : "0"); dirty = true; };
 /** The row of View in the right-click menu: the other display, and a line that says which is on now (the menu is put away with it, so the next Esc is not spent on it). */
@@ -538,7 +542,7 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
 };
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ language: language.code, canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, meshOutlines: settings.theme.meshOutlines, cuts: settings.display.cuts, axes: settings.display.axes, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, speedCheck, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ look: () => lookRows(lookSliders, lookReset).els, language: language.code, canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, meshOutlines: settings.theme.meshOutlines, cuts: settings.display.cuts, axes: settings.display.axes, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, speedCheck, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
   if (c.what === "clearCache") { void resultStore?.clear(); void openedStore?.clear(); void clearWays(); say("the cache is cleared"); }
   else if (c.what === "units") setNumberSystem(c.value);
   else if (c.what === "format") setLengthFormat(c.kind, c.denom);
@@ -599,7 +603,7 @@ function menuPick(id: string): void {
   if (deformJob && !["fullscreen", "import", "projects", "fabricate"].includes(id)) deformDone();
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
-  if (scan3d.active && !["fullscreen", "light", "settingspage", "settings", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
+  if (scan3d.active && !["fullscreen", "settingspage", "settings", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
   if (id === "fullscreen") { toggleFullscreen(); return; }
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
@@ -609,7 +613,6 @@ function menuPick(id: string): void {
   else if (id === "export") void exportDialogFlow();
   else if (id === "scan:part") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan2d.open(); } // (`dec_scan_part`)
   else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scan3d.open(); } } // (`dec_scan3d`)
-  else if (id === "light") { closeMenus(); if (scan3d.active) scan3d.close(); lightCard.open(); }
   else if (id === "scan:fresh") { if (!window.open("/__fresh/", "_blank")) location.assign("/__fresh/"); } // (a new tab, so the model stays open; a browser that refuses one goes there instead; `dec_scan_fresh_link`)
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
@@ -635,6 +638,7 @@ const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runA
 function ringPick(id: string): void {
   ring.hide();
   if (id.startsWith("drawing:")) { drawingRingChoice(id); return; } // (the right click on a sheet: its own tools, `dec_drawings`)
+  if (id === "look:card") { closeMenus(); if (lookShown()) lookCard.open(); else say("select a body to colour"); return; }
   if (id === "colour:custom" || id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners" || id === INSERT_ID) closeMenus(); // (the page does these itself: nothing is dispatched now that reads the ring's plane or part)
   if (id === "colour:custom") { // any colour: the page's own chooser, and the body takes the colour chosen (`dec_body_colours`, `in_3040`)
     const input = document.createElement("input");
@@ -882,6 +886,49 @@ const boxView = createBoxView(document.body);
 const crosshair = createCrosshair(document.body);
 const hardMarks = createHardMarks(document.body, (id) => dispatch({ type: "runAction", id }));
 const worldOrb = createWorldOrb(document.body, () => dispatch({ type: "runAction", id: "world:toggle" }), (x, y) => dispatch({ type: "menu", x, y })); // (a right click on the dot opens the ring as anywhere else, `in_2698`)
+// the light, the finish of every body and the picture quality: a window beside the XYZ column, and the same rows in Settings
+let drawnPlain = plainNow();
+/** A change of the look is kept, and the picture drawn by it. */
+function lookChanged(): void {
+  const v = settings.view;
+  webStore.set(LOOK_KEY, JSON.stringify(Object.fromEntries(LOOK_FIELDS.map((k) => [k, v[k]]))));
+  view.applyDisplay();
+  if (drawnPlain !== plainNow()) { drawnPlain = plainNow(); view.rebuild(); }
+  dirty = true;
+}
+const QUALITY_WORDS = ["Fastest", "Lighter", "Good", "Full"];
+const autoQuality = createAutoQuality(settings.autoSpeed);
+const percent = (v: number): string => `${v}%`;
+const lookSliders: LookSlider[] = [
+  { label: "Light angle", min: 0, max: 359, step: 1, now: () => settings.view.lightTurnDeg ?? USUAL_LIGHT.turn, set: (v) => { settings.view.lightTurnDeg = v; lookChanged(); }, words: (v) => `${v}°` },
+  { label: "Light height", min: -30, max: 90, step: 1, now: () => settings.view.lightUpDeg ?? USUAL_LIGHT.up, set: (v) => { settings.view.lightUpDeg = v; lookChanged(); }, words: (v) => `${v}°` },
+  { label: "Brightness", min: 0, max: 300, step: 5, now: () => Math.round(settings.view.lightBright * 100), set: (v) => { settings.view.lightBright = v / 100; lookChanged(); }, words: percent },
+  { label: "Soft light", min: 0, max: 150, step: 5, now: () => Math.round(settings.view.lightSoft * 100), set: (v) => { settings.view.lightSoft = v / 100; lookChanged(); }, words: percent },
+  // (the first place: each body its own)
+  { label: "All parts gloss", min: -5, max: 100, step: 5, now: () => (settings.view.allGloss === null ? -5 : Math.round(settings.view.allGloss * 100)), set: (v) => { settings.view.allGloss = v < 0 ? null : v / 100; lookChanged(); }, words: (v) => (v < 0 ? "Each own" : `${v}%`) },
+  { label: "Quality", min: -1, max: 3, step: 1, now: () => (settings.view.quality === "auto" ? -1 : settings.view.quality), set: (v) => {
+    if (v < 0 && settings.view.quality !== "auto") { autoQuality.reset(); settings.view.autoQuality = autoQuality.step; }
+    settings.view.quality = v < 0 ? "auto" : v; lookChanged();
+  }, words: (v) => (v < 0 ? "Auto" : QUALITY_WORDS[v]!) },
+];
+function lookReset(): void {
+  autoQuality.reset();
+  Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1, allGloss: null, quality: "auto", autoQuality: autoQuality.step });
+  lookChanged();
+}
+const lookMenu = createLookMenu(document.body, lookSliders, lookReset);
+// a selected body's colour and finish
+const lookCard = createLookCard(document.body, document.getElementById("bottombar")!, BODY_COLOURS, `#${HEX.body.toString(16).padStart(6, "0")}`, {
+  colour: (hex) => { if (hex) rememberColour(hex); dispatch({ type: "runAction", id: hex ? `colour:${hex.slice(1).toLowerCase()}` : "colour:usual" }); },
+  finish: (v) => dispatch({ type: "runAction", id: v === null ? "gloss:usual" : `gloss:${v}` }),
+});
+/** What the selected body has, the first one's when there are several; null when none is selected. */
+function lookShown(): LookShown | null {
+  const sc = scene(state.session), ref = selectedBodies(sc, selection(state.session))[0];
+  if (!ref) return null;
+  const key = bodyKeyOf(sc, ref), gloss = sc.bodyGloss?.[key];
+  return { colour: sc.bodyColors?.[key] ?? null, finish: gloss === undefined ? null : Math.round(gloss * 100), overridden: settings.view.allGloss !== null };
+}
 const resetView = createResetView(document.body, () => dispatch({ type: "resetView" }));
 onLongHintToggle(() => { dirty = true; }); // (a long instruction opened or closed: the bar is a different height, `in_2809` item 3)
 const spinner = createSpinner(() => { dirty = true; }); // (THE one wait sign, the ring and its words in the upper middle of the page (`in_3101`): every wait uses it, `in_2814`, `in_2817`)
@@ -914,12 +961,19 @@ const isolateButtons = createIsolateButtons(document.getElementById("bottombar")
 const scan2d = createScan2d({ session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; } });
 // Scan 3, a picture made into a 3D panel, all of it in `scan3d/` (its README says how to take it out)
 const scan3d = createScan3d({
-  session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; }, light,
+  session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
   show: (part) => { view.setTrial(part); dirty = true; },
-  rise: (k) => { view.trialRise(k); dirty = true; },
-  lookAt: (height, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "top"), [0, 0, height], radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
+  move: (positions) => { view.trialMove(positions); dirty = true; },
+  look: (photo, finish) => { view.trialLook(photo, finish); dirty = true; },
+  usualFinish: () => settings.view.allGloss ?? 0.5,
+  rows: (finish, reset) => lookRows([...lookSliders.slice(0, 4), finish], () => { Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1 }); reset(); lookChanged(); }),
+  project: (p) => { const r = host.getBoundingClientRect(), q = projector(state.cam, view.size().w, view.size().h).project(p); return [q[0] + r.left, q[1] + r.top]; },
+  onPlane: (x, y, z) => {
+    const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top), k = (z - o[2]) / d[2];
+    return Number.isFinite(k) && k > 0 ? [o[0] + k * d[0], o[1] + k * d[1]] : null;
+  },
+  lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "top"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
 });
-const lightCard = createLightCard(document.body, light);
 const cutMark = createCutMark(document.body);
 const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld()) connectMake(v); else connectEnd(true); }, () => connectEnd(true), () => connectEnd(false),
   (l) => { if (connectJob?.layout && connectHeld()) { connectJob.layout = l; connectMake(connectJob.values); } },
@@ -943,7 +997,7 @@ const sketchNames = createSketchNames(host, {
 });
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
 const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (sculptJob) return sculptCancel(); if (deformJob) return deformCancel(); if (slashing) return slashCancel(); if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (sculptJob) return sculptDone(); if (slashing) return slashEnd(); if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
-for (const el of [backButton, groupButtons, isolateButtons, exitExploded].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
+for (const el of [backButton, groupButtons, isolateButtons, lookCard, exitExploded].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
 toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.repick || state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
 const controls = createControls(document.body, {
   menu: (x, y) => { if (rightSlot.closeTop()) return; dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
@@ -3020,12 +3074,13 @@ dropHint.style.cssText = `position:fixed;inset:10px;border:${lineOf(C.teal, "hea
 document.body.appendChild(dropHint);
 let dropTimer: ReturnType<typeof setTimeout> | undefined;
 const hideDrop = () => { dropHint.style.display = "none"; clearTimeout(dropTimer); };
-window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; dropHint.style.display = "flex"; clearTimeout(dropTimer); dropTimer = setTimeout(hideDrop, 400); } }); // (dragover repeats while the file is held; a pause of it means it left)
+window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; dropHint.textContent = scan3d.active ? "Drag and drop a picture here" : "Drop the file here to import it"; dropHint.style.display = "flex"; clearTimeout(dropTimer); dropTimer = setTimeout(hideDrop, 400); } }); // (dragover repeats while the file is held; a pause of it means it left)
 window.addEventListener("drop", (e) => {
   hideDrop();
   const files = Array.from(e.dataTransfer?.files ?? []);
   if (!files.length) return;
   e.preventDefault();
+  if (scan3d.active) return scan3d.drop(files[0]!);
   if (dropping) return say("a file is being imported: drop the next one when its dialog is done");
   dropping = true;
   void (async () => {
@@ -3744,7 +3799,7 @@ function setSpeedCheck(on: boolean): void { speedCheck = on; webStore.set(SPEED_
 const speedState = (): SpeedState => ({ sharp: !settings.view.lightGraphics, glossy: !settings.view.plainSurfaces, software });
 /** Drawing was found slow: help is offered in the bottom line until it is opened or turned off; its cross puts it away as any message's (`dec_speed_check`). */
 function speedNote(): Notice[] {
-  if (!speed.slow || !speedCheck || speedAnswered || learn.questionUp() || !speedHelpUseful(speedState())) return []; // (not beside the first visit's questions, which cover the line on a phone)
+  if (!speed.slow || !speedCheck || speedAnswered || (settings.view.quality === "auto" && autoQuality.step > 0) || learn.questionUp() || !speedHelpUseful(speedState())) return []; // (not beside the first visit's questions, which cover the line on a phone)
   return [{ kind: "status", text: "The view is slow to draw here.", action: { label: "Speed help", title: "Speed options and browser advice", run: () => void openSpeedHelp() }, also: { label: "Don't ask again", title: "Stop offering; Settings can turn it on", run: () => setSpeedCheck(false) } }];
 }
 /** Nothing is changed unless the person says yes with the tick left on. */
@@ -3761,7 +3816,11 @@ function drawFrame(now: number) {
   settleHistory();
   putJoints();
   if (speedFrameAt !== null) { // (the frame before drew: how long until this one, `dec_speed_check`)
-    if (document.visibilityState === "visible" && speed.add(now - speedFrameAt, now)) { software = drawsInSoftware(view.graphicsName()); dirty = true; }
+    if (document.visibilityState === "visible") {
+      if (settings.view.quality === "auto" && autoQuality.add(now - speedFrameAt, now)) { settings.view.autoQuality = autoQuality.step; lookChanged(); }
+      // (Automatic at its last step has nothing more to give: the speed check's help is offered as ever)
+      else if ((settings.view.quality !== "auto" || autoQuality.step === 0) && speed.add(now - speedFrameAt, now)) { software = drawsInSoftware(view.graphicsName()); dirty = true; }
+    }
     speedFrameAt = null;
   }
   learn.frame(now);
@@ -3877,6 +3936,7 @@ function drawFrame(now: number) {
     clayButton.update(dctx.open || sculptJob || deformJob || state.tool ? null : clayChoice(scene(state.session))?.cut ?? null);
     slashUi.update(dctx.open || sculptJob || deformJob || state.tool ? null : slashChoice(scene(state.session))?.kind ?? null);
     moldingBar.update(dctx.open || sculptJob || deformJob || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null);
+    lookCard.update(dctx.open || scan3d.active || sculptJob || deformJob ? null : lookShown());
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.openCut?.id ?? f.sketchId;
@@ -4119,7 +4179,7 @@ function drawFrame(now: number) {
     timing.add("frame: all", tEnd - tFrame);
     drawnAt = tEnd;
     const waiting = !!state.session.outcome.kernel?.stale;
-    if (speedCheck && !speedAnswered && !speed.slow && !waiting && !reading && !settingsPage.isOpen && !asking() && !navigator.webdriver) speedFrameAt = now; // (a frame while the kernel works says nothing of drawing)
+    if ((settings.view.quality === "auto" || (speedCheck && !speedAnswered && !speed.slow)) && !waiting && !reading && !settingsPage.isOpen && !asking() && !navigator.webdriver) speedFrameAt = now; // (a frame while the kernel works says nothing of drawing)
     if (waiting && staleSince === null) staleSince = tFrame;
     else if (!waiting && staleSince !== null) { timing.add("edit: waiting for the kernel until its answer is drawn", tEnd - staleSince); staleSince = null; }
     if (state.building && !waiting) { dispatch({ type: "buildNext" }); dirty = true; } // (a model made a part at a time: the part that was made is drawn, now the next, `dec_gear_models`)
@@ -4127,6 +4187,8 @@ function drawFrame(now: number) {
     controls.keysHeld(f.keys.shift, f.keys.ctrl); controls.selected(selection(state.session).length > 0); // (Shift and Delete show only with something selected, `in_2968`) // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2815`)
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
+    lookMenu.update(dctx.open ? null : controls.rect());
+    scan3d.sync();
     dirty = sliding || panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
   }
   requestAnimationFrame(frame);

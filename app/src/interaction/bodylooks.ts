@@ -20,7 +20,7 @@ export function looksMoved(before: Scene, after: Scene, unmade: ReadonlySet<stri
   const dropped = new Set(before.steps.filter((st) => { const q = after.steps.find((x) => x.id === st.id); return !q || (isSuppressed(q) && !isSuppressed(st)); }).map((st) => st.id));
   const moved = new Set(after.steps.flatMap((st) => (!isSuppressed(st) && typeof st.params.body === "string" ? [st.params.body] : [])));
   return [...was].some(([id, b]) => {
-    const looked = before.names?.[id] !== undefined || before.materials?.[id] !== undefined || before.bodyColors?.[b.ref] !== undefined || before.bodyGlass?.[b.ref] !== undefined;
+    const looked = before.names?.[id] !== undefined || before.materials?.[id] !== undefined || before.bodyColors?.[b.ref] !== undefined || before.bodyGlass?.[b.ref] !== undefined || before.bodyGloss?.[b.ref] !== undefined;
     if (!looked && !moved.has(id)) return false;
     const maker = stepOfBody(id);
     if (dropped.has(maker) || unmade.has(maker)) return false; // (the body went with its own step: the name is kept for when it is back)

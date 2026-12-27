@@ -104,3 +104,9 @@ Counting agreeing views in the handle's plane shows the whole loop; its top bar 
 carve.py asks for. One cause seen: in steep views from across the mug, the cutout misses the handle tip peeking behind
 the rim. Leaving those 14 of 90 views out (picked by hand, knowing where the handle was) with QUANTILE=0.14 gives a
 closed handle. Not automatic yet. A few millimetres of disagreement on a thin bar likely adds to it.
+
+Made automatic in carve.py (2026-12-27): a first model says what is behind what; then a view has no say on a point
+behind the object's middle, along the table, and just outside its outline (BEHIND, REACH; REACH=0 switches it off).
+All 90 views, normal cut-off: the handle is whole; overlap on held-back views 0.939 (they were adjusted by refine.py,
+so not independent). Measuring "behind" along the camera ray instead left a ragged skirt round the base. Tried on this
+one mug only.

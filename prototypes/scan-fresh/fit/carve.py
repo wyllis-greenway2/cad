@@ -17,6 +17,10 @@ import fit
 
 VOXEL = 1.5  # mm on the mat as drawn
 ALLOWED = 0.003  # share of cutout area that trimming the top may lose
+# Cutouts often miss a part that only peeks out from behind the object. So a view has no say on a point that lies
+# behind the object's middle (by BEHIND of its width) and just outside the outline (within REACH of its width).
+BEHIND = float(os.environ.get("BEHIND", 0.15))
+REACH = float(os.environ.get("REACH", 0.3))
 MARGIN, TALLEST = 0.0, 200.0
 
 
@@ -27,7 +31,7 @@ def grid():
     return axes, np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
 
 
-def carve(pts, views, K, dist, quantile):
+def carve(pts, views, K, dist, quantile, body=None):
     """Signed distance-like value per point, in mm; positive is inside."""
     values = np.full((len(views), len(pts)), np.nan, np.float16)
     for k, view in enumerate(views):
@@ -42,7 +46,13 @@ def carve(pts, views, K, dist, quantile):
         pad = (-n) % 1024
         sample = cv2.remap(signed, np.pad(x, (0, pad)).reshape(-1, 1024), np.pad(y, (0, pad)).reshape(-1, 1024),
                            cv2.INTER_LINEAR).ravel()[:n]
-        values[k, seen] = sample * depth[seen] / K[0, 0]
+        value = sample * depth[seen] / view[3][0, 0]
+        if body is not None:
+            middle, width = body
+            away = R[2, :2] / (np.linalg.norm(R[2, :2]) + 1e-9)  # the way the camera looks, along the table
+            hidden = ((pts[seen, :2] - middle[:2]) @ away > BEHIND * width) & (value < 0) & (value > -REACH * width)
+            value[hidden] = np.nan
+        values[k, seen] = value
     out = np.full(len(pts), -5.0, np.float32)
     enough = np.isfinite(values).sum(0) >= max(4, len(views) // 3)
     idx = np.nonzero(enough)[0]
@@ -123,8 +133,8 @@ def smooth(verts, tris, rounds=8):
     return verts
 
 
-def build(pts, axes, views, K, dist, quantile):
-    field = carve(pts, views, K, dist, quantile).reshape([len(a) for a in axes])
+def build(pts, axes, views, K, dist, quantile, body=None):
+    field = carve(pts, views, K, dist, quantile, body).reshape([len(a) for a in axes])
     field[:, :, axes[2] < -TALLEST + VOXEL] = -5.0
     verts, tris = largest_part(*surface(field, axes))
     return smooth(verts, tris), tris
@@ -174,7 +184,11 @@ def main(poses, masks, outdir):
 
     held = list(range(2, len(views), 5))  # never carved from; only scored
     used = [i for i in range(len(views)) if i not in held]
-    verts, tris = build(pts, axes, [views[i] for i in used], K, dist, float(os.environ.get("QUANTILE", 0.08)))
+    quantile = float(os.environ.get("QUANTILE", 0.08))
+    verts, tris = build(pts, axes, [views[i] for i in used], K, dist, quantile)
+    if REACH > 0:  # again, now that the first model says what is behind what
+        body = ((verts.max(0) + verts.min(0)) / 2, float(np.ptp(verts[:, :2], axis=0).mean()))
+        verts, tris = build(pts, axes, [views[i] for i in used], K, dist, quantile, body)
 
     verts = trim(verts, tris, [views[i] for i in used], K, dist)
 
