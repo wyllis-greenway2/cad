@@ -3,7 +3,7 @@ id: dec_scan3d
 kind: decision
 status: accepted
 origin: human
-human_input: in_3779
+human_input: in_3781
 date: 2026-12-27
 ---
 # Scan 3: a picture of a carving becomes a 3D panel, in its own folder
