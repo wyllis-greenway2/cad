@@ -12191,3 +12191,7 @@ Not tried on any other object.
 ## Handoff 3354 — 2026-12-27
 
 `in_3814`: Scan 3 has its own Undo and Redo (buttons and keys): photo, marks, Make 3D, settings, light and finish sliders; the model's history is not touched while it is open. Mesh detail tool: asked about, not yet approved, not built. Typecheck passes; **not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3355 — 2026-12-27
+
+`in_3815`. Sun button in the XYZ column and View ring item open Light and quality (the text button beside the column is gone). Automatic quality: each step down asks for a slower picture (33, 50, 80 ms) and each step up its own (45, 28, 18 ms) (`autoquality.ts`). `typecheck`, `check_i18n`, `check_words`, `check_docs` only; not tested or seen in a browser.

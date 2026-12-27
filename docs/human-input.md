@@ -16263,3 +16263,8 @@ Coarseness of a static mesh, and a model that went dark after Detail depth. With
 On the proposed Mesh detail tool, and Undo in Scan 3.
 
 > Okay but it would be previewable and you could always undo with ctrl z right? btw that is another problem, it seems like things in the 2d to 3d model scanner are not undoable with ctrlz or ctrl y
+
+## in_3815 — 2026-12-27 — directive
+With a screenshot of the XYZ column and its "Light and quality" text button.
+
+> There is a button to adjust world view settings. In the zyz thing it should just be a regular round icon in there and the icon should be a sun like light thing. It should also be available under the view settings in the circle menu. Also can we review how exactly the auto works? I think it works to always prioritize speed over quality, maybe we should balance them with relative slopes? so it always balances both but leans more to speed the slower and slower it gets.

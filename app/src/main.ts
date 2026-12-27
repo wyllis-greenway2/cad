@@ -692,6 +692,7 @@ function runFromKey(id0: string): void {
   // (these left the ring for the Settings page and the History list: their keys do what the items did)
   if (id0 === "view:detailed") return toggleDetailed();
   if (id0 === "view:cuts") return setCuts(!state.showCuts);
+  if (id0 === "view:light") { closeMenus(); lookMenu.toggle(); return; }
   if (id0 === "world:toggle" || id0 === "groups") { closeMenus(); dispatch(id0 === "groups" ? { type: "panel", name: "groups" } : { type: "runAction", id: id0 }); return; }
   if (MENU_KEYS.has(id0)) {
     // (a row its list shows dimmed now is not run: what it needs is said, as the row says it when it is pressed there. A row its list does not show now (Laser table with no table kept) says so itself)
@@ -1008,6 +1009,7 @@ const controls = createControls(document.body, {
   key: (which) => dispatch({ type: "latch", key: which }), // (the phone's Shift key beside them, `in_2815`)
   remove: () => dispatch({ type: "delete" }), // (the trash where Ctrl was, `in_2949`)
   fullscreen: () => toggleFullscreen(),
+  light: () => lookMenu.toggle(),
   list: (name) => { if (slot.closeTop()) return; if (dctx.open) { dctx.panel = true; drawingRender(); return; } // (a drawing has its own window: the icon brings it back)
     dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" || state.panel === "parameters" || state.panel === "groups" ? state.panel : name }); }, // (pressed while a filter is on: the list closes; while a window stands in the place, the icon is its cross, `in_2074`)
 });
@@ -3802,7 +3804,7 @@ function setSpeedCheck(on: boolean): void { speedCheck = on; webStore.set(SPEED_
 const speedState = (): SpeedState => ({ sharp: !settings.view.lightGraphics, glossy: !settings.view.plainSurfaces, software });
 /** Drawing was found slow: help is offered in the bottom line until it is opened or turned off; its cross puts it away as any message's (`dec_speed_check`). */
 function speedNote(): Notice[] {
-  if (!speed.slow || !speedCheck || speedAnswered || (settings.view.quality === "auto" && autoQuality.step > 0) || learn.questionUp() || !speedHelpUseful(speedState())) return []; // (not beside the first visit's questions, which cover the line on a phone)
+  if (!speed.slow || !speedCheck || speedAnswered || (settings.view.quality === "auto" && autoQuality.step > 1) || learn.questionUp() || !speedHelpUseful(speedState())) return []; // (not beside the first visit's questions, which cover the line on a phone)
   return [{ kind: "status", text: "The view is slow to draw here.", action: { label: "Speed help", title: "Speed options and browser advice", run: () => void openSpeedHelp() }, also: { label: "Don't ask again", title: "Stop offering; Settings can turn it on", run: () => setSpeedCheck(false) } }];
 }
 /** Nothing is changed unless the person says yes with the tick left on. */
@@ -3821,8 +3823,8 @@ function drawFrame(now: number) {
   if (speedFrameAt !== null) { // (the frame before drew: how long until this one, `dec_speed_check`)
     if (document.visibilityState === "visible") {
       if (settings.view.quality === "auto" && autoQuality.add(now - speedFrameAt, now)) { settings.view.autoQuality = autoQuality.step; lookChanged(); }
-      // (Automatic at its last step has nothing more to give: the speed check's help is offered as ever)
-      else if ((settings.view.quality !== "auto" || autoQuality.step === 0) && speed.add(now - speedFrameAt, now)) { software = drawsInSoftware(view.graphicsName()); dirty = true; }
+      // (Automatic at its two last steps gives up no more until the picture is very slow: the speed check's help is offered as ever)
+      else if ((settings.view.quality !== "auto" || autoQuality.step <= 1) && speed.add(now - speedFrameAt, now)) { software = drawsInSoftware(view.graphicsName()); dirty = true; }
     }
     speedFrameAt = null;
   }
@@ -4190,7 +4192,7 @@ function drawFrame(now: number) {
     controls.keysHeld(f.keys.shift, f.keys.ctrl); controls.selected(selection(state.session).length > 0); // (Shift and Delete show only with something selected, `in_2968`) // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2815`)
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
-    lookMenu.update(dctx.open ? null : controls.rect());
+    lookMenu.update(dctx.open);
     scan3d.sync();
     dirty = sliding || panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
   }

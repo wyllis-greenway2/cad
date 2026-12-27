@@ -4,7 +4,7 @@ import { C, SHADOW, mix, LAYER, LINE_WIDTH, SPACE_PX, fontOf, halfOf, lineOf } f
 const CORNER = ICON_AT.size, B34 = BAR_BTN; // (the corner buttons, which windows and notices are placed by, and the row at the bottom: 34, a finger 44, `dec_control_styles`)
 // The small controls on the page: the ⋯ menu button (for a phone, where there is no right click) and the X Y Z buttons at the right edge, lower right (`in_068`).
 // They report what was pressed; the interaction layer decides what it means.
-export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void; /** the round Undo and Redo buttons either side of X Y Z (`in_2122`) */ step(which: "undo" | "redo"): void; /** the phone's Shift and Ctrl keys beside Undo and Redo: a tap latches the key on or off (`in_2815`) */ key(which: "shift"): void; /** the trash beside Redo: Delete, for the phone that has no Delete key (`in_2949`) */ remove(): void; /** the button lower left: the whole screen, or back */ fullscreen(): void }
+export interface ControlHandlers { menu(x: number, y: number): void; /** the sun in the XYZ column: the window of the light and the quality */ light(): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void; /** the round Undo and Redo buttons either side of X Y Z (`in_2122`) */ step(which: "undo" | "redo"): void; /** the phone's Shift and Ctrl keys beside Undo and Redo: a tap latches the key on or off (`in_2815`) */ key(which: "shift"): void; /** the trash beside Redo: Delete, for the phone that has no Delete key (`in_2949`) */ remove(): void; /** the button lower left: the whole screen, or back */ fullscreen(): void }
 
 export function createControls(host: HTMLElement, h: ControlHandlers) {
   const css = `position:fixed;z-index:${LAYER.control};user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer;`;
@@ -67,6 +67,14 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     return b;
   });
 
+  const light = document.createElement("div");
+  light.innerHTML = iconSvg("sun");
+  light.title = "Light and quality";
+  light.setAttribute("role", "button"); light.setAttribute("aria-label", light.title);
+  light.style.cssText = round(B34, "display:none");
+  light.addEventListener("click", (e) => { e.stopPropagation(); h.light(); });
+  host.appendChild(light);
+
   // The phone's keys, Shift left of Undo and Ctrl right of Redo (`in_2815`): they stand in for the keyboard a phone has not. A tap latches the key (it stays pressed, in the teal, until it is tapped again);
   // Shift makes the taps and the rectangle add to the selection or take out, Ctrl makes the rectangle take out. They are shown only to a finger.
   const keyWords = { shift: ["Shift", "Select several (Shift): while it is on, every tap adds to the selection or takes out what it hits"], ctrl: ["Delete", "Delete what is selected"] } as const;
@@ -123,7 +131,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     /** The column is shut (the row it stands on is being scrolled). */
     close() { if (open) setOpen(false); },
     /** The X Y Z buttons look along the model's axes: there are none on a sheet (`in_2715`); Undo and Redo stay. */
-    looks(on: boolean) { shown = on; if (!on) buttons.forEach((b) => (b.style.display = "none")); },
+    looks(on: boolean) { shown = on; if (!on) [light, ...buttons].forEach((b) => (b.style.display = "none")); },
     /** The box of the row Undo X Y Z Redo as it was last placed: the bubbles on the model keep clear of it (`in_2689`, `print-chips-overlap-view-bar`). */
     rect() { return row; },
     /** The keypad is up: the whole row goes, there is no room for it (`in_2949`). */
@@ -188,7 +196,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     },
     /** Place the buttons in a column above the XYZ button, while it is open (`in_3243`, `in_3318`). */
     update(pageW: number, pageH: number, _margin: number, button: number) {
-      const sm = smallWindow(), all = [...buttons, ...steps, ...keys], root = document.documentElement;
+      const sm = smallWindow(), all = [light, ...buttons, ...steps, ...keys], root = document.documentElement;
       const hideAll = (): void => { row = null; for (const b of all) b.style.display = "none"; delete root.dataset.xyz; };
       if (away) { root.style.removeProperty("--row-h"); full.style.display = "none"; xyz.style.display = "none"; hideAll(); return; }
       xyz.style.display = "flex";
@@ -196,7 +204,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       button = Math.max(button, CORNER); // (the size of the corner buttons the column stands on, `in_3326`)
       const kv = keysOn && hasSel, keypad = parseFloat(root.style.getPropertyValue("--keypad-h")) || 0;
       /** Shift, Redo, X, Y, Z, Undo, Delete: what is shown, from the top of the column down when read backwards */
-      const items: HTMLElement[] = [...(kv ? [keys[0]!] : []), steps[1]!, ...(shown ? buttons : []), steps[0]!, ...(kv ? [keys[1]!] : [])];
+      const items: HTMLElement[] = [...(shown ? [light] : []), ...(kv ? [keys[0]!] : []), steps[1]!, ...(shown ? buttons : []), steps[0]!, ...(kv ? [keys[1]!] : [])];
       const put = (b: HTMLElement, left: number, top: number): void => { b.style.display = "flex"; b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button); b.style.zIndex = String(LAYER.topButton); /* (the column stands over the white bar, which is above the other controls) */ b.style.left = `${Math.round(left)}px`; b.style.top = `${Math.round(top)}px`; };
       for (const b of all) if (!items.includes(b)) b.style.display = "none";
       root.style.setProperty("--row-h", `${bottomBarHeight() + keypad}px`); // (how high the bar reaches from the bottom: a bar of its own stands above it, `view-06`)

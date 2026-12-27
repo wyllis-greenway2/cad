@@ -374,6 +374,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     category("view", "View", "eye", [
       { id: "view:eye", label: "Cross section", icon: "section", enabled: true, why: null },
       { id: "normalTo", label: "Normal to", icon: "normalTo", enabled: true, why: null },
+      { id: "view:light", label: "Light and quality", icon: "sun", enabled: true, why: null }, // (the light and the picture quality, `dec_look_controls`)
       { id: "view:wireframe", label: view.wireframe ? "Solid" : "Wireframe", icon: "wireframe", enabled: true, why: null },
       { id: "view:triangles", label: view.triangles ? "Hide triangles" : "Mesh triangles", icon: "triangles", enabled: true, why: null },
       category("colour", "Colour", "palette", [
