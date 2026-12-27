@@ -39,6 +39,10 @@ smaller a piece is, the more copies in the more regular order it must show.
 grooves gave a whole flower on all four sides from one reading; without depth the best of the rules tried did so on one or two. Depth also
 told copies from near misses better, clearly on three sides. One photo. Not in the app.
 
+**Rebuilding the depth (`in_3843`, asked).** Tried on the deity panel (`prototypes/scan-zones/rebuild.py`, zones written in by hand):
+one cross-section for the frames, true circles for the rims, one flower from 36 copies at even spacing, a mirror only where both sides
+agree. Frames, rims and border came out clearly better, seen as shaded pictures by the AI only. Not in the app.
+
 ## Rationale
 
 Nothing in it knows what a flower is, so it can work on a picture nobody tried. A copy that is not alike round about has no say, which keeps

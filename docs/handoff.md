@@ -12307,3 +12307,9 @@ unchanged since 3379. Main line merged in. **Run:** the experiment, typecheck, c
 
 `in_3842`: experiment `prototypes/scan-zones/depth.py`: the depth model's grooves cut the flower border right on all four sides; offered,
 not built into the app. **Run:** the experiment, check_docs. **Not run:** no tests, nothing in a browser.
+
+## Handoff 3382 — 2026-12-27
+
+`in_3843`: experiment `prototypes/scan-zones/rebuild.py`: the depth reading of the deity panel rebuilt with straight frames, true circles,
+one evenly spaced flower and a partial mirror; offered for the app, not built. **Run:** the experiment, check_docs. **Not run:** no tests,
+nothing in a browser.

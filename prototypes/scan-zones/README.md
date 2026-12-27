@@ -25,3 +25,15 @@ picture into zones by its large circles and squares?
 - Cutting along the depth's grooves: a whole, centred flower on 4 of 4 sides, from one reading (15 s in Python) as from five (230 s).
 - "Most height in the middle": 3 of 4. Without depth: symmetry alone 2, "least detail at the cut" 1, "most detail in the middle" 1.
 - A left-out copy predicted, one reading: depth 0.56, 0.54, 0.62, 0.46; edges 0.41, 0.33, 0.38, 0.46 (top, right, bottom, left).
+
+## Rebuild (`rebuild.py photo depth.npy outdir`): the depth as measurements, not as the surface
+
+**Meant to learn:** can the zones and repeats correct the depth into straight frames, true circles and one clean flower?
+
+**Learned** (same photo; the zones' places are written into the script, not found by it):
+- A frame as one cross-section for four sides, and a rim as one cross-section all round its own centre, come out clean. What was carved
+  on the rim (rope) is lost.
+- Each side of the border must be measured for itself (its grooves' start differed by 12 px between sides); placed from one centre the 36
+  copies made noise. Measured, then stamped on an even grid, they made a flower with petals, knob and grooves.
+- The petals' inner detail leans on the photo's marks, which hold paint and light as well as shape.
+- The mirror of the carved field leaves faint doubled edges by the rims.

@@ -16399,3 +16399,8 @@ After the first Find patterns (`dec_scan_compose`): patterns piece by piece, lar
 The pattern cells sometimes centre on the gap; whether the depth model could help the pattern finding (`dec_scan_compose`).
 
 > okay this looks pretty good, I am noticing it is sometimes picking the gap between the flower squares as a pattern instead of the flowers themselves, maybe it would help if we have a depth AI model to help figure out the depth of things with Scan 3, maybe it would make sense to help do some pattern recognition with depth data as well? so we can also know these have similar shapes and similar heights and match patterns etc. That might help solve the thing tracking the flower and the crack with a flower as the same? or maybe there otherways to do that too?
+
+## in_3843 — 2026-12-27 — preference
+The patterns and lines used to correct the depth model's answer into a better model (`dec_scan_compose`).
+
+> Okay so what can we do with this? combine this information with our pattern tools to create higher quality more perfect models? So pairing the edge detection, line sketch tricks, and then pattern cleaning and matching, to help inform the depth model to arrive at a model that has straight frames, correct geometric sizes, clean repeating patterns, symmetry etc?
