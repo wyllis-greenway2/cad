@@ -1,7 +1,8 @@
 """Mesh from silhouettes, assuming nothing about the object's shape.
 usage: [HEIGHT=mm] [QUANTILE=share] carve.py POSES.npz MASKS.npz OUTDIR
 
-HEIGHT is an optional hint: cameras that all look down leave a false cap above the top, and this trims it.
+Cameras that only look down leave a false cap above the top; `trim` removes it, on the assumption that the top
+is flat. HEIGHT is an optional limit on how tall the object can be.
 QUANTILE is the share of views a point may fall outside the cutout (allows for bad cutouts).
 Height on the mat is -z (see fit.py). Silhouettes cannot show hollows that no outline passes through.
 """
@@ -15,6 +16,7 @@ import export
 import fit
 
 VOXEL = 1.5  # mm on the mat as drawn
+ALLOWED = 0.003  # share of cutout area that trimming the top may lose
 MARGIN, TALLEST = 0.0, 200.0
 
 
@@ -136,6 +138,34 @@ def silhouette(verts, tris, view, K, dist):
     return canvas
 
 
+def coverage(views, around):
+    """Degrees of the circle round the object that the cameras cover, and the lowest and highest view."""
+    centres = np.array([-v[0].T @ v[1] for v in views]) - around
+    angle = np.sort(np.degrees(np.arctan2(centres[:, 1], centres[:, 0])))
+    gap = np.diff(np.r_[angle, angle[0] + 360]).max()
+    down = np.degrees(np.arctan2(-centres[:, 2], np.hypot(centres[:, 0], centres[:, 1])))
+    return 360 - gap, down.min(), down.max()
+
+
+def covered(verts, tris, views, K, dist):
+    return np.mean([(silhouette(verts, tris, v, K, dist).astype(bool) & v[2]).sum() / max(v[2].sum(), 1)
+                    for v in views])
+
+
+def trim(verts, tris, views, K, dist):
+    views = views[::3]
+    full = covered(verts, tris, views, K, dist)
+    low, high = 0.5 * -verts[:, 2].min(), -verts[:, 2].min()  # heights; height is -z
+    for _ in range(8):
+        mid = (low + high) / 2
+        cut = np.c_[verts[:, :2], np.maximum(verts[:, 2], -mid)]
+        if full - covered(cut, tris, views, K, dist) > ALLOWED:
+            low = mid
+        else:
+            high = mid
+    return np.c_[verts[:, :2], np.maximum(verts[:, 2], -high)]
+
+
 def main(poses, masks, outdir):
     views, K, dist = fit.load(poses, masks)
     global TALLEST
@@ -146,11 +176,19 @@ def main(poses, masks, outdir):
     used = [i for i in range(len(views)) if i not in held]
     verts, tris = build(pts, axes, [views[i] for i in used], K, dist, float(os.environ.get("QUANTILE", 0.08)))
 
+    verts = trim(verts, tris, [views[i] for i in used], K, dist)
+
     score = []
     for i in held:
         a, b = silhouette(verts, tris, views[i], K, dist) > 0, views[i][2]
         score.append((a & b).sum() / (a | b).sum())
     print("held-out views", len(held), "median overlap", round(float(np.median(score)), 3))
+
+    round_it, low, high = coverage(views, (verts.max(0) + verts.min(0)) / 2)
+    print(f"cameras cover {round_it:.0f} degrees round the object, looking down {low:.0f} to {high:.0f} degrees")
+    if round_it < 270:
+        print("WARNING: not filmed from all round, so the shape is unreliable on the unseen side")
+    np.savez_compressed(outdir + "/mesh_world.npz", verts=verts, tris=tris)
 
     mid = (verts.max(0) + verts.min(0)) / 2
     local = (verts - [mid[0], mid[1], 0]) * [1, -1, -1]

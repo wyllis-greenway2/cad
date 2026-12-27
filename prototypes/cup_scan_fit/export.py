@@ -47,7 +47,7 @@ def render(tris, yaw, pitch, size=600):
     normal /= np.linalg.norm(normal, axis=1, keepdims=True) + 1e-12
     shade = 60 + 180 * np.abs(normal @ np.array([0.3, -0.5, 0.81]))
     img = np.full((size, size, 3), 255, np.uint8)
-    scale = size / 190
+    scale = size / max(190, 1.1 * np.linalg.norm(np.ptp(tris.reshape(-1, 3), axis=0)))  # whole object in view
     for i in np.argsort(v[:, :, 2].mean(1)):  # far to near
         pts = (v[i, :, :2] * [scale, scale] + size / 2).astype(np.int32)
         cv2.fillConvexPoly(img, pts, (int(shade[i]),) * 3, cv2.LINE_AA)
