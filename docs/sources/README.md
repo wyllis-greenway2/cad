@@ -611,3 +611,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | huggingface.co/onnx-community/depth-anything-v2-small (file list and tag) | read, nothing downloaded | tagged Apache-2.0, no licence file | the browser-ready files: 19 to 99 MB; no token shown | here |
 | github.com/microsoft/onnxruntime LICENSE | read | MIT | the runtime that would run it | here |
 | Depth Anything V2 paper, arXiv 2406.09414 (the copy on huggingface.co/papers) | partly read | | training data: 595K synthetic and 62M pseudo-labelled real pictures; **the datasets' own terms not checked** | here |
+
+## Scan to Sketch, patterns (`dec_scan_compose`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Twelve pictures of carvings and drawn borders, attached to the chat (some carry a maker's watermark or handle); files not kept | sent (`in_3836`), 2026-12-27 | not the project's: not kept, not shipped | trying the pattern finder | `dec_scan_compose` |

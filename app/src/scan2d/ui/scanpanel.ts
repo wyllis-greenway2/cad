@@ -11,8 +11,10 @@ type Grey = { data: Uint8Array; w: number; h: number };
 /** What came of a repeated shape: the copies found, one of them and the combined one, with its outlines (in the box's own pixels, `size` wide and high). */
 export interface ScanRepeat { copies: { box: ScanBox; used: boolean }[]; combined: boolean; count: number; one: Grey; unit: Grey; lines: [number, number][][]; size: [number, number] }
 export type ScanBox = [number, number, number, number];
-export interface ScanSays { choose(): void; as(what: ScanAs): void; cleanup(level: number): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void }
-export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null }
+/** A found pattern as the screen lists it: how much of the picture bears it out, and whether it is used. */
+export interface PatternSeen { kind: "repeat" | "mirror" | "turn"; axis: string; order: number; share: number; on: boolean }
+export interface ScanSays { choose(): void; as(what: ScanAs): void; cleanup(level: number): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void; /** look for what repeats and mirrors */ find(): void; pattern(i: number, on: boolean): void; perfect(value: number): void; strict(value: number): void }
+export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null; /** null: not looked for */ patterns: PatternSeen[] | null; perfect: number; strict: number }
 
 export function createScanPanel(host: HTMLElement, steps: readonly string[], say: ScanSays) {
   const veil = document.createElement("div");
@@ -42,6 +44,31 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   dark.type = "range"; dark.min = "0"; dark.max = "100"; dark.step = "5";
   const darkRow = panelRow(t("Darkness"), dark);
   dark.addEventListener("change", () => say.dark(Number(dark.value)));
+  // what repeats and mirrors (`dec_scan_compose`): looked for when asked, each tick a pattern, and how far to follow them
+  const find = textButton("Find patterns", { click: () => say.find() });
+  const list = document.createElement("div");
+  const none = noteBox("info");
+  const slider = (label: string, step: number, moved: (v: number) => void) => {
+    const s = document.createElement("input");
+    s.type = "range"; s.min = "0"; s.max = "100"; s.step = String(step);
+    const row = panelRow(t(label), s);
+    s.addEventListener("input", () => { row.hint.textContent = `${s.value}%`; });
+    s.addEventListener("change", () => moved(Number(s.value)));
+    return { el: row.el, set: (v: number): void => { s.value = String(v); row.hint.textContent = `${v}%`; } };
+  };
+  const perfect = slider("Perfect", 10, (v) => say.perfect(v)), strict = slider("Strictness", 5, (v) => say.strict(v));
+  const nameOf = (p: PatternSeen): string => p.kind === "turn" ? t("Turns {0} times", p.order) : p.kind === "repeat" ? t(p.axis === "across" ? "Repeats across" : "Repeats down") : p.axis === "upright" ? t("Left-right mirror") : p.axis === "level" ? t("Top-bottom mirror") : `${t("Slanted mirror")} ${p.axis === "falling" ? "\u2572" : "\u2571"}`;
+  const listPatterns = (seen: PatternSeen[]): void => {
+    list.replaceChildren(...seen.map((p, i) => {
+      const row = document.createElement("label"), tick = document.createElement("input"), says = document.createElement("span");
+      row.style.cssText = `display:flex;gap:${SPACE.loose};align-items:center;cursor:pointer`;
+      tick.type = "checkbox"; tick.checked = p.on;
+      tick.addEventListener("change", () => say.pattern(i, tick.checked));
+      says.textContent = `${nameOf(p)} · ${Math.round(p.share * 100)}%`;
+      row.append(tick, says);
+      return row;
+    }));
+  };
   // the area: once asked for, the next drag on the picture is the box
   let boxing = false, corner: [number, number] | null = null, box: ScanBox | null = null, shownNow: ScanShown | null = null;
   const areaPick = textButton("Choose area", { click: () => { boxing = true; box = null; view.style.cursor = "crosshair"; view.style.touchAction = "none"; setNote(note, t("Drag a box on the picture.")); } });
@@ -101,7 +128,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
   const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Make sketch", click: () => say.make(width.value) });
-  card.append(panelTitle(t("Scan to Sketch")), note, choose, kindRow.el, areaPick, areaAll, dialRow.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
+  card.append(panelTitle(t("Scan to Sketch")), note, choose, kindRow.el, areaPick, areaAll, dialRow.el, find, list, none, perfect.el, strict.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
 
   // while the screen is open its keys and pointers are its own: nothing reaches the model
   const onKey = (e: KeyboardEvent): void => {
@@ -134,6 +161,12 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
       merged.says.textContent = v.repeat.combined ? t("{0} copies combined", v.repeat.count) : "";
       merged.el.style.display = v.repeat.combined ? "block" : "none";
     }
+    const lineArt = v.as === "photo" || v.as === "drawing", seen = lineArt ? v.patterns : null;
+    find.style.display = v.picture && lineArt && !v.patterns ? "block" : "none";
+    listPatterns(seen ?? []);
+    setNote(none, seen && !seen.length ? t("No patterns were found.") : null);
+    perfect.el.style.display = strict.el.style.display = seen?.length ? "block" : "none";
+    perfect.set(v.perfect); strict.set(v.strict);
     unerase.style.display = art && !repeat && v.erased ? "block" : "none";
     widthRow.el.style.display = ready ? "block" : "none";
     widthRow.label.textContent = art ? t("Width") : t("Longest length"); // (a part's trace is turned, line art is not)

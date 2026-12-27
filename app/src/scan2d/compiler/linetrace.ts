@@ -175,7 +175,7 @@ const smooth = (p: V[], passes: number): V[] => {
   return p;
 };
 
-function simplify(p: V[], tol: number): V[] {
+export function simplify(p: V[], tol: number): V[] {
   if (p.length < 3) return p;
   const a = p[0]!, b = p[p.length - 1]!, dx = b[0] - a[0], dy = b[1] - a[1], n = Math.hypot(dx, dy);
   let far = 0, at = 0;
