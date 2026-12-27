@@ -14131,3 +14131,8 @@ After the AI agreed and proposed carving a mesh from the videos:
 Said about the phone-scanner prototype, on what the scanner may require of the person using it.
 
 > well the other thing is that we really need to make a generic tool in general and a lot of people might not have a printer or screen or good floor, is there something we can always reliably know someone will have that will work? for example what about just a blank sheet of paper? maybe with a single dot drawn in the corner? so the outline of the sheet itself tells the position? or what about just positioning any other objects around it like coins, or something? or would a regular statement work? just a sheet of paper covered in writing of some kind? Or maybe other every day household goods?
+
+## in_3384 — 2026-12-27 — directive
+Said about the phone-scanner prototype, after the AI asked for the cup's real height and rim width.
+
+> fix the cutouts so they only grab the cup, I dont know the real dimensions but they also dont really matter because we can scale later once a user tells us a measure, all that matters is we accurately capture relative dimensions
