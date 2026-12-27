@@ -81,6 +81,7 @@ Object.assign(ICONS, {
   brushPinch: svg('<path d="M1.5 12.5c3.5 0 5.5-2 6.5-8 1 6 3 8 6.5 8"/><path d="M1.5 4.5h3.5M3.4 2.9L5 4.5 3.4 6.1M14.5 4.5H11M12.6 2.9L11 4.5l1.6 1.6"/>'),
   paintbrush: svg('<path d="M14 2c-2.5.8-6 3.8-7.4 6.2l1.200 1.2C10.200 8 13.2 4.500 14 2z"/><path d="M6.2 9.2c-1.8 0-2.6 1.2-2.8 2.4-.1.9-.7 1.500-1.400 1.800 1 .8 4.6.9 5.2-1.400.3-1.200-.1-2.2-1-2.800z" fill="currentColor" fill-opacity=".25"/>'),
   molding: svg('<path d="M1.5 13C5 13 4 6 8 6s3 7 6.5 7"/><path d="M1.5 9.5C5 9.5 4 2.5 8 2.5s3 7 6.5 7"/>'), // (a strip laid along a path)
+  deform: svg('<path d="M2 3.5Q8 6.5 14 3.5M2 8Q8 11 14 8M2 12.5Q8 15.5 14 12.5M2 3.5v9M8 5v9M14 3.5v9"/>'), // (a lattice, bowed)
   slash: svg('<path d="M3 4h7l-6 9H3z" opacity=".45"/><path d="M14 1.8L2.5 14.5"/><path d="M11.5 7.5L13 6.5V13H6.5l1-1.2"/>'), // (a part, and the line that takes a side off it)
   // (the two of the Sculpt group: a mesh is a sheet with spikes, a smooth cage a square sheet bent like a saddle, `dec_smooth_cage`)
   detailMesh: svg('<path d="M1.5 12.5L4 6l2 4 2-7.5 2 7.5 2-4 2.5 6.5z"/><path d="M1.5 12.5l2 1.8h9l2-1.8"/>'),

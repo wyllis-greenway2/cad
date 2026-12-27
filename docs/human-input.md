@@ -16208,3 +16208,8 @@ Scan 3's own preview against the world view, and the light.
 Whether an existing detailed mesh can be bent, twisted or flattened with cage controls. With a model file (an imported carved panel). Nothing decided or built.
 
 > Hey I have a question, can we have basically  cage controls on a mesh? or cage a mesh? so the idea would be that you want to modify an already existing complicated mesh but in a smooth curving form way, for example I have this really complicated carved panel, but lets just say that I want to get a twist out of it or bow to make it more flat overall without really modifying the surface pattern itself, kind of like deforming a rubber part that is still full of surface detail.
+
+## in_3804 — 2026-12-27 — approval
+Approves building the lattice round a mesh with a one-press flatten (`dec_deform_cage`).
+
+> Build cage and Flatten

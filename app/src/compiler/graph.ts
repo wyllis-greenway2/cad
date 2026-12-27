@@ -841,6 +841,11 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         ops.push({ id: xid, type: "carve", ref: face(p.face), ...(p.from ? { from: face(p.from) } : {}), pattern: String(p.pattern ?? "flutes"), pitch: Number(p.pitch), width: Number(p.width), depth: Number(p.depth), follow: String(p.follow ?? "edge"), ...(p.picture ? { picture: String(p.picture) } : {}) } as unknown as (typeof ops)[number]);
         break;
       }
+      case "deform": {
+        // a body bent by the cage round it (`dec_deform_cage`): made on triangles
+        ops.push({ id: xid, type: "deform", body: String(st.params.body ?? ""), data: String(st.params.data ?? "") } as unknown as (typeof ops)[number]);
+        break;
+      }
       case "molding": {
         // a section run along a path drawn on a body (`dec_traced_trim`): made on triangles, as a carving is
         const p = st.params;

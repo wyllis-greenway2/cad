@@ -12150,3 +12150,7 @@ Next: make that automatic, without knowing where the handle is.
 ## Handoff 3344 — 2026-12-27
 
 `in_3803`: answered a question on deforming a detailed mesh by a cage (a lattice round it, and a one-press flatten); offered, not built. **Run:** the record check.
+
+## Handoff 3345 — 2026-12-27
+
+`in_3804`: built Deform cage (`math/deform.ts`, the `deform` step, the tool with draggable points and a Flatten slider). Not there yet: reopening a step to move its points, or editing its flatten amount from History (undo and redo it, or add another). **Run:** typecheck, record, text, word and layer checks. **Not run:** the tool, in the app or the kernel.
