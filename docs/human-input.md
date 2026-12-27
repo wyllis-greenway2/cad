@@ -16364,3 +16364,8 @@ Apply and cancel do not always work in the tools in hand; asks whether they are 
 Asked whether to try sharper outlines to remove the dent under the handle.
 
 > Try sharper outlines
+
+## in_3836 — 2026-12-27 — approval
+Try combining repeats and mirrors on the frieze photo, proposed in answer to the question before it.
+
+> Try it on this photo

@@ -12269,3 +12269,7 @@ list: sharper outlines, a finer grid; a second scan for a real combining test.
 
 `in_3835`: outlines are now used at full stored size; the mug is smoother and the dent under the handle about 1 mm
 shallower. Next: cut out at higher resolution still, or a better capture from the owner.
+
+## Handoff 3374 — 2026-12-27
+
+`in_3836`: experiment `prototypes/scan3d-repeat/`: reading the depth in overlapping pieces is clearly better on the owner's frieze; combining repeats/mirrors was worse with this alignment. The app is unchanged.
