@@ -12211,3 +12211,7 @@ Not tried on any other object.
 ## Handoff 3359 — 2026-12-27
 
 `in_3819`: Mesh detail changes its own step when opened again (finer mesh from `kernel.exportMesh` of the history before it), with checks (closed surface in preview, sculpted since, later step failing is undone, warnings). `check_layers` fails on `shared/memory.ts` (not this session's; pinned in the roadmap). Typecheck, docs, i18n and words pass; **not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3360 — 2026-12-27
+
+`in_3820`. Authorised measurement, headless with software graphics (the graphics card's time is not measured), 10, 40 and 100 extruded cylinders (100: 25k triangles). At 100: `frameOf` 3 ms a frame, body rebuild 1.5 ms (5.5 max), an edit waits about 240 ms on the kernel. So neither approved item (reusing `frameOf` work, rebuilding only changed bodies) is worth building for this kind of model. A CPU profile of orbiting showed `learn.frame` working out its facts about the whole model every frame (`factsOf`, `sketchesOfStep`), about 40% of the app's own frame time; offered to the owner, not changed.

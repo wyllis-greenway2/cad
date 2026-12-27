@@ -16287,3 +16287,8 @@ Answering the list of speed savings (saving in the background, orbit reuse, memo
 Build going back to the finer mesh, with the failure checks listed in answer to the question before it.
 
 > Build it with checks
+
+## in_3820 — 2026-12-27 — directive
+Answering "Should I measure orbiting and editing on a heavy model before building the rest?".
+
+> Measure them
