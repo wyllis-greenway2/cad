@@ -984,7 +984,6 @@ export const VI: Record<string, string> = {
   "Teach the tips for this way of working": "Dạy các mẹo cho cách làm việc này",
   "Text": "Văn bản",
   "Text: the text that was being placed is not there any more": "Văn bản: văn bản đang đặt không còn nữa",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "Bản phác đó đang mở nên vẫn hiển thị. Thoát bản phác, rồi ẩn nó",
   "The XY plane (floor)": "Mặt phẳng XY (sàn)",
   "The XZ plane (front)": "Mặt phẳng XZ (trước)",
   "The YZ plane (side)": "Mặt phẳng YZ (bên)",

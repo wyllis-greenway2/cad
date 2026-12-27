@@ -984,7 +984,6 @@ export const EN: readonly string[] = [
   "Teach the tips for this way of working",
   "Text",
   "Text: the text that was being placed is not there any more",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it",
   "The XY plane (floor)",
   "The XZ plane (front)",
   "The YZ plane (side)",

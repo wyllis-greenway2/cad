@@ -984,7 +984,6 @@ export const ID: Record<string, string> = {
   "Teach the tips for this way of working": "Ajarkan tips untuk cara kerja ini",
   "Text": "Teks",
   "Text: the text that was being placed is not there any more": "Teks: teks yang sedang ditempatkan sudah tidak ada",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "Sketsa itu terbuka, jadi tetap ditampilkan. Keluar dari sketsa, lalu sembunyikan",
   "The XY plane (floor)": "Bidang XY (lantai)",
   "The XZ plane (front)": "Bidang XZ (depan)",
   "The YZ plane (side)": "Bidang YZ (samping)",

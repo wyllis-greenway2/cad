@@ -984,7 +984,6 @@ export const SV: Record<string, string> = {
   "Teach the tips for this way of working": "Lär ut tipsen för det här arbetssättet",
   "Text": "Text",
   "Text: the text that was being placed is not there any more": "Text: texten som placerades finns inte kvar",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "Den skissen är öppen, så den förblir synlig. Avsluta skissen och dölj den sedan",
   "The XY plane (floor)": "XY-planet (golv)",
   "The XZ plane (front)": "XZ-planet (framsida)",
   "The YZ plane (side)": "YZ-planet (sida)",

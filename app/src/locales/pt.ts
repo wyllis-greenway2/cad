@@ -984,7 +984,6 @@ export const PT: Record<string, string> = {
   "Teach the tips for this way of working": "Ensinar as dicas para este modo de trabalho",
   "Text": "Texto",
   "Text: the text that was being placed is not there any more": "Texto: o texto que estava sendo colocado não existe mais",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "Esse esboço está aberto, por isso continua visível. Saia do esboço e depois oculte-o",
   "The XY plane (floor)": "O plano XY (piso)",
   "The XZ plane (front)": "O plano XZ (frente)",
   "The YZ plane (side)": "O plano YZ (lateral)",

@@ -984,7 +984,6 @@ export const KO: Record<string, string> = {
   "Teach the tips for this way of working": "이 작업 방식의 팁 알려주기",
   "Text": "텍스트",
   "Text: the text that was being placed is not there any more": "텍스트: 배치 중이던 텍스트가 더 이상 없습니다",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "그 스케치는 열려 있어 계속 표시됩니다. 스케치를 종료한 다음 숨기세요",
   "The XY plane (floor)": "XY 평면 (바닥)",
   "The XZ plane (front)": "XZ 평면 (정면)",
   "The YZ plane (side)": "YZ 평면 (측면)",

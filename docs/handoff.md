@@ -11976,3 +11976,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3301 — 2026-12-27
 
 `in_3750`. Offset of a cylinder's top face gave two half arcs: the rim is two kernel edges. `offsetbody.ts` `bodyOutline` now takes arcs of one circle that close as that circle. A sketch already made keeps its two arcs. Read and `typecheck` only, not tested or seen in a browser.
+
+## Handoff 3302 — 2026-12-27
+
+`in_3751`. An open sketch is now closed (no refusal) for: clearance tool, boolean, body repeat, hollow and split waiting for a body, sculpt, cage, slash, molding, connect, carve, fasteners, path repeat, hiding the open sketch. Link/unlink, suppress and step move no longer refuse for an armed tool with nothing placed. Left as they are: undo stops at the sketch start (`in_2670`); a number typed with only a body edge selected does not fillet from a sketch. `typecheck`, `check_i18n`, `check_docs` only; not tested or seen in a browser. Tests that expect the old hide refusal or the old clearance message may be out of date.

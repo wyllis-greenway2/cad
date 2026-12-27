@@ -984,7 +984,6 @@ export const HI: Record<string, string> = {
   "Teach the tips for this way of working": "इस तरीके से काम करने के सुझाव सिखाएँ",
   "Text": "टेक्स्ट",
   "Text: the text that was being placed is not there any more": "टेक्स्ट: जिस टेक्स्ट को रखा जा रहा था वह अब नहीं है",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "वह स्केच खुला है, इसलिए दिखता रहेगा। स्केच से बाहर निकलें, फिर उसे छिपाएँ",
   "The XY plane (floor)": "XY प्लेन (फ़र्श)",
   "The XZ plane (front)": "XZ प्लेन (सामने)",
   "The YZ plane (side)": "YZ प्लेन (बगल)",

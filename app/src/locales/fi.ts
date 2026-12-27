@@ -984,7 +984,6 @@ export const FI: Record<string, string> = {
   "Teach the tips for this way of working": "Opeta vihjeet tälle työtavalle",
   "Text": "Teksti",
   "Text: the text that was being placed is not there any more": "Teksti: sijoitettavana ollutta tekstiä ei enää ole",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "Luonnos on auki, joten se pysyy näkyvissä. Poistu luonnoksesta ja piilota se sitten",
   "The XY plane (floor)": "XY-taso (lattia)",
   "The XZ plane (front)": "XZ-taso (etu)",
   "The YZ plane (side)": "YZ-taso (sivu)",

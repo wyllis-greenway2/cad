@@ -984,7 +984,6 @@ export const TH: Record<string, string> = {
   "Teach the tips for this way of working": "สอนเคล็ดลับสำหรับวิธีทำงานแบบนี้",
   "Text": "ข้อความ",
   "Text: the text that was being placed is not there any more": "ข้อความ: ข้อความที่กำลังวางไม่อยู่แล้ว",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "สเก็ตช์นั้นยังเปิดอยู่ จึงยังแสดงอยู่ ออกจากสเก็ตช์ก่อน แล้วค่อยซ่อน",
   "The XY plane (floor)": "ระนาบ XY (พื้น)",
   "The XZ plane (front)": "ระนาบ XZ (ด้านหน้า)",
   "The YZ plane (side)": "ระนาบ YZ (ด้านข้าง)",

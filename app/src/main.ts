@@ -630,6 +630,8 @@ function ringPick(id: string): void {
     if (typeof input.showPicker === "function") input.showPicker(); else input.click();
     return;
   }
+  // the page's tools that work on bodies close an open sketch first, so that none is left behind them
+  if (state.sketchOn && !state.partCut && [SCULPT_ID, CAGE_ID, SLASH_ID, MOLDING_ID, CONNECT_ID, CARVE_ID, "tool:fasteners", "repeat:path"].includes(id)) dispatch({ type: "exitSketch" });
   if (id === SCULPT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); sculptOpen(); return; }
   if (id === CAGE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); cageOpen(); return; }
   if (id === SLASH_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); slashOpen(); return; }

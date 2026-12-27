@@ -984,7 +984,6 @@ export const ZH: Record<string, string> = {
   "Teach the tips for this way of working": "讲解这种操作方式的提示",
   "Text": "文字",
   "Text: the text that was being placed is not there any more": "文字：正在放置的文字已不存在",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "该草图处于打开状态，因此保持显示。请先退出草图，再将其隐藏",
   "The XY plane (floor)": "XY 平面（地面）",
   "The XZ plane (front)": "XZ 平面（正面）",
   "The YZ plane (side)": "YZ 平面（侧面）",

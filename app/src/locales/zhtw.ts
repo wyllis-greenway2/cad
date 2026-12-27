@@ -984,7 +984,6 @@ export const ZHTW: Record<string, string> = {
   "Teach the tips for this way of working": "教我這種操作方式的提示",
   "Text": "文字",
   "Text: the text that was being placed is not there any more": "文字：正在放置的文字已不存在",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "該草圖已開啟，所以仍會顯示。請先結束草圖，再隱藏它",
   "The XY plane (floor)": "XY 平面（地面）",
   "The XZ plane (front)": "XZ 平面（前面）",
   "The YZ plane (side)": "YZ 平面（側面）",

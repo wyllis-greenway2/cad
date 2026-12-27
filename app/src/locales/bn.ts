@@ -984,7 +984,6 @@ export const BN: Record<string, string> = {
   "Teach the tips for this way of working": "এই কাজের ধরনের টিপস শিখুন",
   "Text": "লেখা",
   "Text: the text that was being placed is not there any more": "লেখা: যে লেখা বসানো হচ্ছিল তা আর নেই",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "সেই স্কেচ খোলা, তাই দেখানোই থাকবে। স্কেচ থেকে বেরিয়ে তারপর লুকান",
   "The XY plane (floor)": "XY তল (মেঝে)",
   "The XZ plane (front)": "XZ তল (সামনে)",
   "The YZ plane (side)": "YZ তল (পাশ)",

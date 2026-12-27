@@ -984,7 +984,6 @@ export const DA: Record<string, string> = {
   "Teach the tips for this way of working": "Lær tipsene til denne arbejdsmåde",
   "Text": "Tekst",
   "Text: the text that was being placed is not there any more": "Tekst: den tekst, der var ved at blive placeret, findes ikke mere",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "Den skitse er åben, så den forbliver vist. Afslut skitse, og skjul den derefter",
   "The XY plane (floor)": "XY-planet (gulv)",
   "The XZ plane (front)": "XZ-planet (front)",
   "The YZ plane (side)": "YZ-planet (side)",

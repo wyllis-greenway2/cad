@@ -1737,7 +1737,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (act === "edit") return doRepeatEditStep(s, id); // (a step that is a repeat of the body: its numbers are set again, `in_257`)
   if (act === "sketch" && id.startsWith("sk:")) { // (the eye of a sketch's row, `in_2079`: every sketch has one, whether or not a step took it; it is the person's, kept with the model; a sketch shown through its step is kept shown, then this one is turned)
     const sc = sceneOf(s.session), k = id.slice(3), via = s.showSketch ? sc.steps.find((x) => x.id === s.showSketch) : undefined;
-    if (s.sketchOn && k === (s.sketchOn.edit?.id ?? s.session.sketchNow?.id)) return { ...s, session: { ...s.session, message: "That sketch is open, so it stays shown. Exit sketch, then hide it" } }; // (a hidden sketch that is open left the person in a sketch with nothing to draw on, `in_2849`, `in_2850`)
+    if (s.sketchOn && k === (s.sketchOn.edit?.id ?? s.session.sketchNow?.id)) s = { ...s, sketchOn: null, tool: null, resume: null }; // (the open sketch is closed and then hidden: a hidden sketch left open had nothing to draw on, `in_2849`, `in_2850`)
     const rev = via ? sketchesOfStep(sc, via) : [];
     const on = rev.includes(k) || sketchShown(sc, k);
     const set: Record<string, boolean> = { ...Object.fromEntries(rev.map((r) => [r, true])), [k]: !on };
@@ -1784,7 +1784,7 @@ function doLinkStep(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);
   const st = sc.steps.find((x) => x.id === id);
   if (!st) return s;
-  if (s.op || s.tool || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then link or unlink the body" } };
+  if (s.op || s.tool?.points.length || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then link or unlink the body" } };
   const was = isLinked(st);
   const made = linkCommand(sc, id, !was, false, () => lastMadeFigures(s.session.history, id));
   if ("why" in made) return { ...s, session: { ...s.session, message: made.why, ...(made.offer ? { conflict: { culprits: [], victims: made.offer.victims, retry: made.offer.retry } } : {}) } };
@@ -1797,7 +1797,7 @@ export function doSuppress(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);
   const st = sc.steps.find((x) => x.id === id);
   if (!st) return s;
-  if (s.op || s.tool || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then suppress the step" } };
+  if (s.op || s.tool?.points.length || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then suppress the step" } };
   const made = suppressCommand(sc, id);
   if (!made.ok) return { ...s, session: { ...s.session, message: made.why } };
   const mates = cutMates(sc, id), head = cutHead(sc, id);
@@ -1820,7 +1820,7 @@ export function doStepMove(s: AppState, id: string, before: string | null): AppS
   if (!sc.steps.some((x) => x.id === id)) return s;
   const say = (message: string): AppState => ({ ...s, session: { ...s.session, message } });
   if (h.cursor < h.commands.length) return say(REORDER_WORDS.notAtEnd);
-  if (s.op || s.tool || s.repeat || s.stepEdit) return say(REORDER_WORDS.busy);
+  if (s.op || s.tool?.points.length || s.repeat || s.stepEdit) return say(REORDER_WORDS.busy);
   const made = moveCommand(sc, id, before);
   if (!made.ok) return say(made.why);
   if (!made.command) return s; // (let go where it stood)

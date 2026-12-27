@@ -984,7 +984,6 @@ export const NL: Record<string, string> = {
   "Teach the tips for this way of working": "De tips voor deze werkwijze aanleren",
   "Text": "Tekst",
   "Text: the text that was being placed is not there any more": "Tekst: de tekst die werd geplaatst bestaat niet meer",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "Die schets is open en blijft dus zichtbaar. Verlaat de schets en verberg hem dan",
   "The XY plane (floor)": "Het XY-vlak (vloer)",
   "The XZ plane (front)": "Het XZ-vlak (voorkant)",
   "The YZ plane (side)": "Het YZ-vlak (zijkant)",

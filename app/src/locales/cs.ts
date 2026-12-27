@@ -984,7 +984,6 @@ export const CS: Record<string, string> = {
   "Teach the tips for this way of working": "Naučit tipy pro tento způsob práce",
   "Text": "Text",
   "Text: the text that was being placed is not there any more": "Text: text, který se umísťoval, už neexistuje",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "Tato skica je otevřená, proto zůstává zobrazena. Ukončete skicu a potom ji skryjte",
   "The XY plane (floor)": "Rovina XY (podlaha)",
   "The XZ plane (front)": "Rovina XZ (přední)",
   "The YZ plane (side)": "Rovina YZ (boční)",

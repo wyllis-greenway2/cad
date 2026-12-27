@@ -984,7 +984,6 @@ export const JA: Record<string, string> = {
   "Teach the tips for this way of working": "この操作方法のヒントを表示",
   "Text": "テキスト",
   "Text: the text that was being placed is not there any more": "テキスト: 配置中だったテキストはもうありません",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "そのスケッチは開いているため表示されたままです。スケッチを終了してから非表示にしてください",
   "The XY plane (floor)": "XY平面 (床)",
   "The XZ plane (front)": "XZ平面 (正面)",
   "The YZ plane (side)": "YZ平面 (側面)",

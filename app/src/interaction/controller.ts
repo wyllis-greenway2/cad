@@ -186,6 +186,8 @@ function reduceOpen(s: AppState, i: Intent, env: Env): AppState {
     if (kept.length !== next.bodyConstraints.length) next = { ...next, bodyConstraints: kept };
   }
   if (next.consFor && !selectionOf(next.session).includes(next.consFor)) next = { ...next, consFor: null }; // (the constraints icon of a double clicked body goes when it is no longer selected, `in_1160`)
+  // the clearance tool asked for from a sketch: the sketch is closed for it, as for any operation that needs it closed
+  if (next.panel === "fits" && s.panel !== "fits" && (next.sketchOn || next.tool) && !next.op && !next.repeat && !next.cut && !next.picking && !next.awaiting) next = { ...next, sketchOn: null, sketchBack: null, tool: null, resume: null };
   // the clearance tool is open while its list is: another tool taken up puts both away, for its clicks would be caught (`dec_clearance_tool`)
   if (next.panel === "fits" && (next.tool || next.op || next.repeat || next.cut || next.sketchOn || next.picking || next.awaiting)) next = { ...next, panel: null, fitting: null, ...(s.panel === "fits" ? {} : { session: { ...next.session, message: "finish or cancel what is open first" } }) };
   else if (next.panel === "fits" && !next.fitting) next = { ...next, fitting: openFit(sceneOf(next.session), selectionOf(next.session)), session: { ...next.session, click: { ...next.session.click, selection: [] } } };
@@ -216,9 +218,11 @@ function reduceOpen(s: AppState, i: Intent, env: Env): AppState {
   const ofBody = (o: NonNullable<typeof next.op>) => !!o.parts.length && !o.parts.every((r) => sceneOf(next.session).parts[r]?.origin === "drawn");
   const leaves = (o: NonNullable<typeof next.op>) => ENDS_SKETCH.has(o.kind) || (LEAVES_ON_BODY.has(o.kind) && ofBody(o));
   // a loft or a sweep waiting for what to click (`picking`) has begun too: the sketch is left then and not when the options open (`in_2664`), and what is clicked is picked from outside it
-  const waiting = !!next.picking && !s.picking && !next.op && ENDS_SKETCH.has(next.picking.kind);
+  const waiting = !!next.picking && !s.picking && !next.op && (ENDS_SKETCH.has(next.picking.kind) || next.picking.kind === "hollow" || next.picking.kind === "split"); // (a hollow and a split are only of a body)
   const begun = waiting || (!!next.op && (!s.op || s.op.kind !== next.op.kind) && leaves(next.op));
   if (next.sketchOn && !next.op && next.tool && (next.tool.kind === "gear" || next.tool.kind === "model" || next.tool.kind === "solid")) next = { ...next, sketchOn: null, sketchBack: null };
+  // a boolean, and a repeat of a body, begun from a sketch close it too (a repeat of a drawn figure is part of the sketch); the "Sketch ended" note below offers the way back
+  if (next.sketchOn && ((!!next.cut && !s.cut) || (!!next.repeat && !s.repeat && ofBody(next.repeat.op)))) next = { ...next, sketchOn: null, sketchBack: null, tool: null };
   // the view held when a sketch is entered is kept with it, for Exit sketch to go back to (`in_2691` question 27): it is the view before the press that began the sketch, and it stays through a change of the sketch's plane or cut
   if (next.sketchOn && !next.sketchOn.view) { const c = s.anim?.to ?? s.cam; next = { ...next, sketchOn: { ...next.sketchOn, view: s.sketchOn?.view ?? s.sketchBack?.view ?? { azimuth: c.azimuth, elevation: c.elevation, straight: c.straight, target: c.target, distance: c.distance } } }; }
   if (begun && next.sketchOn) {

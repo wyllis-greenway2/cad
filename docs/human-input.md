@@ -15940,3 +15940,7 @@ Traced trim: draw it freehand or point by point on the surface, with the cut too
 ## in_3750 — 2026-12-27 — directive
 
 > Why did it break this offset line into two halves?
+
+## in_3751 — 2026-12-27 — directive
+
+> I am having a problem where you get stuck in the sketch mode too easily, The idea was to make to easier to make a continuous sketch, can we try this, can we make exiting and entering sketch mode easier. Can we try this can we have it so that if you try to do an operation that needs sketch mode to be closed, then it just closes it for you? Do you think that could get buggy or it is a good idea?

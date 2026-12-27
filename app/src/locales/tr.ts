@@ -984,7 +984,6 @@ export const TR: Record<string, string> = {
   "Teach the tips for this way of working": "Bu çalışma biçiminin ipuçlarını öğret",
   "Text": "Metin",
   "Text: the text that was being placed is not there any more": "Metin: yerleştirilmekte olan metin artık yok",
-  "That sketch is open, so it stays shown. Exit sketch, then hide it": "Bu eskiz açık, bu yüzden görünür kalır. Eskizden çıkın, sonra gizleyin",
   "The XY plane (floor)": "XY düzlemi (zemin)",
   "The XZ plane (front)": "XZ düzlemi (ön)",
   "The YZ plane (side)": "YZ düzlemi (yan)",
