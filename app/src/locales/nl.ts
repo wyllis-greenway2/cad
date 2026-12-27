@@ -6955,6 +6955,7 @@ export const NL: Record<string, string> = {
   "Sculpt: stretched": "Boetseren: uitgerekt",
   "What this push does to the sculpting": "Wat dit duwen of trekken met het boetseerwerk doet",
   "Flatten": "Afvlakken",
+  "Flatten: nothing to take out, one face is already flat": "Vlakken: niets te doen, één kant is al vlak",
   "Deform cage": "Vervormkooi",
   "Cage points": "Kooipunten",
   "Cage points moved were put back": "Verplaatste kooipunten teruggezet",

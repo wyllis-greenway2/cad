@@ -6955,6 +6955,7 @@ export const FR: Record<string, string> = {
   "Sculpt: stretched": "Sculpture : étirée",
   "What this push does to the sculpting": "Ce que cette poussée ou traction fait à la sculpture",
   "Flatten": "Aplatir",
+  "Flatten: nothing to take out, one face is already flat": "Aplatir : rien à retirer, une face est déjà plane",
   "Deform cage": "Cage de déformation",
   "Cage points": "Points de cage",
   "Cage points moved were put back": "Points déplacés remis en place",

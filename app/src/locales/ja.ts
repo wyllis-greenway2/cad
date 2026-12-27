@@ -6955,6 +6955,7 @@ export const JA: Record<string, string> = {
   "Sculpt: stretched": "スカルプト：伸縮",
   "What this push does to the sculpting": "この押し引きがスカルプトに与える影響",
   "Flatten": "平らにする",
+  "Flatten: nothing to take out, one face is already flat": "平坦化：取り除くものがありません。片面はすでに平らです",
   "Deform cage": "変形ケージ",
   "Cage points": "ケージ点",
   "Cage points moved were put back": "動かしたケージ点を元に戻しました",

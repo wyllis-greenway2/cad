@@ -2533,7 +2533,7 @@ let deformJob: Deforming | null = null;
 let deformDrag: { id: number; handle: number; x: number; y: number; at: Vec3 } | null = null;
 let deformPress: Extract<RawInput, { id: number }> | null = null; // (kept for the view, should a second finger come)
 const deformUi = createDeformUi(document.body, {
-  flatten: (amount) => { deformJob?.setFlat(amount); deformDraw(); },
+  flatten: (amount) => { deformJob?.setFlat(amount); if (deformJob && !deformJob.warped()) say("Flatten: nothing to take out, one face is already flat"); deformDraw(); },
   points: () => { if (!deformJob) return; const had = deformJob.changed(); deformJob.morePoints(); if (had) say("Cage points moved were put back"); deformDraw(); },
 });
 let deformDrawing = false;

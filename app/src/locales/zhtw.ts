@@ -6955,6 +6955,7 @@ export const ZHTW: Record<string, string> = {
   "Sculpt: stretched": "雕刻：拉伸",
   "What this push does to the sculpting": "這次推拉對雕刻的影響",
   "Flatten": "壓平",
+  "Flatten: nothing to take out, one face is already flat": "展平：無需處理，有一面已經是平的",
   "Deform cage": "變形籠",
   "Cage points": "籠點",
   "Cage points moved were put back": "已移動的籠點已復位",

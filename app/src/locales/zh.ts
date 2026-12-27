@@ -6955,6 +6955,7 @@ export const ZH: Record<string, string> = {
   "Sculpt: stretched": "雕刻：拉伸",
   "What this push does to the sculpting": "此次推拉对雕刻的影响",
   "Flatten": "压平",
+  "Flatten: nothing to take out, one face is already flat": "展平：无需处理，有一面已经是平的",
   "Deform cage": "变形笼",
   "Cage points": "笼点",
   "Cage points moved were put back": "已移动的笼点已复位",

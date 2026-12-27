@@ -12154,3 +12154,7 @@ Next: make that automatic, without knowing where the handle is.
 ## Handoff 3345 — 2026-12-27
 
 `in_3804`: built Deform cage (`math/deform.ts`, the `deform` step, the tool with draggable points and a Flatten slider). Not there yet: reopening a step to move its points, or editing its flatten amount from History (undo and redo it, or add another). **Run:** typecheck, record, text, word and layer checks. **Not run:** the tool, in the app or the kernel.
+
+## Handoff 3346 — 2026-12-27
+
+`in_3805`: Deform cage overflowed on a 337,792-triangle mesh (a spread in `Math.max`); fixed, the preview made faster, Flatten read from one face, the lattice squared to the part, fewer triangles added. **Run:** in the browser on the person's panel (open, drag, Done, Flatten), a script on a synthetic bowed slab, typecheck and the record, text, word and layer checks. **Not run:** unit tests; Cage points above 3; an exact body.

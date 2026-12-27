@@ -6955,6 +6955,7 @@ export const TH: Record<string, string> = {
   "Sculpt: stretched": "งานปั้น: ยืด",
   "What this push does to the sculpting": "การดันหรือดึงนี้ทำอะไรกับงานปั้น",
   "Flatten": "ปรับให้แบน",
+  "Flatten: nothing to take out, one face is already flat": "ทำให้เรียบ: ไม่มีอะไรต้องเอาออก ด้านหนึ่งเรียบอยู่แล้ว",
   "Deform cage": "กรงดัดรูป",
   "Cage points": "จุดกรง",
   "Cage points moved were put back": "คืนจุดกรงที่ย้ายแล้ว",

@@ -6955,6 +6955,7 @@ export const FI: Record<string, string> = {
   "Sculpt: stretched": "Muotoilu: venytetty",
   "What this push does to the sculpting": "Mitä tämä työntö tai veto tekee muotoilulle",
   "Flatten": "Litistä",
+  "Flatten: nothing to take out, one face is already flat": "Litistys: ei poistettavaa, yksi puoli on jo tasainen",
   "Deform cage": "Muodonmuutoshäkki",
   "Cage points": "Häkin pisteet",
   "Cage points moved were put back": "Siirretyt pisteet palautettiin",

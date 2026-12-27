@@ -16213,3 +16213,8 @@ Whether an existing detailed mesh can be bent, twisted or flattened with cage co
 Approves building the lattice round a mesh with a one-press flatten (`dec_deform_cage`).
 
 > Build cage and Flatten
+
+## in_3805 — 2026-12-27 — directive
+Deform cage did nothing on a large imported panel (`dec_deform_cage`). With a picture and the model file.
+
+> I can't seem to deform it? I click this part, go to select deform cage, and nothing happens.

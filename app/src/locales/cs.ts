@@ -6955,6 +6955,7 @@ export const CS: Record<string, string> = {
   "Sculpt: stretched": "Tvarování: nataženo",
   "What this push does to the sculpting": "Co toto zatlačení nebo vytažení udělá s tvarováním",
   "Flatten": "Zarovnat",
+  "Flatten: nothing to take out, one face is already flat": "Zploštění: není co odstranit, jedna strana je už rovná",
   "Deform cage": "Deformační klec",
   "Cage points": "Body klece",
   "Cage points moved were put back": "Posunuté body klece se vrátily",

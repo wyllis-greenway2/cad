@@ -36,6 +36,23 @@ function ways(m: number[][]): V3[] {
   return [0, 1, 2].sort((i, j) => a[j]![j]! - a[i]![i]!).map((i) => [v[0]![i]!, v[1]![i]!, v[2]![i]!]);
 }
 
+/** The two ways across the part turned, in their own plane, to where the rectangle round it is smallest, so that the lattice lines up with its edges (a square part spreads alike every way). */
+function squared(V: ArrayLike<number>, o: V3, x: V3, y: V3): [V3, V3] {
+  const step = 3 * Math.max(1, Math.floor(V.length / 3 / 4000)), at: [number, number][] = [];
+  for (let i = 0; i < V.length; i += step) { const p = sub([V[i]!, V[i + 1]!, V[i + 2]!], o); at.push([dot(p, x), dot(p, y)]); }
+  const size = (angle: number): [number, number] => {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    let a0 = Infinity, a1 = -Infinity, b0 = Infinity, b1 = -Infinity;
+    for (const [u, v] of at) { const a = c * u + s * v, b = c * v - s * u; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
+    return [a1 - a0, b1 - b0];
+  };
+  let best = 0, least = Infinity;
+  for (let d = -45; d < 45; d += 0.5) { const [a, b] = size((d * Math.PI) / 180); if (a * b < least - 1e-9) { least = a * b; best = (d * Math.PI) / 180; } }
+  const [a, b] = size(best), c = Math.cos(best), s = Math.sin(best);
+  const u = unit([0, 1, 2].map((k) => c * x[k]! + s * y[k]!) as V3), v = unit([0, 1, 2].map((k) => c * y[k]! - s * x[k]!) as V3);
+  return a >= b ? [u, v] : [v, [-u[0], -u[1], -u[2]]];
+}
+
 /** The bends and twists the warp is made of, at a place given from -1 to 1 across the part (a plain tilt is not one: it is no warp). */
 const bends = (a: number, b: number): number[] => [a * a, a * b, b * b, a * a * a, a * a * b, a * b * b, b * b * b];
 
@@ -69,6 +86,14 @@ function flattened(df: Deform, p: V3): V3 {
   return q;
 }
 
+/** How far the warp found stands off flat, at its most (mm). */
+export function warpOf(df: Deform): number {
+  const [, , mid, ...w] = df.warp;
+  let most = 0;
+  for (let a = -1; a <= 1; a += 0.25) for (let b = -1; b <= 1; b += 0.25) most = Math.max(most, Math.abs(bends(a, b).reduce((t, v, i) => t + v * w[i]!, 0) - mid!));
+  return most;
+}
+
 /** A lattice with no point moved, round this mesh, and the warp found in it: the part's ways are those its surface spreads along, each triangle counting by its size. */
 export function deformFor(mesh: Soup, points: number): Deform {
   const V = mesh.vertices, T = mesh.triangles;
@@ -82,14 +107,25 @@ export function deformFor(mesh: Soup, points: number): Deform {
   const o = [0, 1, 2].map((k) => mids.reduce((s, p, i) => s + p[k]! * areas[i]!, 0) / all) as V3;
   const spread = [0, 1, 2].map((r) => [0, 1, 2].map((c) => mids.reduce((s, p, i) => s + (p[r]! - o[r]!) * (p[c]! - o[c]!) * areas[i]!, 0) / all));
   const [x, y] = ways(spread) as [V3, V3, V3];
-  const df: Deform = { o, x: unit(x), y: unit(y), z: unit(cross(x, y)), n: [2, 2, 2], d: [], warp: [], flat: 0 };
+  const [long, wide] = squared(mesh.vertices, o, unit(x), unit(y));
+  const df: Deform = { o, x: long, y: wide, z: unit(cross(long, wide)), n: [2, 2, 2], d: [], warp: [], flat: 0 };
   const q = mids.map((p) => local(df, p));
-  const half = [0, 1].map((k) => Math.max(1e-6, ...q.map((p) => Math.abs(p[k]!))));
+  const half = [0, 1].map((k) => q.reduce((most, p) => Math.max(most, Math.abs(p[k]!)), 1e-6)); // (one at a time: a large mesh has too many to pass in one call)
+  // The warp is read from one face, the one that lies smoothest (the back of a carved panel): the carving and a raised border on the other side are design, not warp.
+  const facing = mids.map((_, t) => { const [a, b, c] = [0, 1, 2].map((k) => { const i = 3 * T[3 * t + k]!; return [V[i]!, V[i + 1]!, V[i + 2]!] as V3; }) as [V3, V3, V3]; return dot(unit(cross(sub(b, a), sub(c, a))), df.z); });
   // (least squares over the triangles' middles: a tilt and a level are fitted beside the bends, and left in the part)
   const terms = q.map((p) => [1, p[0] / half[0]!, p[1] / half[1]!, ...bends(p[0] / half[0]!, p[1] / half[1]!)]);
-  const m = Array.from({ length: 10 }, () => new Array<number>(10).fill(0)), r = new Array<number>(10).fill(0);
-  terms.forEach((f, i) => { for (let a = 0; a < 10; a++) { r[a]! += f[a]! * q[i]![2] * areas[i]!; for (let b = 0; b < 10; b++) m[a]![b]! += f[a]! * f[b]! * areas[i]!; } });
-  const w = solve(m, r).slice(3);
+  const fit = (use: (t: number) => boolean): { w: number[]; off: number; area: number } => {
+    const m = Array.from({ length: 10 }, () => new Array<number>(10).fill(0)), r = new Array<number>(10).fill(0);
+    let area = 0;
+    terms.forEach((f, i) => { if (!use(i)) return; area += areas[i]!; for (let a = 0; a < 10; a++) { r[a]! += f[a]! * q[i]![2] * areas[i]!; for (let b = 0; b < 10; b++) m[a]![b]! += f[a]! * f[b]! * areas[i]!; } });
+    const w = solve(m, r);
+    let off = 0;
+    terms.forEach((f, i) => { if (use(i)) off += (q[i]![2] - f.reduce((t, v, k) => t + v * w[k]!, 0)) ** 2 * areas[i]!; });
+    return { w, off: off / (area || 1), area };
+  };
+  const faces = [1, -1].map((side) => fit((t) => facing[t]! * side > 0.7)).filter((f) => f.area > 0.15 * all);
+  const w = (faces.sort((a, b) => a.off - b.off)[0] ?? fit(() => true)).w.slice(3);
   const middle = terms.reduce((s, f, i) => s + f.slice(3).reduce((t, v, k) => t + v * w[k]!, 0) * areas[i]!, 0) / all;
   df.warp = [half[0]!, half[1]!, middle, ...w];
   return withPoints(df, mesh, points);
@@ -121,22 +157,41 @@ export function boundsOf(df: Deform, mesh: Soup): { lo: V3; hi: V3 } {
 const CHOOSE = [[1], [1, 1], [1, 2, 1], [1, 3, 3, 1], [1, 4, 6, 4, 1], [1, 5, 10, 10, 5, 1]];
 const weights = (n: number, t: number): number[] => CHOOSE[n - 1]!.map((c, i) => c * t ** i * (1 - t) ** (n - 1 - i));
 
-/** Every corner of the mesh where the deforming puts it. */
-export function deformed(df: Deform, mesh: Soup): Float32Array {
-  const { lo, hi } = boundsOf(df, mesh), V = mesh.vertices, out = new Float32Array(V.length);
-  const [nx, ny, nz] = df.n, moved = df.d.some((v) => v !== 0);
-  for (let i = 0; i < V.length; i += 3) {
-    const q = flattened(df, [V[i]!, V[i + 1]!, V[i + 2]!]);
-    if (moved) {
-      const [u, v, w] = [0, 1, 2].map((k) => Math.max(0, Math.min(1, (q[k]! - lo[k]!) / (hi[k]! - lo[k]!)))) as V3;
-      const bu = weights(nx, u), bv = weights(ny, v), bw = weights(nz, w);
-      let at = 0;
-      for (let c = 0; c < nz; c++) for (let b = 0; b < ny; b++) for (let a = 0; a < nx; a++, at += 3) {
-        const k = bu[a]! * bv[b]! * bw[c]!;
-        q[0] += k * df.d[at]!; q[1] += k * df.d[at + 1]!; q[2] += k * df.d[at + 2]!;
-      }
+/** What stays the same while points are dragged: each corner flattened, and how much each point's row of the lattice pulls on it. */
+const steady = new WeakMap<Soup, { warp: number[]; flat: number; n: string; q: Float64Array; w: Float32Array }>();
+function prepared(df: Deform, mesh: Soup): { q: Float64Array; w: Float32Array } {
+  const n = df.n.join(), had = steady.get(mesh);
+  if (had && had.warp === df.warp && had.flat === df.flat && had.n === n) return had;
+  const { lo, hi } = boundsOf(df, mesh), V = mesh.vertices, count = V.length / 3, wide = df.n[0] + df.n[1] + df.n[2];
+  const q = new Float64Array(V.length), w = new Float32Array(count * wide);
+  for (let i = 0; i < count; i++) {
+    const at = flattened(df, [V[3 * i]!, V[3 * i + 1]!, V[3 * i + 2]!]);
+    q.set(at, 3 * i);
+    let o = i * wide;
+    for (let k = 0; k < 3; k++) for (const v of weights(df.n[k]!, Math.max(0, Math.min(1, (at[k]! - lo[k]!) / (hi[k]! - lo[k]!))))) w[o++] = v;
+  }
+  const made = { warp: df.warp, flat: df.flat, n, q, w };
+  steady.set(mesh, made);
+  return made;
+}
+
+/** Every corner of the mesh where the deforming puts it (into `out`, when one is given). */
+export function deformed(df: Deform, mesh: Soup, out: Float32Array = new Float32Array(mesh.vertices.length)): Float32Array {
+  const { q, w } = prepared(df, mesh), [nx, ny, nz] = df.n, wide = nx + ny + nz;
+  // (only the points that were moved pull)
+  const pulls: number[][] = [];
+  for (let c = 0, at = 0; c < nz; c++) for (let b = 0; b < ny; b++) for (let a = 0; a < nx; a++, at += 3)
+    if (df.d[at] || df.d[at + 1] || df.d[at + 2]) pulls.push([a, nx + b, nx + ny + c, df.d[at]!, df.d[at + 1]!, df.d[at + 2]!]);
+  const [ox, oy, oz] = df.o, [xx, xy, xz] = df.x, [yx, yy, yz] = df.y, [zx, zy, zz] = df.z;
+  for (let i = 0, o = 0; i < q.length; i += 3, o += wide) {
+    let x = q[i]!, y = q[i + 1]!, z = q[i + 2]!;
+    for (const p of pulls) {
+      const k = w[o + p[0]!]! * w[o + p[1]!]! * w[o + p[2]!]!;
+      x += k * p[3]!; y += k * p[4]!; z += k * p[5]!;
     }
-    out.set(world(df, q), i);
+    out[i] = ox + xx * x + yx * y + zx * z;
+    out[i + 1] = oy + xy * x + yy * y + zy * z;
+    out[i + 2] = oz + xz * x + yz * y + zz * z;
   }
   return out;
 }
@@ -217,9 +272,9 @@ export function refined(mesh: Soup, long: number): { vertices: number[]; triangl
   return { vertices: V, triangles: T };
 }
 
-/** The mesh made ready to be deformed: fine enough to bend smoothly (no edge longer than a fiftieth of its size). */
+/** The mesh made ready to be deformed: fine enough to bend smoothly (no edge longer than a twentieth of its size). */
 export function readied(mesh: Soup): { vertices: number[]; triangles: number[] } {
   const V = mesh.vertices, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < V.length; i++) { lo[i % 3] = Math.min(lo[i % 3]!, V[i]!); hi[i % 3] = Math.max(hi[i % 3]!, V[i]!); }
-  return refined(mesh, Math.hypot(hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!) / 50);
+  return refined(mesh, Math.hypot(hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!) / 20);
 }

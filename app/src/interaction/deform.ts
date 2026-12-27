@@ -3,7 +3,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { deformFor, deformed, handles, moved, netOf, readied, withPoints, type Deform, type Soup } from "../math/deform.ts";
+import { deformFor, deformed, handles, moved, netOf, readied, warpOf, withPoints, type Deform, type Soup } from "../math/deform.ts";
 
 export const DEFORM_ID = "tool:deform";
 
@@ -18,7 +18,7 @@ export interface Shape { vertices: Float32Array; normals: Float32Array; triangle
 export interface Deforming {
   /** the other bodies, drawn as they are */
   readonly still: Shape | null;
-  /** the body as deformed so far, faceted as a mesh is */
+  /** the body as deformed so far */
   buffers(): Shape;
   net(): Float32Array;
   handles(): readonly { at: V3; points: number[] }[];
@@ -27,6 +27,8 @@ export interface Deforming {
   drag(by: V3): void;
   drop(): void;
   flat(): number;
+  /** whether there is any warp to speak of for Flatten to take out */
+  warped(): boolean;
   setFlat(amount: number): void;
   points(): number;
   /** the next number of points (the points moved are put back) */
@@ -57,17 +59,42 @@ function joined(V: ArrayLike<number>, T: readonly number[]): Soup {
   return { vertices, triangles };
 }
 
-/** Each triangle with its own corners and one way out: flat faces stay crisp. */
-function faceted(V: ArrayLike<number>, T: ArrayLike<number>): Shape {
-  const vertices = new Float32Array(3 * T.length), normals = new Float32Array(3 * T.length), triangles = new Uint32Array(T.length);
+/** How the mesh is drawn: a corner for each way the surface goes on there (faces far apart in direction keep their edge crisp). Laid out once; `shape` then places it, fast enough to follow a drag. */
+function drawer(mesh: Soup): (moved: Float32Array) => Shape {
+  const T = mesh.triangles, triangles = new Uint32Array(T.length), source: number[] = [], at = new Map<number, { n: number[]; to: number }[]>();
   for (let t = 0; t < T.length; t += 3) {
-    for (let k = 0; k < 3; k++) { const i = 3 * T[t + k]!; vertices.set([V[i]!, V[i + 1]!, V[i + 2]!], 3 * (t + k)); triangles[t + k] = t + k; }
-    const u = [0, 1, 2].map((k) => vertices[3 * t + 3 + k]! - vertices[3 * t + k]!), v = [0, 1, 2].map((k) => vertices[3 * t + 6 + k]! - vertices[3 * t + k]!);
-    const n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!], l = Math.hypot(...n) || 1;
-    for (let k = 0; k < 3; k++) normals.set([n[0]! / l, n[1]! / l, n[2]! / l], 3 * (t + k));
+    const n = wayOf(mesh.vertices, T[t]!, T[t + 1]!, T[t + 2]!), l = Math.hypot(...n) || 1;
+    for (let k = 0; k < 3; k++) {
+      const v = T[t + k]!;
+      let list = at.get(v);
+      if (!list) at.set(v, (list = []));
+      let got = list.find((c) => (c.n[0]! * n[0]! + c.n[1]! * n[1]! + c.n[2]! * n[2]!) / l > 0.77);
+      if (!got) { got = { n: [n[0]! / l, n[1]! / l, n[2]! / l], to: source.length }; source.push(v); list.push(got); }
+      triangles[t + k] = got.to;
+    }
   }
-  return { vertices, normals, triangles };
+  const vertices = new Float32Array(3 * source.length), normals = new Float32Array(3 * source.length);
+  return (moved) => {
+    for (let i = 0; i < source.length; i++) { const j = 3 * source[i]!; vertices[3 * i] = moved[j]!; vertices[3 * i + 1] = moved[j + 1]!; vertices[3 * i + 2] = moved[j + 2]!; }
+    normals.fill(0);
+    for (let t = 0; t < triangles.length; t += 3) {
+      const a = 3 * triangles[t]!, b = 3 * triangles[t + 1]!, c = 3 * triangles[t + 2]!;
+      const ux = vertices[b]! - vertices[a]!, uy = vertices[b + 1]! - vertices[a + 1]!, uz = vertices[b + 2]! - vertices[a + 2]!;
+      const vx = vertices[c]! - vertices[a]!, vy = vertices[c + 1]! - vertices[a + 1]!, vz = vertices[c + 2]! - vertices[a + 2]!;
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+      for (const p of [a, b, c]) { normals[p]! += x; normals[p + 1]! += y; normals[p + 2]! += z; }
+    }
+    for (let i = 0; i < normals.length; i += 3) {
+      const l = Math.sqrt(normals[i]! ** 2 + normals[i + 1]! ** 2 + normals[i + 2]! ** 2) || 1;
+      normals[i]! /= l; normals[i + 1]! /= l; normals[i + 2]! /= l;
+    }
+    return { vertices, normals, triangles };
+  };
 }
+const wayOf = (V: ArrayLike<number>, a: number, b: number, c: number): number[] => {
+  const u = [0, 1, 2].map((k) => V[3 * b + k]! - V[3 * a + k]!), v = [0, 1, 2].map((k) => V[3 * c + k]! - V[3 * a + k]!);
+  return [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+};
 
 export type Started = { ok: true; job: Deforming } | { ok: false; why: string };
 
@@ -84,6 +111,7 @@ export function deforming(s: Scene, answer: KernelAnswer | null | undefined, sel
   const others = answer.faces.filter((f) => !mine.includes(f)).flatMap((f) => trianglesOf(all, f));
 
   let df: Deform = deformFor(mesh, 3);
+  const shape = drawer(mesh), moving = new Float32Array(mesh.vertices.length);
   const past: Deform[] = [], future: Deform[] = [];
   let held: { from: Deform; points: number[] } | null = null;
   const keep = (): void => { past.push(df); future.length = 0; };
@@ -91,13 +119,14 @@ export function deforming(s: Scene, answer: KernelAnswer | null | undefined, sel
     ok: true,
     job: {
       still: others.length ? { vertices: Float32Array.from(all.vertices), normals: Float32Array.from(all.normals), triangles: Uint32Array.from(others) } : null,
-      buffers: () => faceted(deformed(df, mesh), mesh.triangles),
+      buffers: () => shape(deformed(df, mesh, moving)),
       net: () => netOf(df, mesh),
       handles: () => handles(df, mesh),
       grab(handle) { const h = handles(df, mesh)[handle]; held = h ? { from: df, points: h.points } : null; },
       drag(by) { if (held) df = moved(held.from, held.points, by); },
       drop() { if (held && df !== held.from) { past.push(held.from); future.length = 0; } held = null; },
       flat: () => df.flat,
+      warped: () => warpOf(df) > 0.002 * df.warp[0]! * 2,
       setFlat(amount) { if (amount === df.flat) return; keep(); df = { ...df, flat: amount }; },
       points: () => df.n[0],
       morePoints() { keep(); df = withPoints(df, mesh, df.n[0] >= 5 ? 3 : df.n[0] + 1); },

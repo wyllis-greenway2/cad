@@ -6955,6 +6955,7 @@ export const DE: Record<string, string> = {
   "Sculpt: stretched": "Modellierung: gestreckt",
   "What this push does to the sculpting": "Was dieses Drücken oder Ziehen mit der Modellierung macht",
   "Flatten": "Abflachen",
+  "Flatten: nothing to take out, one face is already flat": "Abflachen: nichts zu tun, eine Seite ist schon eben",
   "Deform cage": "Verformungskäfig",
   "Cage points": "Käfigpunkte",
   "Cage points moved were put back": "Verschobene Käfigpunkte zurückgesetzt",

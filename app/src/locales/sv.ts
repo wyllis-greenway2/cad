@@ -6955,6 +6955,7 @@ export const SV: Record<string, string> = {
   "Sculpt: stretched": "Skulptering: utsträckt",
   "What this push does to the sculpting": "Vad den här knuffen eller dragningen gör med skulpteringen",
   "Flatten": "Platta till",
+  "Flatten: nothing to take out, one face is already flat": "Platta till: inget att ta bort, en sida är redan plan",
   "Deform cage": "Deformationsbur",
   "Cage points": "Burpunkter",
   "Cage points moved were put back": "Flyttade burpunkter återställdes",

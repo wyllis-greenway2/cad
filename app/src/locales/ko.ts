@@ -6955,6 +6955,7 @@ export const KO: Record<string, string> = {
   "Sculpt: stretched": "조각: 늘림",
   "What this push does to the sculpting": "이 밀기나 당기기가 조각에 하는 일",
   "Flatten": "평평하게",
+  "Flatten: nothing to take out, one face is already flat": "평탄화: 뺄 것이 없습니다. 한 면이 이미 평평합니다",
   "Deform cage": "변형 케이지",
   "Cage points": "케이지 점",
   "Cage points moved were put back": "옮긴 케이지 점을 되돌렸습니다",
