@@ -15914,6 +15914,11 @@ Build the other joints discussed (`dec_connect_tool`, `q_key_tool`).
 > okay now can you build the other mate surfaces we discussed without further input from me till they are ready to try?
 
 ## in_3745 — 2026-12-27 — directive
+After the report on `in_3728` listed the ways a reference can still go to the wrong piece without a word.
+
+> Fix the silent ones that are left
+
+## in_3746 — 2026-12-27 — directive
 (Split part and the Connect tool; asked as a question, answered with a proposal, nothing built.)
 
 > Okay the part splitter looks pretty good, now we also have a mate tool that is used to key parts, is there any way that we can incorporate the mate tool in here as well so the auto system just uses the splitting system to split, and the mating system to mate the pieces with pegs or dovetails etc? So basically the auto splitter is just auto applying other operations and not including its own code to make specific things happen
