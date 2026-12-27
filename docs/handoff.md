@@ -10755,3 +10755,4 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
   Not yet compared with calipers. Some cutouts take the sheet or a hand. No tests run.
 - Added `prototypes/scan-capture/` (guided phone capture, `in_3385`). Syntax-checked only; never opened in a browser.
 - Overnight (`in_3386`, `in_3387`): ran the scan prototype on real Objectron videos and known shapes; added top trimming and coverage warnings. Findings in `prototypes/cup_scan_fit/README.md`. No project tests run.
+- Capture page now writes `report.json` for the human to send back (`in_3388`). Syntax-checked only.

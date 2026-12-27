@@ -14151,3 +14151,8 @@ Said about the phone-scanner prototype, when going to bed.
 Said about the phone-scanner prototype, for the overnight work, after the AI listed three kinds of test video.
 
 > yes why dont you try all three, try your own renderings, see what you can do to make it better in principle, then try real videos of objects, I think you should spend most of your time on real videos because that will help us solve the real problems, blur, glare, vibration, lensing deforming the visuals of the object etc.
+
+## in_3388 — 2026-12-27 — directive
+Said about the phone capture page, asking to try it.
+
+> Okay what can I do to test this? Can I try it on my phone and can it produce a feedback I can send to you so you can learn what needs to be fixed?

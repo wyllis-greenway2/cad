@@ -12,6 +12,7 @@
   .bar { flex: 1; height: 14px; background: #333; border-radius: 7px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: #4c8; }
   .row.here span { color: #fc4; }
+  textarea { width: 90%; font: inherit; border-radius: 8px; }
   button, select { font: inherit; padding: 12px 18px; margin: 6px; border-radius: 8px; border: 0; }
 </style>
 <video id="view" playsinline muted></video>
@@ -22,11 +23,19 @@
   <select id="move"><option value="turn">I turn the sheet</option><option value="walk">I walk around it</option></select>
 </div>
 <button id="go">Start</button>
+<div><textarea id="notes" rows="3" placeholder="What was confusing or wrong? (optional)"></textarea></div>
+<button id="report">Send report only</button>
 <script type="module">
 const $ = (id) => document.getElementById(id);
 const BANDS = [["Low", 0, 20], ["Middle", 20, 45], ["High", 45, 90]]; // degrees the camera looks down
 const BARE_NEEDS = 12, TURN_NEEDS = 24, SECTORS = 12, PER_SECTOR = 2;
 const DARK = 55, MOVING = 14, DIFFERENT = 6;
+
+// The report: everything needed to see afterwards what the page did on this phone.
+const log = [], errors = [], shots = [];
+let said, camera = null, turned = 0;
+addEventListener("error", (e) => errors.push(`${e.message} (line ${e.lineno})`));
+addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
 
 const view = $("view");
 const small = document.createElement("canvas");
@@ -37,6 +46,7 @@ let previous, lastKept, sharps = [], kept = [], counts, started, session, files 
 
 addEventListener("deviceorientation", (e) => {
   if (e.beta == null) return;
+  turned++;
   const [a, b, g] = [e.alpha ?? 0, e.beta, e.gamma].map((d) => d * Math.PI / 180);
   down = Math.asin(Math.max(-1, Math.min(1, Math.cos(b) * Math.cos(g)))) * 180 / Math.PI;
   const x = -(Math.cos(a) * Math.sin(g) + Math.sin(a) * Math.sin(b) * Math.cos(g));
@@ -103,12 +113,22 @@ function tick() {
     else say = `Now go ${short[0] > band ? "higher" : "lower"}.`;
   }
   $("say").textContent = say;
+  if (say !== said || log.length === 0 || performance.now() - log.at(-1).at > 2000)
+    log.push({ at: Math.round(performance.now()), stage, say, light: Math.round(m.light), motion: +m.motion.toFixed(1),
+      sharp: Math.round(m.sharp), usual: Math.round(usual), down: down && Math.round(down), heading: Math.round(heading) });
+  said = say;
   draw(band);
 }
 
 function keep(m, band) {
   lastKept = m.grey;
   kept.push({ stage, seconds: +((performance.now() - started) / 1000).toFixed(2), down: down && Math.round(down), heading: Math.round(heading), sharp: Math.round(m.sharp) });
+  if (kept.length % 3 === 1 && shots.length < 40) {
+    const c = document.createElement("canvas"), s = 320 / Math.max(view.videoWidth, view.videoHeight);
+    c.width = view.videoWidth * s; c.height = view.videoHeight * s;
+    c.getContext("2d").drawImage(view, 0, 0, c.width, c.height);
+    shots.push(c.toDataURL("image/jpeg", 0.6));
+  }
   if (stage === "bare") counts.bare++;
   else { counts.band[band]++; counts.sectors[band][sector()]++; }
 }
@@ -123,7 +143,7 @@ function record(name) {
   stage = name;
   chunks = []; previous = lastKept = null; sharps = []; started = performance.now();
   const type = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
-  recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 16e6 });
+  recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6 });
   recorder.ondataavailable = (e) => chunks.push(e.data);
   recorder.start(1000);
   tick();
@@ -137,15 +157,34 @@ function finish() {
   });
 }
 
+const report = () => JSON.stringify({
+  notes: $("notes").value, errors, phone: navigator.userAgent, screen: [screen.width, screen.height], camera,
+  orientationEvents: turned, paper: $("paper").value, mode: $("move").value, stage, counts,
+  videos: files.map(([name, blob]) => [name, blob.size]), kept, log, shots,
+});
+const newSession = () => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
+
+async function post(name, body) {
+  const res = await fetch(`/save?session=${session}&name=${name}`, { method: "POST", body });
+  if (!res.ok) throw new Error(await res.text());
+}
+
+$("report").onclick = async () => {
+  session ??= newSession();
+  try {
+    await post("report.json", report());
+    $("say").textContent = `Report saved on the laptop: captures/${session}/report.json`;
+  } catch (e) { $("say").textContent = `Report not sent (${e.message}).`; }
+};
+
 async function send() {
   $("go").disabled = true;
   stage = "sending";
-  const meta = { paper: $("paper").value, mode: $("move").value, width: view.videoWidth, height: view.videoHeight, kept };
   try {
-    for (const [name, body] of [...files, ["meta.json", JSON.stringify(meta)]]) {
+    // The report goes first, so it arrives even if a video does not.
+    for (const [name, body] of [["report.json", report()], ...files]) {
       $("say").textContent = `Sending ${name}…`;
-      const res = await fetch(`/save?session=${session}&name=${name}`, { method: "POST", body });
-      if (!res.ok) throw new Error(await res.text());
+      await post(name, body);
     }
     $("say").textContent = `Saved on the laptop: captures/${session}`;
     $("go").hidden = true;
@@ -162,11 +201,12 @@ $("go").onclick = async () => {
     if (!navigator.mediaDevices) { $("say").textContent = "No camera here: this address is not treated as secure. See the README."; return; }
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } });
-    } catch (e) { $("say").textContent = `Camera not available: ${e.message}`; return; }
+    } catch (e) { errors.push(`camera: ${e.message}`); $("say").textContent = `Camera not available: ${e.message}`; return; }
+    camera = stream.getVideoTracks()[0].getSettings();
     view.srcObject = stream;
     await view.play();
     navigator.wakeLock?.request("screen").catch(() => {});
-    session = new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
+    session = newSession();
     counts = { bare: 0, band: [0, 0, 0], sectors: BANDS.map(() => Array(SECTORS).fill(0)) };
     $("setup").hidden = true;
     $("go").textContent = "Next: add the object";

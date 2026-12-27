@@ -23,7 +23,7 @@ createServer((req, res) => {
     const name = url.searchParams.get("name") ?? "";
     // Fixed shapes only, so nothing can be written outside captures/. Another site's page cannot post here.
     const sameSite = !req.headers.origin || new URL(req.headers.origin).host === req.headers.host;
-    if (!sameSite || !/^[0-9-]{1,30}$/.test(session) || !/^(bare|object)\.(webm|mp4)$|^meta\.json$/.test(name)) {
+    if (!sameSite || !/^[0-9-]{1,30}$/.test(session) || !/^(bare|object)\.(webm|mp4)$|^report\.json$/.test(name)) {
       res.writeHead(400);
       return res.end("refused");
     }

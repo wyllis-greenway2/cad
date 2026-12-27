@@ -13,6 +13,6 @@ Android Chrome allows the camera only on a secure address. Once, on the phone: o
 
 Anyone on the same network can open the page and send files while it runs. Stop it when done.
 
-Videos land in `prototypes/scan-capture/captures/<time>/` (not committed): `bare`, `object`, `meta.json`
-(paper size and the moments the page judged worth keeping). The processing in `../cup_scan_fit` does not yet
+Videos land in `prototypes/scan-capture/captures/<time>/` (not committed): `bare`, `object`, `report.json`
+(what the page said and when, sensor readings, errors, small snapshots, your notes, the moments worth keeping). The processing in `../cup_scan_fit` does not yet
 read `meta.json`; give it the two videos.
