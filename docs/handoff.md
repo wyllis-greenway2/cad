@@ -11976,3 +11976,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3301 — 2026-12-27
 
 `in_3750`. Offset of a cylinder's top face gave two half arcs: the rim is two kernel edges. `offsetbody.ts` `bodyOutline` now takes arcs of one circle that close as that circle. A sketch already made keeps its two arcs. Read and `typecheck` only, not tested or seen in a browser.
+
+## Handoff 3302 — 2026-12-27
+
+`in_3751` to `in_3760`: a fresh-start phone scanning experiment, moved here from `claude/confident-faraday-wxbqi1` into `prototypes/scan-fresh/` (`capture` = the phone page, `fit` = video to mesh). It does not touch `app/` or the other `prototypes/scan-*` folders, which were not opened. Findings are in the two READMEs. Not run in a browser.

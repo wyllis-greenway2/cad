@@ -15940,3 +15940,58 @@ Traced trim: draw it freehand or point by point on the surface, with the cut too
 ## in_3750 — 2026-12-27 — directive
 
 > Why did it break this offset line into two halves?
+
+## in_3751 — 2026-12-26 — directive
+Said after discussing ways to scan an object into 3D with a phone camera (a fresh start, past attempts
+not consulted), where the AI had suggested fitting CAD operations to the video.
+
+> Can we try the cad fitting one? I have a coffee cup I can video
+
+## in_3752 — 2026-12-26 — preference
+Said about the phone-scanner prototype, after the AI suggested building a mesh first and falling back from CAD fitting.
+
+> Okay so you are saying we should actually just mesh everything and then maybe have a convert mesh to cad tool later? Would'nt that make more sense then auto converting because maybe the user doesn't even want a cad model?
+
+After the AI agreed and proposed carving a mesh from the videos:
+
+> Okay lets build the mesh from video thing
+
+## in_3753 — 2026-12-27 — directive
+Said about the phone-scanner prototype, on what the scanner may require of the person using it.
+
+> well the other thing is that we really need to make a generic tool in general and a lot of people might not have a printer or screen or good floor, is there something we can always reliably know someone will have that will work? for example what about just a blank sheet of paper? maybe with a single dot drawn in the corner? so the outline of the sheet itself tells the position? or what about just positioning any other objects around it like coins, or something? or would a regular statement work? just a sheet of paper covered in writing of some kind? Or maybe other every day household goods?
+
+## in_3754 — 2026-12-27 — directive
+Said about the phone-scanner prototype, after the AI asked for the cup's real height and rim width.
+
+> fix the cutouts so they only grab the cup, I dont know the real dimensions but they also dont really matter because we can scale later once a user tells us a measure, all that matters is we accurately capture relative dimensions
+
+## in_3755 — 2026-12-27 — directive
+Said after the AI proposed a standalone guided-capture page served by the local preview over Wi-Fi.
+
+> Build the capture page
+
+## in_3756 — 2026-12-27 — directive
+Said about the phone-scanner prototype, when going to bed.
+
+> Okay I have to go to bed, what can you do to try to advance this scanning tool while I sleep that doesn't need input from me?
+
+## in_3757 — 2026-12-27 — directive
+Said about the phone-scanner prototype, for the overnight work, after the AI listed three kinds of test video.
+
+> yes why dont you try all three, try your own renderings, see what you can do to make it better in principle, then try real videos of objects, I think you should spend most of your time on real videos because that will help us solve the real problems, blur, glare, vibration, lensing deforming the visuals of the object etc.
+
+## in_3758 — 2026-12-27 — directive
+Said about the phone capture page, asking to try it.
+
+> Okay what can I do to test this? Can I try it on my phone and can it produce a feedback I can send to you so you can learn what needs to be fixed?
+
+## in_3759 — 2026-12-27 — directive
+Said after first trying the phone capture page.
+
+> Okay there are some problems with it, it seems to very rapidly capture all the middle shots it needs even with just 1/4 rotation or less. Maybe it should understand how much the sheet has rotated to get snapshots within about about 1 full turn or more? Also it keeps saying go lower lower lower, I even rotated my camera 90 degrees to get my phone case resting on the floor and it still said to go lower, it got lower then the rim of the coffee mug but still said it had to go lower in order to capture anything, so it failed there, I couldn't get any lower shots.
+
+## in_3760 — 2026-12-27 — directive
+Said about where the fresh scanning experiment should live.
+
+> Okay it is kind of hard because I am testing a bunch of other things with other claudes working on claude/exciting-ptolemy-rdfums, is there a safe way you could just work on there too, maybe isolate your work from the rest of the app in a folder for now but I can still run and test it from claude/exciting-ptolemy-rdfums?
