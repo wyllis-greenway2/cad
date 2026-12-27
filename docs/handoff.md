@@ -11952,3 +11952,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3295 — 2026-12-27
 
 `in_3744`: eight more Connect types (`joints.mjs`, kinds in `connect.ts`); faces of different sizes now count as touching wherever the small one lies on the large. **Run:** typecheck, node --check of the kernel files, check_i18n, check_words, check_layers, check_docs. **Not run:** none of the joints (nor the snap bead) in the kernel or the app.
+
+## Handoff 3296 — 2026-12-27
+
+`in_3728`: references to a piece of a cut body now stay on it (rounds and corners, hollow, sketches, projections, mates, split, holes, body names; `app/src/shared/pieceside.mjs`, cut param `pieces`). What is left is in `docs/roadmap.md`. **Run after the merge:** 108 related test files (14 failures: 13 also without this work, 1 was an outdated expectation and is updated), naming_stress 1-500 equal to the main line (0 silent wrong), typecheck, check_layers, check_i18n, check_words, check_docs. **Before the merge:** three browser cases. **Not run:** the full suite; no reviewer looked at the last mends of the review findings; phone, drawings, glue, pivot, mesh bodies, feature-repeat copies, speed on large parts.

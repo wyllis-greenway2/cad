@@ -31,6 +31,8 @@ A face that a step makes already in pieces (a cut put earlier in the history run
 
 With `in_3711` (the AI's, not reviewed): a push or pull on one piece also stores what bounds that piece (`fside`), so it stays on it when the cut is moved or resized; where that no longer says which piece, the step says so or is left out. Steps saved before this, and other references (edges, hollow openings, sketch constraints, mates, round walls), can still land on the other piece.
 
+With `in_3728` (the AI's, not reviewed): the same stored side now covers hollow openings, sketch planes, projections, split from a piece's face, mates, fastener holes, Cut records, edge and corner references and round walls, and a cut records which earlier faces only each body piece has (`pieces`), so a name, material or Move stays on its half; a half trimmed away is said to be gone. A sketch boss left over a gap says it stands apart. Pieces with identical neighbours still cannot be told apart.
+
 ## Rationale
 
 Before this the app gave the name to the piece nearest to where the face was, so a later step could move to the other piece after a small change of size, with no message (audit findings 6, 27, 51).

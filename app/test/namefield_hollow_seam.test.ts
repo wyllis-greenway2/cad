@@ -93,10 +93,12 @@ test("a hollow of one of two bodies opens its face wherever the body with the fa
   assert.equal(said(opened.value), "");
 });
 
-test("a hollow whose face both bodies have a face level with is still said to be unsure", () => {
+test("a hollow whose face both bodies have a face level with stays on the picked piece (`in_3728`)", () => {
   const m = slotted();
   const made = op(m.s, [face(m.s, [0, -1, 0], [5, null, null]).ref], "hollow", 1).s;
-  assert.match(said(m.move(made)), /check it is on the face you meant/);
+  const moved = m.move(made);
+  assert.equal(said(moved), "");
+  assert.deepEqual(volumes(moved), [3072, 6000], "the left body, now the big one, is the hollow one");
 });
 
 test("a hollow whose picked face has a name that passed to another piece of a split is not opened elsewhere", () => {
