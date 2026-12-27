@@ -16384,3 +16384,8 @@ Answering "Should I time the click again on your mesh?".
 Answer to "Do you want me to build that shared framework?" (`dec_tools_in_hand`).
 
 > Build shared framework
+
+## in_3840 — 2026-12-27 — question
+On reading the depth in pieces, followed by 11 photos of carvings (not kept in the repository).
+
+> Hey that looks great! but maybe it only works in this particular photo? how does it work generically?

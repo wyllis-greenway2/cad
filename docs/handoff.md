@@ -12289,3 +12289,7 @@ shallower. Next: cut out at higher resolution still, or a better capture from th
 ## Handoff 3378 — 2026-12-27
 
 `in_3839`, `dec_tools_in_hand`: built. Changes of behaviour: opening any of these tools puts down the one in hand; leaving the project puts Mesh detail and Slash down too; Deform cage's bar Undo follows the cage's own steps. **Run:** typecheck, the record, text and word checks, a read of the diff. **Not run:** no page check and no unit tests since the change; to be looked at: apply, cancel, Esc, Enter, Undo, right click and the drafts in each tool.
+
+## Handoff 3379 — 2026-12-27
+
+`in_3840`: reading the depth in pieces tried on 11 more photos: better only on the frieze, worse on 6 (`prototypes/scan3d-repeat/README.md`). Not added to the app.
