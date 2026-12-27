@@ -15855,3 +15855,8 @@ Answering "Do you want me to build both and run that cage check?"
 A connector reports a deleted object (with a saved model and a screenshot).
 
 > It says the body is deleted when I try to apply the mate?
+
+## in_3733 — 2026-12-27 — approval
+The AI asked to replay the saved model in the kernel to check the fix.
+
+> Replay my model

@@ -11904,3 +11904,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3283 — 2026-12-27
 
 `in_3732`: every connector failed with «This object has been deleted»: the `lip` kernel op asked a face for `outerWire`/`innerWires`, which destroy it, and used it again; each is asked of a copy now. **Run:** typecheck and the record check. **Not run:** the op, and the human's model was not replayed.
+
+## Handoff 3284 — 2026-12-27
+
+`in_3733`: the human's model replayed in the kernel: the connector step builds with no error as lip, tongue, pegs and pins, both raised sides; the peg and pin volumes are what four whole ones give. **Not checked:** how it looks in the app, a twist other than zero, solid faces.
