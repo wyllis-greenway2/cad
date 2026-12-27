@@ -16133,3 +16133,8 @@ Said about the capture page getting no tilt readings.
 Said after asking whether reading the height from the picture would lose quality.
 
 > try reading height from the page on my recorded video
+
+## in_3789 — 2026-12-27 — directive
+About the depth model for Scan 3 (Depth Anything V2 Small).
+
+> Okay can you test the model to see if it will work for us before we use it?

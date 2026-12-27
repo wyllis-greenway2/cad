@@ -43,6 +43,8 @@ BSD-3-Clause 1, LGPL-2.1-only 1 (the OCCT build above), MPL-2.0 2. The two MPL-2
 `lightningcss` (a CSS minifier used by Vite at build time; not shipped to users). No GPL, AGPL or
 unknown licenses.
 
+Tried, not adopted yet (2026-12-27, scratch folder only, nothing committed): Depth Anything V2 Small ONNX (Apache-2.0 as stated by its authors; training pictures' terms not checked) run with onnxruntime (MIT).
+
 Prototype-only: opencv-python-headless (Apache-2.0; its wheel bundles FFmpeg, LGPL), onnxruntime (MIT), U-2-Net weights u2net.onnx (Apache-2.0, fetched, not committed), BiRefNet weights (MIT, fetched, not committed), protobuf and grpcio-tools (BSD-3 / Apache-2.0, to read dataset files). Not shipped.
 
 ## OCCT (LGPL-2.1) obligations

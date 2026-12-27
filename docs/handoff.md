@@ -12088,3 +12088,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3329 — 2026-12-27
 
 `in_3788`: reading the camera's tilt from the page's outline was tried on the owner's video (not committed): fine from high up, fails for low views. Numbers in `prototypes/scan-fresh/fit/README.md`.
+
+## Handoff 3330 — 2026-12-27
+
+`in_3789`: Depth Anything V2 Small tried outside the app (Python, ONNX Runtime, scratch folder; nothing added to `app/`) on the owner's panel. Far better layering than brightness; blended with a little of our fine detail looked best. The 27 MB `model_quantized.onnx` (sha256 `fcf51f1b…7f20d`) is close to the 99 MB `model.onnx` (`afb6a5c2…1df10c`): mean difference 2 % of the depth range, a slight grain. At 1036 px: 4 to 5 s on this container's processor; **browser speed not tried**. One picture only. Not agreed: building it into Scan 3.
