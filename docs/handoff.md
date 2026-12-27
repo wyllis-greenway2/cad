@@ -12297,3 +12297,7 @@ shallower. Next: cut out at higher resolution still, or a better capture from th
 ## Handoff 3380 — 2026-12-27
 
 `in_3841`: Connect icon on connected faces (`connectChipOf`, `connectAction`), Make the mating part (`make`), places stretched with the face (`facefit.mjs` `stretched`), faces read where they are now. **Run:** typecheck, node --check, check_i18n (two texts of `picture-thread`/`picture-worker` still fail, pinned before), check_words, check_layers (`shared/memory.ts`, pinned before). **Not run:** nothing in the kernel or the app.
+
+## Handoff 3381 — 2026-12-27
+
+`in_3842`. Settings: "New drawings" now stands directly above "Sketching" (`ui/settings.ts`). Lighting asked about, answered from reading, nothing changed: proposed a ceiling on the gloss and a small floor of it in the body shader (`ui/view/content.ts` `finished`), no moving lights; the studio (`view/studio.ts`) is built Y-up in a Z-up world, offered to stand upright. `typecheck`, `check_docs` only.

@@ -16394,3 +16394,8 @@ On reading the depth in pieces, followed by 11 photos of carvings (not kept in t
 An icon on a mated face: mate a face to it or have one made, edit the mate, and mated parts follow changes (`dec_connect_tool`).
 
 > Can we have it so that a mating face has an icon after kind of like the special gear icon that makes it so you can mesh a face to it? That would be where you can select a face to mesh to it, or it can just create a face for you, and it can also go back to edit the original mate details. Can it also be smart enough to update meshed faces if one updates?
+
+## in_3842 — 2026-12-27 — directive
+
+> Okay can we put the drawing area of settings above the sketching section. 
+>  Also I noticed that sometimes depending on a part there is either no reflection or all reflection. For example if I normal to a block face then I believe the z currently shows pure white even in dark mode because the reflection is just right. Other times it can be hard to see a part because there is no reflection, would it be possible to have dynamic lighting that changes as you do such that something always reflects at least a little, but never 100% ? Would that complicate and slow down rendering much? I like it where it is mostly stable so that your movement feels like moving in a world with ambient stable light instead of feeling like you have a flashlight that moves with you.
