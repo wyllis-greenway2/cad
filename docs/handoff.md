@@ -11996,3 +11996,8 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3306 — 2026-12-27
 
 `in_3764`: the work of the scanner session (claude.ai session_013kVKuiUMPctppdbdCvSdjy) was taken out: the video and camera trial in Scan part, `prototypes/scan-3d`, `scan-capture`, `scan-guided`, `scan-judge`, `scan-testset`, `docs/scan_pipeline_plan.md`, its licence rows and notes, and the "Longest length" fix (the bug is pinned again in the roadmap). Kept: `human-input.md`, this log, the sources index. **Not touched:** `prototypes/scan-fresh` and its ⋯ row, another session's. The removed work is in git history at `5bcb4379`. Ran: `typecheck`, `check_i18n`, `check_words`, `check_layers`, `check_docs`.
+
+## Handoff 3307 — 2026-12-27
+
+`in_3765`: Scan part takes the longest length again (`ba109dea`'s app and `dec_scan_part` changes; its prototype changes stay out), and the roadmap pin is removed. Ran: `typecheck`, `check_i18n`, `check_words`, `check_docs`. No tests.
+

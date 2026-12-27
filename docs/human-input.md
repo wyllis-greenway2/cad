@@ -16014,3 +16014,9 @@ Traced trim: draw with the Part cutter itself (its snaps), follow a picked body 
 The session's scanner work (`q_photo_to_cad`) is to be taken out of the main line.
 
 > okay can we undo the work we did this session and delete / clean it up out of the claude/exciting-ptolemy-rdfums branch?
+
+## in_3765 — 2026-12-27 — directive
+Scan part's longest-length fix is to be restored (the rest of the scanner work stays out).
+
+> put the width fix back
+
