@@ -12230,4 +12230,4 @@ Not tried on any other object.
 
 ## Handoff 3364 — 2026-12-27
 
-`in_3825`: Split part is one window over the preview, pegs shown before the cut is kept (`keptCut`, `shownAgain`, `jointsDue.shown`, `ui/splitsize.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser; a test that expects Split part to open on lines, if there is one, is out of date.
+`in_3826`: Split part is one window over the preview, pegs shown before the cut is kept (`keptCut`, `shownAgain`, `jointsDue.shown`, `ui/splitsize.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser; a test that expects Split part to open on lines, if there is one, is out of date.

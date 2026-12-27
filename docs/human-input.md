@@ -16312,6 +16312,11 @@ Undo in a tool in hand must step back, not close it; asks which other operations
 > Ctrl Z seems to entirely cancel and close the deform with cage operation, it should just undo a step but not undo the operation. Can you see if ctrl z cancels our other operations too? Also I am a little worried about what happens if someone does a lot of work in sculpt and then it is all lost if the apply doesn't work properly. How can we prevent against this? Do you think it might make sense to actually just apply the edits as you go kind of like they are each individual body operations instead of setting up one giant operation in a certain way? kind of like how in sketching each line is added even if sketch mode is exited?
 
 ## in_3825 — 2026-12-27 — directive
+After the report on `in_3745` listed the cases still silent.
+
+> Fix the silent ones that are left
+
+## in_3826 — 2026-12-27 — directive
 (After trying Split part with its joint menu.)
 
 > The auto part splitter doesn't quite work like I would expect. Working with the normal apply cuts and preview cuts tools for the cutter seems to close the menu for the auto, also I think it would be simpler if there was only one menu for the auto tool so maybe it combined the operation options into one menu? Ideally I think what should happen is the auto cutter already goes into the preview step, with a peg default joint type also already previewed. Is it even possible to preview the joints on the exploded view pieces even before the cuts are technically officially made?
