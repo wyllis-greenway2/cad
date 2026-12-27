@@ -16365,7 +16365,22 @@ Asked whether to try sharper outlines to remove the dent under the handle.
 
 > Try sharper outlines
 
-## in_3836 — 2026-12-27 — directive
+## in_3836 — 2026-12-27 — approval
+Try combining repeats and mirrors on the frieze photo, proposed in answer to the question before it.
+
+> Try it on this photo
+
+## in_3837 — 2026-12-27 — approval
+Asked whether the capture page should walk through a low, a middle and a high pass.
+
+> yes, make the capture page walk me through the three passes
+
+## in_3838 — 2026-12-27 — directive
+Answering "Should I time the click again on your mesh?".
+
+> Time the click
+
+## in_3839 — 2026-12-27 — directive
 The three scan rows renamed; a generic way to perfect organic pictures in Scan to Sketch (`dec_scan_names`, `dec_scan_compose`). Sent with twelve pictures of carvings and drawn borders.
 
 > Hello Dear Sir, can you please help me with branch claude/exciting-ptolemy-rdfums, I am interested in working on the "Scan Part" area under the ... menu. So there are three things in the works now, Scan part which is supposed to be scanning images to sketches so basically image to 2d, then there is the scan 3 which is supposed to be taking images to 3d, so 2d to 3d (really not full 3d because it just makes 1 surface of a 3d part), then there is scan 3d trial, which is supposed to take videos into objects. They kind of have dependencies and build on each other. For example I think really good image to sketch tool could actually help make a better image to 3d tool, and a good image to 3d tool can help fill in the video to 3d tool because the video to 3d is using profile information but also needs surface shadow information later to enhance the model and that is mostly what the current scan 3 does. Anyway, to start can we rename them and give them each their own row in the ... menu? It should be Scan to Sketch, Scan to Impression, Scan to 3D. Then can you help me work on the scan to sketch tool? So it had some good work done for getting line detection from art and photographs, and it is pretty good with modeling geometric shapes on objects like head gaskets and flat profiles of tooling edges etc, but it really fails pretty bad at doing organic pattern recognition and improvement. The only tool it has now I think is too rigid and specific only for one image it tried it on. We need a more generic flexible method.. The idea is that many organic shapes have repeating patterns, symmetry, and are sometimes embedded with geometry, and that lines tend to be continuous or at least surfaces do, there was also the desire to understand composure from larger inward to smaller. The idea was to understand patterns to perfect noise, bad images, lost data. Basically to use say if it looks like a pattern then we can enhance what we believe the real pattern is. It would be a slider knob or set of slider knobs to let a user adjust, and maybe have other interfaces to get help from the user to guide and find the best solutions. A really good example is wood carvings, basically sometimes they have genuine patterns, sometimes they don't. Can you see if you can help me work on this sketch tool to understand how to compose a sketch and when and where to nudge it toward something more perfect based of intelligent analysis?

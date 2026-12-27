@@ -3,7 +3,7 @@ id: dec_scan_names
 kind: decision
 status: accepted
 origin: human
-human_input: in_3836
+human_input: in_3839
 date: 2026-12-27
 depends_on:
 alternative_to:

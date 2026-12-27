@@ -25,3 +25,6 @@ Turn **screen rotation lock on** before recording: the phone may then be held on
 one size. Second try: low views still did not register; the cause is not known until a `report.json` comes back.
 
 Now one dial of sides instead of three heights; the page only notes the lowest view reached and never blocks Finish.
+
+The object is now filmed in three passes (low, middle, high), one turn each, in one video. With the tilt sensor, snapshots
+count only at the pass's angle; without it the page trusts you. "Skip this pass" is always there. Not yet tried on a phone.

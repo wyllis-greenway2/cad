@@ -12272,7 +12272,19 @@ shallower. Next: cut out at higher resolution still, or a better capture from th
 
 ## Handoff 3374 — 2026-12-27
 
-`in_3836`, branch `claude/serene-mccarthy-1887o9` (started from the main line). (1) The rows are Scan to Sketch, Scan to Impression and
+`in_3836`: experiment `prototypes/scan3d-repeat/`: reading the depth in overlapping pieces is clearly better on the owner's frieze; combining repeats/mirrors was worse with this alignment. The app is unchanged.
+
+## Handoff 3375 — 2026-12-27
+
+`in_3837`: the fresh capture page walks through three passes. Syntax and docs checked; not run in a browser.
+
+## Handoff 3376 — 2026-12-27
+
+`in_3838`. Authorised timing of the click on the owner's mesh (headless, software graphics). Page-thread drawing for the click: about 900 ms first, 420 ms after the three fixes, 180 ms now (highlight 63, `extremes` 60 once, the orb 40). Orbiting with the surface selected: about 12 ms of page work a frame, the corner loop gone. No page errors.
+
+## Handoff 3377 — 2026-12-27
+
+`in_3839`, branch `claude/serene-mccarthy-1887o9` (started from the main line). (1) The rows are Scan to Sketch, Scan to Impression and
 Scan to 3D (`dec_scan_names`). (2) Line art has **Find patterns**, with ticks, Perfect and Strictness (`dec_scan_compose`,
 `scan2d/compiler/compose.ts`). **Run:** the finder and tracer in Node on the owner's pictures; typecheck, check_docs, check_words; check_i18n
 and check_layers fail only on files not touched (`picture-thread.ts`, `picture-worker.ts`, `shared/memory.ts`). **Not run:** nothing in the
