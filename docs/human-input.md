@@ -16203,3 +16203,8 @@ Asked whether to find out why the mug's handle breaks.
 Scan 3's own preview against the world view, and the light.
 
 > Okay I am wondering if we should just do this in the real world view rather than in the little duplicate preview thing we made because the real world view allows better motion and game mode and all sorts of ways to look at the part, the one thing real view doesn't have is the ability to changing the lighting angle, but that would actually be really useful for all other operations anyway, so the default is really nice in the world view and I dont want to lose it, so lets make sure to save it, but can we make it so that the world view lighting angle can change? and can we make it so that we just use the real world view for doing our part in scan mode?
+
+## in_3803 — 2026-12-27 — question
+Whether an existing detailed mesh can be bent, twisted or flattened with cage controls. With a model file (an imported carved panel). Nothing decided or built.
+
+> Hey I have a question, can we have basically  cage controls on a mesh? or cage a mesh? so the idea would be that you want to modify an already existing complicated mesh but in a smooth curving form way, for example I have this really complicated carved panel, but lets just say that I want to get a twist out of it or bow to make it more flat overall without really modifying the surface pattern itself, kind of like deforming a rubber part that is still full of surface detail.

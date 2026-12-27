@@ -12146,3 +12146,7 @@ Next: make that automatic, without knowing where the handle is.
 ## Handoff 3343 — 2026-12-27
 
 `in_3802`: Scan 3 draws in the world view (`ui/view/trial.ts`; `scan3d.active` holds editing in `dispatch`); a light direction for the whole app (`ui/lightcontrol.ts`, ⋯ → Light direction, `dec_light_direction`). Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; a unit test that lists the ⋯ rows exactly would need the new row. Ways round the hold that may remain: page controls that do not go through `dispatch`.
+
+## Handoff 3344 — 2026-12-27
+
+`in_3803`: answered a question on deforming a detailed mesh by a cage (a lattice round it, and a one-press flatten); offered, not built. **Run:** the record check.
