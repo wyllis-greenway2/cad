@@ -115,7 +115,9 @@ function grid(s: Surface, cell: number, lo: V3, hi: V3): (a: V3, b: V3) => numbe
 }
 
 /** Where a section stands along the path: the way the run goes there, and at a corner the plane the two runs meet in. */
-interface Station { at: V3; n: V3; t: V3; l: number; mitre?: V3; back?: number }
+interface Station { at: V3; n: V3; t: V3; l: number; bend?: Bend; /** how far along the path it is past the corner of its bend (less than 0 before it) */ past?: number; /** how far into the room between the solid corner blocks it stands, when a pattern is fitted between corners */ beat?: { s: number; room: number; pitch: number } }
+/** A corner: where it is, the plane the two runs meet in, and how far to each side of it the sections lean towards that plane. */
+interface Bend { at: V3; mitre: V3; reach: number }
 
 /** A closed path laid along lines before its closing run kept its end: the end is put back, or its tilt would turn all along that run. */
 function ended(path: Path): PathPoint[] {
@@ -124,7 +126,7 @@ function ended(path: Path): PathPoint[] {
 }
 
 /** The sections along the path at about every `step`: at a corner one stands on the corner itself, the run coming in carried on to the plane that halves the turn, so the two runs meet in a mitre however they are tilted. */
-function stations(path: Path, step: number, half: number): Station[] {
+function stations(path: Path, step: number, half: number, repeat?: number): Station[] {
   const points = ended(path);
   const p = path.closed ? [...points, points[0]!] : points;
   const l = lengths(p), long = l[l.length - 1]!;
@@ -136,7 +138,7 @@ function stations(path: Path, step: number, half: number): Station[] {
   };
   const wrap = (x: number): number => (path.closed ? ((x % long) + long) % long : Math.max(0, Math.min(long, x)));
   const apart = (a: number, b: number): number => (path.closed ? Math.min(Math.abs(a - b), long - Math.abs(a - b)) : Math.abs(a - b));
-  const corners: { l: number; station: Station; reach: number }[] = [];
+  const corners: { l: number; station: Station; cap: number }[] = [];
   points.forEach((q, i) => {
     const here = l[i]!;
     if (!q.corner || (!path.closed && (here < 1e-6 || here > long - 1e-6)) || corners.some((c) => apart(c.l, here) < 1e-3)) return;
@@ -144,19 +146,34 @@ function stations(path: Path, step: number, half: number): Station[] {
     const before = unit(sub(q.at, from.at)), after = unit(sub(at(wrap(here + look)).at, q.at));
     const turn = Math.acos(Math.max(-1, Math.min(1, dot(before, after))));
     if (turn < 0.17 || turn > 2.6) return; // (nearly straight needs none; doubled back cannot be mitred)
-    const reach = half * Math.tan(turn / 2);
-    corners.push({ l: here, reach, station: { at: q.at, n: from.n, t: before, mitre: unit(add(before, after)), back: Math.max(reach, step), l: here } });
+    const bend = { at: q.at, mitre: unit(add(before, after)), reach: Math.max(1.4 * half * Math.tan(turn / 2), step) };
+    corners.push({ l: here, cap: bend.reach + step, station: { at: q.at, n: from.n, t: before, bend, past: 0, l: here } });
   });
   const count = Math.max(2, Math.min(3000, Math.ceil(long / step)));
   const out: Station[] = corners.map((c) => c.station);
   for (let i = 0; i < (path.closed ? count : count + 1); i++) {
     const x = (long * i) / count;
-    if (corners.some((c) => apart(c.l, x) <= Math.max(c.reach, step / 4))) continue;
+    if (corners.some((c) => apart(c.l, x) <= step / 4)) continue;
     // (the way of the run is read on this side of any corner near by)
     let lo = x - step, hi = x + step;
     for (const c of corners) for (const y of path.closed ? [c.l - long, c.l, c.l + long] : [c.l]) { if (y < x) lo = Math.max(lo, y); else hi = Math.min(hi, y); }
     const q = at(x);
-    out.push({ ...q, t: unit(sub(at(wrap(hi)).at, at(wrap(lo)).at)), l: x });
+    const past = (c: number): number => (path.closed ? x - c - long * Math.round((x - c) / long) : x - c);
+    const close = corners.filter((c) => apart(c.l, x) < c.station.bend!.reach).sort((a, b) => apart(a.l, x) - apart(b.l, x))[0];
+    out.push({ ...q, t: unit(sub(at(wrap(hi)).at, at(wrap(lo)).at)), l: x, ...(close ? { bend: close.station.bend!, past: past(close.l) } : {}) });
+  }
+  if (repeat && corners.length) {
+    // (blocks are fitted between one corner and the next, with a solid one over each corner that takes in the whole mitre, so none is cut aslant)
+    const marks = [...corners].sort((a, b) => a.l - b.l);
+    for (const q of out) {
+      let k = marks.findIndex((m) => (q.bend && !q.past ? m.l >= q.l - 1e-9 : m.l > q.l)); // (the station on a corner ends the run coming in)
+      if (k < 0) k = marks.length;
+      const before = marks[k - 1] ?? (path.closed ? marks[marks.length - 1] : undefined), after = marks[k] ?? (path.closed ? marks[0] : undefined);
+      const from = before ? before.l - (k > 0 ? 0 : long) : 0, to = after ? after.l + (k < marks.length ? 0 : long) : long;
+      const start = from + (before?.cap ?? 0), room = to - (after?.cap ?? 0) - start;
+      const count = Math.max(0, Math.round(room / repeat - 0.4)), pitch = count ? room / (count + 0.4) : repeat;
+      q.beat = { s: q.l - start, room: count ? room : 0, pitch };
+    }
   }
   return out.sort((a, b) => a.l - b.l);
 }
@@ -187,7 +204,7 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
   // (a pattern's repeats are fitted to the path, so a closed one has no broken repeat)
   const pitch = patterned ? long / Math.max(1, Math.round(long / o.pitch)) : o.pitch;
   const step = Math.min(width / 6, patterned ? pitch / 12 : Infinity);
-  const even = stations(path, step, width / 2 + Math.abs(o.shift ?? 0) + depth / 2);
+  const even = stations(path, step, width / 2 + Math.abs(o.shift ?? 0) + depth / 2, o.profile === "dentil" ? o.pitch : undefined);
   const over = depth + width / 4 + 0.5, pad = 4 * (width + Math.abs(o.shift ?? 0)) + over; // (a sharp mitre reaches out furthest)
   const lo = [0, 1, 2].map((k) => Math.min(...even.map((q) => q.at[k]!)) - pad) as V3, hi = [0, 1, 2].map((k) => Math.max(...even.map((q) => q.at[k]!)) + pad) as V3;
   const near = grid(surface, Math.max(width, long / 200), lo, hi);
@@ -196,8 +213,9 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
   let found = 0;
   even.forEach((q) => {
     const t = q.t, wide = width, l = q.l, shift = o.shift ?? 0;
-    // (at a corner the surface is read a little back along the run, where its faces have not ended)
-    const read = q.back ? add(q.at, t, -q.back) : q.at;
+    // (by a corner the surface is read a little way off along the run, where its faces have not ended)
+    const past = q.past ?? 0, off = q.bend ? (past > 0 ? 1 : -1) * Math.max(0, q.bend.reach - Math.abs(past)) : 0;
+    const read = add(q.at, t, off);
     const flat = (n: V3): V3 => unit(sub(n, add([0, 0, 0], t, dot(n, t))));
     let up = flat(q.n), at0 = read;
     if (shift) {
@@ -231,12 +249,19 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
     lift[mid] = drop(mid, 0);
     for (let j = mid + 1; j <= ACROSS; j++) lift[j] = drop(j, lift[j - 1]!);
     for (let j = mid - 1; j >= 0; j--) lift[j] = drop(j, lift[j + 1]!);
-    const stand = add(at0, t, q.back ?? 0);
-    const at = (j: number, h: number): V3 => {
-      const v = add(add(stand, side, (((2 * j) / ACROSS - 1) * wide) / 2), up, lift[j]! + h);
-      return q.mitre ? add(v, t, -dot(sub(v, q.at), q.mitre) / dot(t, q.mitre)) : v;
+    const stand = add(at0, t, -off);
+    const flush = (j: number, h: number): V3 => add(add(stand, side, (((2 * j) / ACROSS - 1) * wide) / 2), up, lift[j]! + h);
+    // (how far a point of the section has to go along the run to lie in the mitre, taken the more the nearer the corner)
+    const lean = (v: V3): number => (q.bend ? (-dot(sub(add(v, t, -past), q.bend.at), q.bend.mitre) / dot(t, q.bend.mitre)) * Math.max(0, 1 - Math.abs(past) / q.bend.reach) : 0);
+    const at = (j: number, h: number): V3 => { const v = flush(j, h); return add(v, t, lean(v)); };
+    // (a pattern is read where the point ends up along the run, so the blocks stay square to it)
+    const along = (j: number): number => {
+      const b = q.beat;
+      if (!b) return l + lean(flush(j, 0));
+      const x = b.s + lean(flush(j, 0));
+      return x > 0 && x < b.room ? x + 0.6 * b.pitch : 0; // (a gap first and last; outside the room is the corner's block)
     };
-    const rise = (j: number): number => depth * height(o.profile, (2 * j) / ACROSS - 1, l, pitch, width);
+    const rise = (j: number): number => depth * height(o.profile, (2 * j) / ACROSS - 1, along(j), q.beat?.pitch ?? pitch, width);
     const sink = Math.min(depth, width / 4) + 0.1;
     // (the lower row, then the upper: where the section has no height the face stays just off the surface, so nothing is left there)
     for (let j = 0; j <= ACROSS; j++) { const r = rise(j); vertices.push(...at(j, o.raised ? -sink : r > 0.01 ? -r : 0.02)); }

@@ -16083,3 +16083,8 @@ The AI offered to compare Connect's layouts with the Fastener tool's on test blo
 The AI asked to open the fresh capture page in a browser to reproduce the Start problem.
 
 > Yes, run that check
+
+## in_3779 — 2026-12-27 — directive
+Asks for the trim fix to be checked on the three model files (`dec_traced_trim`).
+
+> Check my three models

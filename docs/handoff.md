@@ -12048,3 +12048,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3319 — 2026-12-27
 
 `in_3778`: ran the fresh capture page once in headless Chromium with a simulated camera, on the dev server. On `localhost`, Start, both recordings and saving worked. On a plain http network address the page has no camera and says so; it now names the address to put in the browser's flag. The phone's own failure was not reproduced.
+
+## Handoff 3320 — 2026-12-27
+
+`in_3779`: looked at the three trim models in the app. The closing run no longer twists. Dentil blocks were sheared and serrated at corners: now a solid corner block, the rest fitted between corners, and sections by a corner lean gradually into the mitre. A sharp highlight stays on one round mitre; no fold found in the sections, taken to be shading (not proven). **Run:** typecheck, record, text and layer checks, the three models in the browser. **Not run:** unit tests; drawing a new trim by hand.
