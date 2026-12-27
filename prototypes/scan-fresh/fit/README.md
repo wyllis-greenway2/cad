@@ -110,3 +110,8 @@ behind the object's middle, along the table, and just outside its outline (BEHIN
 All 90 views, normal cut-off: the handle is whole; overlap on held-back views 0.939 (they were adjusted by refine.py,
 so not independent). Measuring "behind" along the camera ray instead left a ragged skirt round the base. Tried on this
 one mug only.
+
+## 180 views, and a median of three builds (`fuse.py`, 2026-12-27, same mug)
+180 cutouts give a visibly smoother surface than 90 (held-back overlap 0.946 against 0.939; adjusted views, as above).
+Three builds from every third view, median of their distance fields: 0.947, not smoother by eye than one build from all.
+The three differ by over 2 mm on 17% of the surface. Within one video, pool the views; voting is for separate scans.

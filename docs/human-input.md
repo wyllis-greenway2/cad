@@ -16335,7 +16335,27 @@ Answer to "Should Sculpt and the cages save their step after every stroke?" (`de
 
 > Save after every stroke
 
-## in_3830 — 2026-12-27 — directive
+## in_3830 — 2026-12-27 — approval
+Asked whether to compare a median of three builds with one build from all views.
+
+> yes, run the three-set comparison when the build finishes
+
+## in_3831 — 2026-12-27 — directive
+Answering "Should I fix the click, hover and saving delays?".
+
+> Fix all three
+
+## in_3832 — 2026-12-27 — directive
+Answering "Should I time the three fixes on your mesh file?".
+
+> Time them on my mesh
+
+## in_3833 — 2026-12-27 — directive
+Answering "Should I fix that loop?".
+
+> Fix that loop
+
+## in_3834 — 2026-12-27 — directive
 Apply and cancel do not always work in the tools in hand; asks whether they are normal operations like Revolve.
 
 > Also it seems like cancel and operation apply don't actually always work? Are these normal operations that reuse our normal operation code just like body operations like revolve etc? It seems like if I use cage deform and then click the apply icon with the hovered checkmark in it at the bottom then it doesn't actually do anything. Are our other sculpt operations like this too?

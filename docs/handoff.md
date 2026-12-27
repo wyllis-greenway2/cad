@@ -12246,4 +12246,21 @@ Not tried on any other object.
 
 ## Handoff 3368 — 2026-12-27
 
-`in_3830`: Deform cage's apply button did nothing (no case for it in the bar's handler). The bar now asks one function (`inHand`, `main.ts`) for the tool in hand; `tool:molding` added to the page tools in `modal.ts`. These tools are not operations of the operation code; making them one kind with one set of hooks is offered, not decided. **Run:** apply and cancel clicked in the browser for Detail mesh, Smooth cage, Deform cage, Slash and Traced trim on the demo box, typecheck, the record check. **Not run:** Mesh detail (the box is not a mesh body), touch, unit tests.
+`in_3830`: 180 views beat 90 on the mug; a median of three interleaved builds does not beat one build. Next on the
+list: sharper outlines, a finer grid; a second scan for a real combining test.
+
+## Handoff 3369 — 2026-12-27
+
+`in_3831`. (1) `offsetbody.ts` `findFaceEdges`: nothing is worked out for a face with no body line near it (a mesh), and triangle corners are numbers, not strings. (2) `operation/raychunks.ts` (new): meshes over 2000 triangles are ray-tested through boxes (`part.ts` `rayMesh`). (3) The saved picture is packed in `picture-worker.ts` (`picture-thread.ts`, `interaction/picture.ts`); saves happen at the same moments, the picture follows; a saved file still waits for it. `typecheck`, `check_docs` only: not tested, measured or seen in a browser.
+
+## Handoff 3370 — 2026-12-27
+
+`in_3832`. Authorised timing of the three fixes on the owner's mesh (headless, software graphics). Pointer: ray work about 25 ms a move before, under 1 ms after; first hover 175 ms once (boxes built). Click: outline about 600 ms before, 11 ms after; the click's drawn frame 900 ms to 420 ms, the rest mostly the loop in `main.ts` that projects the selection's corners (about 280 ms), not changed. Save on the page's thread about 390 ms before, under 50 ms a save after; the picture was packed by `picture-worker.ts` and is in the saved copy. No page errors.
+
+## Handoff 3371 — 2026-12-27
+
+`in_3833`. The box beside which a selected surface's buttons stand (`main.ts` `partBox`) is now worked out from at most 26 farthest corners of its mesh, found once (`interaction/extremes.ts`), not from every triangle corner at every frame. `typecheck`, `check_docs` only; not timed or seen in a browser.
+
+## Handoff 3372 — 2026-12-27
+
+`in_3834`: Deform cage's apply button did nothing (no case for it in the bar's handler). The bar now asks one function (`inHand`, `main.ts`) for the tool in hand; `tool:molding` added to the page tools in `modal.ts`. These tools are not operations of the operation code; making them one kind with one set of hooks is offered, not decided. **Run:** apply and cancel clicked in the browser for Detail mesh, Smooth cage, Deform cage, Slash and Traced trim on the demo box, typecheck, the record check. **Not run:** Mesh detail (the box is not a mesh body), touch, unit tests.

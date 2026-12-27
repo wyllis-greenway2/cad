@@ -7,6 +7,7 @@ import { length, add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
 import type { Ends } from "./spline.ts";
 import { splinePoints, splinePieces, reversedEnds } from "./spline.ts";
 import { exactSamples } from "./exactside.ts";
+import { chunksFor, onRay, type Chunks } from "./raychunks.ts";
 
 export type Kind = "corner" | "line" | "circle" | "face" | "plane" | "axis" | "body";
 export type Origin = "drawn" | "body" | "world";
@@ -455,6 +456,8 @@ function boxOfMesh(m: readonly number[]): [number, number, number, number, numbe
   meshBoxes.set(m, box);
   return box;
 }
+const BIG_MESH = 2000; // (triangles: under this every one is asked, which costs less than a millisecond)
+const meshChunks = new WeakMap<readonly number[], Chunks>();
 /**
  * The distance along a ray to the nearest triangle of a mesh, or null: the ray is first asked of the mesh's box (found once), and the triangles are worked with plain numbers (a face of a gear is thousands of them, and every move of the
  * pointer asks, `in_784`; the same answer as `rayTriangle` for each triangle).
@@ -473,21 +476,27 @@ function rayMesh(m: readonly number[], o: Vec3, d: Vec3): number | null {
   }
   const [ox, oy, oz, dx, dy, dz] = [o[0], o[1], o[2], d[0], d[1], d[2]];
   let best: number | null = null;
-  for (let i = 0; i + 8 < m.length; i += 9) {
+  const one = (i: number): void => {
     const [ax, ay, az] = [m[i]!, m[i + 1]!, m[i + 2]!];
     const [e1x, e1y, e1z, e2x, e2y, e2z] = [m[i + 3]! - ax, m[i + 4]! - ay, m[i + 5]! - az, m[i + 6]! - ax, m[i + 7]! - ay, m[i + 8]! - az];
     const [hx, hy, hz] = [dy * e2z - dz * e2y, dz * e2x - dx * e2z, dx * e2y - dy * e2x];
     const det = e1x * hx + e1y * hy + e1z * hz;
-    if (Math.abs(det) < 1e-12) continue;
+    if (Math.abs(det) < 1e-12) return;
     const f = 1 / det;
     const [sx, sy, sz] = [ox - ax, oy - ay, oz - az];
     const u = f * (sx * hx + sy * hy + sz * hz);
-    if (u < 0 || u > 1) continue;
+    if (u < 0 || u > 1) return;
     const [qx, qy, qz] = [sy * e1z - sz * e1y, sz * e1x - sx * e1z, sx * e1y - sy * e1x];
     const v = f * (dx * qx + dy * qy + dz * qz);
-    if (v < 0 || u + v > 1) continue;
+    if (v < 0 || u + v > 1) return;
     const t = f * (e2x * qx + e2y * qy + e2z * qz);
     if (t > 1e-9 && (best === null || t < best)) best = t;
+  };
+  if (m.length < 9 * BIG_MESH) for (let i = 0; i + 8 < m.length; i += 9) one(i);
+  else {
+    let chunks = meshChunks.get(m);
+    if (!chunks) meshChunks.set(m, (chunks = chunksFor(m, b)));
+    onRay(chunks, o, d, (j) => one(9 * j));
   }
   return best;
 }
