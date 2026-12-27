@@ -12195,3 +12195,7 @@ Not tried on any other object.
 ## Handoff 3355 — 2026-12-27
 
 `in_3815`. Sun button in the XYZ column and View ring item open Light and quality (the text button beside the column is gone). Automatic quality: each step down asks for a slower picture (33, 50, 80 ms) and each step up its own (45, 28, 18 ms) (`autoquality.ts`). `typecheck`, `check_i18n`, `check_words`, `check_docs` only; not tested or seen in a browser.
+
+## Handoff 3356 — 2026-12-27
+
+`in_3816`. Automatic quality keeps the clear coat at every step (`settings.ts` `plainNow`). Speed ideas surveyed by reading only (nothing measured), offered to the owner, none built: memoize the project text for autosave and project store; reuse the camera-independent part of `frameOf`; fewer forced layouts per frame; cap kept kernel answers by size; rebuild only changed bodies; drop fades and extra passes before sharpness. `typecheck`, `check_docs` only.

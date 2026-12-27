@@ -16268,3 +16268,7 @@ On the proposed Mesh detail tool, and Undo in Scan 3.
 With a screenshot of the XYZ column and its "Light and quality" text button.
 
 > There is a button to adjust world view settings. In the zyz thing it should just be a regular round icon in there and the icon should be a sun like light thing. It should also be available under the view settings in the circle menu. Also can we review how exactly the auto works? I think it works to always prioritize speed over quality, maybe we should balance them with relative slopes? so it always balances both but leans more to speed the slower and slower it gets.
+
+## in_3816 — 2026-12-27 — directive
+
+> Okay so it tries to recover quality as soon as it can? also I think we might need to not go all the way to matte in the auto settings (maybe individual part can if you set it that way) but in the auto settings somethings are very difficult to see when they go all the way matte. Also what other things should we put into our speed system in order to keep things fast? It would be ideal to cut visual things later and other non critical things eating up memory could maybe be handled better?

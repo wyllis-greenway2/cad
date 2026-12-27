@@ -230,5 +230,5 @@ export const USUAL_LIGHT = { turn: 128, up: 41 };
 
 /** The step of picture quality drawn now: 3 full, 0 fastest. */
 export const qualityNow = (): number => (settings.view.quality === "auto" ? settings.view.autoQuality : settings.view.quality);
-/** Bodies are drawn without the clear coat: chosen so, or the quality is low. (A low quality keeps the studio's reflection: it is much of the light, and without it a model goes dark.) */
-export const plainNow = (): boolean => settings.view.plainSurfaces || qualityNow() <= 1;
+/** Bodies are drawn without the clear coat: chosen so, or a low quality is chosen. Automatic never takes it (all matte, some things are very hard to see): it only draws fewer dots. (A low quality keeps the studio's reflection: it is much of the light, and without it a model goes dark.) */
+export const plainNow = (): boolean => settings.view.plainSurfaces || (settings.view.quality !== "auto" && settings.view.quality <= 1);
