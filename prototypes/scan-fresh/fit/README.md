@@ -79,3 +79,9 @@ is partly filled. The cutout model often took the whole page as part of the smal
 (idea: compare with the bare-page video, which we have).
 
 Not done: the scanned household objects (Gazebo Fuel answered 502 on 2026-12-27).
+
+## Camera tilt from the page's outline (`tilt.py`, 2026-12-27, one real video, 235 frames scored)
+Four longest page edges, two vanishing points, focal length learned from the right angles. Above 45 degrees: read in
+123 of 194 frames, median error 3.7 degrees. Below 45: median error 23 degrees, and none of 28 views under 35 was
+recognised as low (the page runs out of frame and the mug hides its far edge). Not good enough to replace the tilt
+sensor for spotting low views.

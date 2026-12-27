@@ -12084,3 +12084,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3328 — 2026-12-27
 
 `in_3787`: the fresh capture page warns when the browser shares no tilt and when the camera is blocked, with the steps to allow them (a page cannot open browser settings). Syntax and docs checked; not run.
+
+## Handoff 3329 — 2026-12-27
+
+`in_3788`: reading the camera's tilt from the page's outline was tried on the owner's video (not committed): fine from high up, fails for low views. Numbers in `prototypes/scan-fresh/fit/README.md`.
