@@ -469,3 +469,13 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 
 - **Pinned, 3271 handoff:** `check_i18n` reports «the face the cage was made on is gone» (the smooth cage, `dec_smooth_cage`) as not registered for translation; not mended here.
 - **`check_manufacturing_boundary` reports** the mesh kernel's imports of `vendor/manifold` ("outside src"; seen 2026-12-27, not touched by that session).
+
+## Scan trial: improvements the owner asked for (`in_3810`)
+In `prototypes/scan-fresh/`; judged on the mug by eye and against real measurements once the owner gives them.
+1. More views (running: 180 against 90).
+2. Combine separate builds or scans by majority or average, and compare with one build from all views.
+3. Sharper outlines: higher resolution, least blurred frames.
+4. Finer grid and gentler smoothing.
+5. Use the surface, not only the outline: texture between frames or a pretrained depth model (licence first).
+6. Capture guidance: flat stiff backing, soft even light, a slow low pass.
+7. Later, optional: fit simple shapes to get clean CAD.
