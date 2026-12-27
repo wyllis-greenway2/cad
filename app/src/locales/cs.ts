@@ -6952,6 +6952,7 @@ export const CS: Record<string, string> = {
   "Sculpt: stretched": "Tvarování: nataženo",
   "What this push does to the sculpting": "Co toto zatlačení nebo vytažení udělá s tvarováním",
   "Flatten": "Zarovnat",
+  "This body has no faces a cage can take": "Toto těleso nemá plochy vhodné pro klec",
   "Brush strength: {0}%": "Síla štětce: {0} %",
   "Select faces of one body": "Vyberte plochy jednoho tělesa",
   "Smooth cage": "Hladká klec",
@@ -6959,7 +6960,6 @@ export const CS: Record<string, string> = {
   "Add line": "Přidat linku",
   "Show the net": "Zobrazit síť klece",
   "Select faces with four corners": "Vyberte plochy se čtyřmi rohy",
-  "select faces with four corners": "vyberte plochy se čtyřmi rohy",
   "Smooth cage: finish what is open first": "Hladká klec: nejdřív dokončete, co je otevřené",
   "Smooth cage: wait for the model to be worked out, then try again": "Hladká klec: počkejte, až se model spočítá, a zkuste to znovu",
   "a face with a hole in it cannot be a smooth cage": "plocha s dírou nemůže být hladkou klecí",
@@ -7107,4 +7107,6 @@ export const CS: Record<string, string> = {
   "that connector": "ten spoj",
   "the connector is as wide as the wall or wider": "spoj je stejně široký jako stěna nebo širší",
   "these sizes do not fit the faces: try smaller ones or fewer": "tyto rozměry se na plochy nevejdou: zkuste menší nebo méně",
+  "Select the face that mates with it": "Vyberte plochu, která k ní patří",
+  "Select two faces that mate": "Vyberte dvě plochy, které k sobě patří",
 };

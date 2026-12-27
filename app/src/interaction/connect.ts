@@ -2,8 +2,7 @@
 import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { outlineText, flatten } from "./engine.ts";
-import { mateCommand } from "./mate.ts";
+import { outlineText, flatten, spin, turnsOf } from "./engine.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { bodyIdOf } from "./reshape.ts";
 import { settings } from "../shared/settings.ts";
@@ -12,7 +11,7 @@ export const CONNECT_ID = "tool:connect";
 
 /** A flat body face that can take a lip: how the step keeps it, whose it is, and the outer edge and largest opening in the face's own two numbers (`flatten`; null: no opening). */
 interface Rim { ref: Ref; name: string; on: Vec3; body: string; n: Vec3; d: number; outer: Pt[] | null; opening: Pt[] | null; wall: number | null; span: number }
-export interface ConnectFaces { a: string; abody: string; b: string; bbody: string; /** the thinnest wall of the two rims; null: one of the faces has no opening */ wall: number | null; /** the shortest width of the two faces */ span: number; /** the two faces do not lie on each other: the first one's body is mated onto the second's first */ apart: { mover: Ref; other: Ref } | null }
+export interface ConnectFaces { a: string; abody: string; b: string; bbody: string; /** the thinnest wall of the two rims; null: one of the faces has no opening */ wall: number | null; /** the shortest width of the two faces */ span: number; /** the two faces do not lie on each other: each is cut to fit where it is, the second turned `twist` degrees to the first (worked out by `fitted`) */ apart: { first: Ref; second: Ref } | null; twist?: number }
 export type ConnectKind = "lip" | "tongue" | "pegs" | "pins";
 export interface LipValues { kind: ConnectKind; width: number; height: number; gap: number; count: number; flip: boolean }
 /** The connectors the two faces can take: a lip and a tongue go round a rim. */
@@ -71,6 +70,9 @@ const meets = (a: Rim, b: Rim): boolean => {
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < (a.wall !== null && b.wall !== null ? Math.min(a.wall, b.wall) : Math.max(a.span, b.span)) / 2;
 };
 
+/** Whether this is a face a connector can go on. */
+export const isConnectFace = (s: Scene, ref: Ref): boolean => !!rimAt(s, ref);
+
 /** The seam to connect: the two faces selected (apart or not), or the one selected and the rim of another body that lies on it. */
 export function connectFaces(s: Scene, selection: readonly Ref[]): { ok: true; faces: ConnectFaces } | { ok: false; why: string } {
   const [a, second] = selection.map((r) => rimAt(s, r)).filter((f): f is Rim => !!f);
@@ -78,7 +80,7 @@ export function connectFaces(s: Scene, selection: readonly Ref[]): { ok: true; f
   const b = second ?? Object.keys(s.parts).flatMap((r) => { const f = rimAt(s, r as Ref); return f && meets(a, f) ? [f] : []; })[0];
   if (!b) return { ok: false, why: "no other body's face lies on this one: select both faces" };
   if (a.body === b.body) return { ok: false, why: "the two faces must be of two bodies" };
-  return { ok: true, faces: { a: textOf(a.n, a.d, a.on, a.name), abody: a.body, b: textOf(b.n, b.d, b.on, b.name), bbody: b.body, wall: a.wall !== null && b.wall !== null ? Math.min(a.wall, b.wall) : null, span: Math.min(a.span, b.span), apart: meets(a, b) ? null : { mover: a.ref, other: b.ref } } };
+  return { ok: true, faces: { a: textOf(a.n, a.d, a.on, a.name), abody: a.body, b: textOf(b.n, b.d, b.on, b.name), bbody: b.body, wall: a.wall !== null && b.wall !== null ? Math.min(a.wall, b.wall) : null, span: Math.min(a.span, b.span), apart: meets(a, b) ? null : { first: a.ref, second: b.ref } } };
 }
 
 /** The turn about the middle, rad, that lays the opening `from` best over `to` (both about their own middles): the least of the largest distance left, and of equals the smallest turn. */
@@ -99,25 +101,19 @@ export function twistOnto(from: Pt[], to: Pt[]): number {
   return best;
 }
 
-/** The mate that brings the first face's body onto the second's, openings over one another, and the faces as they are then. */
-export function seatFaces(s: Scene, f: ConnectFaces): { ok: true; command: Command; faces: ConnectFaces } | { ok: false; why: string } {
-  if (!f.apart) return { ok: false, why: "select the two faces to connect" };
-  const [a, b] = [rimAt(s, f.apart.mover), rimAt(s, f.apart.other)];
-  if (!a?.outer || !b?.outer) return { ok: false, why: "select the two faces to connect" };
+/** For faces that stand apart, how far the first is turned to lie best over the second: nothing is moved. */
+export function fitted(s: Scene, f: ConnectFaces): ConnectFaces {
+  if (!f.apart) return f;
+  const [a, b] = [rimAt(s, f.apart.first), rimAt(s, f.apart.second)];
+  if (!a?.outer || !b?.outer) return f;
   const [mine, theirs] = a.opening && b.opening ? [a.opening, b.opening] : [a.outer, b.outer];
-  let on = a.on;
-  const made = mateCommand(s, "flush", a.ref, b.ref, 0, undefined, true, false, false, undefined, (place) => {
-    const placed = mine.map((p) => flatten(b.n, place(lift(a, p))));
-    const [from, to] = [figure(placed).middle, figure(theirs).middle];
-    const turn = twistOnto(placed, theirs);
-    const at = lift(b, from), end = lift(b, to);
-    const q = flatten(b.n, place(a.on)), [c, sn] = [Math.cos(turn), Math.sin(turn)], [x, y] = [q[0]! - from[0]!, q[1]! - from[1]!];
-    on = lift(b, [to[0]! + c * x - sn * y, to[1]! + sn * x + c * y]);
-    return { turn, at, to: end };
+  const [ca, cb] = [lift(a, figure(mine).middle), lift(b, figure(theirs).middle)];
+  const turns = turnsOf(a.n, b.n, 0);
+  const placed = mine.map((p) => {
+    const q = turns.reduce<number[]>((v, t) => spin(v, t.axis, t.deg), lift(a, p).map((v, i) => v - ca[i]!));
+    return flatten(b.n, q.map((v, i) => v + cb[i]!));
   });
-  if ("why" in made) return { ok: false, why: made.why };
-  const n: Vec3 = [-b.n[0], -b.n[1], -b.n[2]];
-  return { ok: true, command: made.command, faces: { ...f, a: textOf(n, -b.d, on, a.name), apart: null } };
+  return { ...f, twist: Math.round((twistOnto(placed, theirs) * 180 / Math.PI) * 1e4) / 1e4 + 0 };
 }
 
 /** A new connector's sizes, from the thinnest wall of the two rims, or on solid faces from their width. */
@@ -149,5 +145,5 @@ export function stepFaces(before: Scene, p: Readonly<Record<string, number | str
 
 export const lipCommand = (id: string, f: ConnectFaces, v: LipValues): Command => ({
   type: "addStep",
-  step: { id, type: "lip", parts: [], params: { a: f.a, abody: f.abody, b: f.b, bbody: f.bbody, kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, ...(v.flip ? { flip: 1 } : {}) } },
+  step: { id, type: "lip", parts: [], params: { a: f.a, abody: f.abody, b: f.b, bbody: f.bbody, ...(f.apart ? { fit: f.twist ?? 0 } : {}), kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, ...(v.flip ? { flip: 1 } : {}) } },
 });

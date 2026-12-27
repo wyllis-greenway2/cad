@@ -53,6 +53,7 @@ import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { piecesOf, pieceBeside, withHalves, stepOfCut, wallPlace, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH } from "../splitfaces.mjs";
 import { piecesWithin, sidesOf } from "../faceoutline.mjs";
+import { spin, turnsOf } from "../facefit.mjs";
 import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { flatJoint, roundJoint, placeDowels, strokeCuts, inStages, heldPieces } from "../joints.mjs";
@@ -1849,12 +1850,16 @@ function cageFace(lump, face, data) {
     if (e.geomType !== "LINE") throw new Error("a smooth cage needs a face with four straight sides");
     for (const p of [e.startPoint, e.endPoint]) if (!ends.some((q) => Math.hypot(q[0] - p.x, q[1] - p.y, q[2] - p.z) < 1e-6)) ends.push([p.x, p.y, p.z]);
   }
-  if (ends.length !== 4) throw new Error("a smooth cage needs a face with four corners");
   const fn = face.normalAt(), l = Math.hypot(fn.x, fn.y, fn.z), n = [fn.x / l, fn.y / l, fn.z / l];
-  const mid = [0, 1, 2].map((k) => ends.reduce((s, p) => s + p[k], 0) / 4);
+  const mid = [0, 1, 2].map((k) => ends.reduce((s, p) => s + p[k], 0) / ends.length);
   const e1 = ends[0].map((v, k) => v - mid[k]), e2 = [n[1] * e1[2] - n[2] * e1[1], n[2] * e1[0] - n[0] * e1[2], n[0] * e1[1] - n[1] * e1[0]];
   const angle = (p) => Math.atan2(p.reduce((s, v, k) => s + (v - mid[k]) * e2[k], 0), p.reduce((s, v, k) => s + (v - mid[k]) * e1[k], 0));
-  const round = ends.sort((a, b) => angle(a) - angle(b));
+  // (a side cut in two by a neighbour is still one side: a point straight along it is no corner)
+  const turned = ends.sort((a, b) => angle(a) - angle(b));
+  const way = (a, b) => { const d = b.map((v, k) => v - a[k]), l = Math.hypot(...d) || 1; return d.map((v) => v / l); };
+  const round = turned.filter((p, i) => { const a = way(turned[(i + turned.length - 1) % turned.length], p), b = way(p, turned[(i + 1) % turned.length]); return Math.hypot(a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]) > 0.02; });
+  if (round.length !== 4) throw new Error("a smooth cage needs a face with four corners");
+  mid.splice(0, 3, ...[0, 1, 2].map((k) => round.reduce((s, p) => s + p[k], 0) / 4));
   // (which corner is which: the turn of them that fits the corners the step keeps, the middles laid on each other)
   const was = [0, 1, 2].map((k) => data.c.reduce((s, p) => s + p[k], 0) / 4);
   const fit = (r) => data.c.reduce((s, p, i) => s + Math.hypot(...[0, 1, 2].map((k) => p[k] - was[k] - (round[(i + r) % 4][k] - mid[k]))) ** 2, 0);
@@ -2445,7 +2450,8 @@ const OPS = {
     const a = refPlane(ra), b = refPlane(rb);
     const len = Math.hypot(...a.n);
     const n = a.n.map((x) => x / len);
-    if (n.reduce((s, x, i) => s + x * b.n[i] / Math.hypot(...b.n), 0) > -0.999999 || Math.abs(a.d + b.d) > 1e-3 || !met) throw new Error("the two faces no longer lie on each other");
+    const apart = op.fit !== undefined;
+    if (!apart && (n.reduce((s, x, i) => s + x * b.n[i] / Math.hypot(...b.n), 0) > -0.999999 || Math.abs(a.d + b.d) > 1e-3)) throw new Error("the two faces no longer lie on each other");
     const [width, height, gap] = [op.width, op.height, op.gap].map((v) => resolve(v, ctx.params));
     const count = Math.round(resolve(op.count ?? 2, ctx.params));
     if (!(width > 0) || !(height > 0) || !(gap >= 0) || !(count >= 1 && count <= 100)) throw new Error("a connector needs a width and a height above zero, a gap of zero or more and a count from 1 to 100");
@@ -2466,6 +2472,18 @@ const OPS = {
       throw new Error(`the kernel could not follow the rim${fault?.message ? ` (${fault.message})` : ""}`);
     };
     const wall = () => measureDistanceBetween(rim.w, face.outerWire());
+    // Faces that stand apart stay so (`fit`): what the second is cut with is built as if the two were together, then carried over to where the second is
+    const largest = (f) => f.innerWires().map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
+    const middles = () => {
+      const both = !!rim && !!largest(met);
+      const of = (f) => { const c = makeFace((both ? largest(f).w : f.outerWire()).clone()).center; return [c.x, c.y, c.z]; };
+      return [of(face), of(met)];
+    };
+    const [ca, cb] = apart ? middles() : [[0, 0, 0], [0, 0, 0]];
+    const turns = apart ? turnsOf(n, b.n, resolve(op.fit, ctx.params)) : [];
+    const over = (solid) => (apart ? turns.reduce((s, t) => s.rotate(t.deg, ca, t.axis), solid).translate(cb.map((v, i) => v - ca[i])) : solid);
+    /** a point of the second face, where it is when the two are together */
+    const back = (p) => (apart ? [...turns].reverse().reduce((q, t) => spin(q, t.axis, -t.deg), p.map((v, i) => v - cb[i])).map((v, i) => v + ca[i]) : p);
     let [first, second] = found.picked;
     const pins = [];
     if (op.kind === "lip" || op.kind === "tongue") {
@@ -2473,32 +2491,33 @@ const OPS = {
       const ring = (from, to, h) => prism(outward(to), h).cut(prism(outward(from), h));
       const inset = op.kind === "tongue" ? Math.max(0, (wall() - width) / 2) : 0;
       first = first.fuse(ring(inset, inset + width, height));
-      second = second.cut(ring(inset - gap, inset + width + gap, height + gap));
+      second = second.cut(over(ring(inset - gap, inset + width + gap, height + gap)));
     } else {
       let places;
       // (placed by the smaller of the two faces, so that they stand on both whichever side is raised)
       const small = measureArea(met) < measureArea(face) ? met : face;
       const hole = small.innerWires().map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
+      const here = small === met ? back : (p) => p;
       if (hole) {
         const half = measureDistanceBetween(hole.w, small.outerWire()) / 2;
         const middle = outward(half, hole);
-        places = Array.from({ length: count }, (_, i) => { const p = middle.pointAt((i + 0.5) / count); return [p.x, p.y, p.z]; });
+        places = Array.from({ length: count }, (_, i) => { const p = middle.pointAt((i + 0.5) / count); return here([p.x, p.y, p.z]); });
       } else { // (a solid face: in a row along its longer side, through its middle)
         const [lo, hi] = small.boundingBox.bounds, at = small.center;
         const long = [0, 1, 2].map((i) => (hi[i] - lo[i]) * Math.sqrt(Math.max(0, 1 - n[i] * n[i])));
         const axis = long.indexOf(Math.max(...long));
         const raw = [0, 1, 2].map((i) => (i === axis ? 1 : 0) - n[axis] * n[i]);
         const way = raw.map((x) => x / Math.hypot(...raw));
-        places = Array.from({ length: count }, (_, i) => { const s = ((i + 0.5) / count - 0.5) * (hi[axis] - lo[axis]); return [at.x + way[0] * s, at.y + way[1] * s, at.z + way[2] * s]; });
+        places = Array.from({ length: count }, (_, i) => { const s = ((i + 0.5) / count - 0.5) * (hi[axis] - lo[axis]); return here([at.x + way[0] * s, at.y + way[1] * s, at.z + way[2] * s]); });
       }
       const rod = (p, r, from, to) => makeCylinder(r, to - from, p.map((v, i) => v + n[i] * from), n);
       for (const p of places) {
         if (op.kind === "pegs") {
           first = first.fuse(rod(p, width / 2, 0, height));
-          second = second.cut(rod(p, width / 2 + gap, 0, height + gap));
+          second = second.cut(over(rod(p, width / 2 + gap, 0, height + gap)));
         } else {
           first = first.cut(rod(p, width / 2 + gap, -height - gap, 0));
-          second = second.cut(rod(p, width / 2 + gap, 0, height + gap));
+          second = second.cut(over(rod(p, width / 2 + gap, 0, height + gap)));
           pins.push(rod(p, width / 2, -height, height));
         }
       }

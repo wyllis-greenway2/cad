@@ -6952,6 +6952,7 @@ export const PL: Record<string, string> = {
   "Sculpt: stretched": "Rzeźba: rozciągnięta",
   "What this push does to the sculpting": "Co to wciśnięcie lub wyciągnięcie robi z rzeźbą",
   "Flatten": "Spłaszcz",
+  "This body has no faces a cage can take": "Ta bryła nie ma ścian dla klatki",
   "Brush strength: {0}%": "Siła pędzla: {0}%",
   "Select faces of one body": "Wybierz ściany jednej bryły",
   "Smooth cage": "Gładka klatka",
@@ -6959,7 +6960,6 @@ export const PL: Record<string, string> = {
   "Add line": "Dodaj linię",
   "Show the net": "Pokaż sieć",
   "Select faces with four corners": "Wybierz ściany o czterech narożnikach",
-  "select faces with four corners": "wybierz ściany o czterech narożnikach",
   "Smooth cage: finish what is open first": "Gładka klatka: najpierw dokończ to, co otwarte",
   "Smooth cage: wait for the model to be worked out, then try again": "Gładka klatka: poczekaj na przeliczenie modelu i spróbuj ponownie",
   "a face with a hole in it cannot be a smooth cage": "ściana z otworem nie może być gładką klatką",
@@ -7107,4 +7107,6 @@ export const PL: Record<string, string> = {
   "that connector": "to złącze",
   "the connector is as wide as the wall or wider": "złącze jest tak szerokie jak ścianka lub szersze",
   "these sizes do not fit the faces: try smaller ones or fewer": "te wymiary nie mieszczą się na ścianach: spróbuj mniejszych lub mniej",
+  "Select the face that mates with it": "Zaznacz ścianę, która do niej pasuje",
+  "Select two faces that mate": "Zaznacz dwie pasujące ściany",
 };

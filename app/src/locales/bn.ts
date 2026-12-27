@@ -6952,6 +6952,7 @@ export const BN: Record<string, string> = {
   "Sculpt: stretched": "স্কাল্পট: টানা",
   "What this push does to the sculpting": "এই ঠেলা বা টান স্কাল্পটিংয়ের কী করে",
   "Flatten": "সমান করা",
+  "This body has no faces a cage can take": "এই বডিতে খাঁচা বসানোর মতো কোনো পিঠ নেই",
   "Brush strength: {0}%": "ব্রাশের জোর: {0}%",
   "Select faces of one body": "একটিই বডির পিঠগুলো বাছুন",
   "Smooth cage": "মসৃণ খাঁচা",
@@ -6959,7 +6960,6 @@ export const BN: Record<string, string> = {
   "Add line": "রেখা যোগ করুন",
   "Show the net": "জাল দেখান",
   "Select faces with four corners": "চার কোণের পিঠ বাছুন",
-  "select faces with four corners": "চার কোণের পিঠ বাছুন",
   "Smooth cage: finish what is open first": "মসৃণ খাঁচা: আগে খোলা কাজ শেষ করুন",
   "Smooth cage: wait for the model to be worked out, then try again": "মসৃণ খাঁচা: মডেল তৈরি হওয়া পর্যন্ত অপেক্ষা করে আবার চেষ্টা করুন",
   "a face with a hole in it cannot be a smooth cage": "ছিদ্রওয়ালা পিঠে মসৃণ খাঁচা হয় না",
@@ -7107,4 +7107,6 @@ export const BN: Record<string, string> = {
   "that connector": "সেই জোড়",
   "the connector is as wide as the wall or wider": "জোড় দেয়ালের সমান বা বেশি চওড়া",
   "these sizes do not fit the faces: try smaller ones or fewer": "এই মাপ তলে ধরে না: ছোট বা কম চেষ্টা করুন",
+  "Select the face that mates with it": "এর সঙ্গে মেলে এমন তল বাছুন",
+  "Select two faces that mate": "পরস্পর মেলে এমন দুটি তল বাছুন",
 };

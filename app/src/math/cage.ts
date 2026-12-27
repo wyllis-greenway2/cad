@@ -304,6 +304,9 @@ export function cornersOf(vertices: ArrayLike<number>, triangles: readonly numbe
   if (loop.length !== sides.size) return null;
   const corners = loop.filter((p, i) => Math.hypot(...cross(unit(sub(p, loop[(i + loop.length - 1) % loop.length]!)), unit(sub(loop[(i + 1) % loop.length]!, p)))) > 0.02);
   if (corners.length !== 4) return null;
+  // (an arrow-shaped one, with a corner pointing inwards, takes no net)
+  const turns = [0, 1, 2, 3].map((k) => cross(sub(corners[(k + 1) % 4]!, corners[k]!), sub(corners[(k + 2) % 4]!, corners[(k + 1) % 4]!)));
+  if (turns.some((t) => dot(t, turns[0]!) <= 0)) return null;
   let best = 0, score = -Infinity;
   for (let k = 0; k < 4; k++) { const w = unit(sub(corners[(k + 1) % 4]!, corners[k]!)), v = w[0] + 0.01 * w[1] + 0.0001 * w[2]; if (v > score) { score = v; best = k; } }
   return [0, 1, 2, 3].map((k) => corners[(best + k) % 4]!);

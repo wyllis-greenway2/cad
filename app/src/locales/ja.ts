@@ -6952,6 +6952,7 @@ export const JA: Record<string, string> = {
   "Sculpt: stretched": "スカルプト：伸縮",
   "What this push does to the sculpting": "この押し引きがスカルプトに与える影響",
   "Flatten": "平らにする",
+  "This body has no faces a cage can take": "このボディにはケージにできる面がありません",
   "Brush strength: {0}%": "ブラシの強さ: {0}%",
   "Select faces of one body": "1つのボディの面を選択してください",
   "Smooth cage": "スムーズケージ",
@@ -6959,7 +6960,6 @@ export const JA: Record<string, string> = {
   "Add line": "線を追加",
   "Show the net": "ネットを表示",
   "Select faces with four corners": "角が4つの面を選択してください",
-  "select faces with four corners": "角が4つの面を選択してください",
   "Smooth cage: finish what is open first": "スムーズケージ: 先に開いている操作を終えてください",
   "Smooth cage: wait for the model to be worked out, then try again": "スムーズケージ: モデルの計算が終わってから、もう一度試してください",
   "a face with a hole in it cannot be a smooth cage": "穴のある面はスムーズケージにできません",
@@ -7107,4 +7107,6 @@ export const JA: Record<string, string> = {
   "that connector": "その接合",
   "the connector is as wide as the wall or wider": "接合が壁の厚さ以上の幅です",
   "these sizes do not fit the faces: try smaller ones or fewer": "この寸法は面に収まりません：小さくするか数を減らしてください",
+  "Select the face that mates with it": "合わせる相手の面を選択してください",
+  "Select two faces that mate": "合わさる2つの面を選択してください",
 };

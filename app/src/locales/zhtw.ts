@@ -6952,6 +6952,7 @@ export const ZHTW: Record<string, string> = {
   "Sculpt: stretched": "雕刻：拉伸",
   "What this push does to the sculpting": "這次推拉對雕刻的影響",
   "Flatten": "壓平",
+  "This body has no faces a cage can take": "此實體沒有可做控制籠的面",
   "Brush strength: {0}%": "筆刷強度：{0}%",
   "Select faces of one body": "請選擇同一實體上的面",
   "Smooth cage": "平滑控制籠",
@@ -6959,7 +6960,6 @@ export const ZHTW: Record<string, string> = {
   "Add line": "加入線",
   "Show the net": "顯示控制網",
   "Select faces with four corners": "請選擇有四個角的面",
-  "select faces with four corners": "請選擇有四個角的面",
   "Smooth cage: finish what is open first": "平滑控制籠: 請先完成正在進行的操作",
   "Smooth cage: wait for the model to be worked out, then try again": "平滑控制籠: 請等模型計算完成後再試",
   "a face with a hole in it cannot be a smooth cage": "帶孔的面不能做成平滑控制籠",
@@ -7107,4 +7107,6 @@ export const ZHTW: Record<string, string> = {
   "that connector": "該連接",
   "the connector is as wide as the wall or wider": "連接件寬度不小於壁厚",
   "these sizes do not fit the faces: try smaller ones or fewer": "這些尺寸放不進這兩個面：請改小或減少數量",
+  "Select the face that mates with it": "請選取與它配合的面",
+  "Select two faces that mate": "請選取兩個相配合的面",
 };

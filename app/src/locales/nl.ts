@@ -6952,6 +6952,7 @@ export const NL: Record<string, string> = {
   "Sculpt: stretched": "Boetseren: uitgerekt",
   "What this push does to the sculpting": "Wat dit duwen of trekken met het boetseerwerk doet",
   "Flatten": "Afvlakken",
+  "This body has no faces a cage can take": "Deze body heeft geen vlakken voor een kooi",
   "Brush strength: {0}%": "Penseelsterkte: {0}%",
   "Select faces of one body": "Selecteer vlakken van één body",
   "Smooth cage": "Gladde kooi",
@@ -6959,7 +6960,6 @@ export const NL: Record<string, string> = {
   "Add line": "Lijn toevoegen",
   "Show the net": "Net tonen",
   "Select faces with four corners": "Selecteer vlakken met vier hoeken",
-  "select faces with four corners": "selecteer vlakken met vier hoeken",
   "Smooth cage: finish what is open first": "Gladde kooi: rond eerst af wat openstaat",
   "Smooth cage: wait for the model to be worked out, then try again": "Gladde kooi: wacht tot het model is berekend en probeer opnieuw",
   "a face with a hole in it cannot be a smooth cage": "een vlak met een gat kan geen gladde kooi zijn",
@@ -7107,4 +7107,6 @@ export const NL: Record<string, string> = {
   "that connector": "die verbinding",
   "the connector is as wide as the wall or wider": "de verbinding is zo breed als de wand of breder",
   "these sizes do not fit the faces: try smaller ones or fewer": "deze maten passen niet op de vlakken: probeer kleinere of minder",
+  "Select the face that mates with it": "Selecteer het vlak dat erbij past",
+  "Select two faces that mate": "Selecteer twee vlakken die op elkaar passen",
 };

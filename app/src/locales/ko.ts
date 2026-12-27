@@ -6952,6 +6952,7 @@ export const KO: Record<string, string> = {
   "Sculpt: stretched": "조각: 늘림",
   "What this push does to the sculpting": "이 밀기나 당기기가 조각에 하는 일",
   "Flatten": "평평하게",
+  "This body has no faces a cage can take": "이 바디에는 케이지를 만들 면이 없습니다",
   "Brush strength: {0}%": "브러시 강도: {0}%",
   "Select faces of one body": "한 바디의 면들을 선택하세요",
   "Smooth cage": "스무스 케이지",
@@ -6959,7 +6960,6 @@ export const KO: Record<string, string> = {
   "Add line": "선 추가",
   "Show the net": "그물 보기",
   "Select faces with four corners": "모서리가 네 개인 면을 선택하세요",
-  "select faces with four corners": "모서리가 네 개인 면을 선택하세요",
   "Smooth cage: finish what is open first": "스무스 케이지: 먼저 열려 있는 작업을 끝내세요",
   "Smooth cage: wait for the model to be worked out, then try again": "스무스 케이지: 모델 계산이 끝난 뒤 다시 시도하세요",
   "a face with a hole in it cannot be a smooth cage": "구멍이 있는 면은 스무스 케이지가 될 수 없습니다",
@@ -7107,4 +7107,6 @@ export const KO: Record<string, string> = {
   "that connector": "그 연결",
   "the connector is as wide as the wall or wider": "연결의 폭이 벽 두께 이상입니다",
   "these sizes do not fit the faces: try smaller ones or fewer": "이 치수는 면에 맞지 않습니다: 더 작게 하거나 개수를 줄이세요",
+  "Select the face that mates with it": "맞물릴 면을 선택하세요",
+  "Select two faces that mate": "맞물리는 두 면을 선택하세요",
 };

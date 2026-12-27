@@ -3,7 +3,7 @@ import { panelShell, panelTitle, panelRow, numberInput, choiceSelect, fillSelect
 import { lengthTypedText, typedLength, unitName } from "../shared/units.ts";
 import type { LipValues, ConnectKind } from "../interaction/connect.ts";
 
-export interface ConnectPanel { open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count">; say(text: string | null): void; close(): void }
+export interface ConnectPanel { open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void }
 
 export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => void, done: () => void, cancel: () => void): ConnectPanel {
   const el = panelShell(host, "connect", () => done()); // (closing the window keeps the lip)
@@ -30,7 +30,11 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
   const counted = panelRow("Count", boxes.count), sided = panelRow("Raised side", side);
   const note = noteBox("warn");
   setNote(note, null);
-  el.append(panelTitle("Connect"), note, panelRow("Type", type).el, sided.el, ...rows.map((r) => r.el), counted.el, panelButtons({ label: "Cancel", click: cancel }, { label: "Done", click: () => { read(); done(); } }));
+  const prompt = noteBox("info"), typeRow = panelRow("Type", type);
+  setNote(prompt, null);
+  const form = document.createElement("div");
+  form.append(typeRow.el, sided.el, ...rows.map((r) => r.el), counted.el);
+  el.append(panelTitle("Connect"), prompt, note, form, panelButtons({ label: "Cancel", click: cancel }, { label: "Done", click: () => { read(); done(); } }));
   return {
     typed,
     open: (v, kinds) => {
@@ -46,8 +50,11 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
       const names: Record<ConnectKind, string> = { lip: "Lip", tongue: "Tongue and groove", pegs: "Pegs and sockets", pins: "Loose pins" };
       fillSelect(type, kinds.map((id) => ({ id, label: names[id] })), v.kind);
       fillSelect(side, [{ id: "first", label: "First face" }, { id: "second", label: "Second face" }], v.flip ? "second" : "first");
+      setNote(prompt, null);
+      form.style.display = "";
       el.style.display = "block";
     },
+    wait: (text) => { setNote(prompt, text); setNote(note, null); form.style.display = "none"; el.style.display = "block"; },
     say: (text) => setNote(note, text),
     close: () => { el.style.display = "none"; },
   };

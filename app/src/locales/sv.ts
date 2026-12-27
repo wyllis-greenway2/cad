@@ -6952,6 +6952,7 @@ export const SV: Record<string, string> = {
   "Sculpt: stretched": "Skulptering: utsträckt",
   "What this push does to the sculpting": "Vad den här knuffen eller dragningen gör med skulpteringen",
   "Flatten": "Platta till",
+  "This body has no faces a cage can take": "Kroppen har inga ytor för en bur",
   "Brush strength: {0}%": "Penselstyrka: {0} %",
   "Select faces of one body": "Markera ytor på en och samma kropp",
   "Smooth cage": "Slät bur",
@@ -6959,7 +6960,6 @@ export const SV: Record<string, string> = {
   "Add line": "Lägg till linje",
   "Show the net": "Visa nätet",
   "Select faces with four corners": "Markera ytor med fyra hörn",
-  "select faces with four corners": "markera ytor med fyra hörn",
   "Smooth cage: finish what is open first": "Slät bur: avsluta först det som är öppet",
   "Smooth cage: wait for the model to be worked out, then try again": "Slät bur: vänta tills modellen är beräknad och försök igen",
   "a face with a hole in it cannot be a smooth cage": "en yta med hål kan inte bli en slät bur",
@@ -7107,4 +7107,6 @@ export const SV: Record<string, string> = {
   "that connector": "den fogen",
   "the connector is as wide as the wall or wider": "fogen är lika bred som väggen eller bredare",
   "these sizes do not fit the faces: try smaller ones or fewer": "måtten får inte plats på ytorna: prova mindre eller färre",
+  "Select the face that mates with it": "Markera ytan som passar mot den",
+  "Select two faces that mate": "Markera två ytor som passar ihop",
 };

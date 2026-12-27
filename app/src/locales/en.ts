@@ -6952,6 +6952,7 @@ export const EN: readonly string[] = [
   "Sculpt: stretched",
   "What this push does to the sculpting",
   "Flatten",
+  "This body has no faces a cage can take",
   "Brush strength: {0}%",
   "Select faces of one body",
   "Smooth cage",
@@ -6959,7 +6960,6 @@ export const EN: readonly string[] = [
   "Add line",
   "Show the net",
   "Select faces with four corners",
-  "select faces with four corners",
   "Smooth cage: finish what is open first",
   "Smooth cage: wait for the model to be worked out, then try again",
   "a face with a hole in it cannot be a smooth cage",
@@ -7107,4 +7107,6 @@ export const EN: readonly string[] = [
   "that connector",
   "the connector is as wide as the wall or wider",
   "these sizes do not fit the faces: try smaller ones or fewer",
+  "Select the face that mates with it",
+  "Select two faces that mate",
 ];

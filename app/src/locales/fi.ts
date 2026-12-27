@@ -6952,6 +6952,7 @@ export const FI: Record<string, string> = {
   "Sculpt: stretched": "Muotoilu: venytetty",
   "What this push does to the sculpting": "Mitä tämä työntö tai veto tekee muotoilulle",
   "Flatten": "Litistä",
+  "This body has no faces a cage can take": "Tässä kappaleessa ei ole häkkiin sopivia pintoja",
   "Brush strength: {0}%": "Siveltimen voimakkuus: {0} %",
   "Select faces of one body": "Valitse saman kappaleen pintoja",
   "Smooth cage": "Sileä häkki",
@@ -6959,7 +6960,6 @@ export const FI: Record<string, string> = {
   "Add line": "Lisää viiva",
   "Show the net": "Näytä häkin verkko",
   "Select faces with four corners": "Valitse nelikulmaisia pintoja",
-  "select faces with four corners": "valitse nelikulmaisia pintoja",
   "Smooth cage: finish what is open first": "Sileä häkki: viimeistele ensin avoin toiminto",
   "Smooth cage: wait for the model to be worked out, then try again": "Sileä häkki: odota, että malli on laskettu, ja yritä uudelleen",
   "a face with a hole in it cannot be a smooth cage": "reiällinen pinta ei voi olla sileä häkki",
@@ -7107,4 +7107,6 @@ export const FI: Record<string, string> = {
   "that connector": "se liitos",
   "the connector is as wide as the wall or wider": "liitos on yhtä leveä kuin seinämä tai leveämpi",
   "these sizes do not fit the faces: try smaller ones or fewer": "mitat eivät mahdu pinnoille: kokeile pienempiä tai harvempia",
+  "Select the face that mates with it": "Valitse siihen sopiva pinta",
+  "Select two faces that mate": "Valitse kaksi yhteen sopivaa pintaa",
 };

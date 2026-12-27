@@ -6952,6 +6952,7 @@ export const TR: Record<string, string> = {
   "Sculpt: stretched": "Yontma: esnetildi",
   "What this push does to the sculpting": "Bu itme veya çekmenin yontmaya etkisi",
   "Flatten": "Düzleştir",
+  "This body has no faces a cage can take": "Bu gövdede kafese uygun yüzey yok",
   "Brush strength: {0}%": "Fırça gücü: %{0}",
   "Select faces of one body": "Tek bir gövdenin yüzeylerini seçin",
   "Smooth cage": "Pürüzsüz kafes",
@@ -6959,7 +6960,6 @@ export const TR: Record<string, string> = {
   "Add line": "Çizgi ekle",
   "Show the net": "Kafes ağını göster",
   "Select faces with four corners": "Dört köşeli yüzeyler seçin",
-  "select faces with four corners": "dört köşeli yüzeyler seçin",
   "Smooth cage: finish what is open first": "Pürüzsüz kafes: önce açık olanı bitirin",
   "Smooth cage: wait for the model to be worked out, then try again": "Pürüzsüz kafes: modelin hesaplanmasını bekleyip yeniden deneyin",
   "a face with a hole in it cannot be a smooth cage": "delikli bir yüzey pürüzsüz kafes olamaz",
@@ -7107,4 +7107,6 @@ export const TR: Record<string, string> = {
   "that connector": "o bağlantı",
   "the connector is as wide as the wall or wider": "bağlantı duvar kadar veya duvardan geniş",
   "these sizes do not fit the faces: try smaller ones or fewer": "bu ölçüler yüzlere sığmıyor: daha küçük veya daha az deneyin",
+  "Select the face that mates with it": "Bununla eşleşen yüzü seçin",
+  "Select two faces that mate": "Eşleşen iki yüz seçin",
 };

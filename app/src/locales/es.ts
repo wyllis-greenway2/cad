@@ -6952,6 +6952,7 @@ export const ES: Record<string, string> = {
   "Sculpt: stretched": "Escultura: estirada",
   "What this push does to the sculpting": "Qué hace este empuje o tirón con la escultura",
   "Flatten": "Aplanar",
+  "This body has no faces a cage can take": "Este cuerpo no tiene caras para una jaula",
   "Brush strength: {0}%": "Fuerza del pincel: {0} %",
   "Select faces of one body": "Selecciona caras de un solo cuerpo",
   "Smooth cage": "Jaula suave",
@@ -6959,7 +6960,6 @@ export const ES: Record<string, string> = {
   "Add line": "Añadir línea",
   "Show the net": "Mostrar la red",
   "Select faces with four corners": "Selecciona caras de cuatro esquinas",
-  "select faces with four corners": "selecciona caras de cuatro esquinas",
   "Smooth cage: finish what is open first": "Jaula suave: termina primero lo que está abierto",
   "Smooth cage: wait for the model to be worked out, then try again": "Jaula suave: espera a que se calcule el modelo e inténtalo de nuevo",
   "a face with a hole in it cannot be a smooth cage": "una cara con agujero no puede ser una jaula suave",
@@ -7107,4 +7107,6 @@ export const ES: Record<string, string> = {
   "that connector": "esa unión",
   "the connector is as wide as the wall or wider": "la unión es tan ancha como la pared o más",
   "these sizes do not fit the faces: try smaller ones or fewer": "estas medidas no caben en las caras: prueba menores o menos",
+  "Select the face that mates with it": "Selecciona la cara que encaja con ella",
+  "Select two faces that mate": "Selecciona dos caras que encajen",
 };

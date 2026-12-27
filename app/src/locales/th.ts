@@ -6952,6 +6952,7 @@ export const TH: Record<string, string> = {
   "Sculpt: stretched": "งานปั้น: ยืด",
   "What this push does to the sculpting": "การดันหรือดึงนี้ทำอะไรกับงานปั้น",
   "Flatten": "ปรับให้แบน",
+  "This body has no faces a cage can take": "ชิ้นนี้ไม่มีผิวที่ทำกรงได้",
   "Brush strength: {0}%": "ความแรงของแปรง: {0}%",
   "Select faces of one body": "เลือกผิวจากชิ้นเดียวกัน",
   "Smooth cage": "กรงผิวเรียบ",
@@ -6959,7 +6960,6 @@ export const TH: Record<string, string> = {
   "Add line": "เพิ่มเส้น",
   "Show the net": "แสดงตาข่าย",
   "Select faces with four corners": "เลือกผิวที่มีสี่มุม",
-  "select faces with four corners": "เลือกผิวที่มีสี่มุม",
   "Smooth cage: finish what is open first": "กรงผิวเรียบ: ทำสิ่งที่เปิดอยู่ให้เสร็จก่อน",
   "Smooth cage: wait for the model to be worked out, then try again": "กรงผิวเรียบ: รอให้คำนวณโมเดลเสร็จ แล้วลองใหม่",
   "a face with a hole in it cannot be a smooth cage": "ผิวที่มีรูทำกรงผิวเรียบไม่ได้",
@@ -7107,4 +7107,6 @@ export const TH: Record<string, string> = {
   "that connector": "ข้อต่อนั้น",
   "the connector is as wide as the wall or wider": "ข้อต่อกว้างเท่าผนังหรือกว้างกว่า",
   "these sizes do not fit the faces: try smaller ones or fewer": "ขนาดนี้ไม่พอดีกับผิว: ลองเล็กลงหรือน้อยลง",
+  "Select the face that mates with it": "เลือกผิวที่ประกบกับผิวนี้",
+  "Select two faces that mate": "เลือกสองผิวที่ประกบกัน",
 };

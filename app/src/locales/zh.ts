@@ -6952,6 +6952,7 @@ export const ZH: Record<string, string> = {
   "Sculpt: stretched": "雕刻：拉伸",
   "What this push does to the sculpting": "此次推拉对雕刻的影响",
   "Flatten": "压平",
+  "This body has no faces a cage can take": "该实体没有可做控制笼的面",
   "Brush strength: {0}%": "笔刷强度：{0}%",
   "Select faces of one body": "请选择同一实体上的面",
   "Smooth cage": "平滑控制笼",
@@ -6959,7 +6960,6 @@ export const ZH: Record<string, string> = {
   "Add line": "添加线",
   "Show the net": "显示控制网",
   "Select faces with four corners": "请选择有四个角的面",
-  "select faces with four corners": "请选择有四个角的面",
   "Smooth cage: finish what is open first": "平滑控制笼: 请先完成正在进行的操作",
   "Smooth cage: wait for the model to be worked out, then try again": "平滑控制笼: 请等模型计算完成后再试",
   "a face with a hole in it cannot be a smooth cage": "带孔的面不能做成平滑控制笼",
@@ -7107,4 +7107,6 @@ export const ZH: Record<string, string> = {
   "that connector": "该连接",
   "the connector is as wide as the wall or wider": "连接件宽度不小于壁厚",
   "these sizes do not fit the faces: try smaller ones or fewer": "这些尺寸放不进这两个面：请改小或减少数量",
+  "Select the face that mates with it": "请选择与它配合的面",
+  "Select two faces that mate": "请选择两个相配合的面",
 };

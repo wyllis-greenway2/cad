@@ -6952,6 +6952,7 @@ export const DA: Record<string, string> = {
   "Sculpt: stretched": "Formning: strakt",
   "What this push does to the sculpting": "Hvad dette skub eller træk gør ved formningen",
   "Flatten": "Udjævn fladt",
+  "This body has no faces a cage can take": "Legemet har ingen flader, et bur kan tage",
   "Brush strength: {0}%": "Penselstyrke: {0} %",
   "Select faces of one body": "Vælg flader på ét legeme",
   "Smooth cage": "Glat bur",
@@ -6959,7 +6960,6 @@ export const DA: Record<string, string> = {
   "Add line": "Tilføj linje",
   "Show the net": "Vis nettet",
   "Select faces with four corners": "Vælg flader med fire hjørner",
-  "select faces with four corners": "vælg flader med fire hjørner",
   "Smooth cage: finish what is open first": "Glat bur: afslut først det, der er åbent",
   "Smooth cage: wait for the model to be worked out, then try again": "Glat bur: vent til modellen er regnet ud, og prøv igen",
   "a face with a hole in it cannot be a smooth cage": "en flade med et hul kan ikke blive et glat bur",
@@ -7107,4 +7107,6 @@ export const DA: Record<string, string> = {
   "that connector": "den samling",
   "the connector is as wide as the wall or wider": "samlingen er lige så bred som væggen eller bredere",
   "these sizes do not fit the faces: try smaller ones or fewer": "disse mål passer ikke på fladerne: prøv mindre eller færre",
+  "Select the face that mates with it": "Vælg den flade, der passer til den",
+  "Select two faces that mate": "Vælg to flader, der passer sammen",
 };

@@ -6952,6 +6952,7 @@ export const ID: Record<string, string> = {
   "Sculpt: stretched": "Pahatan: diregangkan",
   "What this push does to the sculpting": "Apa yang dilakukan dorongan atau tarikan ini pada pahatan",
   "Flatten": "Ratakan",
+  "This body has no faces a cage can take": "Benda ini tak punya muka untuk sangkar",
   "Brush strength: {0}%": "Kekuatan kuas: {0}%",
   "Select faces of one body": "Pilih muka dari satu benda",
   "Smooth cage": "Sangkar halus",
@@ -6959,7 +6960,6 @@ export const ID: Record<string, string> = {
   "Add line": "Tambah garis",
   "Show the net": "Tampilkan jaring",
   "Select faces with four corners": "Pilih muka bersudut empat",
-  "select faces with four corners": "pilih muka bersudut empat",
   "Smooth cage: finish what is open first": "Sangkar halus: selesaikan dulu yang sedang terbuka",
   "Smooth cage: wait for the model to be worked out, then try again": "Sangkar halus: tunggu model selesai dihitung, lalu coba lagi",
   "a face with a hole in it cannot be a smooth cage": "muka berlubang tidak bisa jadi sangkar halus",
@@ -7107,4 +7107,6 @@ export const ID: Record<string, string> = {
   "that connector": "sambungan itu",
   "the connector is as wide as the wall or wider": "sambungan selebar dinding atau lebih",
   "these sizes do not fit the faces: try smaller ones or fewer": "ukuran ini tidak muat pada muka: coba lebih kecil atau lebih sedikit",
+  "Select the face that mates with it": "Pilih muka yang berpasangan dengannya",
+  "Select two faces that mate": "Pilih dua muka yang berpasangan",
 };

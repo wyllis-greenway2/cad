@@ -6952,6 +6952,7 @@ export const HI: Record<string, string> = {
   "Sculpt: stretched": "स्कल्प्ट: खिंचा",
   "What this push does to the sculpting": "यह धकेलना या खींचना स्कल्प्टिंग के साथ क्या करता है",
   "Flatten": "समतल करें",
+  "This body has no faces a cage can take": "इस बॉडी में पिंजरे लायक कोई फलक नहीं",
   "Brush strength: {0}%": "ब्रश की ताकत: {0}%",
   "Select faces of one body": "एक ही बॉडी के फलक चुनें",
   "Smooth cage": "चिकना पिंजरा",
@@ -6959,7 +6960,6 @@ export const HI: Record<string, string> = {
   "Add line": "रेखा जोड़ें",
   "Show the net": "जाली दिखाएँ",
   "Select faces with four corners": "चार कोनों वाले फलक चुनें",
-  "select faces with four corners": "चार कोनों वाले फलक चुनें",
   "Smooth cage: finish what is open first": "चिकना पिंजरा: पहले खुला काम पूरा करें",
   "Smooth cage: wait for the model to be worked out, then try again": "चिकना पिंजरा: मॉडल बनने तक रुकें, फिर दोबारा करें",
   "a face with a hole in it cannot be a smooth cage": "छेद वाला फलक चिकना पिंजरा नहीं बन सकता",
@@ -7107,4 +7107,6 @@ export const HI: Record<string, string> = {
   "that connector": "वह जोड़",
   "the connector is as wide as the wall or wider": "जोड़ दीवार जितना या उससे चौड़ा है",
   "these sizes do not fit the faces: try smaller ones or fewer": "ये माप फलकों पर नहीं बैठते: छोटे या कम आज़माएँ",
+  "Select the face that mates with it": "इससे मिलने वाला फलक चुनें",
+  "Select two faces that mate": "आपस में मिलने वाले दो फलक चुनें",
 };
