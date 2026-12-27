@@ -15907,3 +15907,8 @@ Carving: round faces, tracing across surfaces, tiling and linear patterns (`dec_
 After the AI proposed carving along a path drawn on any surface, with cove, ogee, bead, dentil and rope sections (`dec_traced_trim`).
 
 > Build traced trim
+
+## in_3744 — 2026-12-27 — directive
+Build the other joints discussed (`dec_connect_tool`, `q_key_tool`).
+
+> okay now can you build the other mate surfaces we discussed without further input from me till they are ready to try?

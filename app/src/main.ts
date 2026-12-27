@@ -2376,7 +2376,7 @@ function connectMake(v: LipValues) {
   const next = run(connectJob.base, lip, { watchAll: true });
   state = { ...state, session: next };
   if (connectJob.edit) connectJob.edit = next;
-  connectPanel.say(next.outcome.errors[connectJob.step] ?? (connectJob.faces.wall !== null && v.width + v.gap >= connectJob.faces.wall ? "the connector is as wide as the wall or wider" : null));
+  connectPanel.say(next.outcome.errors[connectJob.step] ?? (v.kind === "hook" && connectJob.faces.wall !== null && (1.5 * connectJob.faces.wall * 0.4 * v.snap) / (v.height * v.height) > 0.03 ? "this arm is short for how far it bends: it may break" : (v.kind === "lip" || v.kind === "tongue" || v.kind === "pegs" || v.kind === "pins") && connectJob.faces.wall !== null && v.width + v.gap >= connectJob.faces.wall ? "the connector is as wide as the wall or wider" : null));
   saidAgain();
   dirty = true;
 }

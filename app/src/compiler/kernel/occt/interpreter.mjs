@@ -45,6 +45,7 @@ import {
   makeVertex,
   DistanceTool,
 } from "replicad";
+import { boardJoint, frameOf, rail, hook } from "./joints.mjs";
 import { decodeMesh } from "./meshdata.mjs";
 import { facesOf, edgesOf, shellsOf, solidsOf, withCavity } from "./topo.mjs";
 import { reshape } from "./reshape.mjs";
@@ -2454,6 +2455,16 @@ const OPS = {
     if (!apart && (n.reduce((s, x, i) => s + x * b.n[i] / Math.hypot(...b.n), 0) > -0.999999 || Math.abs(a.d + b.d) > 1e-3)) throw new Error("the two faces no longer lie on each other");
     const [width, height, gap] = [op.width, op.height, op.gap].map((v) => resolve(v, ctx.params));
     const count = Math.round(resolve(op.count ?? 2, ctx.params));
+    if (["finger", "dovetail", "mitre", "halflap", "scarf", "fingerscarf"].includes(op.kind)) {
+      // (board joints: the faces lie on each other; the smaller one is the board end that the joint is framed on)
+      if (op.fit !== undefined) throw new Error("this joint needs the two boards touching, with a straight-sided board end");
+      if (!(gap >= 0) || !(count >= 1 && count <= 100)) throw new Error("a connector needs a width and a height above zero, a gap of zero or more and a count from 1 to 100");
+      const swap = measureArea(met) < measureArea(face) * 0.999;
+      const [one, other] = found.picked;
+      const made = boardJoint(op.kind, frameOf(swap ? met : face, swap ? n.map((x) => -x) : n), swap ? other : one, swap ? one : other, { width, height, gap, count }, { lumps: lumpsOf });
+      if (![made.a, made.b].every((s) => lumpsOf(s).length === 1 && isValidSolid(lumpsOf(s)[0]))) throw new Error("these sizes do not fit the faces: try smaller ones or fewer");
+      return { kind: "solid", shape: makeCompound([...found.rest, ...lumpsOf(made.a), ...lumpsOf(made.b), ...made.loose.flatMap((s) => lumpsOf(s))]), first: op.body };
+    }
     if (!(width > 0) || !(height > 0) || !(gap >= 0) || !(count >= 1 && count <= 100)) throw new Error("a connector needs a width and a height above zero, a gap of zero or more and a count from 1 to 100");
     const area = (w) => measureArea(makeFace(w.clone()));
     // (the library's `outerWire`, `innerWires` destroy the face they are asked of: each is asked of a copy)
@@ -2502,6 +2513,36 @@ const OPS = {
         const bead = (grow) => loft([level(at - lap + grow, z - half), level(at + out + grow, z), level(at - lap + grow, z + half)], { ruled: true }).cut(prism(outward(at - 2 * lap), height));
         first = first.fuse(bead(0));
         second = second.cut(over(bead(gap)));
+      }
+    } else if (op.kind === "rail") {
+      const made = rail(frameOf(face, n), width, height, gap);
+      first = first.fuse(made.add);
+      second = second.cut(over(made.cut));
+    } else if (op.kind === "hook") {
+      const catches = resolve(op.snap ?? 0, ctx.params);
+      if (!(catches > 0)) throw new Error("a snap hook needs a snap catch above zero");
+      // (on a rim: round the middle of the wall, the hook turned outwards; on a solid face: in a row along its longer side, turned across it)
+      let thick, spots;
+      if (rim) {
+        thick = wall() * 0.4;
+        if (wall() - thick - catches - gap < 0.1 - 1e-6) throw new Error("the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width");
+        const middle = outward(wall() / 2), c = makeFace(rim.w.clone()).center;
+        spots = Array.from({ length: count }, (_, i) => {
+          const s = (i + 0.5) / count, p = middle.pointAt(s), t = middle.tangentAt(s);
+          const along = [t.x, t.y, t.z].map((x) => x / Math.hypot(t.x, t.y, t.z));
+          let out = [along[1] * n[2] - along[2] * n[1], along[2] * n[0] - along[0] * n[2], along[0] * n[1] - along[1] * n[0]];
+          if (out[0] * (p.x - c.x) + out[1] * (p.y - c.y) + out[2] * (p.z - c.z) < 0) out = out.map((x) => -x);
+          return { at: [p.x, p.y, p.z].map((x, k) => x - out[k] * wall() / 2), along, out };
+        });
+      } else {
+        const f = frameOf(face, n);
+        thick = Math.min((f.v1 - f.v0) * 0.15, height / 4);
+        spots = Array.from({ length: count }, (_, i) => ({ at: f.at(f.u0 + ((i + 0.5) / count) * (f.u1 - f.u0), (f.v0 + f.v1) / 2 - thick / 2, 0), along: f.u, out: f.v }));
+      }
+      for (const q of spots) {
+        const made = hook(q.at, q.along, q.out, n, { wide: width, thick, long: height, catches, gap });
+        first = first.fuse(made.arm);
+        second = second.cut(over(made.pocket));
       }
     } else {
       let places;

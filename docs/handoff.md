@@ -11948,3 +11948,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3294 — 2026-12-27
 
 `in_3743`: Traced trim built (`dec_traced_trim`): `math/molding.ts`, step type `molding`, tool `tool:molding`. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app or the kernel.
+
+## Handoff 3295 — 2026-12-27
+
+`in_3744`: eight more Connect types (`joints.mjs`, kinds in `connect.ts`); faces of different sizes now count as touching wherever the small one lies on the large. **Run:** typecheck, node --check of the kernel files, check_i18n, check_words, check_layers, check_docs. **Not run:** none of the joints (nor the snap bead) in the kernel or the app.

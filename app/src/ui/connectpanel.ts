@@ -5,6 +5,17 @@ import type { LipValues, ConnectKind } from "../interaction/connect.ts";
 
 export interface ConnectPanel { open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void }
 
+/** Per joint: the first and second numbers' names ("" for none), and which of gap, snap catch, count and the raised side it has. */
+const SHOWN: Record<ConnectKind, [string, string, string]> = {
+  lip: ["Width", "Height", "gsf"], tongue: ["Width", "Height", "gsf"], pegs: ["Diameter", "Height", "gcf"], pins: ["Diameter", "Depth", "gc"],
+  hook: ["Width", "Length", "gscf"], rail: ["Width", "Height", "gf"], finger: ["", "", "gc"], dovetail: ["", "", "gc"], mitre: ["Spline", "", "g"],
+  halflap: ["", "Length", "g"], scarf: ["", "Length", "g"], fingerscarf: ["", "Length", "gc"],
+};
+const NAMES: Record<ConnectKind, string> = {
+  lip: "Lip", tongue: "Tongue and groove", pegs: "Pegs and sockets", pins: "Loose pins", hook: "Snap hooks", rail: "Sliding dovetail", finger: "Finger joint", dovetail: "Dovetail joint",
+  mitre: "Mitre with spline", halflap: "Half-lap", scarf: "Scarf", fingerscarf: "Finger scarf",
+};
+
 export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => void, done: () => void, cancel: () => void): ConnectPanel {
   const el = panelShell(host, "connect", () => done()); // (closing the window keeps the lip)
   el.style.display = "none";
@@ -42,14 +53,13 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
       for (const k of ["width", "height", "gap", "snap"] as const) boxes[k].value = lengthTypedText(v[k]);
       boxes.count.value = String(v.count);
       for (const r of [...rows, snapped]) r.unit.textContent = unitName("mm");
-      const round = v.kind === "pegs" || v.kind === "pins";
-      rows[0]!.label.textContent = round ? "Diameter" : "Width";
-      rows[1]!.label.textContent = v.kind === "pins" ? "Depth" : "Height";
-      counted.el.style.display = round ? "" : "none";
-      snapped.el.style.display = round ? "none" : "";
-      sided.el.style.display = v.kind === "pins" ? "none" : "";
-      const names: Record<ConnectKind, string> = { lip: "Lip", tongue: "Tongue and groove", pegs: "Pegs and sockets", pins: "Loose pins" };
-      fillSelect(type, kinds.map((id) => ({ id, label: names[id] })), v.kind);
+      // which numbers each joint has, and what the first two are called
+      const [first, second, has] = SHOWN[v.kind];
+      rows[0]!.label.textContent = first;
+      rows[1]!.label.textContent = second;
+      [rows[0]!.el, rows[1]!.el, rows[2]!.el, snapped.el, counted.el].forEach((r, i) => { r.style.display = [first, second, has.includes("g"), has.includes("s"), has.includes("c")][i] ? "" : "none"; });
+      sided.el.style.display = has.includes("f") ? "" : "none";
+      fillSelect(type, kinds.map((id) => ({ id, label: NAMES[id] })), v.kind);
       fillSelect(side, [{ id: "first", label: "First face" }, { id: "second", label: "Second face" }], v.flip ? "second" : "first");
       setNote(prompt, null);
       form.style.display = "";
