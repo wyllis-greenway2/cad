@@ -14141,3 +14141,8 @@ Said about the phone-scanner prototype, after the AI asked for the cup's real he
 Said after the AI proposed a standalone guided-capture page served by the local preview over Wi-Fi.
 
 > Build the capture page
+
+## in_3386 — 2026-12-27 — directive
+Said about the phone-scanner prototype, when going to bed.
+
+> Okay I have to go to bed, what can you do to try to advance this scanning tool while I sleep that doesn't need input from me?
