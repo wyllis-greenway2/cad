@@ -43,3 +43,18 @@ from `cutouts.py` on with `V="D/v0.mp4 D/v1.mp4 ..."`. Use a page with nothing p
    one high enough to see the bottom inside the cup.
 5. Measure with calipers or a ruler, for comparison later: height, outer diameter at rim and base,
    inside depth.
+
+## Tried on other people's real videos (Objectron, 2026-12-27)
+`run_objectron.sh` runs them (dataset files are fetched, never committed); `score.py` compares with the true box.
+
+- Trimming the false top cap took a metal cup from 13% to 5% worst size error (height exact).
+- Videos that do not go all the way round are unusable (30 and 134 degrees gave 181% and 77% error).
+- Views only from above extrude the object down to the table ("curtains" under a camera strap).
+- Clear glass: the cutout model loses the outline. Not a fit for this method.
+- A shoe pair on a clothes shelf: background clothes leak into some cutouts.
+
+## Shapes with known truth (`experiments.py`, the real camera positions, before trimming)
+Volume overlap with perfect cutouts: block 0.88, L bracket 0.73, plate with a hole 0.64, hollow cup 0.26.
+Outlines overfill inner corners, holes and hollows even when nothing else goes wrong.
+On the cup video, 40 frames scored the same as 144 (0.91), so more frames mostly cost time.
+

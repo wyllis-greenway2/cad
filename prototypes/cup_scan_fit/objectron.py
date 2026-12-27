@@ -13,7 +13,7 @@ import numpy as np
 from pages import square
 
 BASE = "https://storage.googleapis.com/objectron"
-STEP = 3
+VIEWS = 45  # about forty frames are enough; more only costs time
 
 
 def main(schema, out, ident):
@@ -54,7 +54,7 @@ def main(schema, out, ident):
         i += 1
         s = 1440 / max(im.shape[:2])
         writer.write(square(im))
-        if i % STEP == 0:
+        if i % max(1, len(views) // VIEWS) == 0:
             keep.append(i)
     writer.release()
 

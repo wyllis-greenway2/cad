@@ -188,6 +188,8 @@ def main(poses, masks, outdir):
     print(f"cameras cover {round_it:.0f} degrees round the object, looking down {low:.0f} to {high:.0f} degrees")
     if round_it < 270:
         print("WARNING: not filmed from all round, so the shape is unreliable on the unseen side")
+    if low > 35:
+        print("WARNING: no view from near the side, so expect walls or a skirt under anything that overhangs")
     np.savez_compressed(outdir + "/mesh_world.npz", verts=verts, tris=tris)
 
     mid = (verts.max(0) + verts.min(0)) / 2
