@@ -11984,3 +11984,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3303 — 2026-12-27
 
 `in_3761`. An open sketch is now closed (no refusal) for: clearance tool, boolean, body repeat, hollow and split waiting for a body, sculpt, cage, slash, molding, connect, carve, fasteners, path repeat, hiding the open sketch. Link/unlink, suppress and step move no longer refuse for an armed tool with nothing placed. Left as they are: undo stops at the sketch start (`in_2670`); a number typed with only a body edge selected does not fillet from a sketch. `typecheck`, `check_i18n`, `check_docs` only; not tested or seen in a browser. Tests that expect the old hide refusal or the old clearance message may be out of date.
+
+## Handoff 3304 — 2026-12-27
+
+`in_3762` (`dec_scan_fresh_link`): the ⋯ list has "Scan 3D (trial)" on the dev server; `vite.config.ts` serves `prototypes/scan-fresh/capture` at `/__fresh/`. Typecheck, i18n, words and docs checked; not tried in a browser.

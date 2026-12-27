@@ -186,7 +186,7 @@ const report = () => JSON.stringify({
 const newSession = () => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
 
 async function post(name, body) {
-  const res = await fetch(`/save?session=${session}&name=${name}`, { method: "POST", body });
+  const res = await fetch(`save?session=${session}&name=${name}`, { method: "POST", body });
   if (!res.ok) throw new Error(await res.text());
 }
 

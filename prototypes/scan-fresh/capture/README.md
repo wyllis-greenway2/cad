@@ -7,6 +7,8 @@ so it now measures how far the sheet has turned (`turn.js`) and wants snapshots 
 most likely because Brave blocks motion sensors; the page now says so and lets the height be picked by hand.
 
 ## Run
+With the app (`LAN=1 bash tools/preview.sh app`): the ⋯ list, "Scan 3D (trial)", or `/__fresh/` on the app's address.
+On its own:
     LAN=1 bash tools/preview.sh scan-fresh/capture
 
 Android Chrome allows the camera only on a secure address. Once, on the phone: open

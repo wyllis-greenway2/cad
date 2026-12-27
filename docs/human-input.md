@@ -15999,3 +15999,8 @@ Said about where the fresh scanning experiment should live.
 ## in_3761 — 2026-12-27 — directive
 
 > I am having a problem where you get stuck in the sketch mode too easily, The idea was to make to easier to make a continuous sketch, can we try this, can we make exiting and entering sketch mode easier. Can we try this can we have it so that if you try to do an operation that needs sketch mode to be closed, then it just closes it for you? Do you think that could get buggy or it is a good idea?
+
+## in_3762 — 2026-12-27 — directive
+Said about how to reach the fresh scanning experiment.
+
+> Can we have it so that http://192.168.1.4:5173 just serves up the regular app, and your work is accessible from a link in the ... menu?

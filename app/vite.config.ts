@@ -165,9 +165,45 @@ const scanFrames = (): Plugin => {
     },
   };
 };
+/**
+ * A trial (`dec_scan_fresh_link`): the guided phone capture of `prototypes/scan-fresh/capture`, served at `/__fresh/` by the dev server only and opened from the ⋯ list. Its files are read, not imported; what the phone sends is saved in its `captures/`
+ * folder (not kept in git), under these names only and from this page only.
+ */
+const scanFresh = (): Plugin => ({
+  name: "scan-fresh",
+  apply: "serve",
+  configureServer(server) {
+    const dir = resolve(server.config.root, "..", "prototypes", "scan-fresh", "capture");
+    server.middlewares.use("/__fresh", (req, res) => {
+      const answer = (status: number, body = "", type = "text/plain"): void => { res.writeHead(status, { "Content-Type": `${type}; charset=utf-8`, "Cache-Control": "no-store" }); res.end(body); };
+      const url = new URL(req.url ?? "/", "http://x");
+      if (req.method === "GET" && url.pathname === "/") {
+        if ((req as IncomingMessage & { originalUrl?: string }).originalUrl?.split("?")[0] === "/__fresh") { res.writeHead(301, { Location: "/__fresh/" }); res.end(); return; }
+        return answer(200, readFileSync(resolve(dir, "index.html"), "utf8"), "text/html");
+      }
+      if (req.method === "GET" && url.pathname === "/turn.js") return answer(200, readFileSync(resolve(dir, "turn.js"), "utf8"), "text/javascript");
+      const session = url.searchParams.get("session") ?? "", name = url.searchParams.get("name") ?? "";
+      const sameSite = !req.headers.origin || new URL(req.headers.origin).host === req.headers.host;
+      if (req.method !== "POST" || url.pathname !== "/save" || !sameSite || !/^[0-9-]{1,30}$/.test(session) || !/^(bare|object)\.(webm|mp4)$|^report\.json$/.test(name)) return answer(400, "refused");
+      const parts: Buffer[] = [];
+      let size = 0;
+      req.on("data", (part: Buffer) => { size += part.length; if (size <= 3e8) parts.push(part); });
+      req.on("end", () => {
+        if (size > 3e8) return answer(413, "too large");
+        try {
+          const folder = resolve(dir, "captures", session);
+          mkdirSync(folder, { recursive: true });
+          writeFileSync(resolve(folder, name), Buffer.concat(parts));
+          console.log(`saved ${folder}/${name} (${(size / 1e6).toFixed(1)} MB)`);
+          answer(200, "ok");
+        } catch (e) { console.error(e); answer(500, "could not save"); }
+      });
+    });
+  },
+});
 export default defineConfig({
   ...(https ? { server: { https }, preview: { https } } : {}),
   optimizeDeps: { exclude: ["harfbuzzjs"] }, // (it finds its WebAssembly beside its own file, which the bundler's packing of a dependency would move)
-  plugins: [earlyKernel(), styleVariables(), compressedKernel(), scanFrames()],
+  plugins: [earlyKernel(), styleVariables(), compressedKernel(), scanFrames(), scanFresh()],
   define: { __SCAN_TRIAL__: JSON.stringify(SCAN_TRIAL), __KERNEL__: JSON.stringify(kernelStamp()), __ENGINE__: JSON.stringify(engineStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },
 });
