@@ -4,6 +4,8 @@ Phases come from the human's blueprint (section 17). This file only tracks what 
 Update it at the end of each session.
 
 ## Now
+
+- **Security, found by `npm audit` 2026-12-27, not touched:** vite 8.3.5 (the dev server) has a critical advisory (GHSA-p4f5-76q4-ffq7, a dev server open to the network can run code); `tools/preview.sh` can serve with `--host`. A fix is `npm audit fix` in `app/`; ask the owner.
 - **What shrinking would buy (looked into 2026-12-25, nothing changed):** app script, compressed by zlib, 1.29 MB: three.js 156 kB, tutorials with their pictures about 104 kB, the three text fonts 94 kB, drawings and PDF 34 kB. Loading fonts and tutorials on demand would save about 0.2 MB of the 7.4 MB first visit (estimated under 0.3 s at 9 Mbit/s, about 1 s at 1.6 Mbit/s); the fonts are needed before a project with text can be opened. The kernel is 6.0 MB brotli; without IGES (`node_modules` build) 5.7 MB. A repeat visit's 2.5 s in headless Chromium is mostly its software graphics and memory clearing, so it says little of a real device.
 - **Load speed measured (2026-12-25, at `d93a4b827`; built app, local server that limits bandwidth and delay, headless Chromium at phone size, the page's processor slowed 4 times, not the kernel's thread; brotli):** first visit, usable / kernel ready: 50 Mbit/s 30 ms 2.5 / 2.6 s; 9 Mbit/s 100 ms 4.2 / 7.1 s; 1.6 Mbit/s 150 ms 13 / 38 s; 7.4 MB (kernel 6.0, app script 1.0). A repeat visit: about 2.6 s, nothing fetched. With gzip at 9 Mbit/s: 9.4 MB, 4.8 / 8.9 s. The app's script has grown from 498 KB compressed (`dec_startup_speed`) to 1.0 to 1.3 MB. Not measured: a real phone, a real network.
 
@@ -466,3 +468,4 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 - **Repeated shape in Scan** (`dec_scan_repeat`): never run; its limits come from one picture.
 
 - **Pinned, 3271 handoff:** `check_i18n` reports «the face the cage was made on is gone» (the smooth cage, `dec_smooth_cage`) as not registered for translation; not mended here.
+- **`check_manufacturing_boundary` reports** the mesh kernel's imports of `vendor/manifold` ("outside src"; seen 2026-12-27, not touched by that session).

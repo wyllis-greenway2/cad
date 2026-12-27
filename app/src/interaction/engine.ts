@@ -9,6 +9,7 @@ export type { ExportQuality, Kernel, KernelGraph, KernelResult, StepSchema } fro
 export { ghostsOf } from "../compiler/kernel/pieces.ts";
 export { TURNED_BACK, sameSide } from "../compiler/kernel/splitfaces.mjs";
 export { outlineText, flatten } from "../compiler/kernel/faceoutline.mjs";
-export { spin, turnsOf } from "../compiler/kernel/facefit.mjs";
+export { spin, turnsOf, placeOn, placeText, placeOfText } from "../compiler/kernel/facefit.mjs";
+export type { PlaceSpec } from "../compiler/kernel/facefit.mjs";
 export type { Ghost } from "../compiler/kernel/pieces.ts";
 export { solveScene, sketchFreedom } from "../compiler/solve.ts";

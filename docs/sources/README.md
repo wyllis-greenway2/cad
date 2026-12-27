@@ -595,3 +595,19 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Listings of ISO 2338, 8734, 8752, 13337 (https://committee.iso.org/en/ics/21.060.50.html, https://www.document-center.com/standards/ics/21.060.50), 2026-12-26 | searched | copyright, standards | standard numbers only | `q_key_tool` |
 | DIN 68150-1:2016-09, publisher's listing (https://dinmedia.de/en/standard/din-68150-1/255360046), 2026-12-26 | searched | copyright, standard | that a wood dowel standard exists | `q_key_tool` |
 | Snap-fit design summaries of the Bayer and BASF guides (https://ulprospector.ul.com/1248/snapfit-3/, https://fab.cba.mit.edu/classes/S62.12/people/vernelle.noel/Plastic_Snap_fit_design.pdf), 2026-12-26 | searched | copyright | that hook strain has published formulas | `q_key_tool` |
+
+## Phone scanning (`prototypes/scan-fresh/fit`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Google, Objectron dataset (https://github.com/google-research-datasets/Objectron; files under storage.googleapis.com/objectron), 2026-12-27 | read; a few videos and annotations fetched, not committed | C-UDA (computational use) | real phone videos with camera positions and true box sizes to try the scanner on | `prototypes/scan-fresh/fit/objectron.py` |
+| Gazebo Fuel, GoogleResearch scanned objects (https://fuel.gazebosim.org/1.0/GoogleResearch/models), 2026-12-27 | searched: the site answered 502, nothing fetched | not checked | nothing yet (household objects with exact shapes) | `prototypes/scan-fresh/fit/README.md` |
+
+## Depth model for Scan 3 (`dec_scan3d`, 2026-12-27; read through a fetching agent)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| github.com/DepthAnything/Depth-Anything-V2 (README) and huggingface.co/depth-anything/Depth-Anything-V2-Small | read | Small: Apache-2.0; Base, Large, Giant: CC-BY-NC-4.0 (as stated) | whether Scan 3 may use the model in a sold product | here |
+| huggingface.co/onnx-community/depth-anything-v2-small (file list and tag) | read, nothing downloaded | tagged Apache-2.0, no licence file | the browser-ready files: 19 to 99 MB; no token shown | here |
+| github.com/microsoft/onnxruntime LICENSE | read | MIT | the runtime that would run it | here |
+| Depth Anything V2 paper, arXiv 2406.09414 (the copy on huggingface.co/papers) | partly read | | training data: 595K synthetic and 62M pseudo-labelled real pictures; **the datasets' own terms not checked** | here |

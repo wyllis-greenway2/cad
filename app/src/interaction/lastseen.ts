@@ -61,20 +61,30 @@ function boundsOf(things: readonly Thing[]): { centre: Vec3; radius: number } | 
   return { centre: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2], radius: Math.max(1, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2) };
 }
 
-/** Does any of the box show in a view of this size? Its corners are taken to the screen (those in front of the eye); the box shows when the rectangle they make meets the screen. */
+/** How far ahead of the eye a box is cut off, mm: what is nearer or behind is not seen. */
+const NEAR = 1e-3;
+/**
+ * Does any of the box show in a view of this size? The part of it ahead of the eye is taken to the screen (its corners there, and where its edges pass the eye); the box shows when the rectangle they make
+ * meets the screen. The corners behind the eye were only left out, so close up to a face the rectangle of the others could stand off the page and "Nothing in view" was said with the face filling it.
+ */
 function inView(cam: Camera, w: number, h: number, t: Thing, project: (p: Vec3) => [number, number]): boolean {
   const eye = position(cam);
   const f = basis(cam).forward;
+  const corners = Array.from({ length: 8 }, (_, i) => [0, 1, 2].map((k) => ((i >> k) & 1 ? t.hi[k]! : t.lo[k]!)) as unknown as Vec3); // (bit k of the number: the high side along axis k)
+  const depths = corners.map((p) => (cam.straight ? Infinity : (p[0] - eye[0]) * f[0] + (p[1] - eye[1]) * f[1] + (p[2] - eye[2]) * f[2]));
+  const ahead = corners.filter((_, i) => depths[i]! > NEAR);
+  for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) {
+    const j = i | bit;
+    if (j === i || (depths[i]! > NEAR) === (depths[j]! > NEAR)) continue; // (an edge, taken once, with one end ahead and one not)
+    const u = (NEAR - depths[i]!) / (depths[j]! - depths[i]!);
+    ahead.push([0, 1, 2].map((k) => corners[i]![k]! + (corners[j]![k]! - corners[i]![k]!) * u) as unknown as Vec3);
+  }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  let front = 0;
-  for (const x of [t.lo[0], t.hi[0]]) for (const y of [t.lo[1], t.hi[1]]) for (const z of [t.lo[2], t.hi[2]]) {
-    const depth = (x - eye[0]) * f[0] + (y - eye[1]) * f[1] + (z - eye[2]) * f[2];
-    if (depth <= 1e-3 && !cam.straight) continue; // (behind the eye)
-    const [px, py] = project([x, y, z]);
-    front++;
+  for (const p of ahead) {
+    const [px, py] = project(p);
     x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
   }
-  return front > 0 && x1 >= 0 && x0 <= w && y1 >= 0 && y0 <= h && (Math.hypot(t.hi[0] - t.lo[0], t.hi[1] - t.lo[1], t.hi[2] - t.lo[2]) < 1e-6 || Math.max(x1 - x0, y1 - y0) >= 6); // (a lone point, like the first thing drawn, is in view when it is on the screen, `in_382`; a speck of a few pixels is not in view: it could not be found by eye)
+  return ahead.length > 0 && x1 >= 0 && x0 <= w && y1 >= 0 && y0 <= h && (Math.hypot(t.hi[0] - t.lo[0], t.hi[1] - t.lo[1], t.hi[2] - t.lo[2]) < 1e-6 || Math.max(x1 - x0, y1 - y0) >= 6); // (a lone point, like the first thing drawn, is in view when it is on the screen, `in_382`; a speck of a few pixels is not in view: it could not be found by eye)
 }
 
 /** The thing to go to: the one last seen, else the last there is. */

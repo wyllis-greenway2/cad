@@ -11,6 +11,7 @@ export function mergeAnswers(parts: readonly KernelResult[]): KernelResult {
   const bodies: NonNullable<KernelResult["bodies"]> = [];
   const seen = new Map<string, Vec>(), vertexBody = new Map<string, number>();
   let [vo, to, so] = [0, 0, 0];
+  const skins: number[] = [];
   for (const p of done) {
     const m = p.mesh!, base = bodies.length;
     mesh!.vertices.set(m.vertices, vo); mesh!.normals.set(m.normals, vo);
@@ -20,8 +21,10 @@ export function mergeAnswers(parts: readonly KernelResult[]): KernelResult {
     for (const e of p.edges ?? []) edges.push({ ...e, pts: e.pts.slice(), body: base + (e.body ?? 0) }); // (its own copy of the points: an answer sent to the page gives its buffers away, and the pieces are used again for the next)
     p.vertices?.forEach((v, i) => { const k = v.join(","); if (!seen.has(k)) seen.set(k, v); if (!vertexBody.has(k)) vertexBody.set(k, base + (p.vertexBodies?.[i] ?? 0)); });
     bodies.push(...p.bodies!);
+    if (m.skins) for (let i = 0; i < m.skins.length; i += 2) skins.push(m.skins[i]! + to, m.skins[i + 1]!);
     vo += m.vertices.length; to += m.triangles.length;
   }
+  if (mesh && skins.length) Object.assign(mesh, { skins: Uint32Array.from(skins) });
   const volumes = done.map((p) => p.volume);
   const all = done.map((p) => p.bbox).filter((b): b is NonNullable<typeof b> => !!b);
   const sum = (f: (p: KernelResult) => number) => parts.reduce((a, p) => a + f(p), 0);

@@ -1,0 +1,137 @@
+// The Scan 3 screen (`dec_scan3d`): the relief made from a picture, to turn and look at, and a panel with its width, depth, thickness and
+// smoothing and the ways out. It shows what it is told and says what the person did.
+import * as THREE from "three";
+import { textButton, guardOpenClicks } from "../../ui/look.ts";
+import { panelShell, panelTitle, panelRow, numberInput, noteBox, setNote, panelButtons } from "../../ui/panelkit.ts";
+import { C, LAYER, fontOf } from "../../shared/style.ts";
+import { t } from "../../shared/i18n.ts";
+import { unitName } from "../../shared/units.ts";
+
+/** What is drawn: corners, their places in the picture, triangles. */
+type PanelMesh = { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array };
+
+export interface ReliefTyped { width: string; depth: string; thickness: string }
+export interface ReliefSays { choose(): void; /** a size or the smoothing changed */ change(typed: ReliefTyped, smoothing: number): void; /** the depth model switched on or off */ useModel(on: boolean): void; add(): void; save(): void; close(): void }
+
+export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
+  const veil = document.createElement("div");
+  veil.style.cssText = `position:fixed;inset:0;display:none;background:${C.paper};z-index:${LAYER.dialog};font:${fontOf("page")}`;
+  const view = document.createElement("canvas");
+  view.style.cssText = "position:absolute;right:0;top:0;width:calc(100% - 320px);height:100%;touch-action:none;cursor:grab";
+  const card = panelShell(veil, "scan3d", () => say.close(), veil, "left");
+  card.style.zIndex = LAYER.dialogCard;
+  const armed = guardOpenClicks(veil);
+  host.appendChild(veil);
+  veil.append(view);
+
+  const note = noteBox("info");
+  const choose = textButton("Choose photo…", { click: () => say.choose() });
+  const smooth = document.createElement("input");
+  smooth.type = "range"; smooth.min = "0"; smooth.max = "100"; smooth.step = "5"; smooth.value = "40";
+  const changed = (): void => say.change({ width: width.value, depth: depth.value, thickness: thickness.value }, Number(smooth.value) / 100);
+  const box = (): HTMLInputElement => {
+    const el = numberInput({ onInput: () => {}, onEnter: changed, onEscape: () => say.close() });
+    el.addEventListener("change", changed);
+    return el;
+  };
+  const width = box(), depth = box(), thickness = box();
+  const sizes = [panelRow(t("Width"), width, unitName("mm")), panelRow(t("Depth"), depth, unitName("mm")), panelRow(t("Thickness"), thickness, unitName("mm"))];
+  const smoothRow = panelRow(t("Smoothing"), smooth);
+  smooth.addEventListener("change", changed);
+  const useModel = document.createElement("input");
+  useModel.type = "checkbox"; useModel.checked = true;
+  const modelRow = panelRow(t("Depth model"), useModel);
+  useModel.addEventListener("change", () => say.useModel(useModel.checked));
+  const colour = document.createElement("input");
+  colour.type = "checkbox"; colour.checked = true;
+  const colourRow = panelRow(t("Colour"), colour);
+  colour.addEventListener("change", () => { material.map = colour.checked ? texture : null; material.color.set(colour.checked ? 0xffffff : 0xb8b8b8); material.needsUpdate = true; draw(); });
+  const save = textButton("Save with colour", { click: () => say.save() });
+  const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Add to model", click: () => say.add() });
+  card.append(panelTitle(t("Scan 3")), note, choose, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, colourRow.el, save, buttons);
+
+  // the picture of the relief: its own small three.js scene, drawn only when something changes
+  let renderer: THREE.WebGLRenderer | null = null, texture: THREE.Texture | null = null, shown: HTMLCanvasElement | null = null, across = 100;
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 1, 100000);
+  const material = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0 });
+  const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
+  const lamp = new THREE.DirectionalLight(0xffffff, 1.6);
+  lamp.position.set(-1, 1.2, 1);
+  scene.add(mesh, lamp, new THREE.AmbientLight(0xffffff, 1.4));
+  let turn = 0, tilt = 0, near = 1;
+  function draw(): void {
+    if (veil.style.display === "none") return;
+    renderer ??= new THREE.WebGLRenderer({ canvas: view, antialias: true, alpha: true });
+    const { clientWidth: w, clientHeight: h } = view;
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(w, h, false);
+    camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+    mesh.rotation.set(tilt, turn, 0);
+    camera.position.set(0, 0, across * 2.2 * near * Math.max(1, 1 / camera.aspect));
+    renderer.render(scene, camera);
+  }
+  let held: [number, number] | null = null;
+  view.addEventListener("pointerdown", (e) => { held = [e.clientX, e.clientY]; view.setPointerCapture(e.pointerId); });
+  view.addEventListener("pointermove", (e) => {
+    if (!held) return;
+    turn = Math.max(-1.4, Math.min(1.4, turn + (e.clientX - held[0]) * 0.008));
+    tilt = Math.max(-1.4, Math.min(1.4, tilt + (e.clientY - held[1]) * 0.008));
+    held = [e.clientX, e.clientY];
+    draw();
+  });
+  for (const type of ["pointerup", "pointercancel"]) view.addEventListener(type, () => { held = null; });
+  view.addEventListener("wheel", (e) => { e.preventDefault(); near = Math.max(0.2, Math.min(3, near * Math.exp(e.deltaY * 0.001))); draw(); }, { passive: false });
+
+  // while the screen is open its keys and pointers are its own: nothing reaches the model
+  const onKey = (e: KeyboardEvent): void => {
+    e.stopPropagation();
+    if (e.type === "keydown" && e.key === "Escape") { e.preventDefault(); say.close(); }
+    else if (e.type === "keydown" && e.key === "Enter" && !e.repeat && e.target instanceof HTMLInputElement) { e.preventDefault(); changed(); } // (a key stopped at the window never reaches the box)
+  };
+  for (const type of ["pointerdown", "wheel", "contextmenu"]) veil.addEventListener(type, (e) => { e.stopPropagation(); if (type === "contextmenu") e.preventDefault(); });
+  window.addEventListener("resize", draw);
+
+  return {
+    open(typed: ReliefTyped): void {
+      armed();
+      width.value = typed.width; depth.value = typed.depth; thickness.value = typed.thickness;
+      for (const r of sizes) r.unit.textContent = unitName("mm"); // (the setting may have changed since the panel was built)
+      veil.style.display = card.style.display = "block";
+      window.addEventListener("keydown", onKey, true);
+      window.addEventListener("keyup", onKey, true);
+      draw();
+    },
+    close(): void {
+      veil.style.display = card.style.display = "none";
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keyup", onKey, true);
+    },
+    /** `made`: the panel and its picture, or null before there is one. */
+    show(note_: string | null, made: { mesh: PanelMesh; picture: HTMLCanvasElement; width: number } | null): void {
+      setNote(note, note_);
+      for (const el of [...sizes.map((r) => r.el), smoothRow.el, modelRow.el, colourRow.el, save, buttons.lastElementChild as HTMLElement]) el.style.display = made ? "" : "none";
+      view.style.display = made ? "block" : "none";
+      if (!made) return;
+      if (shown !== made.picture) {
+        shown = made.picture; turn = tilt = 0; near = 1;
+        texture?.dispose();
+        texture = new THREE.CanvasTexture(made.picture);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.flipY = false; // (the corners' places are counted from the top of the picture)
+        texture.anisotropy = 8;
+        if (colour.checked) material.map = texture;
+        material.needsUpdate = true;
+      }
+      across = made.width;
+      mesh.geometry.dispose();
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(made.mesh.positions.slice(), 3));
+      g.setAttribute("uv", new THREE.BufferAttribute(made.mesh.uvs, 2));
+      g.setIndex(new THREE.BufferAttribute(made.mesh.triangles, 1));
+      g.computeVertexNormals();
+      g.center();
+      mesh.geometry = g;
+      draw();
+    },
+  };
+}

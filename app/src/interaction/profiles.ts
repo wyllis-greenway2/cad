@@ -53,6 +53,7 @@ export function rowsOf(t: Target, now: SettingsValues, keysOnly = false): Row[] 
     if (kind !== now.kind || (kind !== "decimal" && denom !== now.denom)) add("format", "Numbers", "Length format", formatText(now.kind, now.denom), formatText(kind, denom));
     if (r.decimals !== undefined && r.decimals !== now.decimals) add("decimals", "Numbers", "Decimals", now.decimals === null ? "Standard" : String(now.decimals), r.decimals === null ? "Standard" : String(r.decimals));
     if (r.outlines !== undefined && r.outlines !== now.outlines) add("outlines", "View", "Edge lines", now.outlines ? "Show" : "Hide", r.outlines ? "Show" : "Hide");
+    if (r.meshOutlines !== undefined && r.meshOutlines !== now.meshOutlines) add("meshOutlines", "View", "Mesh edge lines", now.meshOutlines ? "Show" : "Hide", r.meshOutlines ? "Show" : "Hide");
     if (r.cuts !== undefined && r.cuts !== now.cuts) add("cuts", "View", "Show cuts", onOff(now.cuts), onOff(r.cuts));
     if (r.axes !== undefined && r.axes !== now.axes) add("axes", "View", "Axes and planes", now.axes ? "Show" : "Hide", r.axes ? "Show" : "Hide");
     if (r.speedCheck !== undefined && r.speedCheck !== now.speedCheck) add("speedCheck", "View", "Speed check", onOff(now.speedCheck), onOff(r.speedCheck));
@@ -101,7 +102,7 @@ export function patchOf(t: Target, now: SettingsValues, skip: ReadonlySet<string
   if (has("units")) out.units = r.units!;
   if (has("format")) { out.kind = r.kind ?? now.kind; out.denom = r.denom ?? now.denom; }
   if (has("decimals")) out.decimals = r.decimals!;
-  for (const k of ["outlines", "detailed", "snapSketch", "scrollMode", "panScale", "middleButton", "wheelReversed", "spaceFly", "angle", "mark", "theme", "light", "plain", "zoomToCursor", "gridStep", "step", "drawing", "cuts", "axes", "speedCheck"] as const) if (has(k)) (out as Record<string, unknown>)[k] = r[k];
+  for (const k of ["outlines", "meshOutlines", "detailed", "snapSketch", "scrollMode", "panScale", "middleButton", "wheelReversed", "spaceFly", "angle", "mark", "theme", "light", "plain", "zoomToCursor", "gridStep", "step", "drawing", "cuts", "axes", "speedCheck"] as const) if (has(k)) (out as Record<string, unknown>)[k] = r[k];
   const auto = AUTO_KINDS.filter((k) => has(`auto:${k.id}`));
   if (auto.length) { const a: Auto = { ...now.autoConstraints }; for (const k of auto) a[k.id] = r.autoConstraints![k.id]; out.autoConstraints = a; }
   const groups = rows.filter((x) => x.id.startsWith("keys:")).map((x) => x.id.slice(5));

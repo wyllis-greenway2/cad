@@ -1148,6 +1148,12 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   }
   // a click anywhere else, blank space too, leaves an operation you started, and then acts as a normal click
   // (an operation that is open is applied by it, as the check and Enter do, not dropped: a sweep, a loft or a mirror that was not given its check was lost, `in_463`)
+  // Shift on more things while an Offset has made nothing yet: they are added to it (or taken out), and it stays open
+  if (s.op?.kind === "offset" && i.shift && !s.op.made && !s.op.stepped) {
+    const toggled = doClickSelect({ ...base, op: null }, i, env, cands, refs, pv);
+    const r = startOp(sceneOf(toggled.session), selectionOf(toggled.session), "offset");
+    return r.ok ? { ...toggled, op: { ...r.op, typed: s.op.typed, value: s.op.value } } : { ...toggled, op: null, picking: { kind: "offset", why: r.why } };
+  }
   const left = s.op ? { ...doApply(base), drag: null, gizmoHover: null } : base;
   const from = left.op ? { ...left, op: null } : left;
   // a click on a face of a body off the sketch's plane, with no tool or operation in hand, closes the sketch and selects the face as it would outside one (`in_3574`); Shift adds to the selection and stays

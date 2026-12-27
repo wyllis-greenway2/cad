@@ -68,6 +68,7 @@ import { exportFile } from "./interaction/exportfile.ts";
 import { leftOutOfFile, withLeftOut } from "./interaction/stepwords.ts";
 import { aboutOf } from "./operation/file.ts";
 import { webFiles, webStore } from "./platform/web-files.ts";
+import { readPhoto } from "./platform/photo.ts";
 import { createAutosave, withoutStep, holdTab, tabOpen } from "./platform/autosave.ts";
 import { openBrowserStore } from "./platform/store.ts";
 import { createProjects, type SaveStatus } from "./platform/projects.ts";
@@ -117,15 +118,14 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitSize } from "./ui/splitsize.ts";
 import { createConnectPanel } from "./ui/connectpanel.ts";
-import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, LAID, connectAlone, placing, jointsCommand, placesOn, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { layFace, layOut, defaultLayout, layoutView, placingOf, dragPlace, measureFrom, sidesOf as placeSides, placeLines, placed as placedOn, type Placing, type Layout, type LayFace, type Laid } from "./interaction/connectlayout.ts";
+import { nearestOnLine } from "./interaction/holemove.ts";
+import { dot } from "./math/vec.ts";
+import { placeText, flatten } from "./interaction/engine.ts";
 import { createCutMark } from "./ui/cutmark.ts";
-import { createScanPanel, type ScanShown, type ScanAs, type ScanBox } from "./ui/scanpanel.ts";
-import { cropPhoto, readPhoto, type Photo } from "./platform/photo.ts";
-import { openCamera } from "./platform/camera.ts";
-import { runScanCamera } from "./ui/scancamera.ts";
-import { pickVideo, videoFrames, sendScan, scanJob, scanTopView, scanSolid, openScanPoints } from "./platform/scan-video.ts";
-import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult } from "./interaction/scan.ts";
-import { createScanTracer } from "./scan-async.ts";
+import { createScan2d } from "./scan2d/start.ts";
+import { createScan3d } from "./scan3d/start.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { doctorData, REPAIR_ID, repairTarget } from "./interaction/doctormesh.ts";
 import { deflateSync, inflateSync } from "fflate";
@@ -138,7 +138,8 @@ import { DAB_SPACING, SCULPT_ID, clayChoice, sculpting, sculptAnywhere, sculptTa
 import { createClayButton, createSculptBar } from "./ui/sculptbar.ts";
 import { CAGE_ID, caging } from "./interaction/cage.ts";
 import { SLASH_ID, slashChange, slashChoice, slashCommand } from "./interaction/slash.ts";
-import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart } from "./interaction/molding.ts";
+import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart, moldingAlong, linePoints } from "./interaction/molding.ts";
+import { startTrimDrawing, layDrawnTrim } from "./interaction/control/cutter.ts";
 import { createMoldingBar } from "./ui/moldingbar.ts";
 import { createSlashUi } from "./ui/slash.ts";
 import { pictureOf, savedPicture } from "./interaction/picture.ts";
@@ -303,6 +304,8 @@ if (webStore.get(SNAP_KEY) === "0") settings.sketch.snapOn = false;
 const AUTO_KEY = "cad.autoConstraints"; // (which kinds of constraint a snap makes by itself, `dec_auto_constraint_toggles`: none unless the person switched it on in Settings)
 Object.assign(settings.sketch.autoConstraints, autoFromText(webStore.get(AUTO_KEY)));
 if (webStore.get(OUTLINE_KEY) === "0") settings.theme.outlines = false;
+const MESH_OUTLINE_KEY = "cad.meshOutlines";
+if (webStore.get(MESH_OUTLINE_KEY) === "1") settings.theme.meshOutlines = true;
 const DETAILED_KEY = "cad.detailed"; // (the detailed display, `dec_detailed_display`, `in_2692`, `in_2694`: the simple one unless the person switched it on; kept with the browser, as the other choices of the Settings page are)
 if (webStore.get(DETAILED_KEY) === "1") settings.display.detailed = true;
 const CUTS_KEY = "cad.showcuts", AXES_KEY = "cad.axes";
@@ -311,6 +314,7 @@ if (webStore.get(AXES_KEY) === "0") settings.display.axes = false;
 const setCuts = (on: boolean): void => { settings.display.cuts = on; webStore.set(CUTS_KEY, on ? "1" : "0"); state = { ...state, showCuts: on }; dirty = true; };
 const setAxes = (on: boolean): void => { settings.display.axes = on; webStore.set(AXES_KEY, on ? "1" : "0"); if (!state.session.history.commands.length) state = { ...state, worldHidden: !on }; dirty = true; }; // (an empty project is a new one: it follows at once)
 /** Switch the detailed display, from Settings or from View in the right-click menu: only what is drawn changes. */
+const setMeshOutlines = (on: boolean): void => { settings.theme.meshOutlines = on; webStore.set(MESH_OUTLINE_KEY, on ? "1" : "0"); view.rebuild(); };
 const setDetailed = (on: boolean): void => { settings.display.detailed = on; webStore.set(DETAILED_KEY, on ? "1" : "0"); dirty = true; };
 /** The row of View in the right-click menu: the other display, and a line that says which is on now (the menu is put away with it, so the next Esc is not spent on it). */
 const toggleDetailed = (): void => {
@@ -488,7 +492,7 @@ const setLengthFormat = (kind: typeof lengthFormat.kind, denom: typeof lengthFor
   refreshTranslation();
 };
 /** Every setting of the page that a profile can hold, as it is now (`dec_settings_profiles`). */
-const valuesNow = (): SettingsValues => ({ cuts: settings.display.cuts, axes: settings.display.axes, speedCheck, units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys });
+const valuesNow = (): SettingsValues => ({ cuts: settings.display.cuts, axes: settings.display.axes, speedCheck, units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, meshOutlines: settings.theme.meshOutlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys });
 /**
  * A profile taken (`dec_settings_profiles`, `in_3028`) with the rows in `skip` left as they are: each value it holds that would change, and is not skipped, is set and kept as its own row of the Settings page
  * would set it. `keysOnly`: the keys of the profile and nothing else (the chooser in Keyboard). The profile is marked as the last taken either way; whether the settings are still its is read off them.
@@ -501,6 +505,7 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
   if (p.kind !== undefined) setLengthFormat(p.kind, p.denom ?? lengthFormat.denom);
   if (p.decimals !== undefined) { decimals.places = p.decimals; webStore.set(DECIMALS_KEY, decimalsToText(p.decimals)); }
   if (p.outlines !== undefined) { settings.theme.outlines = p.outlines; webStore.set(OUTLINE_KEY, p.outlines ? "1" : "0"); view.rebuild(); }
+  if (p.meshOutlines !== undefined) setMeshOutlines(p.meshOutlines);
   if (p.detailed !== undefined) setDetailed(p.detailed);
   if (p.cuts !== undefined) setCuts(p.cuts);
   if (p.axes !== undefined) setAxes(p.axes);
@@ -526,12 +531,13 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
 };
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ language: language.code, canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, cuts: settings.display.cuts, axes: settings.display.axes, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, speedCheck, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ language: language.code, canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, meshOutlines: settings.theme.meshOutlines, cuts: settings.display.cuts, axes: settings.display.axes, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, speedCheck, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
   if (c.what === "clearCache") { void resultStore?.clear(); void openedStore?.clear(); void clearWays(); say("the cache is cleared"); }
   else if (c.what === "units") setNumberSystem(c.value);
   else if (c.what === "format") setLengthFormat(c.kind, c.denom);
   else if (c.what === "decimals") { decimals.places = c.value; webStore.set(DECIMALS_KEY, decimalsToText(c.value)); }
   else if (c.what === "outlines") { settings.theme.outlines = c.value; webStore.set(OUTLINE_KEY, c.value ? "1" : "0"); view.rebuild(); }
+  else if (c.what === "meshOutlines") setMeshOutlines(c.value);
   else if (c.what === "detailed") setDetailed(c.value);
   else if (c.what === "cuts") setCuts(c.value);
   else if (c.what === "axes") setAxes(c.value);
@@ -592,7 +598,9 @@ function menuPick(id: string): void {
   if (id === "settings" || id === "settingspage") settingsPage.open(); // (straight to the Settings page, which has Parameters and Cache as sections, `in_2779`)
   else if (id === "constraints") dispatch({ type: "runAction", id: "constraints" });
   else if (id === "export") void exportDialogFlow();
-  else if (id === "scan:part") scanOpen(); // (`dec_scan_part`)
+  else if (id === "scan:part") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan2d.open(); } // (`dec_scan_part`)
+  else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan3d.open(); } // (`dec_scan3d`)
+  else if (id === "scan:fresh") { if (!window.open("/__fresh/", "_blank")) location.assign("/__fresh/"); } // (a new tab, so the model stays open; a browser that refuses one goes there instead; `dec_scan_fresh_link`)
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
   else if (id === "browse") void importDialogFlow();
@@ -627,6 +635,8 @@ function ringPick(id: string): void {
     if (typeof input.showPicker === "function") input.showPicker(); else input.click();
     return;
   }
+  // the page's tools that work on bodies close an open sketch first, so that none is left behind them
+  if (state.sketchOn && !state.partCut && [SCULPT_ID, CAGE_ID, SLASH_ID, MOLDING_ID, CONNECT_ID, CARVE_ID, "tool:fasteners", "repeat:path"].includes(id)) dispatch({ type: "exitSketch" });
   if (id === SCULPT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); sculptOpen(); return; }
   if (id === CAGE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); cageOpen(); return; }
   if (id === SLASH_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); slashOpen(); return; }
@@ -649,7 +659,7 @@ function ringPick(id: string): void {
   dispatch({ type: "runAction", id });
 }
 /** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
-const MENU_KEYS = new Set(["scan:part", "import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance", "split:screen"]);
+const MENU_KEYS = new Set(["scan:part", "scan:three", "import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance", "split:screen"]);
 /** one button for a thing and its undoing in the ring (`in_2110`), so one key: the one of the pair that the ring shows now is run */
 const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "motion:glue": "motion:unglue" };
 /**
@@ -889,191 +899,16 @@ const motionBar = createMotionBar(document.body, (i) => dispatch(i));
 const backButton = createBackTo3dButton(document.getElementById("bottombar")!, () => drawingLeave());
 const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (id) => dispatch({ type: "runAction", id }));
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
-// Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the page is, so the screen comes back as it was left
-const scan: { photo: Photo | null; result: ScanResult | LineResult | RepeatResult | null; /** the copies of a repeated shape left out by hand */ removed: number[]; as: ScanAs; level: number; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean } = { photo: null, result: null, removed: [], as: "part", level: 1, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false };
-const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
-const SCAN_HELP = "A flat part on a plain background, shot from above.";
-const ERASE_HELP = "Paint over the picture to erase lines.";
-const repeatOf = (): RepeatResult | null => (scan.result && "copies" in scan.result ? scan.result : null);
-function scanHelp(): string | null {
-  if (scan.as === "part") return scan.result ? null : SCAN_HELP;
-  if (scan.as !== "repeat") return scan.result ? ERASE_HELP : null;
-  if (!scan.area) return "Choose area round one copy of the shape.";
-  const r = repeatOf();
-  return !r ? null : r.why === "few" ? "Too few copies to combine: this is one copy alone." : r.why === "disagree" ? "The copies do not agree well enough to combine: this is one copy alone." : "Press a box on the picture to leave that copy out or put it back.";
-}
-/** The dabs are kept on the whole picture; the tracer works on the area. */
-const scanErased = () => scan.erased.map((d) => ({ x: d.x - (scan.area?.[0] ?? 0), y: d.y - (scan.area?.[1] ?? 0), r: d.r }));
-const scanSettings = () => (scan.as === "repeat" ? { as: scan.as, box: scan.area!, removed: scan.removed, dark: scan.dark } : scan.as === "part" ? { as: scan.as, level: scan.level } : scan.as === "filled" ? { as: scan.as, dark: scan.dark, erased: scanErased() } : { as: scan.as, detail: scan.detail, erased: scanErased() });
-/** What was traced, set back where its area lies on the picture. */
-const scanLines = (): [number, number][][] => { const [x, y] = scan.area ?? [0, 0]; return (scan.result?.lines ?? []).map((l) => l.map(([px, py]): [number, number] => [px + x, py + y])); };
-const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0, repeat: scanRepeat(), trial: SCAN_VIDEO ? { last: !!webStore.get(SCAN_LAST_KEY), points: !!scanPointsOf, solid: !!scanBody } : null });
-// The video trial (`q_photo_to_cad`): the computer serving the app turns a video of a flat part into a straight-down picture, which is then traced as a photo is.
-const SCAN_VIDEO = import.meta.env.DEV || __SCAN_TRIAL__;
-const SCAN_LAST_KEY = "cad.scan.last";
-/** the video being worked on: a later choice makes the number stale */
-let scanRun = 0, scanVideoBusy = false, scanPointsOf: string | null = null, scanBody: Uint8Array | null = null;
-/** The solid carved from the scan's outlines, as a mesh body standing on the XY plane, scaled to the longest length typed. */
-async function scanAddBody(length: string): Promise<void> {
-  const bytes = scanBody, mm = typedLength(length);
-  if (!bytes) return;
-  if (mm === null || !(mm > 0)) return scanTell("Type the longest length of the object."); // i18n:ok a trial
-  scan.width = length;
-  const from = state.session, gen = projectGen;
-  const r = await loading("Adding the scan", () => importWith(state.session, "scan.stl", bytes, { ...IMPORT_DEFAULTS, scale: mm / 100, place: "floor", as: "mesh" })); // i18n:ok a trial (100: the solid's own longest side)
-  if (movedOn(from, gen)) return scanTell("The model changed meanwhile: try again."); // i18n:ok a trial
-  if (!r.ok) return scanTell(r.error);
-  const made = "Body made from the scan"; // i18n:ok a trial, not in a release
-  state = { ...state, session: { ...r.session, message: made } };
-  dirty = true;
-  scanPanel.close();
-}
-function scanTell(note: string): void { scan.note = note; scanPanel.show(scanShown()); }
-/** A new choice: whatever video was being worked on is left. */
-function scanDrop(): number { scanVideoBusy = false; scanPointsOf = null; scanBody = null; return ++scanRun; }
-async function scanVideoChoose(): Promise<void> {
-  const file = await pickVideo();
-  if (!file) return;
-  const run = scanDrop(), wanted = (): boolean => run === scanRun;
-  scanVideoBusy = true;
-  Object.assign(scan, { photo: null, result: null, erased: [], removed: [], area: null, busy: false, as: "part" });
-  scanTell("Opening the video…"); // i18n:ok a trial
-  try {
-    const got = await videoFrames(file, (i, n) => { if (wanted()) scanTell(`Picking frames: ${i} of ${n}`); }, wanted); // i18n:ok a trial
-    if (got) await scanSend(got, run);
-  } catch (e) {
-    console.error(e);
-    if (wanted()) { scanVideoBusy = false; scanTell("The video could not be read or sent. Try 1080p, and keep the app running on the computer."); } // i18n:ok a trial
-  }
-}
-async function scanSend(got: Parameters<typeof sendScan>[0], run: number): Promise<void> {
-  const wanted = (): boolean => run === scanRun;
-  const name = await sendScan(got, (i, n) => { if (wanted()) scanTell(`Sending pictures: ${i} of ${n}`); }, wanted); // i18n:ok a trial
-  if (!name) return;
-  webStore.set(SCAN_LAST_KEY, name);
-  if (wanted()) await scanFollow(name, run);
-}
-/** The live camera takes the pictures (`ui/scancamera.ts`); they then go the way a video's frames do. */
-async function scanCameraOpen(): Promise<void> {
-  const camera = await openCamera();
-  if (camera === "insecure") return scanTell("The camera needs https. Start the preview with CAMERA=1 and open the https address."); // i18n:ok a trial
-  if (camera === "refused") return scanTell("The camera was not allowed. Allow it for this site in the browser, then press again."); // i18n:ok a trial
-  const size = { duration: 0, width: camera.video.videoWidth, height: camera.video.videoHeight };
-  const shots = await runScanCamera(document.body, camera);
-  if (!shots) return;
-  const run = scanDrop();
-  scanVideoBusy = true;
-  Object.assign(scan, { photo: null, result: null, erased: [], removed: [], area: null, busy: false, as: "part" });
-  try { await scanSend({ frames: shots, meta: size }, run); } catch (e) {
-    console.error(e);
-    if (run === scanRun) { scanVideoBusy = false; scanTell("The pictures could not be sent. Keep the app running on the computer."); } // i18n:ok a trial
-  }
-}
-/** Waits for the computer's work on a scan, then puts its picture in the panel. */
-async function scanFollow(name: string, run: number): Promise<void> {
-  scanVideoBusy = true;
-  for (;;) {
-    const job = await scanJob(name);
-    if (run !== scanRun) return;
-    if (job?.state === "done") break;
-    if (job?.state === "failed" || job?.state === "none") {
-      scanVideoBusy = false;
-      console.warn(job.log);
-      return scanTell(job.log.trim().split("\n").slice(-4).join(" ") || "This video was not worked on."); // i18n:ok a trial: the computer's own words
-    }
-    const step = job?.log.split("\n").filter((l) => l.startsWith("=== ")).pop()?.slice(4).replace(/ *\(.*$/, "");
-    scanTell(job ? `The computer is working: ${step ?? "starting"}` : "The computer is not answering. Trying again…"); // i18n:ok a trial
-    await new Promise((done) => setTimeout(done, 3000));
-  }
-  const solid = await scanSolid(name);
-  const bytes = await scanTopView(name);
-  const photo = bytes && (await readPhoto(bytes));
-  if (run !== scanRun) return;
-  scanVideoBusy = false;
-  scanPointsOf = name;
-  scanBody = solid;
-  if (!photo) return scanTell("No straight-down picture was made. Choose the video again."); // i18n:ok a trial
-  Object.assign(scan, { photo, result: null, erased: [], removed: [], area: null, busy: false, as: "part" });
-  scanTell(solid ? "Type the longest length and add the 3D body. For a flat part, choose area round it instead." : "Choose area round the part, inside the plain sheet."); // i18n:ok a trial
-}
-function scanRepeat(): ScanShown["repeat"] {
-  const r = repeatOf();
-  return r && scan.area ? { copies: r.copies, combined: r.combined, count: r.count, one: r.one, unit: r.unit, lines: r.lines, size: [scan.area[2], scan.area[3]] } : null;
-}
-/** The picture, or its chosen area, handed to the tracer; a repeated shape looks for its copies in the whole picture, once one is boxed. */
-function scanTrace(): void {
-  scan.result = null;
-  if (scan.photo && !(scan.as === "repeat" && !scan.area)) return void scanAwait(scanTracer.trace(scan.as !== "repeat" && scan.area ? cropPhoto(scan.photo, scan.area) : scan.photo, scanSettings()));
-  Object.assign(scan, { busy: false, note: scan.photo ? scanHelp() : scan.note });
-  scanPanel.show(scanShown());
-}
-const scanPanel = createScanPanel(document.body, CLEANUPS, {
-  choose: () => void scanChoose(),
-  video: () => void scanVideoChoose(),
-  camera: () => void scanCameraOpen(),
-  body: (length) => void scanAddBody(length),
-  lastVideo: () => { const name = webStore.get(SCAN_LAST_KEY); if (name) void scanFollow(name, scanDrop()); },
-  points: () => { if (scanPointsOf) openScanPoints(scanPointsOf); },
-  as: (what) => { scan.as = what; scanTrace(); },
-  cleanup: (level) => { scan.level = level; scanAgain(); },
-  detail: (value) => { scan.detail = value; scanAgain(); },
-  dark: (value) => { scan.dark = value; scanAgain(); },
-  area: (box) => { if (!scan.photo) return; Object.assign(scan, { area: box, removed: [] }); scanTrace(); },
-  press: (x, y) => {
-    const i = repeatOf()?.copies.findIndex((c, k) => k > 0 && x >= c.box[0] && x < c.box[0] + c.box[2] && y >= c.box[1] && y < c.box[1] + c.box[3]) ?? -1;
-    if (i < 0) return;
-    scan.removed = scan.removed.includes(i) ? scan.removed.filter((k) => k !== i) : [...scan.removed, i];
-    scanAgain();
-  },
-  erase: (x, y, r) => { scan.erased.push({ x, y, r }); },
-  unerase: () => { scan.erased = []; scanAgain(); },
-  make: (width) => scanMake(width),
-  close: () => scanPanel.close(),
-});
-function scanOpen(): void {
-  closeMenus();
-  if (state.exploded !== null) return say(EXPLODED_SAYS);
-  if (!scanVideoBusy && !(scanPointsOf && !scan.result)) scan.note = scan.busy ? "Tracing the photo…" : scanHelp(); // (a video's own words stay)
-  scanPanel.open(scan.level, scan.detail, scan.dark, scan.width || lengthTypedText(100));
-  scanPanel.show(scanShown());
-}
-async function scanChoose(): Promise<void> {
-  const file = await webFiles.pick("image/*");
-  if (!file) return;
-  const photo = await readPhoto(file.bytes);
-  if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
-  scanDrop();
-  Object.assign(scan, { photo, result: null, erased: [], removed: [], area: null });
-  scanTrace();
-}
-/** A dial or the eraser moved: choose again (the drawing shown stays until the new one is ready). */
-function scanAgain(): void {
-  if (scan.result || scan.busy) void scanAwait(scanTracer.again(scanSettings()));
-}
-/** Say the work is going on, then show what came of it, unless a later question has taken its place. */
-async function scanAwait(answer: Promise<ScanResult | LineResult | RepeatResult | null | undefined>): Promise<void> {
-  Object.assign(scan, { busy: true, note: "Tracing the photo…" });
-  scanPanel.show(scanShown());
-  const result = await answer;
-  if (result === undefined) return;
-  Object.assign(scan, { busy: false, result });
-  scan.note = result ? scanHelp() : scan.as === "part" ? "No part was found. Try a plainer background." : scan.as === "filled" ? "No shapes were found. Try another darkness." : "No lines were found. Try another picture.";
-  scanPanel.show(scanShown());
-}
-function scanMake(width: string): void {
-  if (!scan.result || scan.busy) return;
-  const mm = typedLength(width);
-  if (mm === null || !(mm > 0)) { scan.note = "Type the width of the part."; return scanPanel.show(scanShown()); }
-  scan.width = width;
-  const done = "curves" in scan.result ? makeLineSketch(state.session, scan.result, mm) : makeScanSketch(state.session, scan.result, mm);
-  if (!done.made) { scan.note = "The sketch could not be made."; return scanPanel.show(scanShown()); }
-  state = { ...state, session: { ...done.session, message: "Sketch made from the photo" } };
-  dirty = true;
-  scanPanel.close();
-}
+// The 2D scan system, all of it in `scan2d/` (its README says how to take it out)
+const scan2d = createScan2d({ session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; } });
+// Scan 3, a picture made into a 3D panel, all of it in `scan3d/` (its README says how to take it out)
+const scan3d = createScan3d({ session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; } });
 const cutMark = createCutMark(document.body);
-const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld()) connectMake(v); else connectEnd(true); }, () => connectEnd(true), () => connectEnd(false));
-const splitSize = createSplitSize(document.body, (text) => dispatch({ type: "runAction", id: `cutter:max:${text}` }), () => dispatch({ type: "runAction", id: "cutter:drop" }), () => dispatch({ type: "runAction", id: "cutter:show" }));
+const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld()) connectMake(v); else connectEnd(true); }, () => connectEnd(true), () => connectEnd(false),
+  (l) => { if (connectJob?.layout && connectHeld()) { connectJob.layout = l; connectMake(connectJob.values); } },
+  () => { if (connectJob?.layout && connectHeld()) { connectJob.layout = { ...connectJob.layout, moved: {}, removed: [] }; connectJob.picked = null; connectMake(connectJob.values); } },
+  (s) => { if (connectJob?.faces.place && connectHeld()) { connectJob.faces = { ...connectJob.faces, place: s }; connectMake(connectJob.values); } });
+const splitSize = createSplitSize(document.body, (text) => dispatch({ type: "runAction", id: `cutter:max:${text}` }), () => dispatch({ type: "runAction", id: "cutter:drop" }), () => dispatch({ type: "runAction", id: "cutter:show" }), (kind) => dispatch({ type: "runAction", id: `cutter:joint:${kind}` }));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID }), () => dispatch({ type: "explodeReset" })); // (the exploded view: Reset, one slider and the way back, `dec_feature_assembly_aids`)
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
@@ -2308,8 +2143,31 @@ let lastText: Partial<TextAnswers> | null = null;
  * The Text tool (`dec_feature_text`, `in_2703`, `in_2704`): a question for the words, the font, the height and the angle; then a new text waits for the click that says where it starts. With a text selected the
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
+/** The joints of a split, put on once its pieces are made (`jointsDue`): one change of History for all of them. A joint that cannot be made takes those after it with it, so it is left out and the rest tried again. */
+function putJoints() {
+  const due = state.jointsDue;
+  if (!due || state.partCut || state.session.outcome.kernel?.stale) return;
+  let { base, commands, left } = due.trial ?? { base: state.session, commands: [] as Command[], left: 0 };
+  if (!due.trial) {
+    const now = scene(base), made = now.steps.at(-1)?.id === due.step ? jointsCommand(now, due.step, due.kind) : null;
+    if (made?.type !== "batch") { state = { ...state, jointsDue: null }; return say("no two pieces touch face to face: no joints were made"); }
+    commands = [...made.commands];
+  } else {
+    const bad = commands.findIndex((c) => c.type === "addStep" && state.session.outcome.errors[c.step.id]);
+    if (bad < 0) {
+      state = { ...state, jointsDue: null };
+      if (left) say(`joints that do not fit and were left out: ${left}`);
+      return;
+    }
+    commands.splice(bad, 1);
+    left++;
+  }
+  state = { ...state, session: commands.length ? run(base, { type: "batch", commands }, { watchAll: true }) : base, jointsDue: { ...due, trial: { base, commands, left } } };
+  saidAgain();
+  dirty = true;
+}
 /** Connect (`dec_connect_tool`): the lip is made at once, sized from the wall; the window then makes it again for each number, or takes it away. */
-let connectJob: { base: Session; faces: ConnectFaces; step: string; kind: LipValues["kind"]; /** a connector opened again by its step's pencil: the session as the window last left it */ edit?: Session } | null = null;
+let connectJob: { base: Session; faces: ConnectFaces; step: string; kind: LipValues["kind"]; values: LipValues; /** the model before the connector, which its places are laid on */ before: ReturnType<typeof scene>; /** where the parts stand, for the types whose parts have places */ layout: Layout | null; face: LayFace | null; laid: Laid | null; picked: number | null; drag: number | null; /** a face of a different shape being put on the larger one, and the drag of its outline */ placing: Placing | null; grab: [number, number, number] | null; /** a connector opened again by its step's pencil: the session as the window last left it */ edit?: Session } | null = null;
 /** the faces picked so far while the window asks for them */
 let connectPicks: Ref[] | null = null;
 function connectStart() {
@@ -2317,7 +2175,29 @@ function connectStart() {
   const q = connectFaces(scene(state.session), selection(state.session));
   if (q.ok) return connectBegin(q.faces);
   connectPicks = selection(state.session).filter((r) => isConnectFace(scene(state.session), r)).slice(0, 1);
-  connectPanel.wait(connectPicks.length ? "Select the face that mates with it" : "Select two faces that mate");
+  connectAsk();
+}
+/** The window asks for faces; with one picked it can be taken alone, its mate picked later. */
+function connectAsk() {
+  const one = connectPicks?.length === 1 ? connectPicks[0]! : null;
+  connectPanel.wait(one ? "Select the face that mates with it" : "Select two faces that mate");
+  connectPanel.extra(one ? "This face only" : null, () => { const f = one ? connectAlone(scene(state.session), one) : null; if (f) connectBegin(f); });
+}
+/** A connector made on one face alone, now to be paired: its step is taken back, the mate is asked for, and it is made again with both. */
+let connectKept: { values: LipValues; layout: Layout | null; restore: Session } | null = null;
+function connectPair() {
+  const job = connectJob;
+  if (!job?.faces.refs) return;
+  const restore = job.edit ? job.edit : job.base;
+  connectKept = { values: job.values, layout: job.layout, restore };
+  const bare = job.edit ? run(job.edit, { type: "removeStep", id: job.step }, { watchAll: true }) : job.base;
+  const ref = job.faces.refs[0];
+  connectJob = null;
+  state = { ...state, session: bare };
+  saidAgain();
+  dirty = true;
+  connectPicks = [ref];
+  connectAsk();
 }
 /** While the window asks: each face selected is kept, and with two the connector is made. */
 function connectWaiting() {
@@ -2328,7 +2208,7 @@ function connectWaiting() {
   connectPicks = [...connectPicks, ...fresh].slice(-2);
   if (connectPicks.length < 2) {
     const alone = connectFaces(s, connectPicks); // (a face with another lying on it needs no second pick)
-    return alone.ok ? connectBegin(alone.faces) : connectPanel.wait("Select the face that mates with it");
+    return alone.ok ? connectBegin(alone.faces) : connectAsk();
   }
   const q = connectFaces(s, connectPicks);
   if (q.ok) return connectBegin(q.faces);
@@ -2337,11 +2217,15 @@ function connectWaiting() {
 }
 function connectBegin(found: ConnectFaces) {
   connectPicks = null;
-  const faces = fitted(scene(state.session), found);
-  const values = lipValues(faces);
-  connectJob = { base: state.session, faces, step: nextId(scene(state.session), "s"), kind: values.kind };
+  const faces = found.apart && found.differ ? placing(found) : fitted(scene(state.session), found);
+  const kept = connectKept;
+  connectKept = null;
+  const values = kept && kindsFor(faces).includes(kept.values.kind) ? kept.values : lipValues(faces);
+  connectJob = { base: state.session, faces, step: nextId(scene(state.session), "s"), kind: values.kind, values, before: scene(state.session), layout: null, face: null, laid: null, picked: null, drag: null, placing: null, grab: null };
+  if (kept && faces.lay === "a" && values.kind === kept.values.kind) connectJob.layout = kept.layout;
   connectPanel.typed.clear();
   connectPanel.open(values, kindsFor(faces));
+  connectPanel.all(false);
   connectMake(values);
 }
 /** A connector's pencil: its window again, on the step's own numbers (the numbers in the list are there too). */
@@ -2349,13 +2233,143 @@ function connectReopen(id: string, params: Readonly<Record<string, number | stri
   const h = state.session.history;
   let at = 0;
   while (at <= h.commands.length && !(h.snapshots[at] ?? h.base).steps.some((x) => x.id === id)) at++;
-  const faces = stepFaces(scene(goToCursor(state.session, Math.max(0, at - 1))), params);
+  const before = scene(goToCursor(state.session, Math.max(0, at - 1)));
+  const faces = stepFaces(before, params);
   const kind = String(params.kind ?? "lip") as LipValues["kind"];
   const values: LipValues = { kind, width: Number(params.width), height: Number(params.height), gap: Number(params.gap), count: Number(params.count ?? 2), snap: Number(params.snap ?? 0), flip: Number(params.flip) === 1 };
   connectPicks = null;
-  connectJob = { base: state.session, faces, step: id, kind, edit: state.session };
+  connectJob = { base: state.session, faces, step: id, kind, edit: state.session, values, before, layout: null, face: null, laid: null, picked: null, drag: null, placing: null, grab: null };
+  if (typeof params.layout === "string" && params.layout) { try { connectJob.layout = JSON.parse(params.layout) as Layout; } catch { /* (made again from nothing) */ } }
   connectPanel.typed.clear();
   connectPanel.open(values, kindsFor(faces));
+  connectPanel.all(typeof params.cut === "string");
+  connectShow();
+  connectLay(values);
+}
+/** The window's parts for this connector: where a face of another size goes, and the mate still to be picked. */
+function connectShow() {
+  const job = connectJob;
+  if (!job) return;
+  const f = job.faces;
+  job.placing = f.place && f.refs ? placingOf(job.before, f.refs[f.lay === "b" ? 1 : 0], f.refs[f.lay === "b" ? 0 : 1]) : null;
+  connectPanel.place(job.placing ? f.place! : null);
+  connectPanel.extra(f.alone ? "Pick mating face" : null, connectPair);
+}
+/** The places of the parts, from the layout (a new one for a type just chosen); why there are none, or null. */
+function connectLay(v: LipValues): string | null {
+  const job = connectJob;
+  if (!job) return null;
+  job.laid = null; job.face = null;
+  if (LAID.includes(v.kind) && job.faces.refs) job.face = layFace(job.before, job.faces.refs[job.faces.lay === "b" ? 1 : 0], job.faces.wall !== null);
+  if (!job.face) { connectPanel.lay(null, v.kind); return null; }
+  job.layout ??= defaultLayout(job.face, v.kind, v.count, v.width, job.faces.wall);
+  connectPanel.lay(job.layout, v.kind, job.face.rim);
+  const made = layOut(job.face, v.kind, job.layout, v.width);
+  if (!made.ok) return made.error;
+  job.laid = made.value;
+  return null;
+}
+/** The places marked in the view while the window is open, each to be dragged. */
+function connectMarks(): ToolpathView | null {
+  const job = connectJob;
+  if (!job) return null;
+  const view0 = job.face && job.laid ? layoutView(job.face, job.laid, job.values.width, job.picked) : null;
+  if (!job.placing || !job.faces.place) return view0;
+  const put = placeLines(job.placing, job.faces.place);
+  const base: ToolpathView = view0 ?? { surfaces: [], done: {}, rest: {}, head: null, stock: [] };
+  return { ...base, done: { ...base.done, score: put.wire, travel: [...(base.done.travel ?? []), ...put.dims] } };
+}
+/** A face of another size put in place by hand: its outline dragged over the larger face, or a side of that face clicked to measure from. */
+function connectPlacePointer(raw: Extract<RawInput, { id: number }>): boolean {
+  const job = connectJob;
+  if (!job?.placing || !job.faces.place) return false;
+  const spot = job.faces.place, p = job.placing;
+  const pj = projector(state.cam, view.size().w, view.size().h);
+  const onFace = (): Vec3 | null => {
+    const ray = pj.ray(raw.x, raw.y), den = dot(ray.d, p.n);
+    if (Math.abs(den) < 1e-6) return null;
+    const t = (p.d - dot(ray.o, p.n)) / den;
+    return [ray.o[0] + ray.d[0] * t, ray.o[1] + ray.d[1] * t, ray.o[2] + ray.d[2] * t];
+  };
+  const put = (next: typeof spot): void => { job.faces = { ...job.faces, place: next }; connectPanel.place(next); dirty = true; };
+  if (raw.kind === "down") {
+    const hit = onFace();
+    if (!hit) return false;
+    const got = placedOn(p, spot), at = flatten(p.n, hit), loop = got.footprint.map((v) => flatten(p.n, v));
+    let inside = false;
+    loop.forEach((a, i) => { const b = loop[(i + 1) % loop.length]!; if ((a[1]! > at[1]!) !== (b[1]! > at[1]!) && at[0]! < a[0]! + ((at[1]! - a[1]!) * (b[0]! - a[0]!)) / (b[1]! - a[1]!)) inside = !inside; });
+    if (inside) { // (held where it was taken: what is between the press and the outline's middle stays)
+      job.grab = [got.anchor[0] - hit[0], got.anchor[1] - hit[1], got.anchor[2] - hit[2]];
+      return true;
+    }
+    for (const side of placeSides(p, spot)) {
+      const [a, b] = [pj.project(side.line[0]), pj.project(side.line[1])];
+      const dx = b[0] - a[0], dy = b[1] - a[1], s = Math.max(0, Math.min(1, ((raw.x - a[0]) * dx + (raw.y - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(raw.x - a[0] - dx * s, raw.y - a[1] - dy * s) <= 10) { put(measureFrom(p, spot, side.axis, side.side)); connectMake(job.values); return true; }
+    }
+    return false;
+  }
+  if (!job.grab) return false;
+  if (raw.kind === "move") {
+    const hit = onFace();
+    if (hit) put(dragPlace(p, spot, [hit[0] + job.grab[0], hit[1] + job.grab[1], hit[2] + job.grab[2]], raw.mods.alt ? 0 : 8 * ((pj.halfH * 2) / Math.max(1, view.size().h))));
+    return true;
+  }
+  job.grab = null;
+  connectMake(job.values);
+  return true;
+}
+/** A place of the connector dragged over its face, or the one picked taken out with Delete. */
+function connectPointer(raw: RawInput): boolean {
+  const job = connectJob;
+  if (!job || asking()) return false;
+  if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && job.drag === null && connectPlacePointer(raw)) return true;
+  if (!job.face || !job.laid || !job.layout) return false;
+  if (raw.kind === "key") {
+    if (!raw.down || (raw.key !== "Delete" && raw.key !== "Backspace") || job.picked === null || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? "")) return false;
+    job.layout = { ...job.layout, removed: [...job.layout.removed, job.picked] };
+    job.picked = null;
+    connectMake(job.values);
+    return true;
+  }
+  if (raw.kind !== "down" && raw.kind !== "move" && raw.kind !== "up" && raw.kind !== "cancel") return false;
+  const pj = projector(state.cam, view.size().w, view.size().h);
+  if (raw.kind === "down") {
+    let best: number | null = null, near = 16;
+    for (const q of job.laid.spots) {
+      const points = q.line ? Array.from({ length: 41 }, (_, i) => q.line![0].map((x, k) => x + ((q.line![1][k]! - x) * i) / 40) as unknown as Vec3) : [q.at];
+      for (const p of points) { const [px, py] = pj.project(p); const d = Math.hypot(px - raw.x, py - raw.y); if (d <= near) { near = d; best = q.index; } }
+    }
+    if (best === null) return false;
+    job.picked = job.drag = best;
+    dirty = true;
+    return true;
+  }
+  if (job.drag === null) return false;
+  if (raw.kind === "move") {
+    const q = job.laid.spots.find((x) => x.index === job.drag);
+    if (!q) return true;
+    const ray = pj.ray(raw.x, raw.y), n = job.face.n, den = dot(ray.d, n);
+    if (Math.abs(den) < 1e-6) return true;
+    const t = dot([q.at[0] - ray.o[0], q.at[1] - ray.o[1], q.at[2] - ray.o[2]], n) / den;
+    let hit: Vec3 = [ray.o[0] + ray.d[0] * t, ray.o[1] + ray.d[1] * t, ray.o[2] + ray.d[2] * t];
+    let to: number[] = [...hit];
+    if (q.line) { // (a rail goes across only)
+      const side: Vec3 = [n[1] * q.dir[2] - n[2] * q.dir[1], n[2] * q.dir[0] - n[0] * q.dir[2], n[0] * q.dir[1] - n[1] * q.dir[0]];
+      to = [(job.layout.moved[job.drag]?.[0] ?? 0) + dot([hit[0] - q.at[0], hit[1] - q.at[1], hit[2] - q.at[2]], side)];
+    } else if (!raw.mods.alt) { // (drawn to the line of the pattern when near it; Alt holds it free)
+      const reach = 22 * ((pj.halfH * 2) / Math.max(1, view.size().h));
+      for (const g of job.laid.guide) { if (g.length < 2) continue; const on = nearestOnLine(g, hit); if (on.dist <= reach) { hit = on.at; to = [...hit]; break; } }
+    }
+    job.layout = { ...job.layout, moved: { ...job.layout.moved, [job.drag]: to } };
+    const made = layOut(job.face, job.values.kind, job.layout, job.values.width);
+    if (made.ok) job.laid = made.value;
+    dirty = true;
+    return true;
+  }
+  job.drag = null;
+  connectMake(job.values); // (let go: the parts are built where they were put)
+  return true;
 }
 /** Whether the lip is still the last thing done (opened again: whether nothing but the window has changed the history): after anything else the window lets go and the lip stays as it is (undo takes it). */
 const connectHeld = (): boolean => {
@@ -2368,20 +2382,46 @@ function connectMake(v: LipValues) {
     const own = lipValues(connectJob.faces, v.kind);
     v = { ...own, flip: v.flip, ...Object.fromEntries([...connectPanel.typed].map((k) => [k, v[k]])) };
     connectJob.kind = v.kind;
+    connectJob.layout = null;
+    connectJob.picked = null;
     connectPanel.open(v, kindsFor(connectJob.faces));
   }
+  connectShow();
+  const unlaid = connectLay(v);
+  if (connectJob.laid) v = { ...v, count: Math.min(100, connectJob.laid.spots.length) };
+  connectJob.values = v;
+  if (unlaid) { connectPanel.say(unlaid); dirty = true; return; }
+  const laid = connectJob.laid ? { at: connectJob.laid.at, layout: JSON.stringify(connectJob.layout) } : undefined;
+  const crowd = v.kind !== "rail" && !!connectJob.laid?.spots.some((a, i, all) => all.slice(i + 1).some((b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2]) < v.width + 2 * v.gap));
   const lip: Command = connectJob.edit
-    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, snap: v.snap, flip: v.flip ? 1 : 0 } }
-    : lipCommand(connectJob.step, connectJob.faces, v);
-  const next = run(connectJob.base, lip, { watchAll: true });
+    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, snap: v.snap, flip: v.flip ? 1 : 0, at: laid?.at ?? "", layout: laid?.layout ?? "", lay: connectJob.faces.lay, put: connectJob.faces.place ? placeText(connectJob.faces.place) : "" } }
+    : lipCommand(connectJob.step, connectJob.faces, v, laid);
+  const next = run(connectJob.base, connectJob.edit ? withSiblings(connectJob, lip, v) : lip, { watchAll: true });
   state = { ...state, session: next };
   if (connectJob.edit) connectJob.edit = next;
-  connectPanel.say(next.outcome.errors[connectJob.step] ?? (v.kind === "hook" && connectJob.faces.wall !== null && (1.5 * connectJob.faces.wall * 0.4 * v.snap) / (v.height * v.height) > 0.03 ? "this arm is short for how far it bends: it may break" : (v.kind === "lip" || v.kind === "tongue" || v.kind === "pegs" || v.kind === "pins") && connectJob.faces.wall !== null && v.width + v.gap >= connectJob.faces.wall ? "the connector is as wide as the wall or wider" : null));
+  connectPanel.say(next.outcome.errors[connectJob.step] ?? (crowd ? "some of them overlap: use fewer, smaller ones or another row" : v.kind === "hook" && connectJob.faces.wall !== null && (1.5 * connectJob.faces.wall * 0.4 * v.snap) / (v.height * v.height) > 0.03 ? "this arm is short for how far it bends: it may break" : (v.kind === "lip" || v.kind === "tongue" || v.kind === "pegs" || v.kind === "pins") && connectJob.faces.wall !== null && v.width + v.gap >= connectJob.faces.wall ? "the connector is as wide as the wall or wider" : null));
   saidAgain();
   dirty = true;
 }
+/** A joint of a split changed: the same change to the cut's other joints, each sized for its own faces, with what was typed in the window. */
+function withSiblings(job: NonNullable<typeof connectJob>, own: Command, v: LipValues): Command {
+  const steps = scene(job.base).steps, cut = steps.find((x) => x.id === job.step)?.params.cut;
+  if (cut === undefined || !connectPanel.allOn()) return own;
+  const typed = Object.fromEntries([...connectPanel.typed].map((k) => [k, v[k]]));
+  const others = steps.filter((x) => x.type === "lip" && x.id !== job.step && x.params.cut === cut).map((x): Command => {
+    const p = x.params, same = p.kind === v.kind;
+    const sizes = same ? { width: Number(p.width), height: Number(p.height), gap: Number(p.gap), count: Number(p.count), snap: Number(p.snap ?? 0) } : lipValues(stepFaces(job.before, p), v.kind);
+    const { width, height, gap, count, snap } = { ...sizes, ...typed };
+    // (another type or number: its places are laid again, as the window lays them)
+    const laid = same && !connectPanel.typed.has("count") ? null : placesOn(job.before, stepFaces(job.before, p), { ...v, width, height, gap, count, snap });
+    return { type: "setStepParams", id: x.id, params: { kind: v.kind, width, height, gap, count: laid?.count ?? count, snap, flip: v.flip ? 1 : 0, ...(same && !connectPanel.typed.has("count") ? {} : { at: laid?.at ?? "", layout: laid?.layout ?? "" }) } };
+  });
+  return { type: "batch", commands: [own, ...others] };
+}
 function connectEnd(keep: boolean) {
   if (connectJob && !keep && connectHeld()) { state = { ...state, session: connectJob.base }; saidAgain(); dirty = true; }
+  if (!connectJob && connectKept) { state = { ...state, session: connectKept.restore }; saidAgain(); dirty = true; } // (closed while the mate was asked for: the face's own parts come back)
+  connectKept = null;
   const reopened = connectJob?.edit ? connectJob.step : null;
   connectJob = null;
   connectPicks = null;
@@ -2636,7 +2676,14 @@ const slashUi = createSlashUi(document.body, (what) => {
   if (command) slashRun(command);
 });
 for (const el of slashUi.els) toolChip.add(el);
+let trimPoints = false; // (how the trim tool draws: a drag, or point by point as the Part cutter does)
 const moldingBar = createMoldingBar((what) => {
+  if (what === "draw") {
+    trimPoints = !trimPoints;
+    if (trimPoints) { slashEnd(); state = startTrimDrawing(state); }
+    else { if (state.partCut?.trim) state = layDrawnTrim(state); slashOpen(true); }
+    saidAgain(); dirty = true; return;
+  }
   const command = moldingChange(scene(state.session), what);
   if (command) slashRun(command);
 });
@@ -2647,10 +2694,13 @@ function slashRun(command: Command): void {
   dirty = true;
 }
 function slashOpen(trim = false): void {
+  const picked = trim ? state.session.click.selection.flatMap((r) => { const p = linePoints(scene(state.session), r); return p ? [p] : []; }) : [];
   if (sculptJob) sculptDone();
   if (state.op) { state = doApply(state); dirty = true; }
   if (busyNow(state)) return say("Slash: finish what is open first");
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
+  if (trim && picked.length) { slashing = { from: state.session.history.cursor, trim }; trimAlong(picked, false); dirty = true; return; }
+  if (trim && trimPoints) { state = startTrimDrawing(state); saidAgain(); dirty = true; return; }
   slashing = { from: state.session.history.cursor, trim };
   dirty = true;
   say(trim ? "Drag along a part to lay trim" : "Drag across the part to slash it");
@@ -2686,6 +2736,19 @@ function trimDraw(points: readonly [number, number][]): void {
   if (!made.ok) return say(made.why);
   slashRun(made.command);
 }
+/** The trim laid along lines: picked edges and sketch lines. */
+function trimAlong(lines: [number, number, number][][], extend: boolean): void {
+  const answer = state.session.outcome.kernel;
+  if (!answer?.mesh || answer.stale) return say("Traced trim: wait for the model, then try again");
+  const made = moldingAlong(scene(state.session), answer, lines, extend);
+  if (!made.ok) return say(made.why);
+  for (const command of made.commands) slashRun(command);
+}
+/** The line or circle at a place on the screen. */
+function lineUnder(x: number, y: number): Ref | null {
+  const sc = scene(state.session), pj = projector(state.cam, view.size().w, view.size().h);
+  return candidatesAt(sc, pj.view(x, y), pickOpts(state)).map((c) => c.ref).find((r) => sc.parts[r]?.kind === "line" || sc.parts[r]?.kind === "circle") ?? null;
+}
 /** The pointer and the keys while slashing; true when the event was taken and the view is not to have it. */
 function slashInput(raw: RawInput): boolean {
   if (!slashing) return false;
@@ -2705,7 +2768,7 @@ function slashInput(raw: RawInput): boolean {
     return false;
   }
   if (raw.kind === "down") {
-    if (slashPress || listOpen || raw.button !== 0 || (slashing.trim && !onPart(state.session.outcome.kernel, rayAt(raw.x, raw.y)))) return false; // (a trim is begun on the part: elsewhere the view is turned)
+    if (slashPress || listOpen || raw.button !== 0 || (slashing.trim && !onPart(state.session.outcome.kernel, rayAt(raw.x, raw.y)) && !lineUnder(raw.x, raw.y))) return false; // (a trim is begun on the part: elsewhere the view is turned)
     slashPress = raw;
     slashStroke = { id: raw.id, points: [[raw.x, raw.y]] };
     return true;
@@ -2719,6 +2782,12 @@ function slashInput(raw: RawInput): boolean {
   const points = slashStroke.points;
   slashStroke = null; slashPress = null; slashUi.drag([]);
   if (raw.kind === "up" && points.some((p) => Math.hypot(p[0] - points[0]![0], p[1] - points[0]![1]) > 12)) (slashing.trim ? trimDraw : slashCut)(points);
+  else if (raw.kind === "up" && slashing.trim) { // (a press that stays, on an edge or a line: the trim goes along it)
+    const line = lineUnder(raw.x, raw.y), sc = scene(state.session), p = line ? sc.parts[line] : undefined;
+    // (a rim in two halves is taken whole, as picking it does)
+    const runs = [line, p?.kind === "line" ? p.twin : undefined].flatMap((r) => { const run = r ? linePoints(sc, r) : null; return run ? [run] : []; });
+    if (runs.length) trimAlong(runs, true);
+  }
   return true;
 }
 async function textFlow() {
@@ -3261,7 +3330,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "menu") {
     // the ⋯ button opens the settings and options; a right click or a long press opens the ring of operations round the pointer (`in_133`)
     // (the ⋯ list holds only what the ring does not: the app's own things; the operations are the ring's, a right click or a long press, `in_291`)
-    if (i.button) { ring.hide(); menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open, save: saveRow(), helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
+    if (i.button) { ring.hide(); menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open, save: saveRow(), freshScan: import.meta.env.DEV || __FRESH_SCAN__, helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
     else {
       menu.hide();
       if (state.menu && inGame()) { // game mode: the ring stands in the world, ahead of the eye, where it was opened (`in_463`, `in_471`)
@@ -3366,6 +3435,7 @@ bus.on("input", (raw) => {
   if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; setDevice(raw.device); setReach(raw.device === "touch"); dirty = true; } // (the words follow the hand in use: tap and the check where a mouse says click and Enter, `shared/words.ts`, `in_2809` item 4)
   if (sculptInput(raw)) return; // (a stroke of a brush, `dec_sculpt`)
   if (slashInput(raw)) return; // (`dec_slash`)
+  if (connectPointer(raw)) return; // (a connector's place moved by hand, `connectlayout.ts`)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && holesPointer(raw)) return; // (a previewed hole moved by hand is not a click or a drag of the view)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && insertPointer(raw)) return; // (the click that places a file that waits for it, `dec_feature_assembly_aids`)
   if (raw.kind === "key" && raw.key === "Escape" && raw.down && pendingInsert) { dropInsert(); return; } // (Esc gives up the file that waited for its click)
@@ -3559,6 +3629,7 @@ function frame(now: number) {
 }
 function drawFrame(now: number) {
   settleHistory();
+  putJoints();
   if (speedFrameAt !== null) { // (the frame before drew: how long until this one, `dec_speed_check`)
     if (document.visibilityState === "visible" && speed.add(now - speedFrameAt, now)) { software = drawsInSoftware(view.graphicsName()); dirty = true; }
     speedFrameAt = null;
@@ -3659,7 +3730,7 @@ function drawFrame(now: number) {
     cutMark.update(dctx.open ? null : f.cutMark ?? null);
     if (connectJob && !connectHeld()) connectEnd(true);
     connectWaiting();
-    splitSize.update(dctx.open ? null : f.splitMax ?? null);
+    splitSize.update(dctx.open ? null : f.splitMax ?? null, f.splitJoint);
     view.setSection(m.sections);
     if (sculptJob && state.cam !== sculptSeen) { sculptSeen = state.cam; if (sculptPointer) sculptRing(...sculptPointer); } // (zoomed or turned: the disc keeps its size on the screen)
     view.setUnclipped(m.unclipped);
@@ -3674,13 +3745,13 @@ function drawFrame(now: number) {
     backButton.update(dctx.open);
     clayButton.update(dctx.open || sculptJob || state.tool ? null : clayChoice(scene(state.session))?.cut ?? null);
     slashUi.update(dctx.open || sculptJob || state.tool ? null : slashChoice(scene(state.session))?.kind ?? null);
-    moldingBar.update(dctx.open || sculptJob || state.tool ? null : moldingChoice(scene(state.session)));
+    moldingBar.update(dctx.open || sculptJob || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null);
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.openCut?.id ?? f.sketchId;
       toolChip.update(dctx.open ? drawingToolFrame() : sculptJob || slashing ? null : f.tool, dctx.open ? null : slashing ? (slashing.trim ? { kind: "molding", label: "Traced trim" } : { kind: "slash", label: "Slash" }) : sculptJob ? (sculptJob.cage ? { kind: "cage", label: "Smooth cage" } : { kind: "sculpt", label: "Detail mesh" }) /* (Sculpt has the bar's cross and apply button, as an operation has) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || sculptJob ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
-    { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
+    { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : connectMarks() ?? f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);
     motionBar.update(f.motionBar);
     explodeBar.update(f.explodeBar);

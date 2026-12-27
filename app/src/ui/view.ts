@@ -15,7 +15,7 @@ import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
 import { buildContent, bodyMaterial, HATCH_LINE, HATCH_SCALE, viewHeight, setSketchSeen, setSketchInk, setFadedDash, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
-import { buildHighlight, highlightKey, TEAL } from "./view/highlight.ts";
+import { buildHighlight, highlightKey, discFollows, moveDisc, TEAL } from "./view/highlight.ts";
 import { sectionClip, makeOrb, orbMaterial } from "./orb.ts";
 import { buildGizmo } from "./view/gizmo.ts";
 import type { ToolpathView } from "../interaction/api.ts";
@@ -66,6 +66,7 @@ export function createView(host: HTMLElement) {
   const collectMeshes = (g: THREE.Object3D): THREE.Object3D[] => { const out: THREE.Object3D[] = []; g.traverse((o) => { if ((o as THREE.Mesh).isMesh) out.push(o); }); return out; };
   let sceneStamp = 0; // (counts the times what is drawn was built again: the highlight is built from it)
   let highlightWas: string | null = null; // (what the highlight on the screen was built from, or null if it moves)
+  let stillWas: string | null = null; // (the same, the pointer's place left out: null when the highlight cannot just follow it)
   /** What is drawn is built again at the next frame (a look setting changed, `in_459`). */
   const rebuild = (): void => { lastScene = null; };
   let lastMesh: BodyMesh | null = null;
@@ -485,6 +486,10 @@ export function createView(host: HTMLElement) {
     const key = highlightKey(h, nowMs, cam.distance, `${sceneStamp}|${sectionKey}`);
     if (key !== null && key === highlightWas) return;
     highlightWas = key;
+    // the pointer moved on the same surface and nothing else changed: its disc is moved, not made again
+    const still = discFollows(lastScene, h) ? highlightKey({ ...h, hoverPoint: [0, 0, 0] }, nowMs, cam.distance, `${sceneStamp}|${sectionKey}`) : null;
+    if (still !== null && still === stillWas) return moveDisc(h.hoverPoint!);
+    stillWas = still;
     // a closed sketch that is pointed at or selected shows the teal alone: its hatching is put out under it, so the whole teal is all that shows (the owner's ask after the tint went to half, `in_3201`)
     const tealed = new Set<string>([...(h.hover ? [h.hover] : []), ...h.selection, ...(h.listed ?? [])]);
     content.traverse((o) => { if (o.userData.sketchFace) o.visible = !tealed.has(o.userData.sketchFace as string); });

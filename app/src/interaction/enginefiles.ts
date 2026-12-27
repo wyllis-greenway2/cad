@@ -14,8 +14,3 @@ export { decimate, fillHoles, meshVolume } from "../compiler/meshrepair.ts";
 export { objBytes } from "../compiler/obj.ts";
 export { openEdges, pinchedEdges, stlBytes } from "../compiler/stl.ts";
 export { threeMfBytes, threeMfObjects, zipStored } from "../compiler/threemf.ts";
-export * as photoTrace from "../compiler/phototrace.mjs";
-export type { ScanPiece } from "../compiler/phototrace.mjs";
-export type { ScanResult } from "../compiler/scantrace.ts";
-export type { LineResult, LineSource, Dab } from "../compiler/linetrace.ts";
-export type { RepeatResult, CopyBox, GreyImage } from "../compiler/repeat.ts";

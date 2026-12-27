@@ -15918,3 +15918,238 @@ After the report on `in_3728` listed the ways a reference can still go to the wr
 
 > Fix the silent ones that are left
 
+## in_3746 — 2026-12-27 — directive
+(Split part and the Connect tool; asked as a question, answered with a proposal, nothing built.)
+
+> Okay the part splitter looks pretty good, now we also have a mate tool that is used to key parts, is there any way that we can incorporate the mate tool in here as well so the auto system just uses the splitting system to split, and the mating system to mate the pieces with pegs or dovetails etc? So basically the auto splitter is just auto applying other operations and not including its own code to make specific things happen
+
+## in_3747 — 2026-12-27 — directive
+
+> Fix that note
+
+## in_3748 — 2026-12-27 — directive
+Connect places its parts with the Fastener tool's patterns, each movable (`dec_connect_tool`).
+
+> For the sliding dovetail, and potentially the other ones, can we have better tools for the count we want, and the position of them, and the orientation? See if I put 10 pegs it just puts them all in line and makes a mess. In fact, can we just reuse our fastener tool code for this because it seems almost perfect? The faster tool works with a few different patterns to apply the parts across the surface with adjustable knobs, and you can also individually move ones etc, it basically should reuse the same code I think except it needs to make the mating side as well and the parts and sockets are not screws.
+
+## in_3749 — 2026-12-27 — directive
+Traced trim: draw it freehand or point by point on the surface, with the cut tool's drawing (`dec_traced_trim`).
+
+> Wow that is fantastic! Good job. Okay now can we make it so that the tracing can either be freehand like you have it, or it can just be drawn directly on the surface? Can we reuse the cut line code for this? that has a pretty good system for drawing on body surfaces
+
+## in_3750 — 2026-12-27 — directive
+
+> Why did it break this offset line into two halves?
+
+## in_3751 — 2026-12-26 — directive
+Said after discussing ways to scan an object into 3D with a phone camera (a fresh start, past attempts
+not consulted), where the AI had suggested fitting CAD operations to the video.
+
+> Can we try the cad fitting one? I have a coffee cup I can video
+
+## in_3752 — 2026-12-26 — preference
+Said about the phone-scanner prototype, after the AI suggested building a mesh first and falling back from CAD fitting.
+
+> Okay so you are saying we should actually just mesh everything and then maybe have a convert mesh to cad tool later? Would'nt that make more sense then auto converting because maybe the user doesn't even want a cad model?
+
+After the AI agreed and proposed carving a mesh from the videos:
+
+> Okay lets build the mesh from video thing
+
+## in_3753 — 2026-12-27 — directive
+Said about the phone-scanner prototype, on what the scanner may require of the person using it.
+
+> well the other thing is that we really need to make a generic tool in general and a lot of people might not have a printer or screen or good floor, is there something we can always reliably know someone will have that will work? for example what about just a blank sheet of paper? maybe with a single dot drawn in the corner? so the outline of the sheet itself tells the position? or what about just positioning any other objects around it like coins, or something? or would a regular statement work? just a sheet of paper covered in writing of some kind? Or maybe other every day household goods?
+
+## in_3754 — 2026-12-27 — directive
+Said about the phone-scanner prototype, after the AI asked for the cup's real height and rim width.
+
+> fix the cutouts so they only grab the cup, I dont know the real dimensions but they also dont really matter because we can scale later once a user tells us a measure, all that matters is we accurately capture relative dimensions
+
+## in_3755 — 2026-12-27 — directive
+Said after the AI proposed a standalone guided-capture page served by the local preview over Wi-Fi.
+
+> Build the capture page
+
+## in_3756 — 2026-12-27 — directive
+Said about the phone-scanner prototype, when going to bed.
+
+> Okay I have to go to bed, what can you do to try to advance this scanning tool while I sleep that doesn't need input from me?
+
+## in_3757 — 2026-12-27 — directive
+Said about the phone-scanner prototype, for the overnight work, after the AI listed three kinds of test video.
+
+> yes why dont you try all three, try your own renderings, see what you can do to make it better in principle, then try real videos of objects, I think you should spend most of your time on real videos because that will help us solve the real problems, blur, glare, vibration, lensing deforming the visuals of the object etc.
+
+## in_3758 — 2026-12-27 — directive
+Said about the phone capture page, asking to try it.
+
+> Okay what can I do to test this? Can I try it on my phone and can it produce a feedback I can send to you so you can learn what needs to be fixed?
+
+## in_3759 — 2026-12-27 — directive
+Said after first trying the phone capture page.
+
+> Okay there are some problems with it, it seems to very rapidly capture all the middle shots it needs even with just 1/4 rotation or less. Maybe it should understand how much the sheet has rotated to get snapshots within about about 1 full turn or more? Also it keeps saying go lower lower lower, I even rotated my camera 90 degrees to get my phone case resting on the floor and it still said to go lower, it got lower then the rim of the coffee mug but still said it had to go lower in order to capture anything, so it failed there, I couldn't get any lower shots.
+
+## in_3760 — 2026-12-27 — directive
+Said about where the fresh scanning experiment should live.
+
+> Okay it is kind of hard because I am testing a bunch of other things with other claudes working on claude/exciting-ptolemy-rdfums, is there a safe way you could just work on there too, maybe isolate your work from the rest of the app in a folder for now but I can still run and test it from claude/exciting-ptolemy-rdfums?
+
+## in_3761 — 2026-12-27 — directive
+
+> I am having a problem where you get stuck in the sketch mode too easily, The idea was to make to easier to make a continuous sketch, can we try this, can we make exiting and entering sketch mode easier. Can we try this can we have it so that if you try to do an operation that needs sketch mode to be closed, then it just closes it for you? Do you think that could get buggy or it is a good idea?
+
+## in_3762 — 2026-12-27 — directive
+Said about how to reach the fresh scanning experiment.
+
+> Can we have it so that http://192.168.1.4:5173 just serves up the regular app, and your work is accessible from a link in the ... menu?
+
+## in_3763 — 2026-12-27 — directive
+Traced trim: draw with the Part cutter itself (its snaps), follow a picked body edge or sketch line, set it on the middle, outer or inner edge, or at an offset (`dec_traced_trim`).
+
+> Okay a few things, it doesn't seem to really reuse the same code as part slicing because it doesn't behave the same, it doesn't snap etc, also can we have it so that you can also just select an edge line for it to follow? either body edge like or a sketch line? And we could have it follow on center, on outside or inside edge, or set offset to follow from that line.
+
+## in_3764 — 2026-12-27 — directive
+The session's scanner work (`q_photo_to_cad`) is to be taken out of the main line.
+
+> okay can we undo the work we did this session and delete / clean it up out of the claude/exciting-ptolemy-rdfums branch?
+
+## in_3765 — 2026-12-27 — directive
+Scan part's longest-length fix is to be restored (the rest of the scanner work stays out).
+
+> put the width fix back
+
+## in_3766 — 2026-12-27 — directive
+
+> okay could we move "Scan part: photo tracing, line art, filled shapes, Repeated shape" to its own folder too but still have it function the same in the app in order to isolate it as a prototype part in case it doesn't work out it should be easy to remove? I want to tag this as the 2d system, I have another approach I want to try for the 3d system
+
+## in_3767 — 2026-12-27 — directive
+Said after trying the fresh capture page again.
+
+> Okay it is still really hard to get the low scan and I am not sure why. I basically just couldn't capture it. Maybe it cant go low enough? Or maybe it can't register the page at those low angles? Its also kind of odd how the green dashed progress bar starts on the left then jumps to the right then progresses from right to left. Is there any way we can give feedback to the user to inform them what the good spots are and the dead spots to help them position the camera to capture the dead spots? Also is it okay to rotate the camera 90 degrees basically going from portrait to landscape because sometimes that is the only way to scan lower.
+
+## in_3768 — 2026-12-27 — directive
+Connect one face alone and pair it later; put a differently shaped face on the other by dragging and measuring (`dec_connect_tool`).
+
+> Why don't we try this, how about you can actually mate one face alone or both together. If you mate one face alone you can select its pairing mate face later. If the pairing mate face is different then the outline of the smaller is project to the larger and it asks you to locate the set position, it should let you click to drag around the profile, and measure to it like sketches so you can set dimensions to edges or set constraints
+
+## in_3769 — 2026-12-27 — directive
+Asked about the fresh capture page's three heights.
+
+> Instead of having low or high views at all, should we just detect object capture?
+
+## in_3770 — 2026-12-27 — approval
+Said after the AI proposed one dial of sides, the lowest angle reached and nothing blocking Finish, with a live model as a later step.
+
+> yes make that simpler version
+
+## in_3771 — 2026-12-27 — question
+Connect's places do not land as the Fastener tool's do (two screenshots).
+
+> It doesn't seem like it actually reuses the fastener placement code, the fasteners tend to go nicely in the corners etc, are we sure it is the same?
+
+## in_3772 — 2026-12-27 — directive
+Answering "Should undo at the start of a sketch close it and keep undoing?".
+
+> Let undo close it
+
+## in_3773 — 2026-12-27 — directive
+(Joints in Split part, after the proposal of one Connect step per pair of touching faces.)
+
+> Can we build it so that you can just use the joint type menu to change the joints on all the parts?
+
+## in_3774 — 2026-12-27 — directive
+With a screenshot of an arc standing on the two top corners of a rectangle.
+
+> When I draw an arc on top of a rectangle it doesn't snap when it becomes tangent, why not? If I select a bunch of lines before selecting offset tool it deselects all the lines which is really annoying because  I selected them to offset. Also if I shift select more than one line after offset it seems to cancel the tool as well.
+
+## in_3775 — 2026-12-27 — directive
+Traced trim goes wrong round edges; asks for the choice of over the edge or on one face (`dec_traced_trim`). With a picture and three model files.
+
+> The trim can do some weird stuff when wrapped around an edge. Also should we offer for it to go 45 on the edge like it does now, plus go over on one surface or the other?
+
+## in_3776 — 2026-12-27 — directive
+Said about the fresh capture page.
+
+> The start button doesn't work
+
+## in_3777 — 2026-12-27 — approval
+The AI offered to compare Connect's layouts with the Fastener tool's on test blocks.
+
+> Compare the layouts
+
+## in_3778 — 2026-12-27 — approval
+The AI asked to open the fresh capture page in a browser to reproduce the Start problem.
+
+> Yes, run that check
+
+## in_3779 — 2026-12-27 — directive
+Answering "Should I check all three in a browser?".
+
+> Check all three
+
+## in_3780 — 2026-12-27 — approval
+The AI offered to include the scan trial in the `BUILD=1` preview while keeping it out of releases.
+
+> yes add it to BUILD=1
+
+## in_3781 — 2026-12-27 — directive
+With a photo of a square carved wooden panel with a deity in a ring at its middle.
+
+> Dear mr claude, can you help me work on claude/exciting-ptolemy-rdfums ? I am interested in creating a tool that can make a 3d mesh of a 2d object. Lets do this project in our own folder so if it doesn't work we can delete it from the app easily. Lets put it under ... menu as scan 3. What I want to do is be able to upload an image like this, and have it create a 3d panel that looks the same.
+
+## in_3782 — 2026-12-27 — directive
+Asks for the trim fix to be checked on the three model files (`dec_traced_trim`).
+
+> Check my three models
+
+## in_3783 — 2026-12-27 — directive
+(Asked whether to test the joints of Split part in a browser on a split block.)
+
+> Test the joints
+
+## in_3784 — 2026-12-27 — directive
+Rounded or peaked over an edge: both, as a choice (`dec_traced_trim`).
+
+> Maybe we make it an option to round over or peak? I am not sure what people would want
+
+## in_3785 — 2026-12-27 — directive
+After the AI explained that the world view draws edge lines wherever a mesh's triangles turn sharply.
+
+> Okay I think that the line rule works well normally, but maybe we should just make meshes normally be an exception and not show edge lines? It should probably be a setting you can toggle and it defaults to off because sometimes it might be useful to see mesh edge
+
+## in_3786 — 2026-12-27 — approval
+The AI offered to move the hover disc instead of rebuilding the highlight, and to skip the edge-line search on mesh bodies.
+
+> Fix both slowdowns
+
+## in_3787 — 2026-12-27 — directive
+Said about the capture page getting no tilt readings.
+
+> Okay maybe we should detect that for the user and prompt them to fix the settings? and could we also offer them a button fix for them or at least open a new tab directly to that browser setting in their browser page? And what about phone permissions? do we need to worry about that too?
+
+## in_3788 — 2026-12-27 — directive
+Said after asking whether reading the height from the picture would lose quality.
+
+> try reading height from the page on my recorded video
+
+## in_3789 — 2026-12-27 — directive
+About the depth model for Scan 3 (Depth Anything V2 Small).
+
+> Okay can you test the model to see if it will work for us before we use it?
+
+## in_3790 — 2026-12-27 — approval
+To the question whether to use the depth model tried on the panel in Scan 3.
+
+> Build the depth model into Scan 3
+
+## in_3791 — 2026-12-27 — directive
+Proposed how to read the camera's tilt without the sensor.
+
+> what if detecting the tilt was just based off th e perspective of the original sheet you scanned? so direct down has no perspective shift, and at a low angle the things on the paper and the paper edges itself shrink to the horizon
+
+## in_3792 — 2026-12-27 — approval
+Asked whether to try that idea on the recorded video.
+
+> Try it on my video

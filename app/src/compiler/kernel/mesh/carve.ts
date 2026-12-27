@@ -270,8 +270,12 @@ export function offCarving(r: KernelResult, index: number, ops: readonly KernelO
   const planes = ops.filter((op) => op.type === "carve").flatMap((op) => { const f = planeNow(r, op.ref as FaceRef, r.bodies![index]!.id); return f ? [f] : []; });
   const clear = (p: ArrayLike<number>): boolean => planes.every((f) => Math.abs(p[0]! * f.n[0]! + p[1]! * f.n[1]! + p[2]! * f.n[2]! - f.d) > 1e-3);
   const one = r.bodies!.length === 1;
+  // (a trim covers the corners of the edges next to the one it follows: those are still picked while their middle is bare, so the trim can go on along them)
+  const byMiddle = !ops.some((op) => op.type === "sculpt");
+  const edges = (r.edges ?? []).filter((e) => (one || (e.body ?? 0) === index) && (clear(e.a) || clear(e.b) || clear(e.mid)) && (!there || (byMiddle ? there(e.mid) : [e.a, e.mid, e.b].every(there))));
+  const end = (p: ArrayLike<number>): boolean => byMiddle && edges.some((e) => [e.a, e.b].some((q) => Math.hypot(q[0]! - p[0]!, q[1]! - p[1]!, q[2]! - p[2]!) < 1e-4));
   return {
-    edges: (r.edges ?? []).filter((e) => (one || (e.body ?? 0) === index) && (clear(e.a) || clear(e.b) || clear(e.mid)) && (!there || [e.a, e.mid, e.b].every(there))),
-    vertices: (r.vertices ?? []).filter((p, k) => (one || (r.vertexBodies?.[k] ?? 0) === index) && clear(p) && (!there || there(p))),
+    edges,
+    vertices: (r.vertices ?? []).filter((p, k) => (one || (r.vertexBodies?.[k] ?? 0) === index) && clear(p) && (!there || there(p) || end(p))),
   };
 }

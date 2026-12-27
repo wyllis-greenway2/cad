@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3773, in_3783
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -72,6 +72,14 @@ Split part's window has a Preview cuts button too (`in_3697`).
 The human's (`in_3720`): a line started on a flat face goes on over the edge onto a round one; flat faces stay sketched as usual after a cut down a side; a ring round a cylinder cuts; some snapping on round surfaces.
 
 As built (the AI's own, not reviewed): points snap to dots, sharp edges, and level or in line with the earlier point along the world's axes (within 10 pixels, no mark shown). Lines that go round the part, their clicked points in one plane, cut that plane.
+
+## Joints from Split part (`in_3773`)
+
+The human's: Split part applies Connect's joints, and one joint type menu changes them all.
+
+As built, never run (the AI's own, not reviewed): Split part's window has Joint type (none, pegs and sockets, loose pins, snap hooks, sliding dovetail). Once the cut is kept, each pair of pieces touching face to face gets an ordinary Connect step (`jointsCommand`), all in one change of History. Opening any one of them, the Connect window has "All joints of this cut", ticked. The preview does not show the joints. Whether the pieces can then be put together is not checked.
+
+Tested in a browser at `in_3783` (80 × 40 × 30 block, eight pieces, twelve seams). Pegs, pins and snap hooks: all twelve made. Sliding dovetail: eight, four do not fit (a joint that does not fit is now left out and counted, instead of taking the later ones with it; the AI's own). Changing one joint to pins with "All joints of this cut" changed all twelve. Fixed for it: two pieces of a cut share the face they meet on, so a connector now looks for each face on its own piece, turns the named face to the side the step was made on, and does not call the other piece's side an older name (Connect by hand on split pieces had the same fault). Not checked: whether the pieces can be put together.
 
 ## Rationale
 

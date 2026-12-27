@@ -10,7 +10,7 @@ date: 2026-12-25
 
 **Scan part** has a **Scan as** choice: a part outline (`dec_scan_part`), line art from a photo, or line art from a drawing. Line art keeps
 the lines inside the picture as free curves: a **Detail** dial, painting over the picture to erase, the width, **Make sketch**. Each line
-is one spline of the sketch (two points: a straight line), with no constraints (`compiler/linetrace.ts`, `interaction/scan.ts`).
+is one spline of the sketch (two points: a straight line), with no constraints (`scan2d/compiler/linetrace.ts`, `scan2d/interaction/scan.ts`).
 
 The AI's choices while building, **not asked**: Detail starts at 30; the "more detail here" brush of the prototype is left out; the
 subject cut-out is left out until its model's licence has been read (`docs/licenses.md`); a sharp turn ends one spline and starts the next.

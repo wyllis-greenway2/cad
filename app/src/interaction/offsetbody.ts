@@ -97,8 +97,10 @@ export function bodyOutline(scene: Scene, parts: Part[], ins?: (p: V2) => boolea
   let cx = 0, cy = 0, cn = 0;
   for (let i = 0; i + 2 < m.length; i += 3) { const q = localOf(pl, [m[i]!, m[i + 1]!, m[i + 2]!]); cx += q[0]; cy += q[1]; cn++; }
   const mid: V2 = [cx / cn, cy / cn];
-  // a whole rim on its own: a circle
-  if (edges.length === 1 && edges[0]!.a === edges[0]!.b && edges[0]!.circle) {
+  // a whole rim on its own: a circle. The kernel may keep it as two half circles or more: arcs of one circle that close on themselves are that circle, and are offset as one (not as two halves)
+  const ring = edges[0]!.circle;
+  const oneCircle = !!ring && edges.every((l) => !!l.circle && Math.abs(l.circle.radius - ring.radius) < 1e-3 && Math.hypot(...sub(l.circle.center, ring.center)) < 1e-3);
+  if (oneCircle && (edges.length === 1 ? edges[0]!.a === edges[0]!.b : !!walkChain(edges)?.closed)) {
     const c = localOf(pl, edges[0]!.circle!.center);
     const r = edges[0]!.circle!.radius;
     const p: V2 = [c[0] + r, c[1]];

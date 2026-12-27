@@ -53,8 +53,8 @@ import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage, lineageOf } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { faceNow, piecesOf, pieceBeside, withHalves, stepOfCut, wallPlace, pieceUnder, turnedBack, TURNED_BACK, UNSURE_SKETCH, MOVED_SKETCH } from "../splitfaces.mjs";
-import { piecesWithin, sidesOf } from "../faceoutline.mjs";
-import { spin, turnsOf } from "../facefit.mjs";
+import { piecesWithin, sidesOf, flatten } from "../faceoutline.mjs";
+import { spin, turnsOf, placeOn, placeOfText } from "../facefit.mjs";
 import { pieceSides } from "./piecesides.mjs";
 import { clearNameCaches, turnedAbout, nameFaces, wallsOf, surfacesOf, refOfName, namedEdgeRefs, turnedBackEdge, figureRoles, edgeEnds, edgeRoles, shellRoles, combineRoles, revolveRoles, loftRoles, sweepRoles, sweptRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { flatJoint, roundJoint, placeDowels, strokeCuts, inStages, heldPieces } from "../joints.mjs";
@@ -2469,20 +2469,26 @@ const OPS = {
    */
   lip(op, ctx) {
     const t = ctx.get(op.target, "solid");
-    const found = (t.markers?.length ?? 0) > 1 ? lumpsByName(t.shape, t.markers, [op.body, op.other]) : null;
+    // (one face alone, to be paired later: only its own body is shaped)
+    const alone = !op.ref2;
+    const many = (t.markers?.length ?? 0) > 1;
+    const found = many ? lumpsByName(t.shape, t.markers, alone ? [op.body] : [op.body, op.other]) : alone && lumpsOf(t.shape).length === 1 ? { picked: [t.shape], rest: [] } : null;
     if (!found) throw new Error("a connector joins two bodies, and one of them is not there any more");
-    const ra = namedRef(op, ctx), rb = namedRef({ ...op, ref: op.ref2 }, ctx);
-    const face = findFace(t.shape, ra, ctx.note), met = findFace(t.shape, rb, ctx.note);
-    const a = refPlane(ra), b = refPlane(rb);
+    // (the shared face of two pieces has one name, and it may give the other piece's side of it: the same plane facing the other way is turned to the side the step was made on)
+    const side = (named, made) => (made?.n && named?.n && named.n.reduce((s, x, i) => s + x * made.n[i], 0) < -0.999999 && Math.abs(named.d + made.d) < 1e-3 ? { ...named, n: named.n.map((x) => -x), d: -named.d } : named);
+    const ra = side(namedRef(op, ctx), op.ref), rb = alone ? null : side(namedRef({ ...op, ref: op.ref2 }, ctx), op.ref2);
+    // (each face is looked for on its own body: two pieces of a cut share the face they meet on, and the whole model shows it from one side only)
+    const face = findFace(found.picked[0], ra, ctx.note), met = alone ? face : findFace(found.picked[1], rb, ctx.note);
+    const a = refPlane(ra), b = alone ? { n: a.n.map((x) => -x), d: -a.d } : refPlane(rb);
     const len = Math.hypot(...a.n);
     const n = a.n.map((x) => x / len);
-    const apart = op.fit !== undefined;
+    const apart = op.fit !== undefined || !!op.put;
     if (!apart && (n.reduce((s, x, i) => s + x * b.n[i] / Math.hypot(...b.n), 0) > -0.999999 || Math.abs(a.d + b.d) > 1e-3)) throw new Error("the two faces no longer lie on each other");
     const [width, height, gap] = [op.width, op.height, op.gap].map((v) => resolve(v, ctx.params));
     const count = Math.round(resolve(op.count ?? 2, ctx.params));
     if (["finger", "dovetail", "mitre", "halflap", "scarf", "fingerscarf"].includes(op.kind)) {
       // (board joints: the faces lie on each other; the smaller one is the board end that the joint is framed on)
-      if (op.fit !== undefined) throw new Error("this joint needs the two boards touching, with a straight-sided board end");
+      if (alone || apart) throw new Error("this joint needs the two boards touching, with a straight-sided board end");
       if (!(gap >= 0) || !(count >= 1 && count <= 100)) throw new Error("a connector needs a width and a height above zero, a gap of zero or more and a count from 1 to 100");
       const swap = measureArea(met) < measureArea(face) * 0.999;
       const [one, other] = found.picked;
@@ -2492,8 +2498,8 @@ const OPS = {
     }
     if (!(width > 0) || !(height > 0) || !(gap >= 0) || !(count >= 1 && count <= 100)) throw new Error("a connector needs a width and a height above zero, a gap of zero or more and a count from 1 to 100");
     const area = (w) => measureArea(makeFace(w.clone()));
-    // (the library's `outerWire`, `innerWires` destroy the face they are asked of: each is asked of a copy)
     const holes = (f) => f.clone().innerWires(), outer = (f) => f.clone().outerWire();
+    // (the library's `outerWire`, `innerWires` destroy the face they are asked of: each is asked of a copy)
     const rim = holes(face).map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
     if (!rim && (op.kind === "lip" || op.kind === "tongue")) throw new Error("a lip or a tongue goes round a rim: this face has no opening in it");
     const outward = (by, round = rim) => {
@@ -2517,13 +2523,47 @@ const OPS = {
       const of = (f) => { const c = makeFace((both ? largest(f).w.clone() : outer(f))).center; return [c.x, c.y, c.z]; };
       return [of(face), of(met)];
     };
-    const [ca, cb] = apart ? middles() : [[0, 0, 0], [0, 0, 0]];
-    const turns = apart ? turnsOf(n, b.n, resolve(op.fit, ctx.params)) : [];
+    let [ca, cb] = apart && !op.put ? middles() : [[0, 0, 0], [0, 0, 0]];
+    let turns = apart && !op.put ? turnsOf(n, b.n, resolve(op.fit, ctx.params)) : [];
+    if (op.put) {
+      // (different shapes: the smaller face's middle is put where the step says on the larger one, `facefit.mjs`)
+      const spec = placeOfText(op.put), unit = (v) => v.map((x) => x / Math.hypot(...v));
+      const sides = [{ face, n: unit(a.n), d: a.d / len }, { face: met, n: unit(b.n), d: b.d / Math.hypot(...b.n) }];
+      const small = sides[op.layOther ? 1 : 0], big = sides[op.layOther ? 0 : 1];
+      const pieces = (f) => outer(f).edges.map((e) => Array.from({ length: 9 }, (_, i) => { const p = e.pointAt(i / 8); return [p.x, p.y, p.z]; }));
+      const [lo, hi] = small.face.boundingBox.bounds, middle = lo.map((x, i) => (x + hi[i]) / 2);
+      const across = turnsOf(small.n, big.n, spec.deg);
+      const profile = pieces(small.face).flat().map((p) => flatten(big.n, across.reduce((q, t) => spin(q, t.axis, t.deg), p.map((x, i) => x - middle[i]))));
+      const put = placeOn(pieces(big.face).flatMap((run) => run.slice(1).map((q, i) => [flatten(big.n, run[i]), flatten(big.n, q)])), profile, spec);
+      const axes = [0, 1, 2].map((i) => flatten(big.n, [0, 1, 2].map((j) => (i === j ? 1 : 0))));
+      const there = [0, 1, 2].map((i) => axes[i][0] * put.at[0] + axes[i][1] * put.at[1] + big.n[i] * big.d);
+      [ca, cb] = op.layOther ? [there, middle] : [middle, there];
+      turns = op.layOther ? [...across].reverse().map((t) => ({ axis: t.axis, deg: -t.deg })) : across;
+    }
     const over = (solid) => (apart ? turns.reduce((s, t) => s.rotate(t.deg, ca, t.axis), solid).translate(cb.map((v, i) => v - ca[i])) : solid);
+    /** the way back: what stands by the second face, brought to where the first is */
+    const under = (solid) => (apart ? [...turns].reverse().reduce((s, t) => s.rotate(-t.deg, ca, t.axis), solid.translate(ca.map((v, i) => v - cb[i]))) : solid);
     /** a point of the second face, where it is when the two are together */
     const back = (p) => (apart ? [...turns].reverse().reduce((q, t) => spin(q, t.axis, -t.deg), p.map((v, i) => v - cb[i])).map((v, i) => v + ca[i]) : p);
-    let [first, second] = found.picked;
+    // (alone: what would be cut from the other body is cut from a stand-in far off, which is then left out)
+    let first = found.picked[0], second = alone ? makeCylinder(1, 1, [1e6, 1e6, 1e6], [0, 0, 1]) : found.picked[1];
     const pins = [];
+    // (the places the person laid, `connectlayout.ts`: from the middle of a face in its own two numbers; each with a way it is turned)
+    const laid = (() => {
+      if (!op.at) return null;
+      const base = op.layOther ? met : face, norm = op.layOther ? b.n.map((x) => x / Math.hypot(...b.n)) : n, d = op.layOther ? b.d / Math.hypot(...b.n) : a.d / len;
+      const axes = [0, 1, 2].map((i) => flatten(norm, [0, 1, 2].map((j) => (i === j ? 1 : 0))));
+      const lift = (q, h) => [0, 1, 2].map((i) => axes[i][0] * q[0] + axes[i][1] * q[1] + norm[i] * h);
+      const [lo, hi] = base.boundingBox.bounds;
+      const c = flatten(norm, lo.map((x, i) => (x + hi[i]) / 2));
+      const here = op.layOther ? back : (p) => p;
+      return String(op.at).split(";").map((t) => {
+        const [du, dv, dx, dy] = t.split(",").map(Number);
+        const p = lift([c[0] + du, c[1] + dv], d), q = lift([c[0] + du + dx, c[1] + dv + dy], d);
+        const at = here(p), dir = here(q).map((x, i) => x - at[i]);
+        return { at, dir: dir.map((x) => x / Math.hypot(...dir)) };
+      });
+    })();
     if (op.kind === "lip" || op.kind === "tongue") {
       const prism = (wire, h) => basicFaceExtrusion(makeFace(wire), new Vector(n.map((x) => x * h)));
       const ring = (from, to, h) => prism(outward(to), h).cut(prism(outward(from), h));
@@ -2540,15 +2580,33 @@ const OPS = {
         second = second.cut(over(bead(gap)));
       }
     } else if (op.kind === "rail") {
-      const made = rail(frameOf(face, n), width, height, gap);
-      first = first.fuse(made.add);
-      second = second.cut(over(made.cut));
+      if (!laid) {
+        const made = rail(frameOf(face, n), width, height, gap);
+        first = first.fuse(made.add);
+        second = second.cut(over(made.cut));
+      } else {
+        // (each rail runs through to the edges: it is clipped to the face it is laid on, and its groove to the other body)
+        const raise = (f, way) => basicFaceExtrusion(f.clone(), new Vector(way.map((x) => x * height)));
+        const clip = !op.layOther ? raise(face, n) : apart ? under(raise(met, b.n.map((x) => -x / Math.hypot(...b.n)))) : raise(met, n);
+        const reach = 2 * Math.hypot(...[0, 1, 2].map((i) => face.boundingBox.bounds[1][i] - face.boundingBox.bounds[0][i]));
+        for (const r of laid) {
+          const v = [n[1] * r.dir[2] - n[2] * r.dir[1], n[2] * r.dir[0] - n[0] * r.dir[2], n[0] * r.dir[1] - n[1] * r.dir[0]];
+          const frame = { n, u: r.dir, v, u0: -reach, u1: reach, v0: -reach, v1: reach, at: (x, y, z) => r.at.map((c, i) => c + r.dir[i] * x + v[i] * y + n[i] * z) };
+          const made = rail(frame, width, height, gap);
+          first = first.fuse(made.add.intersect(clip));
+          second = second.cut(over(made.cut));
+        }
+      }
     } else if (op.kind === "hook") {
       const catches = resolve(op.snap ?? 0, ctx.params);
       if (!(catches > 0)) throw new Error("a snap hook needs a snap catch above zero");
       // (on a rim: round the middle of the wall, the hook turned outwards; on a solid face: in a row along its longer side, turned across it)
       let thick, spots;
-      if (rim) {
+      if (laid) {
+        thick = rim ? wall() * 0.4 : Math.min(width / 2, height / 4);
+        const half = rim ? wall() / 2 : thick / 2;
+        spots = laid.map((q) => ({ at: q.at.map((x, i) => x - q.dir[i] * half), out: q.dir, along: [n[1] * q.dir[2] - n[2] * q.dir[1], n[2] * q.dir[0] - n[0] * q.dir[2], n[0] * q.dir[1] - n[1] * q.dir[0]] }));
+      } else if (rim) {
         thick = wall() * 0.4;
         if (wall() - thick - catches - gap < 0.1 - 1e-6) throw new Error("the wall is too thin, or the lip too low, for this snap: lower the snap catch or the width");
         const middle = outward(wall() / 2), c = makeFace(rim.w.clone()).center;
@@ -2575,7 +2633,8 @@ const OPS = {
       const small = measureArea(met) < measureArea(face) ? met : face;
       const hole = holes(small).map((w) => ({ w, area: area(w) })).sort((x, y) => y.area - x.area)[0];
       const here = small === met ? back : (p) => p;
-      if (hole) {
+      if (laid) places = laid.map((q) => q.at);
+      else if (hole) {
         const half = measureDistanceBetween(hole.w, outer(small)) / 2;
         const middle = outward(half, hole);
         places = Array.from({ length: count }, (_, i) => { const p = middle.pointAt((i + 0.5) / count); return here([p.x, p.y, p.z]); });
@@ -2600,7 +2659,7 @@ const OPS = {
       }
     }
     if (![first, second].every((s) => lumpsOf(s).length === 1 && isValidSolid(s))) throw new Error("these sizes do not fit the faces: try smaller ones or fewer");
-    return { kind: "solid", shape: makeCompound([...found.rest, ...lumpsOf(first), ...lumpsOf(second), ...pins]), first: op.body };
+    return { kind: "solid", shape: makeCompound([...found.rest, ...lumpsOf(first), ...(alone ? [] : lumpsOf(second)), ...pins]), first: op.body };
   },
   cage(op, ctx) {
     // (`dec_smooth_cage`: a flat four-cornered face taken out and a spline surface with the same rim sewn in its place)
@@ -6058,6 +6117,7 @@ function alikeOfStep(op, ctx) {
  * at its old point, and goes by its name as before; so does a pull made before the moves it was recorded after (`moved`: its numbers are of another place).
  */
 function swappedName(op, results, note) {
+  if (op.type === "lip") return op; // (each face of a connector is looked for on its own body, and two pieces of a cut share one: its name on the other body is no older name)
   if (!FACE_LOCAL[op.type] || !op.ref?.name || op.ref.moved || !op.ref.point || !(op.ref.n || op.ref.axis !== undefined) || !op.target) return op;
   const from = results.get(op.target)?.value;
   if (from?.kind !== "solid" || (from.markers?.length ?? 0) < 2) return op;
@@ -6123,7 +6183,7 @@ function namedOnBody(op, ctx, results) {
  */
 function namedNow(op, results) {
   const from = op.target ? results.get(op.target)?.value : null;
-  if (from?.kind !== "solid" || !from.faceNames) return { op, renamed: false };
+  if (op.type === "lip" || from?.kind !== "solid" || !from.faceNames) return { op, renamed: false }; // (a connector, as in `swappedName`: the other side of a shared face is no older name)
   let renamed = false;
   const one = (r) => {
     if (!r?.name) return r;

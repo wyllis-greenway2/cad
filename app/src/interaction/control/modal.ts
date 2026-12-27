@@ -1501,7 +1501,8 @@ export function doDelete(s: AppState): AppState {
 /** The pivot parts of a circular repeat (a point at the middle, the pivot point and the line between) that are in the scene while no repeat is open: they are only there for the setting up, so history that lands on them goes on past (`in_384`: undoing an applied repeat left the line). */
 const strayPivot = (s: AppState): boolean => !s.repeat && Object.keys(sceneOf(s.session).parts).some((r) => /\.rp$/.test(r));
 const settle = (s: AppState, step: (x: Session) => Session): AppState => { let next = s; for (let k = 0; k < 200 && strayPivot(next); k++) next = withSession(next, step(next.session)); return next; };
-export const doUndo = (s: AppState): AppState => {
+export const doUndo = (s0: AppState): AppState => {
+  let s = s0;
   if (s.repeat) return { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } };
   // a step opened again with its pencil: Ctrl+Z is Esc, the edit is given up and the model goes back to the end of the history (`history-ctrlz-during-step-edit-leaves-rollback`, `in_2670`)
   if (s.op && (s.op.stepOpen || s.op.roundStep) && !s.op.made) return doEscape(s);
@@ -1515,8 +1516,8 @@ export const doUndo = (s: AppState): AppState => {
   if (s.op && !s.op.made && !s.op.stepped && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
   // a figure half drawn (its first point is placed): the first undo takes that point back, not the figure that was finished before it, `sketch-undo-mid-figure`
   if (s.tool && s.tool.points.length && ["rect", "circle", "line", "arc", "spline", "polygon"].includes(s.tool.kind)) { const points = s.tool.points.slice(0, -1); return { ...s, menu: null, tool: { ...s.tool, points, cursor: points.at(-1) ?? s.tool.cursor, typed: ["", ""], ends: s.tool.ends?.slice(0, points.length) }, session: { ...s.session, message: null, conflict: null } }; }
-  // in sketch mode undo goes back through what was done in the sketch session only: the steps before it are undone after leaving it (`in_2670`)
-  if (s.sketchOn?.from !== undefined && s.session.history.cursor <= s.sketchOn.from) return { ...s, menu: null, session: { ...s.session, message: "nothing more to undo in this sketch: leave it (Esc) to undo what came before" } };
+  // undo past where the sketch was begun closes the sketch and goes on back (it stopped there, `in_2670`; the owner now has it go on, `in_3772`)
+  if (s.sketchOn?.from !== undefined && s.session.history.cursor <= s.sketchOn.from && s.session.history.cursor > 0) s = { ...s, sketchOn: null, tool: null, resume: null };
   return settle({ ...withSession(s, undoUser(s.session)), menu: null, op: s.op?.made || s.op?.stepped ? null : s.op }, undoUser);
 };
 // (a Subtract or Intersect step opened again by its pencil stands at the step it changes: Redo would move the model on under its bubbles, so it is asked to be applied or left first, as a repeat is, `in_2705` after review)
@@ -1745,7 +1746,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (act === "edit") return doRepeatEditStep(s, id); // (a step that is a repeat of the body: its numbers are set again, `in_257`)
   if (act === "sketch" && id.startsWith("sk:")) { // (the eye of a sketch's row, `in_2079`: every sketch has one, whether or not a step took it; it is the person's, kept with the model; a sketch shown through its step is kept shown, then this one is turned)
     const sc = sceneOf(s.session), k = id.slice(3), via = s.showSketch ? sc.steps.find((x) => x.id === s.showSketch) : undefined;
-    if (s.sketchOn && k === (s.sketchOn.edit?.id ?? s.session.sketchNow?.id)) return { ...s, session: { ...s.session, message: "That sketch is open, so it stays shown. Exit sketch, then hide it" } }; // (a hidden sketch that is open left the person in a sketch with nothing to draw on, `in_2849`, `in_2850`)
+    if (s.sketchOn && k === (s.sketchOn.edit?.id ?? s.session.sketchNow?.id)) s = { ...s, sketchOn: null, tool: null, resume: null }; // (the open sketch is closed and then hidden: a hidden sketch left open had nothing to draw on, `in_2849`, `in_2850`)
     const rev = via ? sketchesOfStep(sc, via) : [];
     const on = rev.includes(k) || sketchShown(sc, k);
     const set: Record<string, boolean> = { ...Object.fromEntries(rev.map((r) => [r, true])), [k]: !on };
@@ -1792,7 +1793,7 @@ function doLinkStep(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);
   const st = sc.steps.find((x) => x.id === id);
   if (!st) return s;
-  if (s.op || s.tool || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then link or unlink the body" } };
+  if (s.op || s.tool?.points.length || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then link or unlink the body" } };
   const was = isLinked(st);
   const made = linkCommand(sc, id, !was, false, () => lastMadeFigures(s.session.history, id));
   if ("why" in made) return { ...s, session: { ...s.session, message: made.why, ...(made.offer ? { conflict: { culprits: [], victims: made.offer.victims, retry: made.offer.retry } } : {}) } };
@@ -1805,7 +1806,7 @@ export function doSuppress(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);
   const st = sc.steps.find((x) => x.id === id);
   if (!st) return s;
-  if (s.op || s.tool || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then suppress the step" } };
+  if (s.op || s.tool?.points.length || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then suppress the step" } };
   const made = suppressCommand(sc, id);
   if (!made.ok) return { ...s, session: { ...s.session, message: made.why } };
   const mates = cutMates(sc, id), head = cutHead(sc, id);
@@ -1828,7 +1829,7 @@ export function doStepMove(s: AppState, id: string, before: string | null): AppS
   if (!sc.steps.some((x) => x.id === id)) return s;
   const say = (message: string): AppState => ({ ...s, session: { ...s.session, message } });
   if (h.cursor < h.commands.length) return say(REORDER_WORDS.notAtEnd);
-  if (s.op || s.tool || s.repeat || s.stepEdit) return say(REORDER_WORDS.busy);
+  if (s.op || s.tool?.points.length || s.repeat || s.stepEdit) return say(REORDER_WORDS.busy);
   const made = moveCommand(sc, id, before);
   if (!made.ok) return say(made.why);
   if (!made.command) return s; // (let go where it stood)

@@ -1,0 +1,25 @@
+---
+id: dec_scan3d
+kind: decision
+status: accepted
+origin: human
+human_input: in_3781
+date: 2026-12-27
+---
+# Scan 3: a picture of a carving becomes a 3D panel, in its own folder
+
+**⋯ → Scan 3** takes a picture of a carved panel and makes a 3D panel that looks the same. A trial, all in `app/src/scan3d/`, so it can
+be deleted (its README says how).
+
+The AI's choices, not reviewed: the plain background is cut off; depth is guessed from light and shade with no model and no new
+dependency; starting sizes 300 mm wide, 20 mm deep, 8 mm thick; "Add to model" makes a mesh body; "Save with colour" writes a `.glb`
+with the picture on it; "scan 3" was taken as the row's name.
+
+**The depth model** (`in_3790`, the human's): the depth comes from Depth Anything V2 Small, run in the browser (`app/src/scan3d/model/`,
+licence in `docs/licenses.md`). The AI's choices, not reviewed: the 27 MB file; 770 points on the longer side; a little of the light's fine
+part added back; a "Depth model" tick box to compare with light and shade alone; the runtime sealed in a frame with no access to the app's
+storage and no connections. Open: the model's training pictures' terms (a lawyer, before a paid release).
+
+## Rationale
+
+The approach may not work out; removing it should not disturb the rest.

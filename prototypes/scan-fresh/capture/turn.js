@@ -1,0 +1,91 @@
+// How far the sheet has turned between two small grey pictures, whether the sheet or the phone was moved.
+// Marks are followed from one picture to the next, laid back onto the table using the camera's downward tilt,
+// and the rotation most of them agree on is returned (radians, 0 when nothing can be said).
+const HALF = 4, REACH = 14, CELL = 16;
+
+function marks(g, w, h) {
+  const found = [];
+  for (let cy = REACH + HALF; cy < h - REACH - HALF - CELL; cy += CELL)
+    for (let cx = REACH + HALF; cx < w - REACH - HALF - CELL; cx += CELL) {
+      let best = 300, at = null;
+      for (let y = cy; y < cy + CELL; y += 2)
+        for (let x = cx; x < cx + CELL; x += 2) {
+          // A mark must change in both directions, or it could slide along an edge unnoticed.
+          let xx = 0, yy = 0, xy = 0;
+          for (let dy = -2; dy <= 2; dy++)
+            for (let dx = -2; dx <= 2; dx++) {
+              const i = (y + dy) * w + x + dx;
+              const gx = g[i + 1] - g[i - 1], gy = g[i + w] - g[i - w];
+              xx += gx * gx; yy += gy * gy; xy += gx * gy;
+            }
+          const weakest = (xx + yy - Math.hypot(xx - yy, 2 * xy)) / 50;
+          if (weakest > best) { best = weakest; at = [x, y]; }
+        }
+      if (at) found.push(at);
+    }
+  return found;
+}
+
+function follow(a, b, w, x, y) {
+  const cost = (dx, dy) => {
+    let s = 0;
+    for (let v = -HALF; v <= HALF; v++)
+      for (let u = -HALF; u <= HALF; u++) s += Math.abs(a[(y + v) * w + x + u] - b[(y + v + dy) * w + x + u + dx]);
+    return s;
+  };
+  let best = Infinity, bx = 0, by = 0;
+  for (let dy = -REACH; dy <= REACH; dy++)
+    for (let dx = -REACH; dx <= REACH; dx++) {
+      const c = cost(dx, dy);
+      if (c < best) { best = c; bx = dx; by = dy; }
+    }
+  if (best / (2 * HALF + 1) ** 2 > 18 || Math.abs(bx) === REACH || Math.abs(by) === REACH) return null;
+  const fine = (l, r) => (l + r - 2 * best > 0 ? (l - r) / (2 * (l + r - 2 * best)) : 0);
+  return [bx + fine(cost(bx - 1, by), cost(bx + 1, by)), by + fine(cost(bx, by - 1), cost(bx, by + 1))];
+}
+
+// rollDegrees: how far the phone is rolled from upright (90 when held on its side with screen rotation locked).
+export function turnBetween(before, after, w, h, downDegrees, rollDegrees = 0) {
+  const f = 0.77 * Math.max(w, h); // a usual phone lens
+  const d = Math.max(8, downDegrees) * Math.PI / 180;
+  const r = rollDegrees * Math.PI / 180;
+  const onTable = (x, y) => {
+    const u = (x - w / 2) / f, v = (y - h / 2) / f;
+    const a = u * Math.cos(r) + v * Math.sin(r), b = v * Math.cos(r) - u * Math.sin(r);
+    const fall = Math.sin(d) + b * Math.cos(d);
+    if (fall < 0.12) return null; // at or above the horizon
+    return [a / fall, (Math.cos(d) - b * Math.sin(d)) / fall, 1 / fall];
+  };
+  const pairs = [];
+  for (const [x, y] of marks(before, w, h)) {
+    const move = follow(before, after, w, x, y);
+    // Marks that did not move are the table round a turning sheet.
+    if (!move || Math.hypot(...move) < 0.7) continue;
+    const p = onTable(x, y), q = onTable(x + move[0], y + move[1]);
+    if (p && q) pairs.push([p, q]);
+  }
+  if (pairs.length < 10) return 0;
+
+  let inliers = [];
+  for (let trial = 0; trial < 150; trial++) {
+    const [p1, q1] = pairs[(Math.random() * pairs.length) | 0], [p2, q2] = pairs[(Math.random() * pairs.length) | 0];
+    if (Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) < 0.1) continue;
+    const t = Math.atan2(q2[1] - q1[1], q2[0] - q1[0]) - Math.atan2(p2[1] - p1[1], p2[0] - p1[0]);
+    const c = Math.cos(t), s = Math.sin(t);
+    const tx = q1[0] - c * p1[0] + s * p1[1], ty = q1[1] - s * p1[0] - c * p1[1];
+    const agree = pairs.filter(([p, q]) =>
+      Math.hypot(c * p[0] - s * p[1] + tx - q[0], s * p[0] + c * p[1] + ty - q[1]) < 1.5 * p[2] / f);
+    if (agree.length > inliers.length) inliers = agree;
+  }
+  if (inliers.length < 10 || inliers.length < 0.35 * pairs.length) return 0;
+
+  const mean = (k, i) => inliers.reduce((s, pair) => s + pair[k][i], 0) / inliers.length;
+  const px = mean(0, 0), py = mean(0, 1), qx = mean(1, 0), qy = mean(1, 1);
+  let dot = 0, cross = 0;
+  for (const [p, q] of inliers) {
+    dot += (p[0] - px) * (q[0] - qx) + (p[1] - py) * (q[1] - qy);
+    cross += (p[0] - px) * (q[1] - qy) - (p[1] - py) * (q[0] - qx);
+  }
+  const angle = Math.atan2(cross, dot);
+  return Math.abs(angle) < 0.35 ? angle : 0; // a bigger jump between two pictures is a mistake
+}

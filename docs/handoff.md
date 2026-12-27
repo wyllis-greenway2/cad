@@ -11956,3 +11956,147 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3296 — 2026-12-27
 
 `in_3728`: references to a piece of a cut body now stay on it (rounds and corners, hollow, sketches, projections, mates, split, holes, body names; `app/src/shared/pieceside.mjs`, cut param `pieces`). What is left is in `docs/roadmap.md`. **Run after the merge:** 108 related test files (14 failures: 13 also without this work, 1 was an outdated expectation and is updated), naming_stress 1-500 equal to the main line (0 silent wrong), typecheck, check_layers, check_i18n, check_words, check_docs. **Before the merge:** three browser cases. **Not run:** the full suite; no reviewer looked at the last mends of the review findings; phone, drawings, glue, pivot, mesh bodies, feature-repeat copies, speed on large parts.
+
+## Handoff 3297 — 2026-12-27
+
+`in_3746`: asked whether Split part can apply Connect's joints. Read `interaction/connect.ts`; proposed one `lip` step per pair of touching faces after the split, the person to choose the joint. **Not built**; waiting for the answer. **Run:** check_docs.
+
+## Handoff 3298 — 2026-12-27
+
+`in_3747`. "Nothing in view" close up to a face: `lastseen.ts` `inView` dropped the box corners behind the eye; it now cuts the box at the eye. Read and `typecheck` only, not seen in a browser.
+
+## Handoff 3299 — 2026-12-27
+
+`in_3748`: Connect lays pegs, pins, hooks and rails with the Fastener tool's rows, dragged and deleted in the view (`connectlayout.ts`, `connectPointer` in `main.ts`). **Run:** typecheck, node --check, check_i18n, check_words, check_layers, check_docs. **Not run:** nothing in the kernel or the app.
+
+## Handoff 3300 — 2026-12-27
+
+`in_3749`: Traced trim draws point to point as well (`cutmesh.ts` reused), with mitred corners. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app.
+
+## Handoff 3301 — 2026-12-27
+
+`in_3750`. Offset of a cylinder's top face gave two half arcs: the rim is two kernel edges. `offsetbody.ts` `bodyOutline` now takes arcs of one circle that close as that circle. A sketch already made keeps its two arcs. Read and `typecheck` only, not tested or seen in a browser.
+
+## Handoff 3302 — 2026-12-27
+
+`in_3751` to `in_3760`: a fresh-start phone scanning experiment, moved here from `claude/confident-faraday-wxbqi1` into `prototypes/scan-fresh/` (`capture` = the phone page, `fit` = video to mesh). It does not touch `app/` or the other `prototypes/scan-*` folders, which were not opened. Findings are in the two READMEs. Not run in a browser.
+
+## Handoff 3303 — 2026-12-27
+
+`in_3761`. An open sketch is now closed (no refusal) for: clearance tool, boolean, body repeat, hollow and split waiting for a body, sculpt, cage, slash, molding, connect, carve, fasteners, path repeat, hiding the open sketch. Link/unlink, suppress and step move no longer refuse for an armed tool with nothing placed. Left as they are: undo stops at the sketch start (`in_2670`); a number typed with only a body edge selected does not fillet from a sketch. `typecheck`, `check_i18n`, `check_docs` only; not tested or seen in a browser. Tests that expect the old hide refusal or the old clearance message may be out of date.
+
+## Handoff 3304 — 2026-12-27
+
+`in_3762` (`dec_scan_fresh_link`): the ⋯ list has "Scan 3D (trial)" on the dev server; `vite.config.ts` serves `prototypes/scan-fresh/capture` at `/__fresh/`. Typecheck, i18n, words and docs checked; not tried in a browser.
+
+## Handoff 3305 — 2026-12-27
+
+`in_3763`: Traced trim draws with the Part cutter (`partCut.trim`), follows edges and sketch lines, and takes a side and an offset. My own point-by-point pen is gone. **Run:** typecheck and the record, text and layer checks. **Not run:** nothing in the app or the kernel.
+
+## Handoff 3306 — 2026-12-27
+
+`in_3764`: the work of the scanner session (claude.ai session_013kVKuiUMPctppdbdCvSdjy) was taken out: the video and camera trial in Scan part, `prototypes/scan-3d`, `scan-capture`, `scan-guided`, `scan-judge`, `scan-testset`, `docs/scan_pipeline_plan.md`, its licence rows and notes, and the "Longest length" fix (the bug is pinned again in the roadmap). Kept: `human-input.md`, this log, the sources index. **Not touched:** `prototypes/scan-fresh` and its ⋯ row, another session's. The removed work is in git history at `5bcb4379`. Ran: `typecheck`, `check_i18n`, `check_words`, `check_layers`, `check_docs`.
+
+## Handoff 3307 — 2026-12-27
+
+`in_3765`: Scan part takes the longest length again (`ba109dea`'s app and `dec_scan_part` changes; its prototype changes stay out), and the roadmap pin is removed. Ran: `typecheck`, `check_i18n`, `check_words`, `check_docs`. No tests.
+
+## Handoff 3308 — 2026-12-27
+
+`in_3766`: Scan part moved to `app/src/scan2d/` (`dec_scan2d_folder`). Typecheck, check_layers, check_i18n, check_words, check_docs; not run in the app.
+
+## Handoff 3309 — 2026-12-27
+
+`in_3767`: `prototypes/scan-fresh/capture` shows a top-view dial of captured and missing sides, allows the phone on its side, and counts "low" up to 30°. Syntax and docs checked only; not run. Waiting on a `report.json`.
+
+## Handoff 3310 — 2026-12-27
+
+`in_3768`: one face alone then paired; outline placed on a larger face with distances (`facefit.mjs` `placeOn`, `connectPlacePointer`). **Run:** typecheck, node --check, check_i18n, check_words, check_layers, check_docs. **Not run:** nothing in the kernel or the app.
+
+## Handoff 3311 — 2026-12-27
+
+`in_3769`, `in_3770`: the fresh capture page has one dial of sides and the lowest tilt reached, no heights. A live model on the laptop is the proposed next step, not agreed. Syntax and docs checked only; not run.
+
+## Handoff 3312 — 2026-12-27
+
+`in_3771`: Connect's places on solid faces use the Fastener tool's Automatic rows and starting numbers; outline by number puts one at each corner. **Run:** typecheck, check_i18n, check_layers, check_docs. **Not run:** the app.
+
+## Handoff 3313 — 2026-12-27
+
+`in_3772`. Ctrl+Z past the start of a sketch session now closes the sketch and undoes on, instead of refusing (`modal.ts` `doUndo`; `dec_history_inspect_2026_12_12` item 6 changed). `typecheck`, `check_i18n`, `check_docs` only; not tested or seen in a browser. A test that expects the old refusal is out of date.
+
+## Handoff 3314 — 2026-12-27
+
+`in_3773`: joints from Split part (`jointsCommand`, `putJoints`, `withSiblings`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing tried in a browser; the pegs, pins, hooks and rail of Connect had never been run either.
+
+## Handoff 3315 — 2026-12-27
+
+`in_3774`. (1) `arcBulgeHint` only looked for rounds to be tangent to; straight drawn lines and body edges through an end count now, both ends when both fit. (2) Offset refused a selection that was not one outline (branching lines, mixed figures); `offset.ts` `pieces` cuts it into runs and offsets each. That this is the "deselects" the owner saw is inferred from reading, not reproduced. (3) Shift click while Offset has made nothing adds to it instead of applying/dropping it (`pointer.ts` `doClick`). `typecheck` and `check_docs` only; nothing tested or seen in a browser.
+
+## Handoff 3316 — 2026-12-27
+
+`in_3775`: trim round edges: a closed run made from lines lost its last point, so the tilt turned along the closing run (old trims are mended on load); corners are now true mitres; edge choices are named. Cause read from the person's files and the code. **Run:** typecheck and the record, text and layer checks. **Not run:** the trim itself.
+
+## Handoff 3317 — 2026-12-27
+
+`in_3776`: cause not found by reading or compiling. The fresh capture page now shows loading state and errors on screen. Not run.
+
+## Handoff 3318 — 2026-12-27
+
+`in_3777`: on top faces of 100x60, 40x30, 200x20 and 16x12, Connect's Automatic places equal the Fastener tool's (M4 clearance, peg 4.5 mm, the same head radius); pegs built with no kernel error on each pair. **Not checked:** in the app, rims, hooks, pins, rails, placing on a larger face, board joints, the snap bead.
+
+## Handoff 3319 — 2026-12-27
+
+`in_3778`: ran the fresh capture page once in headless Chromium with a simulated camera, on the dev server. On `localhost`, Start, both recordings and saving worked. On a plain http network address the page has no camera and says so; it now names the address to put in the browser's flag. The phone's own failure was not reproduced.
+
+## Handoff 3320 — 2026-12-27
+
+`in_3779`. Authorised targeted browser check (headless, throwaway script) of the arc tangent snap, Offset on a rectangle plus arc with all lines selected, and Shift click adding to an open Offset: all worked, no page errors. It showed open runs offsetting different ways (arc out, sides in); `offset.ts` `pieces` now turns every open run away from the middle of the selection, checked again in the same script. `typecheck`, `check_docs`.
+
+## Handoff 3321 — 2026-12-27
+
+`in_3780` (`dec_scan_fresh_link`): the `BUILD=1` preview has "Scan 3D (trial)" and `/__fresh/` too (`FRESH_SCAN`, set by `preview.sh`). Typecheck, i18n and docs checked; not built or run.
+
+## Handoff 3322 — 2026-12-27
+
+`in_3781`: Scan 3 (`dec_scan3d`, `app/src/scan3d/`). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs; a one-off node script of `relief.ts` alone on the owner's photo (crop right, surface closed, hillshade looks like the carving). **Not run:** the app, the screen, Add to model, the `.glb` file. Depth is from light and shade; a depth model (e.g. Depth Anything V2 Small, licence to be read first) is the proposed next step if figures come out too flat, not agreed.
+
+## Handoff 3323 — 2026-12-27
+
+`in_3782`: looked at the three trim models in the app. The closing run no longer twists. Dentil blocks were sheared and serrated at corners: now a solid corner block, the rest fitted between corners, and sections by a corner lean gradually into the mitre. A sharp highlight stays on one round mitre; no fold found in the sections, taken to be shading (not proven). **Run:** typecheck, record, text and layer checks, the three models in the browser. **Not run:** unit tests; drawing a new trim by hand.
+
+## Handoff 3324 — 2026-12-27
+
+`in_3783`: the split's joints tested and fixed. Tested in a browser at `in_3783` (80 × 40 × 30 block, eight pieces, twelve seams). Pegs, pins and snap hooks: see `dec_part_cutter`. **Run:** scratch browser scripts for the joints only, typecheck, check_docs, check_i18n, check_words, node --check. **Not run:** unit tests; joints on anything but that block.
+
+## Handoff 3325 — 2026-12-27
+
+`in_3784`: a Crest button for trims over an edge: peaked (as before) or rounded. **Run:** typecheck, record, text, word and layer checks. **Not run:** the rounded crest itself.
+
+## Handoff 3326 — 2026-12-27
+
+`in_3785`: mesh bodies are drawn without edge lines unless Settings, View, Mesh edge lines is on (`dec_mesh_edge_lines`; the kernel's answer says which triangles are mesh bodies', `skins`). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, nothing seen in the app.
+
+## Handoff 3327 — 2026-12-27
+
+`in_3786`: a big mesh in the view. The pointer moving on a surface moves the hover disc's shader point instead of building the highlight again (`discFollows`; it still rebuilds while something is drawn through the bodies, a sketch open included); mesh bodies are not searched for edge lines while those are off (`outlineOf`). Timed outside the app on the owner's panel: the copy about 60-75 ms, the search about 0.4-0.5 s. **Run:** typecheck, check_layers, check_i18n, check_docs. **Not run:** no tests, nothing seen or timed in the app.
+
+## Handoff 3328 — 2026-12-27
+
+`in_3787`: the fresh capture page warns when the browser shares no tilt and when the camera is blocked, with the steps to allow them (a page cannot open browser settings). Syntax and docs checked; not run.
+
+## Handoff 3329 — 2026-12-27
+
+`in_3788`: reading the camera's tilt from the page's outline was tried on the owner's video (not committed): fine from high up, fails for low views. Numbers in `prototypes/scan-fresh/fit/README.md`.
+
+## Handoff 3330 — 2026-12-27
+
+`in_3789`: Depth Anything V2 Small tried outside the app (Python, ONNX Runtime, scratch folder; nothing added to `app/`) on the owner's panel. Far better layering than brightness; blended with a little of our fine detail looked best. The 27 MB `model_quantized.onnx` (sha256 `fcf51f1b…7f20d`) is close to the 99 MB `model.onnx` (`afb6a5c2…1df10c`): mean difference 2 % of the depth range, a slight grain. At 1036 px: 4 to 5 s on this container's processor; **browser speed not tried**. One picture only. Not agreed: building it into Scan 3.
+
+## Handoff 3331 — 2026-12-27
+
+`in_3790`: the depth model is in Scan 3 (`app/src/scan3d/`: `model/`, `platform/depthframe.ts`, `compiler/depth.ts`; onnxruntime-web 1.31.1, MIT). Typecheck, layers, i18n, words, docs pass. **Never run in a browser** (no page check was asked for): the sealed frame, the thread in it, loading the runtime from text, speed and memory are unproven. The model itself was tried in Python only. No tests written.
+
+## Handoff 3332 — 2026-12-27
+
+`in_3791`, `in_3792`: tilt from the page's printed marks works on the owner's video, low views included (`prototypes/scan-fresh/fit/marks.py`, numbers in its README). Not yet on the phone.

@@ -334,11 +334,11 @@ function stepFields(st: Step): { key: string; label: string; value: number; expr
       const k = String(p.kind ?? "lip"), flat = ["finger", "dovetail"].includes(k), board = ["halflap", "scarf", "fingerscarf"].includes(k);
       return [
         ...(flat || board ? [] : one("width", k === "mitre" ? "Spline (mm)" : "Width (mm)")), ...(flat || k === "mitre" ? [] : one("height", board || k === "hook" ? "Length (mm)" : "Height (mm)")), ...one("gap", "Gap (mm)"),
-        ...(["pegs", "pins", "hook", "finger", "dovetail", "fingerscarf"].includes(k) ? one("count", "Count") : []), ...(p.snap !== undefined ? one("snap", "Snap catch (mm)") : []),
+        ...((p.at === undefined ? ["pegs", "pins", "hook", "finger", "dovetail", "fingerscarf"] : ["finger", "dovetail", "fingerscarf"]).includes(k) ? one("count", "Count") : []), ...(p.snap !== undefined ? one("snap", "Snap catch (mm)") : []),
       ];
     }
     case "carve": return [...one("depth", "Depth (mm)"), ...(p.pattern === "picture" ? [] : [...one("pitch", "Pitch (mm)"), ...one("width", "Width (mm)")])];
-    case "molding": return [...one("width", "Width (mm)"), ...one("depth", "Depth (mm)"), ...(p.profile === "dentil" || p.profile === "rope" ? one("pitch", "Pitch (mm)") : [])];
+    case "molding": return [...one("width", "Width (mm)"), ...one("depth", "Depth (mm)"), ...one("offset", "Offset (mm)"), ...(p.profile === "dentil" || p.profile === "rope" ? one("pitch", "Pitch (mm)") : [])];
     case "split": return [...one("depth", "Depth (mm)"), ...one("gap", "Gap (mm)")];
     case "move": return p.vx !== undefined ? [...one("vx", "X (mm)"), ...one("vy", "Y (mm)"), ...one("vz", "Z (mm)")] : one("value", "Distance (mm)");
     case "rotate": return one("value", "Angle (°)");
