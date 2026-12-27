@@ -12243,3 +12243,8 @@ Not tried on any other object.
 ## Handoff 3367 — 2026-12-27
 
 `in_3829`, `dec_tool_drafts`: built. **Run:** in the browser on the person's 337,792-triangle panel (Sculpt and Deform cage: a stroke is in the stored project; Ctrl+Z and Cancel take it out; a Sculpt stroke survives a reload and opens with no errors), typecheck, the record check. About three pauses of 0.4 s after a stroke there (software renderer). After a reload that panel is too big for the restore offer, so the project is opened from the list. **Not run:** smooth cage drafts, a small project's restore offer, the second-finger and canceled-then-Undo paths, unit tests.
+
+## Handoff 3368 — 2026-12-27
+
+`in_3830`: 180 views beat 90 on the mug; a median of three interleaved builds does not beat one build. Next on the
+list: sharper outlines, a finer grid; a second scan for a real combining test.

@@ -16334,3 +16334,8 @@ With a model file holding an imported mesh of about 340,000 triangles.
 Answer to "Should Sculpt and the cages save their step after every stroke?" (`dec_tool_drafts`).
 
 > Save after every stroke
+
+## in_3830 — 2026-12-27 — approval
+Asked whether to compare a median of three builds with one build from all views.
+
+> yes, run the three-set comparison when the build finishes
