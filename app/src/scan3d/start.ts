@@ -4,9 +4,9 @@ import { webFiles } from "../platform/web-files.ts";
 import { readPhoto, cropPhoto, type Photo } from "../platform/photo.ts";
 import type { Session } from "../interaction/session.ts";
 import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
-import { findPanel, lightGround, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels } from "./compiler/relief.ts";
+import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels } from "./compiler/relief.ts";
 import { stlOf, glbOf } from "./compiler/files.ts";
-import { straighten, type Corners } from "./compiler/straighten.ts";
+import { straighten, over, type Corners } from "./compiler/straighten.ts";
 import { inputOf } from "./compiler/depth.ts";
 import { createDepthFrame } from "./platform/depthframe.ts";
 import { createReliefPanel, type ReliefTyped } from "./ui/reliefpanel.ts";
@@ -21,15 +21,16 @@ const TRIANGLES = 470000;
 // points on the longer side of what the depth model is given: finer finds more, and takes far more memory and time
 const MODEL = 770;
 const START_HELP = "Choose a photo of a carving, taken straight on, on a plain background.";
+const SETUP_HELP = "Drag the four round marks around the part you want, then press Make 3D.";
 
 export function createScan3d(host: Scan3dHost): { open(): void } {
   const kept: {
     photo: Photo | null;
     /** what the relief is made from: the photo, or the panel laid flat by its corners */
     source: Pixels | null; found: Found | null; picture: HTMLCanvasElement | null;
-    /** the corners the person set; null: the panel is found by itself */
+    /** the corners the person set; null: the whole photo */
     corners: Corners | null;
-    /** cut a plain background away (on by itself only for a light one) */
+    /** cut a plain background away: only when the person ticks it */
     cut: boolean;
     typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; mesh: PanelMesh | null; /** the photo as a flat panel, shown while its depth is read */ flat: PanelMesh | null; note: string | null;
     useModel: boolean; /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
@@ -46,20 +47,13 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     add: () => void add(),
     save: () => void save(),
     useModel: (on) => { kept.useModel = on; kept.failed = false; make(); void read(); },
-    corners: () => {
-      const { photo } = kept;
-      if (!photo) return;
-      const [x, y, w, h] = kept.cut ? findPanel(photo).box : [0, 0, photo.w, photo.h];
-      show("Drag the four round marks to the corners of the panel.");
-      panel.pick(photo.picture, kept.corners ?? [[x, y], [x + w - 1, y], [x + w - 1, y + h - 1], [x, y + h - 1]], (set) => { use(set); });
-    },
-    cut: (on) => { kept.cut = on; use(null); },
+    select: () => setup(),
     close: () => panel.close(),
   });
   const show = (note: string | null): void => {
     kept.note = note;
     const mesh = waiting() ? kept.flat : kept.mesh;
-    panel.show(note, mesh && kept.picture ? { mesh, picture: kept.picture, width: kept.sizes[0], waiting: waiting() } : null, { on: kept.cut, offered: !kept.corners });
+    panel.show(note, mesh && kept.picture ? { mesh, picture: kept.picture, width: kept.sizes[0], waiting: waiting() } : null);
   };
   const built = (long: number): PanelMesh => panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, kept.useModel ? kept.depth : null, kept.detail, kept.boost), ...kept.sizes);
   /** Whether the depth model's answer is still to come: nothing is made meanwhile. */
@@ -96,17 +90,43 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     Object.assign(kept, { depth, failed: !depth });
     make();
   }
-  /** Make the panel from the photo: by these corners, or found by itself. */
-  function use(corners: Corners | null): void {
-    const photo = kept.photo!;
-    const source: Pixels = corners ? straighten(photo, corners) : photo;
-    const whole = (): Found => ({ box: [0, 0, source.w, source.h], mask: new Uint8Array(source.w * source.h).fill(1) });
-    const found: Found = !corners && kept.cut ? findPanel(photo) : whole();
+  const wholePhoto = ({ w, h }: Photo): Corners => [[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]];
+  /** The pixels the relief is made from, and which of them are panel. */
+  function taken(corners: Corners | null, cut: boolean): { source: Pixels; found: Found } {
+    const source: Pixels = corners ? straighten(kept.photo!, corners) : kept.photo!;
+    return { source, found: cut ? findPanel(source) : { box: [0, 0, source.w, source.h], mask: new Uint8Array(source.w * source.h).fill(1) } };
+  }
+  /** What removing the background would take away, as four-cornered patches on the photo, to shade. */
+  function removed(corners: Corners): [number, number][][] {
+    const { source, found: { box: [x, y, w, h], mask } } = taken(corners, true), at = over(corners), patches: [number, number][][] = [];
+    const cell = Math.max(2, Math.ceil(Math.max(source.w, source.h) / 160));
+    for (let j = 0; j < source.h; j += cell) for (let i = 0; i < source.w; i += cell) {
+      const right = Math.min(source.w, i + cell), foot = Math.min(source.h, j + cell), mx = ((i + right) >> 1) - x, my = ((j + foot) >> 1) - y;
+      if (mx >= 0 && my >= 0 && mx < w && my < h && mask[my * w + mx]) continue;
+      patches.push([[i, j], [right, j], [right, foot], [i, foot]].map(([px, py]) => at(px! / source.w, py! / source.h)));
+    }
+    return patches;
+  }
+  /** The photo, for the person to choose the part and whether to remove the background. Nothing is made until they say so. */
+  function setup(): void {
+    const { photo } = kept;
+    if (!photo) return;
+    show(SETUP_HELP);
+    panel.pick(photo.picture, kept.corners ?? wholePhoto(photo), kept.cut, removed, (set, cut) => {
+      const corners = set.every(([x, y], i) => x === wholePhoto(photo)[i]![0] && y === wholePhoto(photo)[i]![1]) ? null : set;
+      // (the same choice as before keeps the depth already read)
+      if (kept.source && cut === kept.cut && JSON.stringify(corners) === JSON.stringify(kept.corners)) make();
+      else use(corners, cut);
+    });
+  }
+  /** Make the panel from the part chosen. */
+  function use(corners: Corners | null, cut: boolean): void {
+    const { source, found } = taken(corners, cut);
     const [, , w, h] = found.box;
     const picture = document.createElement("canvas");
     picture.width = w; picture.height = h;
     picture.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(cropPhoto(source, found.box).data), w, h), 0, 0);
-    Object.assign(kept, { corners, source, found, picture, depth: null, failed: false });
+    Object.assign(kept, { corners, cut, source, found, picture, depth: null, failed: false });
     make();
     void read();
   }
@@ -115,8 +135,8 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     if (!file) return;
     const photo = await readPhoto(file.bytes);
     if (!photo) return show("This picture cannot be read.");
-    Object.assign(kept, { photo, cut: lightGround(photo) });
-    use(null);
+    Object.assign(kept, { photo, source: null, found: null, picture: null, mesh: null, flat: null, corners: null, cut: false, depth: null, failed: false });
+    setup();
   }
   async function add(): Promise<void> {
     if (!kept.mesh) return;
@@ -135,7 +155,7 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     open(): void {
       const [width, depth, thickness] = kept.sizes;
       panel.open(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) });
-      if (kept.source) make(); else show(kept.note);
+      if (kept.source) make(); else if (kept.photo) setup(); else show(kept.note);
     },
   };
 }

@@ -16188,3 +16188,8 @@ To the question whether to add to Scan 3 a detail depth percentage, a light cont
 Scan 3, on what is shown while the depth model works.
 
 > can we go back to showing something immedietly while it loads? maybe just the image, or the image with some shadow depth slowly being added as it loads to arrive at the AI model conclusion?
+
+## in_3800 — 2026-12-27 — directive
+Scan 3, with a photo of a white mug on a white wall.
+
+> Also we seem to immedietly go into processing on photo selection, maybe it would make more sense to just load in the image and let the user setup first, like select the portion they care about etc, maybe this could also help solve the problem where things get cutout entirely like the issue we had with the dark carving, you also have that problem with this image, most of it just gets cut out and tossed.

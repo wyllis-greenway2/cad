@@ -12,8 +12,8 @@ added to the model as a mesh body or saved as a `.glb` with the picture's colour
 - A background that is not plain is kept as part of the panel. Holes right through the panel are not cut.
 - A mesh body in the model has no colour.
 
-**Remove background** cuts a plain background away; it is on by itself only when the photo's edge is mostly one light colour.
-**Set panel corners** shows the photo with four marks to drag: the panel is cut out by them and laid flat. **Fine detail** (starts at
+A chosen photo is only shown: four marks are dragged around the part wanted (laid flat by them), **Remove background** (off by itself) shades
+what it would take away, and nothing is made until **Make 3D**. **Fine detail** (starts at
 nothing) adds the light's finer part to the model's shape. **Detail depth** (100% is the model as it is) makes the relief within each
 area deeper or shallower and leaves the broad shape; **Light direction** turns the preview's light.
 
@@ -47,14 +47,14 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "The panel could not be added to the model."
 - "Panel added to the model"
 - "Depth model"
+- "Change the selection"
+- "Make 3D"
+- "Use the whole photo"
+- "Drag the four round marks around the part you want, then press Make 3D."
 - "Detail depth"
 - "Light direction"
 - "Remove background"
 - "Fine detail"
-- "Set panel corners"
-- "Use these corners"
-- "Find the panel by itself"
-- "Drag the four round marks to the corners of the panel."
 - "Reading the depth. This can take a minute."
 - "Drag to turn. The depth comes from the depth model."
 - "The depth model could not run. The depth is guessed from light and shade."

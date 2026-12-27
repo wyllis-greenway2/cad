@@ -35,6 +35,9 @@ lowest points.
 **Something at once** (`in_3799`, the human's): while the depth is read the photo is shown as a flat panel, which rises into relief when the
 answer comes. No light-and-shade steps in between (the AI's choice: the model gives no partial answer, so they would not be progress).
 
+**Setup first** (`in_3800`, the human's): a chosen photo is only shown; the person chooses the part by four corners and presses **Make 3D**.
+**Remove background** is off unless ticked and shades what it would take (the AI's choice; this replaces cutting by itself for a light edge).
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

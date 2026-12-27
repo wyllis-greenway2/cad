@@ -6,7 +6,7 @@ export type Corner = [number, number];
 export type Corners = [Corner, Corner, Corner, Corner];
 
 /** Where the point (u, v) of the unit square falls in the four corners, as a camera sees a flat rectangle. */
-function over([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]: Corners): (u: number, v: number) => Corner {
+export function over([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]: Corners): (u: number, v: number) => Corner {
   const dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3;
   const det = dx1 * dy2 - dx2 * dy1 || 1e-9, g = (sx * dy2 - dx2 * sy) / det, h = (dx1 * sy - sx * dy1) / det;
   return (u, v) => {

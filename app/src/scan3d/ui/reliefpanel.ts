@@ -13,7 +13,7 @@ type PanelMesh = { positions: Float32Array; uvs: Float32Array; triangles: Uint32
 export interface ReliefTyped { width: string; depth: string; thickness: string }
 /** Four places in the photo, in its pixels: top left, top right, bottom right, bottom left. */
 type Corners = [[number, number], [number, number], [number, number], [number, number]];
-export interface ReliefSays { choose(): void; /** a size, the smoothing, the fine detail or the detail depth changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number): void; /** the person wants to set the panel's corners */ corners(): void; /** cutting the background away switched on or off */ cut(on: boolean): void; /** the depth model switched on or off */ useModel(on: boolean): void; add(): void; save(): void; close(): void }
+export interface ReliefSays { choose(): void; /** a size, the smoothing, the fine detail or the detail depth changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number): void; /** the person wants to choose the part of the photo again */ select(): void; /** the depth model switched on or off */ useModel(on: boolean): void; add(): void; save(): void; close(): void }
 
 export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const veil = document.createElement("div");
@@ -49,7 +49,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const cut = document.createElement("input");
   cut.type = "checkbox";
   const cutRow = panelRow(t("Remove background"), cut);
-  cut.addEventListener("change", () => say.cut(cut.checked));
+  cut.addEventListener("change", () => { shade(); paint(); });
   const deeperRow = panelRow(t("Detail depth"), deeper, "100%");
   deeperRow.unit.style.width = "38px";
   deeper.addEventListener("input", () => { deeperRow.unit.textContent = `${deeper.value}%`; });
@@ -69,26 +69,29 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   colour.addEventListener("change", () => { wear(colour.checked || flatShown); draw(); });
   const save = textButton("Save with colour", { click: () => say.save() });
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Add to model", click: () => say.add() });
-  const setCorners = textButton("Set panel corners", { click: () => say.corners() });
-  const useCorners = textButton("Use these corners", { click: () => picked(true) });
-  const autoCorners = textButton("Find the panel by itself", { click: () => picked(false) });
+  const setCorners = textButton("Change the selection", { click: () => say.select() });
+  const useCorners = textButton("Make 3D", { click: () => picked() });
+  const autoCorners = textButton("Use the whole photo", { click: () => {
+    if (!pick) return;
+    const x = pick.photo.width - 1, y = pick.photo.height - 1;
+    pick.corners = [[0, 0], [x, 0], [x, y], [0, y]];
+    shade(); paint();
+  } });
   card.append(panelTitle(t("Scan 3")), note, choose, setCorners, useCorners, autoCorners, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el, sunRow.el, save, buttons);
   /** what is put away while the corners are being set, and before there is a panel */
-  const ofPanel = [setCorners, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el, sunRow.el, save, buttons.lastElementChild as HTMLElement];
+  const ofPanel = [setCorners, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el, sunRow.el, save, buttons.lastElementChild as HTMLElement];
   // a small turning mark, in a corner, while the depth is being read
   const wait = document.createElement("div");
   wait.style.cssText = `position:absolute;right:24px;bottom:24px;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:4px solid transparent;border-top-color:${C.ink};border-left-color:${C.ink};display:none`;
   veil.append(wait);
   wait.animate?.([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 900, iterations: Infinity });
-  let cutOffered = true;
   const showing = (made: boolean, corners: boolean, waiting = false): void => {
     for (const el of ofPanel) el.style.display = (made || waiting) && !corners ? "" : "none";
     // (nothing can be saved or added before there is a panel)
     if (waiting) save.style.display = (buttons.lastElementChild as HTMLElement).style.display = "none";
-    if (!cutOffered) cutRow.el.style.display = "none";
     wait.style.display = waiting && !corners ? "block" : "none";
     if (!useModel.checked) fineRow.el.style.display = deeperRow.el.style.display = "none";
-    useCorners.style.display = autoCorners.style.display = corners ? "" : "none";
+    useCorners.style.display = autoCorners.style.display = cutRow.el.style.display = corners ? "" : "none";
     view.style.display = (made || waiting) && !corners ? "block" : "none";
     flat.style.display = corners ? "block" : "none";
   };
@@ -97,9 +100,12 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const flat = document.createElement("canvas");
   flat.style.cssText = `${view.style.cssText};display:none;cursor:crosshair`;
   veil.append(flat);
-  let pick: { photo: HTMLCanvasElement; corners: Corners; done: (set: Corners | null) => void } | null = null, place = { x: 0, y: 0, k: 1 }, dragged = -1;
+  let pick: { photo: HTMLCanvasElement; corners: Corners; removed: (corners: Corners) => [number, number][][]; done: (set: Corners, cut: boolean) => void } | null = null,
+    patches: [number, number][][] = [], place = { x: 0, y: 0, k: 1 }, dragged = -1;
   // (a canvas cannot read the page's colour names: the numbers themselves)
   const dark = `#${HEX.ink.toString(16).padStart(6, "0")}`, light = `#${HEX.paper.toString(16).padStart(6, "0")}`;
+  /** What the background tick would take away, worked out anew (not while a mark is being dragged). */
+  function shade(): void { patches = pick && cut.checked ? pick.removed(pick.corners) : []; }
   function paint(): void {
     if (!pick || veil.style.display === "none") return;
     const { clientWidth: w, clientHeight: h } = flat, ratio = window.devicePixelRatio, g = flat.getContext("2d")!;
@@ -108,6 +114,9 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
     const k = Math.min((w - 48) / pick.photo.width, (h - 48) / pick.photo.height);
     place = { k, x: (w - pick.photo.width * k) / 2, y: (h - pick.photo.height * k) / 2 };
     g.drawImage(pick.photo, place.x, place.y, pick.photo.width * k, pick.photo.height * k);
+    g.beginPath();
+    for (const patch of patches) { patch.forEach(([x, y], i) => (i ? g.lineTo(place.x + x * k, place.y + y * k) : g.moveTo(place.x + x * k, place.y + y * k))); g.closePath(); }
+    g.globalAlpha = 0.65; g.fillStyle = dark; g.fill(); g.globalAlpha = 1;
     const at = pick.corners.map(([x, y]) => [place.x + x * k, place.y + y * k] as const);
     g.beginPath();
     at.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
@@ -130,12 +139,12 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
     if (far[nearest]! > 40) return;
     dragged = nearest; flat.setPointerCapture(e.pointerId);
   });
-  flat.addEventListener("pointermove", (e) => { if (pick && dragged >= 0) { pick.corners[dragged] = spot(e); paint(); } });
-  for (const type of ["pointerup", "pointercancel"]) flat.addEventListener(type, () => { dragged = -1; });
-  function picked(keep: boolean): void {
+  flat.addEventListener("pointermove", (e) => { if (pick && dragged >= 0) { pick.corners[dragged] = spot(e); patches = []; paint(); } });
+  for (const type of ["pointerup", "pointercancel"]) flat.addEventListener(type, () => { if (dragged < 0) return; dragged = -1; shade(); paint(); });
+  function picked(): void {
     const was = pick;
     pick = null;
-    was?.done(keep ? was.corners : null);
+    was?.done(was.corners, cut.checked);
   }
 
   // the picture of the relief: its own small three.js scene, drawn only when something changes
@@ -211,16 +220,16 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("keyup", onKey, true);
     },
-    /** Show the photo and let the four corners be dragged; `done` gets them, or null for the panel to be found by itself. */
-    pick(photo: HTMLCanvasElement, from: Corners, done: (set: Corners | null) => void): void {
-      pick = { photo, corners: from.map((c) => [...c]) as Corners, done };
-      showing(true, true);
-      paint();
+    /** Show the photo, to choose the part by four corners and whether to remove the background; `done` when the person says to make it. */
+    pick(photo: HTMLCanvasElement, from: Corners, cutting: boolean, removed: (corners: Corners) => [number, number][][], done: (set: Corners, cut: boolean) => void): void {
+      pick = { photo, corners: from.map((c) => [...c]) as Corners, removed, done };
+      cut.checked = cutting;
+      showing(false, true);
+      shade(); paint();
     },
     /** `made`: the panel and its picture, `waiting` while its depth is still being read (the panel is then flat); null before there is a photo. */
-    show(note_: string | null, made: { mesh: PanelMesh; picture: HTMLCanvasElement; width: number; waiting: boolean } | null, background: { on: boolean; offered: boolean }): void {
+    show(note_: string | null, made: { mesh: PanelMesh; picture: HTMLCanvasElement; width: number; waiting: boolean } | null): void {
       setNote(note, note_);
-      cut.checked = background.on; cutOffered = background.offered;
       showing(!!made && !made.waiting, !!pick, !!made?.waiting);
       if (!made) return;
       if (shown !== made.picture) {
