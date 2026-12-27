@@ -7172,4 +7172,13 @@ export const CS: Record<string, string> = {
   "From one edge": "Od jedné hrany",
   "From the other edge": "Od druhé hrany",
   "Drag the outline to where it goes. Click an edge to measure from it.": "Přetáhněte obrys na místo. Kliknutím na hranu měříte od ní.",
+  "Scan 3": "Sken 3",
+  "Smoothing": "Vyhlazení",
+  "Save with colour": "Uložit s barvou",
+  "Add to model": "Přidat do modelu",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "Vyberte fotku řezby pořízenou zpříma na jednobarevném pozadí.",
+  "Type a size above 0.": "Zadejte rozměr větší než 0.",
+  "Drag to turn. The depth is guessed from light and shade.": "Tažením otáčíte. Hloubka je odhadnuta ze světla a stínu.",
+  "The panel could not be added to the model.": "Panel se nepodařilo přidat do modelu.",
+  "Panel added to the model": "Panel přidán do modelu",
 };

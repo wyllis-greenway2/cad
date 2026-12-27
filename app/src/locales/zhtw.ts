@@ -7172,4 +7172,13 @@ export const ZHTW: Record<string, string> = {
   "From one edge": "從一側邊",
   "From the other edge": "從另一側邊",
   "Drag the outline to where it goes. Click an edge to measure from it.": "將輪廓拖到目標位置。點選某條邊可從該邊量起。",
+  "Scan 3": "掃描 3",
+  "Smoothing": "平滑",
+  "Save with colour": "含顏色儲存",
+  "Add to model": "加入模型",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "請選擇一張在純色背景上正面拍攝的雕刻照片。",
+  "Type a size above 0.": "請輸入大於 0 的尺寸。",
+  "Drag to turn. The depth is guessed from light and shade.": "拖曳可旋轉。深度是依明暗推測的。",
+  "The panel could not be added to the model.": "無法將面板加入模型。",
+  "Panel added to the model": "面板已加入模型",
 };

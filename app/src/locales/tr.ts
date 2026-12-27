@@ -7172,4 +7172,13 @@ export const TR: Record<string, string> = {
   "From one edge": "Bir kenardan",
   "From the other edge": "Diğer kenardan",
   "Drag the outline to where it goes. Click an edge to measure from it.": "Ana hattı yerine sürükleyin. Bir kenardan ölçmek için ona tıklayın.",
+  "Scan 3": "Tarama 3",
+  "Smoothing": "Yumuşatma",
+  "Save with colour": "Renkli kaydet",
+  "Add to model": "Modele ekle",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "Düz bir arka planda tam karşıdan çekilmiş bir oyma fotoğrafı seçin.",
+  "Type a size above 0.": "0'dan büyük bir ölçü yazın.",
+  "Drag to turn. The depth is guessed from light and shade.": "Döndürmek için sürükleyin. Derinlik ışık ve gölgeden tahmin edilir.",
+  "The panel could not be added to the model.": "Panel modele eklenemedi.",
+  "Panel added to the model": "Panel modele eklendi",
 };

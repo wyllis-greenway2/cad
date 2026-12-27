@@ -16083,3 +16083,8 @@ The AI offered to compare Connect's layouts with the Fastener tool's on test blo
 The AI asked to open the fresh capture page in a browser to reproduce the Start problem.
 
 > Yes, run that check
+
+## in_3779 — 2026-12-27 — directive
+With a photo of a square carved wooden panel with a deity in a ring at its middle.
+
+> Dear mr claude, can you help me work on claude/exciting-ptolemy-rdfums ? I am interested in creating a tool that can make a 3d mesh of a 2d object. Lets do this project in our own folder so if it doesn't work we can delete it from the app easily. Lets put it under ... menu as scan 3. What I want to do is be able to upload an image like this, and have it create a 3d panel that looks the same.

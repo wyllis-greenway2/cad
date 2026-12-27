@@ -7172,4 +7172,13 @@ export const TH: Record<string, string> = {
   "From one edge": "จากขอบหนึ่ง",
   "From the other edge": "จากขอบอีกด้าน",
   "Drag the outline to where it goes. Click an edge to measure from it.": "ลากเส้นขอบไปยังตำแหน่ง คลิกขอบเพื่อวัดจากขอบนั้น",
+  "Scan 3": "สแกน 3",
+  "Smoothing": "ความเรียบ",
+  "Save with colour": "บันทึกพร้อมสี",
+  "Add to model": "เพิ่มลงในโมเดล",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "เลือกภาพงานแกะสลักที่ถ่ายตรงจากด้านหน้าบนพื้นหลังเรียบ",
+  "Type a size above 0.": "พิมพ์ขนาดที่มากกว่า 0",
+  "Drag to turn. The depth is guessed from light and shade.": "ลากเพื่อหมุน ความลึกคาดเดาจากแสงและเงา",
+  "The panel could not be added to the model.": "ไม่สามารถเพิ่มแผงลงในโมเดลได้",
+  "Panel added to the model": "เพิ่มแผงลงในโมเดลแล้ว",
 };

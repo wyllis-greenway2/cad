@@ -7172,4 +7172,13 @@ export const EN: readonly string[] = [
   "From one edge",
   "From the other edge",
   "Drag the outline to where it goes. Click an edge to measure from it.",
+  "Scan 3",
+  "Smoothing",
+  "Save with colour",
+  "Add to model",
+  "Choose a photo of a carving, taken straight on, on a plain background.",
+  "Type a size above 0.",
+  "Drag to turn. The depth is guessed from light and shade.",
+  "The panel could not be added to the model.",
+  "Panel added to the model",
 ];

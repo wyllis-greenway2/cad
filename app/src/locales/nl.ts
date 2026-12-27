@@ -7172,4 +7172,13 @@ export const NL: Record<string, string> = {
   "From one edge": "Vanaf een rand",
   "From the other edge": "Vanaf de andere rand",
   "Drag the outline to where it goes. Click an edge to measure from it.": "Sleep de omtrek naar zijn plek. Klik een rand om daarvanaf te meten.",
+  "Scan 3": "Scan 3",
+  "Smoothing": "Vloeiend maken",
+  "Save with colour": "Opslaan met kleur",
+  "Add to model": "Aan model toevoegen",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "Kies een foto van houtsnijwerk, recht van voren, op een effen achtergrond.",
+  "Type a size above 0.": "Typ een maat groter dan 0.",
+  "Drag to turn. The depth is guessed from light and shade.": "Sleep om te draaien. De diepte is geschat uit licht en schaduw.",
+  "The panel could not be added to the model.": "Het paneel kon niet aan het model worden toegevoegd.",
+  "Panel added to the model": "Paneel aan het model toegevoegd",
 };

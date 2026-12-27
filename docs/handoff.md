@@ -12048,3 +12048,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3319 — 2026-12-27
 
 `in_3778`: ran the fresh capture page once in headless Chromium with a simulated camera, on the dev server. On `localhost`, Start, both recordings and saving worked. On a plain http network address the page has no camera and says so; it now names the address to put in the browser's flag. The phone's own failure was not reproduced.
+
+## Handoff 3320 — 2026-12-27
+
+`in_3779`: Scan 3 (`dec_scan3d`, `app/src/scan3d/`). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs; a one-off node script of `relief.ts` alone on the owner's photo (crop right, surface closed, hillshade looks like the carving). **Not run:** the app, the screen, Add to model, the `.glb` file. Depth is from light and shade; a depth model (e.g. Depth Anything V2 Small, licence to be read first) is the proposed next step if figures come out too flat, not agreed.

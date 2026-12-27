@@ -7172,4 +7172,13 @@ export const PL: Record<string, string> = {
   "From one edge": "Od jednej krawędzi",
   "From the other edge": "Od drugiej krawędzi",
   "Drag the outline to where it goes. Click an edge to measure from it.": "Przeciągnij obrys na miejsce. Kliknij krawędź, by mierzyć od niej.",
+  "Scan 3": "Skan 3",
+  "Smoothing": "Wygładzanie",
+  "Save with colour": "Zapisz z kolorem",
+  "Add to model": "Dodaj do modelu",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "Wybierz zdjęcie płaskorzeźby zrobione na wprost, na gładkim tle.",
+  "Type a size above 0.": "Wpisz rozmiar większy od 0.",
+  "Drag to turn. The depth is guessed from light and shade.": "Przeciągnij, aby obrócić. Głębokość jest zgadywana ze światła i cienia.",
+  "The panel could not be added to the model.": "Nie udało się dodać płyciny do modelu.",
+  "Panel added to the model": "Płycina dodana do modelu",
 };

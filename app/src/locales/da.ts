@@ -7172,4 +7172,13 @@ export const DA: Record<string, string> = {
   "From one edge": "Fra den ene kant",
   "From the other edge": "Fra den anden kant",
   "Drag the outline to where it goes. Click an edge to measure from it.": "Træk omridset på plads. Klik på en kant for at måle fra den.",
+  "Scan 3": "Scan 3",
+  "Smoothing": "Udglatning",
+  "Save with colour": "Gem med farve",
+  "Add to model": "Føj til model",
+  "Choose a photo of a carving, taken straight on, on a plain background.": "Vælg et foto af en udskæring, taget lige forfra mod en ensfarvet baggrund.",
+  "Type a size above 0.": "Skriv en størrelse over 0.",
+  "Drag to turn. The depth is guessed from light and shade.": "Træk for at dreje. Dybden gættes ud fra lys og skygge.",
+  "The panel could not be added to the model.": "Panelet kunne ikke føjes til modellen.",
+  "Panel added to the model": "Panelet er føjet til modellen",
 };
