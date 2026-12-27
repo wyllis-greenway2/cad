@@ -11960,3 +11960,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3297 — 2026-12-27
 
 `in_3746`: asked whether Split part can apply Connect's joints. Read `interaction/connect.ts`; proposed one `lip` step per pair of touching faces after the split, the person to choose the joint. **Not built**; waiting for the answer. **Run:** check_docs.
+
+## Handoff 3298 — 2026-12-27
+
+`in_3747`. "Nothing in view" close up to a face: `lastseen.ts` `inView` dropped the box corners behind the eye; it now cuts the box at the eye. Read and `typecheck` only, not seen in a browser.
