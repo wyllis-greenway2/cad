@@ -6,7 +6,7 @@ import type { Layout } from "../interaction/connectlayout.ts";
 import type { PlaceSpec } from "../interaction/engine.ts";
 import { textButton } from "./look.ts";
 
-export interface ConnectPanel { open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void; /** the places of the parts that have their own; null: this type has none */ lay(l: Layout | null, kind: ConnectKind): void; /** where a face of a different size goes on the larger one; null: nothing to place */ place(spec: PlaceSpec | null): void; /** one more button, or none */ extra(label: string | null, click?: () => void): void }
+export interface ConnectPanel { /** the box that has a change made to every joint of the cut this one is of: shown for such a joint, ticked at first */ all(show: boolean): void; allOn(): boolean; open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void; /** the places of the parts that have their own; null: this type has none */ lay(l: Layout | null, kind: ConnectKind): void; /** where a face of a different size goes on the larger one; null: nothing to place */ place(spec: PlaceSpec | null): void; /** one more button, or none */ extra(label: string | null, click?: () => void): void }
 
 /** Per joint: the first and second numbers' names ("" for none), and which of gap, snap catch, count and the raised side it has. */
 const SHOWN: Record<ConnectKind, [string, string, string]> = {
@@ -14,7 +14,7 @@ const SHOWN: Record<ConnectKind, [string, string, string]> = {
   hook: ["Width", "Length", "gscf"], rail: ["Width", "Height", "gf"], finger: ["", "", "gc"], dovetail: ["", "", "gc"], mitre: ["Spline", "", "g"],
   halflap: ["", "Length", "g"], scarf: ["", "Length", "g"], fingerscarf: ["", "Length", "gc"],
 };
-const NAMES: Record<ConnectKind, string> = {
+export const NAMES: Record<ConnectKind, string> = {
   lip: "Lip", tongue: "Tongue and groove", pegs: "Pegs and sockets", pins: "Loose pins", hook: "Snap hooks", rail: "Sliding dovetail", finger: "Finger joint", dovetail: "Dovetail joint",
   mitre: "Mitre with spline", halflap: "Half-lap", scarf: "Scarf", fingerscarf: "Finger scarf",
 };
@@ -43,6 +43,11 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
   const rows = [panelRow("Width", boxes.width, unitName("mm")), panelRow("Height", boxes.height, unitName("mm")), panelRow("Gap", boxes.gap, unitName("mm"))];
   const counted = panelRow("Count", boxes.count), snapped = panelRow("Snap catch", boxes.snap, unitName("mm")), sided = panelRow("Raised side", side);
   const note = noteBox("warn");
+  const every1 = document.createElement("input");
+  every1.type = "checkbox";
+  every1.addEventListener("change", () => change(values));
+  const everyRow = panelRow("All joints of this cut", every1);
+  everyRow.el.style.display = "none";
   setNote(note, null);
   // where the parts stand (`connectlayout.ts`): the Fastener tool's patterns, by number or spacing; each part is then dragged in the view
   let layout: Layout | null = null;
@@ -92,10 +97,12 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
   const prompt = noteBox("info"), typeRow = panelRow("Type", type);
   setNote(prompt, null);
   const form = document.createElement("div");
-  form.append(typeRow.el, sided.el, ...rows.map((r) => r.el), snapped.el, counted.el, laidForm, spotForm);
+  form.append(everyRow.el, typeRow.el, sided.el, ...rows.map((r) => r.el), snapped.el, counted.el, laidForm, spotForm);
   el.append(panelTitle("Connect"), prompt, note, form, moreButton, panelButtons({ label: "Cancel", click: cancel }, { label: "Done", click: () => { read(); done(); } }));
   return {
     typed,
+    all: (show) => { everyRow.el.style.display = show ? "" : "none"; every1.checked = show; },
+    allOn: () => every1.checked,
     open: (v, kinds) => {
       values = v;
       for (const k of ["width", "height", "gap", "snap"] as const) boxes[k].value = lengthTypedText(v[k]);

@@ -285,6 +285,7 @@ export interface Frame {
   cutMark?: [number, number] | null;
   /** the largest piece Split part made its lines for, to be typed again */
   splitMax?: string | null;
+  splitJoint?: string;
   sectionPlanes: { ref: Ref; /** a guide drawn for a tool (the mirror's plane), not a sheet: no icons */ guide?: true; /** a cut plane picked, and one left out of its cut */ picked?: boolean; off?: boolean; /** an open run of points, drawn over everything */ path?: boolean; selected: boolean; /** the pointer is on its edge */ hover?: boolean; cutting: boolean; corners: Vec3[] }[];
   /** the sheets that are cutting the view (`in_416`, any number: `in_459`); the normal points to the half cut away */
   sections: { at: Vec3; n: Vec3; corners: Vec3[]; /** the bodies it does not cut (`in_2816`): their triangles, as ranges of the mesh's index list; absent: it cuts every body */ skip?: [number, number][] }[];
@@ -920,6 +921,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sections: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, corners: squareOf(c.centre, c.u, c.v, c.extent), ...((skip) => (skip ? { skip } : {}))(uncutRanges(outcome, c.bodies)) })),
     cutMark: cutMarkAt(s, size.w, size.h),
     splitMax: s.partCut?.auto && !s.partCut.preview ? lengthSetText(s.partCut.auto.max) : null,
+    splitJoint: s.partCut?.auto?.joint ?? "",
     sectionPlanes: [...seamSheets(s), ...index.sections.filter((p) => p.extent !== undefined).map((p) => { const pl = p; return { ref: pl.ref, selected: sectionNow(s)?.ref === pl.ref, hover: s.session.hover === pl.ref, cutting: !!pl.cut, corners: (() => { const live = sectionNow(s); return live && live.ref === pl.ref ? squareOf(live.centre, live.u, live.v, pl.extent!) /* (its stored square, shifted and turned live: the one a click finds and the sketch on it lies square to; made afresh from the normal it jumped when the plane was selected, after review of `in_2704`) */ : squareOf(add(pl.at, scale(add(pl.u, pl.v), pl.extent! / 2)) as Vec3, pl.u, pl.v, pl.extent!); })() }; }), ...mirrorGuide(s)],
     fadeBody: fadeBodyOf(s, outcome.kernel?.mesh ?? null),
     worldHidden: s.worldHidden,

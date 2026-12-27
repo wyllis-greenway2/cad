@@ -12016,3 +12016,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3311 — 2026-12-27
 
 `in_3769`, `in_3770`: the fresh capture page has one dial of sides and the lowest tilt reached, no heights. A live model on the laptop is the proposed next step, not agreed. Syntax and docs checked only; not run.
+
+## Handoff 3312 — 2026-12-27
+
+`in_3771`: joints from Split part (`jointsCommand`, `putJoints`, `withSiblings`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing tried in a browser; the pegs, pins, hooks and rail of Connect had never been run either.

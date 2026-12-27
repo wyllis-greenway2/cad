@@ -1,6 +1,7 @@
 // The Connect tool (`dec_connect_tool`): mating features on the seam of two bodies. So far a lip: two rim faces that lie on each other give a History step `lip`, one side raised and the other grooved.
 import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
+import { formatId } from "../shared/ref.ts";
 import type { Ref } from "../shared/ref.ts";
 import { outlineText, flatten, spin, turnsOf, placeText, placeOfText, type PlaceSpec } from "./engine.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -187,3 +188,25 @@ export const lipCommand = (id: string, f: ConnectFaces, v: LipValues, laid?: { a
   type: "addStep",
   step: { id, type: "lip", parts: [], params: { a: f.a, abody: f.abody, ...(f.alone ? {} : { b: f.b, bbody: f.bbody }), ...(f.place ? { put: placeText(f.place), lay: f.lay } : f.apart ? { fit: f.twist ?? 0 } : {}), kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, ...(v.snap > 0 && (v.kind === "lip" || v.kind === "tongue" || v.kind === "hook") ? { snap: v.snap } : {}), ...(v.flip ? { flip: 1 } : {}), ...(laid ? { ...laid, lay: f.lay } : {}) } },
 });
+
+/** The joints Split part offers: those that go on two solid faces lying on each other, as the pieces of a cut have. */
+export const SPLIT_JOINTS = ["pegs", "pins", "hook", "rail"] as const satisfies readonly ConnectKind[];
+
+/**
+ * A joint of one kind on every seam between the pieces of a cut (`dec_part_cutter`, `dec_connect_tool`): the same step Connect makes by hand, one to each pair of faces that lie on each other, marked
+ * with the cut so that its window can change them all. Null where no two pieces touch face to face.
+ */
+export function jointsCommand(s: Scene, split: string, kind: ConnectKind): Command | null {
+  const step = s.steps.find((x) => x.id === split);
+  if (!step) return null;
+  const pieces = (body: string): boolean => body === `x_${split}` || body.startsWith(`x_${split}.`) || body === String(step.params.fbody);
+  const rims = (Object.keys(s.parts) as Ref[]).flatMap((r) => { const q = rimAt(s, r); return q && pieces(q.body) ? [q] : []; });
+  const commands: Command[] = [];
+  rims.forEach((a, i) => rims.slice(i + 1).forEach((b) => {
+    const found = meets(a, b) ? connectFaces(s, [a.ref, b.ref]) : null;
+    if (!found?.ok) return;
+    const made = lipCommand(formatId("s", s.counter + 1 + commands.length), found.faces, lipValues(found.faces, kind));
+    if (made.type === "addStep") commands.push({ ...made, step: { ...made.step, params: { ...made.step.params, cut: String(step.params.cutsketch) } } });
+  }));
+  return commands.length ? { type: "batch", commands } : null;
+}

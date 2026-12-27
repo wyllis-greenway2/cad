@@ -118,7 +118,7 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitSize } from "./ui/splitsize.ts";
 import { createConnectPanel } from "./ui/connectpanel.ts";
-import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, LAID, connectAlone, placing, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, LAID, connectAlone, placing, jointsCommand, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
 import { layFace, layOut, defaultLayout, layoutView, placingOf, dragPlace, measureFrom, sidesOf as placeSides, placeLines, placed as placedOn, type Placing, type Layout, type LayFace, type Laid } from "./interaction/connectlayout.ts";
 import { nearestOnLine } from "./interaction/holemove.ts";
 import { dot } from "./math/vec.ts";
@@ -899,7 +899,7 @@ const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld(
   (l) => { if (connectJob?.layout && connectHeld()) { connectJob.layout = l; connectMake(connectJob.values); } },
   () => { if (connectJob?.layout && connectHeld()) { connectJob.layout = { ...connectJob.layout, moved: {}, removed: [] }; connectJob.picked = null; connectMake(connectJob.values); } },
   (s) => { if (connectJob?.faces.place && connectHeld()) { connectJob.faces = { ...connectJob.faces, place: s }; connectMake(connectJob.values); } });
-const splitSize = createSplitSize(document.body, (text) => dispatch({ type: "runAction", id: `cutter:max:${text}` }), () => dispatch({ type: "runAction", id: "cutter:drop" }), () => dispatch({ type: "runAction", id: "cutter:show" }));
+const splitSize = createSplitSize(document.body, (text) => dispatch({ type: "runAction", id: `cutter:max:${text}` }), () => dispatch({ type: "runAction", id: "cutter:drop" }), () => dispatch({ type: "runAction", id: "cutter:show" }), (kind) => dispatch({ type: "runAction", id: `cutter:joint:${kind}` }));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID }), () => dispatch({ type: "explodeReset" })); // (the exploded view: Reset, one slider and the way back, `dec_feature_assembly_aids`)
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
@@ -2134,6 +2134,19 @@ let lastText: Partial<TextAnswers> | null = null;
  * The Text tool (`dec_feature_text`, `in_2703`, `in_2704`): a question for the words, the font, the height and the angle; then a new text waits for the click that says where it starts. With a text selected the
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
+/** The joints of a split, put on once its pieces are made (`jointsDue`): one change of History for all of them. */
+function putJoints() {
+  const due = state.jointsDue;
+  if (!due || state.partCut || state.session.outcome.kernel?.stale) return;
+  state = { ...state, jointsDue: null };
+  const now = scene(state.session);
+  if (now.steps.at(-1)?.id !== due.step) return; // (something else was done meanwhile)
+  const made = jointsCommand(now, due.step, due.kind);
+  if (!made) return say("no two pieces touch face to face: no joints were made");
+  state = { ...state, session: run(state.session, made, { watchAll: true }) };
+  saidAgain();
+  dirty = true;
+}
 /** Connect (`dec_connect_tool`): the lip is made at once, sized from the wall; the window then makes it again for each number, or takes it away. */
 let connectJob: { base: Session; faces: ConnectFaces; step: string; kind: LipValues["kind"]; values: LipValues; /** the model before the connector, which its places are laid on */ before: ReturnType<typeof scene>; /** where the parts stand, for the types whose parts have places */ layout: Layout | null; face: LayFace | null; laid: Laid | null; picked: number | null; drag: number | null; /** a face of a different shape being put on the larger one, and the drag of its outline */ placing: Placing | null; grab: [number, number, number] | null; /** a connector opened again by its step's pencil: the session as the window last left it */ edit?: Session } | null = null;
 /** the faces picked so far while the window asks for them */
@@ -2193,6 +2206,7 @@ function connectBegin(found: ConnectFaces) {
   if (kept && faces.lay === "a" && values.kind === kept.values.kind) connectJob.layout = kept.layout;
   connectPanel.typed.clear();
   connectPanel.open(values, kindsFor(faces));
+  connectPanel.all(false);
   connectMake(values);
 }
 /** A connector's pencil: its window again, on the step's own numbers (the numbers in the list are there too). */
@@ -2209,6 +2223,7 @@ function connectReopen(id: string, params: Readonly<Record<string, number | stri
   if (typeof params.layout === "string" && params.layout) { try { connectJob.layout = JSON.parse(params.layout) as Layout; } catch { /* (made again from nothing) */ } }
   connectPanel.typed.clear();
   connectPanel.open(values, kindsFor(faces));
+  connectPanel.all(typeof params.cut === "string");
   connectShow();
   connectLay(values);
 }
@@ -2362,12 +2377,25 @@ function connectMake(v: LipValues) {
   const lip: Command = connectJob.edit
     ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, snap: v.snap, flip: v.flip ? 1 : 0, at: laid?.at ?? "", layout: laid?.layout ?? "", lay: connectJob.faces.lay, put: connectJob.faces.place ? placeText(connectJob.faces.place) : "" } }
     : lipCommand(connectJob.step, connectJob.faces, v, laid);
-  const next = run(connectJob.base, lip, { watchAll: true });
+  const next = run(connectJob.base, connectJob.edit ? withSiblings(connectJob, lip, v) : lip, { watchAll: true });
   state = { ...state, session: next };
   if (connectJob.edit) connectJob.edit = next;
   connectPanel.say(next.outcome.errors[connectJob.step] ?? (crowd ? "some of them overlap: use fewer, smaller ones or another row" : v.kind === "hook" && connectJob.faces.wall !== null && (1.5 * connectJob.faces.wall * 0.4 * v.snap) / (v.height * v.height) > 0.03 ? "this arm is short for how far it bends: it may break" : (v.kind === "lip" || v.kind === "tongue" || v.kind === "pegs" || v.kind === "pins") && connectJob.faces.wall !== null && v.width + v.gap >= connectJob.faces.wall ? "the connector is as wide as the wall or wider" : null));
   saidAgain();
   dirty = true;
+}
+/** A joint of a split changed: the same change to the cut's other joints, each sized for its own faces, with what was typed in the window. */
+function withSiblings(job: NonNullable<typeof connectJob>, own: Command, v: LipValues): Command {
+  const steps = scene(job.base).steps, cut = steps.find((x) => x.id === job.step)?.params.cut;
+  if (cut === undefined || !connectPanel.allOn()) return own;
+  const typed = Object.fromEntries([...connectPanel.typed].map((k) => [k, v[k]]));
+  const others = steps.filter((x) => x.type === "lip" && x.id !== job.step && x.params.cut === cut).map((x): Command => {
+    const p = x.params, same = p.kind === v.kind;
+    const sizes = same ? { width: Number(p.width), height: Number(p.height), gap: Number(p.gap), count: Number(p.count), snap: Number(p.snap ?? 0) } : lipValues(stepFaces(job.before, p), v.kind);
+    const { width, height, gap, count, snap } = { ...sizes, ...typed };
+    return { type: "setStepParams", id: x.id, params: { kind: v.kind, width, height, gap, count, snap, flip: v.flip ? 1 : 0, ...(same && !connectPanel.typed.has("count") ? {} : { at: "", layout: "" }) } };
+  });
+  return { type: "batch", commands: [own, ...others] };
 }
 function connectEnd(keep: boolean) {
   if (connectJob && !keep && connectHeld()) { state = { ...state, session: connectJob.base }; saidAgain(); dirty = true; }
@@ -3580,6 +3608,7 @@ function frame(now: number) {
 }
 function drawFrame(now: number) {
   settleHistory();
+  putJoints();
   if (speedFrameAt !== null) { // (the frame before drew: how long until this one, `dec_speed_check`)
     if (document.visibilityState === "visible" && speed.add(now - speedFrameAt, now)) { software = drawsInSoftware(view.graphicsName()); dirty = true; }
     speedFrameAt = null;
@@ -3680,7 +3709,7 @@ function drawFrame(now: number) {
     cutMark.update(dctx.open ? null : f.cutMark ?? null);
     if (connectJob && !connectHeld()) connectEnd(true);
     connectWaiting();
-    splitSize.update(dctx.open ? null : f.splitMax ?? null);
+    splitSize.update(dctx.open ? null : f.splitMax ?? null, f.splitJoint);
     view.setSection(m.sections);
     if (sculptJob && state.cam !== sculptSeen) { sculptSeen = state.cam; if (sculptPointer) sculptRing(...sculptPointer); } // (zoomed or turned: the disc keeps its size on the screen)
     view.setUnclipped(m.unclipped);

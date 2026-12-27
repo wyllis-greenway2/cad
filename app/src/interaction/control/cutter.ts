@@ -20,6 +20,7 @@ import { linePoints, moldingAlong } from "../molding.ts";
 import { spanLoop, hullCut, merged, onSheet, runsTo, toSide, trimmed, across as acrossBox, planeThrough, folded, roundBox, boxFaces } from "../cutsurface.ts";
 import { scene as sceneOf, run, clearSelection, refresh } from "../session.ts";
 import { nextId, lookup } from "../../operation/scene.ts";
+import { SPLIT_JOINTS } from "../connect.ts";
 import type { Scene } from "../../operation/scene.ts";
 import { curvePoints, segmentOf, normalOfPlane } from "../../operation/part.ts";
 import type { Line, Plane } from "../../operation/part.ts";
@@ -389,7 +390,7 @@ export function cutterEnter(s: AppState): AppState {
 /** While the cut is shown: Enter keeps it, Escape takes it back to the lines, the view is free, and anything else takes it back first. */
 function previewing(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, env: Env) => AppState): AppState {
   const held = s.partCut!.preview!;
-  if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && (i.id === "tool:cutter" || i.id === "cutter:apply"))) return { ...s, partCut: null, exploded: null, explodeIn: null, explodeOut: goingBack(s), explodeKept: held.kept, explodePicks: [], menu: null, sketchHid: { step: null, sketch: s.partCut!.id, after: null, said: null, centre: null }, session: { ...clearSelection(refresh(held.applied)), message: null } }; // (`refresh`: the kernel's answers that came while it was looked at; kept from before them it stayed "Working")
+  if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && (i.id === "tool:cutter" || i.id === "cutter:apply"))) return { ...s, partCut: null, jointsDue: s.partCut!.auto?.joint ? { step: sceneOf(held.applied).steps.at(-1)!.id, kind: s.partCut!.auto.joint } : null, exploded: null, explodeIn: null, explodeOut: goingBack(s), explodeKept: held.kept, explodePicks: [], menu: null, sketchHid: { step: null, sketch: s.partCut!.id, after: null, said: null, centre: null }, session: { ...clearSelection(refresh(held.applied)), message: null } }; // (`refresh`: the kernel's answers that came while it was looked at; kept from before them it stayed "Working")
   const back: AppState = { ...s, session: refresh(held.session), tool: armTool("line"), exploded: null, explodeIn: null, explodeKept: held.kept, explodePicks: [], partCut: { ...s.partCut!, preview: null, over: null } }; // (the pen is in hand again, as before the look)
   if (i.type === "runAction" && i.id === EXPLODE_ID) return { ...back, session: { ...back.session, message: null } }; // (the bar's way out of an exploded view: back to the lines)
   if (i.type === "escape") return { ...back, session: { ...back.session, message: null } };
@@ -541,6 +542,7 @@ function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, 
   if (i.type === "runAction" && i.id === "cutter:show") return cutterEnter(s);
   if (i.type === "runAction" && i.id === "cutter:drop") return { ...s, partCut: null, tool: null, session: { ...(s.partCut.editing ?? s.session), message: null } };
   if (i.type === "runAction" && i.id.startsWith("cutter:max:")) return remade(s, i.id.slice(11));
+  if (i.type === "runAction" && i.id.startsWith("cutter:joint:")) return s.partCut.auto ? { ...s, partCut: { ...s.partCut, auto: { ...s.partCut.auto, joint: SPLIT_JOINTS.find((k) => k === i.id.slice(13)) ?? null } } } : s;
   if (i.type === "click" && !s.menu && s.partCut.mark) { const [x, y] = projector(s.cam, env.w, env.h).project(s.partCut.mark); if (Math.hypot(x - i.x, y - i.y) < MARK) return cutterEnter(s); }
   if (i.type === "hover") s = { ...s, partCut: { ...s.partCut!, mark: markAt(s, i.x, i.y, env), over: !s.tool || (!underWay(s) && !pointed(s, i.x, i.y, env)) ? planeAt(s, i.x, i.y, env)?.key ?? null : null } };
   const picked = s.partCut!.picked ? cutPlanes(s).find((x) => x.key === s.partCut!.picked) : undefined;

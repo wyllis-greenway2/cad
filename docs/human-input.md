@@ -16043,3 +16043,8 @@ Asked about the fresh capture page's three heights.
 Said after the AI proposed one dial of sides, the lowest angle reached and nothing blocking Finish, with a live model as a later step.
 
 > yes make that simpler version
+
+## in_3771 — 2026-12-27 — directive
+(Joints in Split part, after the proposal of one Connect step per pair of touching faces.)
+
+> Can we build it so that you can just use the joint type menu to change the joints on all the parts?
