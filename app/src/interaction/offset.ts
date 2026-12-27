@@ -69,10 +69,11 @@ function sourceOf(scene: Scene, parts: Part[]): OffsetSource | null {
     const rest = !faces.length && parts.every((p) => p.kind === "line" || (p.kind === "corner" && chain.some((l) => l.a === p.ref || l.b === p.ref)));
     const curvy = picked.some((l) => l.center);
     const usable = picked.length > 0 && (lineRefs || rest) && !picked.some((l) => l.bulge || l.spline || l.exact);
-    if (usable && curvy) return drawnOutline(scene, picked); // arcs in it
-    if (usable && !lineRefs && picked.length > 1) return drawnOutline(scene, picked) ?? separateLines(scene, picked); // a chain of straight sides picked by its sides; lines that are not one chain, each on its own
+    if (usable && curvy) { const whole = drawnOutline(scene, picked); if (whole) return whole; } // arcs in it
+    if (usable && !lineRefs && picked.length > 1) { const whole = drawnOutline(scene, picked) ?? separateLines(scene, picked); if (whole) return whole; } // a chain of straight sides picked by its sides; lines that are not one chain, each on its own
     if (usable && lineRefs && parts.length > 1) return offsetSource(scene, [face!]); // a closed figure of straight sides picked with its sides and corners: as the face alone
   }
+  if (parts.length > 1 && parts.every((p) => p.origin === "drawn")) return pieces(scene, parts);
   if (!first || parts.length !== 1 || first.origin !== "drawn") return null;
   const face = first.kind === "face" ? first : null;
   const circle = first.kind === "circle" ? first : face?.disk ? get(face.disk) : null;
@@ -104,6 +105,52 @@ function sourceOf(scene: Scene, parts: Part[]): OffsetSource | null {
     return { kind: "line", plane: planeRef, a, b, origin: scale(add(a, b), 0.5), normal: normalize(cross(normalOfPlane(pl), dir)) };
   }
   return null;
+}
+
+/**
+ * Any other handful of drawn things (lines that branch, several chains, figures with loose lines): the lines picked, with the sides of the figures picked, are cut into runs that each make one chain (a run ends
+ * where three lines or more meet), and each run and circle is offset on its own. What was selected is never refused just for not being one outline.
+ */
+function pieces(scene: Scene, parts: Part[]): OffsetSource | null {
+  const get = lookup(scene);
+  const lines = new Map<Ref, Line>();
+  const circles = new Map<Ref, Part>();
+  for (const p of parts) {
+    const refs = p.kind === "face" ? (p.disk ? [p.disk] : p.loop) : [p.ref];
+    for (const r of refs) {
+      const q = get(r);
+      if (q?.kind === "line" && !q.bulge && !q.spline && !q.exact) lines.set(q.ref, q);
+      else if (q?.kind === "circle") circles.set(q.ref, q);
+    }
+  }
+  const at = new Map<Ref, Line[]>();
+  for (const l of lines.values()) for (const r of [l.a, l.b]) at.set(r, [...(at.get(r) ?? []), l]);
+  const used = new Set<Ref>();
+  const runs: Line[][] = [];
+  /** the run that leaves `from` by `l`: on through every point where just two lines meet */
+  const follow = (l: Line, from: Ref): void => {
+    const run: Line[] = [];
+    let next: Line | undefined = l, cur = from;
+    while (next && !used.has(next.ref)) {
+      used.add(next.ref);
+      run.push(next);
+      cur = next.a === cur ? next.b : next.a;
+      const here: Line[] = at.get(cur) ?? [];
+      next = here.length === 2 ? here.find((x) => !used.has(x.ref)) : undefined;
+    }
+    if (run.length) runs.push(run);
+  };
+  for (const [point, here] of at) if (here.length !== 2) for (const l of here) if (!used.has(l.ref)) follow(l, point);
+  for (const l of lines.values()) if (!used.has(l.ref)) follow(l, l.a); // (closed runs)
+  const items: OffsetSource[] = [];
+  for (const run of runs) {
+    const it = run.length === 1 && !run[0]!.center ? sourceOf(scene, [run[0]!]) : drawnOutline(scene, run);
+    if (it) items.push(it);
+  }
+  for (const c of circles.values()) { const it = sourceOf(scene, [c]); if (it) items.push(it); }
+  const first = items[0];
+  if (!first || items.some((it) => it.plane !== first.plane)) return null;
+  return items.length === 1 ? first : { kind: "group", plane: first.plane, items, origin: first.origin, normal: first.normal };
 }
 
 /** Straight lines on one plane that do not make a chain: each is offset alone, all to the same side as the first. */

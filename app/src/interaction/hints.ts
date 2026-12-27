@@ -425,30 +425,59 @@ export function arcBulgeHint(spent: Scene, pl: Plane, a: Vec3, b: Vec3, cursor: 
   const tol = (settings.sketch.hintDeg * Math.PI) / 180;
   const cross = (p: V2, r: V2) => p[0] * r[1] - p[1] * r[0];
   const centreNow: V2 = ((): V2 => { const t = (h * h - (L / 2) * (L / 2)) / (2 * h); return [M[0] + perp[0] * t, M[1] + perp[1] * t]; })();
-  let best: { err: number; h: number; hint: Hint } | null = null;
+  const found: { err: number; h: number; end: 0 | 1; hint: Hint }[] = [];
+  const straight = linesThrough(scene, pl);
   for (const end of [0, 1] as const) {
     const P = end === 0 ? A : B;
-    for (const R of roundsThrough(scene, pl, P)) {
-      const Rc = localOf(pl, R.center);
-      const dRc = unit([Rc[0] - P[0], Rc[1] - P[1]]);
-      const den = cross(perp, dRc);
-      if (Math.abs(den) < 1e-9) continue;
-      const t = cross([P[0] - M[0], P[1] - M[1]], dRc) / den; // (where the centre of the arc that meets R smoothly at P stands on the chord's bisector)
+    // the way from P to the centre of an arc that would meet smoothly there: towards the centre of a round, square to a straight line
+    const ways: { ref: Ref; way: V2 }[] = [
+      ...roundsThrough(scene, pl, P).map((R) => { const Rc = localOf(pl, R.center); return { ref: R.ref, way: unit([Rc[0] - P[0], Rc[1] - P[1]]) }; }),
+      ...straight.filter((l) => onSegment(P, l.a, l.b)).map((l) => { const d = unit([l.b[0] - l.a[0], l.b[1] - l.a[1]]); return { ref: l.ref, way: [-d[1], d[0]] as V2 }; }),
+    ];
+    for (const { ref, way } of ways) {
+      const den = cross(perp, way);
+      if (Math.abs(den) < 1e-9) continue; // (the line or round is met smoothly only by a flat arc)
+      const t = cross([P[0] - M[0], P[1] - M[1]], way) / den; // (where the centre of the arc that meets it smoothly at P stands on the chord's bisector)
       const root = Math.sqrt(t * t + (L / 2) * (L / 2));
       const target = h > 0 ? t + root : t - root;
       const r1 = unit([P[0] - centreNow[0], P[1] - centreNow[1]]);
-      const r2 = unit([P[0] - Rc[0], P[1] - Rc[1]]);
-      const err = Math.acos(Math.max(-1, Math.min(1, Math.abs(r1[0] * r2[0] + r1[1] * r2[1]))));
-      if (err <= tol && (!best || err < best.err)) best = { err, h: target, hint: { kind: "tangent", ref: R.ref, end } };
+      const err = Math.acos(Math.max(-1, Math.min(1, Math.abs(r1[0] * way[0] + r1[1] * way[1]))));
+      if (err <= tol) found.push({ err, h: target, end, hint: { kind: "tangent", ref, end } });
     }
   }
-  return best ? { at: liftOf(pl, [M[0] + perp[0] * best.h, M[1] + perp[1] * best.h]), hints: [best.hint] } : none;
+  const best = found.sort((x, y) => x.err - y.err)[0];
+  if (!best) return none;
+  // the other end too, when the same arc meets it smoothly (a half round on two parallel sides)
+  const other = found.find((x) => x.end !== best.end && Math.abs(x.h - best.h) <= 1e-6 * Math.max(1, L));
+  return { at: liftOf(pl, [M[0] + perp[0] * best.h, M[1] + perp[1] * best.h]), hints: other ? [best.hint, other.hint] : [best.hint] };
 }
+
+/** The straight lines of this plane an arc can run on smoothly from: the drawn ones and the body's straight edges as they fall on it. */
+function linesThrough(scene: Scene, pl: Plane): { ref: Ref; a: V2; b: V2 }[] {
+  const get = (r: Ref) => scene.parts[r];
+  const n = normalOfPlane(pl);
+  const out: { ref: Ref; a: V2; b: V2 }[] = [];
+  for (const p of Object.values(scene.parts)) {
+    if (p.kind !== "line" || p.origin !== "drawn" || p.center || p.bulge || p.spline || p.exact || p.derived) continue;
+    const q = segmentOf(get, p.ref);
+    if (q && q.every((x) => Math.abs(dot(sub(x, pl.at), n)) <= 1e-3)) out.push({ ref: p.ref, a: localOf(pl, q[0]), b: localOf(pl, q[1]) });
+  }
+  for (const l of anchorLines(scene, pl, {})) out.push({ ref: l.ref, a: localOf(pl, l.a), b: localOf(pl, l.b) });
+  return out;
+}
+const onSegment = (p: V2, a: V2, b: V2): boolean => {
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-9) return false;
+  const along = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / len;
+  return Math.abs((p[0] - a[0]) * dy - (p[1] - a[1]) * dx) / len <= 1e-4 && along >= -1e-4 && along <= len + 1e-4;
+};
 
 /**
  * The constraints (kind and parts) to add once a line or an arc is made with the hints it took (`in_280`, `in_281`: one function for both): `ends` are what each end was put on (an on-line or on-circle hint for the
  * first and for the second end), `hints` the rest (level, upright, parallel, square, as long as, tangent). A tangent that is at an end also puts that end on the circle, if it was not already.
  */
+const isStraight = (p: Scene["parts"][string] | undefined): boolean => p?.kind === "line" && !p.center && !p.circle && !p.spline && !p.bulge;
 export function hintRelations(scene: Scene, curve: Ref, ends: readonly (readonly Hint[])[], hints: readonly Hint[]): { kind: Hint["kind"]; parts: Ref[] }[] {
   const part = scene.parts[curve];
   if (part?.kind !== "line") return [];
@@ -458,7 +487,7 @@ export function hintRelations(scene: Scene, curve: Ref, ends: readonly (readonly
   ends.forEach((hs, i) => { for (const h of hs) if (h.ref && isPlace(h)) { on.add(`${i}:${h.ref}`); out.push({ kind: h.kind, parts: [corner(i), h.ref] }); } });
   for (const h of hints) {
     if (isPlace(h)) continue; // (an end's: they are in `ends`)
-    if (h.kind === "tangent" && h.ref && h.end !== undefined && !on.has(`${h.end}:${h.ref}`)) { on.add(`${h.end}:${h.ref}`); out.push({ kind: "onCircle", parts: [corner(h.end), h.ref] }); }
+    if (h.kind === "tangent" && h.ref && h.end !== undefined && !isStraight(scene.parts[h.ref]) && !on.has(`${h.end}:${h.ref}`)) { on.add(`${h.end}:${h.ref}`); out.push({ kind: "onCircle", parts: [corner(h.end), h.ref] }); }
     out.push({ kind: h.kind, parts: h.kind === "horizontal" || h.kind === "vertical" ? [curve] : [curve, h.ref!] });
   }
   return out;

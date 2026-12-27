@@ -12028,3 +12028,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3314 — 2026-12-27
 
 `in_3773`: joints from Split part (`jointsCommand`, `putJoints`, `withSiblings`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing tried in a browser; the pegs, pins, hooks and rail of Connect had never been run either.
+
+## Handoff 3315 — 2026-12-27
+
+`in_3774`. (1) `arcBulgeHint` only looked for rounds to be tangent to; straight drawn lines and body edges through an end count now, both ends when both fit. (2) Offset refused a selection that was not one outline (branching lines, mixed figures); `offset.ts` `pieces` cuts it into runs and offsets each. That this is the "deselects" the owner saw is inferred from reading, not reproduced. (3) Shift click while Offset has made nothing adds to it instead of applying/dropping it (`pointer.ts` `doClick`). `typecheck` and `check_docs` only; nothing tested or seen in a browser.
