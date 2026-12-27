@@ -16324,3 +16324,8 @@ After the report on `in_3745` listed the cases still silent.
 ## in_3827 — 2026-12-27 — directive
 
 > okay so why not make it only watch when tutorial is on and open and on the beginner lesson only?
+
+## in_3828 — 2026-12-27 — directive
+With a model file holding an imported mesh of about 340,000 triangles.
+
+> Okay what else should we do to make speed stuff smarter and better? Can you try with a large mesh like this and see how performance handles.

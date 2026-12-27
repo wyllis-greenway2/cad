@@ -12235,3 +12235,7 @@ Not tried on any other object.
 ## Handoff 3365 — 2026-12-27
 
 `in_3827`. `learn.ts` `frame`: the model is read only while a lesson is open (on and not paused), any course, since single-operation lessons need the watcher to see the step done. What is done with the tutorial closed is no longer marked learned for a later beginner course. `typecheck`, `check_docs` only; not tested or seen in a browser. A learn test that expects credit for work done with the tutorial closed is out of date.
+
+## Handoff 3366 — 2026-12-27
+
+`in_3828`. Authorised measurement on the owner's mesh file (340,828 triangles), headless with software graphics, CPU profile (frame rate not meaningful). Main-thread costs: clicking a mesh surface about 0.6 to 0.8 s (`offsetbody.ts` `findFaceEdges` under the highlight, string keys, plus garbage); each change writes the project, 0.3 to 0.4 s (`pictureOf`, base64, deflate); each pointer move about 25 ms (`part.ts` `rayMesh` tests every triangle); geometry rebuild 10 ms and `frameOf` 1.4 ms (not worth work); open about 10 s; page heap 304 MB. Recommended, not built.
