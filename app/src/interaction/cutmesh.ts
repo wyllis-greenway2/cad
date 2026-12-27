@@ -45,6 +45,19 @@ export function normalAt(m: Mesh, p: Vec3): Vec3 | null {
   return any && Math.hypot(...sum) > 1e-6 ? normalize(sum) : null;
 }
 
+/** Whether a point stands on a round face, or on the rim of one (a box's faces and edges are not). */
+export function roundAt(m: Mesh, p: Vec3): boolean {
+  for (let t = 0; t + 2 < m.triangles.length; t += 3) {
+    const [i, j, k] = [m.triangles[t]!, m.triangles[t + 1]!, m.triangles[t + 2]!], n = corner(m.normals, i);
+    if (dot(n, corner(m.normals, j)) > 0.99999 && dot(n, corner(m.normals, k)) > 0.99999) continue; // (a flat piece)
+    const a = corner(m.vertices, i), e1 = sub(corner(m.vertices, j), a), e2 = sub(corner(m.vertices, k), a), raw = cross(e1, e2), size = Math.hypot(...raw);
+    if (size < 1e-12) continue;
+    const out = scale(raw, 1 / size), w = sub(p, a), u = dot(cross(w, e2), out) / size, v = dot(cross(e1, w), out) / size;
+    if (Math.abs(dot(w, out)) < SAG && u > -0.05 && v > -0.05 && u + v < 1.05) return true;
+  }
+  return false;
+}
+
 /**
  * The way over the surface between two points on it: along where the surface is cut by the plane that holds both and the way out between them, the shorter way round. Null where that does not join them.
  */

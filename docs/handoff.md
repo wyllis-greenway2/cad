@@ -11908,3 +11908,7 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 ## Handoff 3284 — 2026-12-27
 
 `in_3733`: the human's model replayed in the kernel: the connector step builds with no error as lip, tongue, pegs and pins, both raised sides; the peg and pin volumes are what four whole ones give. **Not checked:** how it looks in the app, a twist other than zero, solid faces.
+
+## Handoff 3285 — 2026-12-27
+
+`in_3734`: the wedge. Three causes: the flat sketch's snaps carried a rim point off the rim (points on a round face's rim or dots are now put by the cutter, `roundAt`); the cut's icon stood on a corner and took the click (kept away while a line is under way, `underWay`); a click just off a rim picked the cut plane behind. **Run (scratch Playwright, not kept):** seven wedges on the model sent with clicks up to 8 px off (volumes match the angles), the ring, a rim sweep, typecheck, check_docs. **Not run:** unit tests; touch; an imported mesh; a box after these changes.

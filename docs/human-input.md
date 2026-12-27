@@ -15860,3 +15860,8 @@ A connector reports a deleted object (with a saved model and a screenshot).
 The AI asked to replay the saved model in the kernel to check the fix.
 
 > Replay my model
+
+## in_3734 — 2026-12-27 — directive
+(The Part cutter, a wedge from a cylinder, sent with a screenshot and a model.)
+
+> I just can't get it to cut a wedge properly, it wont lock to the corners properly, it drops the line, it seems to connect the underlying plane in weird ways.
