@@ -12187,3 +12187,7 @@ Not tried on any other object.
 ## Handoff 3353 — 2026-12-27
 
 `in_3813`: a low picture quality (Automatic had stepped down) also dropped the studio reflection, darkening any part built after it; now it drops the clear coat only. Mesh coarseness for a static mesh: proposed, not built (`decimate` in `compiler/meshrepair.ts` already reduces at import). Typecheck passes; **not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3354 — 2026-12-27
+
+`in_3814`: Scan 3 has its own Undo and Redo (buttons and keys): photo, marks, Make 3D, settings, light and finish sliders; the model's history is not touched while it is open. Mesh detail tool: asked about, not yet approved, not built. Typecheck passes; **not run in a browser by the AI**; no tests written or run.

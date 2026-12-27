@@ -22,7 +22,7 @@ shape. A photo worn on the part is drawn matte. After **Make 3D** the photo fade
 and a matte-or-gloss slider for the part.
 
 The photo and the panel are drawn in the world view (`ui/view/trial.ts`, the app's own) with the model out of sight; looking round and game
-mode work, nothing else is picked or changed, Esc leaves. The panel's lower left corner is at the origin, there and in the model.
+mode work, nothing else is picked or changed, Esc leaves. Undo and Redo step through what was done in Scan 3, not the model's history. The panel's lower left corner is at the origin, there and in the model.
 
 ## The depth model
 

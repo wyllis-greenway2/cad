@@ -50,6 +50,8 @@ drop box with the picture mark in the window.
 after **Make 3D** the photo fades out, and **Show photo** brings it back. The AI's choices, not reviewed: it fades over six seconds while the shape rises;
 the photo is matte and the part without it takes the usual finish, each with its own slider value; the finish is not carried into the model.
 
+Undo and Redo while Scan 3 is open step through what was done in it (the photo, the marks, Make 3D, the settings, the light and finish sliders), not the model's history (`in_3814`).
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

@@ -16258,3 +16258,8 @@ Deform cage did nothing on a large imported panel (`dec_deform_cage`). With a pi
 Coarseness of a static mesh, and a model that went dark after Detail depth. With a screenshot and a project file.
 
 > Okay this is pretty good, thank you, should we make it so that meshes in general have the ability to scale up or down their mesh coarseness? I know that the mesh sculpting tool lets you set coarseness but that is for auto mesh creation during sculpting time, this would be for adjusting a static mesh. Also something odd happened when I adjusted the depth percentage it suddenly made the whole model dark and hard to see from every angle even though the lighting settings didn't change
+
+## in_3814 — 2026-12-27 — question
+On the proposed Mesh detail tool, and Undo in Scan 3.
+
+> Okay but it would be previewable and you could always undo with ctrl z right? btw that is another problem, it seems like things in the 2d to 3d model scanner are not undoable with ctrlz or ctrl y

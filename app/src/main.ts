@@ -966,7 +966,9 @@ const scan3d = createScan3d({
   move: (positions) => { view.trialMove(positions); dirty = true; },
   look: (photo, finish) => { view.trialLook(photo, finish); dirty = true; },
   usualFinish: () => settings.view.allGloss ?? 0.5,
-  rows: (finish, reset) => lookRows([...lookSliders.slice(0, 4), finish], () => { Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1 }); reset(); lookChanged(); }),
+  rows: (finish, reset, before) => lookRows([...lookSliders.slice(0, 4).map((l) => ({ ...l, set: (v: number) => { before(l.label); l.set(v); } })), finish], () => { before(""); Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1 }); reset(); lookChanged(); }),
+  light: () => { const { lightTurnDeg, lightUpDeg, lightBright, lightSoft } = settings.view; return { lightTurnDeg, lightUpDeg, lightBright, lightSoft }; },
+  setLight: (light) => { Object.assign(settings.view, light); lookChanged(); },
   project: (p) => { const r = host.getBoundingClientRect(), q = projector(state.cam, view.size().w, view.size().h).project(p); return [q[0] + r.left, q[1] + r.top]; },
   onPlane: (x, y, z) => {
     const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top), k = (z - o[2]) / d[2];
@@ -3468,6 +3470,7 @@ function dispatch(i: Intent, again = false) {
   if (scan3d.active) { // (the model is out of sight while Scan 3's panel is up: looking goes on, nothing is picked or changed, `dec_scan3d`)
     if (i.type === "escape" && !menu.open && !ring.open) return scan3d.close();
     if (i.type === "fit" || i.type === "fitAll") return scan3d.frame();
+    if (i.type === "undo" || i.type === "redo") return scan3d.step(i.type);
     if (!(SCULPT_PASSES.has(i.type) || i.type === "escape" || i.type === "menu" || (i.type === "runAction" && /^(view:|world:|say:)/.test(i.id)))) return;
   }
   if (doctor.open) { // (the preview of the file doctor: a click keeps a surface as it was, Esc puts it away, nothing under it is lit, `dec_mesh_restore`)
