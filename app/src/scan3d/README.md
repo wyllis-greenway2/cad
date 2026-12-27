@@ -17,6 +17,8 @@ added to the model as a mesh body or saved as a `.glb` with the picture's colour
 nothing) adds the light's finer part to the model's shape. **Detail depth** (100% is the model as it is) makes the relief within each
 area deeper or shallower and leaves the broad shape; **Light direction** turns the preview's light.
 
+While the depth is read the photo is shown as a flat panel, which rises into relief when the answer comes.
+
 ## The depth model
 
 `model/depth-anything-v2-small.onnx` (50 MB, the 16 bit form; Apache-2.0, `model/LICENSE.txt`, checksum in `docs/licenses.md`), run by onnxruntime-web

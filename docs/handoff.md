@@ -12129,3 +12129,7 @@ numbers in its README); the pin is taken off the roadmap. Body smoother, handle 
 ## Handoff 3339 — 2026-12-27
 
 `in_3798`: Scan 3 has Detail depth (`boosted` in `compiler/relief.ts`), a preview light direction, 480 cells (fewer for a cut-out, so it stays under a mesh body's 500,000 triangles; the old 360 could pass it) and no clipping of the model's depth. Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI.**
+
+## Handoff 3340 — 2026-12-27
+
+`in_3799`: while the depth is read, Scan 3 shows the photo flat, then the relief rises. Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI.**

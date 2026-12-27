@@ -31,9 +31,9 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     corners: Corners | null;
     /** cut a plain background away (on by itself only for a light one) */
     cut: boolean;
-    typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; mesh: PanelMesh | null; note: string | null;
+    typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; mesh: PanelMesh | null; /** the photo as a flat panel, shown while its depth is read */ flat: PanelMesh | null; note: string | null;
     useModel: boolean; /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
-  } = { photo: null, source: null, found: null, picture: null, corners: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, mesh: null, note: START_HELP, useModel: true, depth: null, reading: false, failed: false };
+  } = { photo: null, source: null, found: null, picture: null, corners: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, mesh: null, flat: null, note: START_HELP, useModel: true, depth: null, reading: false, failed: false };
   const model = createDepthFrame();
   const panel = createReliefPanel(document.body, {
     choose: () => void choose(),
@@ -58,8 +58,8 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
   });
   const show = (note: string | null): void => {
     kept.note = note;
-    const made = kept.mesh && kept.picture ? { mesh: kept.mesh, picture: kept.picture, width: kept.sizes[0] } : null;
-    panel.show(note, waiting() ? "waiting" : made, { on: kept.cut, offered: !kept.corners });
+    const mesh = waiting() ? kept.flat : kept.mesh;
+    panel.show(note, mesh && kept.picture ? { mesh, picture: kept.picture, width: kept.sizes[0], waiting: waiting() } : null, { on: kept.cut, offered: !kept.corners });
   };
   const built = (long: number): PanelMesh => panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, kept.useModel ? kept.depth : null, kept.detail, kept.boost), ...kept.sizes);
   /** Whether the depth model's answer is still to come: nothing is made meanwhile. */
@@ -69,15 +69,22 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     const { box: [, , w, h], mask } = kept.found!, on = mask.reduce((a, b) => a + b, 0) / mask.length, faces = on === 1 ? 2 : 4;
     return Math.min(SHOWN, Math.floor(Math.sqrt(TRIANGLES / (faces * on * (Math.min(w, h) / Math.max(w, h))))));
   }
+  /** The panel with nothing raised: the photo alone, coarse, for while the depth is read. */
+  function flat(): PanelMesh {
+    const relief = reliefOf(kept.source!, kept.found!, 200, 0);
+    relief.height.fill(0);
+    return panelMesh(relief, ...kept.sizes);
+  }
   function make(): void {
     if (!kept.source) return;
     kept.mesh = waiting() ? null : built(fitting());
+    kept.flat = waiting() ? flat() : null;
     if (waiting()) show("Reading the depth. This can take a minute.");
     else if (kept.useModel && kept.depth) show("Drag to turn. The depth comes from the depth model.");
     else if (kept.useModel && kept.failed) show("The depth model could not run. The depth is guessed from light and shade.");
     else show("Drag to turn. The depth is guessed from light and shade.");
   }
-  /** Ask the model for this panel's depth, once; a turning mark is shown meanwhile. */
+  /** Ask the model for this panel's depth, once; the flat photo is shown meanwhile. */
   async function read(): Promise<void> {
     const { source, found } = kept;
     if (!source || !found || !kept.useModel || kept.depth || kept.reading || kept.failed) return;

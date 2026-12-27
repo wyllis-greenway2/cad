@@ -16183,3 +16183,8 @@ Scan 3 after trying it on a dark carved panel.
 To the question whether to add to Scan 3 a detail depth percentage, a light control, a finer mesh and the fix for the sliced-off high points.
 
 > Add all four
+
+## in_3799 — 2026-12-27 — directive
+Scan 3, on what is shown while the depth model works.
+
+> can we go back to showing something immedietly while it loads? maybe just the image, or the image with some shadow depth slowly being added as it loads to arrive at the AI model conclusion?

@@ -32,6 +32,9 @@ AI's rule and tick box).
 shape left alone; a light direction control for the preview; up to 480 cells on the longer side; nothing sliced off the model's highest or
 lowest points.
 
+**Something at once** (`in_3799`, the human's): while the depth is read the photo is shown as a flat panel, which rises into relief when the
+answer comes. No light-and-shade steps in between (the AI's choice: the model gives no partial answer, so they would not be progress).
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

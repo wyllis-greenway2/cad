@@ -66,7 +66,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const colour = document.createElement("input");
   colour.type = "checkbox"; colour.checked = true;
   const colourRow = panelRow(t("Colour"), colour);
-  colour.addEventListener("change", () => { material.map = colour.checked ? texture : null; material.color.set(colour.checked ? 0xffffff : 0xb8b8b8); material.needsUpdate = true; draw(); });
+  colour.addEventListener("change", () => { wear(colour.checked || flatShown); draw(); });
   const save = textButton("Save with colour", { click: () => say.save() });
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Add to model", click: () => say.add() });
   const setCorners = textButton("Set panel corners", { click: () => say.corners() });
@@ -75,9 +75,9 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   card.append(panelTitle(t("Scan 3")), note, choose, setCorners, useCorners, autoCorners, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el, sunRow.el, save, buttons);
   /** what is put away while the corners are being set, and before there is a panel */
   const ofPanel = [setCorners, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, colourRow.el, sunRow.el, save, buttons.lastElementChild as HTMLElement];
-  // the turning mark shown while the depth is being read
+  // a small turning mark, in a corner, while the depth is being read
   const wait = document.createElement("div");
-  wait.style.cssText = `position:absolute;left:calc(50% + 136px);top:calc(50% - 24px);width:48px;height:48px;box-sizing:border-box;border-radius:50%;border:5px solid transparent;border-top-color:${C.ink};border-left-color:${C.ink};display:none`;
+  wait.style.cssText = `position:absolute;right:24px;bottom:24px;width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:4px solid transparent;border-top-color:${C.ink};border-left-color:${C.ink};display:none`;
   veil.append(wait);
   wait.animate?.([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 900, iterations: Infinity });
   let cutOffered = true;
@@ -89,7 +89,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
     wait.style.display = waiting && !corners ? "block" : "none";
     if (!useModel.checked) fineRow.el.style.display = deeperRow.el.style.display = "none";
     useCorners.style.display = autoCorners.style.display = corners ? "" : "none";
-    view.style.display = made && !corners ? "block" : "none";
+    view.style.display = (made || waiting) && !corners ? "block" : "none";
     flat.style.display = corners ? "block" : "none";
   };
 
@@ -148,7 +148,21 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
   const aim = (): void => { const a = (Number(sun.value) * Math.PI) / 180; lamp.position.set(Math.cos(a), Math.sin(a), 0.6); };
   aim();
   scene.add(mesh, lamp, new THREE.AmbientLight(0xffffff, 1));
-  let turn = 0, tilt = 0, near = 1;
+  let turn = 0, tilt = 0, near = 1, flatShown = false;
+  function wear(photo: boolean): void {
+    material.map = photo ? texture : null; material.color.set(photo ? 0xffffff : 0xb8b8b8); material.needsUpdate = true;
+  }
+  /** The relief comes up out of the flat panel, when the depth has arrived. */
+  function rise(): void {
+    const from = performance.now();
+    const step = (now: number): void => {
+      const k = Math.min(1, Math.max(0, (now - from) / 900));
+      mesh.scale.z = 0.05 + 0.95 * k * k * (3 - 2 * k);
+      draw();
+      if (k < 1 && !flatShown) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   function draw(): void {
     if (veil.style.display === "none" || pick) return;
     renderer ??= new THREE.WebGLRenderer({ canvas: view, antialias: true, alpha: true });
@@ -203,12 +217,11 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
       showing(true, true);
       paint();
     },
-    /** `made`: the panel and its picture; "waiting" while its depth is read; null before there is a photo. */
-    show(note_: string | null, made: { mesh: PanelMesh; picture: HTMLCanvasElement; width: number } | "waiting" | null, background: { on: boolean; offered: boolean }): void {
+    /** `made`: the panel and its picture, `waiting` while its depth is still being read (the panel is then flat); null before there is a photo. */
+    show(note_: string | null, made: { mesh: PanelMesh; picture: HTMLCanvasElement; width: number; waiting: boolean } | null, background: { on: boolean; offered: boolean }): void {
       setNote(note, note_);
       cut.checked = background.on; cutOffered = background.offered;
-      showing(made !== null && made !== "waiting", !!pick, made === "waiting");
-      if (made === "waiting") return;
+      showing(!!made && !made.waiting, !!pick, !!made?.waiting);
       if (!made) return;
       if (shown !== made.picture) {
         shown = made.picture; turn = tilt = 0; near = 1;
@@ -217,9 +230,9 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.flipY = false; // (the corners' places are counted from the top of the picture)
         texture.anisotropy = 8;
-        if (colour.checked) material.map = texture;
-        material.needsUpdate = true;
       }
+      // (the flat panel wears the photo whatever Colour says: grey and flat it would show nothing)
+      wear(colour.checked || made.waiting);
       across = made.width;
       mesh.geometry.dispose();
       const g = new THREE.BufferGeometry();
@@ -229,7 +242,11 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays) {
       g.computeVertexNormals();
       g.center();
       mesh.geometry = g;
+      const arrived = flatShown && !made.waiting;
+      flatShown = made.waiting;
+      mesh.scale.z = arrived ? 0.05 : 1;
       draw();
+      if (arrived) rise();
     },
   };
 }
