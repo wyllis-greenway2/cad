@@ -126,7 +126,7 @@ export function worn(m: THREE.Material, own: { photo: { value: number }; plain: 
 
 /** The material every body is drawn in: the one place its look is made (the tool of a pending pull or push is drawn in it too, `toolpass.ts`). */
 export function bodyMaterial(envMap: THREE.Texture): THREE.MeshPhysicalMaterial {
-  const m = new THREE.MeshPhysicalMaterial({ color: settings.theme.bodyColor, roughness: settings.light.roughness, metalness: 0, clearcoat: plainNow() ? 0 : settings.light.sheen, clearcoatRoughness: settings.light.sheenRoughness, envMap, envMapIntensity: plainNow() ? 0 : settings.light.reflect, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const m = new THREE.MeshPhysicalMaterial({ color: settings.theme.bodyColor, roughness: settings.light.roughness, metalness: 0, clearcoat: plainNow() ? 0 : settings.light.sheen, clearcoatRoughness: settings.light.sheenRoughness, envMap, envMapIntensity: settings.view.plainSurfaces ? 0 : settings.light.reflect, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   m.onBeforeCompile = finished;
   return m;
 }

@@ -1,6 +1,6 @@
 // A part not yet in the model, drawn in the world view with the body's own material while the model is put out of sight (Scan 3, `dec_scan3d`).
 import * as THREE from "three";
-import { settings } from "../../shared/settings.ts";
+import { settings, plainNow } from "../../shared/settings.ts";
 import { bodyMaterial, worn } from "./content.ts";
 
 export interface TrialPart { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array; /** worn on the surface in place of the body's colour */ picture: HTMLCanvasElement | null }
@@ -46,6 +46,13 @@ export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: 
       } else material.color.set(settings.theme.bodyColor);
       mesh = new THREE.Mesh(g, material);
       group.add(mesh);
+    },
+    /** The quality has changed: the clear coat follows it, as the model's own material does when it is built again. */
+    refresh(): void {
+      const material = mesh?.material as THREE.MeshPhysicalMaterial | undefined;
+      if (!material) return;
+      material.clearcoat = plainNow() ? 0 : settings.light.sheen;
+      material.needsUpdate = true;
     },
     /** `photo`: how much of the picture is seen, 0 to 1; `finish`: 0 matte to 1 glossy. */
     look(photo: number, finish: number): void { own.photo.value = photo; own.finish.value = finish; },

@@ -12183,3 +12183,7 @@ Not tried on any other object.
 ## Handoff 3352 — 2026-12-27
 
 `in_3812`: Deform cage overflowed on a 337,792-triangle mesh (a spread in `Math.max`); fixed, the preview made faster, Flatten read from one face, the lattice squared to the part, fewer triangles added. **Run:** in the browser on the person's panel (open, drag, Done, Flatten), a script on a synthetic bowed slab, typecheck and the record, text, word and layer checks. **Not run:** unit tests; Cage points above 3; an exact body.
+
+## Handoff 3353 — 2026-12-27
+
+`in_3813`: a low picture quality (Automatic had stepped down) also dropped the studio reflection, darkening any part built after it; now it drops the clear coat only. Mesh coarseness for a static mesh: proposed, not built (`decimate` in `compiler/meshrepair.ts` already reduces at import). Typecheck passes; **not run in a browser by the AI**; no tests written or run.

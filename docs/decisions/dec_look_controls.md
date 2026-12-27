@@ -15,7 +15,7 @@ date: 2026-12-27
 - **Automatic quality is the default** (`in_3808`, the human's): speed before beauty.
 
 The AI's choices, not reviewed: the knobs' ranges; the finish taking effect on letting go of the slider; soft light as the control that makes a low light show;
-the steps of the quality (dots drawn to a screen pixel, and at the two lowest no clear coat or studio reflection); Automatic judging sooner than the speed check (20 frames of 33 ms or more, from 3 s after the start), starting each visit at full, and leaving the speed check's help to offer only at its last step; the look of this
+the steps of the quality (dots drawn to a screen pixel, and at the two lowest no clear coat; the studio reflection stays at every step, since without it the model goes dark); Automatic judging sooner than the speed check (20 frames of 33 ms or more, from 3 s after the start), starting each visit at full, and leaving the speed check's help to offer only at its last step; the look of this
 browser, not of the file, for the light, the all-parts gloss and the quality.
 
 ## Rationale

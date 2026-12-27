@@ -74,7 +74,7 @@ export function createView(host: HTMLElement) {
   let highlightWas: string | null = null; // (what the highlight on the screen was built from, or null if it moves)
   let stillWas: string | null = null; // (the same, the pointer's place left out: null when the highlight cannot just follow it)
   /** What is drawn is built again at the next frame (a look setting changed, `in_459`). */
-  const rebuild = (): void => { lastScene = null; };
+  const rebuild = (): void => { lastScene = null; trial.refresh(); };
   let lastMesh: BodyMesh | null = null;
   let size = { w: 1, h: 1 };
 
