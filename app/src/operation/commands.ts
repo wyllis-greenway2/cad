@@ -99,6 +99,7 @@ type Change =
   | { type: "hideBodies"; refs: Ref[]; hidden: boolean }
   | { type: "colorBodies"; refs: Ref[]; color: string | null }
   | { type: "glassBodies"; refs: Ref[]; glass: "tint" | "clear" | null }
+  | { type: "glossBodies"; refs: Ref[]; gloss: number | null }
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
   /** "Keep it" on a row with a "?": the marks of what was answered (`compiler/keptchoice.ts`), and the flags of a guess by likeness taken off, each only while the curve or the anchor is still the one answered about */
   | { type: "keepChoice"; marks: Record<string, string>; curves?: { id: string; name: number; was: string }[]; anchors?: { id: string; ref: Ref; was: string }[]; picks?: { id: string; guess: string }[]; /** by step: its record of how its figures stand on the body, written anew (`compiler/footing.ts`) */ footing?: Record<string, string> }
@@ -636,6 +637,12 @@ function applyCore(asked: Scene, c: Command): Result<Scene> {
       for (const r0 of c.refs) { const r = bodyKeyOf(s, r0); delete now[r0]; if (c.glass) now[r] = c.glass; else delete now[r]; }
       const { bodyGlass: _old, ...rest } = s;
       return ok(Object.keys(now).length ? { ...rest, bodyGlass: now } : rest);
+    }
+    case "glossBodies": {
+      const now = { ...(s.bodyGloss ?? {}) };
+      for (const r0 of c.refs) { const r = bodyKeyOf(s, r0); delete now[r0]; if (c.gloss !== null && c.gloss >= 0 && c.gloss <= 1) now[r] = c.gloss; else delete now[r]; }
+      const { bodyGloss: _old, ...rest } = s;
+      return ok(Object.keys(now).length ? { ...rest, bodyGloss: now } : rest);
     }
     case "keepChoice": return ok(keepChoice(s, c));
     case "sketchEyes": {

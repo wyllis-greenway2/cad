@@ -12150,3 +12150,7 @@ Next: make that automatic, without knowing where the handle is.
 ## Handoff 3344 — 2026-12-27
 
 `in_3803`: answered a question on deforming a detailed mesh by a cage (a lattice round it, and a one-press flatten); offered, not built. **Run:** the record check.
+
+## Handoff 3345 — 2026-12-27
+
+`in_3804`, `dec_look_controls` (replaces the light-direction entry): Scan 3 opens on an upload and drop screen; its panel's lower left corner is at the origin; knobs beside XYZ (`ui/lookknobs.ts`); per-body finish (`glossBodies`, `scene.bodyGloss`, a shader patch in `ui/view/content.ts`); `ui/lookcard.ts` and its bar button; Automatic quality (`interaction/autoquality.ts`). The ⋯ Light direction row is gone. Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**, the shader patch included; no tests written or run.

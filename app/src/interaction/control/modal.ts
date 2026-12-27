@@ -1256,6 +1256,12 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const hex = id === "colour:usual" ? null : `#${id.slice(7)}`;
     return withSession({ ...closed, menu: null }, { ...run(s.session, { type: "colorBodies", refs, color: hex }), message: hex ? "coloured: Colour, Usual grey takes it back" : "back to the usual grey" });
   }
+  if (id.startsWith("gloss:")) { // the selected bodies are made matte or glossy, in a hundred steps, or usual again (`dec_look_controls`)
+    const sc = sceneOf(s.session), refs = selectedBodies(sc, selectionOf(s.session));
+    if (!refs.length) return { ...closed, session: { ...s.session, message: "select a body first" } };
+    const gloss = id === "gloss:usual" ? null : Number(id.slice(6)) / 100;
+    return withSession({ ...closed, menu: null }, { ...run(s.session, { type: "glossBodies", refs, gloss }), message: gloss === null ? "back to the usual finish" : "finish changed: Ctrl+Z takes it back" });
+  }
   if (id.startsWith("glass:")) { // glass keeps the colour the body has and lets the light through; clear glass has none (`dec_body_colours`, `in_3040`)
     const sc = sceneOf(s.session), refs = selectedBodies(sc, selectionOf(s.session));
     if (!refs.length) return { ...closed, session: { ...s.session, message: "select a body first" } };

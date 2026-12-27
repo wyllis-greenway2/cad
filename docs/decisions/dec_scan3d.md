@@ -39,7 +39,7 @@ answer comes. No light-and-shade steps in between (the AI's choice: the model gi
 **Remove background** is off unless ticked and shades what it would take (the AI's choice; this replaces cutting by itself for a light edge).
 
 **In the world view** (`in_3802`, the human's): Scan 3's own preview is gone; the panel is drawn in the world view with the model put out of
-sight, and only looking is let through (the AI's choice). The light is turned by `dec_light_direction`.
+sight, and only looking is let through (the AI's choice). The light is turned by the app's own knobs (`dec_look_controls`).
 
 ## Rationale
 

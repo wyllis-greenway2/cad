@@ -381,6 +381,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
         settings.colours.recent.length
           ? category("colour:own", "Own colour", "c:rainbow", [...settings.colours.recent.map((h) => ({ id: `colour:${h.slice(1)}`, label: h, icon: `c:${h}`, enabled: true, why: null })), { id: "colour:custom", label: "New colour", icon: "plus", enabled: true, why: null }])
           : { id: "colour:custom", label: "Own colour", icon: "c:rainbow", enabled: true, why: null },
+        { id: "look:card", label: "Matte or gloss", icon: "palette" , enabled: true, why: null },
         category("glass", "Glass", "glass", [
           { id: "glass:tint", label: "Tinted glass", icon: "glassTint", enabled: true, why: null }, { id: "glass:clear", label: "Clear glass", icon: "glass", enabled: true, why: null }, { id: "glass:off", label: "Solid again", icon: "cube", enabled: true, why: null },
         ]),
