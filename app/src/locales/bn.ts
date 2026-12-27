@@ -181,6 +181,7 @@ export const BN: Record<string, string> = {
   "that split is not there any more": "সেই ভাগটি আর নেই",
   "All joints of this cut": "এই কাটের সব জোড়",
   "no two pieces touch face to face: no joints were made": "কোনো দুটি টুকরো মুখোমুখি লাগে না: কোনো জোড় তৈরি হয়নি",
+  "joints that do not fit and were left out: {0}": "যে জোড়গুলি খাটে না, বাদ দেওয়া হল: {0}",
   "Joint type": "জোড়ের ধরন",
   "Largest piece": "সবচেয়ে বড় টুকরো",
   "select the body to split": "ভাগ করার বডি নির্বাচন করুন",

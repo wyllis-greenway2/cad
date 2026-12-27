@@ -181,6 +181,7 @@ export const TR: Record<string, string> = {
   "that split is not there any more": "o bölme artık yok",
   "All joints of this cut": "Bu kesimin tüm ek yerleri",
   "no two pieces touch face to face: no joints were made": "yüz yüze değen iki parça yok: ek yeri yapılmadı",
+  "joints that do not fit and were left out: {0}": "sığmadığı için atlanan ek yerleri: {0}",
   "Joint type": "Ek yeri türü",
   "Largest piece": "En büyük parça",
   "select the body to split": "bölünecek gövdeyi seçin",

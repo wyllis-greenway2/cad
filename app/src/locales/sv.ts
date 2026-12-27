@@ -181,6 +181,7 @@ export const SV: Record<string, string> = {
   "that split is not there any more": "den delningen finns inte längre",
   "All joints of this cut": "Alla fogar i det här snittet",
   "no two pieces touch face to face: no joints were made": "inga två bitar rör varandra yta mot yta: inga fogar gjordes",
+  "joints that do not fit and were left out: {0}": "fogar som inte får plats och utelämnades: {0}",
   "Joint type": "Fogtyp",
   "Largest piece": "Största bit",
   "select the body to split": "markera kroppen som ska delas",

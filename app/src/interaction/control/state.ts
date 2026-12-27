@@ -222,7 +222,7 @@ export interface AppState {
   /** how the exploded view was left: the slider and what was dragged, written in the project file; null while nothing has been changed in one */
   explodeKept: ExplodeKept | null;
   /** the joints still to be put between the pieces of the cut just kept, once the kernel has made them */
-  jointsDue?: { step: string; kind: ConnectKind } | null;
+  jointsDue?: { step: string; kind: ConnectKind; /** the joints as last tried, from the model without them, and how many did not fit */ trial?: { base: Session; commands: Command[]; left: number } } | null;
   /** the bodies picked in the exploded view (Shift picks several): lit where they are drawn, and nothing is offered for them (they are not the selection) */
   explodePicks: readonly Ref[];
   /** a press in the exploded view that is being dragged by a handle: the drag, each picked body's dragged place when it began and the handles' middle then */

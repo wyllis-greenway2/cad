@@ -2464,8 +2464,11 @@ const OPS = {
     const many = (t.markers?.length ?? 0) > 1;
     const found = many ? lumpsByName(t.shape, t.markers, alone ? [op.body] : [op.body, op.other]) : alone && lumpsOf(t.shape).length === 1 ? { picked: [t.shape], rest: [] } : null;
     if (!found) throw new Error("a connector joins two bodies, and one of them is not there any more");
-    const ra = namedRef(op, ctx), rb = alone ? null : namedRef({ ...op, ref: op.ref2 }, ctx);
-    const face = findFace(t.shape, ra, ctx.note), met = alone ? face : findFace(t.shape, rb, ctx.note);
+    // (the shared face of two pieces has one name, and it may give the other piece's side of it: the same plane facing the other way is turned to the side the step was made on)
+    const side = (named, made) => (made?.n && named?.n && named.n.reduce((s, x, i) => s + x * made.n[i], 0) < -0.999999 && Math.abs(named.d + made.d) < 1e-3 ? { ...named, n: named.n.map((x) => -x), d: -named.d } : named);
+    const ra = side(namedRef(op, ctx), op.ref), rb = alone ? null : side(namedRef({ ...op, ref: op.ref2 }, ctx), op.ref2);
+    // (each face is looked for on its own body: two pieces of a cut share the face they meet on, and the whole model shows it from one side only)
+    const face = findFace(found.picked[0], ra, ctx.note), met = alone ? face : findFace(found.picked[1], rb, ctx.note);
     const a = refPlane(ra), b = alone ? { n: a.n.map((x) => -x), d: -a.d } : refPlane(rb);
     const len = Math.hypot(...a.n);
     const n = a.n.map((x) => x / len);
@@ -6101,6 +6104,7 @@ function alikeOfStep(op, ctx) {
  * at its old point, and goes by its name as before; so does a pull made before the moves it was recorded after (`moved`: its numbers are of another place).
  */
 function swappedName(op, results, note) {
+  if (op.type === "lip") return op; // (each face of a connector is looked for on its own body, and two pieces of a cut share one: its name on the other body is no older name)
   if (!FACE_LOCAL[op.type] || !op.ref?.name || op.ref.moved || !op.ref.point || !(op.ref.n || op.ref.axis !== undefined) || !op.target) return op;
   const from = results.get(op.target)?.value;
   if (from?.kind !== "solid" || (from.markers?.length ?? 0) < 2) return op;
@@ -6166,7 +6170,7 @@ function namedOnBody(op, ctx, results) {
  */
 function namedNow(op, results) {
   const from = op.target ? results.get(op.target)?.value : null;
-  if (from?.kind !== "solid" || !from.faceNames) return { op, renamed: false };
+  if (op.type === "lip" || from?.kind !== "solid" || !from.faceNames) return { op, renamed: false }; // (a connector, as in `swappedName`: the other side of a shared face is no older name)
   let renamed = false;
   const one = (r) => {
     if (!r?.name) return r;

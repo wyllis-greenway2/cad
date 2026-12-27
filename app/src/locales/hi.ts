@@ -181,6 +181,7 @@ export const HI: Record<string, string> = {
   "that split is not there any more": "वह बाँट अब नहीं है",
   "All joints of this cut": "इस कट के सभी जोड़",
   "no two pieces touch face to face: no joints were made": "कोई दो टुकड़े सतह से सतह नहीं छूते: कोई जोड़ नहीं बना",
+  "joints that do not fit and were left out: {0}": "जो जोड़ फिट नहीं हुए और छोड़ दिए गए: {0}",
   "Joint type": "जोड़ का प्रकार",
   "Largest piece": "सबसे बड़ा टुकड़ा",
   "select the body to split": "बाँटने वाली बॉडी चुनें",

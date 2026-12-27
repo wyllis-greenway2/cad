@@ -181,6 +181,7 @@ export const CS: Record<string, string> = {
   "that split is not there any more": "to dělení už neexistuje",
   "All joints of this cut": "Všechny spoje tohoto řezu",
   "no two pieces touch face to face: no joints were made": "žádné dva díly se nedotýkají plochou: spoje nevznikly",
+  "joints that do not fit and were left out: {0}": "spoje, které se nevešly a byly vynechány: {0}",
   "Joint type": "Typ spoje",
   "Largest piece": "Největší díl",
   "select the body to split": "vyberte těleso k rozdělení",

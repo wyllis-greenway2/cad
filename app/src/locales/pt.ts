@@ -181,6 +181,7 @@ export const PT: Record<string, string> = {
   "that split is not there any more": "essa divisão não existe mais",
   "All joints of this cut": "Todas as juntas deste corte",
   "no two pieces touch face to face: no joints were made": "não há duas peças a tocar-se face a face: nenhuma junta foi feita",
+  "joints that do not fit and were left out: {0}": "juntas que não cabem e foram omitidas: {0}",
   "Joint type": "Tipo de junta",
   "Largest piece": "Maior peça",
   "select the body to split": "selecione o corpo a dividir",

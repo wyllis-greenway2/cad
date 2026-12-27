@@ -181,6 +181,7 @@ export const EN: readonly string[] = [
   "that split is not there any more",
   "All joints of this cut",
   "no two pieces touch face to face: no joints were made",
+  "joints that do not fit and were left out: {0}",
   "Joint type",
   "Largest piece",
   "select the body to split",

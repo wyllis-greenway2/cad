@@ -181,6 +181,7 @@ export const VI: Record<string, string> = {
   "that split is not there any more": "phần chia đó không còn nữa",
   "All joints of this cut": "Tất cả mối ghép của đường cắt này",
   "no two pieces touch face to face: no joints were made": "không có hai mảnh nào chạm nhau mặt đối mặt: không tạo mối ghép",
+  "joints that do not fit and were left out: {0}": "mối ghép không vừa nên đã bỏ qua: {0}",
   "Joint type": "Kiểu mối ghép",
   "Largest piece": "Mảnh lớn nhất",
   "select the body to split": "chọn khối cần chia",

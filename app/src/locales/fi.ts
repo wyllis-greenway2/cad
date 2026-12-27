@@ -181,6 +181,7 @@ export const FI: Record<string, string> = {
   "that split is not there any more": "sitä jakoa ei enää ole",
   "All joints of this cut": "Kaikki tämän leikkauksen liitokset",
   "no two pieces touch face to face: no joints were made": "mitkään kaksi kappaletta eivät kosketa pinta pintaa vasten: liitoksia ei tehty",
+  "joints that do not fit and were left out: {0}": "liitokset, jotka eivät mahdu ja jätettiin pois: {0}",
   "Joint type": "Liitostyyppi",
   "Largest piece": "Suurin pala",
   "select the body to split": "valitse jaettava kappale",

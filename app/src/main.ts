@@ -2134,16 +2134,26 @@ let lastText: Partial<TextAnswers> | null = null;
  * The Text tool (`dec_feature_text`, `in_2703`, `in_2704`): a question for the words, the font, the height and the angle; then a new text waits for the click that says where it starts. With a text selected the
  * question is about that text: it is changed where it stands, or its next click says where it starts now.
  */
-/** The joints of a split, put on once its pieces are made (`jointsDue`): one change of History for all of them. */
+/** The joints of a split, put on once its pieces are made (`jointsDue`): one change of History for all of them. A joint that cannot be made takes those after it with it, so it is left out and the rest tried again. */
 function putJoints() {
   const due = state.jointsDue;
   if (!due || state.partCut || state.session.outcome.kernel?.stale) return;
-  state = { ...state, jointsDue: null };
-  const now = scene(state.session);
-  if (now.steps.at(-1)?.id !== due.step) return; // (something else was done meanwhile)
-  const made = jointsCommand(now, due.step, due.kind);
-  if (!made) return say("no two pieces touch face to face: no joints were made");
-  state = { ...state, session: run(state.session, made, { watchAll: true }) };
+  let { base, commands, left } = due.trial ?? { base: state.session, commands: [] as Command[], left: 0 };
+  if (!due.trial) {
+    const now = scene(base), made = now.steps.at(-1)?.id === due.step ? jointsCommand(now, due.step, due.kind) : null;
+    if (made?.type !== "batch") { state = { ...state, jointsDue: null }; return say("no two pieces touch face to face: no joints were made"); }
+    commands = [...made.commands];
+  } else {
+    const bad = commands.findIndex((c) => c.type === "addStep" && state.session.outcome.errors[c.step.id]);
+    if (bad < 0) {
+      state = { ...state, jointsDue: null };
+      if (left) say(`joints that do not fit and were left out: ${left}`);
+      return;
+    }
+    commands.splice(bad, 1);
+    left++;
+  }
+  state = { ...state, session: commands.length ? run(base, { type: "batch", commands }, { watchAll: true }) : base, jointsDue: { ...due, trial: { base, commands, left } } };
   saidAgain();
   dirty = true;
 }

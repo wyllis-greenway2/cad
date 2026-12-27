@@ -16063,3 +16063,8 @@ Answering "Should undo at the start of a sketch close it and keep undoing?".
 With a screenshot of an arc standing on the two top corners of a rectangle.
 
 > When I draw an arc on top of a rectangle it doesn't snap when it becomes tangent, why not? If I select a bunch of lines before selecting offset tool it deselects all the lines which is really annoying because  I selected them to offset. Also if I shift select more than one line after offset it seems to cancel the tool as well.
+
+## in_3775 — 2026-12-27 — directive
+(Asked whether to test the joints of Split part in a browser on a split block.)
+
+> Test the joints

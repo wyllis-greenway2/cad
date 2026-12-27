@@ -181,6 +181,7 @@ export const PL: Record<string, string> = {
   "that split is not there any more": "tego podziału już nie ma",
   "All joints of this cut": "Wszystkie złącza tego cięcia",
   "no two pieces touch face to face: no joints were made": "żadne dwa kawałki nie stykają się ścianami: nie utworzono złączy",
+  "joints that do not fit and were left out: {0}": "złącza, które się nie mieszczą i zostały pominięte: {0}",
   "Joint type": "Rodzaj złącza",
   "Largest piece": "Największy element",
   "select the body to split": "zaznacz bryłę do podziału",

@@ -181,6 +181,7 @@ export const DA: Record<string, string> = {
   "that split is not there any more": "den deling findes ikke længere",
   "All joints of this cut": "Alle samlinger i dette snit",
   "no two pieces touch face to face: no joints were made": "ingen to stykker rører hinanden flade mod flade: ingen samlinger blev lavet",
+  "joints that do not fit and were left out: {0}": "samlinger, der ikke passer og blev udeladt: {0}",
   "Joint type": "Samlingstype",
   "Largest piece": "Største stykke",
   "select the body to split": "vælg kroppen der skal deles",

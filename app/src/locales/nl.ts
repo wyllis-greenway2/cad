@@ -181,6 +181,7 @@ export const NL: Record<string, string> = {
   "that split is not there any more": "die splitsing is er niet meer",
   "All joints of this cut": "Alle verbindingen van deze snede",
   "no two pieces touch face to face: no joints were made": "geen twee stukken raken elkaar vlak op vlak: er zijn geen verbindingen gemaakt",
+  "joints that do not fit and were left out: {0}": "verbindingen die niet passen en zijn weggelaten: {0}",
   "Joint type": "Type verbinding",
   "Largest piece": "Grootste stuk",
   "select the body to split": "selecteer het te splitsen lichaam",

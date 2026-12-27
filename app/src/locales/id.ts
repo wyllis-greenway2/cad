@@ -181,6 +181,7 @@ export const ID: Record<string, string> = {
   "that split is not there any more": "belahan itu sudah tidak ada",
   "All joints of this cut": "Semua sambungan potongan ini",
   "no two pieces touch face to face: no joints were made": "tidak ada dua potongan yang bersentuhan muka ke muka: tidak ada sambungan dibuat",
+  "joints that do not fit and were left out: {0}": "sambungan yang tidak muat dan dilewati: {0}",
   "Joint type": "Jenis sambungan",
   "Largest piece": "Bagian terbesar",
   "select the body to split": "pilih bodi yang akan dibelah",

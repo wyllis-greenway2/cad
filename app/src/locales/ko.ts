@@ -181,6 +181,7 @@ export const KO: Record<string, string> = {
   "that split is not there any more": "그 분할은 더 이상 없습니다",
   "All joints of this cut": "이 절단의 모든 이음",
   "no two pieces touch face to face: no joints were made": "면끼리 맞닿은 조각이 없어 이음을 만들지 않았습니다",
+  "joints that do not fit and were left out: {0}": "맞지 않아 뺀 이음: {0}",
   "Joint type": "이음 종류",
   "Largest piece": "최대 조각",
   "select the body to split": "분할할 바디를 선택하세요",

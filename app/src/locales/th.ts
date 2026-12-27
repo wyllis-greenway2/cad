@@ -181,6 +181,7 @@ export const TH: Record<string, string> = {
   "that split is not there any more": "ไม่มีการแบ่งนั้นแล้ว",
   "All joints of this cut": "ข้อต่อทั้งหมดของการตัดนี้",
   "no two pieces touch face to face: no joints were made": "ไม่มีชิ้นส่วนสองชิ้นที่แตะกันแบบหน้าชนหน้า: ไม่ได้สร้างข้อต่อ",
+  "joints that do not fit and were left out: {0}": "ข้อต่อที่ใส่ไม่ได้และถูกข้ามไป: {0}",
   "Joint type": "ชนิดข้อต่อ",
   "Largest piece": "ชิ้นใหญ่สุด",
   "select the body to split": "เลือกบอดี้ที่จะแบ่ง",

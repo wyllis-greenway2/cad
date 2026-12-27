@@ -181,6 +181,7 @@ export const ZH: Record<string, string> = {
   "that split is not there any more": "那个分割已不存在",
   "All joints of this cut": "此切割的所有接头",
   "no two pieces touch face to face: no joints were made": "没有两个零件面对面接触：未生成接头",
+  "joints that do not fit and were left out: {0}": "放不下而略过的接头：{0}",
   "Joint type": "接头类型",
   "Largest piece": "最大分块",
   "select the body to split": "选择要分割的实体",

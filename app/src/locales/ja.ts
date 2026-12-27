@@ -181,6 +181,7 @@ export const JA: Record<string, string> = {
   "that split is not there any more": "その分割はもうありません",
   "All joints of this cut": "このカットのすべての継手",
   "no two pieces touch face to face: no joints were made": "面どうしで接するピースがないため、継手は作られませんでした",
+  "joints that do not fit and were left out: {0}": "収まらないため省いた継手：{0}",
   "Joint type": "継手の種類",
   "Largest piece": "最大ピース",
   "select the body to split": "分割するボディを選択してください",
