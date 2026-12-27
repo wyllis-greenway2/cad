@@ -1004,7 +1004,7 @@ export function createLearn(p: LearnParts) {
       }
       if (remake) { const { q, say } = remake; doSetup(q, true); p.notify(say); return; }
       draw.sharp(progress.on && !progress.paused && p.ring().open);
-      // the model is read only while a lesson is open: closed or paused, nothing is watched and nothing done counts as learned (`in_3826`)
+      // the model is read only while a lesson is open: closed or paused, nothing is watched and nothing done counts as learned (`in_3827`)
       let facts!: ReturnType<typeof fnow>;
       if (!progress.on || progress.paused) {
         prev = null; held = null; dragFrom = null; wallFrom = null; wallDragged = false;

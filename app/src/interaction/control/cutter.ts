@@ -336,6 +336,11 @@ function planeAt(s: AppState, x: number, y: number, env: Env): (Seam & { off: bo
   }
   return best;
 }
+/** Split part's size or joint chosen with the preview up: the pieces are shown anew, apart as they were. */
+function shownAgain(s: AppState): AppState {
+  const out = s.partCut?.lines.length ? cutterEnter(s) : s;
+  return out.partCut?.preview ? { ...out, explodeIn: null } : out;
+}
 /** A plane of the preview clicked: left out of the cut, or put back, and the pieces shown again. */
 function toggled(s: AppState, seam: Seam & { off: boolean }): AppState {
   const held = s.partCut!.preview!, was = s.partCut!.off ?? [];
@@ -384,16 +389,26 @@ export function cutterEnter(s: AppState): AppState {
   const amount = settings.assembly.explodeMax / 2, sorted = [...made].sort((a, b) => vol(a) - vol(b)), small = sorted[0], big = sorted[sorted.length - 1];
   const across = big ? dist(big.box.min as Vec3, big.box.max as Vec3) : 0;
   const moves = small && big && small !== big && dist(mid(small), mid(big)) < across * 0.1 ? { [small.ref]: scale(plan.into, -(across * 0.8) / amount) } : {};
-  return ({ ...s, session: { ...clearSelection(session), message: null }, tool: null, menu: null, exploded: amount, explodeIn: { t0: -1, k: 0 } /* (the pieces come apart as in the exploded view, `doExplode`) */, explodeOut: null, explodeKept: { amount, moves }, partCut: { ...s.partCut!, preview: { session: s.session, applied, kept: s.explodeKept } } });
+  return ({ ...s, session: { ...clearSelection(session), message: null }, tool: null, menu: null, exploded: amount, explodeIn: { t0: -1, k: 0 } /* (the pieces come apart as in the exploded view, `doExplode`) */, explodeOut: null, explodeKept: { amount, moves }, partCut: { ...s.partCut!, preview: { session: s.session, applied, kept: s.explodeKept } }, jointsDue: s.partCut!.auto?.joint ? { step: sceneOf(session).steps.at(-1)!.id, kind: s.partCut!.auto.joint, shown: true } : null });
+}
+
+/** The model with the previewed cut kept, and its joints: those shown on the pieces, or (not yet worked out) put on once the kernel has made the pieces. */
+function keptCut(s: AppState): Pick<AppState, "session" | "jointsDue"> {
+  const held = s.partCut!.preview!, joint = s.partCut!.auto?.joint;
+  let session = refresh(held.applied); // (the kernel's answers that came while it was looked at; kept from before them it stayed "Working")
+  const jointsDue = joint && !held.joints ? { step: sceneOf(held.applied).steps.at(-1)!.id, kind: joint } : null;
+  if (held.joints?.length) session = run(session, { type: "batch", commands: held.joints }, { watchAll: true });
+  return { session: { ...clearSelection(session), message: null }, jointsDue };
 }
 
 /** While the cut is shown: Enter keeps it, Escape takes it back to the lines, the view is free, and anything else takes it back first. */
 function previewing(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, env: Env) => AppState): AppState {
   const held = s.partCut!.preview!;
-  if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && (i.id === "tool:cutter" || i.id === "cutter:apply"))) return { ...s, partCut: null, jointsDue: s.partCut!.auto?.joint ? { step: sceneOf(held.applied).steps.at(-1)!.id, kind: s.partCut!.auto.joint } : null, exploded: null, explodeIn: null, explodeOut: goingBack(s), explodeKept: held.kept, explodePicks: [], menu: null, sketchHid: { step: null, sketch: s.partCut!.id, after: null, said: null, centre: null }, session: { ...clearSelection(refresh(held.applied)), message: null } }; // (`refresh`: the kernel's answers that came while it was looked at; kept from before them it stayed "Working")
+  if ((i.type === "typed" && i.key === "Enter") || (i.type === "runAction" && (i.id === "tool:cutter" || i.id === "cutter:apply"))) return { ...s, partCut: null, ...keptCut(s), exploded: null, explodeIn: null, explodeOut: goingBack(s), explodeKept: held.kept, explodePicks: [], menu: null, sketchHid: { step: null, sketch: s.partCut!.id, after: null, said: null, centre: null } };
   const back: AppState = { ...s, session: refresh(held.session), tool: armTool("line"), exploded: null, explodeIn: null, explodeKept: held.kept, explodePicks: [], partCut: { ...s.partCut!, preview: null, over: null } }; // (the pen is in hand again, as before the look)
   if (i.type === "runAction" && i.id === EXPLODE_ID) return { ...back, session: { ...back.session, message: null } }; // (the bar's way out of an exploded view: back to the lines)
   if (i.type === "escape") return { ...back, session: { ...back.session, message: null } };
+  if (i.type === "runAction" && (i.id.startsWith("cutter:max:") || i.id.startsWith("cutter:joint:"))) return shownAgain(step({ ...back, tool: null }, i, env, inner));
   if (i.type === "hover") { const next = inner(s, i, env); return next.partCut ? { ...next, partCut: { ...next.partCut, over: planeAt(s, i.x, i.y, env)?.key ?? null } } : next; }
   if (i.type === "click") { const seam = planeAt(s, i.x, i.y, env); return seam ? toggled(s, seam) : s; }
   if (VIEWING.has(i.type) && !(i.type === "orbit" && s.explodeDrag)) return inner(s, i, env);
@@ -540,6 +555,7 @@ function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, 
   // the cut's icon: it stands while the pointer is on the cut's surface or line, and a click on it shows the cut
   if (i.type === "exitSketch") return exitCut(s); // (the bar's Exit and the cross by the cut's name)
   if (i.type === "runAction" && i.id === "cutter:show") return cutterEnter(s);
+  if (i.type === "runAction" && i.id === "cutter:apply" && s.partCut.auto) { const shown = cutterEnter(s); return shown.partCut?.preview ? previewing(shown, i, env, inner) : shown; }
   if (i.type === "runAction" && i.id === "cutter:drop") return { ...s, partCut: null, tool: null, session: { ...(s.partCut.editing ?? s.session), message: null } };
   if (i.type === "runAction" && i.id.startsWith("cutter:max:")) return remade(s, i.id.slice(11));
   if (i.type === "runAction" && i.id.startsWith("cutter:joint:")) return s.partCut.auto ? { ...s, partCut: { ...s.partCut, auto: { ...s.partCut.auto, joint: SPLIT_JOINTS.find((k) => k === i.id.slice(13)) ?? null } } } : s;
@@ -705,14 +721,15 @@ function linesFor(s: AppState, body: string, max: number): AppState {
   return { ...s, session: { ...clearSelection(session), message: null }, partCut: { ...s.partCut!, lines: added, from: added.length } };
 }
 
-/** Split part: the body selected (or the only one) gets the cutter's lines for it, to be looked at, dragged, added to and then cut. */
+/** Split part: the body selected (or the only one) gets the cutter's lines for it and is shown cut, to be applied, or gone back from to drag and add lines. */
 export function splitPart(s: AppState): AppState {
   const sc = sceneOf(s.session), own = Object.values(sc.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [p] : []));
   const picked = new Set(s.session.click.selection.flatMap((r) => { const p = sc.parts[r]; return p?.kind === "body" ? [p.ref] : []; }));
   const bodies = picked.size ? own.filter((p) => picked.has(p.ref)) : own, b = bodies.length === 1 ? bodies[0]! : null;
   if (!b?.id) return { ...say(s, SAY.pick), menu: null };
   const started = { ...startCutting(s), tool: null };
-  return say(linesFor({ ...started, partCut: { ...started.partCut!, editing: s.session, auto: { body: b.id, max: USUAL_MAX } } }, b.id, USUAL_MAX), SAY.made);
+  const lined = say(linesFor({ ...started, partCut: { ...started.partCut!, editing: s.session, auto: { body: b.id, max: USUAL_MAX, joint: "pegs" } } }, b.id, USUAL_MAX), SAY.made);
+  return lined.partCut!.lines.length ? cutterEnter(lined) : lined; // (it opens on the pieces, `dec_split_screen`)
 }
 /** The largest piece typed again: the lines are made afresh for it. */
 function remade(s: AppState, text: string): AppState {

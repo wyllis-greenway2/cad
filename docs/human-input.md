@@ -16317,5 +16317,10 @@ After the report on `in_3745` listed the cases still silent.
 > Fix the silent ones that are left
 
 ## in_3826 — 2026-12-27 — directive
+(After trying Split part with its joint menu.)
+
+> The auto part splitter doesn't quite work like I would expect. Working with the normal apply cuts and preview cuts tools for the cutter seems to close the menu for the auto, also I think it would be simpler if there was only one menu for the auto tool so maybe it combined the operation options into one menu? Ideally I think what should happen is the auto cutter already goes into the preview step, with a peg default joint type also already previewed. Is it even possible to preview the joints on the exploded view pieces even before the cuts are technically officially made?
+
+## in_3827 — 2026-12-27 — directive
 
 > okay so why not make it only watch when tutorial is on and open and on the beginner lesson only?

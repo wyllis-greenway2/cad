@@ -12230,4 +12230,8 @@ Not tried on any other object.
 
 ## Handoff 3364 — 2026-12-27
 
-`in_3826`. `learn.ts` `frame`: the model is read only while a lesson is open (on and not paused), any course, since single-operation lessons need the watcher to see the step done. What is done with the tutorial closed is no longer marked learned for a later beginner course. `typecheck`, `check_docs` only; not tested or seen in a browser. A learn test that expects credit for work done with the tutorial closed is out of date.
+`in_3826`: Split part is one window over the preview, pegs shown before the cut is kept (`keptCut`, `shownAgain`, `jointsDue.shown`, `ui/splitsize.ts`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser; a test that expects Split part to open on lines, if there is one, is out of date.
+
+## Handoff 3365 — 2026-12-27
+
+`in_3827`. `learn.ts` `frame`: the model is read only while a lesson is open (on and not paused), any course, since single-operation lessons need the watcher to see the step done. What is done with the tutorial closed is no longer marked learned for a later beginner course. `typecheck`, `check_docs` only; not tested or seen in a browser. A learn test that expects credit for work done with the tutorial closed is out of date.
