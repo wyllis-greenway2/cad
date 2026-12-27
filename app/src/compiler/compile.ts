@@ -377,14 +377,6 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
     if (op.through !== undefined || op.reach) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made && op.through !== undefined) through[made.id] = withWalls(op.through, op.walls); if (made && op.reach) reach[made.id] = op.reach; }
     if (op.cutInto) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) cuts[made.id] = op.cutInto; }
     if (op.pieces) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) pieces[made.id] = op.pieces; }
-    if (op.foot && !op.error && !result.stale) {
-      const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id);
-      if (made) {
-        const got = judgeFooting(graph, op.id, op.foot, made.params.footing);
-        if (got.record && got.record !== made.params.footing) footing[made.id] = got.record;
-        if (got.said && !op.doubt?.includes(CUT_IDLE) && !op.doubt?.includes("stands apart") /* i18n:ok the kernel's own sentence, looked for */) { footingSaid[made.id] = got.said; footingKept[made.id] = got.kept!; }
-      }
-    }
     if (op.used) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) modes[made.id] = op.used; }
     if (op.skipped) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) skipped[made.id] = op.skipped; }
     if (op.note) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id || `s_${s.id}` === op.id || op.id.startsWith(`s_${s.id}_f`)); if (made) notes[made.id] = op.note; }
@@ -393,6 +385,18 @@ export function compile(scene: Scene, kernel: Kernel, second = false, /** how of
     const step = solved.scene.steps.find((s) => `x_${s.id}` === op.id || `s_${s.id}` === op.id || op.id.startsWith(`x_${s.id}_r`) || op.id.startsWith(`s_${s.id}_r`)); // (`_r<n>`: a copy a repeat of a feature made, `dec_feature_feature_repeat`: its failure is the repeat's)
     if (step && op.passed) passed.push(step.id);
     if (step) { errors[step.id] ??= op.error; if (op.culprits?.length) problems[step.id] = op.culprits.flatMap((i) => (step.parts[i] ? [step.parts[i]!] : [])); }
+  }
+  // how the figures of each step stand on the body, against what the step remembers (`footing.ts`); the copies of a repeat are judged together, as the one step they are
+  if (!result.stale) {
+    for (const made of solved.scene.steps) {
+      const feet = result.ops.filter((op) => op.foot && !op.error && (op.id === `x_${made.id}` || (made.type === "pattern" && op.id.startsWith(`x_${made.id}_r`))));
+      if (!feet.length) continue;
+      const numbers = made.type === "pattern" ? JSON.stringify(Object.entries(made.params).filter(([k]) => !["footing", "pieces", "fside", "oside", "esides", "dside"].includes(k)).sort()) : undefined;
+      const got = judgeFooting(graph, feet.map((op) => ({ id: op.id, foot: op.foot! })), made.params.footing, numbers);
+      if (got.record && got.record !== made.params.footing) footing[made.id] = got.record;
+      // (where the kernel already says that the step takes nothing, or stands apart, that is what is said)
+      if (got.said && !feet.some((op) => op.doubt?.includes(CUT_IDLE) || op.doubt?.includes("stands apart")) /* i18n:ok the kernel's own sentence, looked for */) { footingSaid[made.id] = got.said; footingKept[made.id] = got.kept!; }
+    }
   }
   // a hole that touches the line round it is made, and said (`touching.ts`), while the model still has the wall with no thickness it leaves
   const touching = result.stale || !result.mesh ? [] : touchingHoles(graph.ops);

@@ -7,9 +7,10 @@ import { worldRef } from "../src/shared/ref.ts";
 import type { Ref } from "../src/shared/ref.ts";
 import { createSession, openSession, saveText, run, scene, goToCursor, toggleInserting, undoUser } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
-import { drawCircle, drawRectangle } from "../src/operation/build.ts";
+import { drawCircle, drawRectangle, drawChain } from "../src/operation/build.ts";
+import { BODY_OBJECT } from "../src/compiler/body.ts";
 import { figureParams } from "../src/operation/scene.ts";
-import { PART_OVER_NOTHING, ONE_CUTS_NOTHING } from "../src/compiler/footing.ts";
+import { PART_OVER_NOTHING, ONE_CUTS_NOTHING, COPY_OVER_NOTHING, ADDS_NOTHING, STARTS_INSIDE } from "../src/compiler/footing.ts";
 import { startOp } from "../src/interaction/operations.ts";
 import type { Op } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
@@ -56,7 +57,7 @@ const indexOfCut = (s: Session): number => (s as unknown as { history: { command
 test("the cut remembers that its figure was on the body, and says nothing", () => {
   const s = holes([[50, 30]]);
   assert.equal(said(s), "");
-  assert.match(String(scene(s).steps.at(-1)!.params.footing), /=1$/);
+  assert.match(String(scene(s).steps.at(-1)!.params.footing), /=s$/);
 });
 
 test("a notch put before it in History that bites the edge of the face under part of the hole: said", () => {
@@ -211,4 +212,112 @@ test("a groove drawn flush with a shaft that is then thinned says nothing", () =
   s = run(run(s, r.command), { type: "addStep", step: { id: "s_100", type: "revolve", parts: r.lines, params: { angle: 360, mode: "cut", ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 1 } } } as never);
   s = run(s, { type: "setRadius", ref: c.circle as Ref, radius: 9.8 } as never);
   assert.equal(said(s), "");
+});
+
+/** The hole at `x` repeated `n` times, `dx` apart, along X. */
+const repeated = (s: Session, n: number, dx: number): Session => run(s, { type: "addStep", step: { id: "s_200", type: "pattern", parts: [BODY_OBJECT], params: { mode: "linear", nx: n, dx, ny: 1, dy: 0, nz: 1, dz: 0, feature: "s_100" } } } as never);
+
+test("a notch that bites the face under a copy of a repeated hole: said on the repeat; kept; other counts and spacings say nothing", () => {
+  let s = repeated(holes([[20, 30]]), 3, 25);
+  assert.equal(said(s, "s_200"), "");
+  s = before(s, [72, 0], [90, 60]);
+  assert.equal(said(s), "", "the hole itself is not touched");
+  assert.equal(said(s, "s_200"), COPY_OVER_NOTHING);
+  assert.equal(said(run(s, keepCommand(s, "s_200")!), "s_200"), "");
+  for (const params of [{ nx: 4 }, { dx: 27 }, { nx: 2, dx: 75 }] as Record<string, number>[]) assert.equal(said(run(s, { type: "setStepParams", id: "s_200", params }), "s_200"), "", JSON.stringify(params));
+});
+
+test("a copy drawn partly over nothing from the start: nothing said", () => {
+  const s = repeated(holes([[20, 30]]), 3, 39);
+  assert.equal(said(s, "s_200"), "");
+  assert.equal(said(run(s, { type: "setStepParams", id: "s_090", params: { depth: 30 } }, { watchAll: true }), "s_200"), "");
+});
+
+test("a sweep cut and a loft cut from the top, then a notch under part of their shape: said; a thicker block: nothing said", () => {
+  for (const kind of ["sweep", "loft"]) {
+    let { s } = block();
+    const on = onFace(s, top(s, 20));
+    const c = drawCircle(scene(on.s), on.plane, [50, 30, 20], 5);
+    s = run(on.s, c.command);
+    if (kind === "sweep") {
+      const path = drawChain(scene(s), worldRef("XZ"), [[50, 0, 20], [50, 0, 10]]);
+      s = run(run(s, path.command), { type: "addStep", step: { id: "s_100", type: "sweep", parts: [c.circle], params: { mode: "cut", path: path.lines.join(",") } } } as never);
+    } else {
+      const c2 = drawCircle(scene(s), XY, [50, 30, 0], 3);
+      s = run(run(s, c2.command), { type: "addStep", step: { id: "s_100", type: "loft", parts: [c.circle, c2.circle], params: { mode: "cut", ...figureParams([c.circle, c2.circle].map((q) => ({ outer: [q as Ref], holes: [] }))) } } } as never);
+    }
+    assert.deepEqual((s as unknown as { outcome: { errors: object } }).outcome.errors, {}, kind);
+    assert.equal(said(s), "", kind);
+    assert.equal(said(run(s, { type: "setStepParams", id: "s_090", params: { depth: 30 } }, { watchAll: true })), "", `${kind}, thicker`);
+    assert.equal(said(before(s, [52, 0], [70, 60])), PART_OVER_NOTHING, kind);
+  }
+});
+
+test("a boss on the face that a pad put before it covers whole adds nothing: said", () => {
+  const s = holes([[50, 30]], { depth: 5, mode: "add" });
+  const covered = inserted(s, (t) => {
+    const on = onFace(t, top(t, 20));
+    const r = drawRectangle(scene(on.s), on.plane, [20, 10, 20], [80, 50, 20], [1, 0, 0], [0, 1, 0]);
+    return step(run(on.s, r.command), "s_095", r.lines, { depth: 8, mode: "add" });
+  });
+  assert.equal(said(covered), ADDS_NOTHING);
+  assert.equal(said(run(covered, keepCommand(covered, "s_100")!)), "");
+});
+
+test("a hole drawn on the ground up into a block, the bottom face then pulled down: it starts inside the block, said", () => {
+  let { s } = block();
+  const c = drawCircle(scene(s), XY, [50, 30, 0], 5);
+  s = step(run(s, c.command), "s_100", [c.circle], { depth: 10, mode: "cut" });
+  assert.equal(said(s), "");
+  const under = (t: Session) => Object.values(scene(t).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.ref.includes("0,0,-1"))!.ref;
+  assert.equal(said(inserted(s, (t) => pulled(t, under(t), 5))), STARTS_INSIDE);
+  assert.equal(said(inserted(s, (t) => pulled(t, under(t), -3))), PART_OVER_NOTHING, "the bottom raised: the cut starts under the block");
+});
+
+test("a cut drawn in the middle of a block from the start stays quiet", () => {
+  let { s } = block();
+  const c = drawCircle(scene(s), XY, [50, 30, 0], 5);
+  s = step(run(s, { type: "batch", commands: [c.command] } as never), "s_100", [c.circle], { depth: 10, mode: "cut" });
+  s = run(s, { type: "setStepParams", id: "s_090", params: { depth: 40 } }, { watchAll: true });
+  assert.equal(said(s), "");
+});
+
+test("a loft through two sections of one shape, and copies that differ only along the sketch's normal, are told apart: nothing said as made", () => {
+  for (const mode of ["cut", "add"]) {
+    let { s } = block();
+    const on = onFace(s, top(s, 20));
+    const inner = drawCircle(scene(on.s), XY, [50, 30, mode === "cut" ? 10 : 30], 5);
+    s = run(on.s, inner.command);
+    const face = drawCircle(scene(s), on.plane, [50, 30, 20], 5);
+    s = run(s, face.command);
+    const sections = [inner.circle, face.circle].map((q) => ({ outer: [q as Ref], holes: [] }));
+    s = step(s, "s_100", [inner.circle, face.circle], {});
+    s = run(s, { type: "removeStep", id: "s_100" } as never);
+    s = run(s, { type: "addStep", step: { id: "s_100", type: "loft", parts: [inner.circle, face.circle], params: { mode, ...figureParams(sections) } } } as never);
+    assert.equal(said(s), "", mode);
+    assert.equal(said(run(s, { type: "setStepParams", id: "s_090", params: { depth: 20 } }, { watchAll: true })), "", mode);
+  }
+});
+
+test("four radial holes about an axis, one drawn partly over a notch: quiet as made; a notch put in before that bites another: said", () => {
+  const make = (notch: [number, number]): Session => {
+    let s = createSession(kernel);
+    const r = drawRectangle(scene(s), XY, [0, -20, 0], [100, 20, 0], [1, 0, 0], [0, 1, 0]);
+    s = step(run(s, r.command), "s_090", r.lines, { depth: 40 });
+    const on = onFace(s, top(s, 40));
+    const n = drawRectangle(scene(on.s), on.plane, [52, notch[0], 40], [70, notch[1], 40], [1, 0, 0], [0, 1, 0]);
+    s = step(run(on.s, n.command), "s_091", n.lines, { depth: -40, mode: "cut" });
+    const again = onFace(s, top(s, 40));
+    const c = drawCircle(scene(again.s), again.plane, [50, 0, 40], 5);
+    s = step(run(again.s, c.command), "s_100", [c.circle], { depth: -5, mode: "cut" });
+    return run(s, { type: "addStep", step: { id: "s_200", type: "pattern", parts: [BODY_OBJECT], params: { mode: "circular", count: 4, angle: 360, axis: 0, px: 50, py: 0, pz: 20, feature: "s_100" } } } as never);
+  };
+  assert.equal(said(make([-25, -12]), "s_200"), "");
+  let s = make([12, 25]);
+  assert.equal(said(s, "s_200"), "");
+  s = toggleInserting(goToCursor(s, indexOfCut(s)));
+  const on = onFace(s, top(s, 40));
+  const n = drawRectangle(scene(on.s), on.plane, [52, -25, 40], [70, -12, 40], [1, 0, 0], [0, 1, 0]);
+  s = goToCursor(toggleInserting(step(run(on.s, n.command), "s_095", n.lines, { depth: -40, mode: "cut" })), 1e9);
+  assert.equal(said(s, "s_200"), COPY_OVER_NOTHING);
 });

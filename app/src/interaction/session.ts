@@ -1,7 +1,7 @@
 // A session: the history of the scene (every scene already compiled: solved, with body parts and derived faces), the selection, and what the pointer is over.
 // This is the one object the app holds. Commands are checked against the whole scene, so a relation to a body corner or a drawing on a body face is valid
 // (the gap noted in Handoff 084).
-import { LOOKS_MOVED, looksMoved, reshuffles, wallPullSaid } from "./bodylooks.ts";
+import { LOOKS_MOVED, anyLooked, looksJoined, looksMoved, looksTurned, reshuffles, wallPullSaid } from "./bodylooks.ts";
 import { t } from "../shared/i18n.ts";
 import { carriedByEdit, sketchesOverFaces, sketchesLeftBehind } from "./editcarry.ts";
 import type { OverFace } from "./editcarry.ts";
@@ -62,8 +62,10 @@ export interface Session {
   /** the kernel answers later than it is asked (its own thread): what is shown is made again when the answer comes, and after an undo or redo */
   readonly lagging: boolean;
   /** steps just made while the kernel's answer was still to come: when it comes and one of them could not be made, it is taken back */
-  /** the model as it was before steps were removed, suppressed or moved, while the answer is awaited (`looksSaid`) */
-  readonly checkLooks?: Scene;
+  /** the model as it was before a change that may leave a name or a Move elsewhere, while the answer is awaited (`looksSaid`) */
+  readonly checkLooks?: { scene: Scene; reshuffled: boolean };
+  /** The model at the end of the History, kept while it is rolled back (`goToCursor`). */
+  readonly beforeRoll?: Scene;
   /** the same for the radius of a round wall pulled (`wallPullTold`) */
   readonly checkPull?: { before: Scene; body: string | undefined; part: boolean };
   readonly checkSteps?: string[];
@@ -590,7 +592,10 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   let out = runOnce(s, c, first);
   // (a carried sketch with a dimension to something its own face does not carry cannot go: the number is then changed alone, as it always could be, and the sketch left behind is said)
   if (first.carried && out.history === s.history) out = runOnce(s, c, { ...opts, uncarried: true });
-  return out.history !== s.history && reshuffles(c) ? looksSaid(out, s.history.scene) : out;
+  if (out.history === s.history) return out;
+  if (reshuffles(c)) return looksSaid(out, { scene: s.history.scene, reshuffled: true });
+  // (a new step is what the person asks for now; only what a change does to the steps there are is compared)
+  return !adds(c) && anyLooked(s.history.scene) ? looksSaid(out, { scene: s.history.scene, reshuffled: false }) : out;
 }
 /** Says that a round wall's new radius joined, removed or changed a body that was not picked (`bodylooks.ts`), or keeps what was there to be compared when the answer comes. */
 export function wallPullTold(out: Session, pull: { before: Scene; body: string | undefined; /** the wall picked is a piece of a round wall, not all the way round */ part: boolean }): Session {
@@ -598,13 +603,15 @@ export function wallPullTold(out: Session, pull: { before: Scene; body: string |
   const said = wallPullSaid(pull.before, out.history.scene, pull.body, pull.part);
   return said ? { ...out, checkPull: undefined, message: out.message ? `${out.message}. Also: ${said}` : said } : { ...out, checkPull: undefined };
 }
-/** Says that a name, colour or Move did not stay with its body (`bodylooks.ts`), or, while the answer is awaited, keeps what was there to be compared when it comes. */
-function looksSaid(out: Session, before: Scene): Session {
-  if (out.outcome.kernel?.stale) return { ...out, checkLooks: before };
+/** Says that a name, colour or Move did not stay with its body (`bodylooks.ts`), or, while the answer is awaited, keeps what was there to be compared when it comes. `reshuffled`: steps were removed, suppressed or moved; else numbers or drawings changed. */
+function looksSaid(out: Session, was: NonNullable<Session["checkLooks"]>): Session {
+  if (out.outcome.kernel?.stale) return { ...out, checkLooks: was };
   const unmade = new Set([...Object.keys(out.outcome.errors), ...Object.keys(out.outcome.skipped ?? {}), ...(out.outcome.passed ?? [])]);
-  if (!looksMoved(before, out.history.scene, unmade)) return { ...out, checkLooks: undefined };
+  const after = out.history.scene;
+  if (!((was.reshuffled ? looksMoved(was.scene, after, unmade) : looksJoined(was.scene, after, unmade)) || looksTurned(was.scene, after))) return { ...out, checkLooks: undefined };
   return { ...out, checkLooks: undefined, message: out.message ? `${out.message}. Also: ${LOOKS_MOVED}` : LOOKS_MOVED };
 }
+const adds = (c: Command): boolean => (c.type === "batch" ? c.commands.some(adds) : c.type === "addStep");
 function runOnce(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** what the command draws is a tool's own, not the person's (`in_3323`) */ tool?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean; /** the numbers of a step that the person gave: theirs even where they are the ones it had (`keepingLinks`) */ typed?: readonly string[]; /** do not carry the sketches on faces with a changed number (`editcarry.ts`) */ uncarried?: boolean; /** set here when some were carried */ carried?: boolean }): Session {
   c = keepingLinks(s.history.scene, c, opts.typed ?? []);
   c = freezeNew(s.history.scene, c); // (a new extrusion starts unlinked: the figures it is made of are kept in the same step of the history, `dec_sketch_body_link`)
@@ -872,7 +879,15 @@ export const putBackLast = (s: Session): Session | null => { const r = putBack(s
 /** Move the cursor of the history to any point (`dec_history_navigation`): the model is shown as it was then; the steps after it stay, to be gone back to. */
 /** Inserting on or off (`dec_insert_step`): while on, what is done before the end of the history goes in there and the steps after it are made again. */
 export const toggleInserting = (s: Session): Session => { const n = { ...withHistory(s, toggleInsert(s.history)), modeFrom: undefined, message: null }; return s.lagging ? refresh(n) : n; };
-export const goToCursor = (s: Session, cursor: number): Session => { const n = { ...withHistory(s, goTo(s.history, cursor)), modeFrom: undefined, message: null }; return s.lagging ? refresh(n) : n; };
+export const goToCursor = (s: Session, cursor: number): Session => {
+  const moved = { ...withHistory(s, goTo(s.history, cursor)), modeFrom: undefined, message: null };
+  const n = s.lagging ? refresh(moved) : moved;
+  // (the model as it ends is kept while the History is rolled back: steps put in among the old ones are compared with it when the end is reached again)
+  const atEnd = (x: Session): boolean => x.history.cursor >= x.history.commands.length;
+  const before = atEnd(s) ? s.history.scene : s.beforeRoll;
+  if (!atEnd(n)) return { ...n, beforeRoll: before };
+  return before && !atEnd(s) && anyLooked(before) ? { ...looksSaid(n, { scene: before, reshuffled: false }), beforeRoll: undefined } : { ...n, beforeRoll: undefined };
+};
 export const redoLast = (s: Session): Session => { const n = { ...withHistory(s, redo(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 
 /** A click on the candidates under the pointer (see `picking.refsAt`). */

@@ -95,7 +95,7 @@ export function doStepEnd(s: AppState): AppState {
   const h = s.session.history;
   if (h.cursor >= h.commands.length) return s;
   const gone = goToCursor(s.session, h.commands.length);
-  return withSession({ ...s, menu: null, op: null, tool: null, drag: null, stepEdit: null }, clearSelection(gone.history.inserting ? toggleInserting(gone) : gone));
+  return withSession({ ...s, menu: null, op: null, tool: null, drag: null, stepEdit: null }, { ...clearSelection(gone.history.inserting ? toggleInserting(gone) : gone), message: gone.message }); // (what the return has to say, `looksSaid`, stays)
 }
 
 /** Go to a step: the model is shown as it was when the step had been made; the steps after it stay (faded in the list) and can be gone back to. */

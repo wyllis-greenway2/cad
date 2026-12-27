@@ -1,6 +1,8 @@
 // The face-naming stress test (run on demand; not part of `npm test`). See tools/naming_stress/README.md.
 //   node tools/naming_stress.ts --seeds 1-200 --jobs 4 [--minutes 10] [--out results.json]
 //   node tools/naming_stress.ts --seed 17            replay one seed, shrink its failures, print the reproduction
+//   node tools/naming_stress.ts --family all --seeds 1-200 --jobs 4     further families, with seeds of their own: alike, partial, size, looks, holepocket (or all, or several with commas)
+//   node tools/naming_stress.ts --family looks --seed 5                 replay one seed of a family
 import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
@@ -140,6 +142,7 @@ async function main(): Promise<void> {
   console.log(coverage(results));
 }
 
-if (has("worker")) await worker();
+if (has("family")) await (await import("./naming_stress/families.ts")).familyMain();
+else if (has("worker")) await worker();
 else if (has("seed")) await replay(Number(arg("seed")));
 else await main();

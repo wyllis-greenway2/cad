@@ -19,6 +19,23 @@ deleted or suppressed, a cut added just after the block) and one more (a boss ad
 or chamfer changed). On odd seeds a step is made from the sketch on a face, as a body of its own (`sketch+step`). After each edit every reference is judged; after the last one also after
 save and reopen, and after undo.
 
+## Further families (`--family`)
+
+    node tools/naming_stress.ts --family all --seeds 1-240 --jobs 4 [--out results.json]
+    node tools/naming_stress.ts --family looks,size --seeds 1-500
+    node tools/naming_stress.ts --family partial --seed 25          # replay one seed in words
+
+`families.ts`; the seeds are their own, and nothing in the parts above changes with them. No shrinking: a seed is one small part with one to three edits.
+
+- **alike**: equal slots (pieces of one face that look alike) with a push, hollow, boss on a sketch or fillet on one piece; a ring cut by equal holes with a hollow, name or Move on one piece. Moves, resizes, more or fewer slots, turns, a mirror of the body on itself. A push of a ring piece is left out (the app refuses it).
+- **partial**: repeat or mirror of a pocket, loft cut, sweep cut, a pocket flush with a side, a cut or boss drawn on a plane of its own; edits that leave a figure partly or wholly off the body.
+- **size**: fillet or chamfer on a slotted block (made before the slots, after them on one piece, or with the slots put in before), then the size changed by the step's number (all of it) or by Push/pull on the round face of one piece (that piece meant).
+- **looks**: names, colours and a Move on the pieces of a slotted block, then cuts removed, suppressed, reordered, put in, moved. "(merged away)": the piece ran into another, which kept its own.
+- **holepocket**: a pocket put in before a hole that takes part of it (judged wrong when unsaid), and a chamfer on the hole's rim.
+
+The classes are right, told, false alarm, silent wrong, and silently lost (what was meant is on nothing and nothing is said). "told" is any mark or message of the app after the edit.
+A judgement is made after every edit of a seed, so one fault can be counted once per edit; the lists name the seeds.
+
 ## The judge
 
 `model.ts` works out from the parameters alone which face or edge was meant and where it is now; it reads no name the app made.

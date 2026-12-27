@@ -217,11 +217,16 @@ export function pieceBeside(names, edges, side, cuts, own, n) {
 
 /**
  * `pieces` and every other part that a cut made later (not in `cuts`, after all of them) has divided from the face each was divided from: a part with nothing beside it that tells is still of the picked piece,
- * and a part a later cut made of another piece is not.
+ * and a part a later cut made of another piece is not. With `side` (a step's own pick): where one of `cuts` divides the face no more, the picked piece has run into its neighbour, and a cut whose faces the
+ * picked piece was told not to have (`-`) parted that neighbour from the next piece then: it is not a later one. While all of `cuts` still divide, such a cut may be a notch moved across the picked piece,
+ * whose halves are both of it.
  */
-export function withHalves(names, pieces, cuts, order) {
+export function withHalves(names, pieces, cuts, order, side) {
+  const roots = new Set(pieces.map(rootOf));
+  const divides = (c) => names.some((m) => !m.kind && roots.has(rootOf(m)) && (m.split ?? []).some(([, op]) => stepOfCut(op) === stepOfCut(c)));
+  const had = cuts.every(divides) ? [] : String(side ?? "").split(" ").filter((t) => t[0] === "-").map((t) => t.slice(1));
   const last = Math.max(-1, ...cuts.map((c) => order?.get(stepOfCut(c)) ?? -1));
-  const later = ([, op]) => !cuts.includes(op) && (order?.get(stepOfCut(op)) ?? Infinity) > last;
+  const later = ([, op]) => !cuts.includes(op) && (order?.get(stepOfCut(op)) ?? Infinity) > last && !had.some((f) => f.startsWith(`${stepOfCut(op)}:`));
   const key = ([face, op]) => `${face} ${op}`;
   const out = new Set(pieces);
   for (;;) {
