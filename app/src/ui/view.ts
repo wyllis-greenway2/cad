@@ -9,7 +9,7 @@ import type { Scene, Vec3, StandIn } from "../interaction/api.ts";
 import { normalize, sub, add, scale, dot, cross } from "../interaction/api.ts";
 import { settings } from "../interaction/api.ts";
 import type { Camera } from "../interaction/camera.ts";
-import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX, orthoSpanMm } from "../interaction/camera.ts";
+import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX, orthoSpanMm, reachAt } from "../interaction/camera.ts";
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
@@ -829,7 +829,7 @@ export function createView(host: HTMLElement) {
   /** Is the junction of the world axes (where its orb is) behind the model from this eye? The orb is a dot of the page, so it asks (`in_1194`). */
   const originHidden = (cam: Camera): boolean => !!occluders?.length && world.hiddenAt(cam, [0, 0, 0], occluders);
   const setPanes = (p: Parameters<typeof world.setPanes>[0]): boolean => world.setPanes(p);
-  const setGizmo = (g: GizmoView | null, cam: Camera) => buildGizmo(gizmo, g, cam.distance, pen);
+  const setGizmo = (g: GizmoView | null, cam: Camera) => buildGizmo(gizmo, g, g?.handles[0] ? reachAt(cam, g.handles[0].points[0]!) : cam.distance, pen);
   /** The toolpath preview (`in_570`): what is done in full colour, what is still to come faint, travel pale grey, the head a dot. Drawn again only when the view of it changes. */
   let lastToolpath: ToolpathView | null = null;
   let lastToolpathDistance = 0;

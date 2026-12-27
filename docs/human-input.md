@@ -15879,3 +15879,7 @@ The cage should carry on round a body's corners (`dec_smooth_cage`).
 (The Part cutter, a wedge from a cylinder, sent with a screenshot and a model.)
 
 > I just can't get it to cut a wedge properly, it wont lock to the corners properly, it drops the line, it seems to connect the underlying plane in weird ways.
+
+## in_3738 — 2026-12-27 — directive
+
+> Huh yea you are right, the problem seems to be gone, there is another problem though, here in this file the pull arrow gets super tiny as you zoom in.

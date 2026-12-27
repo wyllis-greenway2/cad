@@ -12,7 +12,7 @@ import { sectionsOf, valueOf } from "./operations.ts";
 import { typedLength } from "../shared/units.ts";
 import { patternValues, patternCentre } from "./pattern.ts";
 import type { Camera } from "./camera.ts";
-import { basis } from "./camera.ts";
+import { basis, reachAt } from "./camera.ts";
 import { settings } from "../shared/settings.ts";
 import { jointOfBody } from "./mate.ts";
 import { axisOf, revolveCentre } from "./revolve.ts";
@@ -188,7 +188,7 @@ export function moveOffset(scene: Scene, op: Op): Vec3 {
 
 /** The handles for the operation that is being set up (or whose handle shows up by itself), sized to the view (about a sixth of the view distance). */
 export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Gizmo | null {
-  const L = cam.distance * settings.gizmo.sizeOfView;
+  const L = (op.origin ? reachAt(cam, op.origin) : cam.distance) * settings.gizmo.sizeOfView;
   if ((op.kind === "extrude" || op.kind === "pushpull" || op.kind === "offset" || op.kind === "hollow" || op.kind === "split" || op.kind === "offsetplane") && op.origin && op.normal) {
     // the arrow normal to the figure or the face, pointing both ways: drag it out to pull, in to push
     // (a pulled face whose number is measured back through the body, `in_2045`: one tip, out of the material; the dashed line the other way is what the number measures)
@@ -246,11 +246,12 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
       const reach = (d: number): number => (d > 1e-6 ? Math.max(d, 0.15 * HALF * L) : 1.6 * HALF * L); // (a very small distance still leaves an arrow that can be taken)
       return { centre: last.mid, handles: [arrowAlong("edge:d0", null, last.mid, into(faces[ix]!.spec), reach(first)), arrowAlong("edge:d1", null, last.mid, into(faces[(ix + 1) % n]!.spec), reach(second))] };
     }
-    const handles: Handle[] = (op.edges ?? []).slice(-1).map((e, i) => arrowBoth(`edge:${i}`, stations ? e.ends![0] : e.mid, e.dir, HALF * L));
+    const E = op.edges?.length ? reachAt(cam, op.edges.at(-1)!.mid) * settings.gizmo.sizeOfView : L; // (an edge's arrows are sized where the edge is)
+    const handles: Handle[] = (op.edges ?? []).slice(-1).map((e, i) => arrowBoth(`edge:${i}`, stations ? e.ends![0] : e.mid, e.dir, HALF * E));
     if (stations) {
       const [a, b] = last!.ends!, n = sectionsOf(op);
-      for (let i = 1; i < n; i++) handles.push(arrowBoth(`edge:cut:${i - 1}`, add(a, scale(sub(b, a), i / n)), last!.dir, HALF * L));
-      handles.push(arrowBoth("edge:end", b, last!.dir, HALF * L));
+      for (let i = 1; i < n; i++) handles.push(arrowBoth(`edge:cut:${i - 1}`, add(a, scale(sub(b, a), i / n)), last!.dir, HALF * E));
+      handles.push(arrowBoth("edge:end", b, last!.dir, HALF * E));
     }
     return handles.length ? { centre: scale(add(handles[0]!.points[0]!, handles[0]!.points[1]!), 0.5), handles } : null;
   }
