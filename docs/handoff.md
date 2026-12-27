@@ -12302,3 +12302,8 @@ app's page (the panel and the thread are untried); no tests. On the grey mandala
 
 `in_3841`: experiment `prototypes/scan-zones/` (zones first, then the order in each): flower and vine borders found, rings not. The app is
 unchanged since 3379. Main line merged in. **Run:** the experiment, typecheck, check_docs. **Not run:** no tests, nothing in a browser.
+
+## Handoff 3381 — 2026-12-27
+
+`in_3842`: experiment `prototypes/scan-zones/depth.py`: the depth model's grooves cut the flower border right on all four sides; offered,
+not built into the app. **Run:** the experiment, check_docs. **Not run:** no tests, nothing in a browser.

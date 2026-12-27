@@ -35,6 +35,10 @@ large. **Tried, not in the app** (`prototypes/scan-zones`): zones from the large
 squares and the vine border of the deity panel are found; the rings are not. The AI's proposal, not decided: both directions, and the
 smaller a piece is, the more copies in the more regular order it must show.
 
+**Depth (`in_3842`, asked).** Tried on the deity panel (`prototypes/scan-zones/depth.py`): cutting the border's cells along the depth model's
+grooves gave a whole flower on all four sides from one reading; without depth the best of the rules tried did so on one or two. Depth also
+told copies from near misses better, clearly on three sides. One photo. Not in the app.
+
 ## Rationale
 
 Nothing in it knows what a flower is, so it can work on a picture nobody tried. A copy that is not alike round about has no say, which keeps
