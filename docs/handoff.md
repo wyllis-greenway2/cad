@@ -10753,3 +10753,4 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
   camera positions from the page's own marks. Model rebuild from these running. No tests run.
 - Sheet-of-paper run finished: mesh 91 x 98 mm with most of the handle, no height hint; CAD 90 x 94 mm.
   Not yet compared with calipers. Some cutouts take the sheet or a hand. No tests run.
+- Added `prototypes/scan-capture/` (guided phone capture, `in_3385`). Syntax-checked only; never opened in a browser.

@@ -14136,3 +14136,8 @@ Said about the phone-scanner prototype, on what the scanner may require of the p
 Said about the phone-scanner prototype, after the AI asked for the cup's real height and rim width.
 
 > fix the cutouts so they only grab the cup, I dont know the real dimensions but they also dont really matter because we can scale later once a user tells us a measure, all that matters is we accurately capture relative dimensions
+
+## in_3385 — 2026-12-27 — directive
+Said after the AI proposed a standalone guided-capture page served by the local preview over Wi-Fi.
+
+> Build the capture page

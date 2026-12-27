@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Scan capture</title>
+<style>
+  body { margin: 0; font: 16px system-ui, sans-serif; background: #111; color: #eee; text-align: center; }
+  video { width: 100%; max-height: 56vh; object-fit: contain; background: #000; }
+  #say { font-size: 20px; min-height: 2.6em; margin: 8px; }
+  .row { display: flex; gap: 6px; margin: 6px 12px; align-items: center; }
+  .row span { width: 4.5em; text-align: left; }
+  .bar { flex: 1; height: 14px; background: #333; border-radius: 7px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: #4c8; }
+  .row.here span { color: #fc4; }
+  button, select { font: inherit; padding: 12px 18px; margin: 6px; border-radius: 8px; border: 0; }
+</style>
+<video id="view" playsinline muted></video>
+<div id="say">Tap Start to use the camera.</div>
+<div id="bars"></div>
+<div id="setup">
+  <select id="paper"><option value="A4">A4 paper</option><option value="Letter">US Letter paper</option></select>
+  <select id="move"><option value="turn">I turn the sheet</option><option value="walk">I walk around it</option></select>
+</div>
+<button id="go">Start</button>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const BANDS = [["Low", 0, 20], ["Middle", 20, 45], ["High", 45, 90]]; // degrees the camera looks down
+const BARE_NEEDS = 12, TURN_NEEDS = 24, SECTORS = 12, PER_SECTOR = 2;
+const DARK = 55, MOVING = 14, DIFFERENT = 6;
+
+const view = $("view");
+const small = document.createElement("canvas");
+small.width = 160; small.height = 90;
+const ink = small.getContext("2d", { willReadFrequently: true });
+let stream, recorder, chunks, stage = "off", down = null, heading = 0;
+let previous, lastKept, sharps = [], kept = [], counts, started, session, files = [];
+
+addEventListener("deviceorientation", (e) => {
+  if (e.beta == null) return;
+  const [a, b, g] = [e.alpha ?? 0, e.beta, e.gamma].map((d) => d * Math.PI / 180);
+  down = Math.asin(Math.max(-1, Math.min(1, Math.cos(b) * Math.cos(g)))) * 180 / Math.PI;
+  const x = -(Math.cos(a) * Math.sin(g) + Math.sin(a) * Math.sin(b) * Math.cos(g));
+  const y = -(Math.sin(a) * Math.sin(g) - Math.cos(a) * Math.sin(b) * Math.cos(g));
+  heading = (Math.atan2(x, y) * 180 / Math.PI + 360) % 360;
+});
+
+function measure() {
+  // Keep the picture's shape: a phone held upright gives a tall frame.
+  const tall = view.videoHeight > view.videoWidth;
+  if (small.width !== (tall ? 90 : 160)) { small.width = tall ? 90 : 160; small.height = tall ? 160 : 90; previous = lastKept = null; }
+  const w = small.width, h = small.height;
+  ink.drawImage(view, 0, 0, w, h);
+  const rgba = ink.getImageData(0, 0, w, h).data;
+  const grey = new Float32Array(w * h);
+  let light = 0;
+  for (let i = 0; i < grey.length; i++) { grey[i] = (rgba[4 * i] + rgba[4 * i + 1] + rgba[4 * i + 2]) / 3; light += grey[i]; }
+  let edge = 0, edge2 = 0;
+  for (let y = 1; y < h - 1; y++)
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      const v = 4 * grey[i] - grey[i - 1] - grey[i + 1] - grey[i - w] - grey[i + w];
+      edge += v; edge2 += v * v;
+    }
+  const n = (w - 2) * (h - 2);
+  const apart = (other) => other ? grey.reduce((s, v, i) => s + Math.abs(v - other[i]), 0) / grey.length : 255;
+  return { grey, light: light / grey.length, sharp: edge2 / n - (edge / n) ** 2, motion: apart(previous), change: apart(lastKept) };
+}
+
+const bandOf = () => down == null ? 1 : BANDS.findIndex(([, lo, hi]) => down >= lo - 90 * (lo === 0) && down < hi + (hi === 90));
+const sector = () => Math.floor(heading / (360 / SECTORS)) % SECTORS;
+const walking = () => $("move").value === "walk";
+const bandDone = (i) => stage === "bare" ? counts.bare / BARE_NEEDS
+  : walking() ? counts.sectors[i].reduce((s, c) => s + Math.min(c, PER_SECTOR), 0) / (SECTORS * PER_SECTOR)
+  : counts.band[i] / TURN_NEEDS;
+
+function tick() {
+  if (stage !== "bare" && stage !== "object") return;
+  setTimeout(tick, 150);
+  if (!view.videoWidth) return;
+  const m = measure();
+  previous = m.grey;
+  sharps.push(m.sharp); if (sharps.length > 60) sharps.shift();
+  const usual = [...sharps].sort((a, b) => a - b)[sharps.length >> 1];
+  const band = Math.max(0, bandOf());
+  const full = stage === "bare" ? bandDone(0) >= 1
+    : walking() ? counts.sectors[band][sector()] >= PER_SECTOR : counts.band[band] >= TURN_NEEDS;
+
+  let say;
+  if (m.light < DARK) say = "Too dark: add light.";
+  else if (m.motion > MOVING) say = "Slower.";
+  else if (m.sharp < 0.6 * usual) say = "Blurry: hold steadier.";
+  else if (stage === "bare") {
+    say = "Whole page in view, nothing on it.";
+    if (!full && down != null && down < 35) say = "Look down at the page more.";
+    else if (!full && m.change > 1) keep(m, band);
+    if (full) say = "Got the page. Tap Next.";
+  } else {
+    if (!full && m.change > DIFFERENT) keep(m, band);
+    const short = BANDS.map((_, i) => i).filter((i) => bandDone(i) < 1);
+    if (!short.length) say = "That is enough. Tap Finish.";
+    else if (!full) say = walking() ? "Keep circling slowly." : "Keep turning the sheet slowly.";
+    else if (bandDone(band) < 1) say = walking() ? "This side is done: move on round." : "Turn the sheet further.";
+    else say = `Now go ${short[0] > band ? "higher" : "lower"}.`;
+  }
+  $("say").textContent = say;
+  draw(band);
+}
+
+function keep(m, band) {
+  lastKept = m.grey;
+  kept.push({ stage, seconds: +((performance.now() - started) / 1000).toFixed(2), down: down && Math.round(down), heading: Math.round(heading), sharp: Math.round(m.sharp) });
+  if (stage === "bare") counts.bare++;
+  else { counts.band[band]++; counts.sectors[band][sector()]++; }
+}
+
+function draw(band) {
+  const rows = stage === "bare" ? [["Page", 0]] : BANDS.map(([name], i) => [name, i]).reverse();
+  $("bars").innerHTML = rows.map(([name, i]) =>
+    `<div class="row${stage === "object" && i === band ? " here" : ""}"><span>${name}</span><div class="bar"><i style="width:${Math.min(1, bandDone(i)) * 100}%"></i></div></div>`).join("");
+}
+
+function record(name) {
+  stage = name;
+  chunks = []; previous = lastKept = null; sharps = []; started = performance.now();
+  const type = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
+  recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 16e6 });
+  recorder.ondataavailable = (e) => chunks.push(e.data);
+  recorder.start(1000);
+  tick();
+}
+
+function finish() {
+  return new Promise((done) => {
+    const name = `${stage}.${recorder.mimeType.includes("mp4") ? "mp4" : "webm"}`;
+    recorder.onstop = () => { files.push([name, new Blob(chunks, { type: recorder.mimeType })]); done(); };
+    recorder.stop();
+  });
+}
+
+async function send() {
+  $("go").disabled = true;
+  stage = "sending";
+  const meta = { paper: $("paper").value, mode: $("move").value, width: view.videoWidth, height: view.videoHeight, kept };
+  try {
+    for (const [name, body] of [...files, ["meta.json", JSON.stringify(meta)]]) {
+      $("say").textContent = `Sending ${name}…`;
+      const res = await fetch(`/save?session=${session}&name=${name}`, { method: "POST", body });
+      if (!res.ok) throw new Error(await res.text());
+    }
+    $("say").textContent = `Saved on the laptop: captures/${session}`;
+    $("go").hidden = true;
+  } catch (e) {
+    $("say").textContent = `Not sent (${e.message}). Tap to try again.`;
+    stage = "failed";
+    $("go").textContent = "Send again";
+  }
+  $("go").disabled = false;
+}
+
+$("go").onclick = async () => {
+  if (stage === "off") {
+    if (!navigator.mediaDevices) { $("say").textContent = "No camera here: this address is not treated as secure. See the README."; return; }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    } catch (e) { $("say").textContent = `Camera not available: ${e.message}`; return; }
+    view.srcObject = stream;
+    await view.play();
+    navigator.wakeLock?.request("screen").catch(() => {});
+    session = new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
+    counts = { bare: 0, band: [0, 0, 0], sectors: BANDS.map(() => Array(SECTORS).fill(0)) };
+    $("setup").hidden = true;
+    $("go").textContent = "Next: add the object";
+    record("bare");
+  } else if (stage === "bare") {
+    await finish();
+    stage = "placing";
+    $("say").textContent = "Put the object on the page, then tap Ready. Do not move it after.";
+    $("bars").innerHTML = "";
+    $("go").textContent = "Ready";
+  } else if (stage === "placing") {
+    $("go").textContent = "Finish";
+    record("object");
+  } else if (stage === "object") {
+    await finish();
+    send();
+  } else if (stage === "failed") send();
+};
+</script>
+</html>
