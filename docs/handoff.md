@@ -12186,4 +12186,40 @@ Not tried on any other object.
 
 ## Handoff 3353 — 2026-12-27
 
-`in_3813`: the report that Ctrl+Z closes Deform cage was not reproduced (demo box and the person's panel, Ctrl and Meta, held or not). Undo sent as an action is now the tool's own step in Sculpt, the cages and Slash; a refused Done leaves the tool open; leaving the page with unapplied work asks first. Push pull, Fillet, Hollow, Move, Rotate, Scale, Mirror and Pattern close on the first Ctrl+Z without changing history (seen, not changed). Offered, not built: a draft of the tool's work saved after each stroke. **Run:** Ctrl+Z in the browser in 17 tools, typecheck, the record check. **Not run:** the two guards in the browser; unit tests.
+`in_3813`: a low picture quality (Automatic had stepped down) also dropped the studio reflection, darkening any part built after it; now it drops the clear coat only. Mesh coarseness for a static mesh: proposed, not built (`decimate` in `compiler/meshrepair.ts` already reduces at import). Typecheck passes; **not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3354 — 2026-12-27
+
+`in_3814`: Scan 3 has its own Undo and Redo (buttons and keys): photo, marks, Make 3D, settings, light and finish sliders; the model's history is not touched while it is open. Mesh detail tool: asked about, not yet approved, not built. Typecheck passes; **not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3355 — 2026-12-27
+
+`in_3815`. Sun button in the XYZ column and View ring item open Light and quality (the text button beside the column is gone). Automatic quality: each step down asks for a slower picture (33, 50, 80 ms) and each step up its own (45, 28, 18 ms) (`autoquality.ts`). `typecheck`, `check_i18n`, `check_words`, `check_docs` only; not tested or seen in a browser.
+
+## Handoff 3356 — 2026-12-27
+
+`in_3816`. Automatic quality keeps the clear coat at every step (`settings.ts` `plainNow`). Speed ideas surveyed by reading only (nothing measured), offered to the owner, none built: memoize the project text for autosave and project store; reuse the camera-independent part of `frameOf`; fewer forced layouts per frame; cap kept kernel answers by size; rebuild only changed bodies; drop fades and extra passes before sharpness. `typecheck`, `check_docs` only.
+
+## Handoff 3357 — 2026-12-27
+
+`in_3817`: built Mesh detail (`dec_mesh_detail`): Shape, Sculpt, Mesh detail; `compiler/meshdetail.ts`, `compiler/kernel/mesh/detail.ts`, `interaction/meshdetail.ts`, `ui/meshdetail.ts`, history step `meshDetail`. The preview is made on the page's own thread, so a very large mesh stalls it for a moment. Typecheck and the check scripts pass; **not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3358 — 2026-12-27
+
+`in_3818`. Built: kept kernel answers capped by triangles as well as count (3M, 1M on a device that says 4 GB or less), whole undo snapshots 60k parts on such a device, Automatic drops the body fade before sharpness. Approved but not built, to be measured first: reuse of `frameOf` work while only the camera moves, and rebuilding only changed bodies (all bodies are one mesh now). Not approved: changes to autosave; reusing the written text without changing the timing would lose nothing more, offered. `typecheck`, `check_docs` only.
+
+## Handoff 3359 — 2026-12-27
+
+`in_3819`: Mesh detail changes its own step when opened again (finer mesh from `kernel.exportMesh` of the history before it), with checks (closed surface in preview, sculpted since, later step failing is undone, warnings). `check_layers` fails on `shared/memory.ts` (not this session's; pinned in the roadmap). Typecheck, docs, i18n and words pass; **not run in a browser by the AI**; no tests written or run.
+
+## Handoff 3360 — 2026-12-27
+
+`in_3820`. Authorised measurement, headless with software graphics (the graphics card's time is not measured), 10, 40 and 100 extruded cylinders (100: 25k triangles). At 100: `frameOf` 3 ms a frame, body rebuild 1.5 ms (5.5 max), an edit waits about 240 ms on the kernel. So neither approved item (reusing `frameOf` work, rebuilding only changed bodies) is worth building for this kind of model. A CPU profile of orbiting showed `learn.frame` working out its facts about the whole model every frame (`factsOf`, `sketchesOfStep`), about 40% of the app's own frame time; offered to the owner, not changed.
+
+## Handoff 3361 — 2026-12-27
+
+`in_3821`. Answered from reading `learn.ts` `frame`: with the tutorial off it still reads the model every frame, and what the person does is marked as learned (`did`), so a tutorial opened later skips it. Recommended: tutorial off, look only when the model changes; on, keep the model facts until the model changes. Nothing built; waiting for the owner.
+
+## Handoff 3362 — 2026-12-27
+
+`in_3822`: the report that Ctrl+Z closes Deform cage was not reproduced (demo box and the person's panel, Ctrl and Meta, held or not). Undo sent as an action is now the tool's own step in Sculpt, the cages and Slash; a refused Done leaves the tool open; leaving the page with unapplied work asks first. Push pull, Fillet, Hollow, Move, Rotate, Scale, Mirror and Pattern close on the first Ctrl+Z without changing history (seen, not changed). Offered, not built: a draft of the tool's work saved after each stroke. **Run:** Ctrl+Z in the browser in 17 tools, typecheck, the record check. **Not run:** the two guards in the browser; unit tests.

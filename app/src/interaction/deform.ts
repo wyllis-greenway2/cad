@@ -8,9 +8,9 @@ import { deformFor, deformed, handles, moved, netOf, readied, warpOf, withPoints
 export const DEFORM_ID = "tool:deform";
 
 type V3 = [number, number, number];
-interface KernelAnswer {
+export interface KernelAnswer {
   mesh?: { vertices: ArrayLike<number>; normals: ArrayLike<number>; triangles: ArrayLike<number> } | null;
-  faces?: readonly { start: number; count: number; body?: number; ranges?: unknown }[] | null;
+  faces?: readonly { start: number; count: number; body?: number; ranges?: unknown; surface?: string }[] | null;
   bodies?: readonly { id: string }[] | null;
 }
 export interface Shape { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }
@@ -41,14 +41,14 @@ export interface Deforming {
   command(s: Scene): Command | null;
 }
 
-const trianglesOf = (all: NonNullable<KernelAnswer["mesh"]>, f: NonNullable<KernelAnswer["faces"]>[number]): number[] => {
+export const trianglesOf = (all: NonNullable<KernelAnswer["mesh"]>, f: NonNullable<KernelAnswer["faces"]>[number]): number[] => {
   const out: number[] = [];
   for (const g of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) for (let i = g.start; i < g.start + g.count; i++) out.push(all.triangles[i]!);
   return out;
 };
 
 /** The corners that stand on one place made one, so that neighbouring faces halve their shared edges alike. */
-function joined(V: ArrayLike<number>, T: readonly number[]): Soup {
+export function joined(V: ArrayLike<number>, T: readonly number[]): Soup {
   const at = new Map<string, number>(), vertices: number[] = [];
   const triangles = T.map((i) => {
     const key = `${V[3 * i]!.toFixed(4)},${V[3 * i + 1]!.toFixed(4)},${V[3 * i + 2]!.toFixed(4)}`;
@@ -60,7 +60,7 @@ function joined(V: ArrayLike<number>, T: readonly number[]): Soup {
 }
 
 /** How the mesh is drawn: a corner for each way the surface goes on there (faces far apart in direction keep their edge crisp). Laid out once; `shape` then places it, fast enough to follow a drag. */
-function drawer(mesh: Soup): (moved: Float32Array) => Shape {
+export function drawer(mesh: Soup): (moved: Float32Array) => Shape {
   const T = mesh.triangles, triangles = new Uint32Array(T.length), source: number[] = [], at = new Map<number, { n: number[]; to: number }[]>();
   for (let t = 0; t < T.length; t += 3) {
     const n = wayOf(mesh.vertices, T[t]!, T[t + 1]!, T[t + 2]!), l = Math.hypot(...n) || 1;

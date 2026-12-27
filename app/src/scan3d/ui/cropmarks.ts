@@ -12,6 +12,8 @@ export interface Lying {
   corners: Corners;
   /** what would be taken away, as four-cornered patches in the photo's pixels */
   patches: Point[][];
+  /** a mark was taken hold of */
+  grabbed(): void;
   moved(corners: Corners): void;
   /** a mark was let go */
   set(): void;
@@ -37,7 +39,7 @@ export function createCropMarks(host: HTMLElement, seen: Seen) {
     make("circle", "fill:transparent;r:22px", g);
     make("circle", `fill:none;stroke:${C.ink};stroke-width:5;r:10px`, g);
     make("circle", `fill:none;stroke:${C.paper};stroke-width:2;r:10px`, g);
-    g.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); dragged = n; g.setPointerCapture(e.pointerId); });
+    g.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); dragged = n; lying?.grabbed(); g.setPointerCapture(e.pointerId); });
     g.addEventListener("pointermove", (e) => {
       if (dragged !== n || !lying) return;
       const at = seen.onPlane(e.clientX, e.clientY, lying.z);

@@ -10,6 +10,7 @@ import type { ClayMove, Prism } from "../../../math/claymove.ts";
 import { clayed } from "./clay.ts";
 import { trimmed } from "./molding.ts";
 import { deformedBody } from "./deform.ts";
+import { detailedBody } from "./detail.ts";
 import { carved, carvedBody, offCarving, type SculptedFace } from "./carve.ts";
 import { answerOf, boxOf, decrumbed, sealedAir, smoothed, solidFrom, stoodOff, welded, type Plain, type Surfaces } from "./solid.ts";
 import { meshLibrary } from "./lib.ts";
@@ -23,7 +24,7 @@ export interface ExactKernel {
 }
 
 /** Whether a graph has anything made on triangles: a mesh body, or a carving. */
-export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => (o.type === "importMesh" && !!o.asMesh) || o.type === "carve" || o.type === "sculpt" || o.type === "molding" || o.type === "deform");
+export const hasMeshBodies = (graph: KernelGraph): boolean => graph.ops.some((o) => (o.type === "importMesh" && !!o.asMesh) || o.type === "carve" || o.type === "sculpt" || o.type === "molding" || o.type === "deform" || (o.type as string) === "meshDetail");
 
 interface Body { id: string; solid: Manifold; /** loose pieces smaller than this are taken off after each step (mm3) */ crumbs?: number }
 type Report = KernelResult["ops"][number] & { note?: string };
@@ -199,7 +200,12 @@ function step(exact: ExactKernel, graph: KernelGraph, state: State, op: KernelOp
     }
   }
 
-  if (op.type === "deform") {
+  if ((op.type as string) === "meshDetail") {
+    const old = meshNamed(String(op.body));
+    if (!old) throw new Error("the mesh body this detail was set on is gone");
+    const made = { ...old, solid: detailedBody(old.solid, Number((op as { percent?: unknown }).percent), op.id, surfaces) };
+    bodies = bodies.map((b) => (b === old ? made : b));
+  } else if (op.type === "deform") {
     // (an exact body becomes a mesh body: it has no exact faces once bent)
     const id = String(op.body), old = meshNamed(id);
     let from = old;

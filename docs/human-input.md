@@ -16254,7 +16254,50 @@ Deform cage did nothing on a large imported panel (`dec_deform_cage`). With a pi
 
 > I can't seem to deform it? I click this part, go to select deform cage, and nothing happens.
 
-## in_3813 — 2026-12-27 — directive
+## in_3813 — 2026-12-27 — question
+Coarseness of a static mesh, and a model that went dark after Detail depth. With a screenshot and a project file.
+
+> Okay this is pretty good, thank you, should we make it so that meshes in general have the ability to scale up or down their mesh coarseness? I know that the mesh sculpting tool lets you set coarseness but that is for auto mesh creation during sculpting time, this would be for adjusting a static mesh. Also something odd happened when I adjusted the depth percentage it suddenly made the whole model dark and hard to see from every angle even though the lighting settings didn't change
+
+## in_3814 — 2026-12-27 — question
+On the proposed Mesh detail tool, and Undo in Scan 3.
+
+> Okay but it would be previewable and you could always undo with ctrl z right? btw that is another problem, it seems like things in the 2d to 3d model scanner are not undoable with ctrlz or ctrl y
+
+## in_3815 — 2026-12-27 — directive
+With a screenshot of the XYZ column and its "Light and quality" text button.
+
+> There is a button to adjust world view settings. In the zyz thing it should just be a regular round icon in there and the icon should be a sun like light thing. It should also be available under the view settings in the circle menu. Also can we review how exactly the auto works? I think it works to always prioritize speed over quality, maybe we should balance them with relative slopes? so it always balances both but leans more to speed the slower and slower it gets.
+
+## in_3816 — 2026-12-27 — directive
+
+> Okay so it tries to recover quality as soon as it can? also I think we might need to not go all the way to matte in the auto settings (maybe individual part can if you set it that way) but in the auto settings somethings are very difficult to see when they go all the way matte. Also what other things should we put into our speed system in order to keep things fast? It would be ideal to cut visual things later and other non critical things eating up memory could maybe be handled better?
+
+## in_3817 — 2026-12-27 — approval
+Build the Mesh detail tool proposed in answer to in_3813 and in_3814 (previewed, one step Undo takes back).
+
+> Build Mesh detail
+
+## in_3818 — 2026-12-27 — directive
+Answering the list of speed savings (saving in the background, orbit reuse, memory limits, redraw only what changed, drop effects first).
+
+> okay those all sound good, except saving in the background, what is the maximum amount that could get lost if it crashed generally speaking? Would that make our auto save system much worse? Also how much speed did we lose by saying it cant go all the way to matte? it can still go towards matte if tha thelps, but not too much.
+
+## in_3819 — 2026-12-27 — approval
+Build going back to the finer mesh, with the failure checks listed in answer to the question before it.
+
+> Build it with checks
+
+## in_3820 — 2026-12-27 — directive
+Answering "Should I measure orbiting and editing on a heavy model before building the rest?".
+
+> Measure them
+
+## in_3821 — 2026-12-27 — question
+
+> Okay so what are the speed fixes you recommend? Also for the watcher maybe it would make sense to turn it off entirely unless the tutorial is on and even then maybe we could make it smarter? Why does it need to watch all the time? just to guild along an open tutorial right? but what if the tutorial isn't open?
+
+## in_3822 — 2026-12-27 — directive
 Undo in a tool in hand must step back, not close it; asks which other operations close on Ctrl+Z, how work in Sculpt is kept safe, and whether edits should be applied as they are made (the last is a question, not decided).
 
 > Ctrl Z seems to entirely cancel and close the deform with cage operation, it should just undo a step but not undo the operation. Can you see if ctrl z cancels our other operations too? Also I am a little worried about what happens if someone does a lot of work in sculpt and then it is all lost if the apply doesn't work properly. How can we prevent against this? Do you think it might make sense to actually just apply the edits as you go kind of like they are each individual body operations instead of setting up one giant operation in a certain way? kind of like how in sketching each line is added even if sketch mode is exited?

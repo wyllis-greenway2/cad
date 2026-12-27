@@ -1,7 +1,7 @@
-// The sliders of the light and the picture (`dec_look_controls`): the same rows in the window that opens beside the XYZ column and in the Settings page, each with a button back to the default.
-import { textButton, onPress, pillCss, ruledRowCss } from "./look.ts";
+// The sliders of the light and the picture (`dec_look_controls`): the same rows in the window that the sun button opens and in the Settings page, each with a button back to the default.
+import { textButton, ruledRowCss } from "./look.ts";
 import { panelShell, panelTitle } from "./panelkit.ts";
-import { C, LAYER, SPACE, TEXT_SIZE } from "../shared/style.ts";
+import { C, SPACE } from "../shared/style.ts";
 import { t } from "../shared/i18n.ts";
 
 export interface LookSlider {
@@ -46,27 +46,17 @@ export function lookRows(sliders: readonly LookSlider[], reset: () => void): { e
   return { els: [...rows.map((r) => r.row), textButton("Back to default", { click: () => { reset(); sync(); } })], sync };
 }
 
-/** The window of the sliders, and the button beside the XYZ column that opens it. It stands at the right, so a window at the left (Scan 3's) stays. */
+/** The window of the sliders, opened from the sun button of the XYZ column or the View ring. It stands at the right, so a window at the left (Scan 3's) stays. */
 export function createLookMenu(host: HTMLElement, sliders: readonly LookSlider[], reset: () => void) {
   const card = panelShell(host, "lightmenu", () => close(), undefined, "right");
   const close = (): void => { card.style.display = "none"; };
   const rows = lookRows(sliders, reset);
   card.append(panelTitle(t("Light and quality"), "right"), ...rows.els, textButton("Close", { click: close }));
-  const button = document.createElement("button");
-  button.type = "button";
-  button.textContent = t("Light and quality");
-  button.style.cssText = `${pillCss()};position:fixed;display:none;z-index:${LAYER.topButton};font-size:${TEXT_SIZE.note};white-space:nowrap`;
-  for (const type of ["pointerdown", "pointerup", "wheel", "contextmenu"]) button.addEventListener(type, (e) => e.stopPropagation());
-  onPress(button, () => { if (card.style.display === "none") { rows.sync(); card.style.display = "block"; } else close(); });
-  host.appendChild(button);
   return {
-    /** `beside`: the box of the XYZ column while it is open, or null. */
-    update(beside: { left: number; bottom: number } | null): void {
-      button.style.display = beside ? "inline-flex" : "none";
-      if (beside) {
-        button.style.right = `${Math.max(8, window.innerWidth - beside.left + 8)}px`;
-        button.style.bottom = `${window.innerHeight - beside.bottom}px`;
-      }
+    toggle(): void { if (card.style.display === "none") { rows.sync(); card.style.display = "block"; } else close(); },
+    /** `away`: a sheet is open, which has no light. */
+    update(away: boolean): void {
+      if (away) close();
       if (card.style.display !== "none") rows.sync();
     },
   };

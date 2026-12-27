@@ -1,5 +1,6 @@
 // Undo and redo: a cursor over a list of commands. The scene at the cursor is the base scene with the commands up to the cursor applied
 // (blueprint section 8: "append-only with a cursor"). Doing something after an undo drops the undone tail, as usual.
+import { lowMemory } from "../shared/memory.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Scene } from "./scene.ts";
@@ -93,7 +94,7 @@ export const lean = (s: Scene): Scene => {
  * The most parts the whole snapshots may hold together (`in_1000`): thirty whole snapshots of a scene of a hundred thousand parts (ten spur gears: 290 faces each) were 400 MB, and thirty gears 1.7 GB; the newest two are always whole,
  * and the others while they are within the number of snapshots and of parts.
  */
-let WHOLE_PARTS = 150000;
+let WHOLE_PARTS = lowMemory ? 60000 : 150000;
 /** (for tests) the budget of parts for the whole snapshots */
 export function setWholeBudget(n: number): void { WHOLE_PARTS = n; }
 const partsKept = new WeakMap<Scene, number>();

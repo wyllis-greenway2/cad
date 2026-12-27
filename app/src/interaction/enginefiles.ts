@@ -14,3 +14,4 @@ export { decimate, fillHoles, meshVolume } from "../compiler/meshrepair.ts";
 export { objBytes } from "../compiler/obj.ts";
 export { openEdges, pinchedEdges, stlBytes } from "../compiler/stl.ts";
 export { threeMfBytes, threeMfObjects, zipStored } from "../compiler/threemf.ts";
+export { detailed, DETAIL_STOPS } from "../compiler/meshdetail.ts";

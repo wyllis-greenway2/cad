@@ -14,6 +14,8 @@ import { createCropMarks, type Seen } from "./ui/cropmarks.ts";
 import type { LookSlider } from "../ui/lookmenu.ts";
 import type { TrialPart } from "../ui/view/trial.ts";
 
+interface Light { lightTurnDeg: number | null; lightUpDeg: number | null; lightBright: number; lightSoft: number }
+
 /** What Scan 3 needs of the app: the work as it is, somewhere to put the work with the panel in it, and the world view. */
 export interface Scan3dHost extends Seen {
   session(): Session; made(session: Session): void;
@@ -26,7 +28,9 @@ export interface Scan3dHost extends Seen {
   /** The finish a part with no photo has when none is chosen for it here. */
   usualFinish(): number;
   /** The rows of the light and `finish`, with their button back to the default, which calls `reset` too. */
-  rows(finish: LookSlider, reset: () => void): { els: HTMLElement[]; sync(): void };
+  rows(finish: LookSlider, reset: () => void, before: (slider: string) => void): { els: HTMLElement[]; sync(): void };
+  /** The light as it is set, and set back to what it was. */
+  light(): Light; setLight(light: Light): void;
   /** The view comes to a part of this half size round this point. */
   lookAt(at: [number, number, number], radius: number): void;
 }
@@ -39,7 +43,7 @@ const TRIANGLES = 470000;
 const MODEL = 770;
 const MARK_HELP = "Drag the four round marks around the part you want, then press Make 3D.";
 
-export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** a picture dropped on the page */ drop(file: File): void; sync(): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
+export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** a picture dropped on the page */ drop(file: File): void; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
   const kept: {
     photo: Photo | null;
     /** what the relief is made from: the photo, or the panel laid flat by its corners */
@@ -78,29 +82,68 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   let active = false, colour = true, framed: HTMLCanvasElement | null = null, lying: TrialPart | null = null;
   /** counts up when the moving shape is to stop moving */
   let run = 0;
+  // Undo and redo in Scan 3 are its own: the work as it was before each thing the person did. The photos and depths are kept by reference.
+  interface Then { work: typeof kept; colour: boolean; finish: typeof finish; /** kept only by a step that moved the light */ light: Light | null }
+  const past: Then[] = [], future: Then[] = [], depths = new WeakMap<Pixels, Depth | null>();
+  let lastKey = "", lastAt = 0;
+  const corneredCopy = (c: Corners | null): Corners | null => c && (c.map((p) => [...p]) as Corners);
+  const now_ = (light: boolean): Then => ({ work: { ...kept, marking: corneredCopy(kept.marking) }, colour, finish: { ...finish }, light: light ? host.light() : null });
+  /** Called before a change. Changes of one `key` close together (a slider being dragged) are one step. */
+  function remember(key = "", light = false): void {
+    const at = performance.now(), same = !!key && key === lastKey && at - lastAt < 1000;
+    lastKey = key; lastAt = at;
+    if (same) return;
+    past.push(now_(light));
+    if (past.length > 100) past.shift();
+    future.length = 0;
+  }
+  function step(which: "undo" | "redo"): void {
+    const then = (which === "undo" ? past : future).pop();
+    if (!active || !then) return;
+    (which === "undo" ? future : past).push(now_(!!then.light));
+    lastKey = "";
+    run++; fading++;
+    const { reading } = kept;
+    Object.assign(kept, then.work, { marking: corneredCopy(then.work.marking), reading, mesh: null, loading: null });
+    const read_ = kept.source ? depths.get(kept.source) : undefined;
+    Object.assign(kept, { depth: read_ ?? null, failed: read_ === null });
+    colour = then.colour; seen = colour ? 1 : 0;
+    Object.assign(finish, then.finish);
+    if (then.light) host.setLight(then.light);
+    const [width, depth, thickness] = kept.sizes;
+    panel.set(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.useModel, colour);
+    if (kept.marking) return mark();
+    marks.hide();
+    if (!kept.source) { framed = null; return show(null); }
+    make();
+    void read();
+  }
   const panel = createReliefPanel(document.body, {
+    step: (which) => step(which),
     choose: () => void choose(),
     change: (typed, smoothing, detail, boost) => {
       const mm = [typed.width, typed.depth, typed.thickness].map((x) => typedLength(x));
       if (mm.some((v) => v === null || !(v > 0))) return show("Type a size above 0.");
+      if (smoothing !== kept.smoothing || detail !== kept.detail || boost !== kept.boost || mm.some((v, i) => v !== kept.sizes[i])) remember();
       Object.assign(kept, { typed, smoothing, detail, boost, sizes: mm as [number, number, number] });
       make();
     },
     add: () => void add(),
     save: () => void save(),
-    useModel: (on) => { kept.useModel = on; kept.failed = false; make(); void read(); },
-    select: () => mark(),
+    useModel: (on) => { remember(); kept.useModel = on; kept.failed = false; make(); void read(); },
+    select: () => { remember(); mark(); },
     make: () => made(),
-    whole: () => { if (!kept.photo) return; kept.marking = wholePhoto(kept.photo); mark(); },
-    cut: (on) => { kept.cut = on; kept.source = null; if (kept.marking) marks.patches(on ? removed(kept.marking) : []); },
-    colour: (on) => { colour = on; fade(on ? 1 : 0, 600); },
+    whole: () => { if (!kept.photo) return; remember(); kept.marking = wholePhoto(kept.photo); mark(); },
+    cut: (on) => { remember(); kept.cut = on; kept.source = null; if (kept.marking) marks.patches(on ? removed(kept.marking) : []); },
+    colour: (on) => { remember(); colour = on; fade(on ? 1 : 0, 600); },
     close: () => close(),
   }, host.rows(
     { label: "Matte or gloss", min: 0, max: 100, step: 5,
       now: () => Math.round((colour ? finish.photo : finish.plain ?? host.usualFinish()) * 100),
-      set: (v) => { if (colour) finish.photo = v / 100; else finish.plain = v / 100; if (!kept.marking) worn(seen); },
+      set: (v) => { remember("finish"); if (colour) finish.photo = v / 100; else finish.plain = v / 100; if (!kept.marking) worn(seen); },
       words: (v) => `${v}%` },
     () => { finish.photo = 0; finish.plain = null; if (!kept.marking) worn(seen); },
+    (slider) => remember(slider, true),
   ));
   /** The photo as it lies flat in the world view, its lower left corner at the origin. */
   function flatPhoto(): { part: TrialPart; size: [number, number] } {
@@ -212,7 +255,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     kept.reading = true;
     const depth = await model.read(inputOf(source, found.box, MODEL));
     kept.reading = false;
-    if (kept.source !== source) return void read(); // (another photo or other corners were chosen meanwhile)
+    if (kept.source !== source) { depths.set(source, depth ?? null); return void read(); } // (another photo or other corners were chosen meanwhile)
+    depths.set(source, depth ?? null);
     Object.assign(kept, { depth, failed: !depth });
     if (kept.marking) return;
     if (active && kept.loading) settle(); else { kept.loading = null; make(); }
@@ -249,6 +293,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const { size } = flatPhoto();
     marks.show({
       photo: [photo.w, photo.h], size, z: kept.sizes[2], corners, patches: kept.cut ? removed(corners) : [],
+      grabbed: () => remember(),
       moved: (now) => { kept.marking = now; },
       set: () => { if (kept.cut && kept.marking) marks.patches(removed(kept.marking)); },
     });
@@ -258,6 +303,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   function made(): void {
     const { photo, marking } = kept;
     if (!photo || !marking) return;
+    remember();
     const corners = marking.every(([x, y], i) => x === wholePhoto(photo)[i]![0] && y === wholePhoto(photo)[i]![1]) ? null : marking;
     kept.marking = null;
     marks.hide();
@@ -285,6 +331,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const photo = await readPhoto(bytes);
     if (!active) return;
     if (!photo) return show("This picture cannot be read.");
+    remember();
     Object.assign(kept, { photo, source: null, found: null, picture: null, mesh: null, loading: null, corners: null, marking: null, cut: false, depth: null, failed: false });
     fading++; seen = 1; colour = true; panel.photo(true);
     mark();
@@ -303,6 +350,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     webFiles.saveBytes("panel.glb", glbOf(built(SAVED), new Uint8Array(await blob.arrayBuffer()), "image/jpeg"), "model/gltf-binary");
   }
   return {
+    step,
     /** The sliders show what is set now (another window may have moved the light). */
     sync: () => { if (active) panel.sync(); },
     open(): void {

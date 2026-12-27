@@ -168,6 +168,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "tool:slash", label: "Slash", icon: "slash" }, // (a drag cuts the part, `dec_slash`)
   { id: "tool:molding", label: "Traced trim", icon: "molding" }, // (a section run along a path drawn on the part, `dec_traced_trim`)
   { id: "tool:deform", label: "Deform cage", icon: "deform" }, // (a lattice round a body bends it, `dec_deform_cage`)
+  { id: "tool:meshdetail", label: "Mesh detail", icon: "meshdetail" }, // (fewer or more triangles on a mesh body, `dec_mesh_detail`)
   { id: "tool:carve", label: "Carve face", icon: "carve" }, // (a pattern or a picture cut into a flat face, `dec_mesh_bodies`)
   { id: "op:split", label: "Split body", icon: "split", op: "split" },
   { id: "fit:tool", label: "Clearances", icon: "clearance" }, // (the surface clearances' list, `dec_clearance_tool`)
@@ -240,7 +241,7 @@ const WHEELS: Group = { id: "wheels", label: "Wheels, shafts", icon: "wheel", it
 const SOLIDS_MENU: Group = { id: "solids", label: "Solids", icon: "cube", items: ["solid:box", "solid:cylinder", "solid:cone", "solid:prism", "solid:pyramid", "solid:sphere", "solid:geodesic", "solid:torus", { id: "platonic", label: "Regular solids", icon: "geodesic", items: ["solid:tetrahedron", "solid:octahedron", "solid:dodecahedron", "solid:icosahedron"] }] }; // (`dec_solids`: under Models)
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "tool:construction", "op:offset", "tool:project", TEXT_ID, "op:offsetplane"] },
-  { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", { id: "freehand", label: "Sculpt", icon: "sculpt", items: ["tool:sculpt", "tool:cage", "tool:slash", "tool:molding", "tool:carve", "tool:deform"] }, "op:revolve", "op:loft", "op:sweep", "op:scale", REPAIR_ID, { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, "tool:cutter", { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:connect", "tool:fasteners", "op:split", "fit:tool"] }] },
+  { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", { id: "freehand", label: "Sculpt", icon: "sculpt", items: ["tool:sculpt", "tool:cage", "tool:slash", "tool:molding", "tool:carve", "tool:deform", "tool:meshdetail"] }, "op:revolve", "op:loft", "op:sweep", "op:scale", REPAIR_ID, { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, "tool:cutter", { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:connect", "tool:fasteners", "op:split", "fit:tool"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS, SOLIDS_MENU] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, INSERT_ID, SCREW_ID] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent"] },
@@ -313,7 +314,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     }
     if (r.id === "gear:edit" || r.id === "gear:mesh" || r.id === "gear:meshrack" || r.id === "gear:meshring") { const has = sel.some((x) => !!gearOfSelection(sc, x) || (r.id === "gear:edit" && !!planetaryOfPart(sc, x))); return [r.id, { ...base, enabled: has, why: has ? null : "select a gear" }]; }
     if (r.id === "repeat:independent") { const why = whyNoIndependent(session, selectionOf(session)); return [r.id, { ...base, enabled: !why, why }]; }
-    if (r.id === "tool:sculpt" || r.id === "tool:cage" || r.id === "tool:slash" || r.id === "tool:molding" || r.id === "tool:deform") { const has = Object.values(sc.parts).some((p) => p.kind === "body"); return [r.id, { ...base, enabled: has, why: has ? null : "make or import a body first" }]; }
+    if (r.id === "tool:sculpt" || r.id === "tool:cage" || r.id === "tool:slash" || r.id === "tool:molding" || r.id === "tool:deform" || r.id === "tool:meshdetail") { const has = Object.values(sc.parts).some((p) => p.kind === "body"); return [r.id, { ...base, enabled: has, why: has ? null : "make or import a body first" }]; }
     if (r.id === "tool:connect") return [r.id, { ...base, enabled: true, why: null }]; // (it opens a window that says what to select, `dec_connect_tool`)
     if (r.id === REPAIR_ID) { const q = repairTarget(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.id === "tool:carve") { const q = carveFaces(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
@@ -374,6 +375,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     category("view", "View", "eye", [
       { id: "view:eye", label: "Cross section", icon: "section", enabled: true, why: null },
       { id: "normalTo", label: "Normal to", icon: "normalTo", enabled: true, why: null },
+      { id: "view:light", label: "Light and quality", icon: "sun", enabled: true, why: null }, // (the light and the picture quality, `dec_look_controls`)
       { id: "view:wireframe", label: view.wireframe ? "Solid" : "Wireframe", icon: "wireframe", enabled: true, why: null },
       { id: "view:triangles", label: view.triangles ? "Hide triangles" : "Mesh triangles", icon: "triangles", enabled: true, why: null },
       category("colour", "Colour", "palette", [

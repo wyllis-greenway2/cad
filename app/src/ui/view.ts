@@ -25,7 +25,7 @@ import { createToolPass } from "./view/toolpass.ts";
 import type { ToolFrame } from "../interaction/toolpreview.ts";
 import { HEX } from "../shared/style.ts";
 import { createTrial } from "./view/trial.ts";
-import { qualityNow, USUAL_LIGHT } from "../shared/settings.ts";
+import { qualityNow, effectsNow, USUAL_LIGHT } from "../shared/settings.ts";
 
 export type { Highlight };
 type Preview = { segments: [Vec3, Vec3][]; faint?: number[]; construction?: true; guides?: [Vec3, Vec3][]; points?: Vec3[]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body"; /** the surface that stays while `tris` moves (a hollow, `in_2816`): drawn in the same look, so the stable and the moving surface show together */ stable?: ArrayLike<number> } };
@@ -74,7 +74,7 @@ export function createView(host: HTMLElement) {
   let highlightWas: string | null = null; // (what the highlight on the screen was built from, or null if it moves)
   let stillWas: string | null = null; // (the same, the pointer's place left out: null when the highlight cannot just follow it)
   /** What is drawn is built again at the next frame (a look setting changed, `in_459`). */
-  const rebuild = (): void => { lastScene = null; };
+  const rebuild = (): void => { lastScene = null; trial.refresh(); };
   let lastMesh: BodyMesh | null = null;
   let size = { w: 1, h: 1 };
 
@@ -151,7 +151,7 @@ export function createView(host: HTMLElement) {
     lastScene = s;
     sceneStamp++;
     occluders = null;
-    if (mesh && lastMesh && mesh !== lastMesh && toolPass.through() && settings.preview.fadeMs > 0) startBodyFade();
+    if (mesh && lastMesh && mesh !== lastMesh && toolPass.through() && settings.preview.fadeMs > 0 && effectsNow()) startBodyFade();
     lastMesh = mesh;
     const built = buildContent(content, s, mesh, pen, envMap);
     bodyMat = built ? built.material : null;

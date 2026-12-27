@@ -10,7 +10,7 @@ export interface ReliefTyped { width: string; depth: string; thickness: string }
 export interface ReliefSays {
   choose(): void; /** a size, the smoothing, the fine detail or the detail depth changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number): void;
   /** the person wants to choose the part of the photo again */ select(): void; /** the part marked is to be made */ make(): void; /** the marks go back to the corners of the photo */ whole(): void;
-  /** the background cut away, or not */ cut(on: boolean): void; /** the depth model switched on or off */ useModel(on: boolean): void; /** the photo worn on the panel, or not */ colour(on: boolean): void; add(): void; save(): void; close(): void;
+  /** the background cut away, or not */ cut(on: boolean): void; /** the depth model switched on or off */ useModel(on: boolean): void; /** the photo worn on the panel, or not */ colour(on: boolean): void; add(): void; save(): void; close(): void; step(which: "undo" | "redo"): void;
 }
 /** What there is so far: no picture; the photo, its part being marked; the flat photo while its depth is read; the panel. */
 export type Stage = "none" | "marking" | "waiting" | "made";
@@ -19,6 +19,14 @@ export type Stage = "none" | "marking" | "waiting" | "made";
 export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: { els: HTMLElement[]; sync(): void }) {
   const card = panelShell(host, "scan3d", () => say.close(), undefined, "left");
   const armed = guardOpenClicks(card);
+  // (a slider or tick box holds the keys once used, so Undo and Redo are heard here; a box being typed in keeps its own)
+  card.addEventListener("keydown", (e) => {
+    const key = e.key.toLowerCase(), at = e.target;
+    if (!(e.ctrlKey || e.metaKey) || (key !== "z" && key !== "y")) return;
+    if (!(at instanceof HTMLInputElement) || (at.type !== "range" && at.type !== "checkbox")) return;
+    e.preventDefault(); e.stopPropagation();
+    say.step(key === "y" || e.shiftKey ? "redo" : "undo");
+  });
 
   const note = noteBox("info");
   // where the picture is asked for: a large picture mark in a dashed box, and the button (a picture dropped anywhere on the page does the same)
@@ -91,6 +99,13 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
       card.style.display = "block";
     },
     close(): void { card.style.display = wait.style.display = "none"; },
+    /** The rows show these, after Undo or Redo. */
+    set(typed: ReliefTyped, smoothing: number, detail: number, boost: number, model: boolean, photo: boolean): void {
+      width.value = typed.width; depth.value = typed.depth; thickness.value = typed.thickness;
+      smooth.value = String(Math.round(smoothing * 100)); fine.value = String(Math.round(detail * 100)); deeper.value = String(Math.round(boost * 100));
+      deeperRow.unit.textContent = `${deeper.value}%`;
+      useModel.checked = model; colour.checked = photo;
+    },
     /** The box beside Show photo, as it is now. */
     photo(on: boolean): void { colour.checked = on; },
     sync(): void { looking.sync(); },

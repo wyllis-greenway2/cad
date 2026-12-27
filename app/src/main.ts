@@ -19,7 +19,7 @@ import { sendHelp } from "./platform/help-send.ts";
 import { readEnvironment, readLayout } from "./platform/environment.ts";
 import { attachInput } from "./platform/dom-input.ts";
 import { createRecognizer } from "./interaction/recognizer.ts";
-import { createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, settleSession, run, scene, selection, refresh, goToCursor } from "./interaction/session.ts";
+import { createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, settleSession, run, scene, selection, refresh, goToCursor, dropRedo } from "./interaction/session.ts";
 import type { Session } from "./interaction/session.ts";
 import type { ReceiverValues, ReceiverPlan } from "./interaction/addpart.ts";
 import { pickPlace, dragTarget, rowOf, movedBy, movedTarget } from "./interaction/holemove.ts";
@@ -141,6 +141,9 @@ import { createClayButton, createSculptBar } from "./ui/sculptbar.ts";
 import { CAGE_ID, caging } from "./interaction/cage.ts";
 import { DEFORM_ID, deforming as deformOn, type Deforming } from "./interaction/deform.ts";
 import { createDeformUi } from "./ui/deform.ts";
+import { DETAIL_ID, detailFound, detailing, welded, type Detailing, type Found } from "./interaction/meshdetail.ts";
+import { createMeshDetailUi } from "./ui/meshdetail.ts";
+import { EXPORT_QUALITY } from "./interaction/exportstl.ts";
 import { SLASH_ID, slashChange, slashChoice, slashCommand } from "./interaction/slash.ts";
 import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart, moldingAlong, linePoints } from "./interaction/molding.ts";
 import { startTrimDrawing, layDrawnTrim } from "./interaction/control/cutter.ts";
@@ -601,6 +604,7 @@ function closeMenus(): void {
 function menuPick(id: string): void {
   if (sculptJob && !["fullscreen", "import", "projects", "fabricate"].includes(id) && !sculptDone()) return; // (Export, Settings, a project: Sculpt is put down first; the rows that only open another list leave it)
   if (deformJob && !["fullscreen", "import", "projects", "fabricate"].includes(id) && !deformDone()) return;
+  if (detailJob && !["fullscreen", "import", "projects", "fabricate"].includes(id)) detailDone();
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
   if (scan3d.active && !["fullscreen", "settingspage", "settings", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
@@ -654,6 +658,7 @@ function ringPick(id: string): void {
   if (id === SCULPT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); sculptOpen(); return; }
   if (id === CAGE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); cageOpen(); return; }
   if (id === DEFORM_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); deformOpen(); return; }
+  if (id === DETAIL_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); detailOpen(); return; }
   if (id === SLASH_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); slashOpen(); return; }
   if (id === MOLDING_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); slashOpen(true); return; }
   if (id === CONNECT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); connectStart(); return; }
@@ -692,6 +697,7 @@ function runFromKey(id0: string): void {
   // (these left the ring for the Settings page and the History list: their keys do what the items did)
   if (id0 === "view:detailed") return toggleDetailed();
   if (id0 === "view:cuts") return setCuts(!state.showCuts);
+  if (id0 === "view:light") { closeMenus(); lookMenu.toggle(); return; }
   if (id0 === "world:toggle" || id0 === "groups") { closeMenus(); dispatch(id0 === "groups" ? { type: "panel", name: "groups" } : { type: "runAction", id: id0 }); return; }
   if (MENU_KEYS.has(id0)) {
     // (a row its list shows dimmed now is not run: what it needs is said, as the row says it when it is pressed there. A row its list does not show now (Laser table with no table kept) says so itself)
@@ -907,13 +913,13 @@ const lookSliders: LookSlider[] = [
   // (the first place: each body its own)
   { label: "All parts gloss", min: -5, max: 100, step: 5, now: () => (settings.view.allGloss === null ? -5 : Math.round(settings.view.allGloss * 100)), set: (v) => { settings.view.allGloss = v < 0 ? null : v / 100; lookChanged(); }, words: (v) => (v < 0 ? "Each own" : `${v}%`) },
   { label: "Quality", min: -1, max: 3, step: 1, now: () => (settings.view.quality === "auto" ? -1 : settings.view.quality), set: (v) => {
-    if (v < 0 && settings.view.quality !== "auto") { autoQuality.reset(); settings.view.autoQuality = autoQuality.step; }
+    if (v < 0 && settings.view.quality !== "auto") { autoQuality.reset(); settings.view.autoQuality = autoQuality.step; settings.view.autoEffects = true; }
     settings.view.quality = v < 0 ? "auto" : v; lookChanged();
   }, words: (v) => (v < 0 ? "Auto" : QUALITY_WORDS[v]!) },
 ];
 function lookReset(): void {
   autoQuality.reset();
-  Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1, allGloss: null, quality: "auto", autoQuality: autoQuality.step });
+  Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1, allGloss: null, quality: "auto", autoQuality: autoQuality.step, autoEffects: true });
   lookChanged();
 }
 const lookMenu = createLookMenu(document.body, lookSliders, lookReset);
@@ -966,7 +972,9 @@ const scan3d = createScan3d({
   move: (positions) => { view.trialMove(positions); dirty = true; },
   look: (photo, finish) => { view.trialLook(photo, finish); dirty = true; },
   usualFinish: () => settings.view.allGloss ?? 0.5,
-  rows: (finish, reset) => lookRows([...lookSliders.slice(0, 4), finish], () => { Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1 }); reset(); lookChanged(); }),
+  rows: (finish, reset, before) => lookRows([...lookSliders.slice(0, 4).map((l) => ({ ...l, set: (v: number) => { before(l.label); l.set(v); } })), finish], () => { before(""); Object.assign(settings.view, { lightTurnDeg: null, lightUpDeg: null, lightBright: 1, lightSoft: 1 }); reset(); lookChanged(); }),
+  light: () => { const { lightTurnDeg, lightUpDeg, lightBright, lightSoft } = settings.view; return { lightTurnDeg, lightUpDeg, lightBright, lightSoft }; },
+  setLight: (light) => { Object.assign(settings.view, light); lookChanged(); },
   project: (p) => { const r = host.getBoundingClientRect(), q = projector(state.cam, view.size().w, view.size().h).project(p); return [q[0] + r.left, q[1] + r.top]; },
   onPlane: (x, y, z) => {
     const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top), k = (z - o[2]) / d[2];
@@ -996,7 +1004,7 @@ const sketchNames = createSketchNames(host, {
   hover: (id) => { if (id !== state.nameHover) { state = { ...state, nameHover: id }; dirty = true; } }, // (only how the view is looked at, as the hover of a list's row: past `dispatch`)
 });
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
-const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (sculptJob) return sculptCancel(); if (deformJob) return deformCancel(); if (slashing) return slashCancel(); if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (sculptJob) return void sculptDone(); if (slashing) return slashEnd(); if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
+const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (sculptJob) return sculptCancel(); if (deformJob) return deformCancel(); if (detailJob) return detailCancel(); if (slashing) return slashCancel(); if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (sculptJob) return sculptDone(); if (detailJob) return void detailDone(); if (slashing) return slashEnd(); if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => (detailJob ? detailStep("undo") : stepHistory("undo")), () => (detailJob ? detailStep("redo") : stepHistory("redo")), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
 for (const el of [backButton, groupButtons, isolateButtons, lookCard, exitExploded].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
 toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.repick || state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
 const controls = createControls(document.body, {
@@ -1006,6 +1014,7 @@ const controls = createControls(document.body, {
   key: (which) => dispatch({ type: "latch", key: which }), // (the phone's Shift key beside them, `in_2815`)
   remove: () => dispatch({ type: "delete" }), // (the trash where Ctrl was, `in_2949`)
   fullscreen: () => toggleFullscreen(),
+  light: () => lookMenu.toggle(),
   list: (name) => { if (slot.closeTop()) return; if (dctx.open) { dctx.panel = true; drawingRender(); return; } // (a drawing has its own window: the icon brings it back)
     dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" || state.panel === "parameters" || state.panel === "groups" ? state.panel : name }); }, // (pressed while a filter is on: the list closes; while a window stands in the place, the icon is its cross, `in_2074`)
 });
@@ -2688,6 +2697,90 @@ function deformInput(raw: RawInput): boolean {
   return true;
 }
 for (const el of deformUi.els) toolChip.add(el);
+// Mesh detail (`dec_mesh_detail`): a mesh body previewed with fewer or more triangles; Done keeps it as one History step, or changes the one the body has.
+let detailJob: Detailing | null = null;
+/** counts up when the tool is opened or put away: an answer that comes late is for no one */
+let detailTurn = 0;
+/** a change just applied: if a step that could be made before cannot be now, it is taken back */
+let detailCheck: { before: ReadonlySet<string>; at: number } | null = null;
+const detailUi = createMeshDetailUi({
+  set: (percent) => {
+    if (!detailJob) return;
+    say("Working…"); // (a large mesh takes a moment: the words are drawn first)
+    setTimeout(() => {
+      const job = detailJob;
+      if (!job) return unsay("Working…");
+      let done = false;
+      try { done = job.set(percent); } catch { done = false; }
+      unsay("Working…");
+      detailDraw();
+      if (!done) say("That setting would break the surface, so it was not used.");
+      else { const warning = job.warning(); if (warning) say(warning); }
+    }, 30);
+  },
+  step: (which) => detailStep(which),
+});
+function detailDraw(): void {
+  if (!detailJob) return;
+  view.setSculpt({ still: detailJob.still, live: detailJob.buffers(), wire: true });
+  detailUi.show({ stops: detailJob.stops, percent: detailJob.percent(), triangles: detailJob.triangles(), warning: detailJob.warning() });
+  dirty = true;
+}
+function detailStep(which: "undo" | "redo"): void { if (detailJob && (which === "undo" ? detailJob.undo() : detailJob.redo())) detailDraw(); }
+function detailOpen(): void {
+  if (detailJob) detailDone();
+  if (state.op) { state = doApply(state); dirty = true; }
+  if (busyNow(state)) return say("Mesh detail: finish what is open first");
+  const answer = state.session.outcome.kernel;
+  if (!answer || answer.stale) return say("Mesh detail: wait for the model, then try again");
+  const got = detailFound(scene(state.session), answer, selection(state.session));
+  if (!got.ok) return say(got.why);
+  const found = got.found, turn = ++detailTurn, from = state.session.history;
+  if (!found.had) {
+    detailBegin(found, found.now);
+    if (found.sculpted) say("This part was sculpted after Mesh detail, so the finer mesh cannot come back without losing that. Remove the sculpting step in History to go back.");
+    return;
+  }
+  say("Working…");
+  void engine.exportMesh(found.had.graph, { ...EXPORT_QUALITY, bodies: [found.body] }).then((m) => {
+    unsay("Working…");
+    if (turn !== detailTurn || state.session.history !== from) return; // (another tool was opened or the model changed meanwhile)
+    if (!m.ok || !m.triangles.length) return say("The finer mesh could not be made again, so Mesh detail was not opened.");
+    detailBegin(found, welded(m.vertices, Array.from(m.triangles)));
+    if (found.had!.later) say("Later changes to the model show again when you apply.");
+  });
+}
+function detailBegin(found: Found, from: Parameters<typeof detailing>[1]): void {
+  try { detailJob = detailing(found, from); } catch { return say("Mesh detail could not be opened on this body."); }
+  state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
+  detailDraw();
+}
+function detailEnd(): void { detailTurn++; detailJob = null; view.setSculpt(null); detailUi.hide(); dirty = true; }
+function detailDone(): void {
+  const command = detailJob?.command(scene(state.session));
+  detailEnd();
+  if (!command) return;
+  const before = new Set(Object.keys(state.session.outcome.errors));
+  slashRun(command);
+  detailCheck = { before, at: state.session.history.cursor };
+}
+/** Once the kernel has answered: a step that fails only since the change means the change is taken back, and said. */
+function detailChecked(): void {
+  if (!detailCheck || state.session.outcome.kernel?.stale) return;
+  const { before, at } = detailCheck;
+  detailCheck = null;
+  if (state.session.history.cursor !== at) return;
+  const failed = Object.entries(state.session.outcome.errors).find(([id]) => !before.has(id));
+  if (!failed) return;
+  dispatch({ type: "undo" });
+  state = { ...state, session: dropRedo(state.session) };
+  say(`${t("Mesh detail was not applied, because a step would fail")}: ${t(failed[1])}`);
+}
+function detailCancel(): void {
+  if (detailJob?.changed() && !window.confirm(t("Leave Mesh detail and lose the change?"))) return;
+  detailEnd();
+}
+for (const el of detailUi.els) toolChip.add(el);
 let sculptWanted = false; // (chosen while the model was still being worked out: it opens when that is done)
 function sculptOpen() {
   sculptWanted = false;
@@ -3390,7 +3483,7 @@ function dispatch(i: Intent, again = false) {
   else if (!WHILE_READING.has(i.type)) putKeptAway(checking); // (anything but looking: the kept picture goes, and the thing is done as if there had been none)
   else if (moves && checking) checking.moved = true;
   // (Undo and Redo can come as actions, from the ring or a key of the person's own: a tool in hand takes them as its Undo and Redo)
-  if ((sculptJob || deformJob || slashing) && i.type === "runAction" && (i.id === "undo" || i.id === "redo")) i = { type: i.id };
+  if ((sculptJob || deformJob || detailJob || slashing) && i.type === "runAction" && (i.id === "undo" || i.id === "redo")) i = { type: i.id };
   if (sculptJob) { // (`dec_sculpt`: a tool in hand like the others; Undo and Esc are the brushes')
     const listOpen = menu.open || ring.open;
     if (i.type === "undo" || i.type === "redo") return sculptStep(i.type);
@@ -3409,6 +3502,14 @@ function dispatch(i: Intent, again = false) {
     if (i.type === "menu" && !i.button && !listOpen) return void deformDone();
     if (SCULPT_HELD.has(i.type)) return;
     if (!(SCULPT_PASSES.has(i.type) || i.type === "escape" || i.type === "menu" || (i.type === "runAction" && /^(view:|world:|say:)/.test(i.id))) && !deformDone()) return;
+  }
+  if (detailJob) { // (`dec_mesh_detail`: in hand like the cage; Undo and Esc are the tool's)
+    const listOpen = menu.open || ring.open;
+    if (i.type === "undo" || i.type === "redo") return detailStep(i.type);
+    if (i.type === "escape" && !listOpen) return detailCancel();
+    if (i.type === "menu" && !i.button && !listOpen) return void detailDone();
+    if (SCULPT_HELD.has(i.type)) return;
+    if (!(SCULPT_PASSES.has(i.type) || i.type === "escape" || i.type === "menu" || (i.type === "runAction" && /^(view:|world:|say:)/.test(i.id)))) detailDone();
   }
   if (slashing) { // (`dec_slash`: in hand like Sculpt, but its cuts are steps of their own, so Undo and Redo are the app's)
     const listOpen = menu.open || ring.open;
@@ -3477,6 +3578,7 @@ function dispatch(i: Intent, again = false) {
   if (scan3d.active) { // (the model is out of sight while Scan 3's panel is up: looking goes on, nothing is picked or changed, `dec_scan3d`)
     if (i.type === "escape" && !menu.open && !ring.open) return scan3d.close();
     if (i.type === "fit" || i.type === "fitAll") return scan3d.frame();
+    if (i.type === "undo" || i.type === "redo") return scan3d.step(i.type);
     if (!(SCULPT_PASSES.has(i.type) || i.type === "escape" || i.type === "menu" || (i.type === "runAction" && /^(view:|world:|say:)/.test(i.id)))) return;
   }
   if (doctor.open) { // (the preview of the file doctor: a click keeps a surface as it was, Esc puts it away, nothing under it is lit, `dec_mesh_restore`)
@@ -3627,6 +3729,7 @@ const gestureWatch = createGestureWatch(); // (a tap of two or three fingers, a 
 bus.on("input", (raw) => {
   if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; setDevice(raw.device); setReach(raw.device === "touch"); dirty = true; } // (the words follow the hand in use: tap and the check where a mouse says click and Enter, `shared/words.ts`, `in_2809` item 4)
   if (deformInput(raw)) return; // (`dec_deform_cage`)
+  if (detailJob && raw.kind === "key" && raw.down && raw.key === "Enter" && !menu.open && !ring.open) return void detailDone();
   if (sculptInput(raw)) return; // (a stroke of a brush, `dec_sculpt`)
   if (slashInput(raw)) return; // (`dec_slash`)
   if (connectPointer(raw)) return; // (a connector's place moved by hand, `connectlayout.ts`)
@@ -3773,7 +3876,7 @@ async function boot() {
 }
 addEventListener("pagehide", () => { autosave.flush(); void projects.flush(); });
 // (what a tool in hand has made is in no step yet: leaving the page would lose it, so the browser asks first)
-addEventListener("beforeunload", (e) => { if (sculptJob?.changed() || deformJob?.changed()) { e.preventDefault(); e.returnValue = ""; } });
+addEventListener("beforeunload", (e) => { if (sculptJob?.changed() || deformJob?.changed() || detailJob?.changed()) { e.preventDefault(); e.returnValue = ""; } });
 addEventListener("beforeunload", (e) => { if (projects.unsafe()) { e.preventDefault(); e.returnValue = ""; } }); // (only while something is not yet kept: with every edit saved nothing is asked, `dec_save_on_every_edit`)
 addEventListener("online", () => void projects.resume());
 void projects.resume();
@@ -3810,7 +3913,7 @@ function setSpeedCheck(on: boolean): void { speedCheck = on; webStore.set(SPEED_
 const speedState = (): SpeedState => ({ sharp: !settings.view.lightGraphics, glossy: !settings.view.plainSurfaces, software });
 /** Drawing was found slow: help is offered in the bottom line until it is opened or turned off; its cross puts it away as any message's (`dec_speed_check`). */
 function speedNote(): Notice[] {
-  if (!speed.slow || !speedCheck || speedAnswered || (settings.view.quality === "auto" && autoQuality.step > 0) || learn.questionUp() || !speedHelpUseful(speedState())) return []; // (not beside the first visit's questions, which cover the line on a phone)
+  if (!speed.slow || !speedCheck || speedAnswered || (settings.view.quality === "auto" && autoQuality.step > 1) || learn.questionUp() || !speedHelpUseful(speedState())) return []; // (not beside the first visit's questions, which cover the line on a phone)
   return [{ kind: "status", text: "The view is slow to draw here.", action: { label: "Speed help", title: "Speed options and browser advice", run: () => void openSpeedHelp() }, also: { label: "Don't ask again", title: "Stop offering; Settings can turn it on", run: () => setSpeedCheck(false) } }];
 }
 /** Nothing is changed unless the person says yes with the tick left on. */
@@ -3828,9 +3931,9 @@ function drawFrame(now: number) {
   putJoints();
   if (speedFrameAt !== null) { // (the frame before drew: how long until this one, `dec_speed_check`)
     if (document.visibilityState === "visible") {
-      if (settings.view.quality === "auto" && autoQuality.add(now - speedFrameAt, now)) { settings.view.autoQuality = autoQuality.step; lookChanged(); }
-      // (Automatic at its last step has nothing more to give: the speed check's help is offered as ever)
-      else if ((settings.view.quality !== "auto" || autoQuality.step === 0) && speed.add(now - speedFrameAt, now)) { software = drawsInSoftware(view.graphicsName()); dirty = true; }
+      if (settings.view.quality === "auto" && autoQuality.add(now - speedFrameAt, now)) { settings.view.autoQuality = autoQuality.step; settings.view.autoEffects = autoQuality.effects; lookChanged(); }
+      // (Automatic at its two last steps gives up no more until the picture is very slow: the speed check's help is offered as ever)
+      else if ((settings.view.quality !== "auto" || autoQuality.step <= 1) && speed.add(now - speedFrameAt, now)) { software = drawsInSoftware(view.graphicsName()); dirty = true; }
     }
     speedFrameAt = null;
   }
@@ -3934,6 +4037,7 @@ function drawFrame(now: number) {
     view.setSection(m.sections);
     if (sculptJob && state.cam !== sculptSeen) { sculptSeen = state.cam; if (sculptPointer) sculptRing(...sculptPointer); } // (zoomed or turned: the disc keeps its size on the screen)
     deformDots(); // (the cage's points stay on the body as the view turns)
+    detailChecked();
     view.setUnclipped(m.unclipped);
     view.setWorldHidden(m.worldHidden);
     { const pg = host.getBoundingClientRect(); const pr = projector(state.cam, size.w, size.h); hardMarks.update(f.hardMarks, (q) => { const c = pr.project(q); return c && c[0] > -10 && c[1] > -10 && c[0] < size.w + 10 && c[1] < size.h + 10 ? [c[0] + pg.left, c[1] + pg.top] : null; }); }
@@ -3944,14 +4048,14 @@ function drawFrame(now: number) {
     exitExploded.update(!dctx.open && !!f.explodeBar);
     groupButtons.update(dctx.open ? [] : f.suggest?.items.map((o) => o.id) ?? []); // (the same offers as the bubbles beside the parts: Select similar, Group, Ungroup)
     backButton.update(dctx.open);
-    clayButton.update(dctx.open || sculptJob || deformJob || state.tool ? null : clayChoice(scene(state.session))?.cut ?? null);
-    slashUi.update(dctx.open || sculptJob || deformJob || state.tool ? null : slashChoice(scene(state.session))?.kind ?? null);
-    moldingBar.update(dctx.open || sculptJob || deformJob || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null);
-    lookCard.update(dctx.open || scan3d.active || sculptJob || deformJob ? null : lookShown());
+    clayButton.update(dctx.open || sculptJob || deformJob || detailJob || state.tool ? null : clayChoice(scene(state.session))?.cut ?? null);
+    slashUi.update(dctx.open || sculptJob || deformJob || detailJob || state.tool ? null : slashChoice(scene(state.session))?.kind ?? null);
+    moldingBar.update(dctx.open || sculptJob || deformJob || detailJob || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null);
+    lookCard.update(dctx.open || scan3d.active || sculptJob || deformJob || detailJob ? null : lookShown());
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.openCut?.id ?? f.sketchId;
-      toolChip.update(dctx.open ? drawingToolFrame() : sculptJob || slashing || deformJob ? null : f.tool, dctx.open ? null : deformJob ? { kind: "deform", label: "Deform cage" } : slashing ? (slashing.trim ? { kind: "molding", label: "Traced trim" } : { kind: "slash", label: "Slash" }) : sculptJob ? (sculptJob.cage ? { kind: "cage", label: "Smooth cage" } : { kind: "sculpt", label: "Detail mesh" }) /* (Sculpt has the bar's cross and apply button, as an operation has) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || sculptJob ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
+      toolChip.update(dctx.open ? drawingToolFrame() : sculptJob || slashing || deformJob || detailJob ? null : f.tool, dctx.open ? null : deformJob ? { kind: "deform", label: "Deform cage" } : detailJob ? { kind: "meshdetail", label: "Mesh detail" } : slashing ? (slashing.trim ? { kind: "molding", label: "Traced trim" } : { kind: "slash", label: "Slash" }) : sculptJob ? (sculptJob.cage ? { kind: "cage", label: "Smooth cage" } : { kind: "sculpt", label: "Detail mesh" }) /* (Sculpt has the bar's cross and apply button, as an operation has) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || sculptJob ? [] : f.options, dctx.open ? sheetCanStep() : detailJob ? { undo: true, redo: true } : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : connectMarks() ?? f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);
@@ -4198,7 +4302,7 @@ function drawFrame(now: number) {
     controls.keysHeld(f.keys.shift, f.keys.ctrl); controls.selected(selection(state.session).length > 0); // (Shift and Delete show only with something selected, `in_2968`) // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2815`)
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
-    lookMenu.update(dctx.open ? null : controls.rect());
+    lookMenu.update(dctx.open);
     scan3d.sync();
     dirty = sliding || panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
   }
