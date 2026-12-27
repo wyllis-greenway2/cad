@@ -7205,4 +7205,5 @@ export const BN: Record<string, string> = {
   "Make 3D": "3D তৈরি করুন",
   "Use the whole photo": "পুরো ছবি ব্যবহার করুন",
   "Drag the four round marks around the part you want, then press Make 3D.": "যে অংশটি চান তার চারপাশে চারটি গোল চিহ্ন টানুন, তারপর 3D তৈরি করুন চাপুন।",
+  "Usual light": "স্বাভাবিক আলো",
 };

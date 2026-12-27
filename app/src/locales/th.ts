@@ -7205,4 +7205,5 @@ export const TH: Record<string, string> = {
   "Make 3D": "สร้าง 3D",
   "Use the whole photo": "ใช้ทั้งภาพ",
   "Drag the four round marks around the part you want, then press Make 3D.": "ลากเครื่องหมายกลมทั้งสี่ล้อมส่วนที่ต้องการ แล้วกด สร้าง 3D",
+  "Usual light": "แสงปกติ",
 };

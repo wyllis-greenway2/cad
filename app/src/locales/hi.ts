@@ -7205,4 +7205,5 @@ export const HI: Record<string, string> = {
   "Make 3D": "3D बनाएँ",
   "Use the whole photo": "पूरी फ़ोटो लें",
   "Drag the four round marks around the part you want, then press Make 3D.": "मनचाहे हिस्से के चारों ओर चार गोल निशान खींचें, फिर 3D बनाएँ दबाएँ।",
+  "Usual light": "सामान्य रोशनी",
 };

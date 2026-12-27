@@ -7205,4 +7205,5 @@ export const FI: Record<string, string> = {
   "Make 3D": "Tee 3D",
   "Use the whole photo": "Käytä koko kuvaa",
   "Drag the four round marks around the part you want, then press Make 3D.": "Vedä neljä pyöreää merkkiä haluamasi osan ympärille ja paina Tee 3D.",
+  "Usual light": "Tavallinen valo",
 };

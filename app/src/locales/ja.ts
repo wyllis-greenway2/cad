@@ -7205,4 +7205,5 @@ export const JA: Record<string, string> = {
   "Make 3D": "3D を作成",
   "Use the whole photo": "写真全体を使う",
   "Drag the four round marks around the part you want, then press Make 3D.": "4つの丸印を使う部分の周りにドラッグして、「3D を作成」を押します。",
+  "Usual light": "標準の光",
 };

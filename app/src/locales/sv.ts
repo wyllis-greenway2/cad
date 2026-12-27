@@ -7205,4 +7205,5 @@ export const SV: Record<string, string> = {
   "Make 3D": "Skapa 3D",
   "Use the whole photo": "Använd hela fotot",
   "Drag the four round marks around the part you want, then press Make 3D.": "Dra de fyra runda märkena runt den del du vill ha och tryck på Skapa 3D.",
+  "Usual light": "Vanligt ljus",
 };

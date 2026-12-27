@@ -7205,4 +7205,5 @@ export const EN: readonly string[] = [
   "Make 3D",
   "Use the whole photo",
   "Drag the four round marks around the part you want, then press Make 3D.",
+  "Usual light",
 ];

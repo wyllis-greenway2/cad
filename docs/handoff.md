@@ -12137,3 +12137,7 @@ numbers in its README); the pin is taken off the roadmap. Body smoother, handle 
 ## Handoff 3341 — 2026-12-27
 
 `in_3800`: Scan 3 opens a photo on a setup screen (corners, Remove background with a shaded preview, Make 3D). `lightGround` removed. A white object on a white wall still cannot be cut out by colour. Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI.**
+
+## Handoff 3342 — 2026-12-27
+
+`in_3801`: Scan 3 draws in the world view (`ui/view/trial.ts`; `scan3d.active` holds editing in `dispatch`); a light direction for the whole app (`ui/lightcontrol.ts`, ⋯ → Light direction, `dec_light_direction`). Typecheck, layers, i18n, words, docs pass. **Not run in a browser by the AI**; a unit test that lists the ⋯ rows exactly would need the new row. Ways round the hold that may remain: page controls that do not go through `dispatch`.

@@ -126,6 +126,7 @@ import { placeText, flatten } from "./interaction/engine.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScan2d } from "./scan2d/start.ts";
 import { createScan3d } from "./scan3d/start.ts";
+import { createLightCard } from "./ui/lightcontrol.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { doctorData, REPAIR_ID, repairTarget } from "./interaction/doctormesh.ts";
 import { deflateSync, inflateSync } from "fflate";
@@ -314,6 +315,10 @@ if (webStore.get(AXES_KEY) === "0") settings.display.axes = false;
 const setCuts = (on: boolean): void => { settings.display.cuts = on; webStore.set(CUTS_KEY, on ? "1" : "0"); state = { ...state, showCuts: on }; dirty = true; };
 const setAxes = (on: boolean): void => { settings.display.axes = on; webStore.set(AXES_KEY, on ? "1" : "0"); if (!state.session.history.commands.length) state = { ...state, worldHidden: !on }; dirty = true; }; // (an empty project is a new one: it follows at once)
 /** Switch the detailed display, from Settings or from View in the right-click menu: only what is drawn changes. */
+// where the world view's light comes from, kept in this browser; nothing kept is the usual place
+const TURN_KEY = "cad.lightTurn";
+if (webStore.get(TURN_KEY)) settings.view.lightTurnDeg = Number(webStore.get(TURN_KEY));
+const light = { now: (): number | null => settings.view.lightTurnDeg, set: (turn: number | null): void => { settings.view.lightTurnDeg = turn; webStore.set(TURN_KEY, turn === null ? "" : String(turn)); dirty = true; } };
 const setMeshOutlines = (on: boolean): void => { settings.theme.meshOutlines = on; webStore.set(MESH_OUTLINE_KEY, on ? "1" : "0"); view.rebuild(); };
 const setDetailed = (on: boolean): void => { settings.display.detailed = on; webStore.set(DETAILED_KEY, on ? "1" : "0"); dirty = true; };
 /** The row of View in the right-click menu: the other display, and a line that says which is on now (the menu is put away with it, so the next Esc is not spent on it). */
@@ -591,6 +596,7 @@ function menuPick(id: string): void {
   if (sculptJob && !["fullscreen", "import", "projects", "fabricate"].includes(id)) sculptDone(); // (Export, Settings, a project: Sculpt is put down first; the rows that only open another list leave it)
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
+  if (scan3d.active && !["fullscreen", "light", "settingspage", "settings", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
   if (id === "fullscreen") { toggleFullscreen(); return; }
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
@@ -599,7 +605,8 @@ function menuPick(id: string): void {
   else if (id === "constraints") dispatch({ type: "runAction", id: "constraints" });
   else if (id === "export") void exportDialogFlow();
   else if (id === "scan:part") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan2d.open(); } // (`dec_scan_part`)
-  else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan3d.open(); } // (`dec_scan3d`)
+  else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scan3d.open(); } } // (`dec_scan3d`)
+  else if (id === "light") { closeMenus(); if (scan3d.active) scan3d.close(); lightCard.open(); }
   else if (id === "scan:fresh") { if (!window.open("/__fresh/", "_blank")) location.assign("/__fresh/"); } // (a new tab, so the model stays open; a browser that refuses one goes there instead; `dec_scan_fresh_link`)
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
@@ -902,7 +909,13 @@ const isolateButtons = createIsolateButtons(document.getElementById("bottombar")
 // The 2D scan system, all of it in `scan2d/` (its README says how to take it out)
 const scan2d = createScan2d({ session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; } });
 // Scan 3, a picture made into a 3D panel, all of it in `scan3d/` (its README says how to take it out)
-const scan3d = createScan3d({ session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; } });
+const scan3d = createScan3d({
+  session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; }, light,
+  show: (part) => { view.setTrial(part); dirty = true; },
+  rise: (k) => { view.trialRise(k); dirty = true; },
+  lookAt: (height, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "top"), [0, 0, height], radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
+});
+const lightCard = createLightCard(document.body, light);
 const cutMark = createCutMark(document.body);
 const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld()) connectMake(v); else connectEnd(true); }, () => connectEnd(true), () => connectEnd(false),
   (l) => { if (connectJob?.layout && connectHeld()) { connectJob.layout = l; connectMake(connectJob.values); } },
@@ -3286,6 +3299,11 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "cancelWork" || i.type === "escape") sections.cancel(); // (a wheel's sections being worked out, `in_2475`)
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
+  if (scan3d.active) { // (the model is out of sight while Scan 3's panel is up: looking goes on, nothing is picked or changed, `dec_scan3d`)
+    if (i.type === "escape" && !menu.open && !ring.open) return scan3d.close();
+    if (i.type === "fit" || i.type === "fitAll") return scan3d.frame();
+    if (!(SCULPT_PASSES.has(i.type) || i.type === "escape" || i.type === "menu" || (i.type === "runAction" && /^(view:|world:|say:)/.test(i.id)))) return;
+  }
   if (doctor.open) { // (the preview of the file doctor: a click keeps a surface as it was, Esc puts it away, nothing under it is lit, `dec_mesh_restore`)
     if (i.type === "click") return void doctor.tap(i.x, i.y);
     if (i.type === "escape") return doctor.close();

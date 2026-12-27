@@ -7205,4 +7205,5 @@ export const IT: Record<string, string> = {
   "Make 3D": "Crea 3D",
   "Use the whole photo": "Usa tutta la foto",
   "Drag the four round marks around the part you want, then press Make 3D.": "Trascina i quattro segni tondi attorno alla parte voluta, poi premi Crea 3D.",
+  "Usual light": "Luce solita",
 };

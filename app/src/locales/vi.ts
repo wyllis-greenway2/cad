@@ -7205,4 +7205,5 @@ export const VI: Record<string, string> = {
   "Make 3D": "Tạo 3D",
   "Use the whole photo": "Dùng cả ảnh",
   "Drag the four round marks around the part you want, then press Make 3D.": "Kéo bốn dấu tròn quanh phần bạn muốn, rồi nhấn Tạo 3D.",
+  "Usual light": "Ánh sáng thường",
 };

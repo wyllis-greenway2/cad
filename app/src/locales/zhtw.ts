@@ -7205,4 +7205,5 @@ export const ZHTW: Record<string, string> = {
   "Make 3D": "產生 3D",
   "Use the whole photo": "使用整張照片",
   "Drag the four round marks around the part you want, then press Make 3D.": "把四個圓形標記拖到想要的部分周圍，然後按「產生 3D」。",
+  "Usual light": "預設光照",
 };

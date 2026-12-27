@@ -19,6 +19,9 @@ area deeper or shallower and leaves the broad shape; **Light direction** turns t
 
 While the depth is read the photo is shown as a flat panel, which rises into relief when the answer comes.
 
+After **Make 3D** the panel is drawn in the world view (`ui/view/trial.ts`, the app's own) with the model out of sight; looking round and game
+mode work, nothing else is picked or changed, Esc leaves.
+
 ## The depth model
 
 `model/depth-anything-v2-small.onnx` (50 MB, the 16 bit form; Apache-2.0, `model/LICENSE.txt`, checksum in `docs/licenses.md`), run by onnxruntime-web
@@ -52,7 +55,7 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "Use the whole photo"
 - "Drag the four round marks around the part you want, then press Make 3D."
 - "Detail depth"
-- "Light direction"
+- "Usual light" ("Light direction" stays: the app's own light control, `ui/lightcontrol.ts`)
 - "Remove background"
 - "Fine detail"
 - "Reading the depth. This can take a minute."

@@ -7205,4 +7205,5 @@ export const DA: Record<string, string> = {
   "Make 3D": "Lav 3D",
   "Use the whole photo": "Brug hele fotoet",
   "Drag the four round marks around the part you want, then press Make 3D.": "Træk de fire runde mærker om den ønskede del, og tryk på Lav 3D.",
+  "Usual light": "Sædvanligt lys",
 };

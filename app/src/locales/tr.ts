@@ -7205,4 +7205,5 @@ export const TR: Record<string, string> = {
   "Make 3D": "3D oluştur",
   "Use the whole photo": "Fotoğrafın tamamını kullan",
   "Drag the four round marks around the part you want, then press Make 3D.": "Dört yuvarlak işareti istediğiniz kısmın çevresine sürükleyin, sonra 3D oluştur'a basın.",
+  "Usual light": "Olağan ışık",
 };

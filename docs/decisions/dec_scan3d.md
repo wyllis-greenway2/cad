@@ -38,6 +38,9 @@ answer comes. No light-and-shade steps in between (the AI's choice: the model gi
 **Setup first** (`in_3800`, the human's): a chosen photo is only shown; the person chooses the part by four corners and presses **Make 3D**.
 **Remove background** is off unless ticked and shades what it would take (the AI's choice; this replaces cutting by itself for a light edge).
 
+**In the world view** (`in_3801`, the human's): Scan 3's own preview is gone; the panel is drawn in the world view with the model put out of
+sight, and only looking is let through (the AI's choice). The light is turned by `dec_light_direction`.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

@@ -24,6 +24,7 @@ import type { Highlight } from "./view/highlight.ts";
 import { createToolPass } from "./view/toolpass.ts";
 import type { ToolFrame } from "../interaction/toolpreview.ts";
 import { HEX } from "../shared/style.ts";
+import { createTrial } from "./view/trial.ts";
 
 export type { Highlight };
 type Preview = { segments: [Vec3, Vec3][]; faint?: number[]; construction?: true; guides?: [Vec3, Vec3][]; points?: Vec3[]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body"; /** the surface that stays while `tris` moves (a hollow, `in_2816`): drawn in the same look, so the stable and the moving surface show together */ stable?: ArrayLike<number> } };
@@ -61,6 +62,7 @@ export function createView(host: HTMLElement) {
   const pen = createPen();
   const envMap = new THREE.PMREMGenerator(renderer).fromScene(studio(), 0.04).texture; // a soft studio, only reflected in the body
   const toolPass = createToolPass(renderer, scene3, () => ({ group: bodyGroup, material: bodyMat }), envMap);
+  const trial = createTrial(scene3, envMap, () => [content, overlay, marks, preview, fadeGroup, gizmo, notes, undoGroup, toolpath, thinGroup, standGroup, toolPass.group]);
   let lastScene: Scene | null = null;
   let occluders: THREE.Object3D[] | null = null; // (the meshes of what is drawn, which the axis labels are hidden behind: found again when it is built again)
   const collectMeshes = (g: THREE.Object3D): THREE.Object3D[] => { const out: THREE.Object3D[] = []; g.traverse((o) => { if ((o as THREE.Mesh).isMesh) out.push(o); }); return out; };
@@ -915,7 +917,10 @@ export function createView(host: HTMLElement) {
     active.up.set(...b.up);
     active.lookAt(...cam.target);
     active.updateProjectionMatrix();
-    key.position.set(...([0, 1, 2].map((i) => eye[i]! + b.right[i]! * -0.7 * cam.distance + b.up[i]! * 0.9 * cam.distance) as unknown as Vec3));
+    // (the key light stands up and to the left of the eye; turned by the person, it goes round the view at the same distance)
+    const turn = settings.view.lightTurnDeg, away_ = Math.hypot(0.7, 0.9);
+    const [lr, lu] = turn === null ? [-0.7, 0.9] : [Math.cos((turn * Math.PI) / 180) * away_, Math.sin((turn * Math.PI) / 180) * away_];
+    key.position.set(...([0, 1, 2].map((i) => eye[i]! + b.right[i]! * lr * cam.distance + b.up[i]! * lu * cam.distance) as unknown as Vec3));
     key.target.position.set(...cam.target);
     fill.position.set(...eye);
     viewHeight.value = renderer.domElement.height; // (the hatch lines are spaced by it)
@@ -978,5 +983,5 @@ export function createView(host: HTMLElement) {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setTrial: trial.set, trialRise: trial.rise, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

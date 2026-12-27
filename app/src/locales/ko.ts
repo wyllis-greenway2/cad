@@ -7205,4 +7205,5 @@ export const KO: Record<string, string> = {
   "Make 3D": "3D 만들기",
   "Use the whole photo": "사진 전체 사용",
   "Drag the four round marks around the part you want, then press Make 3D.": "둥근 표시 네 개를 원하는 부분 둘레로 끌어 놓고 3D 만들기를 누르세요.",
+  "Usual light": "기본 조명",
 };

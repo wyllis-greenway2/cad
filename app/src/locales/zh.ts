@@ -7205,4 +7205,5 @@ export const ZH: Record<string, string> = {
   "Make 3D": "生成 3D",
   "Use the whole photo": "使用整张照片",
   "Drag the four round marks around the part you want, then press Make 3D.": "把四个圆形标记拖到所需部分周围，然后按“生成 3D”。",
+  "Usual light": "默认光照",
 };

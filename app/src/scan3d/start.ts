@@ -10,9 +10,19 @@ import { straighten, over, type Corners } from "./compiler/straighten.ts";
 import { inputOf } from "./compiler/depth.ts";
 import { createDepthFrame } from "./platform/depthframe.ts";
 import { createReliefPanel, type ReliefTyped } from "./ui/reliefpanel.ts";
+import type { Light } from "../ui/lightcontrol.ts";
+import type { TrialPart } from "../ui/view/trial.ts";
 
 /** What Scan 3 needs of the app: the work as it is, and somewhere to put the work with the panel in it. */
-export interface Scan3dHost { session(): Session; made(session: Session): void }
+export interface Scan3dHost {
+  session(): Session; made(session: Session): void;
+  /** The panel drawn in the world view in place of the model; null gives the model back. */
+  show(part: TrialPart | null): void;
+  rise(k: number): void;
+  /** The view comes to a part of this half size standing on the floor. */
+  lookAt(height: number, radius: number): void;
+  light: Light;
+}
 
 // cells along the longer side: the most for the screen and the model, and for the saved file
 const SHOWN = 480, SAVED = 700;
@@ -23,7 +33,7 @@ const MODEL = 770;
 const START_HELP = "Choose a photo of a carving, taken straight on, on a plain background.";
 const SETUP_HELP = "Drag the four round marks around the part you want, then press Make 3D.";
 
-export function createScan3d(host: Scan3dHost): { open(): void } {
+export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
   const kept: {
     photo: Photo | null;
     /** what the relief is made from: the photo, or the panel laid flat by its corners */
@@ -36,6 +46,7 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     useModel: boolean; /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
   } = { photo: null, source: null, found: null, picture: null, corners: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, mesh: null, flat: null, note: START_HELP, useModel: true, depth: null, reading: false, failed: false };
   const model = createDepthFrame();
+  let active = false, colour = true, flatShown = false, framed: HTMLCanvasElement | null = null;
   const panel = createReliefPanel(document.body, {
     choose: () => void choose(),
     change: (typed, smoothing, detail, boost) => {
@@ -48,13 +59,39 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     save: () => void save(),
     useModel: (on) => { kept.useModel = on; kept.failed = false; make(); void read(); },
     select: () => setup(),
-    close: () => panel.close(),
-  });
+    colour: (on) => { colour = on; show(kept.note); },
+    close: () => close(),
+  }, host.light);
+  const frame = (): void => { if (kept.mesh || kept.flat) host.lookAt(kept.sizes[2], kept.sizes[0] * 0.7); };
+  /** The relief comes up out of the flat panel, when the depth has arrived. */
+  function rise(): void {
+    const from = performance.now();
+    host.rise(0);
+    const step = (now: number): void => {
+      if (!active || flatShown) return;
+      const k = Math.min(1, Math.max(0, (now - from) / 900));
+      host.rise(k * k * (3 - 2 * k));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   const show = (note: string | null): void => {
     kept.note = note;
-    const mesh = waiting() ? kept.flat : kept.mesh;
-    panel.show(note, mesh && kept.picture ? { mesh, picture: kept.picture, width: kept.sizes[0], waiting: waiting() } : null);
+    const wait = waiting(), mesh = wait ? kept.flat : kept.mesh;
+    panel.show(note, mesh ? { waiting: wait } : null);
+    if (!active || !mesh || !kept.picture) return host.show(null);
+    // (the flat panel wears the photo whatever Colour says: grey and flat it would show nothing)
+    host.show({ positions: mesh.positions, uvs: mesh.uvs, triangles: mesh.triangles, picture: colour || wait ? kept.picture : null });
+    if (framed !== kept.picture) { framed = kept.picture; frame(); }
+    const arrived = flatShown && !wait;
+    flatShown = wait;
+    if (arrived) rise();
   };
+  function close(): void {
+    active = false;
+    panel.close();
+    host.show(null);
+  }
   const built = (long: number): PanelMesh => panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, kept.useModel ? kept.depth : null, kept.detail, kept.boost), ...kept.sizes);
   /** Whether the depth model's answer is still to come: nothing is made meanwhile. */
   const waiting = (): boolean => !!kept.source && kept.useModel && !kept.depth && !kept.failed;
@@ -142,8 +179,8 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
     if (!kept.mesh) return;
     const done = await importAny(host.session(), "panel.stl", stlOf(kept.mesh), { ...IMPORT_DEFAULTS, units: "mm", place: "floor", repair: false, as: "mesh" });
     if (!done.ok) return show("The panel could not be added to the model.");
+    close();
     host.made({ ...done.session, message: "Panel added to the model" });
-    panel.close();
   }
   async function save(): Promise<void> {
     if (!kept.picture || !kept.mesh) return;
@@ -154,8 +191,12 @@ export function createScan3d(host: Scan3dHost): { open(): void } {
   return {
     open(): void {
       const [width, depth, thickness] = kept.sizes;
+      active = true; framed = null; flatShown = false;
       panel.open(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) });
       if (kept.source) make(); else if (kept.photo) setup(); else show(kept.note);
     },
+    close,
+    frame,
+    get active(): boolean { return active; },
   };
 }

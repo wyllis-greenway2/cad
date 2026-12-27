@@ -7205,4 +7205,5 @@ export const CS: Record<string, string> = {
   "Make 3D": "Vytvořit 3D",
   "Use the whole photo": "Použít celou fotku",
   "Drag the four round marks around the part you want, then press Make 3D.": "Přetáhněte čtyři kulaté značky kolem požadované části a stiskněte Vytvořit 3D.",
+  "Usual light": "Obvyklé světlo",
 };
