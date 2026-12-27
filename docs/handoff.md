@@ -12069,6 +12069,10 @@ Repair mesh (`in_3712`) tried in the browser at the owner's go-ahead, on a coars
 
 `in_3783`: the split's joints tested and fixed. Tested in a browser at `in_3783` (80 × 40 × 30 block, eight pieces, twelve seams). Pegs, pins and snap hooks: see `dec_part_cutter`. **Run:** scratch browser scripts for the joints only, typecheck, check_docs, check_i18n, check_words, node --check. **Not run:** unit tests; joints on anything but that block.
 
-## Handoff 3324 — 2026-12-27
+## Handoff 3325 — 2026-12-27
 
-`in_3784`: mesh bodies are drawn without edge lines unless Settings, View, Mesh edge lines is on (`dec_mesh_edge_lines`; the kernel's answer says which triangles are mesh bodies', `skins`). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, nothing seen in the app.
+`in_3784`: a Crest button for trims over an edge: peaked (as before) or rounded. **Run:** typecheck, record, text, word and layer checks. **Not run:** the rounded crest itself.
+
+## Handoff 3326 — 2026-12-27
+
+`in_3785`: mesh bodies are drawn without edge lines unless Settings, View, Mesh edge lines is on (`dec_mesh_edge_lines`; the kernel's answer says which triangles are mesh bodies', `skins`). **Run:** typecheck, check_layers, check_i18n, check_words, check_docs. **Not run:** no tests, nothing seen in the app.

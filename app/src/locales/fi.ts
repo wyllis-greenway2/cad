@@ -6955,6 +6955,8 @@ export const FI: Record<string, string> = {
   "Sculpt: stretched": "Muotoilu: venytetty",
   "What this push does to the sculpting": "Mitä tämä työntö tai veto tekee muotoilulle",
   "Flatten": "Litistä",
+  "Crest: peaked": "Harja: terävä",
+  "Crest: rounded": "Harja: pyöristetty",
   "On edge: over both": "Reunalla: molempien yli",
   "On edge: one face": "Reunalla: yksi pinta",
   "On edge: other face": "Reunalla: toinen pinta",

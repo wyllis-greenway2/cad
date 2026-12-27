@@ -6955,6 +6955,8 @@ export const BN: Record<string, string> = {
   "Sculpt: stretched": "স্কাল্পট: টানা",
   "What this push does to the sculpting": "এই ঠেলা বা টান স্কাল্পটিংয়ের কী করে",
   "Flatten": "সমান করা",
+  "Crest: peaked": "চূড়া: তীক্ষ্ণ",
+  "Crest: rounded": "চূড়া: গোল",
   "On edge: over both": "ধারে: দুই তলে",
   "On edge: one face": "ধারে: এক তল",
   "On edge: other face": "ধারে: অন্য তল",

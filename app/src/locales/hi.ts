@@ -6955,6 +6955,8 @@ export const HI: Record<string, string> = {
   "Sculpt: stretched": "स्कल्प्ट: खिंचा",
   "What this push does to the sculpting": "यह धकेलना या खींचना स्कल्प्टिंग के साथ क्या करता है",
   "Flatten": "समतल करें",
+  "Crest: peaked": "शिखर: नुकीला",
+  "Crest: rounded": "शिखर: गोल",
   "On edge: over both": "किनारे पर: दोनों पर",
   "On edge: one face": "किनारे पर: एक फलक",
   "On edge: other face": "किनारे पर: दूसरा फलक",

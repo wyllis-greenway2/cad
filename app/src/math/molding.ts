@@ -4,7 +4,7 @@ export type V3 = [number, number, number];
 export type Profile = "round" | "bead" | "ogee" | "dentil" | "rope";
 export interface PathPoint { at: V3; n: V3; /** a point put down by hand, where the run turns: mitred */ corner?: boolean }
 export interface Path { points: PathPoint[]; closed: boolean }
-export interface Trim { profile: Profile; width: number; depth: number; pitch: number; raised: boolean; /** how far across the surface the middle of the trim lies from its path (mm; + outward of a closed one) */ shift?: number }
+export interface Trim { profile: Profile; width: number; depth: number; pitch: number; raised: boolean; /** how far across the surface the middle of the trim lies from its path (mm; + outward of a closed one) */ shift?: number; /** over an edge the top is rounded instead of coming to the edge's peak */ rounded?: boolean }
 export interface Surface { vertices: ArrayLike<number>; triangles: ArrayLike<number> }
 
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -249,6 +249,14 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
     lift[mid] = drop(mid, 0);
     for (let j = mid + 1; j <= ACROSS; j++) lift[j] = drop(j, lift[j - 1]!);
     for (let j = mid - 1; j >= 0; j--) lift[j] = drop(j, lift[j + 1]!);
+    // (rounded: the top, or the floor of a cut, goes by the surface with its folds eased over; where it is flat or evenly curved that is the surface itself)
+    const eased = o.rounded ? lift.map((h, j) => {
+      const r = Math.min(j, ACROSS - j, Math.max(1, Math.round((ACROSS * Math.min(width / 4, depth)) / wide)));
+      let sum = 0, weights = 0;
+      for (let d = -r; d <= r; d++) { const w = r + 1 - Math.abs(d); sum += w * lift[j + d]!; weights += w; }
+      return sum / weights - h;
+    }) : null;
+    const ease = (j: number, r: number): number => (eased && r > 0.01 ? Math.max(eased[j]!, Math.min(0, 0.05 - r)) : 0);
     const stand = add(at0, t, -off);
     const flush = (j: number, h: number): V3 => add(add(stand, side, (((2 * j) / ACROSS - 1) * wide) / 2), up, lift[j]! + h);
     // (how far a point of the section has to go along the run to lie in the mitre, taken the more the nearer the corner)
@@ -264,8 +272,8 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
     const rise = (j: number): number => depth * height(o.profile, (2 * j) / ACROSS - 1, along(j), q.beat?.pitch ?? pitch, width);
     const sink = Math.min(depth, width / 4) + 0.1;
     // (the lower row, then the upper: where the section has no height the face stays just off the surface, so nothing is left there)
-    for (let j = 0; j <= ACROSS; j++) { const r = rise(j); vertices.push(...at(j, o.raised ? -sink : r > 0.01 ? -r : 0.02)); }
-    for (let j = 0; j <= ACROSS; j++) { const r = rise(j); vertices.push(...at(j, o.raised ? (r > 0.01 ? r : -0.02) : sink)); }
+    for (let j = 0; j <= ACROSS; j++) { const r = rise(j); vertices.push(...at(j, o.raised ? -sink : r > 0.01 ? ease(j, r) - r : 0.02)); }
+    for (let j = 0; j <= ACROSS; j++) { const r = rise(j); vertices.push(...at(j, o.raised ? (r > 0.01 ? r + ease(j, r) : -0.02) : sink)); }
   });
   if (!found) return null;
   // (round the section: along the lower row, then back along the upper)

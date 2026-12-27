@@ -6955,6 +6955,8 @@ export const VI: Record<string, string> = {
   "Sculpt: stretched": "Điêu khắc: kéo giãn",
   "What this push does to the sculpting": "Thao tác đẩy hoặc kéo này làm gì với phần điêu khắc",
   "Flatten": "Làm phẳng",
+  "Crest: peaked": "Đỉnh: nhọn",
+  "Crest: rounded": "Đỉnh: bo tròn",
   "On edge: over both": "Trên cạnh: phủ cả hai",
   "On edge: one face": "Trên cạnh: một mặt",
   "On edge: other face": "Trên cạnh: mặt kia",

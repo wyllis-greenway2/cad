@@ -3,7 +3,7 @@ id: dec_mesh_edge_lines
 kind: decision
 status: accepted
 origin: human
-human_input: in_3784
+human_input: in_3785
 date: 2026-12-27
 ---
 # Mesh bodies have no edge lines unless asked for
