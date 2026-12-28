@@ -157,3 +157,7 @@ Speeding up BiRefNet (`in_3873`). The `birefnet.onnx` used all along is byte-for
 smaller one to switch to. Input is fixed at 1024. Per frame, 4 cores: onnxruntime 9.8 s / 12.4 GB (11.4 s / 7 GB with the
 memory arena off); OpenVINO 6.7 s at f32 and 3.4 s at bf16 (this CPU has it, the owner's Ice Lake laptop does not),
 3.4 GB; outlines agree 0.992 with the onnxruntime ones (`ovscore.py`). Not tried: the laptop's integrated graphics.
+
+Camera positions, same scan, 4 cores: pages.py 300 s, calibrate.py 33 s, track.py 123 s. `pages_fast.py` drops what the
+later two redo (frame following, lens search) and matches fewer object frames: 94 s, then 158 s for the other two, 252 s
+in all instead of 456. Positions agree with the earlier ones: median 0.9 mm, 9 in 10 within 1.1 mm (model not rebuilt).

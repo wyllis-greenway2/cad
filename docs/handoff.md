@@ -12450,4 +12450,9 @@ Awaiting the owner's view of the three results, then the scan screen in `app/`.
 
 ## Handoff 3412 — 2026-12-28
 
+Speed (`prototypes/scan-fresh/fit/README.md`): OpenVINO for the cutouts, and camera positions down from 7.6 to 4.2
+minutes. Not yet run end to end with both.
+
+## Handoff 3413 — 2026-12-28
+
 `in_3874`: Draw more cuts; a cut's sheet keeps the knife and has a mover (`onHandles`, `replaced`, `throughSeam`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser.
