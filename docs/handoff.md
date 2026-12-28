@@ -12576,23 +12576,30 @@ to outlines (`depthcut.py`) gets the top wrong.
 
 ## Handoff 3442 — 2026-12-28
 
-`in_3909`: picture on a surface, then carve. Read the code; proposal in `q_surface_picture`, awaiting the human.
+`in_3909`: depth model plus edge fitting now gives the best fast result (`fit/README.md`). Next: a second object, one
+command for the whole run.
+
+`in_3910`: picture on a surface, then carve. Read the code; proposal in `q_surface_picture`, awaiting the human.
 Only change in code: the Carve face window stays on a press outside it (`interaction/carving.ts`); the view still cannot
 be turned while it is open (that needs it as a side panel, step 1). Worked on `claude/brave-archimedes-61si2o`, moved up
 to `claude/exciting-ptolemy-rdfums`. No tests run.
 
 ## Handoff 3443 — 2026-12-28
 
-`in_3910`: a skin tool comes first. Proposal written in `q_surface_picture` (sticker, repeating material, full wrap);
+`in_3911`: a skin tool comes first. Proposal written in `q_surface_picture` (sticker, repeating material, full wrap);
 offered a prototype of the sticker on a statue mesh, not started. No code changed, no tests run.
 
 ## Handoff 3444 — 2026-12-28
 
-`in_3911`: skin tool planned (`dec_skin_tool`, replaces `q_surface_picture`; `docs/skin_plan.md`). Press-on from the
+`in_3912`: skin tool planned (`dec_skin_tool`, replaces `q_surface_picture`; `docs/skin_plan.md`). Press-on from the
 view proposed as the first to prototype; awaiting the human. No code changed, no tests run.
 
 
 ## Handoff 3445 — 2026-12-28
 
-`in_3912`: brainstorm on pressing over steep and hidden places; drape, pins and a pull brush added to
+`in_3913`: brainstorm on pressing over steep and hidden places; drape, pins and a pull brush added to
 `docs/skin_plan.md`. No code changed, no tests run.
+
+## Handoff 3446 — 2026-12-28
+
+`in_3914`: built `prototypes/skin-press` (press-on, drape, pins, pull and even brushes). Syntax-checked only, never run.

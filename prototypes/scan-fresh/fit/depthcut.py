@@ -56,7 +56,9 @@ for n in index:
     height = -(C[2] + d[:, 2] * z)
     within = np.zeros((N, N), np.uint8)
     cv2.fillConvexPoly(within, ((hull.reshape(-1, 2) - [x, y]) * N / side).astype(np.int32), 1)
-    mask = ((height.reshape(N, N) > 5) & (within > 0)).astype(np.uint8)
+    at = C[:2] + d[:, :2] * z[:, None]  # where the depth puts this pixel, seen from above
+    near = np.all((at > low[:2] - 8) & (at < high[:2] + 8), axis=1).reshape(N, N)
+    mask = ((height.reshape(N, N) > 5) & near & (within > 0)).astype(np.uint8)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     num, lab, stats, _ = cv2.connectedComponentsWithStats(mask)
     if num > 1:

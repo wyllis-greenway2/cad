@@ -16733,22 +16733,32 @@ On the offer to run the browser check again for the mates put back at Reassemble
 
 > Rerun the browser check
 
-## in_3909 — 2026-12-28 — directive
+## in_3909 — 2026-12-28 — approval
+Answering "Should I try fixing the depth method's top next?".
+
+> Fix the depth top
+
+## in_3910 — 2026-12-28 — directive
 Carve from a picture rebuilt on the impression tool, with a texture placed on the surface first; the carve window's bugs.
 
 > Dear Mr Claude, can you help me work on claude/exciting-ptolemy-rdfums ? I am interested in working on something in the sculpt tool that can project images on parts. Right now I am interested in using it so that it can be used as a carve tool to carve an impression into an object. But I am thinking it basically needs a regular texture tool built first in order to get there. Something that can wrap a texture skin over a mesh or body basically like a regular video game texture wrapper.  The goal is to get a better carve tool, so first off the carve tool menu has some bugs like the menu entirely deletes itself if you try to move the world view at all while it is open, and it doesn't have any preview to show you what it will do before it does it. Also the carve from image is a great idea but it basically doesn't work at all. Lets rebuild it using the scan to impression tool we already have. So basically the idea is that you would be selecting a surface to apply the image on before you do the image to surface impression tool. So I think the way it should work is that you can apply an image on a surface, but I think this poses some unique problems because the normal impression tool allows you to set the corners to trim the area of the image you want, but in this case what would happen if the image was projected around a cylinder? Or some other shape? it also highlights some classic problems you would have with basically texturing a mesh like you would in a game creator. For example how is the image oriented relative to the part? can it rotate? does it stretch to fit? What if it is a complex part like a mesh? How can that be skinned at all? Not that gets really complicated.
 
-## in_3910 — 2026-12-28 — directive
+## in_3911 — 2026-12-28 — directive
 A skin tool (textures wrapped on models) comes first, carving from it later.
 
 > Okay so maybe we should just build a full skin tool to wrap textures on models first, then we can worry about using that to create 3d impressions into the model from those images. So What should we do for that and how should we do it? I know lots of other software solves this problem, I know blender does it, but I remember the UI being very confusing and difficult especially for complex things like a statue mesh, it is very confusing to understand how it can be cut etc. How hard would it be for us to build something better?
 
-## in_3911 — 2026-12-28 — directive
+## in_3912 — 2026-12-28 — directive
 The skin tool is planned with all three types; reuse of tools; pressing a picture on from the view.
 
 > Okay lets plan to do the whole thing, all three types, what planning do we need to do in order to get it right and what are some supporting tools that we could reuse so we dont need to reinvent things? for example we already have a part cutter tool, maybe it just needs a few more abilities like freehand cut in order to help cut a mesh open etc? Also are there any novel ways to skin an object without needing to cut it open at all? Like for example you could have water printing. So you could have a semi transparent sheet image static to the viewport, then you rotate the model behind it, and where there are places you want to print into the model you just press the image into it, kind of like pressing gold leave into a part, so basically its like a part airbrushing tool, but it just directly stretches the image in front of the surfaces unto that surface, probably in a narrow mostly normal surface range so that it doesn't stretch too much?
 
-## in_3912 — 2026-12-28 — directive
+## in_3913 — 2026-12-28 — directive
 Brainstorm on pressing a picture over steep and hidden parts, and pulling it about afterwards.
 
 > maybe we should brainstorm just a little bit more, so for pressing an image into the part, what do we do about undercut triangles, or like imagine where it goes from normal to perpendicular to you quickly. Like for imagine pressing a face image on a statue face around the nose, where the eye is straight but the bridge of the nose goes almost perpendicular to you on the sides? I am thinking it presses the image into the shape and the spaces between the press points are stretched uniformly so that there are no holes in the image surface. Then I think there could be a paint tool that basically grabs the texture and pulls it over the surface to reposition things slightly. What do you think?
+
+## in_3914 — 2026-12-28 — approval
+To the AI's offer to build a prototype of press-on with drape, pins and the pull brush.
+
+> Build that prototype

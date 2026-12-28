@@ -2,6 +2,7 @@
 
 usage: nonet.py WORKDIR VIDEO INDEX_MASKS OUTDIR      (INDEX_MASKS: only its list of frames is used)
 """
+import os
 import sys
 import time
 
@@ -73,7 +74,7 @@ def largest(mask):
 
 # 1. The rough model comes from the network's cut-outs of a few frames.
 fit.SIZE = S
-z = np.load(W + "/h20/mesh_world.npz")
+z = np.load(os.environ.get("ROUGH", W + "/h20/mesh_world.npz"))
 verts, tris = z["verts"], z["tris"]
 K0 = camera(index[0])[0]
 
