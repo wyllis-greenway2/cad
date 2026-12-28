@@ -16430,3 +16430,8 @@ After trying Find shapes (`dec_scan_rebuild`): the combined flowers are washed o
 palmette frieze.
 
 > Okay but it has a few problems, it doesn't seem very good at actually recognizing individual repeating patterns. Like the square flowers it does detect them, but it kind of just washes them out to nothing, it doesn't actually combine them together to make the most robust flower pattern. Also it seems to not detect some obvious ones at all. Like this one
+
+## in_3849 — 2026-12-28 — rejection
+The rebuilt border (`dec_scan_rebuild`): a bead along its blocks, and the flower lost by averaging. Sent with a picture of the border.
+
+> Okay it seems like the rebuilt is adding artifacts, see this added bead on top of these blocks. it seems to be patches where the border has a high edge merging into the part, I think we may need to trim better and smooth edges down and blend in better, also the averaging the pattern seems to lose the pattern entirely, the flower pattern is basically gone, the goal is to make it more crisp and contrasted flower by filling missing pieces from one flower from the pieces of another, instead of literally averaging maybe we just need to detect a few to know there is a patter to find and match to, and then crisp and purify that contrast pattern

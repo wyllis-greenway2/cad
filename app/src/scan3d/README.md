@@ -7,6 +7,7 @@ added to the model as a mesh body or saved as a `.glb` with the picture's colour
 
 **Find shapes** (`compiler/shapes.ts`, `dec_scan_rebuild`), once the depth is read: straight frames, an even border, round rims, a repeat of
 any size (`compiler/repeat.ts`) and a mirror are looked for, listed with ticks and drawn over a small copy of the photo; the ticked ones are built into the depth, as far as **Rebuild** says.
+A border whose unit is carved takes its carving from the photo (`compiler/ornament.ts`); the likely carvings are shown to pick from.
 
 ## Limits
 

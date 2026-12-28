@@ -130,23 +130,24 @@ const around = (v: Float32Array, w: number, h: number, x: number, y: number): nu
   return (v[y0 * w + x0]! * (1 - fx) + v[y0 * w + x1]! * fx) * (1 - fy) + (v[(y0 + 1) * w + x0]! * (1 - fx) + v[(y0 + 1) * w + x1]! * fx) * fy;
 };
 
-/** The middle value of the copies at each point, then each size of detail set back to the strength a single copy has. */
-function combined(copies: Copy[], tw: number, h: number, key: "z" | "m", spare: Float32Array, deepen: boolean): Float32Array {
+/** The copies' middle value at each point: what they are lined up by. */
+function combined(copies: Copy[], tw: number, h: number, key: "z" | "m", spare: Float32Array): Float32Array {
   const one = new Float32Array(tw * h), here: number[] = [];
   for (let i = 0; i < one.length; i++) {
     here.length = 0;
     for (const c of copies) if (c.seen[i]) here.push(c[key][i]!);
     one[i] = here.length >= 2 ? median(here) : spare[i]!;
   }
-  if (!deepen) return one;
-  const bands = (v: Float32Array): [Float32Array, Float32Array, Float32Array] => {
-    const a = blur(v, tw, h, 1), b = blur(v, tw, h, Math.max(4, Math.round(tw / 16)));
-    return [v.map((q, i) => q - a[i]!), a.map((q, i) => q - b[i]!), b];
-  };
-  const rms = (v: Float32Array, seen: Uint8Array): number => { let sum = 0, n = 0; for (let i = 0; i < v.length; i++) if (seen[i]) { sum += v[i]! * v[i]!; n++; } return Math.sqrt(sum / (n || 1)); };
-  const made = bands(one), each = copies.map((c) => ({ bands: bands(c.z), seen: c.seen }));
-  const gain = [0, 1].map((n) => clamp(median(each.map((c) => rms(c.bands[n]!, c.seen))) / (rms(made[n]!, new Uint8Array(tw * h).fill(1)) || 1), 1, 1.7));
-  return one.map((_, i) => made[2]![i]! + gain[1]! * made[1]![i]! + gain[0]! * made[0]![i]!);
+  return one;
+}
+
+/** The shape itself: the clearest whole copy, as it is, and where it is unlike the rest (worn, broken, hidden) what the others have there.
+ *  An average would turn every thin cut to mud. */
+function mended(copies: Copy[], tw: number, h: number, common: Float32Array): Float32Array {
+  const whole = copies.filter((c) => c.seen.reduce((a, v) => a + v, 0) > 0.95 * c.seen.length);
+  const best = (whole.length ? whole : copies).reduce((a, c) => (c.score > a.score ? c : a));
+  const apart = blur(best.z.map((v, i) => (best.seen[i] ? Math.abs(v - common[i]!) : 1)), tw, h, 3);
+  return best.z.map((v, i) => v + clamp((apart[i]! - 0.09) / 0.06, 0, 1) * (common[i]! - v));
 }
 
 /** The repeat of `period` along these strips (of one depth), made into one shape and set out evenly. Null when its copies are not alike. */
@@ -202,8 +203,8 @@ export function repeatOf(strips: Strip[], period: number, ends: "all" | "alike")
     }
     const good = copies.filter((c) => c.score >= (round ? ALIKE : 0.15));
     if (good.length < 3) return null;
-    one = combined(good, tw, h, "z", good[0]!.z, round === 2);
-    mark = combined(good, tw, h, "m", good[0]!.m, false);
+    one = combined(good, tw, h, "z", good[0]!.z);
+    mark = combined(good, tw, h, "m", good[0]!.m);
     // the spacing and the beginning that fit the copies found
     let top = 0, bottom = 0;
     strips.forEach((_, strip) => {
@@ -221,7 +222,7 @@ export function repeatOf(strips: Strip[], period: number, ends: "all" | "alike")
   const score = good.reduce((a, c) => a + c.score, 0) / (good.length || 1);
   if (good.length < 3 || good.length < copies.length * 0.5) return null;
   // the photo's small marks, the same in every copy, give the shape its fine carving
-  let motif = one.map((v, i) => v + 0.001 * mark[i]!);
+  let motif = mended(good, tw, h, one).map((v, i) => v + 0.001 * mark[i]!);
   // its own mirror image: averaged with it when it all but is one already
   const mean = motif.reduce((a, v) => a + v, 0) / motif.length;
   let flip = { score: -2, s: 0 };

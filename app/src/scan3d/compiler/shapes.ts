@@ -2,13 +2,14 @@
 // cross-section, round rims about their own centres, a border's shape worked out from all its copies and set out evenly, and a mirror only
 // where the two sides already agree. Nothing here knows what a flower is. Pure: numbers in, numbers out.
 import type { Depth, Pixels, Found } from "./relief.ts";
+import { ornamentOf, type Ornament } from "./ornament.ts";
 import { periodOf, repeatOf, type Repeat, type Strip } from "./repeat.ts";
 
 /** A rectangle inside the panel's edge: how far in each side of it stands (top, right, bottom, left), as shares of the height (top, bottom) or the width. */
 export type Rail = [number, number, number, number];
 export type Zone =
   /** `counts`: how many times a border repeats along its top and its right side */
-  | { kind: "frame" | "border"; outer: number; inner: number; counts?: [number, number] }
+  | { kind: "frame" | "border"; outer: number; inner: number; counts?: [number, number]; /** a border whose unit is carved: its spacing, its carving as it may be, and which is chosen */ carved?: { period: number; carving: Ornament; pick: number } }
   /** centre as shares of the width and height, the two radii as shares of the width */
   | { kind: "rim"; cx: number; cy: number; r0: number; r1: number }
   /** a repeat of any size over everything inside a rail, running across or down */
@@ -16,7 +17,7 @@ export type Zone =
   | { kind: "mirror"; axis: "across" | "down" };
 export interface Shapes { rails: Rail[]; zones: { zone: Zone; on: boolean }[] }
 /** A panel to work on: its depth (0 to 1, its lean taken off) and the photo's small marks, on square points. */
-export interface Plate { w: number; h: number; z: Float32Array; marks: Float32Array; edges: Float32Array }
+export interface Plate { w: number; h: number; z: Float32Array; grey: Float32Array; marks: Float32Array; edges: Float32Array }
 
 type Grid = { v: Float32Array; w: number; h: number };
 const at = ({ v, w, h }: Grid, x: number, y: number): number => {
@@ -56,7 +57,7 @@ export function plateOf(picture: Pixels, { box: [bx, by, bw, bh] }: Found, depth
   const slope = new Float32Array(w * h);
   for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; slope[i] = Math.hypot(fine[i + 1]! - fine[i - 1]!, fine[i + w]! - fine[i - w]!); }
   const usual = blur(slope, w, h, 20), mean = slope.reduce((a, v) => a + v, 0) / slope.length;
-  return { w, h, z, marks: fine.map((v, i) => v - soft[i]!), edges: slope.map((v, i) => Math.min(3, v / (usual[i]! + mean + 1e-6))) };
+  return { w, h, z, grey, marks: fine.map((v, i) => v - soft[i]!), edges: slope.map((v, i) => Math.min(3, v / (usual[i]! + mean + 1e-6))) };
 }
 
 // ---- the sides of a band ----
@@ -109,6 +110,11 @@ function borderOf(plate: Plate, a: Rail, b: Rail): (Repeat & { sides: Side[] }) 
   if (periods.length < 2) return null;
   const made = repeatOf(strips, median(periods), "all");
   return made ? { ...made, sides } : null;
+}
+
+function carvingOf(plate: Plate, sides: Side[], period: number, rows: number): Ornament | null {
+  const grey: Grid = { v: plate.grey, w: plate.w, h: plate.h };
+  return ornamentOf(sides.map((s) => ({ length: s.length, grey: (u: number, v: number) => { const [x, y] = s.point(u, v / rows); return at(grey, x, y); } })), period, rows);
 }
 
 /** Everything inside a rail, as one strip running across or down. */
@@ -254,7 +260,10 @@ export function findShapes(plate: Plate): Shapes {
     // a plain band is a frame, whatever faint repeat its grain may show; a carved one that repeats is a border
     const plain = crossSection(plate, rails[i]!, rails[i + 1]!).apart < PLAIN;
     const made = plain ? null : borderOf(plate, rails[i]!, rails[i + 1]!);
-    if (made) zones.push({ zone: { kind: "border", outer: i, inner: i + 1, counts: [made.counts[0]!, made.counts[1]!] }, on: true });
+    if (made) {
+      const carving = carvingOf(plate, made.sides, made.p, made.h);
+      zones.push({ zone: { kind: "border", outer: i, inner: i + 1, counts: [made.counts[0]!, made.counts[1]!], ...(carving ? { carved: { period: made.p, carving, pick: 0 } } : {}) }, on: true });
+    }
     // (a band that is neither is carving: offered as a frame, but left as it is until ticked)
     else zones.push({ zone: { kind: "frame", outer: i, inner: i + 1 }, on: plain });
   }
@@ -300,6 +309,37 @@ function straightFrame(plate: Plate, out: Float32Array, a: Rail, b: Rail): void 
   }
 }
 
+/** A border whose unit is carved: the band's one cross-section, a cut between the units, evenly spaced, and on each the unit's carving
+ *  from the photo. It meets the frames beside it softly, so that nothing of their edges is carried into it. */
+function carvedBorder(plate: Plate, out: Float32Array, a: Rail, b: Rail, { period, carving, pick }: { period: number; carving: Ornament; pick: number }): void {
+  const { w, h } = plate, z: Grid = { v: plate.z, w, h };
+  const sides = sidesOf(plate, a, b), rows = Math.max(6, Math.round(median(sides.map((s) => s.depth))));
+  const flat = sides.map((s) => strip(z, s, rows));
+  const profile = Array.from({ length: rows }, (_, j) => median(flat.flatMap((s) => Array.from(s.v.subarray(j * s.w, (j + 1) * s.w)))));
+  const face = median(profile.slice(rows >> 2, rows - (rows >> 2)));
+  const unit: Grid = { v: carving.choices[pick] ?? carving.choices[0]!, w: carving.size, h: carving.size }, wide = carving.size / carving.scale;
+  // the cut goes as deep as the darkest tenth of the band's middle does
+  const middle = flat.flatMap((s) => Array.from(s.v.subarray((rows >> 2) * s.w, (rows - (rows >> 2)) * s.w))).sort((p, q) => p - q);
+  const cut = clamp(face - middle[(middle.length * 0.1) | 0]!, 0.03, 0.2);
+  const counts = sides.map((s) => Math.max(1, Math.round(s.length / period)));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = placeIn(plate, a, b, x, y);
+    if (!p) continue;
+    // how far into the band, and along the unit from its middle, in points
+    const v = p.corner ? p.corner[1] * (rows - 1) : p.v * (rows - 1);
+    const step = p.corner ? rows : sides[p.side]!.length / counts[p.side]!;
+    const u = p.corner ? (p.corner[0] - 0.5) * rows : ((p.u / step) % 1 - 0.5) * step;
+    const j = clamp(v | 0, 0, rows - 2), base = profile[j]! + (profile[j + 1]! - profile[j]!) * clamp(v - j, 0, 1);
+    const inward = clamp((Math.min(v, rows - 1 - v) - 1) / 4);
+    const groove = p.corner ? 0 : clamp((Math.abs(u) - step / 2 + 4) / 2.5);
+    const on = clamp((wide / 2 - Math.max(Math.abs(u), Math.abs(v - (rows - 1) / 2))) / 2) * inward;
+    const made = base - cut * groove * inward + 0.55 * cut * on * at(unit, (u + wide / 2) * carving.scale, (v - (rows - 1) / 2 + wide / 2) * carving.scale);
+    // (at the band's two edges what was read stays, and the two run into each other)
+    const soft = clamp(Math.min(v, rows - 1 - v) / 3);
+    out[y * w + x] = out[y * w + x]! + soft * (made - out[y * w + x]!);
+  }
+}
+
 function evenBorder(plate: Plate, out: Float32Array, a: Rail, b: Rail): void {
   const made = borderOf(plate, a, b);
   if (!made) return straightFrame(plate, out, a, b);
@@ -341,7 +381,12 @@ function halfMirror(plate: Plate, out: Float32Array, axis: "across" | "down", sh
 /** The depth with the ticked shapes put to use, `much` (0 to 1) of the way from the depth as read. */
 export function rebuilt(plate: Plate, shapes: Shapes, much: number): Depth {
   const out = plate.z.slice(), on = shapes.zones.filter((z) => z.on).map((z) => z.zone);
-  for (const zone of on) if (zone.kind === "frame" || zone.kind === "border") (zone.kind === "frame" ? straightFrame : evenBorder)(plate, out, shapes.rails[zone.outer]!, shapes.rails[zone.inner]!);
+  for (const zone of on) if (zone.kind === "frame" || zone.kind === "border") {
+    const a = shapes.rails[zone.outer]!, b = shapes.rails[zone.inner]!;
+    if (zone.kind === "frame") straightFrame(plate, out, a, b);
+    else if (zone.carved) carvedBorder(plate, out, a, b, zone.carved);
+    else evenBorder(plate, out, a, b);
+  }
   for (const zone of on) if (zone.kind === "repeat") {
     const inside = insideStrip(plate, shapes.rails[zone.rail]!, zone.axis), made = repeatOf([inside.strip], zone.period, "alike");
     if (made) inside.put(out, made.out[0]!);

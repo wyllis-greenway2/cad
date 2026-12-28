@@ -138,6 +138,12 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       kept.shapes = { ...kept.shapes, zones: kept.shapes.zones.map((z, i) => (i === index ? { ...z, on } : z)) };
       make();
     },
+    pick: (index, choice) => {
+      if (!kept.shapes) return;
+      remember();
+      kept.shapes = { ...kept.shapes, zones: kept.shapes.zones.map((z, i) => (i === index && z.zone.kind === "border" && z.zone.carved ? { ...z, zone: { ...z.zone, carved: { ...z.zone.carved, pick: choice } } } : z)) };
+      make();
+    },
     much: (share) => { remember("much"); kept.much = share; make(); },
     add: () => void add(),
     save: () => void save(),
@@ -206,10 +212,19 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     };
     return zones.map(({ zone, on }) => ({
       words: words(zone), on,
+      ...(zone.kind === "border" && zone.carved ? { choices: { pictures: zone.carved.carving.choices.map((c) => pictured(c, zone.carved!.carving.size)), pick: zone.carved.pick } } : {}),
       boxes: zone.kind === "frame" || zone.kind === "border" ? [box(zone.outer), box(zone.inner)] : zone.kind === "repeat" ? cells(zone) : [],
       circles: zone.kind === "rim" ? [zone.r0, zone.r1].map((r): [number, number, number] => [zone.cx, zone.cy, r]) : [],
       axis: zone.kind === "mirror" ? zone.axis : null,
     }));
+  }
+  /** A unit's carving as a small grey picture: raised light, cut dark. */
+  function pictured(relief: Float32Array, size: number): HTMLCanvasElement {
+    const canvas = document.createElement("canvas"), data = new Uint8ClampedArray(size * size * 4);
+    canvas.width = canvas.height = size;
+    relief.forEach((v, i) => data.set([128 + 110 * v, 128 + 110 * v, 128 + 110 * v, 255], 4 * i));
+    canvas.getContext("2d")!.putImageData(new ImageData(data, size, size), 0, 0);
+    return canvas;
   }
   const listShapes = (): void => panel.shapes(kept.shapes && seenAs(kept.shapes), kept.picture, kept.much, !kept.marking && !!kept.depth && kept.useModel && rectangle());
   function find(): void {

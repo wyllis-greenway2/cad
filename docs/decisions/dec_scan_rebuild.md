@@ -20,15 +20,21 @@ AI's, **not reviewed**:
 - **Straight frame**: one cross-section for all four sides; each side keeps only its broad unevenness. Ticked when the band is plain;
   a carved band that does not repeat is listed unticked.
 - **Even border** and **Repeated pattern** (`compiler/repeat.ts`): one finder for both, at any size. It finds how far along a strip
-  recurs, places every copy, bends each patch by patch onto the others, takes their middle shape, gives it back the depth of cut a single
-  copy has, mirrors it only where its halves agree, and sets it out evenly. The photo's small marks, the same in every copy, give the fine
-  carving. A repeated pattern is looked for over everything inside a frame (not on a panel with rims), and stops at a frame's edge.
+  recurs, places every copy and bends it patch by patch onto the others. The shape is **not an average** (`in_3849`): it is the clearest
+  whole copy, mended from the others where it is unlike them, mirrored only where its halves agree, and set out evenly.
+- **A carved border** (`compiler/ornament.ts`, `in_3849`): where a unit is its own mirror image both ways, the carving is read from the
+  photo (bright raised, dark cut), from the clearest quarter of any copy, mended from the others and mirrored. It stands on a clean block
+  made from the band's cross-section, with a cut between units, and runs softly into the frames beside it. Up to six likely carvings are
+  shown as small pictures and the person picks.
 - **Round rim**: a true circle about its own centre, with one cross-section.
 - **Mirror**: only where the two sides already agree. Listed and left unticked: the guess most likely to be wrong.
 - **Rebuild**: how far from the depth as read (0) to the shapes (100, the start).
 
 **Said by the owner after the first build (`in_3848`):** the flowers were washed out to nothing and obvious repeats, a frieze of
 palmettes, were not found. The one finder above is the answer.
+
+**Said after that (`in_3849`):** a bead was added along the blocks, and averaging lost the flower. Both are answered above. The first
+choice offered is not always the clearest.
 
 **Tried in Node on five of the owner's pictures** (not in the app's page): the frieze is found as four units; the deity panel's flowers,
 nine a side, keep their petals. The shell, floral and rosette panels change as before (frames only, or not at all).

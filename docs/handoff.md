@@ -12343,3 +12343,10 @@ page (the button, list and outlines are untried); no tests.
 `in_3848`, branch `claude/serene-mccarthy-1887o9`: one repeat finder of any size (`scan3d/compiler/repeat.ts`) with patch-by-patch
 lining up; Find shapes now finds the frieze and keeps the border's flowers. **Run:** the code in Node on five of the owner's pictures;
 typecheck, check_docs, check_words; check_i18n fails only on files not touched. **Not run:** nothing in the app's page; no tests.
+
+## Handoff 3389 — 2026-12-28
+
+`in_3849`, branch `claude/serene-mccarthy-1887o9`: no averaging (the clearest copy, mended); a carved border takes its carving from the
+photo (`scan3d/compiler/ornament.ts`) with up to six choices to click, on a clean block, blended into the frames. **Run:** the code in Node
+on five of the owner's pictures; typecheck, check_docs, check_words; check_i18n and check_layers fail only on files not touched. **Not
+run:** nothing in the app's page (the choice pictures are untried); no tests.

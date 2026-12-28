@@ -8,7 +8,7 @@ import { unitName } from "../../shared/units.ts";
 
 export interface ReliefTyped { width: string; depth: string; thickness: string }
 export interface ReliefSays {
-  /** look for shapes; one ticked or unticked; how far to rebuild them, 0 to 1 */ find(): void; shape(index: number, on: boolean): void; much(share: number): void;
+  /** look for shapes; one ticked or unticked; how far to rebuild them, 0 to 1 */ find(): void; shape(index: number, on: boolean): void; pick(index: number, choice: number): void; much(share: number): void;
   choose(): void; /** a size, the smoothing, the fine detail the detail depth or the mesh detail changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number): void;
   /** the person wants to choose the part of the photo again */ select(): void; /** the part marked is to be made */ make(): void; /** the marks go back to the corners of the photo */ whole(): void;
   /** the background cut away, or not */ cut(on: boolean): void; /** the depth model switched on or off */ useModel(on: boolean): void; /** the photo worn on the panel, or not */ colour(on: boolean): void; add(): void; save(): void; close(): void; step(which: "undo" | "redo"): void;
@@ -16,7 +16,8 @@ export interface ReliefSays {
 /** What there is so far: no picture; the photo, its part being marked; the flat photo while its depth is read; the panel. */
 export type Stage = "none" | "marking" | "waiting" | "made";
 /** A shape found on the panel (`dec_scan_rebuild`): its words, whether it is put to use, and its outlines over the photo, in shares of the width and height. */
-export interface ShapeSeen { words: string; on: boolean; boxes: [number, number, number, number][]; circles: [number, number, number][]; axis: "across" | "down" | null }
+export interface ShapeSeen { words: string; on: boolean; boxes: [number, number, number, number][]; circles: [number, number, number][]; axis: "across" | "down" | null;
+  /** the carvings a border's unit may have, as small pictures, and the one chosen */ choices?: { pictures: HTMLCanvasElement[]; pick: number } }
 
 /** `looking`: the rows of the light and of the part's finish, shown while there is a part. */
 export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: { els: HTMLElement[]; sync(): void }) {
@@ -157,14 +158,24 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
       find.style.display = can && !seen ? "" : "none";
       drawing.style.display = list.style.display = rebuildRow.el.style.display = can && seen?.length ? "" : "none";
       rebuild.value = String(Math.round(much * 100)); rebuildRow.unit.textContent = `${rebuild.value}%`;
-      list.replaceChildren(...(seen ?? []).map((shape, i) => {
+      list.replaceChildren(...(seen ?? []).flatMap((shape, i) => {
         const tick = document.createElement("input");
         tick.type = "checkbox"; tick.checked = shape.on;
         tick.addEventListener("change", () => say.shape(i, tick.checked));
         const row = panelRow(shape.words, tick);
         row.el.addEventListener("pointerenter", () => outline(i));
         row.el.addEventListener("pointerleave", () => outline(-1));
-        return row.el;
+        if (!shape.choices || !shape.on) return [row.el];
+        // the carvings the unit may have: the person knows at a glance which is the flower
+        const strip = document.createElement("div");
+        strip.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.close};margin:${SPACE.close} 0`;
+        shape.choices.pictures.forEach((picture, choice) => {
+          const chosen = choice === shape.choices!.pick;
+          picture.style.cssText = `width:72px;height:72px;cursor:pointer;box-sizing:border-box;border-radius:${RADIUS.card};border:${lineOf(chosen ? C.teal : "transparent", "heavy", "solid")}`;
+          picture.addEventListener("click", () => say.pick(i, choice));
+          strip.appendChild(picture);
+        });
+        return [row.el, strip];
       }));
       outline(-1);
     },
