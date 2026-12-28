@@ -12417,3 +12417,7 @@ measurements, a second object, and folding `calibrate.py` and `track.py` into on
 ## Handoff 3404 — 2026-12-28
 
 `in_3866`: the owner wants scanning built into the app, capture interface and speed first. Asked where processing runs.
+
+## Handoff 3405 — 2026-12-28
+
+`in_3867`, `dec_scan_menu`: built; the ⋯ list test updated (not run). **Run:** typecheck, the record, text and word checks, a picture of the three graphics on their own. **Not run:** the menu in the app, unit tests.

@@ -79,7 +79,7 @@ import { frameOf, goneBodyTris, hiddenItemsOf } from "./interaction/frame.ts";
 import { repickOf, repickAnswered } from "./interaction/repick.ts";
 import { requestOverlap } from "./interaction/overlap.ts";
 import { clearanceBetween } from "./interaction/clearance.ts";
-import { appRows, rowIcon, fabricateRows, openRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
+import { appRows, rowIcon, fabricateRows, openRows, scanRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
 import { keyAction } from "./interaction/keymap.ts";
 import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
@@ -108,6 +108,7 @@ import type { Kernel, KernelResult } from "./compiler/kernel/adapter.ts";
 import { drawRectangle, nextId, STANDIN_MS } from "./interaction/api.ts";
 import type { Ref, Command, Vec3 } from "./interaction/api.ts";
 import { createView } from "./ui/view.ts";
+import { SCAN_ART } from "./ui/scanart.ts";
 import { createMenu } from "./ui/menu.ts";
 import { createRing } from "./ui/ring.ts";
 import { createLearn } from "./learn.ts";
@@ -606,10 +607,10 @@ function closeMenus(): void {
 /** A row of the ⋯ list chosen (and a key that is such a row's, `in_2705`). */
 function menuPick(id: string): void {
   // (Export, Settings, a project: a tool that covers the model is put down first; the rows that only open another list leave it)
-  if (inHand()?.covers && !["fullscreen", "import", "projects", "fabricate"].includes(id) && !putDown()) return;
+  if (inHand()?.covers && !["fullscreen", "import", "projects", "fabricate", "scan"].includes(id) && !putDown()) return;
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
-  if (scan3d.active && !["fullscreen", "settingspage", "settings", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
+  if (scan3d.active && !["fullscreen", "settingspage", "settings", "scan", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
   if (id === "fullscreen") { toggleFullscreen(); return; }
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
@@ -620,6 +621,7 @@ function menuPick(id: string): void {
   else if (id === "scan:part") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan2d.open(); } // (`dec_scan_part`)
   else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scan3d.open(); } } // (`dec_scan3d`)
   else if (id === "scan:fresh") { if (!window.open("/__fresh/", "_blank")) location.assign("/__fresh/"); } // (a new tab, so the model stays open; a browser that refuses one goes there instead; `dec_scan_fresh_link`)
+  else if (id === "scan") menu.again([], videoScan());
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
   else if (id === "browse") void importDialogFlow();
@@ -636,7 +638,7 @@ function menuPick(id: string): void {
   else if (id === "groups" || id === "parameters") dispatch({ type: "panel", name: id });
   else dispatch({ type: "runAction", id });
 }
-const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runAction", id: `say:${why}` }), rowIcon);
+const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runAction", id: `say:${why}` }), rowIcon, (id) => SCAN_ART[id]);
 
 /** The ring's items as rows of the ⋯ list: each category's items under it, one group each. */
 
@@ -680,8 +682,10 @@ function ringPick(id: string): void {
   if (id === INSERT_ID) { void importDialogFlow(undefined, "click"); return; } // (Move, Insert file: the import's own question, opened on "Where I click next", `dec_feature_assembly_aids`)
   dispatch({ type: "runAction", id });
 }
+/** The list under Scan Part as this build has it. */
+function videoScan(): ReturnType<typeof scanRows> { return scanRows({ video: import.meta.env.DEV || __FRESH_SCAN__ }); }
 /** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
-const MENU_KEYS = new Set(["scan:part", "scan:three", "import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance", "split:screen"]);
+const MENU_KEYS = new Set(["scan:part", "scan:three", "scan:fresh", "import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance", "split:screen"]);
 /** one button for a thing and its undoing in the ring (`in_2110`), so one key: the one of the pair that the ring shows now is run */
 const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "motion:glue": "motion:unglue" };
 /**
@@ -703,7 +707,7 @@ function runFromKey(id0: string): void {
   if (id0 === "world:toggle" || id0 === "groups") { closeMenus(); dispatch(id0 === "groups" ? { type: "panel", name: "groups" } : { type: "runAction", id: id0 }); return; }
   if (MENU_KEYS.has(id0)) {
     // (a row its list shows dimmed now is not run: what it needs is said, as the row says it when it is pressed there. A row its list does not show now (Laser table with no table kept) says so itself)
-    const row = [...appRows("", { drawing: dctx.open }), ...fabricateList(), ...settingsRows({ clearAnswers: !!resultStore })].find((r) => r.id === id0); // (Back up all projects is not asked here: whether a project is kept is read when it runs, and it says so when there is none)
+    const row = [...appRows("", { drawing: dctx.open }), ...videoScan(), ...fabricateList(), ...settingsRows({ clearAnswers: !!resultStore })].find((r) => r.id === id0); // (Back up all projects is not asked here: whether a project is kept is read when it runs, and it says so when there is none)
     if (row && !row.enabled) return say(`${row.label.replace(/…$/, "")}: ${row.why ?? "it cannot be used now"}`);
     menuPick(id0);
     if (id0 === "clearAnswers") say("the cache is cleared"); // (the row of the list is in sight when it is pressed; a key has nothing to show that it acted)
@@ -3697,7 +3701,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "menu") {
     // the ⋯ button opens the settings and options; a right click or a long press opens the ring of operations round the pointer (`in_133`)
     // (the ⋯ list holds only what the ring does not: the app's own things; the operations are the ring's, a right click or a long press, `in_291`)
-    if (i.button) { ring.hide(); menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open, save: saveRow(), freshScan: import.meta.env.DEV || __FRESH_SCAN__, helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
+    if (i.button) { ring.hide(); menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open, save: saveRow(), helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
     else {
       menu.hide();
       if (state.menu && inGame()) { // game mode: the ring stands in the world, ahead of the eye, where it was opened (`in_463`, `in_471`)

@@ -16520,3 +16520,8 @@ Scan to Impression's window.
 Said after the second scan gave a good model.
 
 > I dont have any way to measure it right now, I and I am not too worried because exact scale can be fixed later when a measure is available. For now can we no streamline the process and build it actually into the app? The two key things I want to focus on is the UI interface to actually capture good data from the user, and then speed, how can we make it process fast?
+
+## in_3867 — 2026-12-28 — directive
+One Scan Part row in the ⋯ list, opening a choice of three, each with a small graphic (`dec_scan_menu`).
+
+> Okay now can we make it so that there is one Scan Part option in the ... menu, then once in that menu it will let you select, image to sketch, image to 3D impression, video to 3D model, Each one of those options needs a little graphic to indicate what it is for
