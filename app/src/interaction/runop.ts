@@ -248,5 +248,6 @@ function heldBack(before: ReturnType<typeof sceneOf>, after: ReturnType<typeof s
   if (!deformed) return null;
   const parts = new Set<string>([...moved].flatMap((r) => { const p = before.parts[r]; return p?.kind === "line" ? [r, p.a, p.b, ...(p.center ? [p.center] : [])] : p?.kind === "circle" ? [r, p.center] : [r]; }));
   const ties = before.relations.filter((rel) => rel.locked !== false && rel.parts.some((x) => parts.has(x)) && rel.parts.some((x) => !parts.has(x)));
-  return { ids: ties.map((t) => t.id), names: ties.map((t) => t.id).join(", ") || "a relation" };
+  // only a constraint holds a body: with none that ties what moves to what stays there is nothing to name or delete, and the move is made (`inv_constraint_uniformity`; it was refused for "a relation" that was not there)
+  return ties.length ? { ids: ties.map((t) => t.id), names: ties.map((t) => t.id).join(", ") } : null;
 }

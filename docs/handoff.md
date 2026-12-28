@@ -12523,3 +12523,7 @@ The disc under the pointer stays 32 px in radius (`in_3889`); no code change.
 ## Handoff 3429 — 2026-12-28
 
 `in_3894` (`dec_connect_tool`): Pegs and sockets and Loose pins have a Shape (Round or Hexagon) and, for a hexagon, a Turn. **Run:** typecheck, check_i18n, check_words, check_layers (only the old `memory.ts` one), check_docs. **Not run:** no tests, script or page check, so the hexagon solid has not been built once. Later: a 3D printing tool sets `turn` from the print direction.
+
+## Handoff 3430 — 2026-12-28
+
+The refused move of a cut piece (`in_3895`): NOT reproduced (the file sent, in node and in the browser, with the joints, without them, before and with each single cut: every piece moves). The wording shows the list of holding relations was empty, so `heldBack` in `interaction/runop.ts` now refuses only when a relation really ties what moves to what stays. Why the carried cut sketch read as out of shape is not known; a file saved while it refuses would show it. No tests run (`test/facesketch.test.ts` covers the refusal with a relation).
