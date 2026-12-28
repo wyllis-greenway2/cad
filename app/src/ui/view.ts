@@ -709,6 +709,43 @@ export function createView(host: HTMLElement) {
       const net = new THREE.LineSegments(g, seeThroughLine()); net.frustumCulled = false; sculptGroup.add(net);
     }
   }
+  // The paint tool's surface (`dec_spray_paint`): one body with a colour at each corner, drawn in place of the model, as a sculpted one is.
+  const paintedGroup = new THREE.Group();
+  scene3.add(paintedGroup);
+  let paintedColours: THREE.BufferAttribute | null = null;
+  const linear = Uint16Array.from({ length: 256 }, (_, v) => Math.round(65535 * (v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)));
+  function setPainted(p: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array } | null): void {
+    sculpting = !!p;
+    triangleGroup.visible = !p;
+    content.visible = overlay.visible = marks.visible = !p;
+    for (const o of paintedGroup.children) { const mesh = o as THREE.Mesh; mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
+    paintedGroup.clear();
+    paintedColours = null;
+    if (!p) return;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(p.vertices, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(p.normals, 3));
+    const colours = new Uint16Array(p.colors.length);
+    for (let i = 0; i < colours.length; i++) colours[i] = linear[p.colors[i]!]!;
+    paintedColours = new THREE.BufferAttribute(colours, 3, true);
+    g.setAttribute("color", paintedColours);
+    g.setIndex(new THREE.BufferAttribute(p.triangles, 1));
+    const material = bodyMaterial(envMap);
+    material.color.set(0xffffff);
+    material.vertexColors = true;
+    const mesh = new THREE.Mesh(g, material);
+    mesh.frustumCulled = false;
+    paintedGroup.add(mesh);
+  }
+  function recolourPainted(ids: Iterable<number>, colors: Uint8Array): void {
+    if (!paintedColours) return;
+    const out = paintedColours.array as Uint16Array;
+    let lo = Infinity, hi = -1;
+    for (const i of ids) { for (let k = 3 * i; k < 3 * i + 3; k++) out[k] = linear[colors[k]!]!; if (i < lo) lo = i; if (i > hi) hi = i; }
+    if (hi < 0) return;
+    paintedColours.addUpdateRange(3 * lo, 3 * (hi - lo + 1));
+    paintedColours.needsUpdate = true;
+  }
   function setOpening(p: { vertices: Float32Array; triangles: Uint32Array; lines: Float32Array } | null): void {
     content.visible = overlay.visible = marks.visible = !p && !sculpting;
     if (p === opening) return;
@@ -997,5 +1034,5 @@ export function createView(host: HTMLElement) {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

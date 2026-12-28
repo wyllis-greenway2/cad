@@ -1,0 +1,261 @@
+// The painted surface (`dec_spray_paint`): a body's triangles cut fine, a colour at each corner, and the things done to those colours. Pure data; nothing is drawn here.
+import { refined } from "../../math/deform.ts";
+
+export type V3 = [number, number, number];
+export type Rgb = [number, number, number];
+
+export interface Skin {
+  P: Float32Array;
+  N: Float32Array;
+  T: Uint32Array;
+  /** sRGB, three bytes a corner */
+  C: Uint8Array;
+  /** neighbours of corner i: `near[start[i]] .. near[start[i + 1]]` */
+  start: Int32Array;
+  near: Int32Array;
+}
+
+/** A patch of the surface round a spot, laid flat: each corner's place (mm) from the spot, along the two ways given. */
+export interface Patch {
+  ids: Int32Array;
+  x: Float32Array;
+  y: Float32Array;
+  radius: number;
+}
+
+/** A square picture cut out of a picture, RGBA, what is in hand as a sticker. */
+export interface Stamp { size: number; data: Uint8ClampedArray }
+
+/** The body's triangles (corners at one place joined), cut until a colour at each corner is fine enough to carry a picture. */
+export function skinOf(vertices: ArrayLike<number>, triangles: ArrayLike<number>, colour: Rgb): Skin {
+  const V: number[] = [], F: number[] = [], ids = new Map<string, number>();
+  const id = (i: number): number => {
+    const x = vertices[3 * i]!, y = vertices[3 * i + 1]!, z = vertices[3 * i + 2]!;
+    const key = `${Math.round(x * 1e4)},${Math.round(y * 1e4)},${Math.round(z * 1e4)}`;
+    let n = ids.get(key);
+    if (n === undefined) { n = V.length / 3; V.push(x, y, z); ids.set(key, n); }
+    return n;
+  };
+  let area = 0;
+  for (let t = 0; t + 2 < triangles.length; t += 3) {
+    const a = id(triangles[t]!), b = id(triangles[t + 1]!), c = id(triangles[t + 2]!);
+    if (a === b || b === c || c === a) continue;
+    F.push(a, b, c);
+    area += 0.5 * Math.hypot(...cross(sub(V, b, a), sub(V, c, a)));
+  }
+  const fine = refined({ vertices: V, triangles: F }, Math.max(0.15, Math.sqrt(area / 120000)));
+  const P = Float32Array.from(fine.vertices), T = Uint32Array.from(fine.triangles), count = P.length / 3;
+  const N = new Float32Array(P.length), degree = new Int32Array(count + 1);
+  for (let t = 0; t < T.length; t += 3) {
+    const a = T[t]!, b = T[t + 1]!, c = T[t + 2]!, n = cross(sub(P, b, a), sub(P, c, a));
+    for (const v of [a, b, c]) { for (let k = 0; k < 3; k++) N[3 * v + k]! += n[k]!; degree[v]! += 2; }
+  }
+  for (let i = 0; i < count; i++) { const l = Math.hypot(N[3 * i]!, N[3 * i + 1]!, N[3 * i + 2]!) || 1; for (let k = 0; k < 3; k++) N[3 * i + k]! /= l; }
+  // (each neighbour is listed once for each of the two triangles beside its edge; the doubles are harmless to what reads it)
+  const start = new Int32Array(count + 1);
+  for (let i = 0; i < count; i++) start[i + 1] = start[i]! + degree[i]!;
+  const near = new Int32Array(start[count]!), at = Int32Array.from(start);
+  for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) {
+    const a = T[t + k]!;
+    near[at[a]!++] = T[t + ((k + 1) % 3)]!;
+    near[at[a]!++] = T[t + ((k + 2) % 3)]!;
+  }
+  const C = new Uint8Array(P.length);
+  for (let i = 0; i < count; i++) C.set(colour, 3 * i);
+  return { P, N, T, C, start, near };
+}
+
+const sub = (V: ArrayLike<number>, a: number, b: number): V3 => [V[3 * a]! - V[3 * b]!, V[3 * a + 1]! - V[3 * b + 1]!, V[3 * a + 2]! - V[3 * b + 2]!];
+const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const onPlane = (v: V3, n: V3): V3 => { const d = dot(v, n); return [v[0] - n[0] * d, v[1] - n[1] * d, v[2] - n[2] * d]; };
+
+export interface Hit { at: V3; corner: number; triangle: number }
+
+/** The surface under a ray, the nearest first. */
+export function hitSkin(s: Skin, o: V3, d: V3): Hit | null {
+  const { P, T } = s;
+  let best = Infinity, found = -1, bu = 0, bv = 0;
+  for (let t = 0; t < T.length; t += 3) {
+    const a = 3 * T[t]!, b = 3 * T[t + 1]!, c = 3 * T[t + 2]!;
+    const ax = P[a]!, ay = P[a + 1]!, az = P[a + 2]!;
+    const e1x = P[b]! - ax, e1y = P[b + 1]! - ay, e1z = P[b + 2]! - az, e2x = P[c]! - ax, e2y = P[c + 1]! - ay, e2z = P[c + 2]! - az;
+    const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x;
+    const det = e1x * px + e1y * py + e1z * pz;
+    if (det < 1e-12 && det > -1e-12) continue;
+    const sx = o[0] - ax, sy = o[1] - ay, sz = o[2] - az;
+    const u = (sx * px + sy * py + sz * pz) / det;
+    if (u < -1e-6 || u > 1) continue;
+    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+    const v = (d[0] * qx + d[1] * qy + d[2] * qz) / det;
+    if (v < -1e-6 || u + v > 1 + 1e-6) continue;
+    const far = (e2x * qx + e2y * qy + e2z * qz) / det;
+    if (far > 0 && far < best) { best = far; found = t; bu = u; bv = v; }
+  }
+  if (found < 0) return null;
+  const corner = T[found + (bu > 0.5 ? 1 : bv > 0.5 ? 2 : 0)]!;
+  return { at: [o[0] + d[0] * best, o[1] + d[1] * best, o[2] + d[2] * best], corner, triangle: found };
+}
+
+/**
+ * The surface round a spot, laid flat along it (the discrete exponential map, Schmidt, Grimm and Wyvill 2006): from the spot outwards, each corner takes its
+ * neighbour's place plus the step between them, so a circle lies over folds and round walls as a sticker would. `right` is the way the picture's across runs.
+ */
+export function patchAt(s: Skin, hit: Hit, right: V3, radius: number): Patch {
+  const { P, N, start, near, T } = s;
+  const reach = radius * 1.3 + 1e-3;
+  const dist = new Map<number, number>(), done = new Map<number, { x: number; y: number; u: V3 }>();
+  const heap: [number, number][] = [];
+  const push = (d: number, i: number): void => {
+    heap.push([d, i]);
+    for (let k = heap.length - 1; k > 0;) { const up = (k - 1) >> 1; if (heap[up]![0] <= heap[k]![0]) break; [heap[up], heap[k]] = [heap[k]!, heap[up]!]; k = up; }
+  };
+  const pop = (): [number, number] => {
+    const top = heap[0]!, last = heap.pop()!;
+    if (heap.length) {
+      heap[0] = last;
+      for (let k = 0; ;) { let m = 2 * k + 1; if (m >= heap.length) break; if (m + 1 < heap.length && heap[m + 1]![0] < heap[m]![0]) m++; if (heap[k]![0] <= heap[m]![0]) break; [heap[k], heap[m]] = [heap[m]!, heap[k]!]; k = m; }
+    }
+    return top;
+  };
+  const normal = (i: number): V3 => [N[3 * i]!, N[3 * i + 1]!, N[3 * i + 2]!];
+  const seeds = [T[hit.triangle]!, T[hit.triangle + 1]!, T[hit.triangle + 2]!];
+  for (const i of seeds) {
+    const n = normal(i), u = unit(onPlane(right, n)), w = cross(n, u);
+    const e: V3 = [P[3 * i]! - hit.at[0], P[3 * i + 1]! - hit.at[1], P[3 * i + 2]! - hit.at[2]];
+    done.set(i, { x: dot(e, u), y: dot(e, w), u });
+    dist.set(i, Math.hypot(...e));
+    push(dist.get(i)!, i);
+  }
+  const out: number[] = [], spent = new Set<number>();
+  while (heap.length) {
+    const [d, i] = pop();
+    if (spent.has(i) || d > reach) continue;
+    spent.add(i);
+    if (!done.has(i)) {
+      const n = normal(i);
+      let x = 0, y = 0, sum = 0, ux = 0, uy = 0, uz = 0;
+      for (let k = start[i]!; k < start[i + 1]!; k++) {
+        const j = near[k]!;
+        if (!spent.has(j) || j === i) continue;
+        const from = done.get(j)!, m = normal(j), w = cross(m, from.u), e = sub(P, i, j), len = Math.hypot(...e) || 1e-9;
+        const a = dot(e, from.u), b = dot(e, w), flat = Math.hypot(a, b) || 1e-9, weight = 1 / len;
+        x += weight * (from.x + (a * len) / flat); y += weight * (from.y + (b * len) / flat); sum += weight;
+        ux += weight * from.u[0]; uy += weight * from.u[1]; uz += weight * from.u[2];
+      }
+      if (!sum) continue;
+      done.set(i, { x: x / sum, y: y / sum, u: unit(onPlane([ux, uy, uz], n)) });
+    }
+    out.push(i);
+    for (let k = start[i]!; k < start[i + 1]!; k++) {
+      const j = near[k]!;
+      if (spent.has(j)) continue;
+      const next = d + Math.hypot(P[3 * i]! - P[3 * j]!, P[3 * i + 1]! - P[3 * j + 1]!, P[3 * i + 2]! - P[3 * j + 2]!);
+      if (next < (dist.get(j) ?? Infinity) && next <= reach) { dist.set(j, next); push(next, j); }
+    }
+  }
+  const inside = out.filter((i) => { const p = done.get(i)!; return p.x * p.x + p.y * p.y <= radius * radius; });
+  return { ids: Int32Array.from(inside), x: Float32Array.from(inside, (i) => done.get(i)!.x), y: Float32Array.from(inside, (i) => done.get(i)!.y), radius };
+}
+
+/** How much a brush does at `t` of the way to its rim: all of it in the middle, falling to nothing over the last `soft` of the way. */
+export function falloff(t: number, soft: number): number {
+  if (t >= 1) return 0;
+  const from = 1 - Math.max(0.02, soft);
+  if (t <= from) return 1;
+  const k = (1 - t) / (1 - from);
+  return k * k * (3 - 2 * k);
+}
+
+/** Colour sprayed on: `into` is `skin.C` or a copy of it to look at. */
+export function spray(into: Uint8Array, p: Patch, colour: Rgb, strength: number, soft: number): void {
+  for (let n = 0; n < p.ids.length; n++) {
+    const a = strength * falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft), i = 3 * p.ids[n]!;
+    for (let k = 0; k < 3; k++) into[i + k] = Math.round(into[i + k]! + (colour[k]! - into[i + k]!) * a);
+  }
+}
+
+/** The sticker laid on the patch, turned by `angle`. */
+export function paste(into: Uint8Array, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number): void {
+  const c = Math.cos(angle), s = Math.sin(angle), { size, data } = stamp;
+  for (let n = 0; n < p.ids.length; n++) {
+    const x = p.x[n]! / p.radius, y = p.y[n]! / p.radius;
+    // (the picture turns by `angle` anticlockwise: the place is turned back to find what lands on it)
+    const u = Math.min(size - 1, Math.max(0, ((c * x + s * y) / 2 + 0.5) * (size - 1))), v = Math.min(size - 1, Math.max(0, (0.5 - (c * y - s * x) / 2) * (size - 1)));
+    const u0 = Math.floor(u), v0 = Math.floor(v), u1 = Math.min(size - 1, u0 + 1), v1 = Math.min(size - 1, v0 + 1), fu = u - u0, fv = v - v0;
+    const at = (a: number, b: number, k: number): number => data[4 * (b * size + a) + k]!;
+    const mix = (k: number): number => (at(u0, v0, k) * (1 - fu) + at(u1, v0, k) * fu) * (1 - fv) + (at(u0, v1, k) * (1 - fu) + at(u1, v1, k) * fu) * fv;
+    const a = strength * falloff(Math.hypot(x, y), soft) * (mix(3) / 255), i = 3 * p.ids[n]!;
+    for (let k = 0; k < 3; k++) into[i + k] = Math.round(into[i + k]! + (mix(k) - into[i + k]!) * a);
+  }
+}
+
+/** Each corner under the brush takes some of the mean of its neighbours. */
+export function blend(s: Skin, p: Patch, strength: number, soft: number): void {
+  const before = new Map<number, Rgb>(), C = s.C;
+  const was = (i: number): Rgb => before.get(i) ?? [C[3 * i]!, C[3 * i + 1]!, C[3 * i + 2]!];
+  for (let pass = 0; pass < 3; pass++) {
+    const next: Rgb[] = [];
+    for (let n = 0; n < p.ids.length; n++) {
+      const i = p.ids[n]!, mean: Rgb = [0, 0, 0];
+      for (let k = s.start[i]!; k < s.start[i + 1]!; k++) { const c = was(s.near[k]!); mean[0] += c[0]; mean[1] += c[1]; mean[2] += c[2]; }
+      const a = strength * falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft), count = s.start[i + 1]! - s.start[i]!;
+      next.push(was(i).map((v, k) => v + (mean[k]! / count - v) * a) as Rgb);
+    }
+    for (let n = 0; n < p.ids.length; n++) before.set(p.ids[n]!, next[n]!);
+  }
+  for (const [i, c] of before) C.set(c.map(Math.round), 3 * i);
+}
+
+// ---------- stretch: the paint is taken hold of and drawn along the surface ----------
+
+const GRID = 384;
+
+/** What a stretch holds: the patch round the spot taken hold of, and its colours as a flat picture. */
+export interface Grab { patch: Patch; picture: Float32Array; brush: number }
+
+export function grab(s: Skin, patch: Patch, brush: number): Grab {
+  const picture = new Float32Array(GRID * GRID * 3).fill(-1), R = patch.radius;
+  const place = new Map<number, [number, number]>();
+  for (let n = 0; n < patch.ids.length; n++) place.set(patch.ids[n]!, [((patch.x[n]! / R + 1) / 2) * (GRID - 1), ((patch.y[n]! / R + 1) / 2) * (GRID - 1)]);
+  for (let t = 0; t < s.T.length; t += 3) {
+    const i = [s.T[t]!, s.T[t + 1]!, s.T[t + 2]!], p = i.map((v) => place.get(v));
+    if (!p[0] || !p[1] || !p[2]) continue;
+    const [a, b, c] = p as [[number, number], [number, number], [number, number]];
+    const den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
+    if (Math.abs(den) < 1e-9) continue;
+    for (let y = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))); y <= Math.min(GRID - 1, Math.ceil(Math.max(a[1], b[1], c[1]))); y++) {
+      for (let x = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))); x <= Math.min(GRID - 1, Math.ceil(Math.max(a[0], b[0], c[0]))); x++) {
+        const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / den, v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / den, w = 1 - u - v;
+        if (u < -0.02 || v < -0.02 || w < -0.02) continue;
+        for (let k = 0; k < 3; k++) picture[3 * (y * GRID + x) + k] = u * s.C[3 * i[0]! + k]! + v * s.C[3 * i[1]! + k]! + w * s.C[3 * i[2]! + k]!;
+      }
+    }
+  }
+  return { patch, picture, brush };
+}
+
+/** The held paint drawn `dx, dy` (mm, in the patch's ways): most at the spot, nothing at the brush's rim, and never so far that it folds over itself. */
+export function drawOut(s: Skin, g: Grab, dx: number, dy: number): void {
+  const { patch, picture, brush } = g, R = patch.radius;
+  const far = Math.hypot(dx, dy), most = 0.6 * brush, k = far > most ? most / far : 1;
+  const sample = (x: number, y: number): Rgb | null => {
+    const gx = ((x / R + 1) / 2) * (GRID - 1), gy = ((y / R + 1) / 2) * (GRID - 1), x0 = Math.floor(gx), y0 = Math.floor(gy);
+    const out: Rgb = [0, 0, 0];
+    let sum = 0;
+    for (const [i, j] of [[x0, y0], [x0 + 1, y0], [x0, y0 + 1], [x0 + 1, y0 + 1]] as const) {
+      if (i < 0 || j < 0 || i >= GRID || j >= GRID || picture[3 * (j * GRID + i)]! < 0) continue;
+      const w = (1 - Math.abs(gx - i)) * (1 - Math.abs(gy - j)) + 1e-6;
+      for (let c = 0; c < 3; c++) out[c]! += w * picture[3 * (j * GRID + i) + c]!;
+      sum += w;
+    }
+    return sum ? [out[0] / sum, out[1] / sum, out[2] / sum] : null;
+  };
+  for (let n = 0; n < patch.ids.length; n++) {
+    const x = patch.x[n]!, y = patch.y[n]!, t = Math.hypot(x, y) / brush;
+    if (t >= 1) continue;
+    const w = (1 - t * t) ** 2, colour = sample(x - dx * k * w, y - dy * k * w);
+    if (colour) s.C.set(colour.map(Math.round), 3 * patch.ids[n]!);
+  }
+}

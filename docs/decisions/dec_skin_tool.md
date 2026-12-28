@@ -16,7 +16,8 @@ kinds proposed (sticker, repeating material, full wrap), planned before it is bu
 picture into a part is made from it afterwards, using Scan to Impression (`in_3911`). Asked about, not yet settled:
 reusing tools such as the Part cutter, and pressing a picture fixed in the view onto the turning model (`in_3917`).
 
-The plan is `docs/skin_plan.md`; it is the AI's own and not reviewed.
+The plan is `docs/skin_plan.md`; it is the AI's own and not reviewed. Pressing from the view proved too hard to line up; the
+human asked for `dec_spray_paint` instead.
 
 ## Rationale
 

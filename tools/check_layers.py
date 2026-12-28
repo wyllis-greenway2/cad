@@ -29,7 +29,7 @@ IMPORT = re.compile(r"""^\s*(?:import|export)\s+(?:type\s+)?(?:[^'"]*?\s+from\s+
 ENGINE_DOORS = ("interaction/engine.ts", "interaction/enginefiles.ts")
 # A part of the app kept in one folder so that it can be taken out (scan2d/: the 2D scan system). Inside it the layer folders mean what they
 # mean outside, a file directly in it is wiring (as src/*.ts is), and from outside only main.ts may import it.
-FEATURES = ("scan2d", "scan3d")
+FEATURES = ("scan2d", "scan3d", "paint")
 
 
 def layered(parts: tuple) -> tuple:

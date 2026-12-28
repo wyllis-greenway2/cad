@@ -12635,3 +12635,7 @@ view proposed as the first to prototype; awaiting the human. No code changed, no
 ## Handoff 3453 — 2026-12-28
 
 `in_3920`: `prototypes/skin-press` run by script in a headless browser; faster solver, pins and pulls only on the picture, a loaded mesh fitted to the window. What was learned is in its README. Not tried: by hand, touch, a real statue.
+
+## Handoff 3454 — 2026-12-28
+
+`in_3921` (`dec_spray_paint`): the Spray paint tool built in `app/src/paint`; shared files touched: `main.ts`, `ui/view.ts`, the ring, `ui/icons.ts`, `check_layers.py`. **Run:** typecheck, check_i18n, check_words, check_layers (only the old `memory.ts` one), check_docs. **Not run:** nothing in a browser, no tests; to try first: open on the statue, a sticker, R and the wheel, Stretch, Undo, Done and open again.
