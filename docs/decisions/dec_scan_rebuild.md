@@ -17,31 +17,32 @@ repeats and symmetry. The offer to build it into Scan to Impression was accepted
 **Built: Find shapes** (`scan3d/compiler/shapes.ts`), after the depth is read, on a panel that is a whole rectangle. The choices are the
 AI's, **not reviewed**:
 - The depth is taken as measurements. Each shape found is listed with a tick and drawn over a small copy of the photo.
-- **Straight frame**: one cross-section for all four sides; each side keeps only its broad unevenness. Ticked when the band is plain;
-  a carved band that does not repeat is listed unticked.
-- **Even border** and **Repeated pattern** (`compiler/repeat.ts`): one finder for both, at any size. It finds how far along a strip
-  recurs, places every copy and bends it patch by patch onto the others. The shape is **not an average** (`in_3849`): it is the clearest
-  whole copy, mended from the others where it is unlike them, mirrored only where its halves agree, and set out evenly.
-- **A carved border** (`compiler/ornament.ts`, `in_3849`): where a unit is its own mirror image both ways, the carving is read from the
-  photo (bright raised, dark cut), from the clearest quarter of any copy, mended from the others and mirrored. It stands on a clean block
-  made from the band's cross-section, with a cut between units, and runs softly into the frames beside it. Up to six likely carvings are
-  shown as small pictures and the person picks.
-- **Round rim**: a true circle about its own centre, with one cross-section.
-- **Mirror**: only where the two sides already agree. Listed and left unticked: the guess most likely to be wrong.
+**The rule (`in_3850`): nudge what is there, do not replace it.** Every part keeps its own carving.
+- **Straight frame**: the sides are drawn to one cross-section, their detail kept, and the photo's carving laid on. Ticked when the band
+  is plain by its depth; a carved band that does not repeat is listed unticked.
+- **Even border** and **Repeated pattern** (`compiler/repeat.ts`): the shape is made from the few clearest copies, and each copy is drawn
+  toward it where it is like it. Where it is quite unlike it (a band over another, a frame) it stays as read. Nothing is stamped or
+  re-spaced.
+- **A carved border** (`compiler/ornament.ts`): where a unit is its own mirror image both ways, its carving is read from the photo (bright
+  raised, dark cut). The ideal unit is made from four to eight copies, those most like each other, each moved, sized, turned and bent to
+  fit before they are combined. Each block keeps its own carving and is drawn toward the ideal as it lies on that block. The blocks and
+  cuts stay as read. The ideals are shown as small pictures and the person picks.
+- **Round rim**: the ring's broad height is made the same all round about its own centre, its detail kept, and the photo's carving laid on.
+- **Mirror**: single raised shapes that are all but their own mirror image are drawn toward it, each about its own middle; never a whole
+  block. Listed and left unticked.
 - **Rebuild**: how far from the depth as read (0) to the shapes (100, the start).
 
-**Said by the owner after the first build (`in_3848`):** the flowers were washed out to nothing and obvious repeats, a frieze of
-palmettes, were not found. The one finder above is the answer.
+**Said by the owner while trying it:** copies averaged washed the flower out and obvious repeats were missed (`in_3848`); a bead was added
+along the blocks (`in_3849`); many copies mixed made a more tangled flower than the carved one, the carving on the square frame and the
+rings was lost, and whole blocks were mirrored where one band crosses over another (`in_3850`). The rule above answers these.
 
-**Said after that (`in_3849`):** a bead was added along the blocks, and averaging lost the flower. Both are answered above. The first
-choice offered is not always the clearest.
+**Tried in Node on five of the owner's pictures** (not in the app's page): deity panel flowers, frame scrollwork and ring rope come
+through; the frieze keeps its arches woven. Shape-by-shape mirroring catches only a few small shapes, not the frieze's palmettes.
 
-**Tried in Node on five of the owner's pictures** (not in the app's page): the frieze is found as four units; the deity panel's flowers,
-nine a side, keep their petals. The shell, floral and rosette panels change as before (frames only, or not at all).
-
-**Limits and not built:** the outlines cannot be dragged, and no shape can be added by hand. A rim loses carving on it (untick it).
-A border needs two sides that repeat. A repeat needs three copies or more, running straight across or down; a repeat round a circle, or in
-rows and columns at once, is not found. A faint line can show where one copy meets the next. Frames and rims as true CAD solids (sweeps, revolves). A panel cut to its outline.
+**Limits and not built:** the outlines cannot be dragged, and no shape can be added by hand. The carving from the photo can be fooled by
+paint and shadow. A rope or scroll on a ring or frame is laid on as the photo shows it; its repeat is not found. A border needs two sides
+that repeat; a repeat needs three copies or more, running straight across or down. Frames and rims as true CAD solids (sweeps,
+revolves). A panel cut to its outline.
 
 ## Rationale
 

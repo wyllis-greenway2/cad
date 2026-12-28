@@ -1,15 +1,20 @@
 // The carving on the blocks of a border, taken from the photo (`dec_scan_rebuild`): the depth model sees flat blocks where the photo shows
-// cut petals. Copies are not averaged (that turns thin cuts to mud): the clearest, most complete quarter found on any of them is taken,
-// where it is unlike the rest another copy's piece fills in, and it is mirrored into one whole. Only for a unit that is its own mirror
-// image both ways. Bright is taken as raised and dark as cut, which holds for carving lit from the front. Pure: numbers in, numbers out.
+// cut petals. The ideal unit is made from a few copies only, those most like each other, each first settled onto the others (moved, sized,
+// turned and then bent patch by patch): many copies mixed make a design more tangled than the carved one. Every block then keeps its own
+// carving and is only drawn toward the ideal. Bright is taken as raised and dark as cut. Pure: numbers in, numbers out.
 
 /** A side of a band: its length in the panel's points, and the photo's grey at `u` points along and `v` points in from its outer edge. */
 export interface OrnamentSide { length: number; grey(u: number, v: number): number }
-/** One unit's carving as it may be, the likeliest first: each `size` by `size`, -1 cut to 1 raised, `scale` of its points to one of the
- *  panel's. The person chooses among them. */
-export interface Ornament { choices: Float32Array[]; size: number; scale: number }
+/** One copy found: where its middle is on its side, and how the ideal lies on it. All in the fine points (`scale` of them to a panel's). */
+export interface Placed { side: number; x: number; y: number; dx: number; dy: number; grow: number; turn: number; score: number }
+export interface Ornament {
+  /** each side's photo, its light evened out, `w` by `h` fine points, `margin` of them outside the band on each side */ sides: { w: number; h: number; fine: Float32Array }[];
+  margin: number; scale: number; size: number;
+  /** the ideal unit as it may be, the likeliest first, each `size` by `size`; the person chooses */ choices: Float32Array[];
+  placed: Placed[];
+}
 
-const K = 3, TRY = 6;
+const K = 3;
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
 
 function blur(v: Float32Array, w: number, h: number, r: number): Float32Array {
@@ -22,128 +27,168 @@ function blur(v: Float32Array, w: number, h: number, r: number): Float32Array {
   return out;
 }
 
-/** How alike two squares of side `n` are, -1 to 1, the second read through `at`. */
-function alike(n: number, a: (x: number, y: number) => number, b: (x: number, y: number) => number, step: number): number {
+/** What stands out from the few points round it, at one strength everywhere: the cuts and ridges, without the light they stand in. */
+export function evened(grey: Float32Array, w: number, h: number, r: number): Float32Array {
+  const broad = blur(grey, w, h, r), part = grey.map((v, i) => v - broad[i]!), power = blur(part.map((v) => v * v), w, h, Math.round(r * 1.5));
+  return blur(part.map((v, i) => v / (Math.sqrt(power[i]!) + 6)), w, h, 1);
+}
+
+export const sample = (a: Float32Array, w: number, h: number, x: number, y: number): number => {
+  const cx = clamp(x, 0, w - 1.001), cy = clamp(y, 0, h - 1.001), x0 = cx | 0, y0 = cy | 0, fx = cx - x0, fy = cy - y0, i = y0 * w + x0;
+  return (a[i]! * (1 - fx) + a[i + 1]! * fx) * (1 - fy) + (a[i + w]! * (1 - fx) + a[i + w + 1]! * fx) * fy;
+};
+
+/** How alike two squares are, -1 to 1, over their middle, every other point. */
+function alike(n: number, a: Float32Array, b: Float32Array): number {
+  const m = n >> 4;
   let sa = 0, sb = 0, ab = 0, aa = 0, bb = 0, count = 0;
-  for (let y = 0; y < n; y += step) for (let x = 0; x < n; x += step) { const p = a(x, y), q = b(x, y); sa += p; sb += q; ab += p * q; aa += p * p; bb += q * q; count++; }
+  for (let y = m; y < n - m; y += 2) for (let x = m; x < n - m; x += 2) { const p = a[y * n + x]!, q = b[y * n + x]!; sa += p; sb += q; ab += p * q; aa += p * p; bb += q * q; count++; }
   return (ab - (sa * sb) / count) / (Math.sqrt((aa - (sa * sa) / count) * (bb - (sb * sb) / count)) || 1);
+}
+
+interface Pose { dx: number; dy: number; grow: number; turn: number }
+/** The square moved, sized and turned: what is at a point of the result is at `posed(point)` of the square. */
+function posed(n: number, a: Float32Array, { dx, dy, grow, turn }: Pose): Float32Array {
+  const out = new Float32Array(n * n), c = (n - 1) / 2, co = Math.cos(turn) / grow, si = Math.sin(turn) / grow;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out[y * n + x] = sample(a, n, n, c + (x - c) * co - (y - c) * si + dx, c + (x - c) * si + (y - c) * co + dy);
+  return out;
+}
+
+/** The move, size and turn that lay a square best on the target: tried widely, then in ever smaller steps. */
+function settled(n: number, a: Float32Array, target: Float32Array): Pose & { score: number } {
+  let best = { dx: 0, dy: 0, grow: 1, turn: 0, score: -2 };
+  const tried = (p: Pose): boolean => { const score = alike(n, posed(n, a, p), target); if (score <= best.score + 1e-4) return false; best = { ...p, score }; return true; };
+  for (let dy = -12; dy <= 12; dy += 4) for (let dx = -12; dx <= 12; dx += 4) tried({ dx, dy, grow: 1, turn: 0 });
+  for (const [move, more] of [[2, 0.04], [1, 0.02], [0.5, 0.01]] as const) {
+    for (let again = true, rounds = 0; again && rounds < 12; rounds++) {
+      again = false;
+      for (const [key, d] of [["dx", move], ["dy", move], ["grow", more], ["turn", more]] as const) for (const sign of [1, -1]) {
+        const next = { dx: best.dx, dy: best.dy, grow: best.grow, turn: best.turn };
+        next[key] += sign * d;
+        if (tried(next)) again = true;
+      }
+    }
+  }
+  return best;
+}
+
+/** The square bent patch by patch onto the target. */
+function bent(n: number, a: Float32Array, target: Float32Array): Float32Array {
+  const block = Math.max(12, Math.round(n / 6)), g = Math.floor(n / block) + 1, reach = 5, fx = new Float32Array(g * g), fy = new Float32Array(g * g);
+  for (let j = 0; j < g; j++) for (let i = 0; i < g; i++) {
+    const cx = (i * (n - 1)) / (g - 1), cy = (j * (n - 1)) / (g - 1);
+    let best = { score: -9, dx: 0, dy: 0 };
+    for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+      let ab = 0, aa = 0, bb = 0;
+      for (let y = Math.max(0, Math.round(cy - block)); y < Math.min(n, cy + block); y += 2) for (let x = Math.max(0, Math.round(cx - block)); x < Math.min(n, cx + block); x += 2) {
+        const p = a[clamp(y + dy, 0, n - 1) * n + clamp(x + dx, 0, n - 1)]!, q = target[y * n + x]!;
+        ab += p * q; aa += p * p; bb += q * q;
+      }
+      const score = ab / (Math.sqrt(aa * bb) || 1) - 0.008 * Math.hypot(dx, dy);
+      if (score > best.score) best = { score, dx, dy };
+    }
+    fx[j * g + i] = best.dx; fy[j * g + i] = best.dy;
+  }
+  const smooth = (f: Float32Array): Float32Array => f.map((_, k) => {
+    const i = k % g, j = (k / g) | 0, near: number[] = [];
+    for (let y = Math.max(0, j - 1); y <= Math.min(g - 1, j + 1); y++) for (let x = Math.max(0, i - 1); x <= Math.min(g - 1, i + 1); x++) near.push(f[y * g + x]!);
+    return near.sort((p, q) => p - q)[near.length >> 1]!;
+  });
+  const sx = smooth(fx), sy = smooth(fy), out = new Float32Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out[y * n + x] = sample(a, n, n, x + sample(sx, g, g, (x * (g - 1)) / (n - 1), (y * (g - 1)) / (n - 1)), y + sample(sy, g, g, (x * (g - 1)) / (n - 1), (y * (g - 1)) / (n - 1)));
+  return out;
+}
+
+/** A few copies laid on one another: the mean of each point, the highest and lowest left out. */
+function ideal(n: number, seed: Float32Array, others: Float32Array[]): Float32Array {
+  let target = seed;
+  const strength = (a: Float32Array): number => Math.sqrt(a.reduce((s, v) => s + v * v, 0) / a.length);
+  for (let pass = 0; pass < 2; pass++) {
+    const stack = [seed, ...others.map((o) => bent(n, o, target))], drop = stack.length >> 2, here = new Float64Array(stack.length);
+    const next = new Float32Array(n * n);
+    for (let i = 0; i < next.length; i++) {
+      for (let k = 0; k < stack.length; k++) here[k] = stack[k]![i]!;
+      here.sort();
+      let sum = 0;
+      for (let k = drop; k < stack.length - drop; k++) sum += here[k]!;
+      next[i] = sum / (stack.length - 2 * drop);
+    }
+    // (as strong as a single copy: a mean is fainter than what it is made of)
+    const k = strength(seed) / (strength(next) || 1);
+    target = next.map((v) => v * k);
+  }
+  return target;
 }
 
 /** The carving of a border whose units are about `period` points long and `deep` points across. Null when a unit is not its own mirror image. */
 export function ornamentOf(sides: OrnamentSide[], period: number, deep: number): Ornament | null {
-  const step = period * K, half = Math.round(0.41 * step), margin = 4 * K, reach = 5 * K;
-  const copies: { sym: number; q: Float32Array[] }[] = [];
-  for (const side of sides) {
+  const step = period * K, half = Math.round(0.41 * step), n = 2 * half, margin = 4 * K, reach = 5 * K;
+  const images: Ornament["sides"] = [], copies: { side: number; x: number; y: number; sym: number; square: Float32Array }[] = [];
+  sides.forEach((side, s) => {
     const w = Math.round(side.length * K), h = Math.round(deep * K) + 2 * margin;
-    if (w < 2 * step || h < 2 * half) continue;
-    const g = new Float32Array(w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) g[y * w + x] = side.grey(x / K, (y - margin) / K);
-    // the light evened out: what stands out from the few points round it, at one strength everywhere
-    const broad = blur(g, w, h, 8 * K), part = g.map((v, i) => v - broad[i]!), power = blur(part.map((v) => v * v), w, h, 12 * K);
-    const fine = blur(part.map((v, i) => v / (Math.sqrt(power[i]!) + 6)), w, h, 1);
+    const grey = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) grey[y * w + x] = side.grey(x / K, (y - margin) / K);
+    const fine = evened(grey, w, h, 8 * K);
+    images[s] = { w, h, fine };
+    if (w < 2 * step || h < n) return;
     // where the cuts between the units fall: the columns that are darkest, one step apart
     const column = new Float32Array(w);
-    for (let x = 0; x < w; x++) for (let y = h >> 2; y < h - (h >> 2); y++) column[x] = column[x]! + g[y * w + x]!;
+    for (let x = 0; x < w; x++) for (let y = h >> 2; y < h - (h >> 2); y++) column[x] = column[x]! + grey[y * w + x]!;
     let start = { sum: Infinity, at: 0 };
     for (let o = 0; o < step; o++) {
-      let sum = 0, n = 0;
-      for (let x = o; x < w; x += step) { sum += column[Math.round(x)] ?? column[w - 1]!; n++; }
-      if (sum / n < start.sum) start = { sum: sum / n, at: o };
+      let sum = 0, count = 0;
+      for (let x = o; x < w; x += step) { sum += column[Math.min(w - 1, Math.round(x))]!; count++; }
+      if (sum / count < start.sum) start = { sum: sum / count, at: o };
     }
+    const square = (cx: number, cy: number): Float32Array => {
+      const out = new Float32Array(n * n);
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) out[j * n + i] = fine[(cy - half + j) * w + cx - half + i]!;
+      return out;
+    };
     for (let k = -1; ; k++) {
       const middle = Math.round(start.at + (k + 0.5) * step);
       if (middle + half >= w) break;
       if (middle - half < 0) continue;
-      // the unit's own centre: where it is most its own mirror image both ways
+      // the unit's own middle: where it is most its own mirror image both ways
       let best = { sym: -9, x: middle, y: h >> 1 };
       for (let y = (h >> 1) - reach - K; y <= (h >> 1) + reach + K; y += 2) for (let x = middle - reach; x <= middle + reach; x += 2) {
         if (x - half < 0 || x + half > w || y - half < 0 || y + half > h) continue;
-        const at = (i: number, j: number): number => fine[(y - half + j) * w + x - half + i]!;
-        const sym = alike(2 * half, at, (i, j) => at(2 * half - 1 - i, j), 3) + alike(2 * half, at, (i, j) => at(i, 2 * half - 1 - j), 3);
+        let sym = 0;
+        for (const [fx, fy] of [[true, false], [false, true]] as const) {
+          let ab = 0, aa = 0, bb = 0;
+          for (let j = 0; j < n; j += 3) for (let i = 0; i < n; i += 3) {
+            const p = fine[(y - half + j) * w + x - half + i]!, q = fine[(y - half + (fy ? n - 1 - j : j)) * w + x - half + (fx ? n - 1 - i : i)]!;
+            ab += p * q; aa += p * p; bb += q * q;
+          }
+          sym += ab / (Math.sqrt(aa * bb) || 1);
+        }
         if (sym > best.sym) best = { sym, x, y };
       }
-      if (best.sym < -8) continue;
-      // its four quarters, each turned to lie as the top left one
-      const q = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([fx, fy]) => {
-        const out = new Float32Array(half * half);
-        for (let j = 0; j < half; j++) for (let i = 0; i < half; i++) out[j * half + i] = fine[(fy! > 0 ? best.y - half + j : best.y + half - 1 - j) * w + (fx! > 0 ? best.x - half + i : best.x + half - 1 - i)]!;
-        return out;
-      });
-      copies.push({ sym: best.sym / 2, q });
+      if (best.sym > -8) copies.push({ side: s, x: best.x, y: best.y, sym: best.sym / 2, square: square(best.x, best.y) });
     }
-  }
+  });
   if (copies.length < 4) return null;
   const top = copies.map((c) => c.sym).sort((a, b) => b - a).slice(0, 6);
   if (top.reduce((a, v) => a + v, 0) / top.length < 0.25) return null;
-  let quarters = copies.flatMap((c) => c.q);
-  const read = (a: Float32Array, dx: number, dy: number) => (x: number, y: number): number => a[clamp(y - dy, 0, half - 1) * half + clamp(x - dx, 0, half - 1)]!;
-  const middleOf = (list: Float32Array[]): Float32Array => {
-    const out = new Float32Array(half * half), here = new Float64Array(list.length);
-    for (let i = 0; i < out.length; i++) { for (let k = 0; k < list.length; k++) here[k] = list[k]![i]!; here.sort(); out[i] = here[list.length >> 1]!; }
-    return out;
-  };
-  // every quarter lined up with what they have in common, twice over
-  let common = middleOf(quarters), ranked: { q: Float32Array; score: number }[] = [];
-  for (let pass = 0; pass < 2; pass++) {
-    ranked = quarters.map((q) => {
-      let best = { score: -2, dx: 0, dy: 0 };
-      for (let dy = -TRY; dy <= TRY; dy += 2) for (let dx = -TRY; dx <= TRY; dx += 2) {
-        const score = alike(half, read(q, dx, dy), read(common, 0, 0), 3);
-        if (score > best.score) best = { score, dx, dy };
-      }
-      const moved = new Float32Array(half * half), at = read(q, best.dx, best.dy);
-      for (let y = 0; y < half; y++) for (let x = 0; x < half; x++) moved[y * half + x] = at(x, y);
-      return { q: moved, score: best.score };
-    }).sort((a, b) => b.score - a.score);
-    common = middleOf(ranked.slice(0, 24).map((r) => r.q));
-    quarters = ranked.map((r) => r.q);
+  // the copies the others are most like are where an ideal is grown from
+  const worth = copies.map((a) => copies.map((b) => alike(n, a.square, b.square)).sort((p, q) => q - p).slice(0, 9).reduce((s, v) => s + v, 0));
+  const order = copies.map((_, i) => i).sort((a, b) => worth[b]! - worth[a]!);
+  const choices: Float32Array[] = [];
+  for (const seed of order.slice(0, 3)) {
+    const t = copies[seed]!.square;
+    const near = copies.map((c, i) => ({ i, pose: i === seed ? null : settled(n, c.square, t) })).filter((c) => c.pose).sort((a, b) => b.pose!.score - a.pose!.score);
+    const laid = near.slice(0, 7).map((c) => posed(n, copies[c.i]!.square, c.pose!));
+    choices.push(ideal(n, t, laid.slice(0, 3)));
+    if (seed === order[0]) choices.push(ideal(n, t, laid));
   }
-  // the clearest that is like the rest, judged at the size of a petal: by the finest detail the noisiest would win, by likeness alone the dullest
-  const bold = (q: Float32Array): number => {
-    const soft = blur(q, half, half, 3), usual = blur(common, half, half, 3);
-    const mean = soft.reduce((a, v) => a + v, 0) / soft.length, contrast = Math.sqrt(soft.reduce((a, v) => a + (v - mean) ** 2, 0) / soft.length);
-    // (a flower on a square block is mostly the same across its diagonal too; a quarter taken off its centre is not)
-    const across = alike(half, read(soft, 0, 0), (x, y) => soft[x * half + y]!, 2);
-    // (and one full of scratches and grain is a worse guess at the carving than a calm one)
-    const grain = Math.sqrt(q.reduce((a, v, i) => a + (v - soft[i]!) ** 2, 0) / q.length);
-    return (Math.max(0, alike(half, read(soft, 0, 0), read(usual, 0, 0), 2)) * contrast * (1 + Math.max(0, across))) / (0.35 + grain / (contrast || 1));
-  };
-  const best = ranked.slice(0, 40).map((r) => ({ ...r, worth: bold(r.q) })).sort((a, b) => b.worth - a.worth).slice(0, 6);
-  // the likeliest choices, each unlike those before it
-  const choices: Float32Array[] = [], taken: Float32Array[] = [];
-  for (const pick of best) {
-    if (choices.length >= 6 || taken.some((t) => alike(half, read(t, 0, 0), read(pick.q, 0, 0), 2) > 0.8)) continue;
-    taken.push(pick.q);
-    choices.push(whole(mended(pick.q, ranked.slice(0, 12).map((r) => r.q), common, half), half));
-  }
-  return { choices, size: 2 * half, scale: K };
+  // how the first ideal lies on every copy: the move, size and turn that lay the copy on it, to be undone when it is drawn
+  const placed = copies.map((c): Placed => { const p = settled(n, c.square, choices[0]!); return { side: c.side, x: c.x, y: c.y, dx: p.dx, dy: p.dy, grow: p.grow, turn: p.turn, score: p.score }; });
+  return { sides: images, margin, scale: K, size: n, choices, placed };
 }
 
-/** Piece by piece the quarter stays as it is, unless another copy's piece is clearly more like what the copies have in common (a worn or
- *  broken spot). */
-function mended(quarter: Float32Array, others: Float32Array[], common: Float32Array, half: number): Float32Array {
-  const cells = 4, size = half / cells, m = Math.ceil(size);
-  const chosen = Array.from({ length: cells * cells }, (_, n) => {
-    const x0 = Math.floor((n % cells) * size), y0 = Math.floor(((n / cells) | 0) * size);
-    const piece = (q: Float32Array) => (x: number, y: number): number => q[clamp(y0 + y, 0, half - 1) * half + clamp(x0 + x, 0, half - 1)]!;
-    const fit = (q: Float32Array): number => alike(m, piece(q), piece(common), 1);
-    let pick = { q: quarter, fit: fit(quarter) + 0.3 };
-    for (const other of others) { const f = fit(other); if (f > pick.fit) pick = { q: other, fit: f }; }
-    return pick.q;
-  });
-  const out = new Float32Array(half * half);
-  for (let y = 0; y < half; y++) for (let x = 0; x < half; x++) {
-    // (mixed across the pieces' edges, so that no join shows)
-    const a = clamp(x / size - 0.5, 0, cells - 1), b = clamp(y / size - 0.5, 0, cells - 1), i = Math.min(cells - 2, a | 0), j = Math.min(cells - 2, b | 0), fa = clamp(a - i, 0, 1), fb = clamp(b - j, 0, 1), k = y * half + x;
-    const of = (ci: number, cj: number): number => chosen[cj * cells + ci]![k]!;
-    out[k] = (of(i, j) * (1 - fa) + of(i + 1, j) * fa) * (1 - fb) + (of(i, j + 1) * (1 - fa) + of(i + 1, j + 1) * fa) * fb;
-  }
-  return out;
-}
-
-/** The quarter mirrored into the whole unit, the faint wash gone: cuts and petals at full strength. */
-function whole(quarter: Float32Array, half: number): Float32Array {
-  const n = 2 * half, out = new Float32Array(n * n), calm = blur(quarter, half, half, 1);
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) out[y * n + x] = Math.tanh(1.3 * calm[Math.min(y, n - 1 - y) * half + Math.min(x, n - 1 - x)]!);
-  return out;
+/** The ideal where it falls at a fine point of a copy: the settling undone. Null outside it. */
+export function idealAt({ size: n }: Ornament, choice: Float32Array, p: Placed, x: number, y: number): number | null {
+  const c = (n - 1) / 2, qx = x - (p.x - n / 2) - c - p.dx, qy = y - (p.y - n / 2) - c - p.dy, co = Math.cos(p.turn) * p.grow, si = Math.sin(p.turn) * p.grow;
+  const ix = c + qx * co + qy * si, iy = c - qx * si + qy * co;
+  return ix < 0 || iy < 0 || ix > n - 1 || iy > n - 1 ? null : sample(choice, n, n, ix, iy);
 }

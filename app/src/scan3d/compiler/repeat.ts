@@ -5,11 +5,11 @@
 /** A strip, the repeat running along its width: depth, how sharp the photo's edges are, and the photo's small marks. */
 export interface Strip { w: number; h: number; z: Float32Array; e: Float32Array; m: Float32Array }
 export interface Repeat {
-  /** each strip rebuilt from the one shape */ out: Float32Array[];
+  /** each strip with its copies drawn toward the one shape */ out: Float32Array[];
   /** how many times it repeats along each strip */ counts: number[];
   /** how alike the copies are to the shape made of them, -1 to 1 */ score: number;
   /** how many copies are alike enough to make it */ copies: number;
-  /** the shape, `p` wide and `h` deep, beginning at a cut; its height is measured from `level` */ motif: Float32Array; p: number; h: number; level: number;
+  /** a copy's width and depth */ p: number; h: number;
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
@@ -60,7 +60,7 @@ export function periodOf(s: Strip, from: number, to: number): { period: number; 
   return { period: first.d, score: first.v };
 }
 
-interface Copy { strip: number; k: number; x: number; y: number; score: number; level: number; z: Float32Array; m: Float32Array; seen: Uint8Array }
+interface Copy { strip: number; k: number; x: number; y: number; score: number; level: number; z: Float32Array; m: Float32Array; seen: Uint8Array; flow(u: number, v: number): [number, number] }
 
 /** Where, near (x, y), the strip looks most like the template (`tw` by `h`, sampled every `step` points). */
 function placed(f: Float32Array, s: Strip, t: Float32Array, tw: number, x: number, y: number, rx: number, ry: number, step: number): { x: number; y: number; score: number } {
@@ -124,12 +124,6 @@ const sample = (v: Float32Array, w: number, h: number, x: number, y: number): nu
   const cx = clamp(x, 0, w - 1.001), cy = clamp(y, 0, h - 1.001), x0 = cx | 0, y0 = cy | 0, fx = cx - x0, fy = cy - y0, i = y0 * w + x0;
   return (v[i]! * (1 - fx) + v[i + 1]! * fx) * (1 - fy) + (v[i + w]! * (1 - fx) + v[i + w + 1]! * fx) * fy;
 };
-/** The same, going round sideways: the shape's end runs into its beginning. */
-const around = (v: Float32Array, w: number, h: number, x: number, y: number): number => {
-  const cx = ((x % w) + w) % w, cy = clamp(y, 0, h - 1.001), x0 = cx | 0, x1 = (x0 + 1) % w, y0 = cy | 0, fx = cx - x0, fy = cy - y0;
-  return (v[y0 * w + x0]! * (1 - fx) + v[y0 * w + x1]! * fx) * (1 - fy) + (v[(y0 + 1) * w + x0]! * (1 - fx) + v[(y0 + 1) * w + x1]! * fx) * fy;
-};
-
 /** The copies' middle value at each point: what they are lined up by. */
 function combined(copies: Copy[], tw: number, h: number, key: "z" | "m", spare: Float32Array): Float32Array {
   const one = new Float32Array(tw * h), here: number[] = [];
@@ -141,17 +135,24 @@ function combined(copies: Copy[], tw: number, h: number, key: "z" | "m", spare: 
   return one;
 }
 
-/** The shape itself: the clearest whole copy, as it is, and where it is unlike the rest (worn, broken, hidden) what the others have there.
- *  An average would turn every thin cut to mud. */
-function mended(copies: Copy[], tw: number, h: number, common: Float32Array): Float32Array {
-  const whole = copies.filter((c) => c.seen.reduce((a, v) => a + v, 0) > 0.95 * c.seen.length);
-  const best = (whole.length ? whole : copies).reduce((a, c) => (c.score > a.score ? c : a));
-  const apart = blur(best.z.map((v, i) => (best.seen[i] ? Math.abs(v - common[i]!) : 1)), tw, h, 3);
-  return best.z.map((v, i) => v + clamp((apart[i]! - 0.09) / 0.06, 0, 1) * (common[i]! - v));
+/** The shape: the few clearest copies only, the highest and lowest of them left out at each point. Many mixed make mud, and more
+ *  tangle than was carved. */
+function fewest(copies: Copy[], tw: number, h: number, common: Float32Array): Float32Array {
+  const few = [...copies].sort((a, b) => b.score - a.score).slice(0, 4), one = new Float32Array(tw * h), here: number[] = [];
+  for (let i = 0; i < one.length; i++) {
+    here.length = 0;
+    for (const c of few) if (c.seen[i]) here.push(c.z[i]!);
+    here.sort((a, b) => a - b);
+    one[i] = here.length >= 3 ? here.slice(1, -1).reduce((a, v) => a + v, 0) / (here.length - 2) : here.length ? median(here) : common[i]!;
+  }
+  return one;
 }
 
+/** How far a copy is drawn toward the shape. */
+const SNAP = 0.7;
+
 /** The repeat of `period` along these strips (of one depth), made into one shape and set out evenly. Null when its copies are not alike. */
-export function repeatOf(strips: Strip[], period: number, ends: "all" | "alike"): Repeat | null {
+export function repeatOf(strips: Strip[], period: number): Repeat | null {
   const h = strips[0]!.h, tw = Math.round(period), step = Math.max(1, Math.round(Math.sqrt(tw * h) / 56));
   const fs = strips.map((s) => telling(s, tw));
   const cut = (f: Float32Array, s: Strip, x: number): Float32Array => {
@@ -191,7 +192,7 @@ export function repeatOf(strips: Strip[], period: number, ends: "all" | "alike")
           if (x < 0 || x > s.w - 1) continue;
           seen[i] = 1; z[i] = sample(s.z, s.w, h, x, y); m[i] = sample(s.m, s.w, h, x, y);
         }
-        copies.push({ strip, k, x: at.x, y: at.y, score: at.score, level: 0, z, m, seen });
+        copies.push({ strip, k, x: at.x, y: at.y, score: at.score, level: 0, z, m, seen, flow });
       }
     });
     // each copy's height is its own affair (measured from the shape as it stands, when there is one): the copies are compared as shapes
@@ -221,82 +222,30 @@ export function repeatOf(strips: Strip[], period: number, ends: "all" | "alike")
   const good = copies.filter((c) => c.score >= ALIKE);
   const score = good.reduce((a, c) => a + c.score, 0) / (good.length || 1);
   if (good.length < 3 || good.length < copies.length * 0.5) return null;
-  // the photo's small marks, the same in every copy, give the shape its fine carving
-  let motif = mended(good, tw, h, one).map((v, i) => v + 0.001 * mark[i]!);
-  // its own mirror image: averaged with it when it all but is one already
-  const mean = motif.reduce((a, v) => a + v, 0) / motif.length;
-  let flip = { score: -2, s: 0 };
-  for (let s = 0; s < tw; s++) {
-    let ab = 0, aa = 0, bb = 0;
-    for (let v = 0; v < h; v += 2) for (let u = 0; u < tw; u += 2) { const p = motif[v * tw + u]! - mean, q = motif[v * tw + ((s - u + tw) % tw)]! - mean; ab += p * q; aa += p * p; bb += q * q; }
-    const sc = ab / (Math.sqrt(aa * bb) || 1);
-    if (sc > flip.score) flip = { score: sc, s };
-  }
-  if (flip.score > 0.6) {
-    const other = motif.map((_, i) => motif[((i / tw) | 0) * tw + ((flip.s - (i % tw) + tw) % tw)]!);
-    // (only where the two halves agree: a band that goes over on one side and under on the other stays so)
-    const apart = blur(motif.map((v, i) => Math.abs(v - other[i]!)), tw, h, 3);
-    motif = motif.map((v, i) => v + clamp((0.14 - apart[i]!) / 0.07, 0, 1) * (other[i]! - v) / 2);
-  }
-  const margin = Math.min(8, tw >> 3);
-  for (let v = 0; v < h; v++) {
-    const gap = motif[v * tw]! - motif[v * tw + tw - 1]!;
-    for (let u = 0; u < margin; u++) { const k = (gap / 2) * (1 - u / margin); motif[v * tw + u] = motif[v * tw + u]! - k; motif[v * tw + tw - 1 - u] = motif[v * tw + tw - 1 - u]! + k; }
-  }
-  // the few columns where one copy's end meets the next one's beginning are drawn straight across
-  const seam = 3;
-  for (let v = 0; v < h; v++) {
-    const before = motif[v * tw + tw - 1 - seam]!, after = motif[v * tw + seam]!;
-    for (let k = -seam; k < seam; k++) motif[v * tw + ((k + tw) % tw)] = before + ((after - before) * (k + seam + 1)) / (2 * seam + 1);
-  }
-  const level = median(good.map((c) => c.level));
-  // turned so that it begins at its lowest column: the cut between two copies
-  let lowest = { sum: Infinity, u: 0 };
-  for (let u = 0; u < tw; u++) { let sum = 0; for (let v = 0; v < h; v++) sum += motif[v * tw + u]!; if (sum < lowest.sum) lowest = { sum, u }; }
-  const turned = motif.map((_, i) => motif[((i / tw) | 0) * tw + (((i % tw) + lowest.u) % tw)]!);
+  const motif = fewest(good, tw, h, one);
+  // every copy keeps its own carving and is drawn toward the shape; where it is quite unlike it (a band going over on one side and under
+  // on the other, a frame, another figure) it stays as it was read
   const counts: number[] = [];
   const out = strips.map((s, strip) => {
-    const on = good.filter((c) => c.strip === strip), result = s.z.slice();
     counts[strip] = Math.round(s.w / spacing);
-    // (a side of a border with no copy clear enough of its own is still a side of that border)
-    const from_ = on.length ? on : ends === "all" ? copies.filter((c) => c.strip === strip) : [];
-    if (!from_.length) return result;
-    const x0 = on.length ? origins[strip]! : median(from_.map((c) => c.x - c.k * spacing)), y0 = median(from_.map((c) => c.y)), height = median(from_.map((c) => c.level));
-    const made = new Float32Array(s.w * h);
-    for (let y = 0; y < h; y++) for (let x = 0; x < s.w; x++) made[y * s.w + x] = height + around(motif, tw, h, ((x - x0) / spacing) * tw, y - y0);
-    // the ends are rebuilt as far as they go on looking like the shape: a frame or another figure there stays as it was read
-    const span = Math.max(4, Math.round(tw / 8));
-    // (what a row has all along is no sign of the pattern: rails run past its ends)
-    const mean = (v: Float32Array, y: number): number => { let sum = 0; for (let x = 0; x < s.w; x++) sum += v[y * s.w + x]!; return sum / s.w; };
-    const rows = [s.z, made].map((v) => Array.from({ length: h }, (_, y) => mean(v, y)));
-    const alike = (x: number): number => {
-      let ab = 0, aa = 0, bb = 0;
-      for (let u = Math.max(0, x - span); u <= Math.min(s.w - 1, x + span); u++) for (let y = 0; y < h; y += 2) { const p = s.z[y * s.w + u]! - rows[0]![y]!, q = made[y * s.w + u]! - rows[1]![y]!; ab += p * q; aa += p * p; bb += q * q; }
-      return ab / (Math.sqrt(aa * bb) || 1);
-    };
-    let left = 0, right = s.w - 1;
-    if (ends === "alike") {
-      // from the middle outwards, as long as it goes on looking like the shape
-      left = right = Math.round((Math.min(...on.map((c) => c.x)) + Math.max(...on.map((c) => c.x + tw))) / 2);
-      while (left > 0 && alike(left - 1) > 0.25) left--;
-      while (right < s.w - 1 && alike(right + 1) > 0.25) right++;
-      // a straight step through nearly every row near an end is a frame's edge: the pattern stops there
-      const reachIn = Math.min(s.w >> 3, tw >> 1);
-      const straight = (x: number): number => { let n = 0; for (let y = 0; y < h; y++) { let most = 0; for (let u = x - 2; u <= x + 2; u++) most = Math.max(most, Math.abs(s.z[y * s.w + clamp(u + 2, 0, s.w - 1)]! - s.z[y * s.w + clamp(u - 2, 0, s.w - 1)]!)); if (most > 0.07) n++; } return n / h; };
-      let edge = { share: 0.7, x: -1 };
-      for (let x = 4; x < reachIn; x++) { const share = straight(x); if (share > edge.share) edge = { share, x }; }
-      if (edge.x >= 0) left = Math.max(left, edge.x + 6);
-      edge = { share: 0.7, x: -1 };
-      for (let x = s.w - 5; x > s.w - reachIn; x--) { const share = straight(x); if (share > edge.share) edge = { share, x }; }
-      if (edge.x >= 0) right = Math.min(right, edge.x - 6);
+    const result = s.z.slice(), sum = new Float32Array(s.w * h), weight = new Float32Array(s.w * h);
+    for (const c of good.filter((q) => q.strip === strip)) {
+      const apart = blur(motif.map((v, i) => (c.seen[i] ? Math.abs(v - c.z[i]!) : 1)), tw, h, 4);
+      for (let v0 = -4; v0 < h + 4; v0++) for (let u0 = -10; u0 < tw + 10; u0++) {
+        const x = c.x + u0, y = c.y + v0;
+        if (x < 0 || y < 0 || x >= s.w || y >= h) continue;
+        const [dx, dy] = c.flow(clamp(u0, 0, tw - 1), clamp(v0, 0, h - 1)), u = clamp(u0 - dx, 0, tw - 1), v = clamp(v0 - dy, 0, h - 1);
+        const i = y * s.w + x, k = Math.round(v) * tw + Math.round(u), w = SNAP * clamp((0.17 - apart[k]!) / 0.09, 0, 1);
+        // (where two copies meet, their nudges run into each other: no line shows between them)
+        const near = clamp((Math.min(u0, tw - 1 - u0) + 10) / 20, 0.01, 1);
+        sum[i] = sum[i]! + near * w * (c.level + sample(motif, tw, h, u, v) - s.z[i]!);
+        weight[i] = weight[i]! + near;
+      }
     }
-    for (let y = 0; y < h; y++) for (let x = 0; x < s.w; x++) {
-      const i = y * s.w + x, f = ends === "all" ? 1 : clamp(Math.min(x - left, right - x) / 6 + 1, 0, 1);
-      result[i] = result[i]! + f * (made[i]! - result[i]!);
-    }
+    for (let i = 0; i < result.length; i++) if (weight[i]) result[i] = s.z[i]! + (sum[i]! / weight[i]!) * Math.min(1, weight[i]!);
     return result;
   });
-  return { out, counts, score, copies: good.length, motif: turned, p: tw, h, level };
+  return { out, counts, score, copies: good.length, p: tw, h };
 }
 
 /** The copies' edges together, for lining up by (the edges of the shape itself are smoothed by combining). */

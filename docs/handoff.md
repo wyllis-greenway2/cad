@@ -12350,3 +12350,10 @@ typecheck, check_docs, check_words; check_i18n fails only on files not touched. 
 photo (`scan3d/compiler/ornament.ts`) with up to six choices to click, on a clean block, blended into the frames. **Run:** the code in Node
 on five of the owner's pictures; typecheck, check_docs, check_words; check_i18n and check_layers fail only on files not touched. **Not
 run:** nothing in the app's page (the choice pictures are untried); no tests.
+
+## Handoff 3390 — 2026-12-28
+
+`in_3850`, branch `claude/serene-mccarthy-1887o9`: Find shapes nudges and does not replace (`dec_scan_rebuild`): an ideal from a few settled
+copies, each block keeping its own carving; frames and rings keep detail and gain the photo's carving; mirroring by single shapes (weak:
+not the frieze's palmettes). **Run:** the code in Node on five of the owner's pictures; typecheck, check_docs, check_words; check_i18n and
+check_layers fail only on files not touched. **Not run:** nothing in the app's page; no tests.
