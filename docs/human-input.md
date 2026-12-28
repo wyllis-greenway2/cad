@@ -16683,3 +16683,9 @@ The AI asked whether to test a hexagon pin joint.
 Said after the first cutouts without a network.
 
 > hmm okay yea that is pretty bad, lets try a few other methods before we give up. So what methods are available to detect the target part? could we just do edge detection and then work in edge world instead of pixel land? is there anything we can do to get extra information from the video? like have the user rotate the phone around the part instead of rotating the part itself so that the background is constantly changing and the most constant thing in the video would be the part and the paper around it?
+
+## in_3899 — 2026-12-28 — directive
+
+On the offer to try the explosion step in a browser.
+
+> Try it in a browser
