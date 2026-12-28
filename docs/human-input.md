@@ -16627,15 +16627,32 @@ With a screen recording and a model file: the teal disc under the pointer on a s
 
 > There is this bug that happens sometimes where parts shrink and vanish as you zoom in. We had this problem earlier with the pull arrows, now we are having it with the blue teal circle thing that follows the circle.
 
-## in_3888 — 2026-12-28 — question
+## in_3888 — 2026-12-28 — directive
 
-> Hello can you help me with branch claude/exciting-ptolemy-rdfums, I am interested in what we can do with the explode tool. So it would be nice if you could explode a part, and then work on its internal surfaces, like cut things, add mating surfaces to them, add fasteners etc. Then un-explode to put all the pieces back. I believe last time we looked at this we decided not to do it because we were worried that too many downstream things could break because of history operations and knowing where things belong etc. So can we look at what can be done and what problems we might run into?
+On the offer to check the fix of the shrinking disc in a browser with the model sent.
+
+> Check with my model
 
 ## in_3889 — 2026-12-28 — directive
 
+On whether the disc under the pointer, now 32 px in radius at every zoom, should be smaller.
+
+> Keep the dot size
+
+## in_3890 — 2026-12-28 — directive
+(Asked whether the Part cutter's new features should be tested in a browser.)
+
+> Test the cutter
+
+## in_3891 — 2026-12-28 — question
+
+> Hello can you help me with branch claude/exciting-ptolemy-rdfums, I am interested in what we can do with the explode tool. So it would be nice if you could explode a part, and then work on its internal surfaces, like cut things, add mating surfaces to them, add fasteners etc. Then un-explode to put all the pieces back. I believe last time we looked at this we decided not to do it because we were worried that too many downstream things could break because of history operations and knowing where things belong etc. So can we look at what can be done and what problems we might run into?
+
+## in_3892 — 2026-12-28 — directive
+
 > I have another idea though, what if we had exploded view to offer to actually just move all parts to where they are set in the exploded view. Then all of those parts are tied to an explosion step which you can enter back into later to move all the bodies back in reverse the same amount. If you individually moved any parts since then then they wouldn't mate properly but that is probably okay as long as we warn when moving individual parts belonging to an explosion step so that the user knows it wont re-assemble later. Basically we don't need anything special, we just let the user have an ability to bulk move everything a certain amount. and remember those amounts so we can later do another move that happens to be the opposite move amounts.
 
-## in_3890 — 2026-12-28 — approval
+## in_3893 — 2026-12-28 — approval
 
 > Build the explosion step
 

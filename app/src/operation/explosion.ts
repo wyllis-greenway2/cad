@@ -1,4 +1,4 @@
-// An explosion (`dec_feature_assembly_aids`, `in_3889`, `in_3890`): the bodies really moved apart by Move steps, worked on where they stand, and moved back by as much. Nothing new for the kernel: the steps are
+// An explosion (`dec_feature_assembly_aids`, `in_3892`, `in_3893`): the bodies really moved apart by Move steps, worked on where they stand, and moved back by as much. Nothing new for the kernel: the steps are
 // ordinary moves, told apart by a number of theirs: `apart` (the explosion it is one of), `back` (the reassembly of that explosion), `room` (a move made on its own while apart that is to come back with it).
 // Pure: scenes in, plain data out.
 import type { Scene, Step } from "./scene.ts";

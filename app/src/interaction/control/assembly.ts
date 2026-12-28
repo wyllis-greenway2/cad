@@ -68,7 +68,7 @@ export function doExplodeAt(s: AppState, amount: number): AppState {
   return { ...s, exploded: at, explodeIn: null /* (the slider is followed at once) */, explodeKept: { ...keptOf(s), amount: at } };
 }
 
-/** Apply on the bar (`in_3890`): the bodies are really moved to where they are drawn, by one step of the History, and the view is left. `explosion.ts`. */
+/** Apply on the bar (`in_3893`): the bodies are really moved to where they are drawn, by one step of the History, and the view is left. `explosion.ts`. */
 export function doExplodeApply(s: AppState): AppState {
   if (s.exploded === null) return s;
   const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });

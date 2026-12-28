@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3773, in_3783, in_3826, in_3874, in_3876
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3773, in_3783, in_3826, in_3874, in_3876, in_3890
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -98,6 +98,10 @@ As built, never run (the AI's own, not reviewed): the sheet has arrows, rings an
 The human's: a button that adds a cut plane to move; a button that starts the automatic split; a selectable sheet can be copied and pasted; a right click does not put the cutter's tool away. Asked, open: what Auto cut does with planes already added.
 
 As built, never run (the AI's own, not reviewed): Auto cut keeps the planes there and adds only what is needed so no piece passes the size (flat planes square to an axis are counted; others are left as they are and not counted); Cancel goes back to them. Changing the size remakes only its own lines. + Cut plane goes across the middle of the longest side. Copy and Paste are buttons and Ctrl+C, Ctrl+V; a paste stands a tenth of the part further along. A right click ends the line being drawn.
+
+## Tried in a browser (`in_3890`)
+
+On blocks, headless. Mended (the AI's own choices, not reviewed): the cutter's buttons show from the start, not only once a whole cut exists; a straight or bent line on one face, once moved, keeps its sheet and goes through from that face; a paste stands beside its original; a sheet that Undo took is no longer picked; the knife stands on the sheet's highest corner on screen; Split part's preview has Draw more cuts in its window, and at its lines the bar has the cutter's buttons.
 
 ## Rationale
 
