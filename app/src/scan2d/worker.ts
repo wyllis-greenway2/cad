@@ -7,19 +7,28 @@ import type { LineResult, LineSource, LinesTraced, Dab } from "./compiler/linetr
 
 import { findCopies, combineCopies } from "./compiler/repeat.ts";
 import type { RepeatResult, CopyBox } from "./compiler/repeat.ts";
+import { lookFor, composed } from "./compiler/compose.ts";
+import type { Looked } from "./compiler/compose.ts";
+import type { PatternSeen } from "./ui/scanpanel.ts";
 
-export type ScanSettings = { as: "part"; level: number } | { as: LineSource; detail: number; erased: Dab[] } | { as: "filled"; dark: number; erased: Dab[] } | { as: "repeat"; box: CopyBox; removed: number[]; dark: number };
+export type ScanSettings = { as: "part"; level: number } | { as: LineSource; detail: number; erased: Dab[]; patterns?: PatternSettings } | { as: "filled"; dark: number; erased: Dab[] } | { as: "repeat"; box: CopyBox; removed: number[]; dark: number };
+/** Look for what repeats and mirrors, and put to use those ticked (`on`; null: those borne out well enough). */
+export interface PatternSettings { on: boolean[] | null; perfect: number; strict: number }
+/** Borne out over this much of the picture: ticked from the start. */
+const TICKED = 0.55;
 export interface ScanAsk { id: number; settings: ScanSettings; /** a new picture; without one, the last is used */ photo?: { data: Uint8ClampedArray; w: number; h: number } }
-export interface ScanAnswer { id: number; result: ScanResult | LineResult | RepeatResult | null }
+export interface ScanAnswer { id: number; result: ScanResult | (LineResult & { patterns?: PatternSeen[] }) | RepeatResult | null }
 
 let kept: ScanAsk["photo"];
 let part: ReturnType<typeof tracePhoto> | undefined;
 let lines: Partial<Record<LineSource, LinesTraced>> = {};
 let found: { box: string; copies: CopyBox[] } | undefined; // (the search is done once for a box)
+let looked: Partial<Record<LineSource, Looked>> = {};
+let perfected: { key: string; traced: LinesTraced } | undefined;
 self.addEventListener("message", (e: MessageEvent<ScanAsk>) => {
   const { id, settings, photo } = e.data;
-  if (photo) { kept = photo; part = undefined; lines = {}; found = undefined; }
-  let result: ScanResult | LineResult | RepeatResult | null = null;
+  if (photo) { kept = photo; part = undefined; lines = {}; found = undefined; looked = {}; perfected = undefined; }
+  let result: ScanAnswer["result"] = null;
   try {
     if (kept && settings.as === "part") {
       part ??= tracePhoto(kept);
@@ -32,9 +41,17 @@ self.addEventListener("message", (e: MessageEvent<ScanAsk>) => {
       const filled = traceFilled(kept, settings.dark, settings.erased);
       if (filled.curves.length || settings.erased.length) result = filled;
     } else if (kept && settings.as !== "part" && settings.as !== "filled" && settings.as !== "repeat") {
-      const traced = (lines[settings.as] ??= traceLines(kept, settings.as));
+      const ask = settings.patterns;
+      const seen = ask ? (looked[settings.as] ??= lookFor(kept, settings.as)) : undefined;
+      const on = seen?.patterns.map((p, i) => ask!.on?.[i] ?? p.share >= TICKED) ?? [];
+      let traced: LinesTraced;
+      if (seen && ask!.perfect > 0 && on.some(Boolean)) {
+        const key = JSON.stringify([settings.as, on, ask!.perfect, ask!.strict]);
+        if (perfected?.key !== key) perfected = { key, traced: composed(seen, on, ask!.perfect, ask!.strict) };
+        traced = perfected.traced;
+      } else traced = (lines[settings.as] ??= traceLines(kept, settings.as));
       const chosen = chooseLines(traced, settings.detail, settings.erased);
-      if (traced.strokes.length) result = chosen;
+      if (traced.strokes.length) result = seen ? { ...chosen, patterns: seen.patterns.map((p, i) => ({ kind: p.kind, axis: "axis" in p ? p.axis : "", order: "order" in p ? p.order : 0, share: p.share, on: on[i]! })) } : chosen;
     }
   } catch (error) { console.error(error); }
   self.postMessage({ id, result } satisfies ScanAnswer);

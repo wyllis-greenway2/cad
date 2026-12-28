@@ -10,12 +10,16 @@ export interface ReliefTyped { width: string; depth: string; thickness: string }
 /** How far each filter is applied, 0 to 1. */
 export interface Filters { edges: number; ground: number; crisp: number; even: number }
 export interface ReliefSays {
+  /** look for shapes; one ticked or unticked; how far to rebuild them, 0 to 1 */ find(): void; shape(index: number, on: boolean): void; pick(index: number, choice: number): void; much(share: number): void; /** how deep the photo's lines are pressed in, 0 to 1 */ lines(share: number): void;
   choose(): void; /** a size, the smoothing, the fine detail the detail depth, the mesh detail or a filter changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, filters: Filters): void;
   /** the person wants to choose the part of the photo again */ select(): void; /** the part marked is to be made */ make(): void; /** the marks go back to the corners of the photo */ whole(): void;
   /** the background cut away, or not */ cut(on: boolean): void; /** the depth model switched on or off */ useModel(on: boolean): void; /** the photo worn on the panel, or not */ colour(on: boolean): void; add(): void; save(): void; close(): void; step(which: "undo" | "redo"): void;
 }
 /** What there is so far: no picture; the photo, its part being marked; the flat photo while its depth is read; the panel. */
 export type Stage = "none" | "marking" | "waiting" | "made";
+/** A shape found on the panel (`dec_scan_rebuild`): its words, whether it is put to use, and its outlines over the photo, in shares of the width and height. */
+export interface ShapeSeen { words: string; on: boolean; boxes: [number, number, number, number][]; circles: [number, number, number][]; axis: "across" | "down" | null;
+  /** the carvings a border's unit may have, as small pictures, and the one chosen */ choices?: { pictures: HTMLCanvasElement[]; pick: number } }
 
 /** `looking`: the rows of the light and of the part's finish, shown while there is a part. */
 export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: { els: HTMLElement[]; sync(): void }) {
@@ -99,6 +103,42 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   useModel.type = "checkbox"; useModel.checked = true;
   const modelRow = panelRow(t("Depth model"), useModel);
   useModel.addEventListener("change", () => { fineRow.el.style.display = deeperRow.el.style.display = useModel.checked ? "" : "none"; say.useModel(useModel.checked); });
+  const find = textButton("Find shapes", { click: () => say.find() });
+  // the photo, small, with the outline of each shape: the one under the pointer stands out
+  const drawing = document.createElement("canvas");
+  drawing.style.cssText = `display:block;width:100%;border-radius:${RADIUS.card}`;
+  const list = document.createElement("div");
+  const rebuild = document.createElement("input");
+  rebuild.type = "range"; rebuild.min = "0"; rebuild.max = "100"; rebuild.step = "5"; rebuild.value = "100";
+  const rebuildRow = panelRow(t("Rebuild"), rebuild, "100%");
+  rebuildRow.unit.style.width = "38px";
+  rebuild.addEventListener("input", () => { rebuildRow.unit.textContent = `${rebuild.value}%`; });
+  rebuild.addEventListener("change", () => say.much(Number(rebuild.value) / 100));
+  const carve = document.createElement("input");
+  carve.type = "range"; carve.min = "0"; carve.max = "100"; carve.step = "5"; carve.value = "50";
+  const carveRow = panelRow(t("Feature lines"), carve, "50%");
+  carveRow.unit.style.width = "38px";
+  carve.addEventListener("input", () => { carveRow.unit.textContent = `${carve.value}%`; });
+  carve.addEventListener("change", () => say.lines(Number(carve.value) / 100));
+  let seenShapes: ShapeSeen[] | null = null, photoOf: HTMLCanvasElement | null = null;
+  function outline(over: number): void {
+    if (!seenShapes || !photoOf) return;
+    const w = 320, h = Math.round((w * photoOf.height) / photoOf.width), g = drawing.getContext("2d")!;
+    drawing.width = w; drawing.height = h;
+    g.drawImage(photoOf, 0, 0, w, h);
+    seenShapes.forEach((shape, i) => {
+      if (!shape.on && i !== over) return;
+      // (dark under light, so the lines show on any picture)
+      for (const [colour_, wide] of [[C.ink, i === over ? 7 : 4], [i === over ? C.teal : C.paper, i === over ? 3 : 1.5]] as const) {
+        g.strokeStyle = colour_; g.lineWidth = wide; g.beginPath();
+        for (const [x0, y0, x1, y1] of shape.boxes) g.rect(x0 * w, y0 * h, (x1 - x0) * w, (y1 - y0) * h);
+        for (const [x, y, r] of shape.circles) { g.moveTo((x + r) * w, y * h); g.arc(x * w, y * h, r * w, 0, 2 * Math.PI); }
+        if (shape.axis === "across") { g.moveTo(w / 2, 0); g.lineTo(w / 2, h); }
+        if (shape.axis === "down") { g.moveTo(0, h / 2); g.lineTo(w, h / 2); }
+        g.stroke();
+      }
+    });
+  }
   const colour = document.createElement("input");
   colour.type = "checkbox"; colour.checked = true;
   const colourRow = panelRow(t("Show photo"), colour);
@@ -109,7 +149,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   const reselect = textButton("Change the selection", { click: () => say.select() });
   const make = textButton("Make 3D", { tone: "primary", click: () => say.make() });
   const whole = textButton("Use the whole photo", { click: () => say.whole() });
-  card.append(panelTitle(t("Scan 3")), note, ask, choose, reselect, make, whole, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, ...filterRows.map((r) => r.el), coarseRow.el, triangles, colourRow.el, ...looking.els, save, buttons);
+  card.append(panelTitle(t("Scan to Impression")), note, ask, choose, reselect, make, whole, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, find, drawing, list, rebuildRow.el, carveRow.el, deeperRow.el, fineRow.el, ...filterRows.map((r) => r.el), coarseRow.el, triangles, colourRow.el, ...looking.els, save, buttons);
   const ofPanel = [reselect, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, ...filterRows.map((r) => r.el), coarseRow.el, triangles, colourRow.el, ...looking.els];
   // a small turning mark, in a corner, while the depth is being read
   const wait = document.createElement("div");
@@ -133,6 +173,35 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
       smooth.value = String(Math.round(smoothing * 100)); fine.value = String(Math.round(detail * 100)); deeper.value = String(Math.round(boost * 100));
       deeperRow.unit.textContent = `${deeper.value}%`;
       useModel.checked = model; colour.checked = photo;
+    },
+    /** The shapes found (null: not looked for, and the button offers to), over this photo, and how far they are rebuilt. `can`: there is a depth to look in. */
+    shapes(seen: ShapeSeen[] | null, photo: HTMLCanvasElement | null, much: number, lines: number, can: boolean): void {
+      seenShapes = seen; photoOf = photo;
+      find.style.display = can && !seen ? "" : "none";
+      drawing.style.display = list.style.display = rebuildRow.el.style.display = can && seen?.length ? "" : "none";
+      rebuild.value = String(Math.round(much * 100)); rebuildRow.unit.textContent = `${rebuild.value}%`;
+      carveRow.el.style.display = can && seen ? "" : "none";
+      carve.value = String(Math.round(lines * 100)); carveRow.unit.textContent = `${carve.value}%`;
+      list.replaceChildren(...(seen ?? []).flatMap((shape, i) => {
+        const tick = document.createElement("input");
+        tick.type = "checkbox"; tick.checked = shape.on;
+        tick.addEventListener("change", () => say.shape(i, tick.checked));
+        const row = panelRow(shape.words, tick);
+        row.el.addEventListener("pointerenter", () => outline(i));
+        row.el.addEventListener("pointerleave", () => outline(-1));
+        if (!shape.choices || !shape.on) return [row.el];
+        // the carvings the unit may have: the person knows at a glance which is the flower
+        const strip = document.createElement("div");
+        strip.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.close};margin:${SPACE.close} 0`;
+        shape.choices.pictures.forEach((picture, choice) => {
+          const chosen = choice === shape.choices!.pick;
+          picture.style.cssText = `width:72px;height:72px;cursor:pointer;box-sizing:border-box;border-radius:${RADIUS.card};border:${lineOf(chosen ? C.teal : "transparent", "heavy", "solid")}`;
+          picture.addEventListener("click", () => say.pick(i, choice));
+          strip.appendChild(picture);
+        });
+        return [row.el, strip];
+      }));
+      outline(-1);
     },
     /** The triangles the panel has. */
     count(n: number): void { triangles.textContent = `${n.toLocaleString()} ${t("triangles")}`; },

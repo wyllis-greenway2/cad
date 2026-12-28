@@ -1,14 +1,19 @@
-# Scan 3: a picture of a carving made into a 3D panel
+# Scan to Impression (the folder's first name, Scan 3): a picture of a carving made into a 3D panel
 
-**⋯ → Scan 3.** A trial (`dec_scan3d`), kept in this one folder so it can be taken out.
+**⋯ → Scan to Impression.** A trial (`dec_scan3d`), kept in this one folder so it can be taken out.
 The plain background is cut off, the depth comes from a depth model (Depth Anything V2 Small, with a little of the light and shade for the
 fine carving; switched off, or if it cannot run, light and shade alone: bright stands out, dark is cut in), and the panel can be
 added to the model as a mesh body or saved as a `.glb` with the picture's colour on it.
+
+**Find shapes** (`compiler/shapes.ts`, `dec_scan_rebuild`), once the depth is read: straight frames, an even border, round rims, a repeat of
+any size (`compiler/repeat.ts`) and a mirror are looked for, listed with ticks and drawn over a small copy of the photo; the ticked ones are built into the depth, as far as **Rebuild** says.
+A border whose unit is carved takes its carving from the photo (`compiler/ornament.ts`); the likely carvings are shown to pick from.
 
 ## Limits
 
 - One picture holds no depth: the model guesses it, and without the model a dark stain reads as a hole and a bright one as a bump.
 - The picture should be taken straight on: a slant is not undone.
+- Shapes are looked for on a whole rectangle only, and their outlines cannot be moved.
 - A background that is not plain is kept as part of the panel. Holes right through the panel are not cut.
 - A mesh body in the model has no colour.
 
@@ -43,7 +48,7 @@ are non-commercial: never put one of those in its place. The training pictures' 
 
 ## Texts only this folder uses
 
-- "Scan 3"
+- "Scan to Impression"
 - "Smoothing"
 - "Save with colour"
 - "Add to model"
@@ -69,3 +74,11 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "Reading the depth. This can take a minute."
 - "Drag to turn. The depth comes from the depth model."
 - "The depth model could not run. The depth is guessed from light and shade."
+- "Find shapes"
+- "Rebuild"
+- "Straight frame"
+- "Round rim"
+- "Repeated pattern, {0} times"
+- "Even border, {0} by {1}"
+- "Looking for shapes."
+- "No shapes were found."

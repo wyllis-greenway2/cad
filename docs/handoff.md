@@ -12339,3 +12339,64 @@ the handle (`prototypes/scan-fresh/fit/README.md`). The owner was asked whether 
 ## Handoff 3390 — 2026-12-28
 
 `in_3852`: Scan 3 has an **Even depth** slider (`scan3d/compiler/filters.ts`). typecheck and check_docs pass; nothing run in a browser.
+
+## Handoff 3391 — 2026-12-27
+
+`in_3853`, branch `claude/serene-mccarthy-1887o9` (started from the main line). (1) The rows are Scan to Sketch, Scan to Impression and
+Scan to 3D (`dec_scan_names`). (2) Line art has **Find patterns**, with ticks, Perfect and Strictness (`dec_scan_compose`,
+`scan2d/compiler/compose.ts`). **Run:** the finder and tracer in Node on the owner's pictures; typecheck, check_docs, check_words; check_i18n
+and check_layers fail only on files not touched (`picture-thread.ts`, `picture-worker.ts`, `shared/memory.ts`). **Not run:** nothing in the
+app's page (the panel and the thread are untried); no tests. On the grey mandala one setting takes about 8 s or more.
+
+## Handoff 3392 — 2026-12-27
+
+`in_3854`: experiment `prototypes/scan-zones/` (zones first, then the order in each): flower and vine borders found, rings not. The app is
+unchanged since 3379. Main line merged in. **Run:** the experiment, typecheck, check_docs. **Not run:** no tests, nothing in a browser.
+
+## Handoff 3393 — 2026-12-27
+
+`in_3855`: experiment `prototypes/scan-zones/depth.py`: the depth model's grooves cut the flower border right on all four sides; offered,
+not built into the app. **Run:** the experiment, check_docs. **Not run:** no tests, nothing in a browser.
+
+## Handoff 3394 — 2026-12-27
+
+`in_3856`: experiment `prototypes/scan-zones/rebuild.py`: the depth reading of the deity panel rebuilt with straight frames, true circles,
+one evenly spaced flower and a partial mirror; offered for the app, not built. **Run:** the experiment, check_docs. **Not run:** no tests,
+nothing in a browser.
+
+## Handoff 3395 — 2026-12-27
+
+`in_3857`, branch `claude/serene-mccarthy-1887o9`: Scan to Impression has **Find shapes** (`dec_scan_rebuild`, `scan3d/compiler/shapes.ts`):
+straight frames, an even border, round rims, an optional mirror, with ticks and Rebuild. **Run:** the code in Node on four of the owner's
+pictures; typecheck, check_docs, check_words; check_i18n and check_layers fail only on files not touched. **Not run:** nothing in the app's
+page (the button, list and outlines are untried); no tests.
+
+## Handoff 3396 — 2026-12-28
+
+`in_3858`, branch `claude/serene-mccarthy-1887o9`: one repeat finder of any size (`scan3d/compiler/repeat.ts`) with patch-by-patch
+lining up; Find shapes now finds the frieze and keeps the border's flowers. **Run:** the code in Node on five of the owner's pictures;
+typecheck, check_docs, check_words; check_i18n fails only on files not touched. **Not run:** nothing in the app's page; no tests.
+
+## Handoff 3397 — 2026-12-28
+
+`in_3859`, branch `claude/serene-mccarthy-1887o9`: no averaging (the clearest copy, mended); a carved border takes its carving from the
+photo (`scan3d/compiler/ornament.ts`) with up to six choices to click, on a clean block, blended into the frames. **Run:** the code in Node
+on five of the owner's pictures; typecheck, check_docs, check_words; check_i18n and check_layers fail only on files not touched. **Not
+run:** nothing in the app's page (the choice pictures are untried); no tests.
+
+## Handoff 3398 — 2026-12-28
+
+`in_3860`, branch `claude/serene-mccarthy-1887o9`: Find shapes nudges and does not replace (`dec_scan_rebuild`): an ideal from a few settled
+copies, each block keeping its own carving; frames and rings keep detail and gain the photo's carving; mirroring by single shapes (weak:
+not the frieze's palmettes). **Run:** the code in Node on five of the owner's pictures; typecheck, check_docs, check_words; check_i18n and
+check_layers fail only on files not touched. **Not run:** nothing in the app's page; no tests.
+
+## Handoff 3399 — 2026-12-28
+
+`in_3861`, branch `claude/serene-mccarthy-1887o9`: **Feature lines** slider in Scan to Impression (`compiler/lines.ts`): the photo's carved
+lines pressed into the depth. **Run:** the code in Node on the owner's pictures; typecheck, check_docs, check_words. **Not run:** nothing in
+the app's page; no tests. Known: plain stone picks up its pitting.
+
+## Handoff 3400 — 2026-12-28
+
+`in_3863`: `claude/serene-mccarthy-1887o9` merged into the main line: the three Scan rows, Find patterns (Scan to Sketch), Find shapes and Feature lines (Scan to Impression), beside the four filter sliders. Its records are renumbered (`in_3853`-`in_3862`, Handoffs 3391-3399). Order on the depth: shapes and feature lines, then the filters, then Detail depth. typecheck, check_docs, check_words pass; check_i18n and check_layers fail only as pinned. Nothing run in a browser.
