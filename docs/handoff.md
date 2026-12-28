@@ -12548,3 +12548,7 @@ owner's view of it, one command for the whole run, and a second object.
 ## Handoff 3435 — 2026-12-28
 
 `in_3900`: the cut over an edge, and a bent line on one face, now split (see `dec_part_cutter`). **Run:** headless page checks on blocks, typecheck, check_docs, check_i18n, check_words. **Not run:** unit tests, curved parts, meshes.
+
+## Handoff 3436 — 2026-12-28
+
+`in_3902`, `in_3903` (`dec_traced_trim`): each built-in trim's depth now follows common stock thickness by face width (from search-result listings; the catalog files themselves could not be fetched), the quarter round is a plain quarter circle, the picture list shows true proportions. **Run:** typecheck and the record checks. **Not run:** no tests or page check.

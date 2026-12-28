@@ -16694,3 +16694,13 @@ On the offer to try the explosion step in a browser.
 (Asked about the cut over the edge that would not go through.)
 
 > Look into that cut
+
+## in_3902 — 2026-12-28 — question
+On the trim shapes.
+
+> should we get genuine trim profiles from a wood working catalog or maybe a place where wood workers can actually buy real profiles?
+
+## in_3903 — 2026-12-28 — approval
+To the AI's offer: draw the built-in shapes itself, not copy a seller's drawings, to the proportions and sizes real trim comes in.
+
+> yes, redraw them to real trim proportions

@@ -9,12 +9,13 @@ const SECTION: Record<Profile, string> = { round: "Trim: round", bead: "Trim: be
 
 const SIDE = { middle: "On line: middle", outer: "On line: outer edge", inner: "On line: inner edge", left: "On line: left edge", right: "On line: right edge", both: "On edge: over both", one: "On edge: one face", other: "On edge: other face" } as const;
 
-export interface TrimPicture { id: Profile; /** the top of the section: across from -1 to 1, up from 0 to 1 */ points: readonly (readonly [number, number])[] }
+export interface TrimPicture { id: Profile; /** the top of the section: across from -1 to 1, up from 0 to 1 */ points: readonly (readonly [number, number])[]; /** its depth for its width */ ratio: number }
 
-/** A section drawn as the end of a stick of it. */
-const picture = (points: TrimPicture["points"]): string => {
-  const d = points.map(([u, h]) => `${(24 + u * 20).toFixed(1)} ${(24 - h * 18).toFixed(1)}`).join("L");
-  return `<svg viewBox="0 0 48 30" width="56" height="35" aria-hidden="true"><path d="M4 27L${d}L44 27Z" fill="${C.tealHover}" stroke="${C.tealStrong}" stroke-width="1.4" stroke-linejoin="round"/></svg>`;
+/** A section drawn as the end of a stick of it, as deep for its width as the trim is. */
+const picture = (points: TrimPicture["points"], ratio: number): string => {
+  const wide = Math.min(44, 27 / ratio), high = wide * ratio, left = 24 - wide / 2;
+  const d = points.map(([u, h]) => `${(24 + (u * wide) / 2).toFixed(1)} ${(28 - h * high).toFixed(1)}`).join("L");
+  return `<svg viewBox="0 0 48 30" width="96" height="60" aria-hidden="true"><path d="M${left.toFixed(1)} 28L${d}L${(left + wide).toFixed(1)} 28Z" fill="${C.tealHover}" stroke="${C.tealStrong}" stroke-width="0.8" stroke-linejoin="round"/></svg>`;
 };
 
 export function createMoldingBar(press: (what: "mode" | "draw" | "side" | "crest" | "sketch" | { profile: Profile }) => void, pictures: readonly TrimPicture[]) {
@@ -42,8 +43,8 @@ export function createMoldingBar(press: (what: "mode" | "draw" | "side" | "crest
     return b;
   };
   const open = (): void => {
-    list.replaceChildren(...pictures.map((p) => tile(picture(p.points), SECTION[p.id], () => press({ profile: p.id }), p.id === chosen)),
-      tile(picture([[-1, 0.2], [-0.5, 0.2], [-0.2, 0.9], [0.2, 0.5], [0.6, 1], [1, 0.3]]), "From a sketch", () => press("sketch"), chosen === "own"));
+    list.replaceChildren(...pictures.map((p) => tile(picture(p.points, p.ratio), SECTION[p.id], () => press({ profile: p.id }), p.id === chosen)),
+      tile(picture([[-1, 0.2], [-0.5, 0.2], [-0.2, 0.9], [0.2, 0.5], [0.6, 1], [1, 0.3]], 0.5), "From a sketch", () => press("sketch"), chosen === "own"));
     list.style.display = "grid";
   };
   const draw = button("Draw: freehand", () => press("draw")), profile = button("Trim: round", () => (list.style.display === "none" ? open() : shut())), mode = button("Raised", () => press("mode")), side = button("On line: middle", () => press("side")), crest = button("Crest: peaked", () => press("crest"));
