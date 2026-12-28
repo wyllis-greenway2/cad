@@ -12611,3 +12611,8 @@ pictures added to `prototypes/carving-tiles`. **Run:** the prototype's scripts, 
 
 `in_3916`: twenty carving textures imagined, as image-generator prompts (`docs/catalog/texture_prompts.md`); waiting for the person to choose.
 **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3450 — 2026-12-28
+
+`in_3918`: the edge step is fast and nudges the numbers the right way, with visible faults at rim, foot and handle.
+Next if pursued: keep only edges with the right inside and outside colours, leave the foot alone, smooth more.

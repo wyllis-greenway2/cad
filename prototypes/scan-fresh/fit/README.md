@@ -195,3 +195,10 @@ Network only on disputed frames (`dispute.py`, `in_3912`), over depth + edge fit
 180-frame BiRefNet model (not ground truth), median / 95% / 99% in mm: depth + edges 0.60 / 1.71 / 1.85; plus BiRefNet
 on 20 evenly spaced 0.62 / 1.37 / 1.55; on 20 disputed 0.66 / 1.56 / 1.71. **Disputed frames were no better than even
 spacing**, probably because the fitted outlines start from the model and so agree with it (median mismatch 0.2%).
+
+Edge-to-surface step, first version (`edgefit.py`, `in_3918`): moves the mesh itself onto image edges, 180 frames, six
+rounds, about 90 s (frame reading included). Outer-surface gap to the 180-frame BiRefNet model (`score.py`), median /
+95% / 99% mm: depth 60 start 0.69 / 1.64 / 2.55, after 0.64 / 1.61 / 2.00; depth 20 start 0.86 / 3.75 / 7.64, after
+0.79 / 2.41 / 9.03; depth + cutouts + carve 0.61 / 1.71 / 1.85. **Not yet better to look at**: a ridge round the rim,
+lumps at the foot, a ragged handle. It cannot change the mesh's topology, so holes in a rough start stay. Depth-only
+starts also hold a closed pocket inside the mug, left out of the score.

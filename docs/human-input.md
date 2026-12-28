@@ -16772,3 +16772,13 @@ Answering "Should I try a pilot of about 10 tiles to see whether they tile and c
 After the pilot tiles, to the offer of a catalog picker.
 
 > Okay lets start with just textures. Can you imagine up a bunch of beautiful ornate carvings and I can select the ones I like? are you a good AI model for that or should we go to an image based AI model to help us?
+
+## in_3917 — 2026-12-28 — directive
+Said when asking for a fresh design of the whole scanning pipeline.
+
+> Okay lets think creatively. What can we do to arrive at a good model with all the tools we have, only using tools for what they are good at? lets go back to the drawing board and think of any assembly of the pieces we have, and possibly new pieces we could create or research, to arrive at at the best model we can as fast as we can
+
+## in_3918 — 2026-12-28 — approval
+Answering "Should I prototype the edge-to-surface step first, on your mug?".
+
+> Prototype the edge step
