@@ -111,25 +111,8 @@ function finished(shader: { uniforms: Record<string, unknown>; vertexShader: str
     .replace("#include <lights_fragment_maps>", `#include <lights_fragment_maps>
 #if defined( RE_IndirectDiffuse )
 iblIrradiance *= uSoft;
-#endif`)
-    .replace("#include <opaque_fragment>", `${GLOSS_LIMITS}
-#include <opaque_fragment>`);
+#endif`);
 }
-
-/**
- * The gloss on a body kept between two limits: bright reflections are pressed under a ceiling that leaves the body's own colour room, so a face looked at straight does not turn white; and every face keeps a faint sheen
- * that differs with the way it faces and grows where it turns from the eye, so a shape reads when no light lines up with it. It stands still in the world: nothing adjusts as time goes.
- */
-const GLOSS_LIMITS = `{
-  vec3 gloss = max(outgoingLight - totalDiffuse - totalEmissiveRadiance, vec3(0.0));
-  float g = max(gloss.r, max(gloss.g, gloss.b));
-  float top = clamp(0.8 - dot(totalDiffuse, vec3(0.2126, 0.7152, 0.0722)), 0.15, 0.5), knee = 0.6 * top;
-  float held = g > knee ? knee + (top - knee) * (1.0 - exp(-(g - knee) / (top - knee))) : g;
-  float matte = clamp(-(uAllGloss >= 0.0 ? uAllGloss * 2.0 - 1.0 : vGloss * 2.0), 0.0, 1.0);
-  float faces = 0.5 + 0.5 * dot(inverseTransformDirection(normal, viewMatrix), vec3(0.48, -0.6, 0.64));
-  float least = (0.012 + 0.018 * faces + 0.05 * pow(1.0 - saturate(dot(normal, geometryViewDir)), 3.0)) * (1.0 - 0.7 * matte);
-  outgoingLight += gloss * (g > 0.0 ? held / g : 1.0) + vec3(max(least - held, 0.0)) - gloss;
-}`;
 
 /** A material wearing a picture that can fade into the body's own grey (`photo` 1 the picture, 0 the grey), with a finish of its own in place of the bodies'. */
 export function worn(m: THREE.Material, own: { photo: { value: number }; plain: { value: THREE.Color }; finish: { value: number } }): void {

@@ -16506,3 +16506,7 @@ Asked whether 50% is the right strength for the feature lines (`dec_scan_rebuild
 Integrate the pattern work of branch `claude/serene-mccarthy-1887o9` into the main line.
 
 > okay branch claude/serene-mccarthy-1887o9 has a bunch of really good stuff developed to help offer enhancement tools for impressions, it has pattern recognition and enhancement, can you integrate this stuff?
+
+## in_3864 — 2026-12-28 — directive
+
+> Okay the dynamic lighting is not great, can we turn it back off?

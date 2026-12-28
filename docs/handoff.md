@@ -12405,3 +12405,7 @@ the app's page; no tests. Known: plain stone picks up its pitting.
 
 The second mug scan now gives a whole, smooth model (`prototypes/scan-fresh/fit/README.md`). Next: the owner's real
 measurements, a second object, and folding `calibrate.py` and `track.py` into one run.
+
+## Handoff 3402 — 2026-12-28
+
+`in_3864`. The gloss floor and ceiling and the upright studio are both taken out (`view/content.ts`, `view/studio.ts` as before them). `typecheck`, `check_docs` only.
