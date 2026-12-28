@@ -12574,7 +12574,7 @@ to outlines (`depthcut.py`) gets the top wrong.
 
 `in_3908`: the browser check run again. After an uncounted lone move, Reassemble moved the mated body in the same step; one Undo and Redo took and gave both; the earlier cases behaved as before. No page errors. No code changed. No tests run.
 
-## Handoff 3444 — 2026-12-28
+## Handoff 3442 — 2026-12-28
 
 `in_3909`: picture on a surface, then carve. Read the code; proposal in `q_surface_picture`, awaiting the human.
 Only change in code: the Carve face window stays on a press outside it (`interaction/carving.ts`); the view still cannot
@@ -12586,7 +12586,7 @@ to `claude/exciting-ptolemy-rdfums`. No tests run.
 `in_3910`: a skin tool comes first. Proposal written in `q_surface_picture` (sticker, repeating material, full wrap);
 offered a prototype of the sticker on a statue mesh, not started. No code changed, no tests run.
 
-## Handoff 3442 — 2026-12-28
+## Handoff 3444 — 2026-12-28
 
 `in_3911`: skin tool planned (`dec_skin_tool`, replaces `q_surface_picture`; `docs/skin_plan.md`). Press-on from the
 view proposed as the first to prototype; awaiting the human. No code changed, no tests run.
