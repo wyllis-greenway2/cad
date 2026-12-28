@@ -12459,4 +12459,4 @@ minutes. Not yet run end to end with both.
 
 ## Handoff 3414 — 2026-12-28
 
-`in_3875`: + Cut plane, Auto cut, sheet copy and paste, right click keeps the pen. **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser.
+`in_3876`: + Cut plane, Auto cut, sheet copy and paste, right click keeps the pen. **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser.
