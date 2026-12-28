@@ -16543,3 +16543,7 @@ With a screenshot of the ⋯ list open over the Light and quality window.
 Said after seeing the fast model beside the slow one.
 
 > why dont we see if there is any intelligent ways we can just clean up the fast model, and then keep the slow model as a backup for when it really needs a good render accuracy
+
+## in_3872 — 2026-12-28 — directive
+
+> Also drag select is not really working? I thought it was clicking both mouse buttons and dragging. is it not? If you go to a mesh, then select deform cage, then try to drag select many points it doesn't work. Maybe we should have another key binding that is easier? like ctrl plus mouseclick drag? What do you think?

@@ -24,6 +24,9 @@ export function createDeformUi(host: HTMLElement, on: { flatten(amount: number):
   points.style.display = "none"; points.style.flex = "none"; points.style.whiteSpace = "nowrap";
   onPress(points, () => on.points());
   const dots: SVGCircleElement[] = [];
+  const area = document.createElementNS(NS, "rect"); // (a drag select's rectangle)
+  area.style.cssText = `display:none;fill:${C.teal};fill-opacity:.12;stroke:${C.teal};stroke-width:1.5;stroke-dasharray:5 4`;
+  svg.append(area);
   const arrows = [0, 1, 2].map((k) => {
     const g = document.createElementNS(NS, "g"), line = document.createElementNS(NS, "line"), head = document.createElementNS(NS, "polygon"), name = document.createElementNS(NS, "text");
     line.style.cssText = `stroke:${C.teal};stroke-width:3`; head.style.fill = C.teal;
@@ -96,6 +99,13 @@ export function createDeformUi(host: HTMLElement, on: { flatten(amount: number):
         c.style.fill = picked.has(i) ? C.teal : "#fff";
       });
     },
-    hide(): void { move.style.display = "none"; flat.style.display = "none"; points.style.display = "none"; svg.style.display = "none"; },
+    /** the rectangle being dragged, two corners on the page; null: none */
+    box(of: readonly [number, number, number, number] | null): void {
+      area.style.display = of ? "" : "none";
+      if (!of) return;
+      const [x0, y0, x1, y1] = of;
+      area.setAttribute("x", String(Math.min(x0, x1))); area.setAttribute("y", String(Math.min(y0, y1))); area.setAttribute("width", String(Math.abs(x1 - x0))); area.setAttribute("height", String(Math.abs(y1 - y0)));
+    },
+    hide(): void { area.style.display = "none"; move.style.display = "none"; flat.style.display = "none"; points.style.display = "none"; svg.style.display = "none"; },
   };
 }

@@ -2721,6 +2721,37 @@ let deformJob: Deforming | null = null;
 let deformDrag: { id: number; handle: number; axis: 0 | 1 | 2 | null; x: number; y: number; at: Vec3; /** the handle was picked before this press */ was: boolean; moved: boolean } | null = null;
 const deformPicked = new Set<number>(); // (the cage's points that move together)
 let deformAway: { id: number; x: number; y: number } | null = null; // (a press beside the points: let go where it was, it drops the pick)
+// A drag select of the cage's points: Ctrl and a drag, both buttons, or a press held still beside the points (the app's own rectangle does not reach them)
+let deformBox: { id: number; x0: number; y0: number; x: number; y: number; add: boolean } | null = null;
+let deformWait: ReturnType<typeof setTimeout> | null = null;
+/** The press the view has, beside the points (it turns the view, or opens the menu), until it moves or is let go. */
+let deformViews: Extract<RawInput, { id: number }> | null = null;
+function deformUnwait(): void { if (deformWait !== null) clearTimeout(deformWait); deformWait = null; }
+/** The rectangle begins at a press; a press the view already had is taken back from it. */
+function deformBoxFrom(press: Extract<RawInput, { id: number }>, add: boolean): void {
+  deformUnwait();
+  if (deformViews) for (const i of recognizer.feed({ ...deformViews, kind: "cancel" })) dispatch(i);
+  deformViews = null; deformAway = null;
+  deformBox = { id: press.id, x0: press.x, y0: press.y, x: press.x, y: press.y, add };
+  deformBoxDraw();
+}
+function deformBoxDraw(): void {
+  const page = host.getBoundingClientRect(), b = deformBox;
+  deformUi.box(b ? [b.x0 + page.left, b.y0 + page.top, b.x + page.left, b.y + page.top] : null);
+}
+/** The rectangle is let go: the points in it are picked, with those picked already when adding. One hardly dragged is a click. */
+function deformBoxEnd(): void {
+  const b = deformBox!, page = host.getBoundingClientRect(), at = deformScreen().map((p) => [p[0] - page.left, p[1] - page.top] as const);
+  deformBox = null;
+  if (Math.hypot(b.x - b.x0, b.y - b.y0) < 4) {
+    const i = at.findIndex((p) => Math.hypot(p[0] - b.x, p[1] - b.y) < 12);
+    if (i < 0) { if (!b.add) deformPicked.clear(); } else if (deformPicked.has(i)) deformPicked.delete(i); else deformPicked.add(i);
+  } else {
+    if (!b.add) deformPicked.clear();
+    at.forEach((p, i) => { if (p[0] >= Math.min(b.x0, b.x) && p[0] <= Math.max(b.x0, b.x) && p[1] >= Math.min(b.y0, b.y) && p[1] <= Math.max(b.y0, b.y)) deformPicked.add(i); });
+  }
+  deformBoxDraw(); deformDots();
+}
 let deformPress: Extract<RawInput, { id: number }> | null = null; // (kept for the view, should a second finger come)
 const deformUi = createDeformUi(document.body, {
   flatten: (amount) => { deformJob?.setFlat(amount); if (deformJob && !deformJob.warped()) say("Flatten: nothing to take out, one face is already flat"); deformDraw(); keepDraft(); },
@@ -2788,7 +2819,7 @@ function deformOpen(): void {
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
   deformDraw();
 }
-function deformEnd(): void { deformJob = null; deformPicked.clear(); deformAway = null; deformDrag = null; deformPress = null; view.setSculpt(null); deformUi.hide(); dropDraft(); dirty = true; }
+function deformEnd(): void { deformUnwait(); deformBox = null; deformViews = null; deformJob = null; deformPicked.clear(); deformAway = null; deformDrag = null; deformPress = null; view.setSculpt(null); deformUi.hide(); dropDraft(); dirty = true; }
 function deformDone(): boolean {
   if (deformJob && !applied(deformJob.command(scene(state.session)))) return false;
   deformEnd();
@@ -2802,6 +2833,22 @@ function deformCancel(): void {
 function deformInput(raw: RawInput): boolean {
   if (!deformJob) return false;
   if (raw.kind !== "down" && raw.kind !== "move" && raw.kind !== "up" && raw.kind !== "cancel") return false;
+  if (deformBox) {
+    if (raw.id !== deformBox.id) { deformBox = null; deformBoxDraw(); return false; } // (a second finger: the two are the view's)
+    if (raw.kind === "move") { deformBox = { ...deformBox, x: raw.x, y: raw.y }; deformBoxDraw(); }
+    else if (raw.kind === "up") deformBoxEnd();
+    else if (raw.kind === "cancel") { deformBox = null; deformBoxDraw(); }
+    return true;
+  }
+  if (deformViews) {
+    // (the other of the two mouse buttons, pressed while the first is still: a rectangle, as everywhere in the app)
+    if (raw.kind === "down" && raw.id === deformViews.id && raw.button !== deformViews.button && (raw.button === 0 || raw.button === 2)) { deformBoxFrom(raw, raw.mods.shift); return true; }
+    if (raw.kind === "down" || raw.kind !== "move" || Math.hypot(raw.x - deformViews.x, raw.y - deformViews.y) > settings.view.clickMovePx) { deformUnwait(); deformViews = null; }
+  }
+  if (raw.kind === "down" && !menu.open && !ring.open) {
+    if (raw.button === 0 && raw.mods.ctrl) { deformBoxFrom(raw, raw.mods.shift); return true; }
+    if (raw.button === 2) deformViews = raw;
+  }
   if (deformDrag && raw.id !== deformDrag.id) { // (a second finger: the two are the view's)
     deformJob.drag([0, 0, 0]); deformJob.drop(); deformDrag = null; deformDraw();
     if (deformPress) for (const i of recognizer.feed(deformPress)) dispatch(i);
@@ -2819,7 +2866,13 @@ function deformInput(raw: RawInput): boolean {
       const t1 = Math.min(1, Math.max(0, (px * sx + py * sy) / (sx * sx + sy * sy || 1))), d = Math.hypot(px - sx * t1, py - sy * t1); // (how far the pointer is from the arrow)
       if (d < off) { off = d; axis = a.axis; }
     }
-    if (best < 0 && axis === null) { deformAway = raw.mods.shift ? null : { id: raw.id, x: raw.x, y: raw.y }; return false; }
+    if (best < 0 && axis === null) {
+      deformAway = raw.mods.shift ? null : { id: raw.id, x: raw.x, y: raw.y };
+      deformViews = raw;
+      deformUnwait();
+      deformWait = setTimeout(() => { deformWait = null; if (deformJob && deformViews === raw) deformBoxFrom(raw, raw.mods.shift); }, settings.input.boxHoldMs);
+      return false;
+    }
     deformAway = null;
     // (Shift, or a finger, adds to the pick; a plain click on a point not picked picks it alone; a picked one takes the others with it)
     const was = best >= 0 && deformPicked.has(best);

@@ -12443,3 +12443,7 @@ Speed: u2net cuts the cutout step from about 55 minutes to 2, and model building
 
 `in_3871`: quick u2net result, BiRefNet for accuracy. BiRefNet on 60 frames is a good middle (about 10 minutes).
 Awaiting the owner's view of the three results, then the scan screen in `app/`.
+
+## Handoff 3411 — 2026-12-28
+
+`in_3872`. The Deform cage held back the app's drag select (`inhand.ts` `HELD`). It now draws its own over the cage points: both mouse buttons, a press held still, or Ctrl (Cmd) and a drag; Shift adds. Ctrl+drag is in the cage only; app-wide it is offered to the owner (a held Ctrl rectangle takes out of the selection there, `in_257`). `typecheck`, `check_docs`, `check_i18n` only; not tried in a browser.
