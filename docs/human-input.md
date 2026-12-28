@@ -16446,3 +16446,8 @@ whole blocks of the frieze mirrored.
 The parts no pattern rebuilds look smoothed over (`dec_scan_rebuild`): add their feature lines to the surface.
 
 > okay that is better, now what about the other parts that arent participating in the reconstruction from patterns? they seem bland and really smoothed over, maybe we use some of our earlier edge detection to add feature lines to then and then use that to pull or push those lines as impressions into the surface to add detail?
+
+## in_3852 — 2026-12-28 — approval
+Asked whether 50% is the right strength for the feature lines (`dec_scan_rebuild`).
+
+> 50% is good
