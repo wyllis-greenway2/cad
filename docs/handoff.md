@@ -12507,3 +12507,7 @@ The disc under the pointer shrank away on zooming in (`in_3887`): its size was a
 ## Handoff 3425 — 2026-12-28
 
 The disc fix checked in the browser with the human’s model (`in_3888`): zooming 30 wheel steps on four faces the disc stayed 32 px in radius; by the old sizing it went from 34 px to 740 and more on some faces, and down to 11 px (on the floor, 19 px to nothing). No code change. It is now 32 px at the whole-model view too, where it was often smaller.
+
+## Handoff 3426 — 2026-12-28
+
+The disc under the pointer stays 32 px in radius (`in_3889`); no code change.

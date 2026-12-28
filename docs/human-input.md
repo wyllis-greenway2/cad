@@ -16632,3 +16632,9 @@ With a screen recording and a model file: the teal disc under the pointer on a s
 On the offer to check the fix of the shrinking disc in a browser with the model sent.
 
 > Check with my model
+
+## in_3889 — 2026-12-28 — directive
+
+On whether the disc under the pointer, now 32 px in radius at every zoom, should be smaller.
+
+> Keep the dot size
