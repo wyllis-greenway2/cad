@@ -16782,3 +16782,8 @@ Said when asking for a fresh design of the whole scanning pipeline.
 Answering "Should I prototype the edge-to-surface step first, on your mug?".
 
 > Prototype the edge step
+
+## in_3919 — 2026-12-28 — approval
+Answering "Should I try fixing those faults, or leave this and time a full run of today's best method?".
+
+> Fix the edge step

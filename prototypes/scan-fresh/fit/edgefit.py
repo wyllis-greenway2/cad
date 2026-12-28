@@ -30,6 +30,7 @@ if np.einsum("ij,ij->i", a - verts.mean(0), np.cross(b - verts.mean(0), c - vert
 
 wanted = {int(p["frame"][n]): n for n in index}
 cap, grads, i = cv2.VideoCapture(W + "/v1.mp4"), {}, -1
+frames = {}
 while True:
     ok, im = cap.read()
     if not ok:
@@ -39,6 +40,7 @@ while True:
         soft = cv2.GaussianBlur(im[:H, :Wd], (0, 0), 1.2).astype(np.float32)
         gx, gy = cv2.Scharr(soft, cv2.CV_32F, 1, 0), cv2.Scharr(soft, cv2.CV_32F, 0, 1)
         grads[wanted[i]] = (gx / 32, gy / 32)
+        frames[wanted[i]] = im[:H, :Wd].copy()
 print(f"read frames {time.time() - start:.0f} s", flush=True)
 
 edges = np.unique(np.sort(np.r_[tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]], axis=1), axis=0)
@@ -61,6 +63,7 @@ def normals():
     return n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-12)
 
 
+start_verts = verts.copy()
 rounds = [24, 18, 12, 9, 7, 5]  # how far to look across the outline, pixels of the 1440 frame
 for round_, reach in enumerate(rounds):
     nrm = normals()
@@ -81,6 +84,15 @@ for round_, reach in enumerate(rounds):
         pts = pts[(pts[:, 0] > 4) & (pts[:, 0] < Wd - 5) & (pts[:, 1] > 4) & (pts[:, 1] < H - 5)]
         if not len(pts):
             continue
+        half = cv2.resize(sil, (Wd // 2, H // 2), interpolation=cv2.INTER_NEAREST)
+        small = cv2.resize(frames[n], (Wd // 2, H // 2), interpolation=cv2.INTER_AREA)
+        code = (small >> 4).astype(np.int32)
+        code = code[..., 0] * 256 + code[..., 1] * 16 + code[..., 2]
+        core = cv2.erode(half, np.ones((9, 9), np.uint8)) > 0
+        ring = (cv2.dilate(half, np.ones((61, 61), np.uint8)) > 0) & (cv2.dilate(half, np.ones((9, 9), np.uint8)) == 0)
+        hist = lambda m: cv2.GaussianBlur(np.bincount(code[m], minlength=4096).reshape(16, 256).astype(np.float32), (3, 3), 0.7).ravel()
+        inner, outer = hist(core) / max(core.sum(), 1), hist(ring) / max(ring.sum(), 1)
+        belongs = (inner + 1e-5) / (inner + outer + 2e-5)
         smooth = cv2.GaussianBlur(sil, (0, 0), 3).astype(np.float32)
         sx, sy = cv2.Sobel(smooth, cv2.CV_32F, 1, 0), cv2.Sobel(smooth, cv2.CV_32F, 0, 1)
         at = pts.astype(int)
@@ -100,9 +112,19 @@ for round_, reach in enumerate(rounds):
         sample = lambda g: cv2.remap(g, line[..., 0], line[..., 1], cv2.INTER_LINEAR)
         across = sample(gx) * out[:, None, None, 0] + sample(gy) * out[:, None, None, 1]  # change across the outline
         strength = np.linalg.norm(across, axis=2)
-        k = (strength * near).argmax(1)
+        colour = cv2.remap(frames[n], line[..., 0], line[..., 1], cv2.INTER_LINEAR) >> 4
+        colour = colour.astype(np.int32)
+        here = belongs[colour[..., 0] * 256 + colour[..., 1] * 16 + colour[..., 2]].astype(np.float32)
+        side = max(2, reach // 4)
+        padded = np.pad(here, ((0, 0), (side, side)), mode="edge")
+        sums = np.cumsum(np.pad(padded, ((0, 0), (1, 0))), axis=1)
+        width = len(offs)
+        before = (sums[:, side:side + width] - sums[:, :width]) / side          # just inside
+        after = (sums[:, 2 * side + 1:2 * side + 1 + width] - sums[:, side + 1:side + 1 + width]) / side  # just outside
+        turns = np.clip(before - after, 0, None)  # the object's colours end here
+        k = (strength * near * (turns + 0.02)).argmax(1)
         row = np.arange(len(k))
-        good = (strength[row, k] > 6) & (k > 0) & (k < len(offs) - 1)
+        good = (strength[row, k] > 4) & (turns[row, k] > 0.15) & (k > 0) & (k < len(offs) - 1)
         row, k, v, out = row[good], k[good], v[good], out[good]
         l, m, r = strength[row, k - 1], strength[row, k], strength[row, k + 1]
         off = offs[k] + np.clip(0.5 * (l - r) / (l - 2 * m + r - 1e-9), -0.5, 0.5)
@@ -118,17 +140,20 @@ for round_, reach in enumerate(rounds):
     v, push = v[order], push[order]
     first = np.searchsorted(v, np.arange(len(verts)))
     count = np.searchsorted(v, np.arange(len(verts)), side="right") - first
-    has = count >= 3
+    has = (count >= 3) & (start_verts[:, 2] < -6)  # the foot stays: its edge is a shadow
     move = np.zeros(len(verts))
     move[has] = push[first[has] + count[has] // 2]
     weight = np.minimum(count / 8.0, 1.0) * has
     field, mass = move * weight, weight.copy()
-    for _ in range(12):  # carry each point's push to its neighbours, trusting well-seen points more
+    for _ in range(30):  # carry each point's push to its neighbours, trusting well-seen points more
         field, mass = 0.5 * field + 0.5 * spread(field), 0.5 * mass + 0.5 * spread(mass)
     step = field / np.maximum(mass, 1e-6) * np.minimum(mass * 4, 1)
     verts += 0.8 * step[:, None] * nrm
     for lam in (0.4, -0.42):  # settle the mesh without shrinking it
         verts += lam * (spread(verts) - verts)
+    off_start = verts - start_verts
+    far = np.linalg.norm(off_start, axis=1)
+    verts = start_verts + off_start * np.minimum(1, 4.0 / (far + 1e-9))[:, None]
     verts[:, 2] = np.minimum(verts[:, 2], 0.0)
     print(f"round {round_ + 1}: {has.sum()} points seen, typical push {np.median(np.abs(move[has])):.2f} mm "
           f"({time.time() - start:.0f} s)", flush=True)

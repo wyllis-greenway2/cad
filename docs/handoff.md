@@ -12616,3 +12616,8 @@ pictures added to `prototypes/carving-tiles`. **Run:** the prototype's scripts, 
 
 `in_3918`: the edge step is fast and nudges the numbers the right way, with visible faults at rim, foot and handle.
 Next if pursued: keep only edges with the right inside and outside colours, leave the foot alone, smooth more.
+
+## Handoff 3451 — 2026-12-28
+
+`in_3919`: the edge step is still behind depth + `hybrid.py` + carve; parked. Next: one command and a timed full run,
+then a second object.

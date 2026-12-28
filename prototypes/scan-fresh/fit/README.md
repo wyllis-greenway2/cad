@@ -202,3 +202,7 @@ rounds, about 90 s (frame reading included). Outer-surface gap to the 180-frame 
 0.79 / 2.41 / 9.03; depth + cutouts + carve 0.61 / 1.71 / 1.85. **Not yet better to look at**: a ridge round the rim,
 lumps at the foot, a ragged handle. It cannot change the mesh's topology, so holes in a rough start stay. Depth-only
 starts also hold a closed pocket inside the mug, left out of the score.
+
+Edge step, second version (`in_3919`): an edge counts only where the object's colours end, the lowest 6 mm stay,
+more smoothing, at most 4 mm from the start. Fewer lumps at the foot; rim ridge and ragged handle remain; gaps
+(median / 95% / 99% mm) depth 60: 0.65 / 1.71 / 2.49, depth 20: 0.79 / 2.41 / 7.50. **No real gain**: not used.
