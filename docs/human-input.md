@@ -16704,3 +16704,9 @@ On the trim shapes.
 To the AI's offer: draw the built-in shapes itself, not copy a seller's drawings, to the proportions and sizes real trim comes in.
 
 > yes, redraw them to real trim proportions
+
+## in_3904 — 2026-12-28 — approval
+
+(to the AI's finding that a standing mate left untrue by a lone move is put back only at the next unrelated change, and its proposal that Reassemble put the mates back itself, in the same step.)
+
+> Fix mates at Reassemble
