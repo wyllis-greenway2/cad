@@ -42,7 +42,7 @@ const gl = glc.getContext("webgl2", { antialias: true });
 if (!gl) document.body.textContent = "This prototype needs WebGL 2.";
 
 // ---------------- mesh ----------------
-let P, N, T, nv, adj, vtris, radius = 100;
+let P, N, T, nv, adj, vtris;
 
 /** Halve every edge longer than `long` (both sides alike, so a closed mesh stays closed). */
 function refine(V, F, long, cap) {
@@ -334,21 +334,31 @@ function solver(l, free, hold) {
     }
     tris.push(tri);
   }
-  const moving = [...link.keys()].filter(free);
+  // laid out flat in typed arrays: this loop runs hundreds of times over tens of thousands of corners
+  const moving = Int32Array.from([...link.keys()].filter(free));
+  const from = new Int32Array(moving.length + 1);
+  moving.forEach((i, k) => { from[k+1] = from[k] + link.get(i).length; });
+  const n = from[moving.length], J = new Int32Array(n), Tn = new Int32Array(n), We = new Float64Array(n), Rx = new Float64Array(n), Ry = new Float64Array(n);
+  const index = new Map(tris.map((t, k) => [t, k]));
+  moving.forEach((i, k) => link.get(i).forEach((e, m) => { const at = from[k] + m; J[at] = e.j; Tn[at] = index.get(e.tri); We[at] = e.w; Rx[at] = e.rx; Ry[at] = e.ry; }));
+  const nt = tris.length, EI = new Int32Array(3*nt), EJ = new Int32Array(3*nt), EW = new Float64Array(3*nt), EX = new Float64Array(3*nt), EY = new Float64Array(3*nt), Cos = new Float64Array(nt), Sin = new Float64Array(nt);
+  tris.forEach((t, k) => t.e.forEach((e, m) => { const at = 3*k + m; EI[at] = e.i; EJ[at] = e.j; EW[at] = e.w; EX[at] = e.rx; EY[at] = e.ry; }));
+  const held = Float64Array.from(moving, hold);
   return () => {
-    const q = l.q;
-    for (const t of tris) {
+    const q = l.q, p = l.p;
+    for (let t = 0; t < nt; t++) {
       let a = 0, b = 0;
-      for (const e of t.e) { const dx = q[2*e.i]-q[2*e.j], dy = q[2*e.i+1]-q[2*e.j+1]; a += e.w * (dx*e.rx + dy*e.ry); b += e.w * (dy*e.rx - dx*e.ry); }
-      const n = Math.hypot(a, b) || 1; t.cos = a / n; t.sin = b / n;
+      for (let e = 3*t; e < 3*t + 3; e++) { const i = 2*EI[e], j = 2*EJ[e], dx = q[i]-q[j], dy = q[i+1]-q[j+1]; a += EW[e] * (dx*EX[e] + dy*EY[e]); b += EW[e] * (dy*EX[e] - dx*EY[e]); }
+      const len = Math.sqrt(a*a + b*b) || 1; Cos[t] = a / len; Sin[t] = b / len;
     }
     let most = 0;
-    for (const i of moving) {
-      const h = hold(i);
-      let sx = h * l.p[2*i], sy = h * l.p[2*i+1], sw = h;
-      for (const { j, w, tri, rx, ry } of link.get(i)) { sx += w * (q[2*j] + tri.cos*rx - tri.sin*ry); sy += w * (q[2*j+1] + tri.sin*rx + tri.cos*ry); sw += w; }
-      const dx = 1.6 * (sx/sw - q[2*i]), dy = 1.6 * (sy/sw - q[2*i+1]);
-      q[2*i] += dx; q[2*i+1] += dy; most = Math.max(most, Math.abs(dx), Math.abs(dy));
+    for (let k = 0; k < moving.length; k++) {
+      const i = 2*moving[k], h = held[k];
+      let sx = h * p[i], sy = h * p[i+1], sw = h;
+      for (let e = from[k]; e < from[k+1]; e++) { const j = 2*J[e], c = Cos[Tn[e]], d = Sin[Tn[e]], w = We[e]; sx += w * (q[j] + c*Rx[e] - d*Ry[e]); sy += w * (q[j+1] + d*Rx[e] + c*Ry[e]); sw += w; }
+      const dx = 1.6 * (sx/sw - q[i]), dy = 1.6 * (sy/sw - q[i+1]);
+      q[i] += dx; q[i+1] += dy;
+      const far = Math.max(Math.abs(dx), Math.abs(dy)); if (far > most) most = far;
     }
     l.dirty = true;
     return most;
@@ -366,18 +376,24 @@ function drape(l) {
 }
 
 // ---------------- pins and the pull brush ----------------
+/** Whether the layer shows picture at this corner (the skin's corners run on a little past the picture's edge). */
+function covers(l, i) {
+  if (!l.mask[i]) return false;
+  const c = Math.cos(l.place.a), s = Math.sin(l.place.a), dx = l.q[2*i] - l.place.x, dy = l.q[2*i+1] - l.place.y;
+  return Math.abs(c*dx + s*dy) <= l.place.w/2 && Math.abs(c*dy - s*dx) <= l.place.h/2;
+}
 function pin(x, y) {
   const i = vertexAt(x, y);
   if (i < 0) return;
   // a pin near the press takes that pin away
   for (const l of layers) for (const j of l.pins) if (Math.hypot(SX[j]-x, SY[j]-y) < 10 && seen(j)) { remember(); l.pins.delete(j); return; }
-  for (let k = layers.length - 1; k >= 0; k--) if (layers[k].mask[i]) { remember(); layers[k].pins.add(i); return; }
+  for (let k = layers.length - 1; k >= 0; k--) if (covers(layers[k], i)) { remember(); layers[k].pins.add(i); return; }
 }
 let pull = null;
 function startPull(x, y, even) {
   const i = vertexAt(x, y);
   if (i < 0) return;
-  const l = [...layers].reverse().find((o) => o.mask[i]);
+  const l = [...layers].reverse().find((o) => covers(o, i));
   if (!l) return;
   remember(); solving = null; openLayer = null;
   const r = +$("brush").value / scale;
@@ -467,7 +483,7 @@ function attr(at, buf, size) { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVer
 
 let mode = "turn", pointer = null;
 function draw() {
-  if (solving) { let most = 1; for (let k = 0; k < 8 && solving.left > 0; k++, solving.left--) most = solving.step(); if (solving.left <= 0 || most < 0.003) solving = null; }
+  if (solving) { let most = 1; const began = performance.now(); while (solving.left > 0 && most >= 0.008 && performance.now() - began < 30) { most = solving.step(); solving.left--; } if (solving.left <= 0 || most < 0.008) solving = null; }
   gl.viewport(0, 0, glc.width, glc.height);
   gl.clearColor(0.125, 0.14, 0.165, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
@@ -579,8 +595,15 @@ $("pic").onchange = async (e) => {
 };
 $("mesh").onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
-  try { setMesh(...readMesh(f.name, await f.arrayBuffer())); } catch (err) { alert("This mesh cannot be read: " + err.message); }
+  try { setMesh(...readMesh(f.name, await f.arrayBuffer())); fit(); } catch (err) { alert("This mesh cannot be read: " + err.message); }
 };
+
+/** The whole mesh in the window, from the front. */
+function fit() {
+  let far = 0;
+  for (let i = 0; i < nv; i++) far = Math.max(far, Math.hypot(P[3*i], P[3*i+1], P[3*i+2]));
+  R = [1,0,0, 0,1,0, 0,0,1]; scale = Math.min(W, H) / (2.2 * far); zdirty = true; openLayer = null;
+}
 
 function size() {
   view.style.top = $("bar").offsetHeight + "px";
