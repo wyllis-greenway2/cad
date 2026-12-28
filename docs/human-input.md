@@ -16609,3 +16609,9 @@ On the offer to try the new select modes in a browser.
 The AI asked whether to look into the 22 failing fastener and hole tests.
 
 > Investigate the failures
+
+## in_3885 — 2026-12-28 — directive
+
+On whether the select choices should stack in two rows on phones instead of scrolling with the bar.
+
+> Keep it scrolling

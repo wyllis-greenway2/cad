@@ -12490,3 +12490,7 @@ The area select was tried in the browser (`in_3883`, a box with mouse, keys and 
 ## Handoff 3421 — 2026-12-28
 
 `in_3884`: all 22 were tests behind a change made on purpose, brought up to date (`in_1384`): holes drawn at the screw's size (`in_3589`, most), Connect in the Fabricate ring, the Solids group, the exploded view gliding back, screws in round-face holes with no typed depth. The 12 files: 233 pass, 0 fail. The roadmap pin is removed. Only those files were run.
+
+## Handoff 3422 — 2026-12-28
+
+The select choices stay in the scrolling bottom bar on phones (`in_3885`); no code change.
