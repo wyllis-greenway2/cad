@@ -16414,3 +16414,8 @@ Try four filters on the photos (Flat background, Flat face, Smooth keeping edges
 Answering "Should I stand the reflections upright and add a gloss minimum and maximum?".
 
 > Do both
+
+## in_3846 — 2026-12-28 — approval
+The AI offered to test making a mating part and then resizing the original.
+
+> Test the mating part

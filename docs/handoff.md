@@ -12314,3 +12314,7 @@ the handle (`prototypes/scan-fresh/fit/README.md`). The owner was asked whether 
 ## Handoff 3384 — 2026-12-28
 
 `in_3845`. The reflected studio is stood upright for z-up (`view/studio.ts`); body gloss has a soft ceiling and a faint floor (`view/content.ts` `GLOSS_LIMITS`, in `finished`). The key light still moves with the camera. `typecheck`, `check_docs` only: the shader has not been run or seen, and the numbers are first guesses to tune by eye.
+
+## Handoff 3385 — 2026-12-28
+
+`in_3846`: made mating part tested by script (kernel, not the app). Found and fixed: Connect read no face on a model of one body (`rimAt`); a 5 mm plate was thinner than the joints (`mateThickness`). After the fixes pegs, pins, hook, rail, lip, tongue built a part with no errors and followed the block made taller; the first four also a face pulled longer. **Not checked:** the icon and window in the app, paired faces moved apart, faces of different size, board joints, the snap bead.

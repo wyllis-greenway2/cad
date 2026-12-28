@@ -47,10 +47,14 @@ function loopsOf(mesh: readonly number[] | undefined, n: Vec3): [Pt[] | null, Pt
   return [loops[0] ?? null, loops[1] ?? null];
 }
 
+const onlyBody = (s: Scene): string | undefined => {
+  const all = Object.values(s.parts).filter((p) => p?.kind === "body");
+  return all.length === 1 && all[0]!.kind === "body" ? all[0]!.id : undefined;
+};
 const rimAt = (s: Scene, ref: Ref): Rim | null => {
   const p = s.parts[ref];
-  if (p?.kind !== "plane" || p.origin !== "body" || !p.kernelPlane || p.curved || p.rounded || !p.of || !p.mesh || p.mesh.length < 9) return null;
-  const body = bodyIdOf(s, p.of);
+  if (p?.kind !== "plane" || p.origin !== "body" || !p.kernelPlane || p.curved || p.rounded || !p.mesh || p.mesh.length < 9) return null;
+  const body = p.of ? bodyIdOf(s, p.of) : onlyBody(s); // (of one body alone, its faces do not say which they are on)
   if (!body) return null;
   const { n, d } = p.kernelPlane;
   const on = [0, 1, 2].map((i) => (p.mesh![i]! + p.mesh![i + 3]! + p.mesh![i + 6]!) / 3) as unknown as Vec3; // (a point on the face itself: the middle of one of its triangles)
@@ -183,6 +187,8 @@ export function stepFaces(before: Scene, p: Readonly<Record<string, number | str
   return { ...(typeof p.put === "string" && p.put ? { place: placeOfText(p.put), differ: true } : {}), refs: ra && rb ? [ra, rb] : null, lay: p.lay === "b" ? "b" : "a", a, abody, b, bbody, wall: found?.ok ? found.faces.wall : told, span: found?.ok ? found.faces.span : width * 6, long: found?.ok ? found.faces.long : width * 12, meet: found?.ok ? found.faces.meet : ["finger", "dovetail", "mitre"].includes(kind) ? "corner" : ["halflap", "scarf", "fingerscarf"].includes(kind) ? "end" : null, apart: null };
 }
 
+/** The thickness a part made to mate needs for this joint: its sockets stop 2 mm short of the back, and never under 5 mm. */
+export const mateThickness = (v: LipValues): number => Math.max(5, Math.ceil(v.height + v.gap + 2));
 /** The connectors whose parts have places of their own, laid by the person (`connectlayout.ts`). */
 export const LAID: readonly ConnectKind[] = ["pegs", "pins", "hook", "rail"];
 export const lipCommand = (id: string, f: ConnectFaces, v: LipValues, laid?: { at: string; sized: string; layout: string }): Command => ({

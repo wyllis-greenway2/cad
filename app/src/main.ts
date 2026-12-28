@@ -120,7 +120,7 @@ import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { createSplitSize } from "./ui/splitsize.ts";
 import { createConnectPanel } from "./ui/connectpanel.ts";
-import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, LAID, connectAlone, placing, jointsCommand, placesOn, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
+import { CONNECT_ID, connectFaces, isConnectFace, fitted, kindsFor, stepFaces, lipCommand, lipValues, LAID, mateThickness, connectAlone, placing, jointsCommand, placesOn, type ConnectFaces, type LipValues } from "./interaction/connect.ts";
 import { layFace, layOut, defaultLayout, layoutView, placingOf, dragPlace, measureFrom, sidesOf as placeSides, placeLines, placed as placedOn, type Placing, type Layout, type LayFace, type Laid } from "./interaction/connectlayout.ts";
 import { nearestOnLine } from "./interaction/holemove.ts";
 import { dot } from "./math/vec.ts";
@@ -2272,7 +2272,7 @@ function connectAsk() {
   connectPanel.thickness(null);
   connectPanel.extra(one ? [{ label: "This face only", click: () => alone() }, { label: "Make the mating part", click: () => alone(MATE_THICK) }] : []);
 }
-/** How thick a part made to mate with a face is to begin with, mm. */
+/** How thick a part made to mate with a face is to begin with, mm (made thicker where the joint needs it, `mateThickness`). */
 const MATE_THICK = 5;
 /** A connector made on one face alone, now to be paired: its step is taken back, the mate is asked for, and it is made again with both. */
 let connectKept: { values: LipValues; layout: Layout | null; restore: Session } | null = null;
@@ -2490,6 +2490,8 @@ function connectMake(v: LipValues) {
     connectJob.picked = null;
     connectPanel.open(v, kindsFor(connectJob.faces));
   }
+  // (a part made to mate is never thinner than the joint's sockets are deep)
+  if (connectJob.faces.alone && connectJob.faces.make && connectJob.faces.make < mateThickness(v)) connectJob.faces = { ...connectJob.faces, make: mateThickness(v) };
   connectShow();
   const unlaid = connectLay(v);
   if (connectJob.laid) v = { ...v, count: Math.min(100, connectJob.laid.spots.length) };
