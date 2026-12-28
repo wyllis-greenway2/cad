@@ -6791,6 +6791,7 @@ export const FI: Record<string, string> = {
   "Turns {0} times": "Kiertyy {0} kertaa",
   "Find shapes": "Etsi muodot",
   "Rebuild": "Rakenna uudelleen",
+  "Feature lines": "Yksityiskohtaviivat",
   "Straight frame": "Suora kehys",
   "Round rim": "Pyöreä rengas",
   "Repeated pattern, {0} times": "Toistuva kuvio, {0} kertaa",

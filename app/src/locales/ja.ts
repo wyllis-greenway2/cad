@@ -6791,6 +6791,7 @@ export const JA: Record<string, string> = {
   "Turns {0} times": "{0}回の回転対称",
   "Find shapes": "形を検出",
   "Rebuild": "再構築",
+  "Feature lines": "ディテール線",
   "Straight frame": "まっすぐな枠",
   "Round rim": "丸いリング",
   "Repeated pattern, {0} times": "繰り返し模様、{0} 回",

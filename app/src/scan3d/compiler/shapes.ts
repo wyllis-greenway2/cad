@@ -3,6 +3,7 @@
 // where the two sides already agree. Nothing here knows what a flower is. Pure: numbers in, numbers out.
 import type { Depth, Pixels, Found } from "./relief.ts";
 import { ornamentOf, idealAt, evened, sample, type Ornament } from "./ornament.ts";
+import { carvedLines } from "./lines.ts";
 import { periodOf, repeatOf, type Repeat, type Strip } from "./repeat.ts";
 
 /** A rectangle inside the panel's edge: how far in each side of it stands (top, right, bottom, left), as shares of the height (top, bottom) or the width. */
@@ -330,11 +331,6 @@ function evenBorder(plate: Plate, out: Float32Array, a: Rail, b: Rail): void {
   }
 }
 
-/** The photo's carving laid on the depth, `much` deep, where `where` says (0 to 1). */
-function carved(plate: Plate, out: Float32Array, much: number, where: (x: number, y: number) => number): void {
-  for (let y = 0; y < plate.h; y++) for (let x = 0; x < plate.w; x++) { const k = where(x, y); if (k > 0) out[y * plate.w + x] = out[y * plate.w + x]! + much * k * plate.carve[y * plate.w + x]!; }
-}
-
 /** A ring made true: at each radius its broad height round the circle is set to the ring's one cross-section, so that what is carved on
  *  it stays; the photo's finer carving is laid on. */
 function roundRim(plate: Plate, out: Float32Array, rim: Extract<Zone, { kind: "rim" }>): void {
@@ -353,7 +349,6 @@ function roundRim(plate: Plate, out: Float32Array, rim: Extract<Zone, { kind: "r
     const fix = (j: number): number => profile[j]! - (broad[j]![a % AROUND]! * (1 - (t - a)) + broad[j]![(a + 1) % AROUND]! * (t - a));
     out[y * w + x] = out[y * w + x]! + f * (fix(i) + (fix(i + 1) - fix(i)) * (k - i));
   }
-  carved(plate, out, 0.025, (x, y) => within(x, y));
 }
 
 // ---- single shapes mirrored ----
@@ -398,7 +393,6 @@ export function rebuilt(plate: Plate, shapes: Shapes, much: number): Depth {
     const a = shapes.rails[zone.outer]!, b = shapes.rails[zone.inner]!;
     if (zone.kind === "frame") {
       straightFrame(plate, out, a, b);
-      carved(plate, out, 0.025, (x, y) => { const p = placeIn(plate, a, b, x, y); return p ? clamp(Math.min(p.v, 1 - p.v) * 6) : 0; });
     }
     else if (zone.carved) carvedBorder(plate, out, a, b, zone.carved);
     else evenBorder(plate, out, a, b);
@@ -411,3 +405,17 @@ export function rebuilt(plate: Plate, shapes: Shapes, much: number): Depth {
   for (const zone of on) if (zone.kind === "mirror") mirrorShapes(plate, out, zone.axis);
   return { data: out.map((v, i) => plate.z[i]! + much * (v - plate.z[i]!)), w: plate.w, h: plate.h };
 }
+
+/** The photo's carved lines pressed into the depth, `much` (0 to 1) as deep: cuts in, ridges out. Not where the depth already falls
+ *  steeply (the photo's line there is that step's own shadow), nor on a border whose carving has been built. */
+export function lined(plate: Plate, depth: Depth, lines: Float32Array, shapes: Shapes | null, much: number): Depth {
+  const { w, h } = plate, steep = slopes(plate);
+  const bands = shapes?.zones.flatMap((z) => (z.on && z.zone.kind === "border" && z.zone.carved ? [[shapes.rails[z.zone.outer]!, shapes.rails[z.zone.inner]!] as const] : [])) ?? [];
+  const data = depth.data.map((v, i) => {
+    const x = i % w, y = (i / w) | 0;
+    if (!lines[i] || bands.some(([a, b]) => placeIn(plate, a, b, x, y))) return v;
+    return v + much * 0.07 * lines[i]! * clamp((0.09 - Math.hypot(steep[0].v[i]!, steep[1].v[i]!)) / 0.05);
+  });
+  return { data, w, h };
+}
+export const linesOf = (plate: Plate): Float32Array => carvedLines(plate.grey, plate.w, plate.h);

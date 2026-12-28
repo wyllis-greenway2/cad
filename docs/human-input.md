@@ -16441,3 +16441,8 @@ The rebuild overrides what was carved (`dec_scan_rebuild`): a tangled flower, ca
 whole blocks of the frieze mirrored.
 
 > Okay it looks a bit like the different examples of flower patterns are intersecting each other to make a more complicated one than it really is, maybe we should take fewer examples to create an ideal pattern, then match it to all patterns, and maybe we need to adjust the examples to fit each other better? basically find their best settling position before averaging into the final pattern? Also I think our pattern detection is not working quite right, there is also a pattern on the square frame and the circle ring, but it seems to have entirely lost it. Also I think we need to try to apply these patterns more intelligently that doesn't override original data too much, it should just be a slight nudge to snap something already existing, for example the frieze mirrors the entire shape even though the original has one flute shape wrap over another, instead I think it should primarily just mirror the flower portions only and not apply a whole section mirror, so basically extract individual patterns, and then mirror only those patterns or not, not mirror entire blocks of pixels
+
+## in_3851 — 2026-12-28 — directive
+The parts no pattern rebuilds look smoothed over (`dec_scan_rebuild`): add their feature lines to the surface.
+
+> okay that is better, now what about the other parts that arent participating in the reconstruction from patterns? they seem bland and really smoothed over, maybe we use some of our earlier edge detection to add feature lines to then and then use that to pull or push those lines as impressions into the surface to add detail?

@@ -6791,6 +6791,7 @@ export const KO: Record<string, string> = {
   "Turns {0} times": "{0}회 회전 대칭",
   "Find shapes": "모양 찾기",
   "Rebuild": "다시 만들기",
+  "Feature lines": "세부 선",
   "Straight frame": "곧은 테두리",
   "Round rim": "둥근 고리",
   "Repeated pattern, {0} times": "반복 무늬, {0}회",

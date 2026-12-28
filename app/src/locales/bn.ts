@@ -6791,6 +6791,7 @@ export const BN: Record<string, string> = {
   "Turns {0} times": "{0} বার ঘোরে",
   "Find shapes": "আকৃতি খুঁজুন",
   "Rebuild": "নতুন করে গড়ুন",
+  "Feature lines": "বিবরণ রেখা",
   "Straight frame": "সোজা ফ্রেম",
   "Round rim": "গোল বেড়",
   "Repeated pattern, {0} times": "পুনরাবৃত্ত নকশা, {0} বার",

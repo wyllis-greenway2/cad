@@ -30,6 +30,9 @@ AI's, **not reviewed**:
 - **Round rim**: the ring's broad height is made the same all round about its own centre, its detail kept, and the photo's carving laid on.
 - **Mirror**: single raised shapes that are all but their own mirror image are drawn toward it, each about its own middle; never a whole
   block. Listed and left unticked.
+- **Feature lines** (`compiler/lines.ts`, `in_3851`): the lines the photo shows (dark a cut, bright a ridge, only those that run some
+  way) are pressed into the depth, with the light and shade close along them. Not on steep steps, nor on a border whose carving is built.
+  A slider, half to start with, shown once shapes have been looked for.
 - **Rebuild**: how far from the depth as read (0) to the shapes (100, the start).
 
 **Said by the owner while trying it:** copies averaged washed the flower out and obvious repeats were missed (`in_3848`); a bead was added

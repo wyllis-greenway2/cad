@@ -6791,6 +6791,7 @@ export const TH: Record<string, string> = {
   "Turns {0} times": "หมุนซ้ำ {0} ครั้ง",
   "Find shapes": "ค้นหารูปทรง",
   "Rebuild": "สร้างใหม่",
+  "Feature lines": "เส้นรายละเอียด",
   "Straight frame": "กรอบตรง",
   "Round rim": "ขอบวงกลม",
   "Repeated pattern, {0} times": "ลายซ้ำ {0} ครั้ง",

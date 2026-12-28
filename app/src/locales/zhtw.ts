@@ -6791,6 +6791,7 @@ export const ZHTW: Record<string, string> = {
   "Turns {0} times": "旋轉對稱 {0} 次",
   "Find shapes": "尋找形狀",
   "Rebuild": "重建",
+  "Feature lines": "細節線",
   "Straight frame": "直邊框",
   "Round rim": "圓環",
   "Repeated pattern, {0} times": "重複圖案，{0} 次",

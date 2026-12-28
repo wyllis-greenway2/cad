@@ -6791,6 +6791,7 @@ export const DE: Record<string, string> = {
   "Turns {0} times": "Dreht {0}-mal",
   "Find shapes": "Formen suchen",
   "Rebuild": "Neu aufbauen",
+  "Feature lines": "Merkmalslinien",
   "Straight frame": "Gerader Rahmen",
   "Round rim": "Runder Ring",
   "Repeated pattern, {0} times": "Wiederholtes Muster, {0}-mal",

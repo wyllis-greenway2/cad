@@ -6791,6 +6791,7 @@ export const SV: Record<string, string> = {
   "Turns {0} times": "Vrids {0} gånger",
   "Find shapes": "Hitta former",
   "Rebuild": "Bygg om",
+  "Feature lines": "Detaljlinjer",
   "Straight frame": "Rak ram",
   "Round rim": "Rund ring",
   "Repeated pattern, {0} times": "Upprepat mönster, {0} gånger",

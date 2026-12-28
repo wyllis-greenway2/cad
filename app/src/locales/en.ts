@@ -6791,6 +6791,7 @@ export const EN: readonly string[] = [
   "Turns {0} times",
   "Find shapes",
   "Rebuild",
+  "Feature lines",
   "Straight frame",
   "Round rim",
   "Repeated pattern, {0} times",

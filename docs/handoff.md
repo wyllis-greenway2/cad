@@ -12357,3 +12357,9 @@ run:** nothing in the app's page (the choice pictures are untried); no tests.
 copies, each block keeping its own carving; frames and rings keep detail and gain the photo's carving; mirroring by single shapes (weak:
 not the frieze's palmettes). **Run:** the code in Node on five of the owner's pictures; typecheck, check_docs, check_words; check_i18n and
 check_layers fail only on files not touched. **Not run:** nothing in the app's page; no tests.
+
+## Handoff 3391 — 2026-12-28
+
+`in_3851`, branch `claude/serene-mccarthy-1887o9`: **Feature lines** slider in Scan to Impression (`compiler/lines.ts`): the photo's carved
+lines pressed into the depth. **Run:** the code in Node on the owner's pictures; typecheck, check_docs, check_words. **Not run:** nothing in
+the app's page; no tests. Known: plain stone picks up its pitting.

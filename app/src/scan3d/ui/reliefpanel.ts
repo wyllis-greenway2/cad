@@ -8,7 +8,7 @@ import { unitName } from "../../shared/units.ts";
 
 export interface ReliefTyped { width: string; depth: string; thickness: string }
 export interface ReliefSays {
-  /** look for shapes; one ticked or unticked; how far to rebuild them, 0 to 1 */ find(): void; shape(index: number, on: boolean): void; pick(index: number, choice: number): void; much(share: number): void;
+  /** look for shapes; one ticked or unticked; how far to rebuild them, 0 to 1 */ find(): void; shape(index: number, on: boolean): void; pick(index: number, choice: number): void; much(share: number): void; /** how deep the photo's lines are pressed in, 0 to 1 */ lines(share: number): void;
   choose(): void; /** a size, the smoothing, the fine detail the detail depth or the mesh detail changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number): void;
   /** the person wants to choose the part of the photo again */ select(): void; /** the part marked is to be made */ make(): void; /** the marks go back to the corners of the photo */ whole(): void;
   /** the background cut away, or not */ cut(on: boolean): void; /** the depth model switched on or off */ useModel(on: boolean): void; /** the photo worn on the panel, or not */ colour(on: boolean): void; add(): void; save(): void; close(): void; step(which: "undo" | "redo"): void;
@@ -99,6 +99,12 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   rebuildRow.unit.style.width = "38px";
   rebuild.addEventListener("input", () => { rebuildRow.unit.textContent = `${rebuild.value}%`; });
   rebuild.addEventListener("change", () => say.much(Number(rebuild.value) / 100));
+  const carve = document.createElement("input");
+  carve.type = "range"; carve.min = "0"; carve.max = "100"; carve.step = "5"; carve.value = "50";
+  const carveRow = panelRow(t("Feature lines"), carve, "50%");
+  carveRow.unit.style.width = "38px";
+  carve.addEventListener("input", () => { carveRow.unit.textContent = `${carve.value}%`; });
+  carve.addEventListener("change", () => say.lines(Number(carve.value) / 100));
   let seenShapes: ShapeSeen[] | null = null, photoOf: HTMLCanvasElement | null = null;
   function outline(over: number): void {
     if (!seenShapes || !photoOf) return;
@@ -128,7 +134,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   const reselect = textButton("Change the selection", { click: () => say.select() });
   const make = textButton("Make 3D", { tone: "primary", click: () => say.make() });
   const whole = textButton("Use the whole photo", { click: () => say.whole() });
-  card.append(panelTitle(t("Scan to Impression")), note, ask, choose, reselect, make, whole, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, find, drawing, list, rebuildRow.el, deeperRow.el, fineRow.el, coarseRow.el, triangles, colourRow.el, ...looking.els, save, buttons);
+  card.append(panelTitle(t("Scan to Impression")), note, ask, choose, reselect, make, whole, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, find, drawing, list, rebuildRow.el, carveRow.el, deeperRow.el, fineRow.el, coarseRow.el, triangles, colourRow.el, ...looking.els, save, buttons);
   const ofPanel = [reselect, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, coarseRow.el, triangles, colourRow.el, ...looking.els];
   // a small turning mark, in a corner, while the depth is being read
   const wait = document.createElement("div");
@@ -153,11 +159,13 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
       useModel.checked = model; colour.checked = photo;
     },
     /** The shapes found (null: not looked for, and the button offers to), over this photo, and how far they are rebuilt. `can`: there is a depth to look in. */
-    shapes(seen: ShapeSeen[] | null, photo: HTMLCanvasElement | null, much: number, can: boolean): void {
+    shapes(seen: ShapeSeen[] | null, photo: HTMLCanvasElement | null, much: number, lines: number, can: boolean): void {
       seenShapes = seen; photoOf = photo;
       find.style.display = can && !seen ? "" : "none";
       drawing.style.display = list.style.display = rebuildRow.el.style.display = can && seen?.length ? "" : "none";
       rebuild.value = String(Math.round(much * 100)); rebuildRow.unit.textContent = `${rebuild.value}%`;
+      carveRow.el.style.display = can && seen ? "" : "none";
+      carve.value = String(Math.round(lines * 100)); carveRow.unit.textContent = `${carve.value}%`;
       list.replaceChildren(...(seen ?? []).flatMap((shape, i) => {
         const tick = document.createElement("input");
         tick.type = "checkbox"; tick.checked = shape.on;

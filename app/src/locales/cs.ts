@@ -6791,6 +6791,7 @@ export const CS: Record<string, string> = {
   "Turns {0} times": "Otočení {0}×",
   "Find shapes": "Najít tvary",
   "Rebuild": "Přestavět",
+  "Feature lines": "Linie detailů",
   "Straight frame": "Rovný rám",
   "Round rim": "Kulatý prstenec",
   "Repeated pattern, {0} times": "Opakovaný vzor, {0}krát",

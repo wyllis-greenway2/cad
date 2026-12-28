@@ -6791,6 +6791,7 @@ export const TR: Record<string, string> = {
   "Turns {0} times": "{0} kez döner",
   "Find shapes": "Şekilleri bul",
   "Rebuild": "Yeniden kur",
+  "Feature lines": "Detay çizgileri",
   "Straight frame": "Düz çerçeve",
   "Round rim": "Yuvarlak halka",
   "Repeated pattern, {0} times": "Tekrarlanan desen, {0} kez",

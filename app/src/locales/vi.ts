@@ -6791,6 +6791,7 @@ export const VI: Record<string, string> = {
   "Turns {0} times": "Xoay {0} lần",
   "Find shapes": "Tìm hình dạng",
   "Rebuild": "Dựng lại",
+  "Feature lines": "Đường chi tiết",
   "Straight frame": "Khung thẳng",
   "Round rim": "Vành tròn",
   "Repeated pattern, {0} times": "Hoa văn lặp lại, {0} lần",

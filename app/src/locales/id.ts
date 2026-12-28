@@ -6791,6 +6791,7 @@ export const ID: Record<string, string> = {
   "Turns {0} times": "Berputar {0} kali",
   "Find shapes": "Cari bentuk",
   "Rebuild": "Bangun ulang",
+  "Feature lines": "Garis detail",
   "Straight frame": "Bingkai lurus",
   "Round rim": "Lingkar bulat",
   "Repeated pattern, {0} times": "Pola berulang, {0} kali",

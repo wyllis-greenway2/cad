@@ -6791,6 +6791,7 @@ export const HI: Record<string, string> = {
   "Turns {0} times": "{0} बार घूमता है",
   "Find shapes": "आकार खोजें",
   "Rebuild": "फिर से बनाएँ",
+  "Feature lines": "विवरण रेखाएँ",
   "Straight frame": "सीधा फ़्रेम",
   "Round rim": "गोल घेरा",
   "Repeated pattern, {0} times": "दोहराया गया पैटर्न, {0} बार",

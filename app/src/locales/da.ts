@@ -6791,6 +6791,7 @@ export const DA: Record<string, string> = {
   "Turns {0} times": "Drejes {0} gange",
   "Find shapes": "Find former",
   "Rebuild": "Genopbyg",
+  "Feature lines": "Detaljelinjer",
   "Straight frame": "Lige ramme",
   "Round rim": "Rund ring",
   "Repeated pattern, {0} times": "Gentaget mønster, {0} gange",
