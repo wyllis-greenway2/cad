@@ -137,6 +137,7 @@ import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
 import { keyOf, readOutcome, sayToConsole, sealOutcome, differenceFrom, sessionToDraw, settledOutcome, gaveUp } from "./interaction/kept.ts";
 import { openOpenedStore, type OpenedStore } from "./platform/opened-store.ts";
 import { CARVE_DEFAULTS, CARVE_ID, carveCommand, carveDialog, carveFaces, greyPicture, type CarveOptions } from "./interaction/carving.ts";
+import { PAINT_ID, createPaint } from "./paint/start.ts";
 import { DAB_SPACING, SCULPT_ID, clayChoice, sculpting, sculptAnywhere, sculptTarget, type Sculpting, type Brush } from "./interaction/sculpt.ts";
 import { createClayButton, createSculptBar } from "./ui/sculptbar.ts";
 import { CAGE_ID, caging } from "./interaction/cage.ts";
@@ -661,7 +662,8 @@ function ringPick(id: string): void {
     return;
   }
   // the page's tools that work on bodies close an open sketch first, so that none is left behind them
-  if (state.sketchOn && !state.partCut && [SCULPT_ID, CAGE_ID, DEFORM_ID, SLASH_ID, MOLDING_ID, CONNECT_ID, CARVE_ID, "tool:fasteners", "repeat:path"].includes(id)) dispatch({ type: "exitSketch" });
+  if (state.sketchOn && !state.partCut && [PAINT_ID, SCULPT_ID, CAGE_ID, DEFORM_ID, SLASH_ID, MOLDING_ID, CONNECT_ID, CARVE_ID, "tool:fasteners", "repeat:path"].includes(id)) dispatch({ type: "exitSketch" });
+  if (id === PAINT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); paintOpen(); return; }
   if (id === SCULPT_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); sculptOpen(); return; }
   if (id === CAGE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); cageOpen(); return; }
   if (id === DEFORM_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); deformOpen(); return; }
@@ -2707,7 +2709,24 @@ const slashHand: Hand = {
   input: slashInput,
 };
 function inHand(): Hand | null {
-  return sculptJob ? sculptHand : deformJob ? deformHand : detailJob ? detailHand : slashing ? slashHand : null;
+  return paint.active ? paint.hand : sculptJob ? sculptHand : deformJob ? deformHand : detailJob ? detailHand : slashing ? slashHand : null;
+}
+// Spray paint (`dec_spray_paint`), all of it in `paint/` (its README says how to take it out)
+const paint = createPaint({
+  session: () => state.session, scene: () => scene(state.session), selection: () => selection(state.session), camera: () => state.cam, size: () => view.size(),
+  show: (mesh) => { view.setPainted(mesh); dirty = true; },
+  recolour: (ids, colors) => { view.recolourPainted(ids, colors); },
+  listOpen: () => menu.open || ring.open,
+  gesture: (raw) => { for (const i of recognizer.feed(raw)) dispatch(i); },
+  say: (message) => say(message), redraw: () => { dirty = true; },
+});
+function paintOpen(): void {
+  if (!putDown()) return;
+  if (state.op) { state = doApply(state); dirty = true; }
+  if (busyNow(state)) return say("Paint: finish what is open first"); // i18n:ok experimental paint tool
+  paint.open();
+  if (paint.active) state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
+  dirty = true;
 }
 /** The tool in hand is put down, keeping what it made; false when that was refused, and it stays. */
 function putDown(): boolean { return inHand()?.done() ?? true; }
@@ -4293,6 +4312,7 @@ function drawFrame(now: number) {
     connectWaiting();
     splitSize.update(dctx.open ? null : f.splitMax ?? null, f.splitJoint, f.splitShown);
     view.setSection(m.sections);
+    paint.sync();
     if (sculptJob && state.cam !== sculptSeen) { sculptSeen = state.cam; if (sculptPointer) sculptRing(...sculptPointer); } // (zoomed or turned: the disc keeps its size on the screen)
     deformDots(); // (the cage's points stay on the body as the view turns)
     detailChecked();

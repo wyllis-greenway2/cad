@@ -89,6 +89,7 @@ Object.assign(ICONS, {
   detailMesh: svg('<path d="M1.5 13L3 7.2 8 3l5 4.2 1.5 5.8z"/><path d="M3 7.2L8 9l5-1.8M8 3v6M1.5 13L8 9l6.5 4"/>'), // (a shaped mound of triangles)
   cage: svg('<path d="M2 4.5Q8 8.5 14 4.5Q11.5 8.5 14 13Q8 9 2 13Q4.5 8.5 2 4.5z"/><path d="M8 6.6v4.6M3.4 8.7Q8 9.8 12.6 8.7"/>'),
   brushLine: svg('<path d="M2 13.5Q5 3 14 2.5"/><path d="M2 8.5Q4 2.5 8 2M7 14q1-7 7.5-7.5"/>'),
+  spray: svg('<rect x="6.5" y="6.5" width="5" height="8" rx="1.5"/><path d="M7.5 6.5v-2h3v2M7.5 4H6"/><path d="M3.8 3.8h.01M2 2.6h.01M2 5h.01M3.6 6h.01" stroke-width="1.8"/>'), // (a spray can)
   sculpt: svg('<path d="M2.5 13c2-6 4-8 6-6s3 1 5-2"/><circle cx="6" cy="5" r="2.5"/>'), // (a brush circle over a shaped surface)
   connect: svg('<path d="M2.5 2.5h11v4h-4v2h-3v-2h-4z"/><path d="M2.5 9h2.5v2h6v-2h2.5v4.5h-11z"/>'), // (two halves, a tongue of one in the other)
   carve: svg('<path d="M2.5 2.5h11v11h-11z"/><path d="M5 4.5v7M8 4.5v7M11 4.5v7"/>'), // (a face with flutes cut into it)

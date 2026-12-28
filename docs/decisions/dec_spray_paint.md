@@ -1,0 +1,28 @@
+---
+id: dec_spray_paint
+kind: decision
+status: accepted
+origin: human
+human_input: in_3925
+date: 2026-12-28
+depends_on:
+  - dec_skin_tool: it is the way of putting pictures on that is tried now; a change to that tool's aim changes this one
+alternative_to:
+---
+# Spray paint
+
+The human's: a spray painting tool in the app, in a folder of its own so that it can be removed or worked on apart,
+reusing the sculpt tool's ways: the teal circle that follows the pointer over the surface, Ctrl and the wheel for its
+size. A palette that rises and lowers: colours, recent colours, a picture from which the circle copies a sticker at
+the size it is then; in hand it is sized with the circle and turned with R and the wheel. Also stretch (drag the paint
+along the surface), blend, and a colour picker for the model and the palette.
+
+As built, never run (the AI's own, not reviewed): `app/src/paint`. Shape, Sculpt, Spray paint. A colour at each corner
+of the body's triangles, cut finer; the sticker lies along the surface by the discrete exponential map and stands
+upright on the screen until turned. The paint is kept only while the page is open: no History step, not saved, not
+exported, seen only with the tool in hand. Detail is limited by the fineness of the triangles. Its texts are not
+translated while it is on trial.
+
+## Rationale
+
+Lining a picture up from the view was too hard by hand (the press-on prototype).

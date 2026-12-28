@@ -207,7 +207,7 @@ Edge step, second version (`in_3919`): an edge counts only where the object's co
 more smoothing, at most 4 mm from the start. Fewer lumps at the foot; rim ridge and ragged handle remain; gaps
 (median / 95% / 99% mm) depth 60: 0.65 / 1.71 / 2.49, depth 20: 0.79 / 2.41 / 7.50. **No real gain**: not used.
 
-## One command (`run.py`, `in_3920`)
+## One command (`run.py`, `in_3927`)
 `run.py EMPTY_PAGE_VIDEO OBJECT_VIDEO DEPTH_MODEL.onnx WORKDIR` gives `WORKDIR/model.stl`; no cut-out network, nothing
 from earlier runs. Second mug scan, 4 cores, 673 s: page positions 101, lens 33, follow the page 135, find the object
 58 (`locate.py`), depth on 60 frames 162, rough model 34, fit edges in 180 frames 51, final model 99. Gap to the
