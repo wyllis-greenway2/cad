@@ -26,7 +26,8 @@ export function createMoldingBar(press: (what: "mode" | "draw" | "side" | "crest
       for (const b of [mode, side]) b.style.display = of ? "inline-flex" : "none";
       crest.style.display = of?.crest ? "inline-flex" : "none";
       const chosen = of ?? next ?? { profile: "round" as const };
-      const a = t(chosen.name || SECTION[chosen.profile]);
+      // (the catalog's names carry the word already; one's own is given it)
+      const a = !chosen.name ? t(SECTION[chosen.profile]) : chosen.name.startsWith("Trim: ") ? t(chosen.name) : t("Trim: {0}", chosen.name);
       if (profile.textContent !== a) profile.textContent = a;
       if (!of) return;
       const c = t(of.raised ? "Raised" : "Cut in");

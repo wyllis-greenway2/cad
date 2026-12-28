@@ -7062,6 +7062,7 @@ export const HI: Record<string, string> = {
   "Trim: round": "गोट: गोल",
   "Trim: bead": "गोट: मनका",
   "Trim: ogee": "गोट: ओजी",
+  "Trim: {0}": "गोट: {0}",
   "Trim: dentil": "गोट: दाँतेदार",
   "Trim: rope": "गोट: रस्सी",
   "Cut in": "अंदर कटी",

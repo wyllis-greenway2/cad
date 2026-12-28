@@ -7062,6 +7062,7 @@ export const ID: Record<string, string> = {
   "Trim: round": "Lis: bulat",
   "Trim: bead": "Lis: manik",
   "Trim: ogee": "Lis: ogee",
+  "Trim: {0}": "Lis: {0}",
   "Trim: dentil": "Lis: gigi",
   "Trim: rope": "Lis: tali",
   "Cut in": "Dipahat",

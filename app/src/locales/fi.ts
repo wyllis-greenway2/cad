@@ -7062,6 +7062,7 @@ export const FI: Record<string, string> = {
   "Trim: round": "Lista: pyöreä",
   "Trim: bead": "Lista: helmi",
   "Trim: ogee": "Lista: karniisi",
+  "Trim: {0}": "Lista: {0}",
   "Trim: dentil": "Lista: hammaslista",
   "Trim: rope": "Lista: köysi",
   "Cut in": "Uurrettu",

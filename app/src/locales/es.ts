@@ -7062,6 +7062,7 @@ export const ES: Record<string, string> = {
   "Trim: round": "Moldura: redonda",
   "Trim: bead": "Moldura: cordón",
   "Trim: ogee": "Moldura: cima",
+  "Trim: {0}": "Moldura: {0}",
   "Trim: dentil": "Moldura: dentículos",
   "Trim: rope": "Moldura: cuerda",
   "Cut in": "Tallada",

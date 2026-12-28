@@ -7062,6 +7062,7 @@ export const TR: Record<string, string> = {
   "Trim: round": "Silme: yuvarlak",
   "Trim: bead": "Silme: boncuk",
   "Trim: ogee": "Silme: S profil",
+  "Trim: {0}": "Silme: {0}",
   "Trim: dentil": "Silme: diş",
   "Trim: rope": "Silme: halat",
   "Cut in": "Oyma",

@@ -7062,6 +7062,7 @@ export const PL: Record<string, string> = {
   "Trim: round": "Listwa: okrągła",
   "Trim: bead": "Listwa: perełka",
   "Trim: ogee": "Listwa: esownica",
+  "Trim: {0}": "Listwa: {0}",
   "Trim: dentil": "Listwa: ząbki",
   "Trim: rope": "Listwa: sznur",
   "Cut in": "Wcięta",

@@ -7062,6 +7062,7 @@ export const ZH: Record<string, string> = {
   "Trim: round": "饰条：圆",
   "Trim: bead": "饰条：珠线",
   "Trim: ogee": "饰条：葱形",
+  "Trim: {0}": "饰条：{0}",
   "Trim: dentil": "饰条：齿形",
   "Trim: rope": "饰条：绳纹",
   "Cut in": "刻入",

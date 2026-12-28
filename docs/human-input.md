@@ -16841,3 +16841,8 @@ To the AI's design of a moulding catalog (a ⋯ entry, also opened by the Trim b
 Choosing from the twenty textures of `docs/catalog/texture_prompts.md` (1 acanthus river, 3 lotus and bud, 15 star and rosette).
 
 > Start with 1, 3, 15
+
+## in_3930 — 2026-12-28 — approval
+To the offer of a page check on the moulding catalog.
+
+> Check the catalog

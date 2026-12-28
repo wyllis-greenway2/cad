@@ -7062,6 +7062,7 @@ export const SV: Record<string, string> = {
   "Trim: round": "List: rund",
   "Trim: bead": "List: pärla",
   "Trim: ogee": "List: karnis",
+  "Trim: {0}": "List: {0}",
   "Trim: dentil": "List: tandsnitt",
   "Trim: rope": "List: rep",
   "Cut in": "Inskuren",

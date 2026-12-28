@@ -7062,6 +7062,7 @@ export const VI: Record<string, string> = {
   "Trim: round": "Phào: tròn",
   "Trim: bead": "Phào: hạt",
   "Trim: ogee": "Phào: chữ S",
+  "Trim: {0}": "Phào: {0}",
   "Trim: dentil": "Phào: răng cưa",
   "Trim: rope": "Phào: dây thừng",
   "Cut in": "Khắc chìm",

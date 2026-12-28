@@ -7062,6 +7062,7 @@ export const DA: Record<string, string> = {
   "Trim: round": "Liste: rund",
   "Trim: bead": "Liste: perle",
   "Trim: ogee": "Liste: karnis",
+  "Trim: {0}": "Liste: {0}",
   "Trim: dentil": "Liste: tandsnit",
   "Trim: rope": "Liste: reb",
   "Cut in": "Skåret ind",

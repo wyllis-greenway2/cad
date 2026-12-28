@@ -7062,6 +7062,7 @@ export const TH: Record<string, string> = {
   "Trim: round": "คิ้ว: กลม",
   "Trim: bead": "คิ้ว: ลูกปัด",
   "Trim: ogee": "คิ้ว: บัวตัวเอส",
+  "Trim: {0}": "คิ้ว: {0}",
   "Trim: dentil": "คิ้ว: ฟันปลา",
   "Trim: rope": "คิ้ว: เชือก",
   "Cut in": "เซาะเข้า",

@@ -7062,6 +7062,7 @@ export const EN: readonly string[] = [
   "Trim: round",
   "Trim: bead",
   "Trim: ogee",
+  "Trim: {0}",
   "Trim: dentil",
   "Trim: rope",
   "Cut in",

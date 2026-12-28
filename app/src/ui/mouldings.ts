@@ -1,6 +1,6 @@
 // The window of the moulding catalog (`dec_moulding_catalog`): pictures of the end of each, by what it is for, with its stock size; the person's own at the end, with a box to save the selected drawn shape.
 // It draws and says what was pressed; what a press does is the page's.
-import { onPress, textButton, squareButton, fieldCss, WINDOW, ROW_HOVER, ROW_LIT, windowFrame } from "./look.ts";
+import { onPress, textButton, squareButton, fieldCss, WINDOW, ROW_HOVER, ROW_LIT, windowFrame, ICON_AT } from "./look.ts";
 import { plainField } from "./plainfield.ts";
 import { iconSvg } from "./icons.ts";
 import { C, LAYER, SPACE, TEXT_SIZE, WEIGHT } from "../shared/style.ts";
@@ -22,7 +22,8 @@ const called = (name: string): string => t(name).replace(/^[^:：]*[:：]\s*/, "
 
 export function createMouldings(presses: Presses) {
   const el = document.createElement("div");
-  el.style.cssText = `position:fixed;display:none;left:50%;top:50%;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 16px));max-height:calc(100vh - 32px);box-sizing:border-box;z-index:${LAYER.menu};${WINDOW}`;
+  const under = ICON_AT.top + ICON_AT.size + 8; // (below the round buttons at the corners, which on a phone would lie over its title and cross)
+  el.style.cssText = `position:fixed;display:none;left:50%;top:${under}px;transform:translateX(-50%);width:min(380px,calc(100vw - 16px));max-height:calc(100vh - ${under + 8}px);box-sizing:border-box;z-index:${LAYER.menu};${WINDOW}`;
   for (const kind of ["pointerdown", "wheel", "contextmenu"]) el.addEventListener(kind, (e) => e.stopPropagation());
   document.body.appendChild(el);
   const shut = (): void => { el.style.display = "none"; };
@@ -59,7 +60,7 @@ export function createMouldings(presses: Presses) {
       const top = document.createElement("div");
       top.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:${SPACE.loose};padding:${SPACE.tight}`;
       const close = squareButton(document.createElement("div"), { height: 28, min: 28, pad: 0 }, "flex:none");
-      close.innerHTML = iconSvg("close"); close.title = t("Close");
+      close.innerHTML = iconSvg("cross"); close.title = t("Close");
       onPress(close, shut);
       top.append(words("span", t("Mouldings"), `font-weight:${WEIGHT.strong}`), close);
       const size = document.createElement("div");

@@ -7062,6 +7062,7 @@ export const DE: Record<string, string> = {
   "Trim: round": "Leiste: rund",
   "Trim: bead": "Leiste: Perlstab",
   "Trim: ogee": "Leiste: Karnies",
+  "Trim: {0}": "Leiste: {0}",
   "Trim: dentil": "Leiste: Zahnfries",
   "Trim: rope": "Leiste: Seil",
   "Cut in": "Eingeschnitten",

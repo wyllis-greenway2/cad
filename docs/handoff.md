@@ -12672,3 +12672,7 @@ screen in `app/` calling it.
 
 `in_3929`: textures 1, 3 and 15 chosen. 15 computed (`prototypes/carving-tiles/star_rosette.png`); 1 and 3 wait for pictures from an
 image generator. **Run:** the prototype's script, check_docs. **Not run:** no tests, nothing in the app.
+
+## Handoff 3462 — 2026-12-28
+
+`in_3930` (`dec_moulding_catalog`): browser check of the catalog. **Run:** opened from the ⋯ list and the trim button; picks lay and change trims in both size modes; a drawn shape saved, kept over a reload, used and removed; Escape and the cross close it; a phone screen. **Fixed:** one's own moulding read without "Trim:" on the button; the cross showed the wrong icon; on a phone the corner buttons lay over the window's title and cross. **Not run:** DXF import of a supplier's profile, other languages on screen; no tests.

@@ -7062,6 +7062,7 @@ export const CS: Record<string, string> = {
   "Trim: round": "Lišta: oblá",
   "Trim: bead": "Lišta: perlovec",
   "Trim: ogee": "Lišta: karnýz",
+  "Trim: {0}": "Lišta: {0}",
   "Trim: dentil": "Lišta: zubořez",
   "Trim: rope": "Lišta: lano",
   "Cut in": "Zaříznutá",

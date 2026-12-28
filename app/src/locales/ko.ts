@@ -7062,6 +7062,7 @@ export const KO: Record<string, string> = {
   "Trim: round": "몰딩: 둥근",
   "Trim: bead": "몰딩: 비드",
   "Trim: ogee": "몰딩: 오지",
+  "Trim: {0}": "몰딩: {0}",
   "Trim: dentil": "몰딩: 덴틸",
   "Trim: rope": "몰딩: 로프",
   "Cut in": "파내기",

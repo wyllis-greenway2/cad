@@ -7062,6 +7062,7 @@ export const ZHTW: Record<string, string> = {
   "Trim: round": "飾條：圓",
   "Trim: bead": "飾條：珠線",
   "Trim: ogee": "飾條：蔥形",
+  "Trim: {0}": "飾條：{0}",
   "Trim: dentil": "飾條：齒形",
   "Trim: rope": "飾條：繩紋",
   "Cut in": "刻入",

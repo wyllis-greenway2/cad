@@ -7062,6 +7062,7 @@ export const JA: Record<string, string> = {
   "Trim: round": "モール：丸",
   "Trim: bead": "モール：ビード",
   "Trim: ogee": "モール：オジー",
+  "Trim: {0}": "モール：{0}",
   "Trim: dentil": "モール：デンティル",
   "Trim: rope": "モール：ロープ",
   "Cut in": "彫り込み",

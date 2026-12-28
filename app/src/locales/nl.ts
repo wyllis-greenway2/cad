@@ -7062,6 +7062,7 @@ export const NL: Record<string, string> = {
   "Trim: round": "Lijst: rond",
   "Trim: bead": "Lijst: kraal",
   "Trim: ogee": "Lijst: ojief",
+  "Trim: {0}": "Lijst: {0}",
   "Trim: dentil": "Lijst: tandlijst",
   "Trim: rope": "Lijst: koord",
   "Cut in": "Ingesneden",

@@ -7062,6 +7062,7 @@ export const IT: Record<string, string> = {
   "Trim: round": "Modanatura: tonda",
   "Trim: bead": "Modanatura: perlina",
   "Trim: ogee": "Modanatura: gola",
+  "Trim: {0}": "Modanatura: {0}",
   "Trim: dentil": "Modanatura: dentelli",
   "Trim: rope": "Modanatura: corda",
   "Cut in": "Incisa",

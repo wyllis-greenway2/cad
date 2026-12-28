@@ -7062,6 +7062,7 @@ export const BN: Record<string, string> = {
   "Trim: round": "মোল্ডিং: গোল",
   "Trim: bead": "মোল্ডিং: পুঁতি",
   "Trim: ogee": "মোল্ডিং: ওজি",
+  "Trim: {0}": "মোল্ডিং: {0}",
   "Trim: dentil": "মোল্ডিং: দাঁতালো",
   "Trim: rope": "মোল্ডিং: দড়ি",
   "Cut in": "খোদাই",
