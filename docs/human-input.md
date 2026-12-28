@@ -16547,3 +16547,8 @@ Said after seeing the fast model beside the slow one.
 ## in_3872 — 2026-12-28 — directive
 
 > Also drag select is not really working? I thought it was clicking both mouse buttons and dragging. is it not? If you go to a mesh, then select deform cage, then try to drag select many points it doesn't work. Maybe we should have another key binding that is easier? like ctrl plus mouseclick drag? What do you think?
+
+## in_3873 — 2026-12-28 — directive
+Said after seeing the 60-frame result.
+
+> Okay this is a good option, but why don't we see where else we can speed things up? Maybe we could get 180 frames faster? or even if we use 60 frames it would still be nice to go faster

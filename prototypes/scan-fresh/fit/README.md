@@ -152,3 +152,8 @@ Cleaning up the fast result (`in_3871`), same scan:
 - Cutting out again zoomed to the rough model (`again.py`): u2net and isnet both lose the handle.
 - Middle route: u2net finds the object, BiRefNet cuts out 60 zoomed frames once: 400 s, handle whole and clean, body a
   little rougher than 180 frames; about 10 minutes for cutouts and building together.
+
+Speeding up BiRefNet (`in_3873`). The `birefnet.onnx` used all along is byte-for-byte BiRefNet_lite, so there is no
+smaller one to switch to. Input is fixed at 1024. Per frame, 4 cores: onnxruntime 9.8 s / 12.4 GB (11.4 s / 7 GB with the
+memory arena off); OpenVINO 6.7 s at f32 and 3.4 s at bf16 (this CPU has it, the owner's Ice Lake laptop does not),
+3.4 GB; outlines agree 0.992 with the onnxruntime ones (`ovscore.py`). Not tried: the laptop's integrated graphics.
