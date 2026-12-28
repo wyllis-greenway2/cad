@@ -130,11 +130,11 @@ test("a face must be selected, one flat face of a body, for a receiver to be cut
   assert.equal(whyNoReceiver(s), null);
   assert.equal(top.includes("0,0,1,8"), true);
 });
-test("a clearance hole takes out a cylinder of the ISO 273 diameter, through the body", () => {
-  for (const [size, fit, d] of [["M4", "medium", 4.5], ["M3", "fine", 3.2], ["M8", "coarse", 10]] as const) {
+test("a clearance hole takes out a cylinder of the screw's own diameter (the ISO 273 room is the wall's clearance, `in_3589`), through the body", () => {
+  for (const [size, fit, d] of [["M4", "medium", 4], ["M3", "fine", 3], ["M8", "coarse", 8]] as const) {
     const r = cutReceiver(block().s, { ...base, kind: "clearance", size, fit });
     assert.ok(r.ok, r.ok ? "" : r.error);
-    near(volumes(r.value).reduce((a, b) => a + b, 0), V - cyl(d, 8)); // (the M8 coarse hole is as wide as the block and parts it in two: all the pieces are counted)
+    near(volumes(r.value).reduce((a, b) => a + b, 0), V - cyl(d, 8)); // (all the pieces are counted)
   }
 });
 test("a hole to tap is the tap drill, to the depth typed", () => {
@@ -145,20 +145,20 @@ test("a hole to tap is the tap drill, to the depth typed", () => {
 test("a countersunk clearance hole is a hole with a 90 degree cone at its mouth", () => {
   const r = cutReceiver(block().s, { ...base, kind: "countersunk", size: "M4", fit: "medium" });
   assert.ok(r.ok, r.ok ? "" : r.error);
-  const [big, small] = [8.96 / 2, 4.5 / 2];
+  const [big, small] = [8.96 / 2, 4 / 2];
   const cone = big - small;
-  near(volumes(r.value)[0]!, V - ((Math.PI * cone) / 3) * (big * big + big * small + small * small) - cyl(4.5, 8 - cone));
+  near(volumes(r.value)[0]!, V - ((Math.PI * cone) / 3) * (big * big + big * small + small * small) - cyl(4, 8 - cone));
 });
 test("a nut pocket is the hexagon of the nut, its depth the nut's thickness, with the hole through", () => {
   const r = cutReceiver(block().s, { ...base, kind: "nutPocket", size: "M4", fit: "medium" });
   assert.ok(r.ok, r.ok ? "" : r.error);
-  const hex = (Math.sqrt(3) / 2) * 49 - Math.PI * 2.25 ** 2;
-  near(volumes(r.value)[0]!, V - cyl(4.5, 8) - hex * 3.2);
+  const hex = (Math.sqrt(3) / 2) * 49 - Math.PI * 2 ** 2;
+  near(volumes(r.value)[0]!, V - cyl(4, 8) - hex * 3.2);
 });
 test("a hole is put as far from the middle as typed, and the same hole off the face is refused only by the kernel's rules", () => {
   const r = cutReceiver(block().s, { ...base, kind: "clearance", size: "M3", fit: "fine", dx: "5", dy: "-2" });
   assert.ok(r.ok, r.ok ? "" : r.error);
-  near(volumes(r.value)[0]!, V - cyl(3.2, 8));
+  near(volumes(r.value)[0]!, V - cyl(3, 8));
 });
 test("numbers that make no receiver are refused with a reason", () => {
   assert.ok(receiverProblem("countersunk", "M8", "fine", 2)?.includes("deeper"));
@@ -227,7 +227,7 @@ test("a counterbore for a socket head screw is the head's width plus the rule's 
   assert.deepEqual([counterbore("M4").diameter, counterbore("M4").depth], [7.72, 4]);
   const r = cutReceiver(block().s, { ...base, kind: "counterbore", size: "M4", fit: "medium" });
   assert.ok(r.ok, r.ok ? "" : r.error);
-  near(volumes(r.value)[0]!, V - cyl(7.72, 4) - cyl(4.5, 4));
+  near(volumes(r.value)[0]!, V - cyl(7.72, 4) - cyl(4, 4));
   assert.ok(receiverProblem("counterbore", "M8", "medium", 6)?.includes("deeper"));
   assert.ok(receiversText("M4", "socketHead").includes("counterbore 7.72 mm across and 4 mm deep (our rule"));
 });
@@ -357,7 +357,7 @@ test("a corner picked with the face is where the hole goes: a hole at the corner
   const b = blockWithHole();
   const r = cutReceiver(select(b.s, [b.top, b.corner]), { ...base, kind: "clearance", size: "M4", fit: "medium", dx: "-5", dy: "-5" });
   assert.ok(r.ok, r.ok ? "" : r.error);
-  near(volumes(r.value)[0]!, V2 - cyl(4.5, 8));
+  near(volumes(r.value)[0]!, V2 - cyl(4, 8));
   assert.equal(placesPicked(select(b.s, [b.top, b.corner])), 1);
 });
 test("the centre of a hole's circular edge and of its round wall are the same place: one hole there, bigger than the old one", () => {
@@ -366,7 +366,7 @@ test("the centre of a hole's circular edge and of its round wall are the same pl
   assert.equal(placesPicked(sel), 1, "two parts at one place are one place");
   const r = cutReceiver(sel, { ...base, kind: "clearance", size: "M8", fit: "coarse" });
   assert.ok(r.ok, r.ok ? "" : r.error);
-  near(volumes(r.value)[0]!, 30 * 20 * 8 - cyl(10, 8), 0.003); // (the 10 mm hole takes the 6 mm one in)
+  near(volumes(r.value)[0]!, 30 * 20 * 8 - cyl(8, 8), 0.003); // (the 8 mm hole takes the 6 mm one in)
 });
 test("several places picked are several holes, made as one step to undo", () => {
   const b = blockWithHole();
@@ -375,7 +375,7 @@ test("several places picked are several holes, made as one step to undo", () => 
   const r = cutReceiver(sel, { ...base, kind: "clearance", size: "M3", fit: "fine", dx: "-4", dy: "-4" });
   assert.ok(r.ok, r.ok ? "" : r.error);
   const before = sel.history.scene.steps.length;
-  near(volumes(r.value)[0]!, V2 - 2 * cyl(3.2, 8)); // (the typed offset is from each place: (26, 16) and (4, 6), both in the solid)
+  near(volumes(r.value)[0]!, V2 - 2 * cyl(3, 8)); // (the typed offset is from each place: (26, 16) and (4, 6), both in the solid)
   assert.ok(r.value.history.scene.steps.length > before);
   assert.equal(undoLastOnce(r.value).history.scene.steps.length, before, "one undo takes all the holes");
 });
@@ -441,7 +441,7 @@ test("the right-click ring has the Fastener tool under Shape, Fabricate (the ham
   assert.equal(fab.label, "Fabricate");
   const tool = fab.children!.find((i) => i.id === "tool:fasteners")!;
   assert.equal(tool.label, "Fastener tool");
-  assert.deepEqual(fab.children!.map((c) => c.id), ["tool:fasteners", "op:split", "fit:tool"]); // (Split body since `in_3380`, `dec_split_step`; Clearances "under the circle menu under fabricate area", `dec_clearance_tool`)
+  assert.deepEqual(fab.children!.map((c) => c.id), ["tool:connect", "tool:fasteners", "op:split", "fit:tool"]); // (Connect, `dec_connect_tool`; Split body since `in_3380`, `dec_split_step`; Clearances "under the circle menu under fabricate area", `dec_clearance_tool`)
 });
 test("the Fastener tool is always enabled in the ring: it opens a panel that says what to select", () => {
   const none = find(ringOf(createSession(kernel)), "tool:fasteners")!;
@@ -478,7 +478,7 @@ test("Sketch has no Cam category and no Gear icon any more; the Models category 
   assert.ok(find(items, "tool:eccentric") === undefined && find(items, "tool:geneva") === undefined && find(items, "tool:disc:harmonic") === undefined && find(items, "cam:edit") === undefined && find(items, "cam:follow") === undefined, "none of the cam options is in the ring");
   const models = items.find((i) => i.id === "mechanisms")!;
   assert.equal(models.label, "Models");
-  assert.deepEqual(models.children!.map((c) => [c.id, c.label]), [["gears", "Gears"], ["bearings", "Bearings"], ["drives", "Drives"], ["wheels", "Wheels, shafts"]]); // (grouped by what they are for, `in_2120`)
+  assert.deepEqual(models.children!.map((c) => [c.id, c.label]), [["gears", "Gears"], ["bearings", "Bearings"], ["drives", "Drives"], ["wheels", "Wheels, shafts"], ["solids", "Solids"]]); // (grouped by what they are for, `in_2120`)
   assert.deepEqual(find(items, "bearings")!.children!.map((c) => [c.id, c.label]), [["model:ballbearing", "Deep groove"]]);
   assert.ok(!find(items, "fabricate")!.children!.some((c) => c.id === "models"), "Fabricate no longer holds the models");
 });

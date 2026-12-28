@@ -59,14 +59,14 @@ test("holes along the outline with a hole at every corner and the sides divided:
   const { s, V } = block();
   const r = cutReceiver(s, vals({ place: "outline", by: "distance", value: "30", corners: "each", offset: "10" }));
   assert.ok(r.ok, r.ok ? "" : r.error);
-  near(total(r.value), V - 10 * cyl(4.5, 8)); // (4 corners, 2 on each long side, 1 on each short side)
+  near(total(r.value), V - 10 * cyl(4, 8)); // (4 corners, 2 on each long side, 1 on each short side)
   assert.equal(scene(r.value).steps.length - scene(s).steps.length, 10, "a cut step for each hole");
 });
 test("a number equally divided round the outline: six holes, none touching the edge", () => {
   const { s, V } = block();
   const r = cutReceiver(s, vals({ place: "outline", by: "count", value: "6", corners: "ignore", offset: "10" }));
   assert.ok(r.ok, r.ok ? "" : r.error);
-  near(total(r.value), V - 6 * cyl(4.5, 8));
+  near(total(r.value), V - 6 * cyl(4, 8));
 });
 test("holes along a line drawn on the face: five, from one end to the other, equally divided", () => {
   const { s, top, V } = block();
@@ -138,8 +138,8 @@ test("a row of holes with a nut pocket at each, on the other side", () => {
   const { s, V } = block();
   const r = cutReceiver(s, vals({ place: "outline", by: "distance", value: "30", corners: "each", offset: "10", far: "nut" }));
   assert.ok(r.ok, r.ok ? "" : r.error);
-  const hex = (Math.sqrt(3) / 2) * 49 - Math.PI * 2.25 ** 2;
-  near(total(r.value), V - 10 * (cyl(4.5, 8) + hex * 3.2));
+  const hex = (Math.sqrt(3) / 2) * 49 - Math.PI * 2 ** 2;
+  near(total(r.value), V - 10 * (cyl(4, 8) + hex * 3.2));
 });
 test("a nut on the other side is refused with a hole to tap, a nut pocket on this side, or a depth short of the far side", () => {
   const { s } = block();
@@ -151,8 +151,8 @@ test("a nut on the other side is refused with a hole to tap, a nut pocket on thi
 test("a shift walks the whole row along the outline: a closed loop turns the holes round, the same number of holes and the same volume", () => {
   const { s, V } = block();
   const at = (shift: string) => { const r = cutReceiver(s, vals({ place: "outline", by: "count", value: "8", corners: "ignore", offset: "10", shift })); assert.ok(r.ok, r.ok ? "" : r.error); return total(r.value); };
-  near(at("0"), V - 8 * cyl(4.5, 8));
-  near(at("12.5"), V - 8 * cyl(4.5, 8));
+  near(at("0"), V - 8 * cyl(4, 8));
+  near(at("12.5"), V - 8 * cyl(4, 8));
   const plan0 = receiverPlan(s, vals({ place: "outline", by: "count", value: "8", corners: "ignore", offset: "10", shift: "0" }));
   const plan1 = receiverPlan(s, vals({ place: "outline", by: "count", value: "8", corners: "ignore", offset: "10", shift: "10" }));
   assert.ok(plan0.ok && plan1.ok);
@@ -236,7 +236,7 @@ test("a line along a round post: holes in along the normal, through the post", (
   for (const c of p.value.places) near(Math.hypot(c[0], c[1]), 10, 1e-6); // (on the surface)
   const r = cutReceiver(s, vals({ kind: "clearance", size: "M4", fit: "medium", place: "lines", by: "count", value: "3", corners: "ignore" }));
   assert.ok(r.ok, r.ok ? "" : r.error);
-  if (r.ok) near(total(r.value), V - 3 * through(4.5, 10), 0.003);
+  if (r.ok) near(total(r.value), V - 3 * through(4, 10), 0.003);
 });
 test("a line round a post: the holes stand round it, each looking at the axis", () => {
   const { s: s0, face } = post();
@@ -248,11 +248,11 @@ test("a line round a post: the holes stand round it, each looking at the axis", 
   if (!p.ok) return;
   for (const sp of p.value.spots) { const out = [sp.u[1] * sp.v[2] - sp.u[2] * sp.v[1], sp.u[2] * sp.v[0] - sp.u[0] * sp.v[2], sp.u[0] * sp.v[1] - sp.u[1] * sp.v[0]]; near(out[0]! * sp.centre[0] + out[1]! * sp.centre[1], 10, 1e-6); } // (the way out is straight out from the axis)
 });
-test("on a round face a nut on the far side and a screw without a depth are refused", () => {
+test("on a round face a nut on the far side is refused, a screw needs no typed depth", () => {
   const { s: s0, face } = post();
   const t = alongAxis(s0, face);
   assert.ok(!receiverPlan(t, vals({ place: "lines", by: "count", value: "2", corners: "ignore", far: "nut" })).ok);
-  assert.ok(!receiverPlan(t, vals({ place: "lines", by: "count", value: "2", corners: "ignore", insert: "screw" })).ok);
+  assert.ok(receiverPlan(t, vals({ place: "lines", by: "count", value: "2", corners: "ignore", insert: "screw" })).ok);
   assert.ok(receiverPlan(t, vals({ place: "lines", by: "count", value: "2", corners: "ignore", insert: "screw", depth: "20" })).ok);
 });
 test("hardware in a curved hole: a counterbore with its screw, a nut pocket with its nut", () => {
@@ -339,7 +339,7 @@ test("a lid on an object cut as drill + tap: clearance in the lid, the pilot in 
   if (!r.ok) return;
   const screw = Math.min(...bodies(r.value).map((b) => b.volume ?? 1e9));
   const hosts = total(r.value) - screw;
-  near(before - hosts, cyl(4.5, 5) + cyl(3.3, 6), 0.01);
+  near(before - hosts, cyl(4, 5) + cyl(3.3, 6), 0.01);
 });
 
 // ---- the lines a face's edges give, the same on a flat face and a round one (`in_958`) ----
@@ -641,7 +641,7 @@ test("a clearance hole over a smaller threaded hole stops at the bottom of the p
   const before = total(s);
   const r = cutReceiver(s, vals({ kind: "clearance", size: "M4", fit: "medium", place: "centre" }));
   assert.ok(r.ok, r.ok ? "" : r.error);
-  if (r.ok) near(before - total(r.value), cyl(4.5, 5), 0.01); // (the lid only: the thread below keeps its metal)
+  if (r.ok) near(before - total(r.value), cyl(4, 5), 0.01); // (the lid only: the thread below keeps its metal)
 });
 test("elsewhere the cut still goes through: no thread below, a clearance hole below, a depth typed, a hole beside the thread", () => {
   const through = (s: Session, over: Partial<ReceiverValues> = {}): void => {
@@ -671,7 +671,7 @@ test("a hole stopped over a thread stays through its plate when the plate is mad
   for (const depth of [8, 3]) {
     const before = total(run(s, { type: "setStepParams", id: lidStep.id, params: { depth } }));
     const after = total(run(r.value, { type: "setStepParams", id: lidStep.id, params: { depth } }));
-    near(before - after, cyl(4.5, depth), 0.01);
+    near(before - after, cyl(4, depth), 0.01);
   }
 });
 test("a thread farther down than the hole goes leaves the hole as it was, and a stopped hole leaves no skin in a plate of an inch thickness", () => {

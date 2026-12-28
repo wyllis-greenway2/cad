@@ -73,11 +73,11 @@ test("in_2704: the side view follows the typed numbers: the hole, the counterbor
   assert.equal(Math.max(...receiverProfile("clearance", "M4", "medium", 6, undefined, undefined, false, { hole: 6 }).map((p) => p[0])), 3);
   const bore = receiverProfile("counterbore", "M4", "medium", 10, undefined, undefined, false, { boreDiameter: 9, boreDepth: 2.5 });
   assert.deepEqual(bore[2], [4.5, -2.5]);
-  assert.deepEqual(bore[3], [2.25, -2.5]);
+  assert.deepEqual(bore[3], [2, -2.5]);
   const sink = receiverProfile("countersunk", "M4", "medium", 10, undefined, undefined, false, { sinkDiameter: 10, sinkAngle: 120 });
-  near(-sink[3]![1], (5 - 2.25) / Math.tan(Math.PI / 3), 1e-9); // (a wider cone is shallower)
+  near(-sink[3]![1], (5 - 2) / Math.tan(Math.PI / 3), 1e-9); // (a wider cone is shallower)
   const usual = receiverProfile("countersunk", "M4", "medium", 10);
-  assert.equal(-usual[3]![1], 8.96 / 2 - 2.25, "at 90 degrees the cone goes as deep as it is wide, exactly");
+  assert.equal(-usual[3]![1], 8.96 / 2 - 2, "at 90 degrees the cone goes as deep as it is wide, exactly");
   assert.equal(sinkDepth({ sinkDiameter: 10, sinkAngle: 90 }, 2), 3);
 });
 test("in_2704: typed numbers that make no hole are refused with a reason", () => {

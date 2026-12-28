@@ -12482,3 +12482,7 @@ Not tried in a browser; no tests run (typecheck, i18n, words and record checks o
 ## Handoff 3419 — 2026-12-28
 
 `in_3882`: the 12 fastener and hole test files run. One failure was from `6aac4b41` (a row ending on the side edges was moved diagonally, losing its inset): holes now move along one way of the face first. 233 tests, 211 pass, 22 fail with the same messages without the edge check (pinned in the roadmap, not looked into).
+
+## Handoff 3420 — 2026-12-28
+
+`in_3883`: all 22 were tests behind a change made on purpose, brought up to date (`in_1384`): holes drawn at the screw's size (`in_3589`, most), Connect in the Fabricate ring, the Solids group, the exploded view gliding back, screws in round-face holes with no typed depth. The 12 files: 233 pass, 0 fail. The roadmap pin is removed. Only those files were run.

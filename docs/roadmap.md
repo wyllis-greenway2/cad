@@ -5,7 +5,6 @@ Update it at the end of each session.
 
 ## Now
 
-- Pinned 2026-12-28: 22 tests fail in the fastener and hole test files (`fasteners`, `fastenerextend`, `pathholes`, `assemblyaids`, `toolsketches` and others of that run): mostly hole volumes larger or smaller than expected, two ring/menu lists, the exploded view. Not from the edge check (`6aac4b41`); cause not looked into.
 - Pinned 2026-12-27: `python3 tools/check_i18n.py` reports two unregistered sentences in `picture-thread.ts` and `picture-worker.ts` (from another session's work on the main line; not changed).
 
 - Pinned 2026-12-27: `python3 tools/check_layers.py` reports `app/src/shared/memory.ts` using `navigator` in the shared layer (from the mesh-detail and memory work on the main line; not changed).

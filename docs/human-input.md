@@ -16598,3 +16598,8 @@ Asked about the cutout network.
 The AI asked whether to run the fastener unit tests.
 
 > Run fastener tests
+
+## in_3883 — 2026-12-28 — approval
+The AI asked whether to look into the 22 failing fastener and hole tests.
+
+> Investigate the failures

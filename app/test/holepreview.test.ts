@@ -30,8 +30,8 @@ test("a clearance hole is drawn as two rings and its section on four sides: 76 s
   const lines = holeLines(plan(block(), vals()));
   assert.equal(lines.length / 6, 2 * 32 + 4 * 3, "two rings of 32 and 3 lines on each of 4 sides");
   const centre = [50, 30];
-  const rings = points(lines).filter((p) => Math.abs(Math.hypot(p[0] - centre[0]!, p[1] - centre[1]!) - 2.25) < 1e-6);
-  assert.ok(rings.length >= 128, "the points of the rings are on the hole's circle (M4 medium, 4.5 across)");
+  const rings = points(lines).filter((p) => Math.abs(Math.hypot(p[0] - centre[0]!, p[1] - centre[1]!) - 2) < 1e-6);
+  assert.ok(rings.length >= 128, "the points of the rings are on the hole's circle (drawn at the screw's size, M4: 4 across)");
 });
 test("a hole right through is drawn to the far side of the body, a typed depth to that depth, never beyond the body", () => {
   const z = (s: Session, v: ReceiverValues) => { const p = points(holeLines(plan(s, v))).map((q) => q[2]); return [Math.min(...p), Math.max(...p)]; };
