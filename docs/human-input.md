@@ -16419,3 +16419,8 @@ Answering "Should I stand the reflections upright and add a gloss minimum and ma
 The AI offered to test making a mating part and then resizing the original.
 
 > Test the mating part
+
+## in_3847 — 2026-12-28 — approval
+Asked whether to fix low-view page tracking and the outlines that drop the handle.
+
+> Fix both
