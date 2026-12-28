@@ -33,6 +33,8 @@ alternative_to:
 
 - (`in_3498`) A sealed cavity (a shell wholly inside another and facing the other way) belongs to the body round it: one hollow body, not a second one inside the first.
 
+**Pinches and flakes (`in_3933`, AI's fix, not reviewed).** With repair on, a mesh refused for edges shared by more than two triangles has those under 0.01 mm closed up; in such a mesh, shells under 0.001 mm mean thickness are left out. Both are said in the import report.
+
 ## Rationale
 
 A new body kind would have meant the picture, the picking, the mates, the booleans, the export and the hard bodies each learning a second kind of body; an exact solid made of triangle faces gets all of them at once, at the price of limits on size that are written down and measured. The alternative of a real mesh body (triangles kept as a mesh, moved by a matrix, no kernel solid) stays open as a separate decision if bigger meshes matter more than editing them.

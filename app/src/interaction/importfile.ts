@@ -9,7 +9,7 @@ import type { Plane } from "../operation/part.ts";
 import { parseSvg, parseDxf, binaryDxfText } from "./enginefiles.ts";
 import { parseFcstd } from "./enginefiles.ts";
 import { parseStl, parseObj, parse3mf, weld, shellsOf, MAX_MESH_TRIANGLES } from "./enginefiles.ts";
-import { fillHoles, decimate, meshVolume } from "./enginefiles.ts";
+import { fillHoles, closePinches, decimate, meshVolume } from "./enginefiles.ts";
 import type { Mesh } from "./enginefiles.ts";
 import { encodeMesh, packShells } from "./enginefiles.ts";
 import { pack } from "./enginefiles.ts";
@@ -27,6 +27,8 @@ const MAX_STEP_BYTES = 100e6;
 const MAX_MESH_FACES = 6000;
 /** The most triangles a mesh body keeps (`dec_mesh_bodies`): above it the mesh is reduced to this, the original kept for export. */
 export const MAX_BODY_TRIANGLES = 500_000;
+/** A shell thinner than this on the whole, mm, in a mesh that needed pinches closed, is debris. */
+const FLAKE_MM = 0.001;
 /** Above this many planes a mesh is taken for an organic shape, which is better as a mesh body than as thousands of small flat faces. */
 const ORGANIC_PLANES = 1500;
 export const IMPORT_KINDS = ".json,.step,.stp,.igs,.iges,.svg,.dxf,.stl,.3mf,.obj,.brep,.brp,.fcstd"; // (.json: a project, `in_1083`)
@@ -137,6 +139,15 @@ function shellsFrom(corners: ArrayLike<number>, label: string, repair = false, /
     if (f.filled) notes.push(f.filled === 1 ? "1 hole in the surface filled (each of 64 edges or fewer, flat as its edge is)" : `${f.filled} holes in the surface filled (each of 64 edges or fewer, flat as its edge is)`);
   }
   let r = shellsOf(mesh);
+  if (!r.ok && repair) { // very short edges shared by more than two triangles, closed up (a scan's pinches)
+    const p = closePinches(mesh);
+    if (p.closed) {
+      mesh = fillHoles(p.mesh).mesh;
+      r = shellsOf(mesh, FLAKE_MM); // (a tangled surface comes with flakes of no real thickness, which no solid can be made of)
+      if (r.ok && r.value.flakes) notes.push(r.value.flakes === 1 ? "1 loose flake thinner than 0.001 mm left out" : `${r.value.flakes} loose flakes thinner than 0.001 mm left out`);
+      if (r.ok) notes.push(p.closed === 1 ? "1 pinch in the surface closed (an edge under 0.01 mm shared by too many triangles)" : `${p.closed} pinches in the surface closed (edges under 0.01 mm shared by too many triangles)`);
+    }
+  }
   if (!r.ok && repair && large) {
     const f = fillHoles(mesh, 2000);
     const again = shellsOf(f.mesh);

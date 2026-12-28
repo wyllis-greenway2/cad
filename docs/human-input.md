@@ -16857,3 +16857,9 @@ Answering "Should I build that screen and the trimming, or do you want to try th
 camera, a see-through dome in a corner that fills in, one line of guidance, trimming on the phone).
 
 > Build that screen
+
+## in_3933 — 2026-12-28 — question
+
+With a scanned statue (binary STL, 150,352 triangles) that was refused at import.
+
+> I cant open this file, shouldn't our part doctor be able to handle problems like this?

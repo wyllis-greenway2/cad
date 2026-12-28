@@ -10,7 +10,7 @@ export type { Placing } from "../compiler/meshkeep.ts";
 export { pack } from "../compiler/kernel/occt/pack.mjs";
 export { MAX_MESH_TRIANGLES, parse3mf, parseObj, parseStl, shellsOf, unzip, weld } from "../compiler/meshfile.ts";
 export type { Mesh } from "../compiler/meshfile.ts";
-export { decimate, fillHoles, meshVolume } from "../compiler/meshrepair.ts";
+export { closePinches, decimate, fillHoles, meshVolume } from "../compiler/meshrepair.ts";
 export { objBytes } from "../compiler/obj.ts";
 export { openEdges, pinchedEdges, stlBytes } from "../compiler/stl.ts";
 export { threeMfBytes, threeMfObjects, zipStored } from "../compiler/threemf.ts";

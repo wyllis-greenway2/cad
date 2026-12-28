@@ -233,7 +233,7 @@ function uneven(tris: readonly number[]): number {
  * The shells of a welded mesh, each closed and with all its triangles running the same way, turned so the normals point out; or why it cannot be a solid (open edges: holes in the surface; edges shared by more than two
  * triangles; a surface that cannot be oriented). Triangles turned to agree with their neighbours, and shells that were inside out, are counted.
  */
-export function shellsOf(mesh: Mesh): Parsed<{ shells: Mesh[]; turned: number; insideOut: number }> {
+export function shellsOf(mesh: Mesh, /** a shell thinner than this on the whole (twice its volume over its surface), mm, is left out as debris */ thinnest = 0): Parsed<{ shells: Mesh[]; turned: number; insideOut: number; flakes: number }> {
   const { vertices: v, triangles: t } = mesh;
   const nt = t.length / 3;
   const nv = v.length / 3;
@@ -254,7 +254,7 @@ export function shellsOf(mesh: Mesh): Parsed<{ shells: Mesh[]; turned: number; i
   const flip = new Int8Array(nt).fill(-1); // -1: not reached, 0: as it is, 1: turned
   const corners = (i: number): [number, number, number] => (flip[i] === 1 ? [t[3 * i]!, t[3 * i + 2]!, t[3 * i + 1]!] : [t[3 * i]!, t[3 * i + 1]!, t[3 * i + 2]!]);
   const found: { mesh: Mesh; vol: number; inward: boolean }[] = [];
-  let turned = 0, insideOut = 0;
+  let turned = 0, insideOut = 0, flakes = 0;
   for (let seed = 0; seed < nt; seed++) {
     if (flip[seed] !== -1) continue;
     flip[seed] = 0;
@@ -282,6 +282,11 @@ export function shellsOf(mesh: Mesh): Parsed<{ shells: Mesh[]; turned: number; i
     const inward = vol < 0;
     if (inward) { for (const i of comp) flip[i] = flip[i] === 1 ? 0 : 1; vol = -vol; }
     if (comp.length < 4 || vol < 1e-9) continue; // (a loose sliver of a few triangles is not a part)
+    if (thinnest) {
+      let area = 0;
+      for (const i of comp) { const [a, b, c] = corners(i).map((n) => [v[3 * n]!, v[3 * n + 1]!, v[3 * n + 2]!]) as [number[], number[], number[]]; const [x, y, z, p, q, r] = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!, c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!]; area += Math.hypot(y * r - z * q, z * p - x * r, x * q - y * p) / 2; }
+      if (2 * vol < thinnest * area) { flakes++; continue; }
+    }
     const map = new Map<number, number>();
     const vs: number[] = [], ts: number[] = [];
     for (const i of comp) for (const n of corners(i)) { let m = map.get(n); if (m === undefined) { m = vs.length / 3; map.set(n, m); vs.push(v[3 * n]!, v[3 * n + 1]!, v[3 * n + 2]!); } ts.push(m); }
@@ -298,7 +303,7 @@ export function shellsOf(mesh: Mesh): Parsed<{ shells: Mesh[]; turned: number; i
     else { holders.push(f); if (f.inward) insideOut++; }
   }
   const shells = holders.map((h) => joined([h.mesh, ...(cavities.get(h.mesh) ?? [])]));
-  return shells.length ? { ok: true, value: { shells, turned, insideOut }, notes: [] } : { ok: false, error: "this mesh has no closed body in it" };
+  return shells.length ? { ok: true, value: { shells, turned, insideOut, flakes }, notes: [] } : { ok: false, error: "this mesh has no closed body in it" };
 }
 
 /**

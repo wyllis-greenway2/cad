@@ -89,6 +89,42 @@ const cross = (a: number[], b: number[]): [number, number, number] => [a[1]! * b
 const norm = (a: number[]): [number, number, number] => { const l = Math.hypot(a[0]!, a[1]!, a[2]!) || 1; return [a[0]! / l, a[1]! / l, a[2]! / l]; };
 
 // ---------- reduce ----------
+/** The longest edge that is closed up as a pinch, mm: far under anything modelled, over the slivers that scans and mesh programs leave. */
+const PINCH_MM = 0.01;
+/**
+ * Pinches closed: a very short edge that more than two triangles share has its two ends joined, the triangles left with no area are dropped, and two triangles on the same three corners facing each other (a fin of no thickness)
+ * go together. Longer shared edges stay (two bodies touching along an edge are told apart by `shellsOf`, and a tangle is refused).
+ */
+export function closePinches(mesh: Mesh): { mesh: Mesh; closed: number } {
+  const v = mesh.vertices, nv = v.length / 3;
+  let t = Array.from(mesh.triangles), closed = 0;
+  const to = Array.from({ length: nv }, (_, i) => i);
+  const root = (i: number): number => { while (to[i] !== i) i = to[i] = to[to[i]!]!; return i; };
+  for (let round = 0; round < 8; round++) {
+    const uses = new Map<number, number>();
+    for (let i = 0; i < t.length; i += 3) for (let k = 0; k < 3; k++) { const a = t[i + k]!, b = t[i + (k + 1) % 3]!, key = Math.min(a, b) * nv + Math.max(a, b); uses.set(key, (uses.get(key) ?? 0) + 1); }
+    let now = 0;
+    for (const [key, n] of uses) {
+      if (n <= 2) continue;
+      const a = root(Math.floor(key / nv)), b = root(key % nv);
+      if (a !== b && Math.hypot(v[3 * a]! - v[3 * b]!, v[3 * a + 1]! - v[3 * b + 1]!, v[3 * a + 2]! - v[3 * b + 2]!) <= PINCH_MM) { to[b] = a; now++; }
+    }
+    if (!now) break;
+    closed += now;
+    const kept = new Map<string, { c: number[]; way: number }[]>(); // by the three corners, whichever way round
+    for (let i = 0; i < t.length; i += 3) {
+      const c = [root(t[i]!), root(t[i + 1]!), root(t[i + 2]!)];
+      if (c[0] === c[1] || c[1] === c[2] || c[0] === c[2]) continue;
+      const s = [...c].sort((x, y) => x - y), way = c[(c.indexOf(s[0]!) + 1) % 3] === s[1] ? 1 : -1, key = s.join();
+      const list = kept.get(key) ?? kept.set(key, []).get(key)!;
+      const against = list.findIndex((q) => q.way !== way);
+      if (against >= 0) list.splice(against, 1); else list.push({ c, way });
+    }
+    t = [...kept.values()].flatMap((list) => list.flatMap((q) => q.c));
+  }
+  return closed ? { mesh: { vertices: v, triangles: Uint32Array.from(t) }, closed } : { mesh, closed };
+}
+
 /** The volume a closed mesh holds (positive when it runs outward). */
 export function meshVolume(mesh: Mesh): number {
   const { vertices: v, triangles: t } = mesh;

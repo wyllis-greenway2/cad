@@ -12681,3 +12681,7 @@ image generator. **Run:** the prototype's script, check_docs. **Not run:** no te
 
 `in_3931`, `in_3932`: new full-screen scan page with a filling dome, recording at 10 frames a second
 (`prototypes/scan-fresh/capture`). Syntax-checked only, not tried on a phone. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3464 — 2026-12-28
+
+A statue scan would not import (`in_3933`): 5 edges under 0.003 mm shared by four triangles, plus 21 flakes under 1 µm thick, one of which the solid builder refused. The Part Doctor never saw it (it works on bodies already imported). Import’s repair now closes such pinches (`closePinches`) and, only then, leaves out flakes (`shellsOf` thinnest); it says both. Checked with the file in node (imports as a mesh body of 149,256 triangles); not opened in the browser, no test written or run.
