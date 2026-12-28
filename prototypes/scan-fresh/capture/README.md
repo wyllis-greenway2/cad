@@ -28,3 +28,7 @@ Now one dial of sides instead of three heights; the page only notes the lowest v
 
 The object is now filmed in three passes (low, middle, high), one turn each, in one video. With the tilt sensor, snapshots
 count only at the pass's angle; without it the page trusts you. "Skip this pass" is always there. Not yet tried on a phone.
+
+Full-screen version (2026-12-28): the camera fills the screen, a see-through dome of 3 rows by 12 sides fills as views
+are taken (any order, no passes), one line says what to do, sending shows a percentage with the camera off. The video is
+recorded at 10 frames a second to stay small. **Not tried on a phone.**

@@ -16846,3 +16846,14 @@ Choosing from the twenty textures of `docs/catalog/texture_prompts.md` (1 acanth
 To the offer of a page check on the moulding catalog.
 
 > Check the catalog
+
+## in_3931 — 2026-12-28 — directive
+About the phone scanning page, after the one-command run.
+
+> Okay is it ready to try? I think we may need to make the user interface better, can we have more a full screen video feed, and renter semi transparent sections right over the object to indicate the areas scanned and not? or is that too complicated? What would be a simpler easier user interface and also what if the user sends in a really long video? can it clip it down to min needed data right on the phone before it sends over wifi to my laptop and then assemble into an object without taking forever even if the video is really long?
+
+## in_3932 — 2026-12-28 — approval
+Answering "Should I build that screen and the trimming, or do you want to try the current version first?" (a full-screen
+camera, a see-through dome in a corner that fills in, one line of guidance, trimming on the phone).
+
+> Build that screen

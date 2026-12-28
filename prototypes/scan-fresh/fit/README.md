@@ -212,3 +212,9 @@ more smoothing, at most 4 mm from the start. Fewer lumps at the foot; rim ridge 
 from earlier runs. Second mug scan, 4 cores, 673 s: page positions 101, lens 33, follow the page 135, find the object
 58 (`locate.py`), depth on 60 frames 162, rough model 34, fit edges in 180 frames 51, final model 99. Gap to the
 180-frame BiRefNet model: median 0.60 mm, 95% 1.72, 99% 1.85. Size 112 x 91 x 94 mm (not measured on the real mug).
+
+## Smaller videos (`in_3931`)
+Second mug scan, scored against the 180-frame BiRefNet model (median / 95% / 99% gap). Whole video (76 MB):
+0.60 / 1.72 / 1.85 mm. Only the stretches within 2.5 s of a new view (52% of frames, 53 MB): 0.74 / 3.59 / 6.25, the
+page lost across the gaps and no view below 46 degrees kept. Every third frame (10 a second, 44 MB): 0.65 / 1.56 / 1.72,
+views down to 3 degrees kept, 472 s. So the phone records at 10 a second and drops nothing.

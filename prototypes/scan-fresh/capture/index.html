@@ -4,17 +4,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>Scan capture</title>
 <style>
-  body { margin: 0; font: 16px system-ui, sans-serif; background: #111; color: #eee; text-align: center; }
-  video { width: 100%; max-height: 40vh; object-fit: contain; background: #000; }
-  #say { font-size: 20px; min-height: 2.6em; margin: 8px; }
-  .row { display: flex; gap: 6px; margin: 6px 12px; align-items: center; }
-  .row span { width: 4.5em; text-align: left; }
-  .bar { flex: 1; height: 14px; overflow: hidden; border-radius: 7px; }
-  .bar { display: flex; gap: 2px; background: none; }
-  .bar i { flex: 1; background: #333; } .bar i.one { background: #275; } .bar i.two { background: #4c8; }
-  #sensor { margin: 8px 12px; padding: 4px 12px; border: 2px solid #fc4; border-radius: 8px; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { font: 16px system-ui, sans-serif; background: #000; color: #eee; text-align: center; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  #say { position: fixed; top: 0; left: 0; right: 0; margin: 0; padding: max(10px, env(safe-area-inset-top)) 12px 10px; font-size: 22px; background: #000a; }
+  #panel { position: fixed; top: 22%; left: 16px; right: 16px; max-height: 56%; overflow: auto; padding: 8px; border-radius: 12px; background: #111d; }
+  #dome { position: fixed; right: 6px; bottom: 76px; width: min(46vw, 46vh); pointer-events: none; }
+  #foot { position: fixed; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; flex-wrap: wrap; padding-bottom: env(safe-area-inset-bottom); }
+  #sensor { margin: 8px; padding: 4px 12px; border: 2px solid #fc4; border-radius: 8px; }
   textarea { width: 90%; font: inherit; border-radius: 8px; }
   button, select { font: inherit; padding: 12px 18px; margin: 6px; border-radius: 8px; border: 0; }
+  [hidden] { display: none !important; }
 </style>
 <video id="view" playsinline muted></video>
 <div id="say">Loading… (if this stays, the page's script did not load)</div>
@@ -23,40 +23,42 @@
   addEventListener("error", (e) => { document.getElementById("say").textContent = "Error: " + (e.message || "a script could not be loaded"); }, true);
   addEventListener("unhandledrejection", (e) => { document.getElementById("say").textContent = "Error: " + (e.reason?.message || e.reason); });
 </script>
-<div id="sensor" hidden>
-  <p><b>Your browser is not sharing the phone's tilt</b>, so the page cannot tell how low you are filming.</p>
-  <p>In Brave or Chrome: menu → Settings → Site settings → Motion sensors → allow. Then come back and check again.</p>
-  <button onclick="location.reload()">I changed it, check again</button>
-  <p>You can also carry on without it.</p>
+<div id="panel">
+  <div id="sensor" hidden>
+    <p><b>Your browser is not sharing the phone's tilt</b>, so the page cannot tell how low you are filming.</p>
+    <p>In Brave or Chrome: menu → Settings → Site settings → Motion sensors → allow. Then come back and check again.</p>
+    <button onclick="location.reload()">I changed it, check again</button>
+    <p>You can also carry on: tap the height button as you change height.</p>
+  </div>
+  <div id="setup">
+    <p>Tape the page to stiff card, with nothing private printed on it. Turn screen rotation lock on. Keep the phone fairly still and turn the card.</p>
+    <select id="paper"><option value="A4">A4 paper</option><option value="Letter">US Letter paper</option></select>
+  </div>
+  <textarea id="notes" rows="3" placeholder="What was confusing or wrong? (optional)"></textarea>
+  <br><button id="report">Send report only</button>
 </div>
-<div id="bars"></div>
-<button id="next" hidden>Skip this pass</button>
-<div id="setup">
-  <p>Tape the page to stiff card, with nothing private printed on it. Keep the phone fairly still and turn the card.</p>
-  <select id="paper"><option value="A4">A4 paper</option><option value="Letter">US Letter paper</option></select>
-</div>
-<button id="go">Start</button>
-<div><textarea id="notes" rows="3" placeholder="What was confusing or wrong? (optional)"></textarea></div>
-<button id="report">Send report only</button>
+<div id="dome"></div>
+<div id="foot"><button id="height" hidden>Height: low</button><button id="go">Start</button></div>
 <script type="module">
 import { turnBetween } from "./turn.js";
 const $ = (id) => document.getElementById(id);
 const BARE_NEEDS = 12, SECTORS = 12, PER_SECTOR = 2;
 const DARK = 55, MOVING = 14, DIFFERENT = 3;
-// One turn at each height, lowest first: the angle is how far the phone looks down.
-const PASSES = [
-  { name: "Low", how: "Hold the phone nearly side-on, just high enough to still see the paper.", from: 5, to: 30 },
-  { name: "Middle", how: "Raise the phone to look down at about 45°.", from: 30, to: 52 },
-  { name: "High", how: "Raise the phone to look down at about 65°, into the top.", from: 52, to: 78 },
-];
+// Three rows of the dome: the angle is how far the phone looks down.
+const BANDS = [{ name: "low", from: 5, to: 30 }, { name: "middle", from: 30, to: 52 }, { name: "high", from: 52, to: 80 }];
+// The video is recorded at a third of the camera's rate: a much smaller file with no jumps in it. (Pausing the recording
+// where nothing was new lost the page across each gap, and with it every low view.)
+const FILM_FPS = 10, FILM_BITS = 1.5e6;
+const film = document.createElement("canvas");
+const reel = film.getContext("2d");
+let filming = 0;
 
 // The report: everything needed to see afterwards what the page did on this phone.
 const log = [], errors = [], shots = [];
 // Sensor readings timed from the start of each video, to compare with the angle read from the picture.
 const sensor = [];
 let sensorAt = 0;
-const passStarts = [];
-let said, camera = null, turned = 0, pass = 0;
+let said, camera = null, turned = 0, chosen = 0;
 addEventListener("error", (e) => errors.push(`${e.message} (line ${e.lineno})`));
 addEventListener("unhandledrejection", (e) => errors.push(String(e.reason)));
 
@@ -94,7 +96,7 @@ function follow() {
   const rgba = look.getImageData(0, 0, w, h).data;
   const grey = new Float32Array(w * h);
   for (let i = 0; i < grey.length; i++) grey[i] = (rgba[4 * i] + rgba[4 * i + 1] + rgba[4 * i + 2]) / 3;
-  const step = before ? turnBetween(before, grey, w, h, down ?? (PASSES[pass].from + PASSES[pass].to) / 2, roll) * 180 / Math.PI : 0;
+  const step = before ? turnBetween(before, grey, w, h, down ?? (BANDS[chosen].from + BANDS[chosen].to) / 2, roll) * 180 / Math.PI : 0;
   turnedBy += step;
   if (Math.abs(step) > 0.5) turnSeen = performance.now();
   before = grey;
@@ -123,7 +125,10 @@ function measure() {
 }
 
 const sector = () => Math.floor((((turnedBy % 360) + 360) % 360) / (360 / SECTORS)) % SECTORS;
-const missing = () => counts.sides[pass].filter((c) => c < PER_SECTOR).length;
+// The row the phone is in now (null between nothing: too flat or straight down).
+const band = () => down == null ? chosen : BANDS.findIndex((b) => down >= b.from && down < b.to);
+const missing = (k) => counts.sides[k].filter((c) => c < PER_SECTOR).length;
+const allDone = () => BANDS.every((_, k) => !missing(k));
 
 function tick() {
   if (stage !== "bare" && stage !== "object") return;
@@ -135,30 +140,28 @@ function tick() {
   sharps.push(m.sharp); if (sharps.length > 60) sharps.shift();
   const usual = [...sharps].sort((a, b) => a - b)[sharps.length >> 1];
   if (stage === "object" && down != null && down > -5 && m.motion <= MOVING) lowest = Math.min(lowest ?? 90, down);
-  const full = stage === "bare" ? counts.bare >= BARE_NEEDS : counts.sides[pass][sector()] >= PER_SECTOR;
+  const k = stage === "bare" ? -1 : band();
+  const full = stage === "bare" ? counts.bare >= BARE_NEEDS : k >= 0 && counts.sides[k][sector()] >= PER_SECTOR;
 
   let say;
   if (m.light < DARK) say = "Too dark: add light.";
   else if (m.motion > MOVING) say = "Slower.";
   else if (m.sharp < 0.6 * usual) say = "Blurry: hold steadier.";
   else if (stage === "bare") {
-    say = "Whole page in view, nothing on it.";
+    say = "Show the whole empty page.";
     if (!full && down != null && down < 35) say = "Look down at the page more.";
-    else if (!full && m.change > 1) keep(m);
+    else if (!full && m.change > 1) keep(m, 0);
     if (full) say = "Got the page. Tap Next.";
   } else {
-    const { name, how, from, to } = PASSES[pass];
-    const off = down == null ? "" : down > to ? "Lower the phone." : down < from ? "Raise the phone." : "";
-    if (!off && !full && m.change > DIFFERENT) keep(m);
-    const last = pass === PASSES.length - 1;
-    if (!missing()) say = last ? "All three passes done. Tap Finish." : `${name} pass done. Tap Next pass.`;
-    else if (off) say = `${off} ${how}`;
-    else say = full ? "This side is done: turn about 30° more." : "Turn about 30°, then hold still for a second.";
-    if (pass === 0 && missing()) say += " Where you can see through a gap, such as a handle, hold longer.";
-    $("next").hidden = last;
-    $("next").textContent = missing() ? "Skip this pass" : "Next pass";
+    if (k >= 0 && !full && m.change > DIFFERENT) keep(m, k);
+    const want = BANDS.findIndex((_, i) => missing(i));
+    if (allDone()) say = "All covered. Tap Finish.";
+    else if (k < 0) say = down > 50 ? "Lower the phone." : "Raise the phone.";
+    else if (counts.sides[k][sector()] < PER_SECTOR) say = "Hold here a moment.";
+    else if (missing(k)) say = "Turn the card on a little.";
+    else say = want > k ? "Now go higher." : "Now go lower.";
   }
-  $("say").textContent = stage === "object" ? `${say} Tilt ${down == null ? "?" : Math.round(down) + "°"}, turned ${Math.round(turnedBy)}°.${performance.now() - turnSeen > 4000 ? " Not seeing a turn." : ""}${down == null ? " No tilt sensor." : ""}` : say;
+  $("say").textContent = stage === "object" && performance.now() - turnSeen > 6000 && !allDone() ? `${say} (not seeing a turn)` : say;
   if (say !== said || log.length === 0 || performance.now() - log.at(-1).at > 2000)
     log.push({ at: Math.round(performance.now()), stage, say, light: Math.round(m.light), motion: +m.motion.toFixed(1),
       sharp: Math.round(m.sharp), usual: Math.round(usual), down: down && Math.round(down), roll: Math.round(roll), turnedBy: Math.round(turnedBy), size: [view.videoWidth, view.videoHeight] });
@@ -166,9 +169,9 @@ function tick() {
   draw();
 }
 
-function keep(m) {
+function keep(m, row) {
   lastKept = m.grey;
-  kept.push({ stage, seconds: +((performance.now() - started) / 1000).toFixed(2), down: down && Math.round(down), turnedBy: Math.round(turnedBy), sharp: Math.round(m.sharp), pass });
+  kept.push({ stage, seconds: +((performance.now() - started) / 1000).toFixed(2), down: down && Math.round(down), turnedBy: Math.round(turnedBy), sharp: Math.round(m.sharp), row });
   if (kept.length % 3 === 1 && shots.length < 40) {
     const c = document.createElement("canvas"), s = 320 / Math.max(view.videoWidth, view.videoHeight);
     c.width = view.videoWidth * s; c.height = view.videoHeight * s;
@@ -176,46 +179,54 @@ function keep(m) {
     shots.push(c.toDataURL("image/jpeg", 0.6));
   }
   if (stage === "bare") counts.bare++;
-  else counts.sides[pass][sector()]++;
+  else counts.sides[row][sector()]++;
 }
 
 function draw() {
-  const done = counts.bare / BARE_NEEDS;
-  $("bars").innerHTML = stage === "bare"
-    ? `<div class="row"><span>Page</span><div class="bar"><i style="flex:${done}" class="two"></i><i style="flex:${Math.max(0, 1 - done)}"></i></div></div>`
-    : dial();
+  $("dome").innerHTML = stage === "bare" ? bar() : stage === "object" ? dome() : "";
 }
 
-// The object seen from above, you at the bottom. It turns as your sheet turns. Green: captured; dark: still missing.
-function dial() {
-  const inner = 50, outer = 96;
-  const point = (radius, degrees) => `${(radius * Math.cos(degrees * Math.PI / 180)).toFixed(1)} ${(-radius * Math.sin(degrees * Math.PI / 180)).toFixed(1)}`;
-  const parts = counts.sides[pass].map((c, k) => {
-    const to = -90 - k * 30 + turnedBy, from = to - 28;
-    const colour = c >= PER_SECTOR ? "#4c8" : c ? "#275" : "#333";
-    return `<path fill="${colour}" d="M${point(outer, from)} A${outer} ${outer} 0 0 0 ${point(outer, to)} L${point(inner, to)} A${inner} ${inner} 0 0 1 ${point(inner, from)}Z"/>`;
-  }).join("");
-  const steps = PASSES.map((p, k) => {
-    const done = counts.sides[k].every((c) => c >= PER_SECTOR);
-    return `<span style="padding:0 6px;${k === pass ? "border-bottom:2px solid #fc4" : ""}">${k + 1}. ${p.name}${done ? " ✓" : ""}</span>`;
-  }).join("");
-  return `<div>${steps}</div><svg viewBox="-100 -100 200 212" width="190" height="200">${parts}<path fill="#fc4" d="M0 99 L-8 111 L8 111Z"/></svg>
-    <div>${PASSES[pass].how}<br>Sides still missing: ${missing()} of ${SECTORS}.</div>`;
+const bar = () => `<svg viewBox="0 0 100 12"><rect width="100" height="12" rx="6" fill="#333c"/><rect width="${100 * Math.min(1, counts.bare / BARE_NEEDS)}" height="12" rx="6" fill="#4c8"/></svg>`;
+
+// A see-through dome over the object, you at the front. It turns as the card turns. Green patches are captured;
+// the yellow outline is what the camera is looking at now.
+function dome() {
+  const lean = 40 * Math.PI / 180, edge = [0, 28, 52, 84];
+  const at = (turn, up) => {
+    const a = (turn - 90) * Math.PI / 180, e = up * Math.PI / 180;
+    const x = Math.cos(e) * Math.cos(a), y = Math.cos(e) * Math.sin(a), z = Math.sin(e);
+    return [x * 90, -(y * Math.sin(lean) + z * Math.cos(lean)) * 90, z * Math.sin(lean) - y * Math.cos(lean)];
+  };
+  const here = band(), patches = [];
+  for (let row = 0; row < BANDS.length; row++)
+    for (let k = 0; k < SECTORS; k++) {
+      const to = turnedBy - k * 30, from = to - 30, c = counts.sides[row][k];
+      const ring = [];
+      for (let i = 0; i <= 4; i++) ring.push(at(from + i * 7.5, edge[row]));
+      for (let i = 4; i >= 0; i--) ring.push(at(from + i * 7.5, edge[row + 1]));
+      const depth = ring.reduce((sum, q) => sum + q[2], 0) / ring.length;
+      const now = row === here && k === sector();
+      patches.push({ depth: now ? 9 : depth, svg: `<path d="M${ring.map((q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join("L")}Z" fill="${c >= PER_SECTOR ? "#4c8" : c ? "#275" : "#999"}" fill-opacity="${c ? (depth > 0 ? 0.8 : 0.45) : depth > 0 ? 0.22 : 0.1}" stroke="${now ? "#fc4" : "#fff6"}" stroke-width="${now ? 4 : 0.7}"/>` });
+    }
+  patches.sort((a, b) => a.depth - b.depth);
+  const left = BANDS.reduce((sum, _, k) => sum + missing(k), 0);
+  return `<svg viewBox="-100 -96 200 176">${patches.map((q) => q.svg).join("")}<text y="76" fill="#fff" font-size="15" text-anchor="middle" style="paint-order: stroke" stroke="#000" stroke-width="3">${left ? `${36 - left} of 36` : "all covered"}</text></svg>`;
 }
 
-$("next").onclick = () => {
-  if (stage !== "object" || pass >= PASSES.length - 1) return;
-  pass++;
-  passStarts.push({ pass, seconds: +((performance.now() - started) / 1000).toFixed(2) });
-  $("next").hidden = pass === PASSES.length - 1;
-  draw();
+$("height").onclick = () => {
+  chosen = (chosen + 1) % BANDS.length;
+  $("height").textContent = `Height: ${BANDS[chosen].name}`;
 };
 
 function record(name) {
   stage = name;
   chunks = []; previous = lastKept = before = null; turnedBy = 0; lowest = null; sharps = []; started = performance.now();
   const type = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
-  recorder = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 8e6 });
+  film.width = view.videoWidth; film.height = view.videoHeight;
+  const shoot = () => reel.drawImage(view, 0, 0, film.width, film.height);
+  shoot();
+  filming = setInterval(shoot, 1000 / FILM_FPS);
+  recorder = new MediaRecorder(film.captureStream(FILM_FPS), { mimeType: type, videoBitsPerSecond: FILM_BITS });
   recorder.ondataavailable = (e) => chunks.push(e.data);
   recorder.start(1000);
   tick();
@@ -224,7 +235,7 @@ function record(name) {
 function finish() {
   return new Promise((done) => {
     const name = `${stage}.${recorder.mimeType.includes("mp4") ? "mp4" : "webm"}`;
-    recorder.onstop = () => { files.push([name, new Blob(chunks, { type: recorder.mimeType })]); done(); };
+    recorder.onstop = () => { clearInterval(filming); files.push([name, new Blob(chunks, { type: recorder.mimeType })]); done(); };
     recorder.stop();
   });
 }
@@ -232,13 +243,19 @@ function finish() {
 const report = () => JSON.stringify({
   notes: $("notes").value, errors, phone: navigator.userAgent, screen: [screen.width, screen.height], camera,
   orientationEvents: turned, paper: $("paper").value, turnedBy: Math.round(turnedBy), lowest: lowest && Math.round(lowest), stage, counts,
-  videos: files.map(([name, blob]) => [name, blob.size]), kept, passStarts, log, sensor, shots,
+  videos: files.map(([name, blob]) => [name, blob.size]), kept, log, sensor, shots,
 });
 const newSession = () => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
 
-async function post(name, body) {
-  const res = await fetch(`save?session=${session}&name=${name}`, { method: "POST", body });
-  if (!res.ok) throw new Error(await res.text());
+function post(name, body) {
+  return new Promise((done, fail) => {
+    const ask = new XMLHttpRequest();
+    ask.open("POST", `save?session=${session}&name=${name}`);
+    ask.upload.onprogress = (e) => { if (e.lengthComputable && stage === "sending") $("say").textContent = `Sending ${name}: ${Math.round(100 * e.loaded / e.total)}% of ${(e.total / 1e6).toFixed(0)} MB`; };
+    ask.onload = () => ask.status === 200 ? done() : fail(new Error(ask.responseText));
+    ask.onerror = () => fail(new Error("the laptop did not answer"));
+    ask.send(body);
+  });
 }
 
 $("report").onclick = async () => {
@@ -260,6 +277,7 @@ async function send() {
     }
     $("say").textContent = `Saved on the laptop: captures/${session}`;
     $("go").hidden = true;
+    $("panel").hidden = false;
   } catch (e) {
     $("say").textContent = `Not sent (${e.message}). Tap to try again.`;
     stage = "failed";
@@ -289,22 +307,26 @@ $("go").onclick = async () => {
     await view.play();
     navigator.wakeLock?.request("screen").catch(() => {});
     session = newSession();
-    counts = { bare: 0, sides: PASSES.map(() => Array(SECTORS).fill(0)) };
-    $("setup").hidden = true;
+    counts = { bare: 0, sides: BANDS.map(() => Array(SECTORS).fill(0)) };
+    $("panel").hidden = true;
     $("go").textContent = "Next: add the object";
     record("bare");
   } else if (stage === "bare") {
     await finish();
     stage = "placing";
     $("say").textContent = "Put the object on the page, then tap Ready. Do not move it after.";
-    $("bars").innerHTML = "";
+    $("dome").innerHTML = "";
     $("go").textContent = "Ready";
   } else if (stage === "placing") {
     $("go").textContent = "Finish";
+    $("height").hidden = down != null;
     record("object");
   } else if (stage === "object") {
-    $("next").hidden = true;
+    $("height").hidden = true;
     await finish();
+    stream.getTracks().forEach((t) => t.stop()); // the camera goes off while the video is sent
+    view.srcObject = null;
+    $("dome").innerHTML = "";
     send();
   } else if (stage === "failed") send();
 };
