@@ -30,6 +30,8 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
       }
       const lost = g?.moved && g.action !== "pan" ? [{ type: "dragEnd" } as Intent] : []; // a press while one is still down: the release of the first never came
       g = { button: e.button, x0: e.x, y0: e.y, x: e.x, y: e.y, t0: e.t, moved: false, held: false, action: pressAction(e.button, e.mods, spaceHeld(), I), shift: e.mods.shift, ctrl: e.mods.ctrl && !e.mods.shift };
+      // Ctrl and the wheel's button: the round brush is there at the press, so the wheel sizes it before it moves; where there can be none, the button pans as ever
+      if (e.button === 1 && g.ctrl) { g.held = true; return [...lost, { type: "hold", x: e.x, y: e.y, shift: false, remove: true, shape: "round" }]; }
       return lost;
     }
     if (e.kind === "move") {
@@ -40,13 +42,15 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
       const [dx, dy] = [e.x - g.x, e.y - g.y];
       g.x = e.x;
       g.y = e.y;
+      // Ctrl and the right button draws a loop free
+      if (!cont && g.button === 2 && g.ctrl && !g.held) return [{ type: "hold", x: g.x0, y: g.y0, shift: false, remove: true, shape: "free" }, { type: "orbit", dx, dy, x: e.x, y: e.y, view: true }];
       // Ctrl (Cmd) and a drag draws the selection rectangle at once, with no wait; where there can be none (a tool or an operation running, a handle) the drag goes on as it was
       const box: Intent[] = !cont && g.action === "click" && g.button === 0 && g.ctrl && !g.held ? [{ type: "hold", x: g.x0, y: g.y0, shift: false, remove: true }] : [];
       return [...box, g.action === "pan" ? { type: "pan", dx, dy } : { type: "orbit", dx, dy, x: e.x, y: e.y, ...(g.button !== 0 ? { view: true } : {}), ...(cont ? { cont: true } : {}) }];
     }
     const cur = g;
     g = null;
-    if (cur?.action === "chord") return [{ type: "dragEnd" }]; // the rectangle is let go (a press that never moved picks nothing)
+    if (cur?.action === "chord" || (cur?.button === 1 && cur.held)) return [{ type: "dragEnd" }]; // the rectangle is let go (a press that never moved picks nothing)
     if (cur?.moved && cur.action !== "pan") { bounced = { g: cur, t: e.t }; return []; } // the drag (of the camera, of a handle or of a rectangle) is over, unless the button is down again at once (a bounce)
     if (e.kind === "cancel" || !cur || cur.moved) return [];
     if (cur.action === "menu") return [{ type: "menu", x: e.x, y: e.y }];

@@ -71,6 +71,8 @@ The missing push / pull arrow on curved faces is `dec_arc_wall_pushpull`; editin
 4. Select similar: the edge rule above (kind, size, angle between faces; not direction), and the loosen chip?
 5. Which first? I would start with sections 1 and 2.
 
+**Area select** (`in_3878`, the human's design): Ctrl + the wheel's button draws with a round brush, sized with the wheel while the button is down; Ctrl + a right drag draws a free loop; the bottom bar, while Ctrl is held and while the select tool is on, switches through the first thing seen or through all, what is selected (anything, bodies, faces, edges, vertices) and the shape (square, round, free), with a size slider for the round one. The ring's Select tool (on every screen) turns it on for touch and mouse. AI's choices inside it, not reviewed: the selection is made at the release; in the tool a drag adds, and takes out what is all selected already, and a tap adds or takes out; a rectangle on touch is one press and drag from corner to corner; Ctrl with the wheel's button no longer pans (Shift does).
+
 ## Rationale
 
 All four ask for one thing: choosing many things for one operation quickly, without ending with a selection that is wrong (`in_257`). The face-to-edges link and the extra deselect routes are small and reuse what exists; groups and select similar are new concepts that should be agreed before they are built because groups change the file and the selection grammar that the rest of the interaction (`dec_interaction_spec`) is built on.

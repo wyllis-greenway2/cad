@@ -55,6 +55,10 @@ import { normalOfPlane } from "../operation/part.ts";
 import { add, sub, scale, dot } from "../math/vec.ts";
 import { bodyLabel, plainBodyName } from "../operation/bodynames.ts";
 import { withCanceled } from "./control/canceled.ts";
+import { pickOf } from "./control/state.ts";
+import { RADIUS_LEAST, RADIUS_MOST } from "./pickarea.ts";
+/** The wheel turned up makes the brush wider, turned down narrower. */
+const brushSized = (radius: number | undefined, factor: number): number => Math.min(RADIUS_MOST, Math.max(RADIUS_LEAST, (radius ?? 30) * (factor < 1 ? 1.15 : 1 / 1.15)));
 
 /** Whether another body than `id` (a body's) goes by this name, given or its own number. */
 const bodyNameTaken = (sc: ReturnType<typeof sceneOf>, id: string, name: string): boolean => {
@@ -490,16 +494,19 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "hoverEnd": return { ...s, session: hoverOn(s.session, undefined), hoverPoint: null };
     case "click": return doClick(s, i, env);
     case "menu": return doMenu(s, i, env);
+    case "pickSet": return { ...s, pick: { ...pickOf(s), ...i.set } };
     case "latch": { const on = i.on ?? !s.keys[i.key]; return { ...s, keys: { shift: i.key === "shift" ? on : false, ctrl: i.key === "ctrl" ? on : false } }; } // (the phone's Shift and Ctrl keys beside Undo and Redo: a tap latches one, a second tap lets it go, they are not on together, `in_2815`)
     case "hold": return doHold(s, i, env);
     case "orbit": return doFitDrag(s, i, env) ?? doDragMove(s, i, env);
     case "dragEnd": return s.fitting?.pull ? doFitPull(s) : doDragEnd(s, env);
-    case "pan": return doPan(s, i, env);
+    // (the round brush, drawn with the wheel's button, comes as a pan)
+    case "pan": return s.box ? { ...s, box: { ...s.box, x: s.box.x + i.dx, y: s.box.y + i.dy, path: [...(s.box.path ?? []), [s.box.x + i.dx, s.box.y + i.dy]] } } : doPan(s, i, env);
     case "resetView": return doResetView(s, env);
     case "walk": return doWalk(s, i);
     case "swivel": return doSwivel(s, i);
     case "turn": return doTurn(s, i);
-    case "zoom": return doZoom(s, i, env);
+    // (while the round brush is down the wheel sizes it, and the view stays)
+    case "zoom": return s.box?.shape === "round" ? { ...s, box: { ...s.box, radius: brushSized(s.box.radius, i.factor) }, pick: { ...pickOf(s), radius: brushSized(s.box.radius, i.factor) } } : doZoom(s, i, env);
     case "look": return doLook(s, i, env);
     case "standardView": return doStandardView(s, i, env);
     case "home": return doHome(s, env);

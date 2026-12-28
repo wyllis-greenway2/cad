@@ -49,7 +49,7 @@ import { splineWorld, splineStored, normalOfPlane } from "../../operation/part.t
 import { doOrbit } from "./viewing.ts";
 import { finishBox } from "./box.ts";
 import type { AppState, Env } from "./state.ts";
-import { pickOpts, foreignPart, foreignSelection } from "./state.ts";
+import { pickOpts, pickOf, foreignPart, foreignSelection } from "./state.ts";
 
 /** The operation whose handles are up: the one you started (menu or key), else the one the selection brings up by itself (a figure's pull arrow, a face's push / pull, an edge's double arrow, the body's move arrows). */
 export function activeOp(s: AppState): Op | null {
@@ -273,9 +273,12 @@ export const chosenId = (s: AppState): string | undefined => (s.op?.kind === "ro
 
 /** The pointer moves while the button is down: it works a handle if the drag began on one, else it turns the camera. */
 export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): AppState {
-  if (s.box) return { ...s, box: { ...s.box, x: i.x, y: i.y } }; // the rectangle of a drag select (`in_235`)
-  // drag select was chosen in the menu (a finger): this drag draws the rectangle, from where it began, instead of turning the view, and drag select is over (`in_1281`)
-  if (s.dragSelect && !s.drag && !s.tool && !s.op && !s.repeat && !i.view) return { ...s, dragSelect: false, menu: null, session: { ...s.session, message: null }, box: { x0: i.x - i.dx, y0: i.y - i.dy, x: i.x, y: i.y, shift: s.keys.shift, ...(s.keys.ctrl && !s.keys.shift ? { remove: true } : {}) /* (a latched Ctrl takes out what the rectangle covers, as Ctrl does with the mouse, `in_2815`) */ } };
+  if (s.box) return { ...s, box: { ...s.box, x: i.x, y: i.y, ...(s.box.shape && s.box.shape !== "box" ? { path: [...(s.box.path ?? []), [i.x, i.y] as [number, number]] } : {}) } }; // the area of a drag select (`in_235`)
+  // the select tool is on: a drag draws its area, from where it began, instead of turning the view; the tool stays on until it is put away
+  if (s.dragSelect && !s.drag && !s.tool && !s.op && !s.repeat && !i.view) {
+    const set = pickOf(s), x0 = i.x - i.dx, y0 = i.y - i.dy;
+    return { ...s, menu: null, session: { ...s.session, message: null }, box: { x0, y0, x: i.x, y: i.y, shift: s.keys.shift, remove: true, shape: set.shape, path: [[x0, y0], [i.x, i.y]], radius: set.radius } };
+  }
   // one press, one drag (`in_1932`): what a press took hold of is decided by its first move. A drag that was ended while the button is still down (a step taken back, anything else) is not begun again on
   // whatever is under the pointer now: a line being dragged turned into a drag of the circle it passed over, and then of the view. The rest of the press does nothing; the next press begins anew.
   if (!s.drag && i.cont) return s;

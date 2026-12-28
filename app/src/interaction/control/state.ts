@@ -36,6 +36,7 @@ import { planeOf } from "../objects.ts";
 import { scene as sceneOf, selection as selectionOf } from "../session.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
 import type { Canceled } from "./canceled.ts";
+import { PICK_USUAL, type PickSet, type PickShape } from "../pickarea.ts";
 
 export interface MenuItem { id: string; label: string; /** shown dimmed though it opens (a category with nothing that applies, `in_538`) */ dim?: true; /** chosen, it waits for what it needs to be clicked (`in_464`): `why` is what it needs */ picks?: true; /** the name of its icon */ icon: string; enabled: boolean; why: string | null; /** a category: choosing it opens these as the next ring */ children?: MenuItem[] }
 export interface AppState {
@@ -109,7 +110,9 @@ export interface AppState {
   /** the rectangle of a drag select (`in_230`, `in_235`): the left button was held still, then dragged without letting up */
   /** drag select is on (a finger's menu): the next drag draws a rectangle and selects what is in it, once (`in_1281`) */
   dragSelect?: boolean;
-  box: { x0: number; y0: number; x: number; y: number; shift: boolean; remove?: boolean } | null;
+  box: { x0: number; y0: number; x: number; y: number; shift: boolean; remove?: boolean; shape?: PickShape; path?: [number, number][]; radius?: number } | null;
+  /** how an area select is set up: its shape, whether it reaches through, what it takes (the select tool's bar) */
+  pick?: PickSet;
   /** the surface clearance tool is open (`dec_clearance_tool`) */
   fitting: FitState | null;
   /** the list open from the ⋯ menu (`in_132`) */
@@ -257,6 +260,7 @@ export interface AppState {
 }
 export interface Env { w: number; h: number; now: number }
 
+export const pickOf = (s: Pick<AppState, "pick">): PickSet => s.pick ?? PICK_USUAL;
 export const createState = (session: Session): AppState => ({ canceled: null, repick: null, justHid: null, exploded: null, explodeIn: null, explodeOut: null, explodeKept: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, sketchEnded: null, screwOffer: null, linkNote: null, rowFlash: null, peekSketch: null, stepSel: null, panelHover: null, nameHover: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: settings.display.cuts, bodyConstraints: [], consFor: null, keys: { shift: false, ctrl: false }, preview: null, handleSel: null, tape: false, wireframe: false, triangles: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, orbUsedAt: null, hideApplied: false, clipboard: null, worldHidden: !settings.display.axes, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, fitting: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
 
 /**

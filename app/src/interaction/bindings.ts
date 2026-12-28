@@ -14,7 +14,7 @@ export type Env = "mouse" | "trackpad" | "touch" | "pen";
 /** What a press of a mouse button (or a pen: the tip is 0, the side button 2) begins, with what is held. "click" is a click when it does not move and orbits when it does; "menu" the same with the menu. */
 export type PressAction = "orbit" | "pan" | "click" | "menu";
 export function pressAction(button: number, m: Mods, spaceHeld: boolean, s: Pick<ControlSettings, "middleButton">): PressAction {
-  if (button === 1) return s.middleButton === "orbit" && !m.ctrl && !m.shift ? "orbit" : "pan"; // (pan, unless Settings say the middle button turns the view: then Ctrl or Shift with it pans, `in_2691` question 26)
+  if (button === 1) return s.middleButton === "orbit" && !m.ctrl && !m.shift ? "orbit" : "pan"; // (pan, unless Settings say the middle button turns the view: then Shift with it pans, `in_2691` question 26; Ctrl with it is the round select brush, `in_3794`)
   if (button === 2) return m.shift ? "pan" : "menu"; // a right click without moving is the menu; dragging orbits (decided on move)
   if (spaceHeld || (m.alt && m.shift)) return "pan";
   if (m.alt) return "orbit";
@@ -77,7 +77,7 @@ function gestures(action: ActionName, env: Env, s: ControlSettings): { main: Ges
       if (env === "mouse") return s.middleButton === "orbit" ? one(drag("middle"), drag("left"), drag("right")) : one(drag("left"), drag("right"), drag("left", "alt"));
       return one(drag(hand ? undefined : "left"));
     case "pan":
-      if (env === "mouse") return one(s.middleButton === "orbit" ? drag("middle", "ctrl") : drag("middle"), ARROWS_PAN, drag("right", "shift"));
+      if (env === "mouse") return one(s.middleButton === "orbit" ? drag("middle", "shift") : drag("middle"), ARROWS_PAN, drag("right", "shift"));
       if (env === "trackpad") return one({ kind: "glide", fingers: 1, mods: ["alt"] }, ARROWS_PAN);
       if (env === "pen") return one({ kind: "slide", fingers: 2 }, drag("left", "alt", "shift"));
       return one({ kind: "slide", fingers: 2 });
@@ -129,7 +129,7 @@ export function sayFor(action: ActionName, env: Env, s: ControlSettings): string
       if (env === "trackpad") return t("Hold Alt/Option and slide one finger, or press the arrow keys.");
       if (env === "touch") return t("Slide two fingers on the view.");
       if (env === "pen") return t("Slide two fingers, or hold Alt + Shift and drag the pen.");
-      return modLabels(g).length ? t("Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.") : t("Click and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.");
+      return modLabels(g).length ? t("Hold Shift and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.") : t("Click and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.");
     case "zoom":
       if (g.kind !== "wheel") return t("Pinch two fingers.");
       if (g.mods?.length) return t("Hold Ctrl and roll the mouse wheel.");

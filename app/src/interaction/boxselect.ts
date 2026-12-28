@@ -11,8 +11,9 @@ import { outlineOf } from "../operation/part.ts";
 import { consumed } from "../operation/ownership.ts";
 import type { PointerView } from "../operation/part.ts";
 import { candidatesAt } from "./picking.ts";
+import { brushed, looped, type PickShape, type PickWhat } from "./pickarea.ts";
 
-export interface Box { x0: number; y0: number; x: number; y: number }
+export interface Box { x0: number; y0: number; x: number; y: number; /** not a rectangle: the round brush or a loop drawn free, along `path` */ shape?: PickShape; path?: readonly (readonly [number, number])[]; radius?: number }
 /** Pulled from the right to the left: what it only touches is picked too. */
 export const crossing = (b: Box): boolean => b.x < b.x0;
 
@@ -38,13 +39,15 @@ function samples(scene: Scene, ref: Ref): Vec3[] {
   }
 }
 
-/** What the rectangle picks, in the order of the scene. `view` makes the picking view of a pixel; `project` takes a point of the scene to the pixels. */
-export function boxSelect(scene: Scene, box: Box, project: (p: Vec3) => [number, number], view: (x: number, y: number) => PointerView): Ref[] {
+/** What the area picks, in the order of the scene: `how.through` also what the model hides, `how.what` one kind only. `view` makes the picking view of a pixel; `project` takes a point of the scene to the pixels. */
+export function boxSelect(scene: Scene, box: Box, project: (p: Vec3) => [number, number], view: (x: number, y: number) => PointerView, how: { through?: boolean; what?: PickWhat } = {}): Ref[] {
   const [lo, hi] = [[Math.min(box.x0, box.x), Math.min(box.y0, box.y)], [Math.max(box.x0, box.x), Math.max(box.y0, box.y)]] as const;
-  const inside = (q: [number, number]) => q[0] >= lo[0] && q[0] <= hi[0] && q[1] >= lo[1] && q[1] <= hi[1];
-  const touch = crossing(box);
+  const shape = box.shape ?? "box", path = box.path ?? [], radius = box.radius ?? 30, what = how.what ?? "any";
+  const inside = (q: readonly [number, number]) => shape === "round" ? brushed(q, q, path, radius) : shape === "free" ? looped(q, path) : q[0] >= lo[0] && q[0] <= hi[0] && q[1] >= lo[1] && q[1] <= hi[1];
+  const touch = shape === "round" || (shape === "box" && crossing(box)); // (the brush takes what it touches; a loop, what is inside it)
   const used = consumed(scene);
   const hidden = (at: Vec3, q: [number, number]): boolean => {
+    if (how.through) return false;
     const pv = view(q[0], q[1]);
     if (!pv.ray) return false;
     const t = dot(sub(at, pv.ray.o), pv.ray.d);
@@ -54,7 +57,7 @@ export function boxSelect(scene: Scene, box: Box, project: (p: Vec3) => [number,
     const pts = samples(scene, ref);
     if (!pts.length) return false;
     const px = pts.map(project);
-    const ok = touch ? px.some(inside) : px.every(inside);
+    const ok = shape === "round" ? px.some((q, i) => brushed(q, px[i + 1] ?? q, path, radius)) : touch ? px.some(inside) : px.every(inside); // (the brush may pass between two points of a long edge)
     if (!ok) return false;
     const mid = Math.floor(pts.length / 2);
     if (!touch) return !hidden(pts[mid]!, px[mid]!);
@@ -70,13 +73,43 @@ export function boxSelect(scene: Scene, box: Box, project: (p: Vec3) => [number,
     if (p.kind === "line" || p.kind === "circle") { if (hit(p.ref)) edges.push(p.ref); }
     else if (p.kind === "corner") { if (hit(p.ref)) corners.push(p.ref); }
   }
-  // a body whose whole box is inside the rectangle is taken whole, with no edge of its own: a careless drag round it no longer selects nine edges and opens Fillet (`camera-11`, `in_2671`)
+  // the faces: by their corners, and for a brush or a loop also what lies first under the path (the middle of a large flat face has no corner)
+  const faces = (): Ref[] => {
+    const got = new Set<Ref>();
+    for (const p of Object.values(scene.parts)) {
+      if (p.kind !== "plane" || p.origin !== "body" || !p.mesh || used.has(p.ref) || inHiddenBody(scene, p)) continue;
+      const m = p.mesh, step = 3 * Math.max(1, Math.floor(m.length / 3 / 120)), pts: Vec3[] = [];
+      for (let n = 0; n + 2 < m.length; n += step) pts.push([m[n]!, m[n + 1]!, m[n + 2]!]);
+      const px = pts.map(project), at = px.flatMap((q, i) => (inside(q) ? [i] : []));
+      if (!(touch ? at.length : at.length === pts.length)) continue;
+      if (at.filter((_, i) => i % Math.max(1, Math.floor(at.length / 6)) === 0).some((i) => !hidden(pts[i]!, px[i]!))) got.add(p.ref);
+    }
+    if (shape === "round") {
+      let last: readonly [number, number] | null = null;
+      for (const q of path) {
+        if (last && Math.hypot(q[0] - last[0], q[1] - last[1]) < radius / 2) continue;
+        last = q;
+        const hit = candidatesAt(scene, view(q[0], q[1]), { pointTol: 0, lineTol: 0 }).find((c) => c.rank === 2 && scene.parts[c.ref]?.origin === "body");
+        if (hit) got.add(hit.ref);
+      }
+    }
+    return [...got];
+  };
+  // a body whose whole box is inside the area is taken whole, with no edge of its own: a careless drag round it no longer selects nine edges and opens Fillet (`camera-11`, `in_2671`)
   const wholeBodies: Ref[] = [];
   for (const p of Object.values(scene.parts)) {
     if (p.kind !== "body" || !p.bbox || isBodyHidden(scene, p.ref)) continue;
     const { min, max } = p.bbox;
     if ([min[0], max[0]].every((x) => [min[1], max[1]].every((y) => [min[2], max[2]].every((z) => inside(project([x, y, z] as Vec3)))))) wholeBodies.push(p.ref);
   }
-  if (wholeBodies.length) return [...wholeBodies, ...edges.filter((r) => scene.parts[r]?.origin !== "body")];
-  return edges.length ? edges : corners;
+  if (what === "edge") return edges;
+  if (what === "vertex") return corners;
+  if (what === "face") return faces();
+  if (what === "body") {
+    // (asked for bodies: one that is touched is taken, not only one wholly inside)
+    const owners = touch ? faces().flatMap((r) => { const p = scene.parts[r]; return p?.kind === "plane" && p.of ? [p.of] : []; }) : [];
+    return [...new Set([...wholeBodies, ...owners])];
+  }
+  if (wholeBodies.length && shape !== "round") return [...wholeBodies, ...edges.filter((r) => scene.parts[r]?.origin !== "body")];
+  return edges.length ? edges : corners.length || shape === "box" ? corners : faces();
 }

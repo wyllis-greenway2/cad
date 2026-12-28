@@ -68,7 +68,7 @@ import { sourcesOf, sketchIdOf } from "../../operation/ownership.ts";
 import { sketchLabel } from "../panels.ts";
 import { turnToPlane } from "./section.ts";
 import { sectionNow, doSectionClick, doSectionArrow, sheetPlaceAt, placeSection, cutSurfaceRef } from "./section.ts";
-import { foreignPart, sketchPlaneOf, pickOpts, withSession, surfacePoint } from "./state.ts";
+import { foreignPart, sketchPlaneOf, pickOpts, pickOf, withSession, surfacePoint } from "./state.ts";
 import { MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID, isolatedNow, whyNoIsolate } from "./assembly.ts";
 import { whyNoExplode } from "../explode.ts";
 import { screwAndHole } from "../screwin.ts";
@@ -214,7 +214,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "select:edges", label: "All edges", icon: "seledges", select: "edges" },
   { id: "select:vertices", label: "All vertices", icon: "selvertices", select: "vertices" },
   { id: "select:bodies", label: "All bodies", icon: "selbodies", select: "bodies" },
-  { id: "select:drag", label: "Drag select", icon: "dragSelect", select: "drag" }, // (for a finger: the next drag draws a rectangle instead of turning the view, `in_1281`)
+  { id: "select:drag", label: "Select tool", icon: "dragSelect", select: "drag" }, // (while it is on, a drag selects an area and a tap adds or takes out, with its choices in the bottom bar; first made for a finger, `in_1281`)
   { id: "select:group", label: "Group", icon: "group", select: "group" },
   { id: "select:ungroup", label: "Ungroup", icon: "ungroup", select: "ungroup" },
 ];
@@ -340,7 +340,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       const every = bodies.length > 0 && bodies.every((x) => isFixed(sc, x));
       return [r.id, { ...base, label: every ? "Free body" : "Fixed body", enabled: bodies.length > 0, why: bodies.length ? null : "select a body" }];
     }
-    if (r.select === "drag") return [r.id, { ...base, label: view.dragSelect ? "Stop drag select" : "Drag select", enabled: true, why: null }];
+    if (r.select === "drag") return [r.id, { ...base, label: view.dragSelect ? "Stop select tool" : "Select tool", enabled: true, why: null }];
     if (r.select === "bodies") { const any = Object.values(sc.parts).some((q) => q.kind === "body"); return [r.id, { ...base, enabled: any, why: any ? null : "no bodies yet" }]; }
     if (r.select === "paste") return [r.id, { ...base, enabled: !!view.clip, why: view.clip ? null : "nothing is copied: select something and press Ctrl+C" }];
     if (r.select === "faces" || r.select === "edges" || r.select === "vertices") return [r.id, { ...base, enabled: true, why: null }];
@@ -368,9 +368,9 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
   const overDel = over && !sel.length ? actionsFor(sc, [over]).find((a) => a.id === "delete") : undefined; // (nothing selected: what the right click was on)
   const clicked = over ? planeOf(lookup(sc), over) : null; // (the surface the right click was on: a face, a sketch's plane, a world plane; a sketch tool chosen from the ring turns to it when the selection does not say which plane)
   const items: MenuItem[] = [
-    ...CATEGORIES.slice(0, 1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && i !== "select:drag" || view.touch || (i === "select:drag" && view.dragSelect)).map(build))),
+    ...CATEGORIES.slice(0, 1).map((c) => category(c.id, c.label, c.icon, c.items.filter(toggled).map(build))),
     category("constraints", "Constraints", "constraint", groups), // (a hard body is a constraint on every body that meets it, `in_490`; the constraints are one flat list, `in_969`)
-    ...CATEGORIES.slice(1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && i !== "select:drag" || view.touch || (i === "select:drag" && view.dragSelect)).map(build))),
+    ...CATEGORIES.slice(1).map((c) => category(c.id, c.label, c.icon, c.items.filter(toggled).map(build))),
     // the View ring (`in_2122`): every way of looking is here and none is in the ⋯ list (cross section, look straight at, wireframe, hide, all constraints, tape measure; show cuts, the detailed display and the axes are on the Settings page, the groups a list of History)
     category("view", "View", "eye", [
       { id: "view:eye", label: "Cross section", icon: "section", enabled: true, why: null },
@@ -1207,7 +1207,15 @@ function doClickSelect(base: AppState, i: Extract<Intent, { type: "click" }>, en
   const surfaces = refs.every((r) => { const k = sc.parts[r]?.kind; return k === "plane" || k === "face" || k === "body"; });
   const onePlane = refs.length <= 1 || (surfaces && planes.every((q) => !!q) && planes.every((q) => Math.abs(dot(normalOfPlane(q!), normalOfPlane(planes[0]!)) - 1) < 1e-6 && Math.abs(dot(normalOfPlane(q!), sub(q!.at, planes[0]!.at))) < 1e-3));
   // the infinite world planes are only a surface for the ring to land on and for a tool to draw on: a click on one selects nothing (like a click on empty space)
-  const selectable = refs.filter((r) => !(sc.parts[r]?.origin === "world" && sc.parts[r]?.kind === "plane"));
+  let selectable = refs.filter((r) => !(sc.parts[r]?.origin === "world" && sc.parts[r]?.kind === "plane"));
+  // the select tool: each tap adds or takes out, and only the kind asked for is taken
+  if (base.dragSelect && !base.op) {
+    i = { ...i, shift: true, count: 1 };
+    const what = pickOf(base).what;
+    if (what === "body") selectable = [...new Set(selectable.flatMap((r) => (sc.parts[r]?.origin === "body" || sc.parts[r]?.kind === "body" ? [objectOf(sc, r)] : [])))];
+    else if (what !== "any") selectable = selectable.filter((r) => { const p = sc.parts[r]; return what === "face" ? p?.kind === "plane" && p.origin === "body" : what === "edge" ? p?.kind === "line" || p?.kind === "circle" : p?.kind === "corner"; });
+    if (what !== "any" && !selectable.length) return base; // (nothing of that kind under the tap: what is selected stays)
+  }
   // a quick second click only counts as a double (or triple) click when it is on the same things as the click before and without Shift: picking a vertex and then, quickly, the circle's edge next to it
   // is two selections, not a double click that takes the whole object (`in_162`)
   const count = !i.shift && [...selectable].sort().join("|") === sess.click.spot ? i.count : 1;
@@ -1302,5 +1310,6 @@ export function doHold(s: AppState, i: Extract<Intent, { type: "hold" }>, env: E
   if (s.tool || s.op || s.repeat || s.drag) return s;
   const g = gizmoOf(s);
   if (g && hitHandle(g, projector(s.cam, env.w, env.h).project, i.x, i.y)) return s;
-  return { ...s, box: { x0: i.x, y0: i.y, x: i.x, y: i.y, shift: i.shift, ...(i.remove ? { remove: true } : {}) }, menu: null };
+  const set = pickOf(s), shape = i.shape ?? set.shape;
+  return { ...s, box: { x0: i.x, y0: i.y, x: i.x, y: i.y, shift: i.shift, ...(i.remove ? { remove: true } : {}), shape, path: [[i.x, i.y]], radius: set.radius }, menu: null };
 }

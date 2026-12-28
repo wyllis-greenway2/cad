@@ -203,6 +203,8 @@ import { createModeSwitch } from "./ui/modeswitch.ts";
 import { createHints } from "./ui/hint.ts";
 import { createStandInLabels } from "./ui/standinlabel.ts";
 import { createBoxView } from "./ui/boxview.ts";
+import { createSelectBar } from "./ui/selectbar.ts";
+import { pickOf } from "./interaction/control/state.ts";
 import { createTouchCursor } from "./ui/touchcursor.ts";
 import { createCutParts } from "./ui/cutparts.ts";
 import { createBubbles } from "./ui/bubbles.ts";
@@ -1012,7 +1014,14 @@ const sketchNames = createSketchNames(host, {
 });
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
 const toolChip = createToolChip(document.getElementById("bottombar")!, () => { const held = inHand(); if (held) return held.cancel(); if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ const held = inHand(); if (held) return held.done(); if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
-for (const el of [backButton, groupButtons, isolateButtons, lookCard, exitExploded].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
+const selectBar = createSelectBar(document.getElementById("bottombar")!, { set: (set) => dispatch({ type: "pickSet", set }), done: () => dispatch({ type: "runAction", id: "select:drag" }) });
+// (Ctrl or Cmd held for a moment shows the select choices; a shortcut such as Ctrl+Z is over before that)
+let ctrlHeld = false, ctrlTimer: ReturnType<typeof setTimeout> | null = null;
+function ctrlLet(): void { if (ctrlTimer !== null) clearTimeout(ctrlTimer); ctrlTimer = null; if (ctrlHeld) { ctrlHeld = false; dirty = true; } }
+window.addEventListener("keydown", (e) => { if (e.key !== "Control" && e.key !== "Meta") { if (ctrlTimer !== null) { clearTimeout(ctrlTimer); ctrlTimer = null; } return; } if (ctrlHeld || ctrlTimer !== null) return; ctrlTimer = setTimeout(() => { ctrlTimer = null; ctrlHeld = true; dirty = true; }, 350); }, true);
+window.addEventListener("keyup", (e) => { if (e.key === "Control" || e.key === "Meta") ctrlLet(); }, true);
+window.addEventListener("blur", ctrlLet);
+for (const el of [backButton, groupButtons, isolateButtons, lookCard, exitExploded, selectBar].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
 toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.repick || state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
 const controls = createControls(document.body, {
   menu: (x, y) => { if (rightSlot.closeTop()) return; dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
@@ -4489,6 +4498,7 @@ function drawFrame(now: number) {
     touchRects = rects;
     touchHandle.update(icons.map((c) => ({ icon: [c.icon[0] + page.left, c.icon[1] + page.top] as [number, number], target: [c.anchor[0] + page.left, c.anchor[1] + page.top] as [number, number], vertex: th?.kind === "figure", kind: th?.kind ?? "", index: c.index, also: c.also.map((o) => [o.anchor[0] + page.left, o.anchor[1] + page.top] as [number, number]) })));
     boxView.update(f.box, page.left, page.top);
+    selectBar.update(!dctx.open && !inHand() && (state.dragSelect || (ctrlHeld && !state.tool && !state.op)) ? { set: pickOf(state), tool: !!state.dragSelect } : null);
     host.style.cursor = f.cursor;
     const tBuilt = performance.now();
     view.render(state.cam, f.grid); lastGrid = f.grid;

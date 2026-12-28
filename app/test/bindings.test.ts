@@ -125,7 +125,7 @@ test("the list follows the settings: the middle button, the wheel, the scrolling
   const base: ControlSettings = { ...settings.input, keys: usual(), middleButton: "pan", wheelReversed: false, scrollMode: "auto" };
   assert.equal(sayFor("orbit", "mouse", base), "Click and drag the view.");
   assert.equal(sayFor("orbit", "mouse", { ...base, middleButton: "orbit" }), "Drag the scroll wheel, or click and drag the view.");
-  assert.equal(sayFor("pan", "mouse", { ...base, middleButton: "orbit" }), "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.");
+  assert.equal(sayFor("pan", "mouse", { ...base, middleButton: "orbit" }), "Hold Shift and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.");
   assert.equal(sayFor("zoom", "mouse", { ...base, wheelReversed: true }), "Roll the mouse wheel: back to come closer, forward to go away.");
   assert.equal(sayFor("zoom", "mouse", { ...base, scrollMode: "pan" }), "Hold Ctrl and roll the mouse wheel.");
   assert.equal(sayFor("key:undo", "mouse", base), "Press Ctrl + Z.");
