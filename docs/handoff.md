@@ -12425,3 +12425,8 @@ measurements, a second object, and folding `calibrate.py` and `track.py` into on
 ## Handoff 3406 — 2026-12-28
 
 `in_3868`. "Light and quality" is out of Settings. The ⋯ list opened from its icon is now a member of the right slot (`ui/menu.ts`, `ui/slot.ts`): the sun window folds it to a bar ("List") instead of opening behind it. `typecheck`, `check_docs` only; not seen in a browser.
+
+## Handoff 3407 — 2026-12-28
+
+Speed: u2net cuts the cutout step from about 55 minutes to 2, and model building is under 2 minutes
+(`prototypes/scan-fresh/fit/README.md`). Its licence goes in `docs/licenses.md` before the app uses it.

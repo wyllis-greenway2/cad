@@ -63,6 +63,22 @@ def carve(pts, views, K, dist, quantile, body=None):
     return out
 
 
+def around(views, K, dist, quantile, margin=12.0):
+    """The fine grid, only where a quick coarse carve finds something above the page."""
+    global VOXEL
+    fine, VOXEL = VOXEL, 6.0
+    axes, pts = grid()
+    above = pts[:, 2] < -8  # leave the sheet itself out
+    field = np.full(len(pts), -5.0, np.float32)
+    field[above] = carve(pts[above], views[::3], K, dist, max(quantile, 0.15))
+    verts, _ = largest_part(*surface(field.reshape([len(a) for a in axes]), axes))
+    VOXEL = fine
+    low, high = verts.min(0) - margin, verts.max(0) + margin
+    high[2] = VOXEL
+    axes = [np.arange(low[i], high[i], VOXEL) for i in range(3)]
+    return axes, np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
+
+
 def surface(field, axes):
     """Surface nets: one vertex per cell the surface crosses, one quad per crossed grid edge."""
     f = np.pad(field, 1, constant_values=-5.0)
@@ -180,11 +196,11 @@ def main(poses, masks, outdir):
     views, K, dist = fit.load(poses, masks)
     global TALLEST
     TALLEST = float(os.environ.get("HEIGHT", TALLEST))
-    axes, pts = grid()
-
     held = list(range(2, len(views), 5))  # never carved from; only scored
     used = [i for i in range(len(views)) if i not in held]
     quantile = float(os.environ.get("QUANTILE", 0.08))
+    axes, pts = around([views[i] for i in used], K, dist, quantile)
+    print("fine grid", [len(a) for a in axes], flush=True)
     verts, tris = build(pts, axes, [views[i] for i in used], K, dist, quantile)
     if REACH > 0:  # again, now that the first model says what is behind what
         body = ((verts.max(0) + verts.min(0)) / 2, float(np.ptp(verts[:, :2], axis=0).mean()))

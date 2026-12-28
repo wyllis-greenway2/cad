@@ -140,3 +140,9 @@ Result on the second scan (180 views, 2026-12-28): with the calibrated lens and 
 whole and smooth, handle included; overlap on held-back views 0.958 without refine.py, 0.961 with it (not independent).
 refine.py now adds little and its moves grow each round (4 to 9 mm) while overlap slips: leave it out when the lens is
 calibrated, until shown otherwise. Size against the real mug is not yet checked.
+
+## Speed (2026-12-28, second mug scan, 4 CPU cores, no graphics card)
+- Cutouts, 180 frames, two rounds: about 55 min with BiRefNet, 130 s with u2net (320 px in, output stretched to 0..1;
+  `bench.py`). u2net's model has small flaws beside the handle and its first round sometimes takes the page.
+- carve.py now works on a fine grid only around what a coarse carve finds: model building 108 s (was over 7 min).
+- Not yet timed or sped up: pages.py, calibrate.py, track.py.
