@@ -12531,3 +12531,7 @@ The refused move of a cut piece (`in_3895`): NOT reproduced (the file sent, in n
 ## Handoff 3431 — 2026-12-28
 
 `in_3896` (`dec_traced_trim`). Sculpt menu: the four mesh and cage tools side by side. New icons for Detail mesh and Traced trim. Traced trim: cove, quarter round, bevel, steps, reeded and crown added, ogee redrawn (old ogee trims in saved files take the new shape), a picture list in place of press-to-cycle, and a drawn sketch shape as the section. **Run:** typecheck, check_i18n, check_words, check_docs, check_layers (only the old `memory.ts` one); the icons and shape pictures rendered on their own. **Not run:** no tests or page check, so the picture list, the drawn-shape paths and the new solids have not been seen in the app.
+
+## Handoff 3432 — 2026-12-28
+
+`in_3897`: hexagon joints built by a script (two blocks, pegs and loose pins, faces touching and apart): no errors, every volume as calculated, two walls upright and a corner up at turn 0, a corner toward Y on a level face, sockets 6.4 across flats for a 6 pin with gap 0.2 and turning with it. Not run: the window in the browser, rims, the test suite.
