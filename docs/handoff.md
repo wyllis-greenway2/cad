@@ -12413,3 +12413,7 @@ measurements, a second object, and folding `calibrate.py` and `track.py` into on
 ## Handoff 3403 — 2026-12-28
 
 `in_3865`: Scan to Impression's window tidied (`dec_scan3d`). typecheck, check_docs, check_words pass; check_i18n and check_layers fail only as pinned. Nothing run in a browser.
+
+## Handoff 3404 — 2026-12-28
+
+`in_3866`: the owner wants scanning built into the app, capture interface and speed first. Asked where processing runs.

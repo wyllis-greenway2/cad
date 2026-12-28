@@ -487,3 +487,7 @@ In `prototypes/scan-fresh/`; judged on the mug by eye and against real measureme
 
 - `python3 tools/check_layers.py` fails: `shared/memory.ts` uses `navigator` in the shared layer (seen 2026-12-27, not fixed here).
 - **Pinned 2026-12-27:** `check_i18n` fails on two worker error texts in `app/src/picture-thread.ts` and `picture-worker.ts` (not mended).
+
+## Scan in the app (`in_3866`)
+Streamline and build scanning into `app/`: the capture interface and processing speed first. Exact scale later.
+Open: where the processing runs.

@@ -16515,3 +16515,8 @@ Integrate the pattern work of branch `claude/serene-mccarthy-1887o9` into the ma
 Scan to Impression's window.
 
 > Can we make it reuse the same working loading symbol that is normally used in the cad software for when it is loading the mesh from image to 3d? Can we standardize the menu a bit? Lets make Find Shapes be called Repair. Can we have the depth be a slider and be among the other sliders. Lets get rid of the depth model checkbox, it just always uses it. Lets organize the sliders a bit better. lets have smooth keep edges be called smooth features, and the other smooth be called smooth all, lets offer just the light height slider. Lets have it say Done instead of add model. Lets get rid of "whole photo" you can just drag the edges to the whole photo to use it. Lets have it so that if you already have a part and click adjust photo, which brings you back to the place to upload photo and adjust edges, the rest of the menu should stay below that.
+
+## in_3866 — 2026-12-28 — directive
+Said after the second scan gave a good model.
+
+> I dont have any way to measure it right now, I and I am not too worried because exact scale can be fixed later when a measure is available. For now can we no streamline the process and build it actually into the app? The two key things I want to focus on is the UI interface to actually capture good data from the user, and then speed, how can we make it process fast?
