@@ -1,10 +1,12 @@
 // Traced trim (`dec_traced_trim`): a path drawn on a surface, and the solid a cross-section makes run along it. The section is wrapped onto the surface, so it lies on flat, round and mesh shapes alike. Pure numbers.
 
 export type V3 = [number, number, number];
-export type Profile = "round" | "bead" | "ogee" | "dentil" | "rope";
+export type Profile = "round" | "bead" | "ogee" | "cove" | "quarter" | "bevel" | "steps" | "reeds" | "crown" | "dentil" | "rope" | "own";
+/** A cross-section as the line along its top: points across it (`u` from -1 to 1, going up) with how high it stands there (0 to 1). */
+export type Section = readonly (readonly [number, number])[];
 export interface PathPoint { at: V3; n: V3; /** a point put down by hand, where the run turns: mitred */ corner?: boolean }
 export interface Path { points: PathPoint[]; closed: boolean }
-export interface Trim { profile: Profile; width: number; depth: number; pitch: number; raised: boolean; /** how far across the surface the middle of the trim lies from its path (mm; + outward of a closed one) */ shift?: number; /** over an edge the top is rounded instead of coming to the edge's peak */ rounded?: boolean }
+export interface Trim { profile: Profile; width: number; depth: number; pitch: number; raised: boolean; /** the top of a trim's own drawn shape, for `profile` "own" */ section?: Section; /** how far across the surface the middle of the trim lies from its path (mm; + outward of a closed one) */ shift?: number; /** over an edge the top is rounded instead of coming to the edge's peak */ rounded?: boolean }
 export interface Surface { vertices: ArrayLike<number>; triangles: ArrayLike<number> }
 
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -82,15 +84,104 @@ export function unpackPath(text: string): Path | null {
   return points.length > 1 && points.every((q) => [...q.at, ...q.n].every(Number.isFinite)) ? { points, closed: head === "o" } : null;
 }
 
+/** Points of a curve from one part of the way across (0 to 1) to another, going from `low` to `high`; `way` says where it is, both shares 0 to 1, at each step of the curve. */
+const curve = (from: number, to: number, low: number, high: number, way: (s: number) => readonly [number, number], n = 8): [number, number][] => Array.from({ length: n + 1 }, (_, i) => { const [x, y] = way(i / n); return [from + (to - from) * x, low + (high - low) * y]; });
+/** steep, then level: a bulge (a quarter of a circle, its points evenly round it) */
+const bulge = (s: number): [number, number] => [1 - Math.cos((s * Math.PI) / 2), Math.sin((s * Math.PI) / 2)];
+/** level, then steep: a hollow */
+const hollow = (s: number): [number, number] => [Math.sin((s * Math.PI) / 2), 1 - Math.cos((s * Math.PI) / 2)];
+const half = (s: number): [number, number] => [s, Math.sin(s * Math.PI)];
+/** (written from 0 to 1 across; a step is two points almost at one place) */
+const shape = (...points: (readonly [number, number])[]): Section => points.map(([t, h]) => [2 * t - 1, h]);
+const EDGE = 0.002;
+
+/** The sections that are a line along the top (round, bead, dentil and rope are worked out in `height`). */
+export const SHAPES: Partial<Record<Profile, Section>> = {
+  // (a fillet, a step, the S of a hollow running up into a bulge, a step and the top fillet)
+  ogee: shape([0, 0.16], [0.12, 0.16], ...curve(0.12 + EDGE, 0.49, 0.23, 0.58, hollow, 12), ...curve(0.49 + EDGE, 0.84, 0.58, 0.93, bulge, 12), [0.84 + EDGE, 1], [1, 1]),
+  cove: shape([0, 0.14], [0.1, 0.14], ...curve(0.1 + EDGE, 0.86, 0.2, 0.94, hollow, 12), [0.86 + EDGE, 1], [1, 1]),
+  quarter: shape([0, 0.12], [0.1, 0.12], ...curve(0.1 + EDGE, 0.88, 0.2, 1, bulge, 12), [1, 1]),
+  bevel: shape([0, 0.2], [0.14, 0.2], [0.86, 1], [1, 1]),
+  steps: shape([0, 0.34], [0.33, 0.34], [0.33 + EDGE, 0.67], [0.66, 0.67], [0.66 + EDGE, 1], [1, 1]),
+  reeds: shape(...[0, 1, 2].flatMap((k) => curve(k / 3 + (k ? EDGE : 0), (k + 1) / 3, 0.3, 1, half, 8))),
+  // (a fillet, a hollow, a small step, a bead, and a fillet)
+  crown: shape([0, 0.16], [0.08, 0.16], ...curve(0.08 + EDGE, 0.55, 0.24, 0.7, hollow, 10), [0.55 + EDGE, 0.62], ...curve(0.6, 0.9, 0.62, 1, half, 10), [0.9 + EDGE, 0.8], [1, 0.8]),
+};
+
+/** How high a section given as points stands at `u`. */
+function on(section: Section, u: number): number {
+  const i = section.findIndex((q) => q[0] >= u);
+  if (i === 0) return section[0]![1];
+  if (i < 0) return section[section.length - 1]![1];
+  const a = section[i - 1]!, b = section[i]!;
+  return a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0] || 1);
+}
+
+/** Where the columns of the solid stand across the section: on every point of a section given as points, so its steps and curves come out crisp, and no further apart than an eighth of the width. */
+function columns(section: Section | undefined): number[] {
+  if (!section) return Array.from({ length: ACROSS + 1 }, (_, j) => (2 * j) / ACROSS - 1);
+  const out: number[] = [-1];
+  for (const u of [...section.map((q) => q[0]), 1].sort((a, b) => a - b)) {
+    const from = out[out.length - 1]!;
+    if (u - from < 1e-3) continue;
+    const parts = Math.ceil((u - from) / 0.125);
+    for (let i = 1; i <= parts; i++) out.push(from + ((u - from) * i) / parts);
+  }
+  return out;
+}
+
+export const packSection = (s: Section): string => s.map(([u, h]) => `${Math.round(u * 1e4) / 1e4},${Math.round(h * 1e4) / 1e4}`).join(";");
+export function unpackSection(text: string): Section | null {
+  const points = text.split(";").map((t) => t.split(",").map(Number) as [number, number]);
+  return points.length > 1 && points.every((q) => q.length === 2 && q.every(Number.isFinite)) ? points : null;
+}
+
+/**
+ * A drawn closed shape as a section (`segments`: its outline in the sketch's plane, in any order; `flats`: its straight lines). Its longest straight side is the back that lies on the surface (the lowest of equal
+ * ones; with none, level under the shape), and the top is the furthest the outline stands from it at each place across: what a shape hides under itself cannot be run. Sizes are as drawn.
+ */
+export function sectionOf(segments: readonly (readonly [readonly number[], readonly number[]])[], flats: readonly (readonly [readonly number[], readonly number[]])[]): { section: Section; width: number; depth: number } | null {
+  if (segments.length < 2) return null;
+  const points = segments.flat();
+  const mean = [0, 1].map((k) => points.reduce((t, p) => t + p[k]!, 0) / points.length);
+  const long = (f: (typeof flats)[number]): number => Math.hypot(f[1][0]! - f[0][0]!, f[1][1]! - f[0][1]!);
+  const low = (f: (typeof flats)[number]): number => f[0][1]! + f[1][1]!;
+  const back = [...flats].sort((a, b) => (Math.abs(long(b) - long(a)) > 1e-6 ? long(b) - long(a) : low(a) - low(b)))[0];
+  let a = back ? [back[1][0]! - back[0][0]!, back[1][1]! - back[0][1]!] : [1, 0];
+  const l = Math.hypot(a[0]!, a[1]!) || 1;
+  a = [a[0]! / l, a[1]! / l];
+  if (a[0]! < -1e-9 || (Math.abs(a[0]!) <= 1e-9 && a[1]! < 0)) a = [-a[0]!, -a[1]!];
+  let b = [-a[1]!, a[0]!];
+  // (turned half round, never mirrored, where the shape lies on the other side of that back)
+  if (back && (mean[0]! - back[0][0]!) * b[0]! + (mean[1]! - back[0][1]!) * b[1]! < 0) { a = [-a[0]!, -a[1]!]; b = [-b[0]!, -b[1]!]; }
+  const flat = segments.map(([p, q]) => [p, q].map((r) => [r[0]! * a[0]! + r[1]! * a[1]!, r[0]! * b[0]! + r[1]! * b[1]!]));
+  const all = flat.flat(), from = Math.min(...all.map((p) => p[0]!)), width = Math.max(...all.map((p) => p[0]!)) - from, base = Math.min(...all.map((p) => p[1]!)), depth = Math.max(...all.map((p) => p[1]!)) - base;
+  if (!(width > 1e-3 && depth > 1e-3)) return null;
+  const top = (x: number): number => flat.reduce((best, [p, q]) => {
+    const lo = Math.min(p![0]!, q![0]!), hi = Math.max(p![0]!, q![0]!);
+    return x < lo || x > hi || hi - lo < 1e-9 ? best : Math.max(best, p![1]! + ((q![1]! - p![1]!) * (x - p![0]!)) / (q![0]! - p![0]!) - base);
+  }, 0);
+  const near = width * 1e-3;
+  let at = [...new Set(all.map((p) => Math.round(((p[0]! - from) / near)) * near))].sort((x, y) => x - y);
+  if (at.length > 48) at = Array.from({ length: 49 }, (_, i) => (width * i) / 48); // (a curve drawn in many pieces: even steps)
+  // (read just each side of every point, so that a step stays a step)
+  const section: [number, number][] = [];
+  for (const x of at) for (const side of [-near, near]) {
+    const s = Math.max(near / 2, Math.min(width - near / 2, x + side)), u = (2 * s) / width - 1;
+    if (!section.length || u > section[section.length - 1]![0] + 1e-6) section.push([u, top(from + s) / depth]);
+  }
+  return section.length > 1 ? { section, width, depth } : null;
+}
+
 /** How high the section stands (0 to 1) at `u` across it (-1 to 1), `l` along the path. A cut takes out the same shape. */
-export function height(profile: Profile, u: number, l: number, pitch: number, width: number): number {
-  const half = (t: number): number => Math.sqrt(Math.max(0, 1 - t * t));
+export function height(profile: Profile, u: number, l: number, pitch: number, width: number, section: Section | undefined = SHAPES[profile]): number {
+  if (section) return on(section, u);
+  const round = (t: number): number => Math.sqrt(Math.max(0, 1 - t * t));
   switch (profile) {
-    case "bead": return Math.abs(u) < 0.65 ? Math.max(0.25, half(u / 0.65)) : 0.25;
-    case "ogee": return 0.1 + 0.45 * (1 - Math.cos((Math.PI * (u + 1)) / 2));
+    case "bead": return Math.abs(u) < 0.65 ? Math.max(0.25, round(u / 0.65)) : 0.25;
     case "dentil": return ((l % pitch) + pitch) % pitch < pitch * 0.6 ? 1 : 0;
-    case "rope": return half(u) * (0.55 + 0.45 * Math.abs(Math.sin((Math.PI * (l + (u * width) / 2)) / pitch)));
-    default: return half(u);
+    case "rope": return round(u) * (0.55 + 0.45 * Math.abs(Math.sin((Math.PI * (l + (u * width) / 2)) / pitch)));
+    default: return round(u);
   }
 }
 
@@ -208,7 +299,10 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
   const over = depth + width / 4 + 0.5, pad = 4 * (width + Math.abs(o.shift ?? 0)) + over; // (a sharp mitre reaches out furthest)
   const lo = [0, 1, 2].map((k) => Math.min(...even.map((q) => q.at[k]!)) - pad) as V3, hi = [0, 1, 2].map((k) => Math.max(...even.map((q) => q.at[k]!)) + pad) as V3;
   const near = grid(surface, Math.max(width, long / 200), lo, hi);
-  const n = even.length, row = 2 * (ACROSS + 1);
+  const section = o.profile === "own" ? o.section : SHAPES[o.profile];
+  if (o.profile === "own" && !section) return null;
+  const us = columns(section), across = us.length - 1, mid = us.reduce((best, u, j) => (Math.abs(u) < Math.abs(us[best]!) ? j : best), 0);
+  const n = even.length, row = 2 * (across + 1);
   const vertices: number[] = [];
   let found = 0;
   even.forEach((q) => {
@@ -230,9 +324,9 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
     }
     const side = cross(t, up);
     // (how far the surface lies from the flat across the path at each column, from the middle outward; past an edge it goes on as it was)
-    const lift = new Array<number>(ACROSS + 1).fill(0);
+    const lift = new Array<number>(across + 1).fill(0);
     const drop = (j: number, was: number): number => {
-      const u = (2 * j) / ACROSS - 1, from = add(add(at0, side, (u * wide) / 2), up, over), to = add(from, up, -2 * over);
+      const u = us[j]!, from = add(add(at0, side, (u * wide) / 2), up, over), to = add(from, up, -2 * over);
       let best: number | null = null;
       for (const tri of near(from, to)) {
         const c = [0, 1, 2].map((k) => corner(surface, surface.triangles[tri + k]!));
@@ -245,20 +339,21 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
       found++;
       return best;
     };
-    const mid = ACROSS / 2;
     lift[mid] = drop(mid, 0);
-    for (let j = mid + 1; j <= ACROSS; j++) lift[j] = drop(j, lift[j - 1]!);
+    for (let j = mid + 1; j <= across; j++) lift[j] = drop(j, lift[j - 1]!);
     for (let j = mid - 1; j >= 0; j--) lift[j] = drop(j, lift[j + 1]!);
     // (rounded: the top, or the floor of a cut, goes by the surface with its folds eased over; where it is flat or evenly curved that is the surface itself)
+    // (read at even steps across, however the columns stand)
+    const lifted = (u: number): number => on(us.map((at, k): [number, number] => [at, lift[k]!]), u);
     const eased = o.rounded ? lift.map((h, j) => {
-      const r = Math.min(j, ACROSS - j, Math.max(1, Math.round((ACROSS * Math.min(width / 4, depth)) / wide)));
+      const u = us[j]!, gap = 2 / ACROSS, r = Math.min(Math.floor((u + 1) / gap + 1e-6), Math.floor((1 - u) / gap + 1e-6), Math.max(1, Math.round((ACROSS * Math.min(width / 4, depth)) / wide)));
       let sum = 0, weights = 0;
-      for (let d = -r; d <= r; d++) { const w = r + 1 - Math.abs(d); sum += w * lift[j + d]!; weights += w; }
-      return sum / weights - h;
+      for (let d = -r; d <= r; d++) { const w = r + 1 - Math.abs(d); sum += w * lifted(u + d * gap); weights += w; }
+      return weights ? sum / weights - h : 0;
     }) : null;
     const ease = (j: number, r: number): number => (eased && r > 0.01 ? Math.max(eased[j]!, Math.min(0, 0.05 - r)) : 0);
     const stand = add(at0, t, -off);
-    const flush = (j: number, h: number): V3 => add(add(stand, side, (((2 * j) / ACROSS - 1) * wide) / 2), up, lift[j]! + h);
+    const flush = (j: number, h: number): V3 => add(add(stand, side, (us[j]! * wide) / 2), up, lift[j]! + h);
     // (how far a point of the section has to go along the run to lie in the mitre, taken the more the nearer the corner)
     const lean = (v: V3): number => (q.bend ? (-dot(sub(add(v, t, -past), q.bend.at), q.bend.mitre) / dot(t, q.bend.mitre)) * Math.max(0, 1 - Math.abs(past) / q.bend.reach) : 0);
     const at = (j: number, h: number): V3 => { const v = flush(j, h); return add(v, t, lean(v)); };
@@ -269,22 +364,22 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
       const x = b.s + lean(flush(j, 0));
       return x > 0 && x < b.room ? x + 0.6 * b.pitch : 0; // (a gap first and last; outside the room is the corner's block)
     };
-    const rise = (j: number): number => depth * height(o.profile, (2 * j) / ACROSS - 1, along(j), q.beat?.pitch ?? pitch, width);
+    const rise = (j: number): number => depth * height(o.profile, us[j]!, along(j), q.beat?.pitch ?? pitch, width, section);
     const sink = Math.min(depth, width / 4) + 0.1;
     // (the lower row, then the upper: where the section has no height the face stays just off the surface, so nothing is left there)
-    for (let j = 0; j <= ACROSS; j++) { const r = rise(j); vertices.push(...at(j, o.raised ? -sink : r > 0.01 ? ease(j, r) - r : 0.02)); }
-    for (let j = 0; j <= ACROSS; j++) { const r = rise(j); vertices.push(...at(j, o.raised ? (r > 0.01 ? r + ease(j, r) : -0.02) : sink)); }
+    for (let j = 0; j <= across; j++) { const r = rise(j); vertices.push(...at(j, o.raised ? -sink : r > 0.01 ? ease(j, r) - r : 0.02)); }
+    for (let j = 0; j <= across; j++) { const r = rise(j); vertices.push(...at(j, o.raised ? (r > 0.01 ? r + ease(j, r) : -0.02) : sink)); }
   });
   if (!found) return null;
   // (round the section: along the lower row, then back along the upper)
-  const ring = [...Array.from({ length: ACROSS + 1 }, (_, j) => j), ...Array.from({ length: ACROSS + 1 }, (_, j) => row - 1 - j)];
+  const ring = [...Array.from({ length: across + 1 }, (_, j) => j), ...Array.from({ length: across + 1 }, (_, j) => row - 1 - j)];
   const triangles: number[] = [];
   for (let i = 0; i < (closed ? n : n - 1); i++) {
     const a = i * row, b = ((i + 1) % n) * row;
     for (let k = 0; k < row; k++) { const u = ring[k]!, v = ring[(k + 1) % row]!; triangles.push(a + u, b + u, b + v, a + u, b + v, a + v); }
   }
-  if (!closed) for (const [base, last] of [[0, false], [(n - 1) * row, true]] as const) for (let j = 0; j < ACROSS; j++) {
-    const l0 = base + j, l1 = base + j + 1, u0 = base + ACROSS + 1 + j, u1 = u0 + 1;
+  if (!closed) for (const [base, last] of [[0, false], [(n - 1) * row, true]] as const) for (let j = 0; j < across; j++) {
+    const l0 = base + j, l1 = base + j + 1, u0 = base + across + 1 + j, u1 = u0 + 1;
     // (each end faces away from the run of the walls)
     if (last) triangles.push(l0, u1, l1, l0, u0, u1); else triangles.push(l0, l1, u1, l0, u1, u0);
   }

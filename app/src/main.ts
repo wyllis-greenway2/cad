@@ -147,7 +147,7 @@ import { DETAIL_ID, detailFound, detailing, welded, type Detailing, type Found }
 import { createMeshDetailUi } from "./ui/meshdetail.ts";
 import { EXPORT_QUALITY } from "./interaction/exportstl.ts";
 import { SLASH_ID, slashChange, slashChoice, slashCommand } from "./interaction/slash.ts";
-import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart, moldingAlong, linePoints } from "./interaction/molding.ts";
+import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart, moldingAlong, linePoints, drawnSection, TRIM_SHAPES, type TrimPick } from "./interaction/molding.ts";
 import { startTrimDrawing, layDrawnTrim } from "./interaction/control/cutter.ts";
 import { createMoldingBar } from "./ui/moldingbar.ts";
 import { createSlashUi } from "./ui/slash.ts";
@@ -3206,7 +3206,28 @@ const slashUi = createSlashUi(document.body, (what) => {
 });
 for (const el of slashUi.els) toolChip.add(el);
 let trimPoints = false; // (how the trim tool draws: a drag, or point by point as the Part cutter does)
+let trimPick: TrimPick | null = null; // (the section chosen for the next trim, where the newest one was not there to take it)
+let trimAsking = false; // ("From a sketch" was chosen: the next drawn shape selected is the section)
+/** A section chosen: the newest trim takes it, else the next one does. */
+function useTrim(pick: TrimPick): void {
+  const command = moldingChange(scene(state.session), pick);
+  trimPick = command ? null : pick;
+  trimAsking = false;
+  if (command) slashRun(command);
+  dirty = true;
+}
 const moldingBar = createMoldingBar((what) => {
+  if (what === "sketch") {
+    const got = drawnSection(scene(state.session), state.session.click.selection);
+    if (got?.ok) return useTrim(got.pick);
+    if (got) return say(got.why);
+    if (state.partCut?.trim) { state = layDrawnTrim(state); trimPoints = false; }
+    if (!slashing) slashOpen(true);
+    trimAsking = !!slashing;
+    if (trimAsking) say("Click the drawn shape to use as the trim");
+    return;
+  }
+  if (typeof what === "object") return useTrim(what);
   if (what === "draw") {
     trimPoints = !trimPoints;
     if (trimPoints) { slashEnd(); state = startTrimDrawing(state); }
@@ -3215,7 +3236,7 @@ const moldingBar = createMoldingBar((what) => {
   }
   const command = moldingChange(scene(state.session), what);
   if (command) slashRun(command);
-});
+}, TRIM_SHAPES);
 for (const el of moldingBar.els) toolChip.add(el);
 function slashRun(command: Command): void {
   state = { ...state, session: run(state.session, command, { watchAll: true }) };
@@ -3224,17 +3245,20 @@ function slashRun(command: Command): void {
 }
 function slashOpen(trim = false): void {
   const picked = trim ? state.session.click.selection.flatMap((r) => { const p = linePoints(scene(state.session), r); return p ? [p] : []; }) : [];
+  // (a drawn shape selected with the lines is the section to run along them)
+  const drawn = trim ? drawnSection(scene(state.session), state.session.click.selection) : null;
   if (!putDown()) return;
   if (state.op) { state = doApply(state); dirty = true; }
   if (busyNow(state)) return say("Slash: finish what is open first");
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
+  if (drawn?.ok) trimPick = drawn.pick;
   if (trim && picked.length) { slashing = { from: state.session.history.cursor, trim }; trimAlong(picked, false); dirty = true; return; }
   if (trim && trimPoints) { state = startTrimDrawing(state); saidAgain(); dirty = true; return; }
   slashing = { from: state.session.history.cursor, trim };
   dirty = true;
   say(trim ? "Drag along a part to lay trim" : "Drag across the part to slash it");
 }
-function slashEnd(): void { slashing = null; slashStroke = null; slashPress = null; slashUi.drag([]); dirty = true; }
+function slashEnd(): void { trimAsking = false; slashing = null; slashStroke = null; slashPress = null; slashUi.drag([]); dirty = true; }
 function slashCancel(): void {
   const from = slashing?.from ?? Infinity, trim = !!slashing?.trim;
   slashEnd();
@@ -3261,16 +3285,18 @@ function trimDraw(points: readonly [number, number][]): void {
     const n = Math.max(1, Math.ceil(Math.hypot(next[0] - p[0], next[1] - p[1]) / 6));
     return Array.from({ length: n }, (_, k) => [p[0] + ((next[0] - p[0]) * k) / n, p[1] + ((next[1] - p[1]) * k) / n] as [number, number]);
   });
-  const made = moldingCommand(scene(state.session), answer, dense.map(([x, y]) => rayAt(x, y)));
+  const made = moldingCommand(scene(state.session), answer, dense.map(([x, y]) => rayAt(x, y)), trimPick);
   if (!made.ok) return say(made.why);
+  trimPick = null;
   slashRun(made.command);
 }
 /** The trim laid along lines: picked edges and sketch lines. */
 function trimAlong(lines: [number, number, number][][], extend: boolean): void {
   const answer = state.session.outcome.kernel;
   if (!answer?.mesh || answer.stale) return say("Traced trim: wait for the model, then try again");
-  const made = moldingAlong(scene(state.session), answer, lines, extend);
+  const made = moldingAlong(scene(state.session), answer, lines, extend, trimPick);
   if (!made.ok) return say(made.why);
+  trimPick = null;
   for (const command of made.commands) slashRun(command);
 }
 /** The line or circle at a place on the screen. */
@@ -3293,7 +3319,7 @@ function slashInput(raw: RawInput): boolean {
     return false;
   }
   if (raw.kind === "down") {
-    if (slashPress || listOpen || raw.button !== 0 || (slashing.trim && !onPart(state.session.outcome.kernel, rayAt(raw.x, raw.y)) && !lineUnder(raw.x, raw.y))) return false; // (a trim is begun on the part: elsewhere the view is turned)
+    if (slashPress || listOpen || raw.button !== 0 || trimAsking || (slashing.trim && !onPart(state.session.outcome.kernel, rayAt(raw.x, raw.y)) && !lineUnder(raw.x, raw.y))) return false; // (a trim is begun on the part: elsewhere the view is turned)
     slashPress = raw;
     slashStroke = { id: raw.id, points: [[raw.x, raw.y]] };
     return true;
@@ -4284,7 +4310,14 @@ function drawFrame(now: number) {
     const tool = inHand(), covered = !!tool?.covers;
     clayButton.update(dctx.open || covered || state.tool ? null : clayChoice(scene(state.session))?.cut ?? null);
     slashUi.update(dctx.open || covered || state.tool ? null : slashChoice(scene(state.session))?.kind ?? null);
-    moldingBar.update(dctx.open || covered || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null);
+    if (trimAsking) { // (the shape clicked in the view is taken as the section)
+      const got = drawnSection(scene(state.session), state.session.click.selection);
+      if (got) {
+        state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
+        if (got.ok) { useTrim(got.pick); say("Drag along a part to lay trim"); } else say(got.why);
+      }
+    }
+    moldingBar.update(dctx.open || covered || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null, trimPick?.profile);
     lookCard.update(dctx.open || scan3d.active || covered ? null : lookShown());
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     selectBar.update(!dctx.open && !inHand() && (state.dragSelect || (ctrlHeld && !state.tool && !state.op)) ? { set: pickOf(state) } : null); // (before the bar is laid out below: a lone Ctrl press draws one frame)

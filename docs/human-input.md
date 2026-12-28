@@ -16668,3 +16668,8 @@ Hexagon pins and sockets for the Connect tool, with a turn.
 On one half of a cut part that refused to move ("a relation ties a sketch on its face to something fixed; delete them to go on") while the other moved.
 
 > Reproduce and fix it
+
+## in_3896 — 2026-12-28 — directive
+The Sculpt menu, two icons, and more trim shapes with a drawn one.
+
+> Okay can you help me work on the sculpt tools a bit more? So first off I think the menu needs to be organized a bit more. So lets put all the meshes and deform cage together, lets try a new icon for detail mesh. Lets try a new icon for Traced trim. Maybe we make something that looks like actual molding like an ogee profile with lines to make it look like a stick of ogee molding etc. Can we have it so that you can use your own trim profile? so it would basically be like loft where you can select a profile and then the trace it follows.  Can we also offer more trim shapes, and make the ogee one better?

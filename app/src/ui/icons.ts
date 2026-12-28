@@ -81,12 +81,12 @@ Object.assign(ICONS, {
   brushCrease: svg('<path d="M1.5 5.5c3 0 5 .8 6.5 7 1.5-6.2 3.5-7 6.5-7"/>'),
   brushPinch: svg('<path d="M1.5 12.5c3.5 0 5.5-2 6.5-8 1 6 3 8 6.5 8"/><path d="M1.5 4.5h3.5M3.4 2.9L5 4.5 3.4 6.1M14.5 4.5H11M12.6 2.9L11 4.5l1.6 1.6"/>'),
   paintbrush: svg('<path d="M14 2c-2.5.8-6 3.8-7.4 6.2l1.200 1.2C10.200 8 13.2 4.500 14 2z"/><path d="M6.2 9.2c-1.8 0-2.6 1.2-2.8 2.4-.1.9-.7 1.500-1.400 1.800 1 .8 4.6.9 5.2-1.400.3-1.200-.1-2.2-1-2.800z" fill="currentColor" fill-opacity=".25"/>'),
-  molding: svg('<path d="M1.5 13C5 13 4 6 8 6s3 7 6.5 7"/><path d="M1.5 9.5C5 9.5 4 2.5 8 2.5s3 7 6.5 7"/>'), // (a strip laid along a path)
+  molding: svg('<path d="M1.5 14.5h5.5V13c0-2.4-2.8-1.4-2.8-3.6 0-.6-.4-1-1.2-1H1.5z"/><path d="M1.5 8.4L9 2h2.4l-7.200 6.800M7 13l7.200-6.200V8.300L7 14.5M11.400 2c.2 1.2.3 1.6 1 2 .900.6 1.8 1 1.800 2.800"/>'), // (a stick of ogee molding, its end toward the eye)
   meshdetail: svg('<path d="M8 2L14.5 13.5H1.5ZM4.75 7.75H11.25L8 13.5Z"/>'), // (a triangle split in four)
   deform: svg('<path d="M2 3.5Q8 6.5 14 3.5M2 8Q8 11 14 8M2 12.5Q8 15.5 14 12.5M2 3.5v9M8 5v9M14 3.5v9"/>'), // (a lattice, bowed)
   slash: svg('<path d="M3 4h7l-6 9H3z" opacity=".45"/><path d="M14 1.8L2.5 14.5"/><path d="M11.5 7.5L13 6.5V13H6.5l1-1.2"/>'), // (a part, and the line that takes a side off it)
   // (the two of the Sculpt group: a mesh is a sheet with spikes, a smooth cage a square sheet bent like a saddle, `dec_smooth_cage`)
-  detailMesh: svg('<path d="M1.5 12.5L4 6l2 4 2-7.5 2 7.5 2-4 2.5 6.5z"/><path d="M1.5 12.5l2 1.8h9l2-1.8"/>'),
+  detailMesh: svg('<path d="M1.5 13L3 7.2 8 3l5 4.2 1.5 5.8z"/><path d="M3 7.2L8 9l5-1.8M8 3v6M1.5 13L8 9l6.5 4"/>'), // (a shaped mound of triangles)
   cage: svg('<path d="M2 4.5Q8 8.5 14 4.5Q11.5 8.5 14 13Q8 9 2 13Q4.5 8.5 2 4.5z"/><path d="M8 6.6v4.6M3.4 8.7Q8 9.8 12.6 8.7"/>'),
   brushLine: svg('<path d="M2 13.5Q5 3 14 2.5"/><path d="M2 8.5Q4 2.5 8 2M7 14q1-7 7.5-7.5"/>'),
   sculpt: svg('<path d="M2.5 13c2-6 4-8 6-6s3 1 5-2"/><circle cx="6" cy="5" r="2.5"/>'), // (a brush circle over a shaped surface)

@@ -2,7 +2,7 @@
 import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
-import { onEdge, packPath, rayHit, tracedPath, unpackPath, type Path, type PathPoint, type Profile, type V3 } from "../math/molding.ts";
+import { onEdge, packPath, packSection, rayHit, sectionOf, SHAPES, height, tracedPath, unpackPath, type Path, type PathPoint, type Profile, type V3 } from "../math/molding.ts";
 import { normalAt, type Mesh } from "./cutmesh.ts";
 import { surfaceRun } from "./control/cutter.ts";
 import { lookup } from "../operation/scene.ts";
@@ -55,26 +55,58 @@ const sizeOf = (mesh: NonNullable<Answer["mesh"]>, among: readonly number[]): nu
   return Math.hypot(...[0, 1, 2].map((k) => hi[k]! - lo[k]!));
 };
 
-/** The step for a path on a body, as the last trim was set, else sized to the body. */
-function trimStep(s: Scene, a: Answer, body: number, make: (width: number) => Path | null): Made {
+/** A section chosen for the trims to come: one of the app's, or a drawn shape with its own size. */
+export interface TrimPick { profile: Profile; shape?: string; width?: number; depth?: number }
+
+/** The sections to choose from, each with a picture of it: points across (-1 to 1) and up (0 to 1). */
+export const TRIM_SHAPES: readonly { id: Profile; points: [number, number][] }[] = (["round", "bead", "ogee", "cove", "quarter", "bevel", "steps", "reeds", "crown", "dentil", "rope"] as const).map((id) => ({
+  id,
+  points: id === "dentil" ? [[-1, 1], [-0.6, 1], [-0.6, 0.15], [-0.2, 0.15], [-0.2, 1], [0.2, 1], [0.2, 0.15], [0.6, 0.15], [0.6, 1], [1, 1]] // (seen from the side)
+    : id === "rope" ? Array.from({ length: 49 }, (_, i): [number, number] => [i / 24 - 1, 0.55 + 0.45 * Math.abs(Math.sin((i * Math.PI) / 12))])
+    : SHAPES[id]?.map(([u, h]): [number, number] => [u, h]) ?? Array.from({ length: 33 }, (_, i): [number, number] => [i / 16 - 1, height(id, i / 16 - 1, 0, 1, 1)]),
+}));
+
+/** The selected drawn shape (the area inside a closed outline) as a trim's section. Null when the selection is none. */
+export function drawnSection(s: Scene, selection: readonly Ref[]): { ok: true; pick: TrimPick } | { ok: false; why: string } | null {
+  const face = selection.map((r) => s.parts[r]).find((p) => p?.kind === "face");
+  if (face?.kind !== "face") return null;
+  const pl = face.plane ? (s.parts[face.plane] as Plane | undefined) : undefined;
+  if (!pl) return null;
+  const n = normalOfPlane(pl), long = Math.hypot(...pl.u) || 1;
+  const x = [pl.u[0] / long, pl.u[1] / long, pl.u[2] / long], y = [n[1] * x[2]! - n[2] * x[1]!, n[2] * x[0]! - n[0] * x[2]!, n[0] * x[1]! - n[1] * x[0]!];
+  const flat = (p: V3): [number, number] => [p[0] * x[0]! + p[1] * x[1]! + p[2] * x[2]!, p[0] * y[0]! + p[1] * y[1]! + p[2] * y[2]!];
+  const segments: [number[], number[]][] = [], flats: [number[], number[]][] = [];
+  for (const ref of face.disk ? [face.disk] : face.loop) {
+    const run = linePoints(s, ref)?.map(flat);
+    if (!run) return { ok: false, why: "That shape cannot be a trim" };
+    for (let i = 0; i + 1 < run.length; i++) segments.push([run[i]!, run[i + 1]!]);
+    if (run.length === 2) flats.push([run[0]!, run[1]!]);
+  }
+  const got = sectionOf(segments, flats);
+  return got ? { ok: true, pick: { profile: "own", shape: packSection(got.section), width: Number(got.width.toFixed(3)), depth: Number(got.depth.toFixed(3)) } } : { ok: false, why: "That shape cannot be a trim" };
+}
+
+/** The step for a path on a body, as the last trim was set (or as `pick` says), else sized to the body. */
+function trimStep(s: Scene, a: Answer, body: number, make: (width: number) => Path | null, pick: TrimPick | null): Made {
   const among = trianglesByBody(a)[body], mesh = a.mesh;
   if (!among?.length || !mesh) return { ok: false, why: "Drag along the surface of a part" };
   const kept = [...s.steps].reverse().find((x) => x.type === "molding")?.params;
-  const width = Number(kept?.width ?? round(sizeOf(mesh, among) / 16));
+  const width = pick?.width ?? Number(kept?.width ?? round(sizeOf(mesh, among) / 16));
+  const profile = pick?.profile ?? String(kept?.profile ?? "round"), shape = profile === "own" ? pick?.shape ?? String(kept?.shape ?? "") : "";
   const path = make(width);
   if (!path) return { ok: false, why: "Drag further for a trim" };
   const edge = path.points.filter((q, i) => i > 0 && onEdge(mesh, [0, 1, 2].map((k) => (q.at[k]! + path.points[i - 1]!.at[k]!) / 2) as V3)).length > path.points.length / 4;
-  const params = { ...(edge ? { edge: 1 } : {}), ...(kept?.rounded ? { rounded: 1 } : {}), body: a.bodies?.[body]?.id ?? "", path: packPath(path), profile: String(kept?.profile ?? "round"), mode: String(kept?.mode ?? "add"), width, depth: Number(kept?.depth ?? round(width * 0.35)), pitch: Number(kept?.pitch ?? width), align: Number(kept?.align ?? 0), offset: Number(kept?.offset ?? 0) };
+  const params = { ...(edge ? { edge: 1 } : {}), ...(kept?.rounded ? { rounded: 1 } : {}), body: a.bodies?.[body]?.id ?? "", path: packPath(path), profile, ...(shape ? { shape } : {}), mode: String(kept?.mode ?? "add"), width, depth: pick?.depth ?? Number(kept?.depth ?? round(width * 0.35)), pitch: Number(kept?.pitch ?? width), align: Number(kept?.align ?? 0), offset: Number(kept?.offset ?? 0) };
   return { ok: true, command: { type: "addStep", step: { id: nextId(s, "s"), type: "molding", parts: [], params } } };
 }
 type Made = { ok: true; command: Command } | { ok: false; why: string };
 
 /** The step a drag makes on the body under its start. */
-export function moldingCommand(s: Scene, a: Answer, rays: readonly Ray[]): Made {
+export function moldingCommand(s: Scene, a: Answer, rays: readonly Ray[], pick: TrimPick | null = null): Made {
   const first = rays.map((r) => struck(a, r)).find((h) => !!h);
   if (!first || !a.mesh) return { ok: false, why: "Drag along the surface of a part" };
   const hits = rays.flatMap((r) => { const h = rayHit(a.mesh!, first.among, r.o, r.d); return h ? [h] : []; });
-  return trimStep(s, a, first.body, (width) => tracedPath(hits, width));
+  return trimStep(s, a, first.body, (width) => tracedPath(hits, width), pick);
 }
 
 // ---- Along lines: a body's edges, sketch lines, and the lines drawn with the Part cutter's pen ----
@@ -157,7 +189,7 @@ function bodyOf(s: Scene, a: Answer, at: readonly V3[]): number {
 }
 
 /** The trim along lines (their points): one step for each run they make. With `extend`, lines that meet the ends of the newest trim go on from it. */
-export function moldingAlong(s: Scene, a: Answer, lines: readonly V3[][], extend: boolean): { ok: true; commands: Command[] } | { ok: false; why: string } {
+export function moldingAlong(s: Scene, a: Answer, lines: readonly V3[][], extend: boolean, pick: TrimPick | null = null): { ok: true; commands: Command[] } | { ok: false; why: string } {
   const mesh = a.mesh as Mesh | null | undefined;
   const runs = mesh ? lines.map((l) => runOf(mesh, l)) : [];
   if (!runs.length || runs.some((r) => !r)) return { ok: false, why: "That line is not on a part" };
@@ -169,7 +201,7 @@ export function moldingAlong(s: Scene, a: Answer, lines: readonly V3[][], extend
   const commands: Command[] = [];
   let scene = s;
   for (const path of joined(runs as PathPoint[][])) {
-    const made = trimStep(scene, a, bodyOf(s, a, path.points.map((q) => q.at)), () => path);
+    const made = trimStep(scene, a, bodyOf(s, a, path.points.map((q) => q.at)), () => path, pick);
     if (!made.ok) return made;
     commands.push(made.command);
     // (the next of them takes the next number)
@@ -186,13 +218,11 @@ export function moldingChoice(s: Scene): { profile: Profile; raised: boolean; si
   return { crest: last.params.edge && !align ? (last.params.rounded ? "round" : "peak") : null, profile: String(last.params.profile) as Profile, raised: last.params.mode !== "cut", side: last.params.edge ? (!align ? "both" : align > 0 ? "one" : "other") : !align ? "middle" : closed ? (align > 0 ? "outer" : "inner") : align > 0 ? "right" : "left" };
 }
 
-const NEXT: Record<Profile, Profile> = { round: "bead", bead: "ogee", ogee: "dentil", dentil: "rope", rope: "round" };
-
-/** The newest trim with the next section, turned from raised to cut and back, or with another part of it on its line. */
-export function moldingChange(s: Scene, what: "profile" | "mode" | "side" | "crest"): Command | null {
+/** The newest trim with another section, turned from raised to cut and back, or with another part of it on its line. */
+export function moldingChange(s: Scene, what: "mode" | "side" | "crest" | TrimPick): Command | null {
   const last = lastTrim(s);
   if (!last) return null;
   const align = Number(last.params.align ?? 0);
-  const params: Record<string, string | number> = what === "crest" ? { rounded: last.params.rounded ? 0 : 1 } : what === "mode" ? { mode: last.params.mode === "cut" ? "add" : "cut" } : what === "side" ? { align: align === 0 ? 1 : align === 1 ? -1 : 0 } : { profile: NEXT[String(last.params.profile) as Profile] ?? "round" };
+  const params: Record<string, string | number> = typeof what === "object" ? { profile: what.profile, shape: what.shape ?? "", ...(what.width ? { width: what.width, depth: what.depth! } : {}) } : what === "crest" ? { rounded: last.params.rounded ? 0 : 1 } : what === "mode" ? { mode: last.params.mode === "cut" ? "add" : "cut" } : what === "side" ? { align: align === 0 ? 1 : align === 1 ? -1 : 0 } : { align: align === 0 ? 1 : align === 1 ? -1 : 0 };
   return { type: "setStepParams", id: last.id, params };
 }

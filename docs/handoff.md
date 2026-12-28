@@ -12527,3 +12527,7 @@ The disc under the pointer stays 32 px in radius (`in_3889`); no code change.
 ## Handoff 3430 — 2026-12-28
 
 The refused move of a cut piece (`in_3895`): NOT reproduced (the file sent, in node and in the browser, with the joints, without them, before and with each single cut: every piece moves). The wording shows the list of holding relations was empty, so `heldBack` in `interaction/runop.ts` now refuses only when a relation really ties what moves to what stays. Why the carried cut sketch read as out of shape is not known; a file saved while it refuses would show it. No tests run (`test/facesketch.test.ts` covers the refusal with a relation).
+
+## Handoff 3431 — 2026-12-28
+
+`in_3896` (`dec_traced_trim`). Sculpt menu: the four mesh and cage tools side by side. New icons for Detail mesh and Traced trim. Traced trim: cove, quarter round, bevel, steps, reeded and crown added, ogee redrawn (old ogee trims in saved files take the new shape), a picture list in place of press-to-cycle, and a drawn sketch shape as the section. **Run:** typecheck, check_i18n, check_words, check_docs, check_layers (only the old `memory.ts` one); the icons and shape pictures rendered on their own. **Not run:** no tests or page check, so the picture list, the drawn-shape paths and the new solids have not been seen in the app.
