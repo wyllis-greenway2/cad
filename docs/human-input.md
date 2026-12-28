@@ -16409,3 +16409,8 @@ Filters as a way to fix the depth by eye.
 Try four filters on the photos (Flat background, Flat face, Smooth keeping edges, Crisp cuts), proposed in answer to the question before it.
 
 > Try the four filters
+
+## in_3845 — 2026-12-28 — directive
+Answering "Should I stand the reflections upright and add a gloss minimum and maximum?".
+
+> Do both

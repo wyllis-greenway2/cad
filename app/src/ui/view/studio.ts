@@ -16,5 +16,8 @@ export function studio(): THREE.Scene {
     panel.rotation.y = turn;
     room.add(panel);
   }
+  // the room is built with y up and the model has z up: it is stood upright, so its ceiling lights a top face and not a wall beside it (its own lowering, along its y, goes along z)
+  room.rotation.x = Math.PI / 2;
+  room.position.set(0, 0, room.position.y);
   return room;
 }

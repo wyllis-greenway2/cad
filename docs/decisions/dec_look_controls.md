@@ -22,6 +22,8 @@ The AI's choices, not reviewed: the knobs' ranges; the finish taking effect on l
 the steps of the quality (dots drawn to a screen pixel, and at the two lowest chosen by hand no clear coat; the studio reflection stays at every step, since without it the model goes dark); Automatic judging sooner than the speed check (20 frames of 33 ms or more, from 3 s after the start), starting each visit at full, and leaving the speed check's help to offer only at its two last steps; the look of this
 browser, not of the file, for the light, the all-parts gloss and the quality.
 
+The gloss on a body is kept under a ceiling and over a faint floor that differs with the way a face points, and the reflected studio stands upright in the model's z-up world (`in_3845`).
+
 ## Rationale
 
 A low light shows shallow relief that the usual one hides. A finish per body tells parts apart as colour does. A slow view is worse than a plainer one, so the quality gives way by itself; the slider holds it where the person wants it.

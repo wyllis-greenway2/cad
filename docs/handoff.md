@@ -12310,3 +12310,7 @@ the handle (`prototypes/scan-fresh/fit/README.md`). The owner was asked whether 
 ## Handoff 3383 — 2026-12-28
 
 `in_3844`: four depth filters tried (`prototypes/scan3d-repeat/filters.py`): modest gains at half strength, damage at full. Asked the owner which to add to Scan 3; the app is unchanged.
+
+## Handoff 3384 — 2026-12-28
+
+`in_3845`. The reflected studio is stood upright for z-up (`view/studio.ts`); body gloss has a soft ceiling and a faint floor (`view/content.ts` `GLOSS_LIMITS`, in `finished`). The key light still moves with the camera. `typecheck`, `check_docs` only: the shader has not been run or seen, and the numbers are first guesses to tune by eye.
