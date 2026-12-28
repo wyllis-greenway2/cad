@@ -12573,3 +12573,8 @@ to outlines (`depthcut.py`) gets the top wrong.
 ## Handoff 3441 — 2026-12-28
 
 `in_3908`: the browser check run again. After an uncounted lone move, Reassemble moved the mated body in the same step; one Undo and Redo took and gave both; the earlier cases behaved as before. No page errors. No code changed. No tests run.
+
+## Handoff 3442 — 2026-12-28
+
+`in_3909`: depth model plus edge fitting now gives the best fast result (`fit/README.md`). Next: a second object, one
+command for the whole run.

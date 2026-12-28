@@ -16732,3 +16732,8 @@ Said after the 20-frame combination worked.
 On the offer to run the browser check again for the mates put back at Reassemble.
 
 > Rerun the browser check
+
+## in_3909 — 2026-12-28 — approval
+Answering "Should I try fixing the depth method's top next?".
+
+> Fix the depth top

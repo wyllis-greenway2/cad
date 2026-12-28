@@ -185,3 +185,8 @@ Weighting and depth (`in_3906`), same scan:
 - `depthcut.py` (inverse depth fitted on the page, keep what stands above it): 60 frames alone give a ragged model; with
   edge fitting after, clean body and handle but a wrong, too tall top (107 mm against 94). Not diagnosed.
 - Looking down, it reads rim 75 mm and middle of the top 11 mm above the page: it sees the hollow, the numbers are off.
+
+Depth top fixed (`in_3909`): the tall top was background behind the rim; `depthcut.py` now keeps only pixels whose
+depth puts them over the object's footprint. Depth on 60 frames, then `hybrid.py` with `ROUGH` set to that model: clean
+mug, handle whole, 112 x 92 x 94 mm (BiRefNet on 180: 113 x 92 x 96), **no cutout network**. Depth 157 s, edge fitting
+56 s, builds about 2 min, the footprint from `nonet.py`'s rough model about 1 min. One mug, one scan.
