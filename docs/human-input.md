@@ -16626,3 +16626,9 @@ Answering "Should I try cutouts with no network, on your mug, and compare?".
 With a screen recording and a model file: the teal disc under the pointer on a surface shrinks and vanishes on zooming in.
 
 > There is this bug that happens sometimes where parts shrink and vanish as you zoom in. We had this problem earlier with the pull arrows, now we are having it with the blue teal circle thing that follows the circle.
+
+## in_3888 — 2026-12-28 — directive
+
+On the offer to check the fix of the shrinking disc in a browser with the model sent.
+
+> Check with my model
