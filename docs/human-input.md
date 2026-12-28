@@ -16710,3 +16710,9 @@ To the AI's offer: draw the built-in shapes itself, not copy a seller's drawings
 (to the AI's finding that a standing mate left untrue by a lone move is put back only at the next unrelated change, and its proposal that Reassemble put the mates back itself, in the same step.)
 
 > Fix mates at Reassemble
+
+## in_3905 — 2026-12-28 — directive
+
+With the file saved while the move is refused (the bigger half of a cut part).
+
+> yes see it is right here, try to move the bigger part
