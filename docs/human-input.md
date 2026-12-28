@@ -16762,3 +16762,8 @@ With a screenshot and a saved model: a dentil trim on a box's edge stuck out at 
 Sent with six pictures (carved panels, borders and scroll work; some carry a maker's or stock library's mark).
 
 > Hello Dear sir, can you please help me work on this cad project? I would like to work on branch claude/exciting-ptolemy-rdfums. What I want to do is make a catalog of images that can be used in our scan to impression tool. Particularly I want to create a catalog of wood and architectural carvings for now. Here are some examples of the types of things I would want. The key attribute that makes them really usable is that they are tile-able at least in one direction. So a scroll work pattern can keep going, a panel can be reused etc, symmetry sometimes helps too. Anyway before we get started, can you go research all kinds of scroll work, wood carving, paneling designs, crown molding designs, carved trim etc and help me plan the catalog categories we could have? maybe broken down by style or type? Can you help me research the different styles we could offer?
+
+## in_3915 — 2026-12-28 — approval
+Answering "Should I try a pilot of about 10 tiles to see whether they tile and carve well?".
+
+> Run the pilot tiles

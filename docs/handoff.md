@@ -12596,3 +12596,8 @@ second object.
 
 `in_3914`, branch `claude/exciting-ptolemy-rdfums`: researched carving and moulding styles and image licences for a Scan to Impression catalog;
 the proposal is `docs/catalog/carving_catalog_plan.md`, the choices open in `q_carving_catalog`. Nothing built. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3447 — 2026-12-28
+
+`in_3915`: pilot of ten relief tiles, `prototypes/carving-tiles` (its README says what was learned). No app code changed.
+**Run:** the prototype's scripts, check_docs. **Not run:** no tests, nothing in the app.
