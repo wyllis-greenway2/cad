@@ -6793,6 +6793,7 @@ export const ID: Record<string, string> = {
   "Rebuild": "Bangun ulang",
   "Straight frame": "Bingkai lurus",
   "Round rim": "Lingkar bulat",
+  "Repeated pattern, {0} times": "Pola berulang, {0} kali",
   "Even border, {0} by {1}": "Tepi teratur, {0} × {1}",
   "Looking for shapes.": "Mencari bentuk.",
   "No shapes were found.": "Tidak ada bentuk yang ditemukan.",

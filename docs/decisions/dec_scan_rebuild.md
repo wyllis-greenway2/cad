@@ -19,18 +19,23 @@ AI's, **not reviewed**:
 - The depth is taken as measurements. Each shape found is listed with a tick and drawn over a small copy of the photo.
 - **Straight frame**: one cross-section for all four sides; each side keeps only its broad unevenness. Ticked when the band is plain;
   a carved band that does not repeat is listed unticked.
-- **Even border**: the grooves are found one by one, the copies lined up and their middle shape taken, mirrored onto itself where it all
-  but is already, and set out evenly. The photo's small marks, the same in every copy, give the fine carving.
+- **Even border** and **Repeated pattern** (`compiler/repeat.ts`): one finder for both, at any size. It finds how far along a strip
+  recurs, places every copy, bends each patch by patch onto the others, takes their middle shape, gives it back the depth of cut a single
+  copy has, mirrors it only where its halves agree, and sets it out evenly. The photo's small marks, the same in every copy, give the fine
+  carving. A repeated pattern is looked for over everything inside a frame (not on a panel with rims), and stops at a frame's edge.
 - **Round rim**: a true circle about its own centre, with one cross-section.
 - **Mirror**: only where the two sides already agree. Listed and left unticked: the guess most likely to be wrong.
 - **Rebuild**: how far from the depth as read (0) to the shapes (100, the start).
 
-**Tried in Node on four of the owner's pictures** (not in the app's page): on the deity panel the two frames, nine flowers a side and both
-rims were found and came out clean. The shell panel was left as it was. The floral panel changed only at its frame. The square rosette's
-moulding was first taken for a border (mended: a plain band is never one); its top corners still show a faint double line.
+**Said by the owner after the first build (`in_3848`):** the flowers were washed out to nothing and obvious repeats, a frieze of
+palmettes, were not found. The one finder above is the answer.
+
+**Tried in Node on five of the owner's pictures** (not in the app's page): the frieze is found as four units; the deity panel's flowers,
+nine a side, keep their petals. The shell, floral and rosette panels change as before (frames only, or not at all).
 
 **Limits and not built:** the outlines cannot be dragged, and no shape can be added by hand. A rim loses carving on it (untick it).
-A border needs two sides that repeat. Frames and rims as true CAD solids (sweeps, revolves). A panel cut to its outline.
+A border needs two sides that repeat. A repeat needs three copies or more, running straight across or down; a repeat round a circle, or in
+rows and columns at once, is not found. A faint line can show where one copy meets the next. Frames and rims as true CAD solids (sweeps, revolves). A panel cut to its outline.
 
 ## Rationale
 

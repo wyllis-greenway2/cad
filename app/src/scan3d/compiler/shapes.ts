@@ -2,6 +2,7 @@
 // cross-section, round rims about their own centres, a border's shape worked out from all its copies and set out evenly, and a mirror only
 // where the two sides already agree. Nothing here knows what a flower is. Pure: numbers in, numbers out.
 import type { Depth, Pixels, Found } from "./relief.ts";
+import { periodOf, repeatOf, type Repeat, type Strip } from "./repeat.ts";
 
 /** A rectangle inside the panel's edge: how far in each side of it stands (top, right, bottom, left), as shares of the height (top, bottom) or the width. */
 export type Rail = [number, number, number, number];
@@ -10,10 +11,12 @@ export type Zone =
   | { kind: "frame" | "border"; outer: number; inner: number; counts?: [number, number] }
   /** centre as shares of the width and height, the two radii as shares of the width */
   | { kind: "rim"; cx: number; cy: number; r0: number; r1: number }
+  /** a repeat of any size over everything inside a rail, running across or down */
+  | { kind: "repeat"; rail: number; axis: "across" | "down"; period: number; times: number }
   | { kind: "mirror"; axis: "across" | "down" };
 export interface Shapes { rails: Rail[]; zones: { zone: Zone; on: boolean }[] }
 /** A panel to work on: its depth (0 to 1, its lean taken off) and the photo's small marks, on square points. */
-export interface Plate { w: number; h: number; z: Float32Array; marks: Float32Array }
+export interface Plate { w: number; h: number; z: Float32Array; marks: Float32Array; edges: Float32Array }
 
 type Grid = { v: Float32Array; w: number; h: number };
 const at = ({ v, w, h }: Grid, x: number, y: number): number => {
@@ -50,7 +53,10 @@ export function plateOf(picture: Pixels, { box: [bx, by, bw, bh] }: Found, depth
   const sorted = Float32Array.from(z).sort(), lo = sorted[(sorted.length * 0.005) | 0]!, span = sorted[(sorted.length * 0.995) | 0]! - lo || 1;
   for (let i = 0; i < z.length; i++) z[i] = (z[i]! - lo) / span;
   const soft = blur(grey, w, h, 3), fine = blur(grey, w, h, 1);
-  return { w, h, z, marks: fine.map((v, i) => v - soft[i]!) };
+  const slope = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; slope[i] = Math.hypot(fine[i + 1]! - fine[i - 1]!, fine[i + w]! - fine[i - w]!); }
+  const usual = blur(slope, w, h, 20), mean = slope.reduce((a, v) => a + v, 0) / slope.length;
+  return { w, h, z, marks: fine.map((v, i) => v - soft[i]!), edges: slope.map((v, i) => Math.min(3, v / (usual[i]! + mean + 1e-6))) };
 }
 
 // ---- the sides of a band ----
@@ -87,114 +93,51 @@ function strip(g: Grid, s: Side, rows: number): Grid {
   return { v, w: n, h: rows };
 }
 
-// ---- a border: what repeats along it ----
+// ---- what repeats ----
 
-const CW = 64, CH = 48;
-const like = (a: Float32Array, b: Float32Array): number => {
-  let ma = 0, mb = 0;
-  for (let i = 0; i < a.length; i++) { ma += a[i]!; mb += b[i]!; }
-  ma /= a.length; mb /= b.length;
-  let ab = 0, aa = 0, bb = 0;
-  for (let i = 0; i < a.length; i++) { const p = a[i]! - ma, q = b[i]! - mb; ab += p * q; aa += p * p; bb += q * q; }
-  return ab / (Math.sqrt(aa * bb) || 1);
-};
-
-/** What one side shows of a repeat: the spacing at which it looks most like itself moved along, and its mean height along the way.
- *  Null when nothing repeats along it. */
-function repeating(s: Grid, width: number): { period: number; line: Grid } | null {
-  // what each row has all along (the rails of the band) is taken off, so that only what changes along the side is compared
-  const flat = new Float32Array(s.v.length);
-  for (let j = 0; j < s.h; j++) { let m = 0; for (let i = 0; i < s.w; i++) m += s.v[j * s.w + i]!; m /= s.w; for (let i = 0; i < s.w; i++) flat[j * s.w + i] = s.v[j * s.w + i]! - m; }
-  const from = Math.max(8, Math.round(width * 0.6)), to = Math.min(Math.round(width * 2.6), Math.floor(s.w / 3)), scores: number[] = [];
-  for (let d = from; d <= to; d++) {
-    let ab = 0, aa = 0, bb = 0;
-    for (let j = 0; j < s.h; j++) for (let i = 0; i + d < s.w; i++) { const p = flat[j * s.w + i]!, q = flat[j * s.w + i + d]!; ab += p * q; aa += p * p; bb += q * q; }
-    scores.push(ab / (Math.sqrt(aa * bb) || 1));
-  }
-  const best = Math.max(0, ...scores);
-  if (best < 0.2) return null;
-  const i = scores.findIndex((v, k) => v >= 0.7 * best && v >= (scores[k - 1] ?? 2) && v >= (scores[k + 1] ?? 2));
-  if (i < 0) return null;
-  const column = new Float32Array(s.w);
-  for (let x = 0; x < s.w; x++) for (let j = 0; j < s.h; j++) column[x] = column[x]! + s.v[j * s.w + x]! / s.h;
-  return { period: from + i, line: { v: Float32Array.from([...column, ...column]), w: s.w, h: 2 } };
+/** The band's four sides as strips of one depth, each running clockwise, its first row outermost. */
+function bandStrips(plate: Plate, a: Rail, b: Rail): { sides: Side[]; strips: Strip[]; rows: number } {
+  const { w, h } = plate, z: Grid = { v: plate.z, w, h }, e: Grid = { v: plate.edges, w, h }, m: Grid = { v: plate.marks, w, h };
+  const sides = sidesOf(plate, a, b), rows = Math.max(6, Math.round(median(sides.map((s) => s.depth))));
+  return { sides, rows, strips: sides.map((s) => { const [zz, ee, mm] = [z, e, m].map((g) => strip(g, s, rows)); return { w: zz!.w, h: rows, z: zz!.v, e: ee!.v, m: mm!.v }; }) };
 }
 
-/** Where a side's grooves fall for a spacing: low on the cuts and high half way between them (the lower the score the better). */
-function grooves(line: Grid, step: number): { score: number; start: number } {
-  let found = { score: Infinity, start: 0 };
-  for (let start = -Math.round(step / 2); start <= step / 2; start++) {
-    let score = 0, n = 0;
-    for (let c = start; c <= line.w + 1; c += step) { if (c >= 0 && c <= line.w - 1) { score += at(line, c, 0); n++; } const m = c + step / 2; if (m >= 0 && m <= line.w - 1) { score -= at(line, m, 0); n++; } }
-    if (n && score / n < found.score) found = { score: score / n, start };
-  }
-  return found;
-}
-
-/** The part of a copy away from the band's rails, which run along every copy and would say nothing about where it sits. */
-const middleRows = (v: Float32Array): Float32Array => v.subarray(CW * (CH >> 3), CW * (CH - (CH >> 3)));
-/** A copy moved by whole points of the motif, its edge carried on. */
-const moved = (v: Float32Array, dx: number, dy: number): Float32Array => v.map((_, n) => v[clamp((n / CW | 0) + dy, 0, CH - 1) * CW + clamp((n % CW) + dx, 0, CW - 1)]!);
-
-interface Motif { z: Float32Array; marks: Float32Array; /** how high each side's copies stand, and all of them */ levels: number[]; level: number; /** how many along each side */ counts: number[] }
-/** The one shape of a border: at each of its points the middle value of all its copies', mirrored onto itself where it is all but
- *  its own mirror image. Null when nothing repeats along two sides or more, or the copies are not alike. */
-function motifOf(plate: Plate, a: Rail, b: Rail): Motif | null {
-  const { w, h } = plate, z: Grid = { v: plate.z, w, h }, marks: Grid = { v: plate.marks, w, h };
-  const sides = sidesOf(plate, a, b), cells: Float32Array[] = [], fine: Float32Array[] = [], counts = [0, 0, 0, 0], levels: number[][] = [[], [], [], []];
-  const shown = sides.map((s) => (s.length < 3 * s.depth || s.depth < 6 ? null : repeating(strip(z, s, 24), s.depth)));
-  const periods = shown.flatMap((r) => (r ? [r.period] : []));
+/** A border repeats one unit, not much longer or shorter than it is deep, along at least two of its sides. */
+function borderOf(plate: Plate, a: Rail, b: Rail): (Repeat & { sides: Side[] }) | null {
+  const { sides, strips, rows } = bandStrips(plate, a, b);
+  const periods = strips.flatMap((s) => { if (s.w < 3 * rows) return []; const p = periodOf(s, 0.6 * rows, Math.min(3 * rows, s.w / 3)); return p ? [p.period] : []; });
   if (periods.length < 2) return null;
-  // a border is made of one unit: one spacing for all its sides, the one whose grooves fit them best together
-  const usual = median(periods);
-  let step = usual, best = Infinity;
-  for (let d = usual * 0.94; d <= usual * 1.06; d += 0.25) {
-    const score = shown.reduce((sum, r) => sum + (r ? grooves(r.line, d).score : 0), 0);
-    if (score < best) { best = score; step = d; }
-  }
-  sides.forEach((s, k) => {
-    if (!shown[k]) return;
-    const { start } = grooves(shown[k]!.line, step);
-    counts[k] = Math.round(s.length / step);
-    // carved copies are never quite evenly spaced: each groove is found where it is, near where it should be, and a copy runs from groove to groove
-    const line = shown[k]!.line, cuts: number[] = [];
-    for (let c = start - step; c <= s.length + step; c += step) {
-      let low = Math.round(c);
-      for (let x = Math.round(c - 0.18 * step); x <= c + 0.18 * step; x++) if (x >= 0 && x < line.w && (low < 0 || low >= line.w || line.v[x]! < line.v[low]!)) low = x;
-      cuts.push(low);
-    }
-    for (let c = 0; c + 1 < cuts.length; c++) {
-      const from = cuts[c]!, wide = cuts[c + 1]! - from;
-      if (from < -0.2 * step || from + wide > s.length + 0.2 * step || wide < 0.7 * step || wide > 1.3 * step) continue;
-      const cell = new Float32Array(CW * CH), mark = new Float32Array(CW * CH);
-      for (let j = 0; j < CH; j++) for (let i = 0; i < CW; i++) { const [x, y] = s.point(from + (i + 0.5) / CW * wide, (j + 0.5) / CH); cell[j * CW + i] = at(z, x, y); mark[j * CW + i] = at(marks, x, y); }
-      // each copy's height is its side's own affair: the copies are compared as shapes
-      const level = cell.reduce((sum, v) => sum + v, 0) / cell.length;
-      levels[k]!.push(level); cells.push(cell.map((v) => v - level)); fine.push(mark);
+  const made = repeatOf(strips, median(periods), "all");
+  return made ? { ...made, sides } : null;
+}
+
+/** Everything inside a rail, as one strip running across or down. */
+function insideStrip(plate: Plate, rail: Rail, axis: "across" | "down"): { strip: Strip; put(out: Float32Array, z: Float32Array): void } {
+  const { w, h } = plate;
+  const x0 = Math.ceil(rail[3] * w), x1 = w - Math.ceil(rail[1] * w), y0 = Math.ceil(rail[0] * h), y1 = h - Math.ceil(rail[2] * h);
+  const along = axis === "across" ? x1 - x0 : y1 - y0, deep = axis === "across" ? y1 - y0 : x1 - x0;
+  const at_ = (u: number, v: number): number => (axis === "across" ? (y0 + v) * w + x0 + u : (y0 + u) * w + x0 + v);
+  const take = (from: Float32Array): Float32Array => { const out = new Float32Array(along * deep); for (let v = 0; v < deep; v++) for (let u = 0; u < along; u++) out[v * along + u] = from[at_(u, v)]!; return out; };
+  return {
+    strip: { w: along, h: deep, z: take(plate.z), e: take(plate.edges), m: take(plate.marks) },
+    put: (out, z) => { for (let v = 0; v < deep; v++) for (let u = 0; u < along; u++) out[at_(u, v)] = z[v * along + u]!; },
+  };
+}
+
+/** The repeat of any size, if there is one, inside one of the rails: three copies or more, clearly alike. */
+function wholeRepeat(plate: Plate, rails: Rail[]): Zone | null {
+  let best: { score: number; zone: Zone } | null = null;
+  rails.forEach((rail, i) => {
+    for (const axis of ["across", "down"] as const) {
+      const { strip: s } = insideStrip(plate, rail, axis);
+      if (s.w < 96 || s.h < 48) continue;
+      const p = periodOf(s, Math.max(32, 0.08 * s.w), s.w / 2.6);
+      const made = p && repeatOf([s], p.period, "alike");
+      // (an inner rail that does as well is the better one: the frame is not part of the pattern)
+      if (p && made && made.score >= 0.4 && (!best || made.score > best.score - 0.03)) best = { score: made.score, zone: { kind: "repeat", rail: i, axis, period: p.period, times: made.counts[0]! } };
     }
   });
-  if (cells.length < 6) return null;
-  const middle = (list: Float32Array[]): Float32Array => { const out = new Float32Array(CW * CH), here = new Float64Array(list.length); for (let i = 0; i < out.length; i++) { for (let k = 0; k < list.length; k++) here[k] = list[k]![i]!; here.sort(); out[i] = (here[(list.length - 1) >> 1]! + here[list.length >> 1]!) / 2; } return out; };
-  // the copies are lined up with their middle shape, twice over: a few points off each and the carving cancels itself out
-  let one = middle(cells);
-  for (let pass = 0; pass < 2; pass++) {
-    cells.forEach((cell, k) => {
-      let best = { score: -Infinity, dx: 0, dy: 0 };
-      for (let dy = -4; dy <= 4; dy++) for (let dx = -2; dx <= 2; dx++) { const score = like(middleRows(moved(cell, dx, dy)), middleRows(one)); if (score > best.score) best = { score, dx, dy }; }
-      cells[k] = moved(cell, best.dx, best.dy); fine[k] = moved(fine[k]!, best.dx, best.dy);
-    });
-    one = middle(cells);
-  }
-  let mark = middle(fine);
-  if (cells.reduce((sum, c) => sum + like(middleRows(c), middleRows(one)), 0) / cells.length < 0.3) return null;
-  for (const turn of [(i: number, j: number) => j * CW + CW - 1 - i, (i: number, j: number) => (CH - 1 - j) * CW + i]) {
-    const flip = (v: Float32Array): Float32Array => v.map((_, n) => v[turn(n % CW, (n / CW) | 0)]!);
-    if (like(one, flip(one)) > 0.6) { const [p, q] = [flip(one), flip(mark)]; one = one.map((v, n) => (v + p[n]!) / 2); mark = mark.map((v, n) => (v + q[n]!) / 2); }
-  }
-  // a side that did not show the repeat takes the count of the one across from it
-  for (let k = 0; k < 4; k++) counts[k] ||= Math.max(1, Math.round(sides[k]!.length / step));
-  const all = median(levels.flat());
-  return { z: one, marks: mark, levels: levels.map((l) => (l.length ? median(l) : all)), level: all, counts };
+  return (best as { zone: Zone } | null)?.zone ?? null;
 }
 
 // ---- rims ----
@@ -310,12 +253,16 @@ export function findShapes(plate: Plate): Shapes {
     if (depth < 0.025 * size || depth > 0.16 * size) continue;
     // a plain band is a frame, whatever faint repeat its grain may show; a carved one that repeats is a border
     const plain = crossSection(plate, rails[i]!, rails[i + 1]!).apart < PLAIN;
-    const motif = plain ? null : motifOf(plate, rails[i]!, rails[i + 1]!);
-    if (motif) zones.push({ zone: { kind: "border", outer: i, inner: i + 1, counts: [motif.counts[0]!, motif.counts[1]!] }, on: true });
+    const made = plain ? null : borderOf(plate, rails[i]!, rails[i + 1]!);
+    if (made) zones.push({ zone: { kind: "border", outer: i, inner: i + 1, counts: [made.counts[0]!, made.counts[1]!] }, on: true });
     // (a band that is neither is carving: offered as a frame, but left as it is until ticked)
     else zones.push({ zone: { kind: "frame", outer: i, inner: i + 1 }, on: plain });
   }
-  for (const zone of rimsOf(plate)) zones.push({ zone, on: true });
+  const rims = rimsOf(plate);
+  for (const zone of rims) zones.push({ zone, on: true });
+  // (round a centre, the carving inside does not run across or down)
+  const over = rims.length ? null : wholeRepeat(plate, rails);
+  if (over) zones.push({ zone: over, on: true });
   for (const axis of ["across", "down"] as const) if (mirrored(plate, axis).share > 0.45) zones.push({ zone: { kind: "mirror", axis }, on: false });
   return { rails, zones };
 }
@@ -354,18 +301,16 @@ function straightFrame(plate: Plate, out: Float32Array, a: Rail, b: Rail): void 
 }
 
 function evenBorder(plate: Plate, out: Float32Array, a: Rail, b: Rail): void {
-  const motif = motifOf(plate, a, b);
-  if (!motif) return straightFrame(plate, out, a, b);
-  const { w, h } = plate, sides = sidesOf(plate, a, b);
-  // the photo's small marks, the same in every copy, give the shape its fine carving
-  const whole: Grid = { v: motif.z.map((v, i) => v + 0.001 * motif.marks[i]!), w: CW, h: CH };
+  const made = borderOf(plate, a, b);
+  if (!made) return straightFrame(plate, out, a, b);
+  const { w, h } = plate, { sides, rows } = { sides: made.sides, rows: made.h };
+  const unit: Grid = { v: made.motif, w: made.p, h: made.h }, strips: Grid[] = made.out.map((v, k) => ({ v, w: v.length / rows, h: rows }));
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const p = placeIn(plate, a, b, x, y);
     if (!p) continue;
     // (a corner is one copy of its own, standing at the usual height so that no seam runs across it)
-    const u = p.corner ? p.corner[0] : ((p.u / sides[p.side]!.length) * motif.counts[p.side]!) % 1;
-    const v = p.corner ? p.corner[1] : p.v;
-    out[y * w + x] = (p.corner ? motif.level : motif.levels[p.side]!) + at(whole, u * CW - 0.5, v * CH - 0.5);
+    out[y * w + x] = p.corner ? made.level + at(unit, p.corner[0] * (made.p - 1), p.corner[1] * (rows - 1))
+      : at(strips[p.side]!, p.u * (strips[p.side]!.w / sides[p.side]!.length), p.v * rows - 0.5);
   }
 }
 
@@ -397,6 +342,10 @@ function halfMirror(plate: Plate, out: Float32Array, axis: "across" | "down", sh
 export function rebuilt(plate: Plate, shapes: Shapes, much: number): Depth {
   const out = plate.z.slice(), on = shapes.zones.filter((z) => z.on).map((z) => z.zone);
   for (const zone of on) if (zone.kind === "frame" || zone.kind === "border") (zone.kind === "frame" ? straightFrame : evenBorder)(plate, out, shapes.rails[zone.outer]!, shapes.rails[zone.inner]!);
+  for (const zone of on) if (zone.kind === "repeat") {
+    const inside = insideStrip(plate, shapes.rails[zone.rail]!, zone.axis), made = repeatOf([inside.strip], zone.period, "alike");
+    if (made) inside.put(out, made.out[0]!);
+  }
   for (const zone of on) if (zone.kind === "rim") roundRim(plate, out, zone);
   for (const zone of on) if (zone.kind === "mirror") halfMirror(plate, out, zone.axis, shapes);
   return { data: out.map((v, i) => plate.z[i]! + much * (v - plate.z[i]!)), w: plate.w, h: plate.h };

@@ -6793,6 +6793,7 @@ export const NL: Record<string, string> = {
   "Rebuild": "Herbouwen",
   "Straight frame": "Rechte lijst",
   "Round rim": "Ronde ring",
+  "Repeated pattern, {0} times": "Herhaald patroon, {0} keer",
   "Even border, {0} by {1}": "Gelijke rand, {0} bij {1}",
   "Looking for shapes.": "Vormen zoeken.",
   "No shapes were found.": "Geen vormen gevonden.",

@@ -6793,6 +6793,7 @@ export const TR: Record<string, string> = {
   "Rebuild": "Yeniden kur",
   "Straight frame": "Düz çerçeve",
   "Round rim": "Yuvarlak halka",
+  "Repeated pattern, {0} times": "Tekrarlanan desen, {0} kez",
   "Even border, {0} by {1}": "Eşit bordür, {0} x {1}",
   "Looking for shapes.": "Şekiller aranıyor.",
   "No shapes were found.": "Şekil bulunamadı.",

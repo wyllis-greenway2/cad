@@ -12337,3 +12337,9 @@ nothing in a browser.
 straight frames, an even border, round rims, an optional mirror, with ticks and Rebuild. **Run:** the code in Node on four of the owner's
 pictures; typecheck, check_docs, check_words; check_i18n and check_layers fail only on files not touched. **Not run:** nothing in the app's
 page (the button, list and outlines are untried); no tests.
+
+## Handoff 3388 — 2026-12-28
+
+`in_3848`, branch `claude/serene-mccarthy-1887o9`: one repeat finder of any size (`scan3d/compiler/repeat.ts`) with patch-by-patch
+lining up; Find shapes now finds the frieze and keeps the border's flowers. **Run:** the code in Node on five of the owner's pictures;
+typecheck, check_docs, check_words; check_i18n fails only on files not touched. **Not run:** nothing in the app's page; no tests.

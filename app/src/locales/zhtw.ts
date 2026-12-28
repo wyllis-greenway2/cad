@@ -6793,6 +6793,7 @@ export const ZHTW: Record<string, string> = {
   "Rebuild": "重建",
   "Straight frame": "直邊框",
   "Round rim": "圓環",
+  "Repeated pattern, {0} times": "重複圖案，{0} 次",
   "Even border, {0} by {1}": "等距花邊，{0} × {1}",
   "Looking for shapes.": "正在尋找形狀。",
   "No shapes were found.": "找不到形狀。",

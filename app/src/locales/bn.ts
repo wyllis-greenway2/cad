@@ -6793,6 +6793,7 @@ export const BN: Record<string, string> = {
   "Rebuild": "নতুন করে গড়ুন",
   "Straight frame": "সোজা ফ্রেম",
   "Round rim": "গোল বেড়",
+  "Repeated pattern, {0} times": "পুনরাবৃত্ত নকশা, {0} বার",
   "Even border, {0} by {1}": "সমান পাড়, {0} × {1}",
   "Looking for shapes.": "আকৃতি খোঁজা হচ্ছে।",
   "No shapes were found.": "কোনো আকৃতি পাওয়া যায়নি।",

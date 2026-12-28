@@ -6793,6 +6793,7 @@ export const DA: Record<string, string> = {
   "Rebuild": "Genopbyg",
   "Straight frame": "Lige ramme",
   "Round rim": "Rund ring",
+  "Repeated pattern, {0} times": "Gentaget mønster, {0} gange",
   "Even border, {0} by {1}": "Jævn bort, {0} gange {1}",
   "Looking for shapes.": "Søger efter former.",
   "No shapes were found.": "Ingen former fundet.",

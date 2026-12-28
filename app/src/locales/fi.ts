@@ -6793,6 +6793,7 @@ export const FI: Record<string, string> = {
   "Rebuild": "Rakenna uudelleen",
   "Straight frame": "Suora kehys",
   "Round rim": "Pyöreä rengas",
+  "Repeated pattern, {0} times": "Toistuva kuvio, {0} kertaa",
   "Even border, {0} by {1}": "Tasainen reunus, {0} × {1}",
   "Looking for shapes.": "Etsitään muotoja.",
   "No shapes were found.": "Muotoja ei löytynyt.",

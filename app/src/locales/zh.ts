@@ -6793,6 +6793,7 @@ export const ZH: Record<string, string> = {
   "Rebuild": "重建",
   "Straight frame": "直边框",
   "Round rim": "圆环",
+  "Repeated pattern, {0} times": "重复图案，{0} 次",
   "Even border, {0} by {1}": "等距花边，{0} × {1}",
   "Looking for shapes.": "正在查找形状。",
   "No shapes were found.": "未找到形状。",

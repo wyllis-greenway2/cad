@@ -6793,6 +6793,7 @@ export const EN: readonly string[] = [
   "Rebuild",
   "Straight frame",
   "Round rim",
+  "Repeated pattern, {0} times",
   "Even border, {0} by {1}",
   "Looking for shapes.",
   "No shapes were found.",

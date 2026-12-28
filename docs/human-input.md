@@ -16424,3 +16424,9 @@ The patterns and lines used to correct the depth model's answer into a better mo
 Answer to "Should I build this rebuild into Scan to Impression?" (`dec_scan_rebuild`).
 
 > Build into Impression
+
+## in_3848 — 2026-12-28 — rejection
+After trying Find shapes (`dec_scan_rebuild`): the combined flowers are washed out and clear repeats are missed. Sent with a picture of a
+palmette frieze.
+
+> Okay but it has a few problems, it doesn't seem very good at actually recognizing individual repeating patterns. Like the square flowers it does detect them, but it kind of just washes them out to nothing, it doesn't actually combine them together to make the most robust flower pattern. Also it seems to not detect some obvious ones at all. Like this one

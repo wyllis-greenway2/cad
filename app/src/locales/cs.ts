@@ -6793,6 +6793,7 @@ export const CS: Record<string, string> = {
   "Rebuild": "Přestavět",
   "Straight frame": "Rovný rám",
   "Round rim": "Kulatý prstenec",
+  "Repeated pattern, {0} times": "Opakovaný vzor, {0}krát",
   "Even border, {0} by {1}": "Rovnoměrný lem, {0} na {1}",
   "Looking for shapes.": "Hledání tvarů.",
   "No shapes were found.": "Žádné tvary nenalezeny.",

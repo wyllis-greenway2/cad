@@ -6793,6 +6793,7 @@ export const JA: Record<string, string> = {
   "Rebuild": "再構築",
   "Straight frame": "まっすぐな枠",
   "Round rim": "丸いリング",
+  "Repeated pattern, {0} times": "繰り返し模様、{0} 回",
   "Even border, {0} by {1}": "均等な縁飾り {0} × {1}",
   "Looking for shapes.": "形を検出しています。",
   "No shapes were found.": "形が見つかりません。",

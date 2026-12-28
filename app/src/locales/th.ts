@@ -6793,6 +6793,7 @@ export const TH: Record<string, string> = {
   "Rebuild": "สร้างใหม่",
   "Straight frame": "กรอบตรง",
   "Round rim": "ขอบวงกลม",
+  "Repeated pattern, {0} times": "ลายซ้ำ {0} ครั้ง",
   "Even border, {0} by {1}": "ขอบลายสม่ำเสมอ {0} × {1}",
   "Looking for shapes.": "กำลังค้นหารูปทรง",
   "No shapes were found.": "ไม่พบรูปทรง",

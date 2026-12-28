@@ -6793,6 +6793,7 @@ export const KO: Record<string, string> = {
   "Rebuild": "다시 만들기",
   "Straight frame": "곧은 테두리",
   "Round rim": "둥근 고리",
+  "Repeated pattern, {0} times": "반복 무늬, {0}회",
   "Even border, {0} by {1}": "균일한 띠 장식, {0} × {1}",
   "Looking for shapes.": "모양을 찾는 중입니다.",
   "No shapes were found.": "모양을 찾지 못했습니다.",

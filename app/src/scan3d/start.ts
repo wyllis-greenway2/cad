@@ -172,7 +172,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   };
   // the depth as measured points, and the depth with the shapes put to use: each worked out once
   const plates = new WeakMap<Depth, Plate>();
-  let shaped: { depth: Depth; shapes: Shapes; much: number; out: Depth } | null = null;
+  let shaped: { depth: Depth; shapes: Shapes; full: Depth } | null = null;
   function plate(): Plate {
     const depth = kept.depth!;
     let p = plates.get(depth);
@@ -183,8 +183,9 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const { depth, shapes, much, useModel: on } = kept;
     if (!on || !depth) return null;
     if (!shapes?.zones.some((z) => z.on) || !much) return depth;
-    if (shaped?.depth !== depth || shaped.shapes !== shapes || shaped.much !== much) shaped = { depth, shapes, much, out: rebuilt(plate(), shapes, much) };
-    return shaped.out;
+    if (shaped?.depth !== depth || shaped.shapes !== shapes) shaped = { depth, shapes, full: rebuilt(plate(), shapes, 1) };
+    const { full } = shaped, read_ = plate().z;
+    return much === 1 ? full : { ...full, data: full.data.map((v, i) => read_[i]! + much * (v - read_[i]!)) };
   }
   /** Shapes are looked for on a whole rectangle only: a panel cut to its outline has no frames to speak of. */
   const rectangle = (): boolean => !!kept.found && kept.found.mask.every((m) => m === 1);
@@ -192,12 +193,20 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const box = (i: number): [number, number, number, number] => { const [top, right, bottom, left] = rails[i]!; return [left, top, 1 - right, 1 - bottom]; };
     const words = (z: Zone): string => {
       if (z.kind === "rim") return t("Round rim");
+      if (z.kind === "repeat") return t("Repeated pattern, {0} times", z.times);
       if (z.kind === "mirror") return z.axis === "across" ? t("Left-right mirror") : t("Top-bottom mirror");
       return z.kind === "border" ? t("Even border, {0} by {1}", z.counts![0], z.counts![1]) : t("Straight frame");
     };
+    // (a repeat is outlined copy by copy)
+    const cells = (z: Extract<Zone, { kind: "repeat" }>): [number, number, number, number][] => {
+      const [x0, y0, x1, y1] = box(z.rail);
+      return Array.from({ length: z.times }, (_, i) => (z.axis === "across"
+        ? [x0 + ((x1 - x0) * i) / z.times, y0, x0 + ((x1 - x0) * (i + 1)) / z.times, y1]
+        : [x0, y0 + ((y1 - y0) * i) / z.times, x1, y0 + ((y1 - y0) * (i + 1)) / z.times]));
+    };
     return zones.map(({ zone, on }) => ({
       words: words(zone), on,
-      boxes: zone.kind === "frame" || zone.kind === "border" ? [box(zone.outer), box(zone.inner)] : [],
+      boxes: zone.kind === "frame" || zone.kind === "border" ? [box(zone.outer), box(zone.inner)] : zone.kind === "repeat" ? cells(zone) : [],
       circles: zone.kind === "rim" ? [zone.r0, zone.r1].map((r): [number, number, number] => [zone.cx, zone.cy, r]) : [],
       axis: zone.kind === "mirror" ? zone.axis : null,
     }));

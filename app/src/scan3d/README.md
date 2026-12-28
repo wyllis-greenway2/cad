@@ -5,8 +5,8 @@ The plain background is cut off, the depth comes from a depth model (Depth Anyth
 fine carving; switched off, or if it cannot run, light and shade alone: bright stands out, dark is cut in), and the panel can be
 added to the model as a mesh body or saved as a `.glb` with the picture's colour on it.
 
-**Find shapes** (`compiler/shapes.ts`, `dec_scan_rebuild`), once the depth is read: straight frames, an even border, round rims and a mirror
-are looked for, listed with ticks and drawn over a small copy of the photo; the ticked ones are built into the depth, as far as **Rebuild** says.
+**Find shapes** (`compiler/shapes.ts`, `dec_scan_rebuild`), once the depth is read: straight frames, an even border, round rims, a repeat of
+any size (`compiler/repeat.ts`) and a mirror are looked for, listed with ticks and drawn over a small copy of the photo; the ticked ones are built into the depth, as far as **Rebuild** says.
 
 ## Limits
 
@@ -72,6 +72,7 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "Rebuild"
 - "Straight frame"
 - "Round rim"
+- "Repeated pattern, {0} times"
 - "Even border, {0} by {1}"
 - "Looking for shapes."
 - "No shapes were found."

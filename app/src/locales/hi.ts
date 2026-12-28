@@ -6793,6 +6793,7 @@ export const HI: Record<string, string> = {
   "Rebuild": "फिर से बनाएँ",
   "Straight frame": "सीधा फ़्रेम",
   "Round rim": "गोल घेरा",
+  "Repeated pattern, {0} times": "दोहराया गया पैटर्न, {0} बार",
   "Even border, {0} by {1}": "समान किनारी, {0} × {1}",
   "Looking for shapes.": "आकार खोजे जा रहे हैं।",
   "No shapes were found.": "कोई आकार नहीं मिला।",

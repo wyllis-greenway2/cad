@@ -6793,6 +6793,7 @@ export const FR: Record<string, string> = {
   "Rebuild": "Reconstruire",
   "Straight frame": "Cadre droit",
   "Round rim": "Anneau rond",
+  "Repeated pattern, {0} times": "Motif répété, {0} fois",
   "Even border, {0} by {1}": "Bordure régulière, {0} par {1}",
   "Looking for shapes.": "Recherche des formes.",
   "No shapes were found.": "Aucune forme trouvée.",

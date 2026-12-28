@@ -6793,6 +6793,7 @@ export const VI: Record<string, string> = {
   "Rebuild": "Dựng lại",
   "Straight frame": "Khung thẳng",
   "Round rim": "Vành tròn",
+  "Repeated pattern, {0} times": "Hoa văn lặp lại, {0} lần",
   "Even border, {0} by {1}": "Viền đều, {0} × {1}",
   "Looking for shapes.": "Đang tìm hình dạng.",
   "No shapes were found.": "Không tìm thấy hình dạng nào.",

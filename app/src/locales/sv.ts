@@ -6793,6 +6793,7 @@ export const SV: Record<string, string> = {
   "Rebuild": "Bygg om",
   "Straight frame": "Rak ram",
   "Round rim": "Rund ring",
+  "Repeated pattern, {0} times": "Upprepat mönster, {0} gånger",
   "Even border, {0} by {1}": "Jämn bård, {0} gånger {1}",
   "Looking for shapes.": "Söker former.",
   "No shapes were found.": "Inga former hittades.",
