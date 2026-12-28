@@ -12408,4 +12408,8 @@ measurements, a second object, and folding `calibrate.py` and `track.py` into on
 
 ## Handoff 3402 — 2026-12-28
 
-`in_3864`: Scan to Impression's window tidied (`dec_scan3d`). typecheck, check_docs, check_words pass; check_i18n and check_layers fail only as pinned. Nothing run in a browser.
+`in_3864`. The gloss floor and ceiling and the upright studio are both taken out (`view/content.ts`, `view/studio.ts` as before them). `typecheck`, `check_docs` only.
+
+## Handoff 3403 — 2026-12-28
+
+`in_3865`: Scan to Impression's window tidied (`dec_scan3d`). typecheck, check_docs, check_words pass; check_i18n and check_layers fail only as pinned. Nothing run in a browser.
