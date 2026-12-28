@@ -12566,20 +12566,33 @@ Refused move reproduced and fixed (`in_3905`): a cut’s line drawn on a face th
 `in_3906`: weighting the network frames helps. The depth model is promising for outlines and the hollow; its conversion
 to outlines (`depthcut.py`) gets the top wrong.
 
-
 ## Handoff 3440 — 2026-12-28
 
-`in_3901`: picture on a surface, then carve. Read the code; proposal in `q_surface_picture`, awaiting the human.
+`in_3907`: the cutter tried on a cylinder, no code changed (see `dec_part_cutter`). **Run:** headless page checks on a cylinder, check_docs. **Not run:** unit tests, meshes, touch.
+
+## Handoff 3441 — 2026-12-28
+
+`in_3908`: the browser check run again. After an uncounted lone move, Reassemble moved the mated body in the same step; one Undo and Redo took and gave both; the earlier cases behaved as before. No page errors. No code changed. No tests run.
+
+## Handoff 3444 — 2026-12-28
+
+`in_3909`: picture on a surface, then carve. Read the code; proposal in `q_surface_picture`, awaiting the human.
 Only change in code: the Carve face window stays on a press outside it (`interaction/carving.ts`); the view still cannot
 be turned while it is open (that needs it as a side panel, step 1). Worked on `claude/brave-archimedes-61si2o`, moved up
 to `claude/exciting-ptolemy-rdfums`. No tests run.
 
-## Handoff 3441 — 2026-12-28
+## Handoff 3443 — 2026-12-28
 
-`in_3907`: a skin tool comes first. Proposal written in `q_surface_picture` (sticker, repeating material, full wrap);
+`in_3910`: a skin tool comes first. Proposal written in `q_surface_picture` (sticker, repeating material, full wrap);
 offered a prototype of the sticker on a statue mesh, not started. No code changed, no tests run.
 
 ## Handoff 3442 — 2026-12-28
 
-`in_3908`: skin tool planned (`dec_skin_tool`, replaces `q_surface_picture`; `docs/skin_plan.md`). Press-on from the
+`in_3911`: skin tool planned (`dec_skin_tool`, replaces `q_surface_picture`; `docs/skin_plan.md`). Press-on from the
 view proposed as the first to prototype; awaiting the human. No code changed, no tests run.
+
+
+## Handoff 3445 — 2026-12-28
+
+`in_3912`: brainstorm on pressing over steep and hidden places; drape, pins and a pull brush added to
+`docs/skin_plan.md`. No code changed, no tests run.

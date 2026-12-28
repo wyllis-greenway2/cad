@@ -35,7 +35,7 @@ export function carveDialog(v: CarveOptions): Dialog {
   const picture = v.pattern === "picture";
   return {
     title: "Carve face", ok: picture ? "Choose a picture…" : "Carve",
-    stays: true, // (a drag on the view must not drop the question and its answers, `in_3901`)
+    stays: true, // (a drag on the view must not drop the question and its answers, `in_3909`)
     fields: [
       { id: "pattern", label: "Pattern", type: "choice", value: v.pattern, choices: [{ value: "flutes", label: "Flutes" }, { value: "ribs", label: "Bands" }, { value: "dimples", label: "Dimples" }, { value: "diamonds", label: "Diamond grooves" }, { value: "picture", label: "From a picture (dark is deep)" }] },
       ...(picture ? [] : [

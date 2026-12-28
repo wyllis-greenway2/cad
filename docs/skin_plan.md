@@ -3,13 +3,21 @@
 Claude's proposal, not reviewed by the owner.
 
 ## Ways of putting a picture on
-1. **Press-on** (the owner's idea, `in_3908`): the picture stands still in the view, see-through; turn the model behind
+1. **Press-on** (the owner's idea, `in_3911`): the picture stands still in the view, see-through; turn the model behind
    it and brush where it should take. Only what is seen and faces the view enough takes it. Stretch is 1 / cos(angle):
    1.4 at 45 degrees, 2 at 60. Parallel view while pressing, so sizes stay true. Known elsewhere as stencil or
    projection painting.
 2. **Sticker:** press a spot, the picture lies round it along the surface (discrete exponential map).
 3. **Material:** a repeating picture over a body, from three directions, blended.
 4. **Full wrap:** one picture over everything, with slits in the surface.
+
+## Steep and hidden places, and moving the picture (brainstorm, `in_3912`)
+- A plain press leaves no gap on what is seen, only smear where it is steep; what is hidden (beside a nose) gets nothing.
+- **Drape:** the picture as a rubber sheet over the surface, hidden sides too. From 0 (as seen) to 1 (stretch shared
+  evenly); sharing it moves what is near, so **pins** hold the features that must stay (eye corners, nose tip).
+- **Pull brush** (the owner's idea): drag the picture along the surface, falling off to the rim, never folding over
+  itself; a second brush evens out stretch. It moves where the picture is taken from, not its pixels, so no blur.
+- Stretch and bare places shown in colour before the press is kept.
 
 ## One base under all four
 A skin is an ordered list of layers on a body, each a History step keeping how it was put on (picture, spot or view,
