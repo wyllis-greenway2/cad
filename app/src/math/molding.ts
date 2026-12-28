@@ -100,7 +100,7 @@ export const SHAPES: Partial<Record<Profile, Section>> = {
   // (a fillet, a step, the S of a hollow running up into a bulge, a step and the top fillet)
   ogee: shape([0, 0.16], [0.12, 0.16], ...curve(0.12 + EDGE, 0.49, 0.23, 0.58, hollow, 12), ...curve(0.49 + EDGE, 0.84, 0.58, 0.93, bulge, 12), [0.84 + EDGE, 1], [1, 1]),
   cove: shape([0, 0.14], [0.1, 0.14], ...curve(0.1 + EDGE, 0.86, 0.2, 0.94, hollow, 12), [0.86 + EDGE, 1], [1, 1]),
-  quarter: shape([0, 0.12], [0.1, 0.12], ...curve(0.1 + EDGE, 0.88, 0.2, 1, bulge, 12), [1, 1]),
+  quarter: shape(...curve(0, 1, 0.04, 1, bulge, 16)),
   bevel: shape([0, 0.2], [0.14, 0.2], [0.86, 1], [1, 1]),
   steps: shape([0, 0.34], [0.33, 0.34], [0.33 + EDGE, 0.67], [0.66, 0.67], [0.66 + EDGE, 1], [1, 1]),
   reeds: shape(...[0, 1, 2].flatMap((k) => curve(k / 3 + (k ? EDGE : 0), (k + 1) / 3, 0.3, 1, half, 8))),

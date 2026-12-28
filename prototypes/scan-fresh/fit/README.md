@@ -177,3 +177,11 @@ Further methods (`in_3898`), same scan:
   body close to the 180-frame network result, small patches beside the handle. BiRefNet 180 s, edge fitting and build
   180 s (4 cores, onnxruntime). The zoom box for the 20 frames came from `nonet.py`'s rough model (about 1 min more).
   One mug, one scan.
+
+Weighting and depth (`in_3906`), same scan:
+- The 20 network outlines counted three extra times in the vote (`hybrid.py` + the 20 again): visibly cleaner, no cost.
+- The app's Depth Anything V2 Small (`dec_scan3d`), 518 px on a crop: sharp outlines, handle gap and mug interior seen;
+  embossing not seen. 2.9 s a frame here (BiRefNet 9 s); 1036 px takes 46 s and looks little different.
+- `depthcut.py` (inverse depth fitted on the page, keep what stands above it): 60 frames alone give a ragged model; with
+  edge fitting after, clean body and handle but a wrong, too tall top (107 mm against 94). Not diagnosed.
+- Looking down, it reads rim 75 mm and middle of the top 11 mm above the page: it sees the hollow, the numbers are off.

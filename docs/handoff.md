@@ -12551,12 +12551,35 @@ owner's view of it, one command for the whole run, and a second object.
 
 ## Handoff 3436 — 2026-12-28
 
+`in_3902`, `in_3903` (`dec_traced_trim`): each built-in trim's depth now follows common stock thickness by face width (from search-result listings; the catalog files themselves could not be fetched), the quarter round is a plain quarter circle, the picture list shows true proportions. **Run:** typecheck and the record checks. **Not run:** no tests or page check.
+
+## Handoff 3437 — 2026-12-28
+
+`in_3904`: Reassemble puts standing mates back itself (`session.ts`: mates wait only while bodies stay apart). **Run:** typecheck, check_docs, check_i18n. **Not run:** no tests, nothing in a browser.
+
+## Handoff 3438 — 2026-12-28
+
+Refused move reproduced and fixed (`in_3905`): a cut’s line drawn on a face that the cut left wholly on the other half was carried by the half that kept the body’s name, then pulled back to the face by the face-follow. A cut’s lines now go with the piece that has their face (`carrySketches`, `byFace` on `transformFigure`). Checked with the file sent, in node: both pieces move and turn, one after the other, and the saved text reads back the same. No test written, no test files run.
+
+## Handoff 3439 — 2026-12-28
+
+`in_3906`: weighting the network frames helps. The depth model is promising for outlines and the hollow; its conversion
+to outlines (`depthcut.py`) gets the top wrong.
+
+
+## Handoff 3440 — 2026-12-28
+
 `in_3901`: picture on a surface, then carve. Read the code; proposal in `q_surface_picture`, awaiting the human.
 Only change in code: the Carve face window stays on a press outside it (`interaction/carving.ts`); the view still cannot
 be turned while it is open (that needs it as a side panel, step 1). Worked on `claude/brave-archimedes-61si2o`, moved up
 to `claude/exciting-ptolemy-rdfums`. No tests run.
 
-## Handoff 3437 — 2026-12-28
+## Handoff 3441 — 2026-12-28
 
-`in_3902`: a skin tool comes first. Proposal written in `q_surface_picture` (sticker, repeating material, full wrap);
+`in_3907`: a skin tool comes first. Proposal written in `q_surface_picture` (sticker, repeating material, full wrap);
 offered a prototype of the sticker on a statue mesh, not started. No code changed, no tests run.
+
+## Handoff 3442 — 2026-12-28
+
+`in_3908`: skin tool planned (`dec_skin_tool`, replaces `q_surface_picture`; `docs/skin_plan.md`). Press-on from the
+view proposed as the first to prototype; awaiting the human. No code changed, no tests run.

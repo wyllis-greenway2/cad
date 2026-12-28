@@ -19,6 +19,8 @@ The human, `in_233`: "I feel like sketches on faces should belong to the faces a
 5. Constraints tied to something outside the body keep holding the sketch (`in_205`), as for the extruded ones.
 6. Added with `in_3636` (the AI's, not reviewed): a number changed in History (or a linked value or parameter) that moves a body by a move, turn, scale or a repeat of the same count carries the sketches on the moved faces too, by the same motion, in the same command (`interaction/editcarry.ts`). A carry that would break a constraint is not made, and that is said. Where an edit takes a face out from under its sketch and nothing can carry it, it is said once.
 
+**After a cut** (`in_3905`, AI's fix, not reviewed): a cut's own lines go with the piece that now has their face, not with the piece that kept the body's name.
+
 ## Rationale
 
 The same reasoning as `dec_sketch_follows_body` (a sketch must not be left where its body used to be), for what is drawn on the body afterwards. The link is recorded when the sketch is drawn, not found by position, so a free sketch that happens to be coplanar with a face is never dragged along.

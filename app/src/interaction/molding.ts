@@ -58,9 +58,26 @@ const sizeOf = (mesh: NonNullable<Answer["mesh"]>, among: readonly number[]): nu
 /** A section chosen for the trims to come: one of the app's, or a drawn shape with its own size. */
 export interface TrimPick { profile: Profile; shape?: string; width?: number; depth?: number }
 
-/** The sections to choose from, each with a picture of it: points across (-1 to 1) and up (0 to 1). */
-export const TRIM_SHAPES: readonly { id: Profile; points: [number, number][] }[] = (["round", "bead", "ogee", "cove", "quarter", "bevel", "steps", "reeds", "crown", "dentil", "rope"] as const).map((id) => ({
+/** How deep each section is for its width, from the sizes common stock is sold in (thickness by face width, inches; `docs/sources/README.md`). */
+const RATIO: Record<Exclude<Profile, "own">, number> = {
+  round: (5 / 16) / (5 / 8), // half round
+  rope: 0.5, // (cut from half round)
+  bead: (1 / 4) / (3 / 4), // screen bead
+  ogee: (11 / 16) / (11 / 8), // base cap, WM163
+  cove: (5 / 8) / (3 / 4), // cove, WM96
+  quarter: 1, // quarter round
+  bevel: (11 / 16) / (9 / 4), // casing, as WM366
+  steps: (11 / 16) / (9 / 4), // casing
+  reeds: (11 / 16) / 5, // reeded casing
+  crown: (9 / 16) / (37 / 8), // crown stock
+  dentil: (11 / 16) / (17 / 4), // dentil moulding
+};
+const deep = (width: number, profile: string): number => Number((width * (RATIO[profile as keyof typeof RATIO] ?? 0.35)).toPrecision(3));
+
+/** The sections to choose from, each with a picture of it: points across (-1 to 1) and up (0 to 1), and its depth for its width. */
+export const TRIM_SHAPES: readonly { id: Profile; points: [number, number][]; ratio: number }[] = (["round", "bead", "ogee", "cove", "quarter", "bevel", "steps", "reeds", "crown", "dentil", "rope"] as const).map((id) => ({
   id,
+  ratio: RATIO[id],
   points: id === "dentil" ? [[-1, 1], [-0.6, 1], [-0.6, 0.15], [-0.2, 0.15], [-0.2, 1], [0.2, 1], [0.2, 0.15], [0.6, 0.15], [0.6, 1], [1, 1]] // (seen from the side)
     : id === "rope" ? Array.from({ length: 49 }, (_, i): [number, number] => [i / 24 - 1, 0.55 + 0.45 * Math.abs(Math.sin((i * Math.PI) / 12))])
     : SHAPES[id]?.map(([u, h]): [number, number] => [u, h]) ?? Array.from({ length: 33 }, (_, i): [number, number] => [i / 16 - 1, height(id, i / 16 - 1, 0, 1, 1)]),
@@ -96,7 +113,7 @@ function trimStep(s: Scene, a: Answer, body: number, make: (width: number) => Pa
   const path = make(width);
   if (!path) return { ok: false, why: "Drag further for a trim" };
   const edge = path.points.filter((q, i) => i > 0 && onEdge(mesh, [0, 1, 2].map((k) => (q.at[k]! + path.points[i - 1]!.at[k]!) / 2) as V3)).length > path.points.length / 4;
-  const params = { ...(edge ? { edge: 1 } : {}), ...(kept?.rounded ? { rounded: 1 } : {}), body: a.bodies?.[body]?.id ?? "", path: packPath(path), profile, ...(shape ? { shape } : {}), mode: String(kept?.mode ?? "add"), width, depth: pick?.depth ?? Number(kept?.depth ?? round(width * 0.35)), pitch: Number(kept?.pitch ?? width), align: Number(kept?.align ?? 0), offset: Number(kept?.offset ?? 0) };
+  const params = { ...(edge ? { edge: 1 } : {}), ...(kept?.rounded ? { rounded: 1 } : {}), body: a.bodies?.[body]?.id ?? "", path: packPath(path), profile, ...(shape ? { shape } : {}), mode: String(kept?.mode ?? "add"), width, depth: pick ? pick.depth ?? deep(width, profile) : Number(kept?.depth ?? deep(width, profile)), pitch: Number(kept?.pitch ?? width), align: Number(kept?.align ?? 0), offset: Number(kept?.offset ?? 0) };
   return { ok: true, command: { type: "addStep", step: { id: nextId(s, "s"), type: "molding", parts: [], params } } };
 }
 type Made = { ok: true; command: Command } | { ok: false; why: string };
@@ -223,6 +240,6 @@ export function moldingChange(s: Scene, what: "mode" | "side" | "crest" | TrimPi
   const last = lastTrim(s);
   if (!last) return null;
   const align = Number(last.params.align ?? 0);
-  const params: Record<string, string | number> = typeof what === "object" ? { profile: what.profile, shape: what.shape ?? "", ...(what.width ? { width: what.width, depth: what.depth! } : {}) } : what === "crest" ? { rounded: last.params.rounded ? 0 : 1 } : what === "mode" ? { mode: last.params.mode === "cut" ? "add" : "cut" } : what === "side" ? { align: align === 0 ? 1 : align === 1 ? -1 : 0 } : { align: align === 0 ? 1 : align === 1 ? -1 : 0 };
+  const params: Record<string, string | number> = typeof what === "object" ? { profile: what.profile, shape: what.shape ?? "", ...(what.width ? { width: what.width, depth: what.depth! } : { depth: deep(Number(last.params.width), what.profile) }) } : what === "crest" ? { rounded: last.params.rounded ? 0 : 1 } : what === "mode" ? { mode: last.params.mode === "cut" ? "add" : "cut" } : what === "side" ? { align: align === 0 ? 1 : align === 1 ? -1 : 0 } : { align: align === 0 ? 1 : align === 1 ? -1 : 0 };
   return { type: "setStepParams", id: last.id, params };
 }
