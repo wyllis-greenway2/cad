@@ -12578,3 +12578,7 @@ to outlines (`depthcut.py`) gets the top wrong.
 
 `in_3909`: depth model plus edge fitting now gives the best fast result (`fit/README.md`). Next: a second object, one
 command for the whole run.
+
+## Handoff 3443 — 2026-12-28
+
+`in_3910`: browser check of Traced trim on the demo box. **Run:** the picture list opens; ogee chosen before drawing is taken; a freehand drag lays it; each of the other ten sections rebuilt it with its depth and no error; From a sketch with a click on the shape, and the shape selected before opening the tool, both gave the drawn section at its size; no page errors. **Not run:** point to point, pressing an edge or line, a drawn shape with curves, cut in; no tests.

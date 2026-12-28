@@ -16737,3 +16737,8 @@ On the offer to run the browser check again for the mates put back at Reassemble
 Answering "Should I try fixing the depth method's top next?".
 
 > Fix the depth top
+
+## in_3910 — 2026-12-28 — approval
+To the offer of a page check on the trim tool.
+
+> Check the trim tool
