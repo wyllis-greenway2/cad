@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3773, in_3783, in_3826, in_3874
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3773, in_3783, in_3826, in_3874, in_3875
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -92,6 +92,12 @@ As built, never run (the AI's own, not reviewed): Split part's window stays over
 The human's: the preview of cuts has Draw more cuts beside Apply cuts, in place of Exit Exploded View (only there); a cut's sheet keeps the knife icon while selected and shows it on hover; a selected sheet has a cross section's mover, which moves its lines; flat and faceted; a sheet moved or turned so it would not go through the body extends to cut right through.
 
 As built, never run (the AI's own, not reviewed): the sheet has arrows, rings and the ball (`cutGizmo`); its lines are made anew on planes marked `through`, one Undo a drag. A moved sheet that is one flat plane cuts that whole plane; a bent one on one face goes through both ways with its ends run out; a faceted one is spanned on its points with a skirt past the part. A place where the plane would miss the body is not taken. A moved sheet no longer stops at an earlier cut.
+
+## + Cut plane, Auto cut, copied planes, right click (`in_3875`)
+
+The human's: a button that adds a cut plane to move; a button that starts the automatic split; a selectable sheet can be copied and pasted; a right click does not put the cutter's tool away. Asked, open: what Auto cut does with planes already added.
+
+As built, never run (the AI's own, not reviewed): Auto cut keeps the planes there and adds only what is needed so no piece passes the size (flat planes square to an axis are counted; others are left as they are and not counted); Cancel goes back to them. Changing the size remakes only its own lines. + Cut plane goes across the middle of the longest side. Copy and Paste are buttons and Ctrl+C, Ctrl+V; a paste stands a tenth of the part further along. A right click ends the line being drawn.
 
 ## Rationale
 

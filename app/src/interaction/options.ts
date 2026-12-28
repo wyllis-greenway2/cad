@@ -146,6 +146,13 @@ export function optionsOf(s: AppState): Option[] {
     list = [...list, { group: "Orb", id: "orb:ref", label: s.orbRef ? "Relative" : "Absolute", title: s.orbRef ? "The orb's numbers are from the point set as 0: press for numbers from the origin" : "The orb's numbers are from the origin (0, 0, 0): press for numbers from a point of your own, where the orb stands now", on: !!s.orbRef, radio: false, action: true, intent: { type: "orbRef", act: "swap" } },
       ...(s.orbRef ? [{ group: "Orb", id: "orb:zero", label: "0 here", title: "Set the orb here as 0, 0, 0", on: false, radio: false, action: true as const, intent: { type: "orbRef", act: "zero" } as Intent }] : [])];
   }
+  if (s.partCut && !s.partCut.trim && !s.op) {
+    const cutter = (id: string, label: string, title: string, run: string): Omit<Option, "focus"> => ({ group: "Cutter", id, label, title, on: false, radio: false, action: true, intent: { type: "runAction", id: run } });
+    list = [...list, cutter("plane", "+ Cut plane", "Add a flat cut plane through the part, to move and turn", "cutter:plane"),
+      ...(s.partCut.auto ? [] : [cutter("auto", "Auto cut", "Split the part into pieces automatically", "cutter:auto")]),
+      ...(s.partCut.picked ? [cutter("copy", "Copy", "Copy the selected cut plane", "clipboard:copy")] : []),
+      ...(s.sheetClip ? [cutter("paste", "Paste", "Paste the copied cut plane beside it", "clipboard:paste")] : [])];
+  }
   if (s.partCut && !s.partCut.auto && !s.partCut.trim && !s.op && s.partCut.lines.length) list = [...list, { group: "Cutter", id: "preview", label: "Preview cuts", title: "See the pieces drawn apart before cutting", on: false, radio: false, action: true, intent: { type: "runAction", id: "cutter:show" } }];
   const sig = list.map((o) => o.id).join(",");
   const at = s.optionAt && s.optionAt.sig === sig ? s.optionAt.index : -1; // (a place kept for another set of options is not this one's)

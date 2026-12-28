@@ -331,11 +331,12 @@ export function cutGizmo(s: AppState): Gizmo | null {
 }
 
 /** The lines of a sheet put somewhere else: made anew on planes of their own, the old ones taken away, as one change. `at` moves a point, `way` turns a direction. */
-function replaced(s: AppState, base: Session, refs: readonly Ref[], at: (p: Vec3) => Vec3, way: (d: Vec3) => Vec3): { session: Session; lines: Ref[] } | null {
-  const sc = sceneOf(base), lines = drawn(sc, refs), plan = planCut({ ...s, session: base });
-  const body = typeof plan === "string" ? lines.map((l) => (l.plane ? (sc.parts[l.plane] as Plane | undefined)?.body : undefined)).find((x) => x !== undefined) : plan.body;
-  const commands: Parameters<typeof run>[1][] = [{ type: "deleteParts", refs: lines.map((l) => l.ref) }];
-  let session = run({ ...base, cutSketch: s.partCut!.id }, commands[0]!);
+function replaced(s: AppState, base: Session, refs: readonly Ref[], at: (p: Vec3) => Vec3, way: (d: Vec3) => Vec3, copy?: { from: Session; body: string }): { session: Session; lines: Ref[] } | null {
+  const sc = sceneOf(copy?.from ?? base), lines = drawn(sc, refs), plan = planCut({ ...s, session: base }); // (`copy`: a second sheet, the first left as it is)
+  const body = copy ? copy.body : typeof plan === "string" ? lines.map((l) => (l.plane ? (sc.parts[l.plane] as Plane | undefined)?.body : undefined)).find((x) => x !== undefined) : plan.body;
+  const commands: Parameters<typeof run>[1][] = copy ? [] : [{ type: "deleteParts", refs: lines.map((l) => l.ref) }];
+  let session: Session = { ...base, cutSketch: s.partCut!.id };
+  if (!copy) session = run(session, commands[0]!);
   const planes = new Map<Ref, Ref>(), made: Ref[] = [];
   const add1 = (command: Parameters<typeof run>[1]): boolean => { const next = run(session, command); if (next.message) return false; session = next; commands.push(command); return true; };
   for (const l of lines) {
@@ -546,6 +547,7 @@ function previewing(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: In
   if (i.type === "runAction" && i.id === EXPLODE_ID) return { ...back, session: { ...back.session, message: null } }; // (the bar's way out of an exploded view: back to the lines)
   if (i.type === "escape" || (i.type === "runAction" && i.id === "cutter:more")) return { ...back, session: { ...back.session, message: null } };
   if (i.type === "runAction" && (i.id.startsWith("cutter:max:") || i.id.startsWith("cutter:joint:"))) return shownAgain(step({ ...back, tool: null }, i, env, inner));
+  if (i.type === "menu" && !i.button) return s; // (a right click does not leave the preview, nor the tool)
   if (i.type === "hover") { const next = inner(s, i, env); return next.partCut ? { ...next, partCut: { ...next.partCut, over: planeAt(s, i.x, i.y, env)?.key ?? null } } : next; }
   if (i.type === "click") { const seam = planeAt(s, i.x, i.y, env); return seam ? toggled(s, seam) : s; }
   if (VIEWING.has(i.type) && !(i.type === "orbit" && s.explodeDrag)) return inner(s, i, env);
@@ -700,9 +702,18 @@ function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, 
   if (i.type === "exitSketch") return exitCut(s); // (the bar's Exit and the cross by the cut's name)
   if (i.type === "runAction" && i.id === "cutter:show") return cutterEnter(s);
   if (i.type === "runAction" && i.id === "cutter:apply" && s.partCut.auto) { const shown = cutterEnter(s); return shown.partCut?.preview ? previewing(shown, i, env, inner) : shown; }
+  if (i.type === "runAction" && i.id === "cutter:drop" && s.partCut.auto?.before) { const was = s.partCut.auto.before; return { ...s, session: { ...was.session, message: null }, tool: armTool("line"), jointsDue: null, partCut: { ...s.partCut, auto: null, lines: was.lines, from: was.lines.length, picked: null, over: null, mark: null } }; }
   if (i.type === "runAction" && i.id === "cutter:drop") return { ...s, partCut: null, tool: null, session: { ...(s.partCut.editing ?? s.session), message: null } };
   if (i.type === "runAction" && i.id.startsWith("cutter:max:")) return remade(s, i.id.slice(11));
   if (i.type === "runAction" && i.id.startsWith("cutter:joint:")) return s.partCut.auto ? { ...s, partCut: { ...s.partCut, auto: { ...s.partCut.auto, joint: SPLIT_JOINTS.find((k) => k === i.id.slice(13)) ?? null } } } : s;
+  if (!s.partCut.trim) {
+    // (a right click ends the line being drawn and keeps the pen: it does not put the cutter's tool away)
+    if (i.type === "menu" && !i.button) return { ...s, menu: null, tool: armTool("line"), partCut: { ...s.partCut, from: s.partCut.lines.length, preset: false, surf: null, way: null, grab: undefined } };
+    if (i.type === "runAction" && i.id === "cutter:plane") return addPlane(s);
+    if (i.type === "runAction" && i.id === "cutter:auto" && !s.partCut.auto) return autoCut(s);
+    if (i.type === "runAction" && (i.id === "op:copy" || i.id === "clipboard:copy") && s.partCut.picked) return copied(s);
+    if (i.type === "runAction" && i.id === "clipboard:paste" && s.sheetClip) return pasted(s);
+  }
   const held1 = s.menu ? null : onHandles(s, i, env);
   if (held1) return held1;
   if (s.partCut.grab) s = { ...s, partCut: { ...s.partCut, grab: undefined } };
@@ -842,15 +853,37 @@ function places(size: number, max: number): number[] {
 }
 
 /** The cutter's lines for a part cut to pieces no longer than `max`: a line on the top of the part's box for each cut across X or Y, and on its front for each across Z. */
-function linesFor(s: AppState, body: string, max: number): AppState {
+function linesFor(s: AppState, body: string, max: number, own: readonly Ref[] = []): AppState {
   const b = Object.values(sceneOf(s.session).parts).find((p) => p.kind === "body" && p.id === body);
   if (b?.kind !== "body" || !b.bbox) return s;
   const [x0, y0, z0] = b.bbox.min as unknown as [number, number, number], [x1, y1, z1] = b.bbox.max as unknown as [number, number, number];
-  const lines: [Vec3, Vec3, Vec3, Vec3, Vec3][] = [ // (the plane: its corner, u and v; then the line's two ends)
-    ...places(x1 - x0, max).map((c): [Vec3, Vec3, Vec3, Vec3, Vec3] => [[x0, y0, z1], [1, 0, 0], [0, 1, 0], [x0 + c, y0, z1], [x0 + c, y1, z1]]),
-    ...places(y1 - y0, max).map((c): [Vec3, Vec3, Vec3, Vec3, Vec3] => [[x0, y0, z1], [1, 0, 0], [0, 1, 0], [x0, y0 + c, z1], [x1, y0 + c, z1]]),
-    ...places(z1 - z0, max).map((c): [Vec3, Vec3, Vec3, Vec3, Vec3] => [[x0, y0, z0], [1, 0, 0], [0, 0, 1], [x0, y0, z0 + c], [x1, y0, z0 + c]]),
-  ];
+  // (the person's own planes that lie square to an axis are cuts already: only what they leave too long is cut again, and no side is halved for its own sake)
+  const given: number[][] = [[], [], []];
+  for (const seam of own.length ? cutPlanes({ ...s, partCut: { ...s.partCut!, lines: [...own] } }) : []) {
+    const l = drawn(sceneOf(s.session), seam.lines)[0], p = l?.plane ? (sceneOf(s.session).parts[l.plane] as Plane | undefined) : undefined, ends = l && pointsOf(sceneOf(s.session), l);
+    if (!p || !ends || seam.lines.length !== 1 || surfaceRun(sceneOf(s.session), l)) continue;
+    const n = normalize(cross(sub(ends[ends.length - 1]!, ends[0]!), normalOfPlane(p))), k = [0, 1, 2].findIndex((i) => Math.abs(n[i]!) > 1 - 1e-6);
+    if (k >= 0) given[k]!.push(ends[0]![k]!);
+  }
+  const cuts = (k: number, lo: number, hi: number): number[] => {
+    if (!own.length) return places(hi - lo, max).map((c) => lo + c);
+    const at = [lo, ...given[k]!.filter((c) => c > lo && c < hi).sort((p, q) => p - q), hi];
+    return at.slice(1).flatMap((end, i) => { const n = Math.max(0, Math.ceil((end - at[i]!) / max - 1e-9) - 1); return Array.from({ length: n }, (_, j) => at[i]! + ((j + 1) * (end - at[i]!)) / (n + 1)); });
+  };
+  const lines: LineSpec[] = [...cuts(0, x0, x1).map((c) => across(0, c, b.bbox!)), ...cuts(1, y0, y1).map((c) => across(1, c, b.bbox!)), ...cuts(2, z0, z1).map((c) => across(2, c, b.bbox!))];
+  const made = addLines(s, body, lines);
+  return { ...made.state, partCut: { ...made.state.partCut!, lines: [...own, ...made.added], from: own.length + made.added.length, auto: made.state.partCut!.auto && { ...made.state.partCut!.auto, made: made.added } } };
+}
+
+/** A line to be made: its plane (corner, u and v), then its two ends. */
+type LineSpec = [Vec3, Vec3, Vec3, Vec3, Vec3];
+/** The line that cuts across axis `k` at `c`: on the top of the box for X and Y, on its front for Z. */
+function across(k: number, c: number, box: { min: readonly number[]; max: readonly number[] }): LineSpec {
+  const [x0, y0, z0] = box.min as [number, number, number], [x1, y1, z1] = box.max as [number, number, number];
+  return k === 0 ? [[x0, y0, z1], [1, 0, 0], [0, 1, 0], [c, y0, z1], [c, y1, z1]] : k === 1 ? [[x0, y0, z1], [1, 0, 0], [0, 1, 0], [x0, c, z1], [x1, c, z1]] : [[x0, y0, z0], [1, 0, 0], [0, 0, 1], [x0, y0, c], [x1, y0, c]];
+}
+/** The lines added to the cut, those on one plane sharing it; `through`: each cuts right through, as a sheet that has been moved does. */
+function addLines(s: AppState, body: string, lines: readonly LineSpec[], through?: true): { state: AppState; added: Ref[] } {
   let session: Session = { ...s.session, cutSketch: s.partCut!.id };
   const planes = new Map<string, Ref>(), added: Ref[] = [];
   for (const [at, u, v, from, to] of lines) {
@@ -858,7 +891,7 @@ function linesFor(s: AppState, body: string, max: number): AppState {
     let plane = planes.get(key);
     if (!plane) {
       plane = drawnRef(nextId(sceneOf(session), "p"));
-      session = run(session, { type: "addPart", part: { ref: plane, kind: "plane", origin: "drawn", plane: null, movable: false, at, u, v, body } });
+      session = run(session, { type: "addPart", part: { ref: plane, kind: "plane", origin: "drawn", plane: null, movable: false, at, u, v, body, ...(through ? { through } : {}) } });
       planes.set(key, plane);
     }
     const before = sceneOf(session), fin = finish(before, { ...armTool("line"), plane, points: [from, to], cursor: to });
@@ -866,7 +899,7 @@ function linesFor(s: AppState, body: string, max: number): AppState {
     session = run(session, fin.command);
     added.push(...Object.values(sceneOf(session).parts).filter((p) => p.kind === "line" && p.origin === "drawn" && !p.derived && !(p.ref in before.parts) && !added.includes(p.ref)).map((p) => p.ref));
   }
-  return { ...s, session: { ...clearSelection(session), message: null }, partCut: { ...s.partCut!, lines: added, from: added.length } };
+  return { state: { ...s, session: { ...clearSelection(session), message: null } }, added };
 }
 
 /** Split part: the body selected (or the only one) gets the cutter's lines for it and is shown cut, to be applied, or gone back from to drag and add lines. */
@@ -883,7 +916,59 @@ export function splitPart(s: AppState): AppState {
 function remade(s: AppState, text: string): AppState {
   const auto = s.partCut?.auto, max = typedLength(text);
   if (!auto || max === null || !(max >= 1)) return s;
-  return say(linesFor({ ...s, tool: null, session: s.partCut!.editing!, partCut: { ...s.partCut!, auto: { ...auto, max }, mark: null } }, auto.body, max), SAY.made);
+  // (the size's own lines are taken away and made again; planes added or moved since stay)
+  const sc = sceneOf(s.session), old = drawn(sc, auto.made ?? []).map((l) => l.ref), own = drawn(sc, s.partCut!.lines).map((l) => l.ref).filter((r) => !old.includes(r));
+  const session = old.length ? run(s.session, { type: "deleteParts", refs: old }) : s.session;
+  return say(linesFor({ ...s, tool: null, session, partCut: { ...s.partCut!, auto: { ...auto, max }, mark: null, picked: null } }, auto.body, max, own), SAY.made);
+}
+
+type Body = Extract<Scene["parts"][string], { kind: "body" }>;
+/** The body a button of the cut works on: the one its lines are on, else the one selected, else the biggest. */
+function bodyFor(s: AppState): Body | null {
+  const sc = sceneOf(s.session), all = Object.values(sc.parts).flatMap((p) => (p.kind === "body" && p.bbox && p.id ? [p] : [])), plan = planCut(s);
+  const size = (b: Body): number => [0, 1, 2].reduce((v, i) => v * (b.bbox!.max[i]! - b.bbox!.min[i]! + 0.01), 1);
+  return (typeof plan === "string" ? undefined : all.find((b) => b.id === plan.body)) ?? all.find((b) => s.session.click.selection.includes(b.ref)) ?? all.sort((a, b) => size(b) - size(a))[0] ?? null;
+}
+const keptWith = (s: AppState, added: readonly Ref[]): AppState => { const lines = [...new Set([...s.partCut!.lines, ...added])]; return { ...s, session: { ...s.session, message: null }, partCut: { ...s.partCut!, lines, from: lines.length, preset: false, surf: null, way: null, picked: added[0]!, over: null, mark: null } }; };
+
+/** "+ Cut plane": a flat plane across the middle of the part's longest side, picked so that its handles are there. */
+function addPlane(s: AppState): AppState {
+  const b = bodyFor(s);
+  if (!b) return say(s, SAY.pick);
+  const box = b.bbox!, size = [0, 1, 2].map((i) => box.max[i]! - box.min[i]!), k = size.indexOf(Math.max(...size));
+  let c = (box.min[k]! + box.max[k]!) / 2;
+  const taken = ofLines(sceneOf(s.session), s.partCut!.lines);
+  while (taken.filter((p) => Math.abs(p[k]! - c) < 0.5).length > 1 && c + size[k]! / 8 < box.max[k]!) c += size[k]! / 8; // (not on top of a cut already there)
+  const made = addLines(s, b.id!, [across(k, c, box)], true);
+  return made.added.length ? keptWith(made.state, made.added) : s;
+}
+/** "Auto cut": Split part taken up in the cut being made; the planes already there are kept, and cancelling goes back to them. */
+function autoCut(s: AppState): AppState {
+  const b = bodyFor(s);
+  if (!b) return say(s, SAY.pick);
+  const own = drawn(sceneOf(s.session), s.partCut!.lines).map((l) => l.ref);
+  const at: AppState = { ...s, tool: null, partCut: { ...s.partCut!, auto: { body: b.id!, max: USUAL_MAX, joint: "pegs", before: { session: s.session, lines: own } }, picked: null, over: null, mark: null, surf: null, way: null } };
+  const lined = linesFor(at, b.id!, USUAL_MAX, own);
+  return lined.partCut!.lines.length ? cutterEnter(lined) : say(lined, SAY.made);
+}
+/** The picked cut plane copied, or the copied one put down beside where it was. */
+function copied(s: AppState): AppState {
+  const seam = cutPlanes(s).find((x) => x.key === s.partCut!.picked);
+  return seam ? { ...s, clipboard: null /* (Ctrl+V is now this plane's) */, sheetClip: { session: s.session, lines: seam.lines }, session: { ...s.session, message: null } } : s;
+}
+function pasted(s: AppState): AppState {
+  const clip = s.sheetClip!, b = bodyFor(s), sc = sceneOf(clip.session), l = drawn(sc, clip.lines)[0], p = l?.plane ? (sc.parts[l.plane] as Plane | undefined) : undefined;
+  const pts = ofLines(sc, clip.lines);
+  if (!b || !l || !p || pts.length < 2) return s;
+  const n = planeThrough(pts)?.n ?? normalize(cross(sub(pts[pts.length - 1]!, pts[0]!), normalOfPlane(p)));
+  const step = Math.hypot(...[0, 1, 2].map((i) => b.bbox!.max[i]! - b.bbox!.min[i]!)) * 0.1;
+  for (const by of [step, -step]) {
+    const put = replaced(s, s.session, clip.lines, (q) => add(q, scale(n, by)), (d) => d, { from: clip.session, body: b.id! });
+    if (!put) continue;
+    const out = keptWith({ ...s, session: { ...clearSelection(put.session), message: null } }, put.lines);
+    if (typeof planCut(out) !== "string") return { ...out, sheetClip: { session: out.session, lines: put.lines } }; // (the next one goes on from this one)
+  }
+  return say(s, SAY.miss);
 }
 
 /** The Part cutter picked: with its pen in hand and lines drawn it cuts; put away before, the pen is taken up again, free to begin anywhere. */

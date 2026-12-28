@@ -3722,7 +3722,7 @@ function dispatch(i: Intent, again = false) {
   if (!again) { logIntent(i); learn.tap(i); }
   if (i.type === "undo" || i.type === "redo") undoSince = true; // (the history that changes next is this, not a step made or taken away)
   if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
-  if (i.type === "runAction" && i.key) { runFromKey(i.id); return; } // (a key that is a command of the ring or of the ⋯ list: run as that item is, `in_2705`)
+  if (i.type === "runAction" && i.key && !(state.partCut && ((state.partCut.picked && i.id === "op:copy") || (state.sheetClip && i.id === "clipboard:paste")))) { runFromKey(i.id); return; } // (a key that is a command of the ring or of the ⋯ list: run as that item is, `in_2705`)
   if (i.type === "runAction" && i.id === INSERT_LEAVE_ID) { dropInsert(); return; } // (the cross of the waiting file's entry)
   if (i.type === "runAction" && (i.id === TEXT_ID || i.id === TEXT_EDIT_ID)) { // (the ring's Text and the pencil of a selected text: the page asks for the words, `dec_feature_text`)
     if (state.exploded !== null) return say(EXPLODED_SAYS);

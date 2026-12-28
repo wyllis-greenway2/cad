@@ -12456,3 +12456,7 @@ minutes. Not yet run end to end with both.
 ## Handoff 3413 — 2026-12-28
 
 `in_3874`: Draw more cuts; a cut's sheet keeps the knife and has a mover (`onHandles`, `replaced`, `throughSeam`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser.
+
+## Handoff 3414 — 2026-12-28
+
+`in_3875`: + Cut plane, Auto cut, sheet copy and paste, right click keeps the pen. **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser.
