@@ -129,3 +129,9 @@ is fainter, not gone. refine.py's pixel limits now scale with the size; rounds c
 - Ruled out: the mug moving on the page (`where.py`, fitting the first scan's model per frame: same place and heading
   from start to end where the fit is good). Seen: second-round cutouts drop the handle in some high views. Positions
   still scatter by a few mm. Which of these matters most is not established.
+
+## Lens focal length was 25% wrong (`calibrate.py`, `track.py`, 2026-12-28, second mug scan)
+The page finder's coarse search said 875 px (of 1440); calibrating on close matches between frames and the bare page
+says 695, and the page is then explained to about 1 px. This skewed every camera position, in the first scan too.
+Run after `pages.py`: `calibrate.py`, then `track.py`, which follows the page through every frame (brightness evened
+out first): 645 of 647 frames located, against 253, the near side-on pass included.

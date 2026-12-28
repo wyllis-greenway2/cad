@@ -12321,4 +12321,9 @@ the handle (`prototypes/scan-fresh/fit/README.md`). The owner was asked whether 
 
 ## Handoff 3386 — 2026-12-28
 
-`in_3847`: Scan 3 has three filter sliders (Smooth, keep edges; Flat background; Crisp cuts; `scan3d/compiler/filters.ts`). typecheck, check_docs, check_words pass; nothing run in a browser. check_i18n fails on picture-thread.ts and picture-worker.ts and check_layers on shared/memory.ts (not this session's, already pinned in the roadmap).
+`in_3847`: page tracking now covers the low pass, and the lens was found to be badly miscalibrated
+(`prototypes/scan-fresh/fit/README.md`). The mug's cutouts are being remade; the handle in outlines is still to be checked.
+
+## Handoff 3387 — 2026-12-28
+
+`in_3848`: Scan 3 has three filter sliders (Smooth, keep edges; Flat background; Crisp cuts; `scan3d/compiler/filters.ts`). typecheck, check_docs, check_words pass; nothing run in a browser. check_i18n fails on picture-thread.ts and picture-worker.ts and check_layers on shared/memory.ts (not this session's, already pinned in the roadmap).
