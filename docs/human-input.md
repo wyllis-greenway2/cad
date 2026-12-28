@@ -16429,3 +16429,13 @@ Asked whether to fix low-view page tracking and the outlines that drop the handl
 Add Crisp cuts, Smooth (keep edges) and Flat background to Scan 3, leaving Flat face out, as the AI proposed after the trial.
 
 > Add those three
+
+## in_3849 — 2026-12-28 — question
+Levelling the depth.
+
+> Is it possible to almost digitize the depth to a certain extent? So that bottom surfaces are all at the same surface, and top surfaces at the same, and other parts smoothly graduate between the bottom to the top?
+
+## in_3850 — 2026-12-28 — approval
+Try a levels filter on the photos, proposed in answer to the question before it.
+
+> Try the levels filter

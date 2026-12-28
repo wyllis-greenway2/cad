@@ -27,3 +27,9 @@ do four hand-made filters improve the result on 11 photos? Learned (AI's eye, sh
   Smooth, keep edges cleans grain and softens fine grooves; Flat background is mild; Flat face does little good.
 - None brings back detail the model did not read.
 `HALF` in the script is the strength.
+
+**Levels** (`levels.py`), asked for by the owner: one floor and one top for the whole panel, smooth between. Learned (AI's eye, 8 photos,
+shaded renders, not in the app):
+- At half strength it helps flat-cut patterns much (dark corner, small square, dark scroll, tall bird).
+- It hurts rounded or finely ribbed carving: frieze flutes break up, flower petals get dark rings and lose their dome, small figures and tiles break.
+- At full strength fine detail is lost (the white mandala breaks into specks). Steep walls are worse. Three and four levels give odd terraces.

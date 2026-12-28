@@ -12327,3 +12327,7 @@ the handle (`prototypes/scan-fresh/fit/README.md`). The owner was asked whether 
 ## Handoff 3387 — 2026-12-28
 
 `in_3848`: Scan 3 has three filter sliders (Smooth, keep edges; Flat background; Crisp cuts; `scan3d/compiler/filters.ts`). typecheck, check_docs, check_words pass; nothing run in a browser. check_i18n fails on picture-thread.ts and picture-worker.ts and check_layers on shared/memory.ts (not this session's, already pinned in the roadmap).
+
+## Handoff 3388 — 2026-12-28
+
+`in_3850`: a levels filter tried (`prototypes/scan3d-repeat/levels.py`): helps flat-cut patterns at half strength, hurts rounded and finely ribbed carving. Asked the owner whether to add it; the app is unchanged by it.
