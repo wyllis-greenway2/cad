@@ -4,7 +4,7 @@ import { floatingBarCss, smallPill, barSign } from "./previewbar.ts";
 import type { Frame } from "../interaction/frame.ts";
 import { settings } from "../shared/settings.ts";
 
-export function createExplodeBar(host: HTMLElement, at: (amount: number) => void, close: () => void, reset: () => void) {
+export function createExplodeBar(host: HTMLElement, at: (amount: number) => void, close: () => void, reset: () => void, apply: () => void) {
   const a = settings.assembly;
   const bar = document.createElement("div");
   bar.style.cssText = floatingBarCss(a.barLiftPx);
@@ -23,7 +23,11 @@ export function createExplodeBar(host: HTMLElement, at: (amount: number) => void
   back.type = "button"; back.textContent = "Reset"; back.title = "Put the dragged bodies back";
   back.style.cssText = smallPill({}, "flex:none");
   back.addEventListener("click", () => { reset(); back.blur(); });
-  bar.append(name, back, slider, x);
+  const real = document.createElement("button");
+  real.type = "button"; real.textContent = "Apply"; real.title = "Move the bodies apart for real";
+  real.style.cssText = smallPill({}, "flex:none");
+  real.addEventListener("click", () => { apply(); real.blur(); });
+  bar.append(name, back, slider, real, x);
   host.appendChild(bar);
   slider.addEventListener("input", () => at(Number(slider.value)));
   slider.addEventListener("pointerup", () => slider.blur()); // (keys go to the page again: Esc goes back to the assembled view)
@@ -36,6 +40,7 @@ export function createExplodeBar(host: HTMLElement, at: (amount: number) => void
       if (!shown) { bar.style.display = "flex"; shown = true; }
       slider.max = String(v.max);
       back.disabled = !v.moved;
+      real.disabled = !v.canApply;
       if (document.activeElement !== slider) slider.value = String(v.amount);
     },
   };

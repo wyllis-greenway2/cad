@@ -1,4 +1,5 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
+import { isExplosionStep, whyExplosionHeld } from "../../operation/explosion.ts";
 import { withoutSides } from "../../shared/pieceside.mjs";
 import { isCutSketch } from "../../operation/sketchnames.ts";
 import { cutterEnter, takeCutter, reopenCut, exitCut, splitPart } from "./cutter.ts";
@@ -35,7 +36,7 @@ import { keywayOf, meshTool, meshConvert, keyTool } from "../keywaymesh.ts";
 const modelWhy = (sc: ReturnType<typeof sceneOf>, t: Tool): string | null => { const c = modelCommand(sc, t); return c.ok ? null : c.error; };
 import type { CamKind, CamLaw, CamLayout } from "../../operation/cams.ts";
 import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUnglue, doStopTurning } from "./motion.ts";
-import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, isolatedNow, doIsolate, doExplode, doScrewIn } from "./assembly.ts";
+import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, REASSEMBLE_ID, ROOM_ID, isolatedNow, doIsolate, doExplode, doScrewIn, doReassemble, doMakingRoom } from "./assembly.ts";
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
@@ -1366,6 +1367,8 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === MATES_ID) return { ...closed, panel: "constraints" }; // (the mates are rows of the Constraints list, named by their kind and their two bodies, `dec_feature_assembly_aids`)
   if (id === ISOLATE_ID) return doIsolate(closed);
   if (id === EXPLODE_ID) return doExplode(closed);
+  if (id === REASSEMBLE_ID) return doReassemble(closed);
+  if (id === ROOM_ID) return doMakingRoom(closed);
   if (id === SCREW_ID) return doScrewIn(closed);
   if (id === "motion:glue") return doGlue(closed);
   if (id === "motion:unglue") return doUnglue(closed);
@@ -1768,6 +1771,8 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   // the cross of a step (`in_2006`): the step is taken out. Later steps that work on what it made cannot be made without it: they stay in the list, marked, and the cross has to be pressed twice
   const sc = sceneOf(s.session), at = sc.steps.findIndex((x) => x.id === id);
   const mates = cutMates(sc, id);
+  const held = whyExplosionHeld(sc, id);
+  if (held) return { ...s, deleteAsk: null, session: { ...s.session, message: held } };
   if (at >= 0 && s.deleteAsk !== id) {
     const of = mates.map((m) => usersOfStep(sc, m, sc.steps.findIndex((x) => x.id === m), mates));
     const u = { steps: Math.max(...of.map((x) => x.steps)), sketches: Math.max(...of.map((x) => x.sketches)) };
@@ -1775,6 +1780,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
     if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: u.steps + u.sketches === 1 ? t("{0} depends on this step: press delete again to remove it anyway", what) : t("{0} depend on this step: press delete again to remove it anyway", what) } };
   }
   if (sc.steps[at]?.params.fcut !== undefined) return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, cutGone(sc, mates)));
+  if (mates.length > 1) return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "batch", commands: mates.map((m): Command => ({ type: "removeStep", id: m })) }));
   return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "removeStep", id }));
 }
 /** A Cut of the Fastener tool taken out whole: its steps, and what the tool drew for them, which is nothing of the person's to be left behind as sketches. */
@@ -1813,6 +1819,8 @@ export function doSuppress(s: AppState, id: string): AppState {
   const st = sc.steps.find((x) => x.id === id);
   if (!st) return s;
   if (s.op || s.tool?.points.length || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then suppress the step" } };
+  const held = whyExplosionHeld(sc, id);
+  if (held) return { ...s, session: { ...s.session, message: held } };
   const made = suppressCommand(sc, id);
   if (!made.ok) return { ...s, session: { ...s.session, message: made.why } };
   const mates = cutMates(sc, id), head = cutHead(sc, id);
@@ -1943,6 +1951,7 @@ function openStep(s: AppState, id: string | null, now = 0): AppState {
   // (the pencil again closes the numbers; and when they were open at a step gone back to, the model goes back to the end, as it does when a step opened as an operation is closed, `in_2689`, `change-esc-from-broken-step-pencil-leaves-model-rolled-back`)
   if (id === null || id === s.stepEdit) return s.stepEdit ? { ...doStepEnd(s), stepEdit: null } : { ...s, stepEdit: null };
   if (s.repeat) return doStepGo(s, id); // (a repeat is open: said)
+  if (sceneOf(s.session).steps.some((x) => x.id === id && isExplosionStep(x))) return { ...s, stepEdit: null, stepSel: id, session: { ...s.session, message: "an Explode or Reassemble step has no numbers to change" } };
   // (a step changed again later is opened as it is now, at the end, and its change goes after the others: the pencil showed the step without them and its change was undone by them, `in_2022`)
   // (opened at the end, a message still on screen from before is not a refusal of the going: at the end already nothing is gone to and it stayed, so the pencil did nothing; a step the bar cannot be put at after a
   // move of steps is opened this way too, `dec_feature_history_rows` after review)

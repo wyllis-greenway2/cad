@@ -12503,3 +12503,7 @@ edges fitted classically on the rest.
 ## Handoff 3424 — 2026-12-28
 
 The disc under the pointer shrank away on zooming in (`in_3887`): its size was a share of the distance to the view’s centre, which can be far nearer than the surface. It, the vertex balls and the preview dots are now sized by their own depth (`reachAt`, as the pull arrow). By reading and typecheck only: not tried in a browser, the model file not opened in the app.
+
+## Handoff 3425 — 2026-12-28
+
+`in_3888`..`in_3890`: the explosion step (`dec_feature_assembly_aids`, last section). New: `operation/explosion.ts`, `interaction/explosion.ts`; Apply on the exploded view's bar, a Reassemble button, mates paused while apart. **Shared code changed:** `session.ts` (mate solving), History rows, step delete / suppress / reorder. **Run:** typecheck, check_docs, check_i18n, check_words; also `layers` (1 problem, `shared/memory.ts`, not from this work; not looked into). **Not run:** no tests (none written), nothing in a browser. To try first: Apply and Reassemble on a model with mates, a face sketch and screws; a split made while apart.

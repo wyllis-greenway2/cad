@@ -1,4 +1,5 @@
 // The two lists the ⋯ menu opens (`in_132`): the bodies (with their names) and the history of building steps. Pure: derived from the scene; the UI draws them.
+import { explosionMates, isExplosionStep } from "../operation/explosion.ts";
 import { fitLines, fitList, type FitList, type FitState } from "./fits.ts";
 import { hiddenRefsOf } from "../operation/commands.ts";
 import { lengthText, lengthWithUnit } from "../shared/units.ts";
@@ -105,7 +106,7 @@ export function stepLabel(st: Step): string {
     case "chamferEnds": return p.tipDir === undefined ? "Edge chamfer" : "Tip chamfer";
     case "combine": return `${p.mode === "subtract" ? "Subtract" : p.mode === "intersect" ? "Intersect" : p.mode === "marks" ? "Combine" : "Add"} bodies`;
     case "rotate": return alignName(st) ?? `Rotate${detailed ? numberOf(p.value, "°") : ""}`;
-    case "move": return alignName(st) ?? `Move${moveNumber(st)}`;
+    case "move": return p.apart !== undefined ? "Explode" : p.back !== undefined ? "Reassemble" : alignName(st) ?? `Move${moveNumber(st)}`;
     case "scale": return detailed && Number.isFinite(Number(p.value)) && Number(p.value) > 0 ? `Scale × ${n(p.value)}` : "Scale";
     case "reshape": return "Reshape";
     default: return st.type;
@@ -117,7 +118,9 @@ export function stepLabel(st: Step): string {
  * The steps that are one row of the History with `id`: those of the same Cut of the Fastener tool, in their order, the first of them the row's own; else `id` alone (`in_3176`, question 9).
  */
 export const cutMates = (scene: Scene, id: string): string[] => {
-  const key = scene.steps.find((x) => x.id === id)?.params.fcut;
+  const st = scene.steps.find((x) => x.id === id), apart = st && explosionMates(scene, st); // (the Move steps of one Explode or Reassemble are one row too)
+  if (apart) return apart;
+  const key = st?.params.fcut;
   return key === undefined ? [id] : scene.steps.filter((x) => x.params.fcut === key).map((x) => x.id);
 };
 export const cutHead = (scene: Scene, id: string): string => cutMates(scene, id)[0]!;
@@ -383,7 +386,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
       const offBefore = scene.steps.slice(0, i).filter((x) => isSuppressed(x)).map((x) => scene.names?.[x.id] ?? stepLabel(x));
       const bad = mates.map((m) => errors[m]).find((e) => !!e);
       const why = bad && !off ? afterSuppressed(bad, offBefore) : undefined;
-      const fields = !off && mates.length < 2 && (atEnd || history.inserting) ? stepFields(st) : []; // (at an earlier step gone to from the list too, `in_1992`)
+      const fields = !off && mates.length < 2 && !isExplosionStep(st) && (atEnd || history.inserting) ? stepFields(st) : []; // (at an earlier step gone to from the list too, `in_1992`)
       const kids: PanelRow[] = [
         ...(sketchesOfStep(scene, st).length ? [] : sketchRows(scene, shown).filter((r) => r.id === st.id).map((r, j, all): PanelRow => ({ ...r, label: all.length > 1 ? `Figure ${j + 1}` : "Figure" /* (not "Sketch N": it is of no sketch, and its number was another count than the sketches', so two rows read "Sketch 3" and the numbers changed with every step put in, `in_2689`, `change-history-rows-cannot-be-told-apart`) */, child: "pick" as const, detail: r.detail?.split(" · ").slice(1).join(" · ") }))), // (a step whose figures belong to no sketch, made before sketches were things of their own: its figures, as before)
       ];

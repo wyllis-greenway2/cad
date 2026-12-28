@@ -3,7 +3,7 @@ id: dec_feature_assembly_aids
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100, in_3105, in_3111, in_3116
+human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100, in_3105, in_3111, in_3116, in_3889, in_3890
 date: 2026-12-13
 depends_on:
   - dec_body_mates: the mates list shows that entry's mates; a change to what a mate is changes it
@@ -97,3 +97,18 @@ Checked once in a headless browser on the owner's assembly (mouse, not touch): a
 
 Ctrl+Z and Ctrl+Y step through where the bodies have been placed (drags and Reset) since the view was opened. The model's history is not touched while the view is open.
 
+## Applying the explosion, and Reassemble (`in_3889`, `in_3890`; typecheck and file checks only, never run)
+
+**The owner's:** the exploded view offers to really move the parts to where it draws them; the parts belong to that explosion step; later they are all moved back by the same amounts; a part moved on its own since then will not mate again, and the person is warned. Nothing special beyond a bulk move and its opposite.
+
+**Built.** **Apply** on the exploded view's bar makes one History row, **Explode** (an ordinary Move step for each body moved, tagged; `operation/explosion.ts`, `interaction/explosion.ts`), and leaves the view. All editing then works on the model as it is. A **Reassemble** button stays at the bottom and makes one row of the opposite moves. Sketches on a body's faces go with it, as with any move. The view-only exploded view is unchanged; what is said above (the model is not changed) holds until Apply.
+
+**The AI's choices, listed to the owner before the build:**
+- While bodies are apart, standing mates are neither solved nor put back, and nothing is called untrue.
+- Glue and hard bodies do not act on the two moves.
+- A body made while apart (a piece cut off) goes back with the body in whose place it lies (the box kept at Apply); else it stays, and that is said.
+- The Explode and Reassemble rows cannot be taken out or suppressed while steps follow them, have no numbers to edit, and no step is dragged past them.
+- A body moved or turned alone while apart: said in the bottom line. For a move it offers **Just making room**, which makes Reassemble take that move back too; a turn has no such offer.
+- One explosion at a time.
+
+**Not covered:** screws through two parts cannot be made while apart; Connect on unlike faces places the joint by its own centring, not by where the parts will be; exports and drawings made while apart show the parts apart.

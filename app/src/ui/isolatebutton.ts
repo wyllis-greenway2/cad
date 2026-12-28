@@ -22,7 +22,7 @@ export function exitIsolationButton(press: () => void, where: "bar" | "row"): HT
 }
 
 /** A way out of a view at the bottom of the page: a breathing button, there while `update` says so (`data-on`: the bar stays up for it). */
-function leaveButton(host: HTMLElement, words: string, title: string, mark: "exitExploded" | "back3d" | "backModeling", press: () => void) {
+function leaveButton(host: HTMLElement, words: string, title: string, mark: "exitExploded" | "back3d" | "backModeling" | "reassemble", press: () => void) {
   const b = wordButton(words, title, press, IN_BAR);
   b.dataset[mark] = "1";
   pulsePill(b);
@@ -38,6 +38,9 @@ function leaveButton(host: HTMLElement, words: string, title: string, mark: "exi
 
 /** Exit Exploded View (`dec_feature_assembly_aids`): at the bottom of the page all the while the view is exploded. */
 export const createExitExplodedButton = (host: HTMLElement, press: () => void) => leaveButton(host, "Exit Exploded View", "Back to the assembled view (Esc)", "exitExploded", press);
+
+/** The way back from an applied explosion: at the bottom of the page all the while the bodies are apart. */
+export const createReassembleButton = (host: HTMLElement, press: () => void) => leaveButton(host, "Reassemble", "Put the bodies back together", "reassemble", press);
 
 /** Back to 3D (`dec_drawings`): at the bottom of the page all the while a drawing is open. */
 export const createBackTo3dButton = (host: HTMLElement, press: () => void) => leaveButton(host, "Back to 3D", "Leave the drawing for the 3D model", "back3d", press);

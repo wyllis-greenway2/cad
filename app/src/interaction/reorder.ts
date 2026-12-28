@@ -29,6 +29,7 @@ import type { Command } from "../operation/commands.ts";
 import { movedSteps } from "../operation/commands.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { stepOfBody, cutHead, cutLabel } from "./panels.ts";
+import { isExplosionStep } from "../operation/explosion.ts";
 
 /** The words of a dragged row and of the messages, in one place. */
 export const REORDER_WORDS = {
@@ -39,6 +40,7 @@ export const REORDER_WORDS = {
   apart: "the steps of this gear, cam or planetary set do not stand together in the list, so they cannot be moved as one",
   inside: "the steps of a gear, a cam or a planetary set stay together: put it before or after them",
   nothing: "there is no such step to move",
+  explosion: "a step is not moved past an Explode or a Reassemble: the bodies stood elsewhere there",
 } as const;
 
 /** Why one step needs another to come before it. */
@@ -227,6 +229,8 @@ export function movePlan(scene: Scene, id: string, before: string | null): MoveP
   const order = movedSteps(scene.steps, ids, before);
   if (typeof order === "string") return { ok: false, why: order };
   if (order.every((x, i) => x === scene.steps[i])) return { ok: true, ids, before, same: true };
+  // an Explode or a Reassemble stays where it is among the steps: what came after it was made with the bodies standing where it put them
+  if (scene.steps.some((x) => isExplosionStep(x) && [...scene.steps.slice(0, scene.steps.indexOf(x))].map((q) => q.id).sort().join() !== order.slice(0, order.indexOf(x)).map((q) => q.id).sort().join())) return { ok: false, why: REORDER_WORDS.explosion };
   // not into the middle of another gear's, cam's or set's steps
   if (before !== null) {
     const at = order.findIndex((x) => x.id === before), g = groupOf(scene, order[at]!);

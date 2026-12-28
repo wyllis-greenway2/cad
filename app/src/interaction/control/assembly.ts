@@ -13,10 +13,15 @@ import { dragTo, hitHandle, placeHandles, startDrag } from "../gizmo.ts";
 import { projector } from "../camera.ts";
 import type { Env } from "./state.ts";
 import { screwInCommand } from "../screwin.ts";
+import { explodeCommand, reassembleCommand } from "../explosion.ts";
+import { movedAlone, openExplosion } from "../../operation/explosion.ts";
+import type { Command } from "../../operation/commands.ts";
+import type { Notice } from "../notice.ts";
 import type { AppState } from "./state.ts";
 import { withSession } from "./state.ts";
 import { bodyRefs, doHideBodies, selectedBodies } from "./bodies.ts";
 
+export const REASSEMBLE_ID = "assembly:reassemble", ROOM_ID = "assembly:room";
 export const MATES_ID = "assembly:mates", ISOLATE_ID = "assembly:isolate", EXPLODE_ID = "assembly:explode", SCREW_ID = "assembly:screw", INSERT_ID = "assembly:insert";
 
 /** The bodies Isolate hid that are still hidden: while there are any, the model is isolated and the same button shows them again. (One shown again by its eye, or by an undo, is no longer of them.) */
@@ -63,6 +68,53 @@ export function doExplodeAt(s: AppState, amount: number): AppState {
   return { ...s, exploded: at, explodeIn: null /* (the slider is followed at once) */, explodeKept: { ...keptOf(s), amount: at } };
 }
 
+/** Apply on the bar (`in_3890`): the bodies are really moved to where they are drawn, by one step of the History, and the view is left. `explosion.ts`. */
+export function doExplodeApply(s: AppState): AppState {
+  if (s.exploded === null) return s;
+  const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
+  const sc = sceneOf(s.session);
+  if (openExplosion(sc)) return say("reassemble first: the bodies are already apart");
+  const command = explodeCommand(sc, drawnApart(sc, s.session.outcome, s.exploded, explodeMoves(s.explodeKept)));
+  if (!command) return say("slide the bodies apart first");
+  const done = run(s.session, command);
+  if (sceneOf(done).steps.length === sc.steps.length) return withSession({ ...s, menu: null }, done); // (refused: what `run` said is said)
+  return withSession({ ...s, menu: null, exploded: null, explodeIn: null, explodeOut: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, gizmoHover: null }, { ...done, message: done.message ?? "the bodies are now really apart: Reassemble puts them back" });
+}
+
+/** Reassemble: the bodies of the open explosion are moved back by as much as they were moved apart. */
+export function doReassemble(s: AppState): AppState {
+  const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
+  if (s.op || s.tool || s.repeat || s.sketchOn || s.motion) return say("finish what is open first, then reassemble");
+  const sc = sceneOf(s.session), made = reassembleCommand(sc);
+  if (!made) return say("nothing is apart to reassemble");
+  const done = run(s.session, made.command);
+  if (sceneOf(done).steps.length === sc.steps.length) return withSession({ ...s, menu: null }, done);
+  const left = made.left.length ? "reassembled: bodies made while apart that belong to no other body stayed where they are" : "reassembled";
+  return withSession({ ...s, menu: null }, { ...done, message: done.message ?? left });
+}
+
+/** The steps of the command last done. */
+const lastSteps = (s: AppState): string[] => {
+  const of = (c: Command): string[] => (c.type === "addStep" ? [c.step.id] : c.type === "batch" ? c.commands.flatMap(of) : []);
+  const h = s.session.history, last = h.commands[h.cursor - 1];
+  return last ? of(last) : [];
+};
+/** What the bottom line says when a body of an explosion was just moved or turned on its own: it will not be where it was after Reassemble. A move can be counted as part of the explosion; a turn cannot. */
+export function apartNote(s: AppState): Notice | null {
+  if (s.tool || s.drag) return null; // (the Move tool may still be up: it is said at once)
+  const moved = movedAlone(sceneOf(s.session), lastSteps(s));
+  if (!moved.length) return null;
+  const text = "Moved on its own while apart: after Reassemble it will be off by this move";
+  return moved.every((st) => st.type === "move") ? { kind: "status", text, action: { bar: true, label: "Just making room", title: "Reassemble takes this move back too", intent: { type: "runAction", id: ROOM_ID } } } : { kind: "status", text };
+}
+/** The move just made is counted as part of the explosion. */
+export function doMakingRoom(s: AppState): AppState {
+  const sc = sceneOf(s.session), open = openExplosion(sc), moved = movedAlone(sc, lastSteps(s)).filter((st) => st.type === "move");
+  if (!open || !moved.length) return s;
+  const done = run(s.session, { type: "batch", commands: moved.map((st): Command => ({ type: "setStepParams", id: st.id, params: { room: open } })) });
+  return withSession({ ...s, menu: null }, { ...done, message: done.message ?? "Reassemble takes this move back too" });
+}
+
 /** Reset on the bar: what was dragged goes back to where the exploded view itself puts it. */
 export const doExplodeReset = (s: AppState): AppState => (s.exploded === null ? s : { ...stepped(s, keptOf(s).moves), explodeKept: { ...keptOf(s), moves: {} }, explodeDrag: null });
 /** The moves as they were before this change, kept for Undo. */
@@ -106,7 +158,7 @@ function dragExploded(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: E
 /** What is said when something that selects or changes is asked for while the model is drawn exploded. */
 export const EXPLODED_SAYS = "the exploded view only arranges bodies: close it to change the model";
 /** What only looks, and so goes on while the model is drawn exploded (the bodies are not where they are drawn: nothing of the model is picked or changed there). */
-const LOOKS = new Set<Intent["type"]>(["orbit", "dragEnd", "pan", "resetView", "walk", "swivel", "turn", "zoom", "look", "standardView", "home", "fitAll", "hoverEnd", "menu", "menuTurn", "panel", "fieldFocus", "save", "open", "explodeAt", "explodeReset", "holdFlash", "learnRestart", "learnHold", "cancelWork"]); // (not Undo and Redo: they change the model)
+const LOOKS = new Set<Intent["type"]>(["orbit", "dragEnd", "pan", "resetView", "walk", "swivel", "turn", "zoom", "look", "standardView", "home", "fitAll", "hoverEnd", "menu", "menuTurn", "panel", "fieldFocus", "save", "open", "explodeAt", "explodeReset", "explodeApply", "holdFlash", "learnRestart", "learnHold", "cancelWork"]); // (not Undo and Redo: they change the model)
 const LOOK_ACTIONS = /^(view:wireframe|view:triangles|view:detailed|view:constraints|view:applied|view:cuts|world:toggle|assembly:explode|say:.*)$/;
 /**
  * An input while the exploded view is on: null when it goes on as it is (it only looks, or it is the view's own), else what it does instead. A click picks a body where it is drawn (with Shift, several), which puts the Move handles

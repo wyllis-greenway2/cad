@@ -117,6 +117,8 @@ export type Intent =
   | { type: "explodeAt"; amount: number }
   /** Reset on that bar: the dragged bodies go back to where the exploded view puts them */
   | { type: "explodeReset" }
+  /** Apply on that bar: the bodies are really moved to where they are drawn (`operation/explosion.ts`) */
+  | { type: "explodeApply" }
   | { type: "previewClose" }
   /** open or close a list from the ⋯ menu (the bodies, the history) */
   | { type: "panel"; name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" | "fits" }

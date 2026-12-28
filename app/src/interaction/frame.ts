@@ -26,7 +26,8 @@ import { stepOfSelection } from "./facestep.ts";
 import { drawnApart, explodeMoves, splitOfBody } from "./explode.ts";
 import { screwAndHole } from "./screwin.ts";
 import { holeChipOf } from "./fastenercut.ts";
-import { SCREW_ID, explodeHandles, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
+import { openExplosion } from "../operation/explosion.ts";
+import { SCREW_ID, apartNote, explodeHandles, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { lookup, usesFigures } from "../operation/scene.ts";
@@ -313,7 +314,9 @@ export interface Frame {
   previewBar: { at: number; label: string } | null;
   /** the bar of a joint that is played or scrubbed: where it stands, its range, what it does and whether it is playing (`dec_mechanism_motion`) */
   /** the bar of the exploded view (`dec_feature_assembly_aids`, `in_2704`): how far apart the bodies are drawn, the slider's far end and whether a body was dragged (Reset has something to do); null when the view is not exploded */
-  explodeBar: { amount: number; max: number; moved: boolean } | null;
+  explodeBar: { amount: number; max: number; moved: boolean; canApply: boolean } | null;
+  /** an explosion is applied and not yet reassembled: the bar has its Reassemble button */
+  apart: boolean;
   motionBar: { amount: number; lo: number; hi: number; kind: "turn" | "slide"; playing: boolean; reversed: boolean; /** the bodies that yield by contact whose joint can have a rest (a pivot, a coaxial mate): the body, and where it goes back to (degrees), or null: it stays where it was pushed (`in_1020`) */ springs: { ref: string; name: string; rest: number | null }[]; label: string; /** what is to be said about the motion (a jam, a heavy push): in a place of its own above the bar, so its length never changes the bar */ note: string | null; /** the speed as a multiple of what the motion began at (`in_1172`) */ speedK: number; /** the collision that stopped it, in full, for the tooltip of the note; null when it did not (`in_1191`) */ noteDetail: string | null; /** the links of the joint played: the ratio, as seen from it, and what the other end does */ links: { id: string; ratio: number; kind: "turn" | "slide" }[]; /** the offer to replace the push by joints (`in_1122`): shown when a body with no joint has been pushed; while the walk is open, the joint offered now and how far through it is */ fix: { offer: boolean; step: { text: string; n: number; of: number; how: string } | null } } | null;
   similar: { rules: { id: string; label: string; title: string; on: boolean }[]; count: number; noun: string } | null;
   modeSwitch: { at: Vec3; /** every point of the handles, so the icon can stand at the upper left of them (`in_215`) */ pts: Vec3[]; to: "move" | "rotate" | "orient" | "linear" | "circular" | "invert"; label: string; /** the mover's own switch (`in_2020`): it stands in the middle, on the orb, and shows the mode the mover is in */ on?: "move" | "rotate" | "orient" } | null;
@@ -696,7 +699,7 @@ export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, to
     : s.linkNote ? { kind: "status", text: s.linkNote.text, action: linkAction(s.linkNote.to, s.linkNote.step) }
     : heldSide ? { kind: "status", text: LINKED_SIDE, action: linkAction("unlink", heldSide) } : shared ? { kind: "status", text: sharedSideNote(shared.others), action: linkAction("unlink", shared.step) } : null; // (a side of a linked body with no arrow: why, and the way on, `in_3017`)
   // whole bodies, or a sketch, are selected: the bottom line has a Hide button after what else it offers (`in_2879`)
-  const base = linkWords ?? continueNote(s, touch);
+  const base = linkWords ?? apartNote(s) ?? continueNote(s, touch);
   const hide = s.op || s.tool || s.drag || s.repeat || s.picking || s.awaiting ? null : hideOffer(s, sc0, picked) ?? (s.justHid && !picked.length ? { label: "Show", icon: "eyeOff", title: "Show it again", intent: { type: "runAction", id: "view:unhide" } } : null);
   const withHide: Notice | null = !hide ? base : base?.kind === "status" && !base.also && base.action ? { ...base, also: hide } : !base || (base.kind === "status" && !base.action && !base.text) ? { kind: "status", text: base?.text ?? "", action: hide } : base;
   // whole bodies are selected, one or many, and there are others in view: the bar has an Isolate button of its own (`ui/isolatebutton.ts`, `in_3093`, `in_3095`), so no message or lesson in the line takes it away
@@ -942,7 +945,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     gizmo: gizmo ? { handles: gizmo.handles, pulse: s.moverSphere || (s.op?.kind === "revolve" && !s.orbPinned) ? "pivot" : undefined, /* (only the orient mode pulses, and the revolve's orb that is ready to be oriented; the mirror's and the copies' orbs do not, `in_439`) */ hover: s.gizmoHover, active: s.drag && "handle" in s.drag ? s.drag.handle.id : null, chosen: armed ? s.handleSel! : s.op?.kind === "revolve" && !s.moverSphere ? `rev:turn:${"xyz"[s.op.axis]}` : s.op?.kind === "rotate" ? `rot:${"xyz"[s.op.axis]}` : null /* (a move's arrows are lit by being chosen, `locked`, and by nothing else: the arrow of the axis the move happens to have looked chosen when it was not, `in_2020`) */, locked: s.op?.twoWay ? ["pull", "pull:in"] : s.repeat && !s.op && s.repeat.op.kind === "linear" && s.repeat.chosen ? [`lin:${s.repeat.chosen.slice(4, 5)}`, `cnt:${s.repeat.chosen.slice(4, 5)}`] : [...s.lockAxes.map((k) => `${(s.op ?? activeOp(s))?.kind === "scale" ? "scale" : "move"}:${"xyz"[k]}`)] } : null,
     similar: similarOf(s),
     toolpath: s.preview ? previewView(s.preview.toolpath, s.preview.at) : null,
-    explodeBar: s.exploded !== null ? { amount: s.exploded, max: settings.assembly.explodeMax, moved: Object.keys(explodeMoves(s.explodeKept)).length > 0 } : null,
+    explodeBar: s.exploded !== null ? { amount: s.exploded, max: settings.assembly.explodeMax, moved: Object.keys(explodeMoves(s.explodeKept)).length > 0, canApply: !openExplosion(sc) } : null,
+    apart: !!openExplosion(sc),
     motionBar: s.motion ? { amount: shownAmount(s.motion), lo: s.motion.lo, hi: s.motion.hi, kind: s.motion.kind, playing: s.motion.playing, speedK: s.motion.speedK ?? 1, noteDetail: s.motion.contact?.jam ? `${s.motion.contact.jam}: click to see where` : null, reversed: s.motion.speed < 0, springs: springsOf(sc, s.motion), links: s.motion.mate ? linksOf(sc, s.motion.mate, s.motion.kind).map((l) => ({ id: l.id, ratio: l.k, kind: l.kind })) : [], label: `${s.motion.kind === "turn" ? "turned" : "slid"} ${steadyNumber(shownAmount(s.motion))}${s.motion.kind === "turn" ? "°" : " mm"}`, note: motionNote(s.motion), fix: { offer: !s.motion.fix && fixOffered(sceneOf(s.session), s.session.outcome, s.motion), step: s.motion.fix ? (() => { const f = s.motion.fix!.plan.fixes[s.motion.fix!.i]; return f ? { text: f.text, n: s.motion.fix!.i + 1, of: s.motion.fix!.plan.fixes.length, how: f.how } : null; })() : null } } : null,
     previewBar: s.preview ? { at: s.preview.at, label: `${Math.round(s.preview.at * 100)}%${s.preview.toolpath.seconds ? ` of ~${s.preview.toolpath.seconds < 90 ? Math.round(s.preview.toolpath.seconds) + " s" : Math.round(s.preview.toolpath.seconds / 6) / 10 + " min"}` : ""}` } : null,
     keys: s.keys,

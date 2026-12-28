@@ -160,8 +160,8 @@ import { convertNext, withBrep } from "./interaction/brepkeep.ts";
 import { boxesOf, savedBoxes, aroundBoxes, createReadGate, WHILE_READING, READ_SLICE_MS } from "./interaction/loading.ts";
 import { savedExplodes } from "./interaction/explode.ts";
 import type { ExplodeKept } from "./interaction/explode.ts";
-import { createBackTo3dButton, createExitExplodedButton, createGroupButtons, createIsolateButtons } from "./ui/isolatebutton.ts";
-import { INSERT_ID, ISOLATE_ID, EXPLODE_ID, EXPLODED_SAYS, isolatedNow } from "./interaction/control/assembly.ts";
+import { createBackTo3dButton, createExitExplodedButton, createReassembleButton, createGroupButtons, createIsolateButtons } from "./ui/isolatebutton.ts";
+import { INSERT_ID, ISOLATE_ID, EXPLODE_ID, REASSEMBLE_ID, EXPLODED_SAYS, isolatedNow } from "./interaction/control/assembly.ts";
 import { tickMotion, motionHolds } from "./interaction/motion.ts";
 import { solveContact } from "./interaction/contact.ts";
 import { createAhead } from "./contact-ahead.ts";
@@ -998,8 +998,9 @@ const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld(
   () => { if (connectJob?.layout && connectHeld()) { connectJob.layout = { ...connectJob.layout, moved: {}, removed: [] }; connectJob.picked = null; connectMake(connectJob.values); } },
   (s) => { if (connectJob?.faces.place && connectHeld()) { connectJob.faces = { ...connectJob.faces, place: s }; connectMake(connectJob.values); } });
 const splitSize = createSplitSize(document.body, (text) => dispatch({ type: "runAction", id: `cutter:max:${text}` }), () => dispatch({ type: "runAction", id: "cutter:drop" }), () => dispatch({ type: "runAction", id: "cutter:show" }), () => dispatch({ type: "runAction", id: "cutter:apply" }), (kind) => dispatch({ type: "runAction", id: `cutter:joint:${kind}` }));
-const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID }), () => dispatch({ type: "explodeReset" })); // (the exploded view: Reset, one slider and the way back, `dec_feature_assembly_aids`)
+const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID }), () => dispatch({ type: "explodeReset" }), () => dispatch({ type: "explodeApply" })); // (the exploded view: Reset, one slider and the way back, `dec_feature_assembly_aids`)
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
+const reassemble = createReassembleButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: REASSEMBLE_ID }));
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
 const toolCursor = createToolCursor(document.body);
 const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut", act: "toggle", mask }));
@@ -1022,7 +1023,7 @@ function ctrlLet(): void { if (ctrlTimer !== null) clearTimeout(ctrlTimer); ctrl
 window.addEventListener("keydown", (e) => { if (e.key !== "Control" && e.key !== "Meta") { if (ctrlTimer !== null) { clearTimeout(ctrlTimer); ctrlTimer = null; } return; } if (ctrlHeld || ctrlTimer !== null) return; ctrlTimer = setTimeout(() => { ctrlTimer = null; ctrlHeld = true; dirty = true; }, 350); }, true);
 window.addEventListener("keyup", (e) => { if (e.key === "Control" || e.key === "Meta") ctrlLet(); }, true);
 window.addEventListener("blur", ctrlLet);
-for (const el of [backButton, groupButtons, isolateButtons, lookCard, exitExploded, selectBar].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
+for (const el of [backButton, groupButtons, isolateButtons, lookCard, exitExploded, reassemble, selectBar].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
 toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.repick || state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
 const controls = createControls(document.body, {
   menu: (x, y) => { if (rightSlot.closeTop()) return; dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
@@ -4277,6 +4278,7 @@ function drawFrame(now: number) {
     { const pg = host.getBoundingClientRect(); const c = projector(state.cam, size.w, size.h).project([0, 0, 0]); worldOrb.update(!dctx.open && c && c[0] > -20 && c[1] > -20 && c[0] < size.w + 20 && c[1] < size.h + 20 ? [c[0] + pg.left, c[1] + pg.top] : null, f.worldHidden, view.originHidden(state.cam)); }
     // (the bar's own buttons first: `toolChip.update` lays the row out, and one switched on after it was not in the row until something else drew the screen again, `in_3527`)
     exitExploded.update(!dctx.open && !!f.explodeBar && !f.splitShown); // (a preview of cuts has Draw more cuts in its place)
+    reassemble.update(!dctx.open && f.apart && !f.explodeBar && !f.splitShown);
     groupButtons.update(dctx.open ? [] : f.suggest?.items.map((o) => o.id) ?? []); // (the same offers as the bubbles beside the parts: Select similar, Group, Ungroup)
     backButton.update(dctx.open);
     const tool = inHand(), covered = !!tool?.covers;

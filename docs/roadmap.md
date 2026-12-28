@@ -5,6 +5,7 @@ Update it at the end of each session.
 
 ## Now
 
+- **The explosion step is built and never run (`in_3890`), 2026-12-28:** `dec_feature_assembly_aids`, last section. **Pinned:** `layers` says `shared/memory.ts` uses `navigator`; not from this work.
 - Pinned 2026-12-27: `python3 tools/check_i18n.py` reports two unregistered sentences in `picture-thread.ts` and `picture-worker.ts` (from another session's work on the main line; not changed).
 
 - Pinned 2026-12-27: `python3 tools/check_layers.py` reports `app/src/shared/memory.ts` using `navigator` in the shared layer (from the mesh-detail and memory work on the main line; not changed).

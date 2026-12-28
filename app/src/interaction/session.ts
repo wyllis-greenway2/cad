@@ -21,6 +21,7 @@ import { usedBySteps, TOOL_SKETCH } from "../operation/ownership.ts";
 import { mateStatus, mateNamesDue } from "../operation/mates.ts";
 import { MATE_LOST, MATE_UNSURE } from "./matewords.ts";
 import { putMatesBack, solveStanding, projectOnMates, mateHolders } from "./mate.ts";
+import { isExplosionStep, openExplosion } from "../operation/explosion.ts";
 import { changeWords } from "./changewords.ts";
 import { bodyLabel, stepLabel, stepRowName, stepsNamed } from "./panels.ts";
 import { describedCommand } from "../operation/anchors.ts";
@@ -620,6 +621,8 @@ function looksSaid(out: Session, was: NonNullable<Session["checkLooks"]>): Sessi
   if (!((was.reshuffled ? looksMoved(was.scene, after, unmade) : looksJoined(was.scene, after, unmade)) || looksTurned(was.scene, after))) return { ...out, checkLooks: undefined };
   return { ...out, checkLooks: undefined, message: out.message ? `${out.message}. Also: ${LOOKS_MOVED}` : LOOKS_MOVED };
 }
+/** Whether a command makes an Explode or a Reassemble. */
+const explodes = (c: Command): boolean => (c.type === "batch" ? c.commands.some(explodes) : c.type === "addStep" && isExplosionStep(c.step));
 const adds = (c: Command): boolean => (c.type === "batch" ? c.commands.some(adds) : c.type === "addStep");
 function runOnce(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** what the command draws is a tool's own, not the person's (`in_3323`) */ tool?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean; /** the numbers of a step that the person gave: theirs even where they are the ones it had (`keepingLinks`) */ typed?: readonly string[]; /** do not carry the sketches on faces with a changed number (`editcarry.ts`) */ uncarried?: boolean; /** set here when some were carried */ carried?: boolean }): Session {
   c = keepingLinks(s.history.scene, c, opts.typed ?? []);
@@ -638,7 +641,7 @@ function runOnce(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: 
   // a step is built on what is shown: while the kernel is still answering for the last change what is shown is the older model, and a step made now could mean something else (`in_142`)
   if (steps.length && !opts.watchAll && s.outcome.kernel?.stale) return { ...s, message: "the model is still being worked out: try again in a moment" };
   // a move or turn of a body with standing mates is made as the pose they leave it at, never as one they do not (`in_343`)
-  if (!opts.watchAll) {
+  if (!opts.watchAll && !openExplosion(s.history.scene) && !explodes(c)) { // (mates wait while the bodies are apart, `operation/explosion.ts`)
     const held = projectOnMates(s.history.scene, c);
     if (held === null) { // refused by the standing mates: they flash and a button offers to delete them and go on (`in_366`, `in_436`)
       const victims = mateHolders(s.history.scene, c);
@@ -714,7 +717,7 @@ function runOnce(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: 
   if (adrift.length && !next.message) return { ...next, message: adriftSaid(adrift) }; // (several at once are one sentence, not the same one over for each, `in_2689`, `change-delete-first-sketch-no-warning`)
   let odds: string[] = []; // (the standing mates that cannot all hold, `in_329`)
   // standing mates (`in_321`): the ones the change broke are put back in the same step, so one undo takes back the change and the corrections together
-  if (!next.outcome.kernel?.stale) {
+  if (!next.outcome.kernel?.stale && !openExplosion(s.history.scene) && !openExplosion(next.history.scene)) {
     const { fixes, atOdds, hard } = standingFixes(next.history, (q) => !!withHistory(s, q).outcome.kernel?.stale);
     odds = atOdds;
     // a change that leaves mates that held with no placement where they all hold is refused, as one that breaks sketch constraints is: the mates are named and nothing is made (`in_330`, `in_331`); a conflict that was already there is not the change's
@@ -847,7 +850,8 @@ function refreshed(s: Session): Session {
   // the answer has come for a change made while it was awaited (the browser): the standing mates it broke are put back now, in the same step as the change (`in_321`, `in_328`: they were not before)
   // (not for a change in the middle of the list, `mid`: the fixes are worked out for the model at the end and were put into the last command of the list, which is not the change, so Ctrl+Z took that command
   // and left the change; and the change was "taken back" by cutting that command off. Such a change is left standing and the sentence below says that a mate is not true: pinned in `docs/roadmap.md`)
-  if (fresh && s.outcome.kernel?.stale && h.cursor === h.commands.length && h.cursor > 0 && !mid) {
+  const apart = !!openExplosion(now.history.scene) || (h.cursor > 0 && !!openExplosion(sceneAt(h, h.cursor - 1))); // (bodies apart, or just put back: no mate is put back or called untrue, `operation/explosion.ts`)
+  if (!apart && fresh && s.outcome.kernel?.stale && h.cursor === h.commands.length && h.cursor > 0 && !mid) {
     const { fixes, atOdds, hard } = standingFixes(now.history, (q) => !!withHistory(s, q).outcome.kernel?.stale);
     if (fixes.length) {
       const again = exec(takeBack(now.history), { type: "batch", commands: [h.commands[h.cursor - 1]!, ...fixes] });
@@ -862,8 +866,8 @@ function refreshed(s: Session): Session {
     }
   }
   // and a mate that is not true now, with nothing said when the change was made (the answer was awaited): said once the answer is here
-  const off = fresh && s.outcome.kernel?.stale && !now.message ? mateStatus(now.history.scene).filter((m) => m.state !== "ok" && m.standing) : []; // (a standing one the change broke and nothing could put back: the others were left off knowingly)
-  const doubt = fresh && s.outcome.kernel?.stale && !now.message && h.cursor > 0 ? mateDoubts(sceneAt(h, h.cursor - 1), now.history.scene) : null;
+  const off = !apart && fresh && s.outcome.kernel?.stale && !now.message ? mateStatus(now.history.scene).filter((m) => m.state !== "ok" && m.standing) : []; // (a standing one the change broke and nothing could put back: the others were left off knowingly)
+  const doubt = !apart && fresh && s.outcome.kernel?.stale && !now.message && h.cursor > 0 ? mateDoubts(sceneAt(h, h.cursor - 1), now.history.scene) : null;
   const said = doubt ? doubt.message : off.length ? (off.length === 1 ? "a mate is not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)" : `${off.length} mates are not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)`) : now.message;
   const leftOut = !now.outcome.kernel?.stale && s.checkSteps ? leftOutSaid(s.outcome.skipped, now.outcome.skipped, now.history) : null; // (the answer came after the change was shown)
   const noted = !now.outcome.kernel?.stale && s.checkSteps ? Object.entries(saidOf(now.outcome)).find(([id, n]) => !!n && saidOf(s.outcome)[id] !== n)?.[1] : undefined; // (a step that is now made in a way worth saying: a round that became a region, `in_379`)
