@@ -7265,4 +7265,5 @@ export const TR: Record<string, string> = {
   "Smooth, keep edges": "Yumuşat, kenarları koru",
   "Flat background": "Düz arka plan",
   "Crisp cuts": "Keskin kesimler",
+  "Even depth": "Eşit derinlik",
 };

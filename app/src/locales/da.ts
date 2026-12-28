@@ -7265,4 +7265,5 @@ export const DA: Record<string, string> = {
   "Smooth, keep edges": "Udglat, bevar kanter",
   "Flat background": "Flad baggrund",
   "Crisp cuts": "Skarpe snit",
+  "Even depth": "Jævn dybde",
 };

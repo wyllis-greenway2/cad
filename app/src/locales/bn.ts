@@ -7265,4 +7265,5 @@ export const BN: Record<string, string> = {
   "Smooth, keep edges": "মসৃণ, কিনারা অটুট",
   "Flat background": "সমতল পটভূমি",
   "Crisp cuts": "তীক্ষ্ণ কাট",
+  "Even depth": "সমান গভীরতা",
 };

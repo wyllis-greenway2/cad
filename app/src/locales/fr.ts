@@ -7265,4 +7265,5 @@ export const FR: Record<string, string> = {
   "Smooth, keep edges": "Lisser, garder les bords",
   "Flat background": "Fond plat",
   "Crisp cuts": "Tailles nettes",
+  "Even depth": "Profondeur uniforme",
 };

@@ -58,6 +58,10 @@ Its window has a Mesh detail slider: the panel is built from the depth with 5 to
 **Flat background** and **Crisp cuts**, each from nothing, on the depth already read. A fourth, flattening the face, was left out (it wiped domed parts).
 The AI's choices, not reviewed: the names, the order they apply in, and that 100% is the trial's full strength.
 
+**Even depth** (`in_3852`, the human's; the idea theirs, after rejecting a two-level filter that flattened): a slider that evens the depth scale so high
+points near by meet one top and low points one floor, keeping the carving. The AI's choices, not reviewed: areas of 1/24 of the long side, no
+area stretched more than three times.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

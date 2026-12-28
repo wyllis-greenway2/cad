@@ -7265,4 +7265,5 @@ export const ID: Record<string, string> = {
   "Smooth, keep edges": "Haluskan, jaga tepi",
   "Flat background": "Latar rata",
   "Crisp cuts": "Potongan tajam",
+  "Even depth": "Kedalaman merata",
 };

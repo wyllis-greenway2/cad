@@ -7265,4 +7265,5 @@ export const SV: Record<string, string> = {
   "Smooth, keep edges": "Jämna ut, behåll kanter",
   "Flat background": "Plan bakgrund",
   "Crisp cuts": "Skarpa snitt",
+  "Even depth": "Jämnt djup",
 };

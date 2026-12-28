@@ -1,9 +1,9 @@
-// Three filters on the panel's heights, to set the carving by eye (`dec_scan3d`). Pure: heights on a grid in, heights out.
+// Filters on the panel's heights, to set the carving by eye (`dec_scan3d`). Pure: heights on a grid in, heights out.
 // The heights run about 0 to 1; only the panel's points (`inside`) are read and changed. Radii go with the grid, so a finer grid looks the same.
 
 /** How far each is applied, 0 (not at all) to 1. */
-export interface Filters { edges: number; ground: number; crisp: number }
-export const NO_FILTERS: Filters = { edges: 0, ground: 0, crisp: 0 };
+export interface Filters { edges: number; ground: number; crisp: number; even: number }
+export const NO_FILTERS: Filters = { edges: 0, ground: 0, crisp: 0, even: 0 };
 
 interface Grid { w: number; h: number; inside: Uint8Array }
 
@@ -89,6 +89,23 @@ function crispCuts(a: Float32Array, grid: Grid, side: number): Float32Array {
   return a.map((v, i) => v + soft[i]!);
 }
 
+/** The depth scale evened so the high points near by meet one top and the low points one floor. A smooth surface lies over the highs and one
+ *  under the lows (the mean of a max is never under its point), and each point keeps its place between them: nothing is flattened. No area is
+ *  stretched more than three times, or a plain board's grain would become carving. */
+function evenDepth(a: Float32Array, grid: Grid, side: number): Float32Array {
+  const r = Math.max(2, Math.round(side / 24));
+  const low = mean(extreme(a, grid, r, Math.min), grid, r), high = mean(extreme(a, grid, r, Math.max), grid, r);
+  let bottom = Infinity, top = -Infinity;
+  for (let i = 0; i < a.length; i++) if (grid.inside[i]) { bottom = Math.min(bottom, a[i]!); top = Math.max(top, a[i]!); }
+  const whole = Math.max(1e-4, top - bottom);
+  return a.map((v, i) => {
+    if (!grid.inside[i]) return v;
+    const gain = Math.min(whole / Math.max(1e-4, high[i]! - low[i]!), 3);
+    const floor = bottom + Math.min(1, Math.max(0, ((low[i]! + high[i]!) / 2 - bottom) / whole)) * Math.max(0, whole - (high[i]! - low[i]!) * gain);
+    return floor + (v - low[i]!) * gain;
+  });
+}
+
 export function filtered(heights: Float32Array, inside: Uint8Array, w: number, h: number, filters: Filters): Float32Array {
   const grid: Grid = { w, h, inside }, side = Math.max(w, h) - 1;
   let out = heights;
@@ -100,5 +117,6 @@ export function filtered(heights: Float32Array, inside: Uint8Array, w: number, h
   apply(filters.edges, smoothKeepingEdges);
   apply(filters.ground, flatBackground);
   apply(filters.crisp, crispCuts);
+  apply(filters.even, evenDepth);
   return out;
 }

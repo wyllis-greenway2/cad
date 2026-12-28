@@ -7265,4 +7265,5 @@ export const KO: Record<string, string> = {
   "Smooth, keep edges": "모서리 유지하며 다듬기",
   "Flat background": "평평한 배경",
   "Crisp cuts": "또렷한 절삭",
+  "Even depth": "깊이 고르게",
 };

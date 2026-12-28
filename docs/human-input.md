@@ -16444,3 +16444,8 @@ Try a levels filter on the photos, proposed in answer to the question before it.
 The levels filter; what was meant instead.
 
 > No I don't that is right, it seems to flatten everything out too much, I was thinking it wouldn't really flatten anything perse, more that it would take the true mesh and set contact points that extremes egree too. so the detail isn't lost but the depth scale is adjusted to not extend past agreement ranges of bottom and top surfaces
+
+## in_3852 — 2026-12-28 — approval
+Add the even depth filter to Scan 3 as a slider, as the AI proposed after the trial.
+
+> Add Even depth

@@ -7265,4 +7265,5 @@ export const NL: Record<string, string> = {
   "Smooth, keep edges": "Gladmaken, randen behouden",
   "Flat background": "Vlakke achtergrond",
   "Crisp cuts": "Scherpe sneden",
+  "Even depth": "Gelijke diepte",
 };

@@ -7265,4 +7265,5 @@ export const EN: readonly string[] = [
   "Smooth, keep edges",
   "Flat background",
   "Crisp cuts",
+  "Even depth",
 ];

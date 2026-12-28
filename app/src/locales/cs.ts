@@ -7265,4 +7265,5 @@ export const CS: Record<string, string> = {
   "Smooth, keep edges": "Vyhladit, zachovat hrany",
   "Flat background": "Ploché pozadí",
   "Crisp cuts": "Ostré řezy",
+  "Even depth": "Vyrovnat hloubku",
 };

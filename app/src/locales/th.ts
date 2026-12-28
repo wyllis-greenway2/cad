@@ -7265,4 +7265,5 @@ export const TH: Record<string, string> = {
   "Smooth, keep edges": "เกลี่ยเรียบ คงขอบ",
   "Flat background": "พื้นหลังเรียบ",
   "Crisp cuts": "รอยตัดคม",
+  "Even depth": "ความลึกสม่ำเสมอ",
 };

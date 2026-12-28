@@ -7265,4 +7265,5 @@ export const FI: Record<string, string> = {
   "Smooth, keep edges": "Tasoita, säilytä reunat",
   "Flat background": "Tasainen tausta",
   "Crisp cuts": "Terävät leikkaukset",
+  "Even depth": "Tasainen syvyys",
 };

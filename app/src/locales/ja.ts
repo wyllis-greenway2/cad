@@ -7265,4 +7265,5 @@ export const JA: Record<string, string> = {
   "Smooth, keep edges": "エッジを残して滑らかに",
   "Flat background": "背景を平らに",
   "Crisp cuts": "くっきりした彫り",
+  "Even depth": "深さをそろえる",
 };

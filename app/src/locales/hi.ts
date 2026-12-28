@@ -7265,4 +7265,5 @@ export const HI: Record<string, string> = {
   "Smooth, keep edges": "चिकना करें, किनारे रखें",
   "Flat background": "सपाट पृष्ठभूमि",
   "Crisp cuts": "तीखे कट",
+  "Even depth": "एक-सी गहराई",
 };

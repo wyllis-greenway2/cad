@@ -7265,4 +7265,5 @@ export const VI: Record<string, string> = {
   "Smooth, keep edges": "Làm mịn, giữ cạnh",
   "Flat background": "Nền phẳng",
   "Crisp cuts": "Đường cắt sắc",
+  "Even depth": "Độ sâu đều",
 };

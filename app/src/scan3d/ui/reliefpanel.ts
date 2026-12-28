@@ -8,7 +8,7 @@ import { unitName } from "../../shared/units.ts";
 
 export interface ReliefTyped { width: string; depth: string; thickness: string }
 /** How far each filter is applied, 0 to 1. */
-export interface Filters { edges: number; ground: number; crisp: number }
+export interface Filters { edges: number; ground: number; crisp: number; even: number }
 export interface ReliefSays {
   choose(): void; /** a size, the smoothing, the fine detail the detail depth, the mesh detail or a filter changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, filters: Filters): void;
   /** the person wants to choose the part of the photo again */ select(): void; /** the part marked is to be made */ make(): void; /** the marks go back to the corners of the photo */ whole(): void;
@@ -57,7 +57,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   coarse.type = "range"; coarse.min = "0"; coarse.max = String(SHARES.length - 1); coarse.step = "1"; coarse.value = coarse.max;
   const shareNow = (): number => SHARES[Number(coarse.value)] ?? 100;
   const changed = (): void => say.change({ width: width.value, depth: depth.value, thickness: thickness.value }, Number(smooth.value) / 100, Number(fine.value) / 100, Number(deeper.value) / 100, shareNow(), filtersNow());
-  // the three filters, each from nothing to its whole strength
+  // the filters, each from nothing to its whole strength
   const filter = (label: string): { input: HTMLInputElement; row: ReturnType<typeof panelRow>; set(amount: number): void } => {
     const input = document.createElement("input");
     input.type = "range"; input.min = "0"; input.max = "100"; input.step = "5"; input.value = "0";
@@ -67,9 +67,9 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
     input.addEventListener("change", changed);
     return { input, row, set: (amount) => { input.value = String(Math.round(amount * 100)); row.unit.textContent = `${input.value}%`; } };
   };
-  const edges = filter(t("Smooth, keep edges")), ground = filter(t("Flat background")), crisp = filter(t("Crisp cuts"));
-  const filterRows = [edges.row, ground.row, crisp.row];
-  const filtersNow = (): Filters => ({ edges: Number(edges.input.value) / 100, ground: Number(ground.input.value) / 100, crisp: Number(crisp.input.value) / 100 });
+  const edges = filter(t("Smooth, keep edges")), ground = filter(t("Flat background")), crisp = filter(t("Crisp cuts")), even = filter(t("Even depth"));
+  const filterRows = [edges.row, ground.row, crisp.row, even.row];
+  const filtersNow = (): Filters => ({ edges: Number(edges.input.value) / 100, ground: Number(ground.input.value) / 100, crisp: Number(crisp.input.value) / 100, even: Number(even.input.value) / 100 });
   const box = (): HTMLInputElement => {
     const el = numberInput({ onInput: () => {}, onEnter: changed, onEscape: () => say.close() });
     el.addEventListener("change", changed);
@@ -127,7 +127,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
     close(): void { card.style.display = wait.style.display = "none"; },
     /** The rows show these, after Undo or Redo. */
     set(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, filters: Filters, model: boolean, photo: boolean): void {
-      edges.set(filters.edges); ground.set(filters.ground); crisp.set(filters.crisp);
+      edges.set(filters.edges); ground.set(filters.ground); crisp.set(filters.crisp); even.set(filters.even);
       coarse.value = String(Math.max(0, SHARES.indexOf(share))); coarseRow.unit.textContent = `${share}%`;
       width.value = typed.width; depth.value = typed.depth; thickness.value = typed.thickness;
       smooth.value = String(Math.round(smoothing * 100)); fine.value = String(Math.round(detail * 100)); deeper.value = String(Math.round(boost * 100));

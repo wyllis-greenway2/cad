@@ -7265,4 +7265,5 @@ export const ZH: Record<string, string> = {
   "Smooth, keep edges": "平滑并保留边缘",
   "Flat background": "平整背景",
   "Crisp cuts": "清晰刀口",
+  "Even depth": "均匀深度",
 };

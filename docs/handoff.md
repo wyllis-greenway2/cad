@@ -12335,3 +12335,7 @@ the handle (`prototypes/scan-fresh/fit/README.md`). The owner was asked whether 
 ## Handoff 3389 — 2026-12-28
 
 `in_3851`: levels rejected; even depth tried instead (`prototypes/scan3d-repeat/even.py`): detail kept, clearer over small areas. Asked the owner whether to add it; not in the app.
+
+## Handoff 3390 — 2026-12-28
+
+`in_3852`: Scan 3 has an **Even depth** slider (`scan3d/compiler/filters.ts`). typecheck and check_docs pass; nothing run in a browser.

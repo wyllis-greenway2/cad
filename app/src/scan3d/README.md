@@ -16,7 +16,7 @@ It all happens in the world view. Scan 3's window asks for a picture: **Upload i
 what it would take away, and nothing is made until **Make 3D**. **Fine detail** (starts at
 nothing) adds the light's finer part to the model's shape. **Detail depth** (100% is the model as it is) makes the relief within each
 area deeper or shallower and leaves the broad shape. **Smooth, keep edges** (ripples go, steps stay), **Flat background** (what is nearly on the floor is laid flat) and **Crisp cuts** (slopes
-become walls) start at nothing and work on the depth already read (`compiler/filters.ts`); pushed far they damage the carving. **Mesh detail** builds the panel from the depth with fewer triangles (5 to 100%), and shows how many. The light is the app's own, set by the sliders of Light and quality (beside XYZ, and in Settings).
+become walls) and **Even depth** (the depth scale evened so high points meet one top and low points one floor, the carving kept) start at nothing and work on the depth already read (`compiler/filters.ts`); pushed far they damage the carving. **Mesh detail** builds the panel from the depth with fewer triangles (5 to 100%), and shows how many. The light is the app's own, set by the sliders of Light and quality (beside XYZ, and in Settings).
 
 While the depth is read the light and shade's guess comes slowly up in the flat photo, to half its height at most, then goes over into the model's
 shape. A photo worn on the part is drawn matte. After **Make 3D** the photo fades out; **Show photo** brings it back. The window has the light sliders
@@ -63,6 +63,7 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "Smooth, keep edges"
 - "Flat background"
 - "Crisp cuts"
+- "Even depth"
 - "Remove background"
 - "Fine detail"
 - "Reading the depth. This can take a minute."

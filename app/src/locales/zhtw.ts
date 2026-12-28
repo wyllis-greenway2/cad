@@ -7265,4 +7265,5 @@ export const ZHTW: Record<string, string> = {
   "Smooth, keep edges": "平滑並保留邊緣",
   "Flat background": "平整背景",
   "Crisp cuts": "清晰刀口",
+  "Even depth": "均勻深度",
 };
