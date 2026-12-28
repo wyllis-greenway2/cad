@@ -3,7 +3,7 @@ id: dec_spray_paint
 kind: decision
 status: accepted
 origin: human
-human_input: in_3921
+human_input: in_3922
 date: 2026-12-28
 depends_on:
   - dec_skin_tool: it is the way of putting pictures on that is tried now; a change to that tool's aim changes this one
