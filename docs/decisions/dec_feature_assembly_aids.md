@@ -3,7 +3,7 @@ id: dec_feature_assembly_aids
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100, in_3105, in_3111, in_3116, in_3892, in_3893
+human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100, in_3105, in_3111, in_3116, in_3892, in_3893, in_3899
 date: 2026-12-13
 depends_on:
   - dec_body_mates: the mates list shows that entry's mates; a change to what a mate is changes it
@@ -97,7 +97,7 @@ Checked once in a headless browser on the owner's assembly (mouse, not touch): a
 
 Ctrl+Z and Ctrl+Y step through where the bodies have been placed (drags and Reset) since the view was opened. The model's history is not touched while the view is open.
 
-## Applying the explosion, and Reassemble (`in_3892`, `in_3893`; typecheck and file checks only, never run)
+## Applying the explosion, and Reassemble (`in_3892`, `in_3893`; tried once in a browser, `in_3899`)
 
 **The owner's:** the exploded view offers to really move the parts to where it draws them; the parts belong to that explosion step; later they are all moved back by the same amounts; a part moved on its own since then will not mate again, and the person is warned. Nothing special beyond a bulk move and its opposite.
 
@@ -112,3 +112,5 @@ Ctrl+Z and Ctrl+Y step through where the bodies have been placed (drags and Rese
 - One explosion at a time.
 
 **Not covered:** screws through two parts cannot be made while apart; Connect on unlike faces places the joint by its own centring, not by where the parts will be; exports and drawings made while apart show the parts apart.
+
+**Tried in a browser (`in_3899`).** A scripted page on a made-up model (a standing mate, a screwed-in screw, a pocket on a face): Apply, Reassemble, the lone-move warning (the real Move tool too), Just making room, a split while apart, the refusal to delete Explode, undo, redo and reopening behaved. **Found, not mended:** after a lone move that is not counted, the standing mate is left untrue by Reassemble and is put back by the next unrelated change, which moves the other body then.

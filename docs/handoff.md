@@ -12534,4 +12534,17 @@ The refused move of a cut piece (`in_3895`): NOT reproduced (the file sent, in n
 
 ## Handoff 3432 — 2026-12-28
 
-`in_3897`: the cut over an edge, and a bent line on one face, now split (see `dec_part_cutter`). **Run:** headless page checks on blocks, typecheck, check_docs, check_i18n, check_words. **Not run:** unit tests, curved parts, meshes.
+`in_3897`: hexagon joints built by a script (two blocks, pegs and loose pins, faces touching and apart): no errors, every volume as calculated, two walls upright and a corner up at turn 0, a corner toward Y on a level face, sockets 6.4 across flats for a 6 pin with gap 0.2 and turning with it. Not run: the window in the browser, rims, the test suite.
+
+## Handoff 3433 — 2026-12-28
+
+`in_3898`: network on 20 frames plus edge fitting on the rest (`hybrid.py`) gives a good model much faster. Next: the
+owner's view of it, one command for the whole run, and a second object.
+
+## Handoff 3434 — 2026-12-28
+
+`in_3899`: the explosion step tried in a headless browser by scripts (kept out of the repository). It works for the cases in `dec_feature_assembly_aids`; one finding about a standing mate after a lone move, pinned in the roadmap. No code changed. Not tried: touch, a large model, the History panel on screen. No tests run.
+
+## Handoff 3435 — 2026-12-28
+
+`in_3900`: the cut over an edge, and a bent line on one face, now split (see `dec_part_cutter`). **Run:** headless page checks on blocks, typecheck, check_docs, check_i18n, check_words. **Not run:** unit tests, curved parts, meshes.

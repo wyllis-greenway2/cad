@@ -16674,7 +16674,23 @@ The Sculpt menu, two icons, and more trim shapes with a drawn one.
 
 > Okay can you help me work on the sculpt tools a bit more? So first off I think the menu needs to be organized a bit more. So lets put all the meshes and deform cage together, lets try a new icon for detail mesh. Lets try a new icon for Traced trim. Maybe we make something that looks like actual molding like an ogee profile with lines to make it look like a stick of ogee molding etc. Can we have it so that you can use your own trim profile? so it would basically be like loft where you can select a profile and then the trace it follows.  Can we also offer more trim shapes, and make the ogee one better?
 
-## in_3897 — 2026-12-28 — directive
+## in_3897 — 2026-12-28 — approval
+The AI asked whether to test a hexagon pin joint.
+
+> Test the hexagon pins
+
+## in_3898 — 2026-12-28 — directive
+Said after the first cutouts without a network.
+
+> hmm okay yea that is pretty bad, lets try a few other methods before we give up. So what methods are available to detect the target part? could we just do edge detection and then work in edge world instead of pixel land? is there anything we can do to get extra information from the video? like have the user rotate the phone around the part instead of rotating the part itself so that the background is constantly changing and the most constant thing in the video would be the part and the paper around it?
+
+## in_3899 — 2026-12-28 — directive
+
+On the offer to try the explosion step in a browser.
+
+> Try it in a browser
+
+## in_3900 — 2026-12-28 — directive
 (Asked about the cut over the edge that would not go through.)
 
 > Look into that cut
