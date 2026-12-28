@@ -617,3 +617,4 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
 | Twelve pictures of carvings and drawn borders, attached to the chat (some carry a maker's watermark or handle); files not kept | sent (`in_3853`), 2026-12-27 | not the project's: not kept, not shipped | trying the pattern finder | `dec_scan_compose` |
+| BiRefNet weights and their training data: model cards on huggingface.co and a mirror of the DIS repository (https://github.com/shakedel/DIS), 2026-12-28 | searched, summaries only; the DIS5K terms file was not read | weights and code MIT; trained partly on DIS5K, which has its own terms (the mirrored README: commercial users sign a separate agreement), other sets may be research-only | whether the cutout network may ship | `prototypes/scan-fresh/fit/README.md` |

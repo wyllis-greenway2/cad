@@ -16588,3 +16588,8 @@ Connect's sockets break out of the part; editing a connector shows its guides wh
 The AI asked whether to add Connect's edge check to the Fastener tool (`dec_connect_tool`).
 
 > Fix the Fastener tool
+
+## in_3881 — 2026-12-28 — directive
+Asked about the cutout network.
+
+> Okay I have a few questions, first what is this neural net package and does it have license problems? second, why do we need it at all? Is this mostly to figure out angles distances and depths? because for the profile itself cant we mostly just use edge detection and pattern recognition?
