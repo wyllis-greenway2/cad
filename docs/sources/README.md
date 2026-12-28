@@ -690,3 +690,11 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | https://en.wikipedia.org/wiki/Bridgeman_Art_Library_v._Corel_Corp. | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
 | https://commons.wikimedia.org/wiki/Commons:Copyright_rules_by_subject_matter | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
 | Six pictures of carvings attached to the chat (`in_3914`; at least one watermarked); files not kept | sent | not the project's: not kept, not shipped | showing the kind of entry wanted | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+
+## Carving catalog pilot: museum pictures (`in_3915`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Cleveland Museum of Art, Open Access API, objects 1982.260.b, 1954.799, 1919.587, 1915.570.1 (https://openaccess-api.clevelandart.org/api/artworks/) | read | CC0 (each record) | pilot tiles; the height tiles are kept | `prototypes/carving-tiles/README.md` |
+| Art Institute of Chicago API and image server, artworks 43945, 86646 (https://api.artic.edu/api/v1/artworks) | read | public domain (each record); terms page not read | pilot tiles; the height tiles are kept | `prototypes/carving-tiles/README.md` |
+| Metropolitan Museum collection API search (https://collectionapi.metmuseum.org/public/collection/v1/search) | tried: 410 Gone |  | nothing | `prototypes/carving-tiles/README.md` |

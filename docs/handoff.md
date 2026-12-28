@@ -12601,3 +12601,8 @@ the proposal is `docs/catalog/carving_catalog_plan.md`, the choices open in `q_c
 
 `in_3915`: pilot of ten relief tiles, `prototypes/carving-tiles` (its README says what was learned). No app code changed.
 **Run:** the prototype's scripts, check_docs. **Not run:** no tests, nothing in the app.
+
+## Handoff 3448 — 2026-12-28
+
+`in_3915`: museum hosts added to the `cad` environment (approved on the card); six tiles from CC0 and public-domain museum
+pictures added to `prototypes/carving-tiles`. **Run:** the prototype's scripts, check_docs. **Not run:** no tests, nothing in the app.

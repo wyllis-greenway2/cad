@@ -1,7 +1,7 @@
 # A tile out of one photo of a carving (throwaway): depth by Scan to Impression's model, then made to repeat.
 # python phototile.py photo model.onnx outdir name mode x0 y0 x1 y1 [pmin pmax]
 #   mode: run (cut one repeat along x, join its ends), runv (the same up and down), mirror (left half and its mirror), quad (one quarter mirrored twice), whole
-import sys, numpy as np, onnxruntime as ort
+import os, sys, numpy as np, onnxruntime as ort
 from PIL import Image
 from lib import save_height, seam, shade
 
@@ -44,8 +44,14 @@ def join(h, p):
 def main():
     photo, model, out, name, mode = sys.argv[1:6]
     crop = Image.open(photo).convert("RGB").crop(tuple(map(int, sys.argv[6:10])))
-    d, size = depth(crop, model)
+    d, size = depth(crop, model, int(os.environ.get("LONG", 770)))
     grey = np.asarray(crop.resize(size, Image.BICUBIC).convert("L"), float)
+    if os.environ.get("BAND"):  # a thin border: the whole object is read, the band cut out after
+        x0, y0, x1, y1 = map(int, os.environ["BAND"].split())
+        k = size[0] / crop.width
+        cut = (slice(int(y0 * k), int(y1 * k)), slice(int(x0 * k), int(x1 * k)))
+        d, grey = d[cut], grey[cut]
+        crop, size = crop.crop((x0, y0, x1, y1)), d.shape[::-1]
     if mode == "runv":  # the carving runs up and down: read upright, then laid on its side
         d, grey, size, mode = np.rot90(d), np.rot90(grey), size[::-1], "run"
     h = level(d)
