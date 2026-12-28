@@ -7305,4 +7305,6 @@ export const SV: Record<string, string> = {
   "Adjust photo": "Justera fotot",
   "Reading the depth": "Läser djupet",
   "Looking for shapes": "Letar efter former",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "här finns ingen plats för ett hål fritt från kanterna: gör delarna mindre eller kortare",
+  "some parts were moved in or left out, to stay clear of the edges": "några delar flyttades inåt eller utelämnades för att gå fria från kanterna",
 };

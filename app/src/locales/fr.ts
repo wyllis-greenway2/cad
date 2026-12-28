@@ -7305,4 +7305,6 @@ export const FR: Record<string, string> = {
   "Adjust photo": "Ajuster la photo",
   "Reading the depth": "Lecture de la profondeur",
   "Looking for shapes": "Recherche de formes",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "pas de place pour un logement à l'écart des bords : réduisez la taille ou la longueur des pièces",
+  "some parts were moved in or left out, to stay clear of the edges": "certaines pièces ont été rentrées ou retirées pour rester à l'écart des bords",
 };

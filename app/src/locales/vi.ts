@@ -7305,4 +7305,6 @@ export const VI: Record<string, string> = {
   "Adjust photo": "Chỉnh ảnh",
   "Reading the depth": "Đang đọc độ sâu",
   "Looking for shapes": "Đang tìm hình dạng",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "không có chỗ cho một lỗ cách xa mép: hãy làm chi tiết nhỏ hơn hoặc ngắn hơn",
+  "some parts were moved in or left out, to stay clear of the edges": "một số chi tiết đã được dời vào trong hoặc bỏ đi để cách xa mép",
 };

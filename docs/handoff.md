@@ -12470,3 +12470,7 @@ minutes. Not yet run end to end with both.
 Area select built as described (`in_3878`, `dec_selection_tools`): round brush (Ctrl + middle, wheel sizes), free loop (Ctrl + right drag), bottom-bar choices (`ui/selectbar.ts`), the ring's Select tool (was Drag select, now on every screen and stays on until put away), shapes and kinds in `interaction/boxselect.ts` and `pickarea.ts`. Ctrl + middle no longer pans where the middle button rotates: the controls list, Settings text and `test/bindings.test.ts` say Shift.
 
 Not tried in a browser; no tests run (typecheck, i18n, words and record checks only). No unit test written for the new shapes. `test/boxselect.test.ts` was already noted as possibly out of date.
+
+## Handoff 3417 — 2026-12-28
+
+`in_3879`: peg and pin sockets checked against the solid (interpreter `lip`); guides follow a moved piece (`connectCarry`, `movedSince`). Run by script on the two saved models: all 12 joints take their full sockets (three did not before); guides of s_029..s_031 land in the moved pieces. **Fastener tool, checked, not changed:** on the split pieces M3 x 6 deep cut whole on 24 faces; M6 x 15 lost material on 5 of 24 (breaks out or goes through). **Not checked:** in the app; hooks, rails.

@@ -7305,4 +7305,6 @@ export const ZHTW: Record<string, string> = {
   "Adjust photo": "調整照片",
   "Reading the depth": "正在讀取深度",
   "Looking for shapes": "正在尋找形狀",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "此處沒有避開邊緣的插孔位置：請將零件做小或做短",
+  "some parts were moved in or left out, to stay clear of the edges": "為避開邊緣，部分零件已內移或省去",
 };

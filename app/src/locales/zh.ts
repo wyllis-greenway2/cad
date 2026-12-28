@@ -7305,4 +7305,6 @@ export const ZH: Record<string, string> = {
   "Adjust photo": "调整照片",
   "Reading the depth": "正在读取深度",
   "Looking for shapes": "正在查找形状",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "此处没有避开边缘的插孔位置：请将零件做小或做短",
+  "some parts were moved in or left out, to stay clear of the edges": "为避开边缘，部分零件已内移或省去",
 };

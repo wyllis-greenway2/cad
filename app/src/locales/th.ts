@@ -7305,4 +7305,6 @@ export const TH: Record<string, string> = {
   "Adjust photo": "ปรับรูปภาพ",
   "Reading the depth": "กำลังอ่านความลึก",
   "Looking for shapes": "กำลังหารูปทรง",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "ไม่มีที่สำหรับเบ้าที่ห่างจากขอบ: ทำชิ้นส่วนให้เล็กลงหรือสั้นลง",
+  "some parts were moved in or left out, to stay clear of the edges": "ชิ้นส่วนบางชิ้นถูกเลื่อนเข้าหรือละไว้ เพื่อให้ห่างจากขอบ",
 };

@@ -7305,4 +7305,6 @@ export const NL: Record<string, string> = {
   "Adjust photo": "Foto aanpassen",
   "Reading the depth": "Diepte wordt gelezen",
   "Looking for shapes": "Vormen zoeken",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "hier is geen plek voor een gat vrij van de randen: maak de delen kleiner of korter",
+  "some parts were moved in or left out, to stay clear of the edges": "sommige delen zijn naar binnen geschoven of weggelaten om vrij van de randen te blijven",
 };

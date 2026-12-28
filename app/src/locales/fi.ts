@@ -7305,4 +7305,6 @@ export const FI: Record<string, string> = {
   "Adjust photo": "Säädä kuvaa",
   "Reading the depth": "Luetaan syvyyttä",
   "Looking for shapes": "Etsitään muotoja",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "tähän ei mahdu koloa irti reunoista: tee osista pienemmät tai lyhyemmät",
+  "some parts were moved in or left out, to stay clear of the edges": "joitakin osia siirrettiin sisemmäs tai jätettiin pois, jotta reunoihin jää väli",
 };

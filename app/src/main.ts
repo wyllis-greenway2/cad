@@ -214,7 +214,8 @@ import { stepLabel as stepLabelOf, stepsBehind, rowsBroken, rowsUnsure, bodiesOf
 import { BODY_SWATCH, C, CONTROL, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, hexOf, lineOf, showTable, SPACE } from "./shared/style.ts";
 import type { ColorName } from "./shared/style.ts";
 import { receiverLabel, screwFor, type FastenerSize, type ReceiverKind } from "./operation/fasteners.ts";
-import { holeOfFace } from "./interaction/screwin.ts";
+import { holeOfFace, movedSince } from "./interaction/screwin.ts";
+import { NONE, inverse, applyPoint, applyDir, type Rigid } from "./operation/frames.ts";
 import { cutOfStep, faceOfRecord, withFasteners } from "./interaction/fastenercut.ts";
 import { isLanguage, language, loadLanguage, t, translateText, type LanguageCode } from "./shared/i18n.ts";
 import { refreshTranslation } from "./ui/translate.ts";
@@ -2387,22 +2388,39 @@ function connectLay(v: LipValues): string | null {
   job.laid = made.value;
   return null;
 }
+/** Where the body with the places has gone since the connector's step (moved apart, say): the places are laid where its face was then, and shown and taken where it is now. */
+function connectCarry(): Rigid {
+  const job = connectJob;
+  if (!job) return NONE;
+  const f = job.faces, other = f.place ? f.lay !== "b" : f.lay === "b";
+  return movedSince(scene(state.session).steps, job.step, other && f.bbody ? f.bbody : f.abody);
+}
+/** The view's projector as the step saw the model: points carried forward on to the screen, the pointer's ray carried back. */
+function connectProjector() {
+  const pj = projector(state.cam, view.size().w, view.size().h), carry = connectCarry(), back = inverse(carry);
+  return { halfH: pj.halfH, project: (p: Vec3) => pj.project(applyPoint(carry, p)), ray: (x: number, y: number) => { const r = pj.ray(x, y); return { o: applyPoint(back, r.o as Vec3), d: applyDir(back, r.d as Vec3) }; } };
+}
 /** The places marked in the view while the window is open, each to be dragged. */
 function connectMarks(): ToolpathView | null {
   const job = connectJob;
   if (!job) return null;
-  const view0 = job.face && job.laid ? layoutView(job.face, job.laid, job.values.width, job.picked) : null;
-  if (!job.placing || !job.faces.place) return view0;
-  const put = placeLines(job.placing, job.faces.place);
-  const base: ToolpathView = view0 ?? { surfaces: [], done: {}, rest: {}, head: null, stock: [] };
-  return { ...base, done: { ...base.done, score: put.wire, travel: [...(base.done.travel ?? []), ...put.dims] } };
+  let marks = job.face && job.laid ? layoutView(job.face, job.laid, job.values.width, job.picked) : null;
+  if (job.placing && job.faces.place) {
+    const put = placeLines(job.placing, job.faces.place);
+    const base: ToolpathView = marks ?? { surfaces: [], done: {}, rest: {}, head: null, stock: [] };
+    marks = { ...base, done: { ...base.done, score: put.wire, travel: [...(base.done.travel ?? []), ...put.dims] } };
+  }
+  if (!marks) return null;
+  const carry = connectCarry();
+  const moved = (all: readonly number[]): number[] => { const out: number[] = []; for (let i = 0; i < all.length; i += 3) out.push(...applyPoint(carry, [all[i]!, all[i + 1]!, all[i + 2]!])); return out; };
+  return { ...marks, done: Object.fromEntries(Object.entries(marks.done).map(([k, v]) => [k, v ? moved(v as readonly number[]) : v])) as ToolpathView["done"] };
 }
 /** A face of another size put in place by hand: its outline dragged over the larger face, or a side of that face clicked to measure from. */
 function connectPlacePointer(raw: Extract<RawInput, { id: number }>): boolean {
   const job = connectJob;
   if (!job?.placing || !job.faces.place) return false;
   const spot = job.faces.place, p = job.placing;
-  const pj = projector(state.cam, view.size().w, view.size().h);
+  const pj = connectProjector();
   const onFace = (): Vec3 | null => {
     const ray = pj.ray(raw.x, raw.y), den = dot(ray.d, p.n);
     if (Math.abs(den) < 1e-6) return null;
@@ -2451,7 +2469,7 @@ function connectPointer(raw: RawInput): boolean {
     return true;
   }
   if (raw.kind !== "down" && raw.kind !== "move" && raw.kind !== "up" && raw.kind !== "cancel") return false;
-  const pj = projector(state.cam, view.size().w, view.size().h);
+  const pj = connectProjector();
   if (raw.kind === "down") {
     let best: number | null = null, near = 16;
     for (const q of job.laid.spots) {

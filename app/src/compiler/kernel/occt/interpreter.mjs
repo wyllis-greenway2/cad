@@ -2681,6 +2681,32 @@ const OPS = {
         places = Array.from({ length: count }, (_, i) => { const s = ((i + 0.5) / count - 0.5) * (hi[axis] - lo[axis]); return here([at.x + way[0] * s, at.y + way[1] * s, at.z + way[2] * s]); });
       }
       const rod = (p, r, from, to) => makeCylinder(r, to - from, p.map((v, i) => v + n[i] * from), n);
+      // (no socket breaks out of its part or into another one: each is tried against the solids as they are now, with a wall of material round it, moved in toward the middle of the face until it has one, else left out)
+      const spare = rim ? (wall() - width - 2 * gap) / 4 : 0.8;
+      if (spare > 0) {
+        const skin = Math.min(0.8, Math.max(0.2, spare));
+        const inside = (solid, probe) => measureVolume(solid.intersect(probe)) >= measureVolume(probe) * 0.999;
+        const fits = (p) => {
+          if (op.kind === "pegs") return inside(first, rod(p, width / 2, -skin, 0)) && (alone && !plate ? true : inside(second, over(rod(p, width / 2 + gap + skin, 0, height + gap + skin))));
+          return inside(first, rod(p, width / 2 + gap + skin, -height - gap - skin, 0)) && (alone && !plate ? true : inside(second, over(rod(p, width / 2 + gap + skin, 0, height + gap + skin))));
+        };
+        const c = face.center, middle = [c.x, c.y, c.z];
+        const kept = [];
+        let moved = 0;
+        for (const p of places) {
+          // (a rim's parts are in the middle of its wall already: one that does not fit there is left out)
+          let found = null;
+          for (let k = 0; k <= (rim ? 0 : 12) && !found; k++) {
+            const q = p.map((v, i) => v + ((middle[i] - v) * k) / 12);
+            if ((k === 0 || kept.every((o) => Math.hypot(...o.map((v, i) => v - q[i])) >= width + 2 * gap + skin)) && fits(q)) found = q;
+            if (found && k > 0) moved++;
+          }
+          if (found) kept.push(found);
+        }
+        if (!kept.length) throw new Error("no room here for a socket clear of the edges: make the parts smaller or shorter");
+        if (moved || kept.length < places.length) ctx.note?.("some parts were moved in or left out, to stay clear of the edges");
+        places = kept;
+      }
       for (const p of places) {
         if (op.kind === "pegs") {
           first = first.fuse(rod(p, width / 2, 0, height));

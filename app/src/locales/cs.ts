@@ -7305,4 +7305,6 @@ export const CS: Record<string, string> = {
   "Adjust photo": "Upravit fotku",
   "Reading the depth": "Čtení hloubky",
   "Looking for shapes": "Hledání tvarů",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "tady není místo pro otvor mimo hrany: zmenšete nebo zkraťte díly",
+  "some parts were moved in or left out, to stay clear of the edges": "některé díly byly posunuty dovnitř nebo vynechány, aby nezasahovaly k hranám",
 };
