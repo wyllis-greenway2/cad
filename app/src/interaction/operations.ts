@@ -1,5 +1,6 @@
 // The operations that take a number (`dec_interaction_spec`): extrude a closed figure, fillet or chamfer lines of the body (one operation: one way is a fillet, the other a chamfer), move, rotate or scale the body.
 // An operation starts from the selection (the menu or a key), shows its number, and is finished by Enter or a click: that adds ONE step to the scene, so it undoes in one go.
+import { isCutSketch } from "../operation/sketchnames.ts";
 import { packSides } from "../shared/pieceside.mjs";
 import { slashPull } from "./slash.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
@@ -1640,13 +1641,17 @@ export function carrySketches(scene: Scene, turns: { axis: 0 | 1 | 2; angle: num
   const used = new Set<Ref>();
   // what is drawn on a face of the body belongs to the body too and goes with it (`in_234`); what merely lies where a face is does not (it has no link)
   // what is drawn on a face of the body goes with it; with one body of several, only what is drawn on a face of that body (`in_277`)
-  const onFace = Object.values(scene.parts).filter((p) => { const pl = p.origin === "drawn" && p.plane ? (scene.parts[p.plane] as { onBody?: boolean; body?: string } | undefined) : undefined; return pl?.onBody === true && (!only || pl.body === only); }).map((p) => p.ref);
+  // a cut's own lines go with the piece that has their face now: a cut can leave the face wholly on the other piece, and carried by the piece that kept the name they were pulled back to it and the move was refused
+  const holds = new Map<string, Set<string>>();
+  for (const f of Object.values(scene.parts)) if (f.kind === "plane" && f.origin === "body" && f.stable && f.of) { const b = scene.parts[f.of]; if (b?.kind === "body" && b.id) holds.set(f.stable, (holds.get(f.stable) ?? new Set()).add(b.id)); }
+  const carrier = (sketch: string | undefined, pl: { body?: string; face?: string }): string | undefined => { const has = sketch && isCutSketch(sketch) && pl.face ? holds.get(pl.face) : undefined; return has && has.size === 1 ? [...has][0] : pl.body; };
+  const onFace = Object.values(scene.parts).filter((p) => { if (p.origin !== "drawn" || !p.plane) return false; const pl = scene.parts[p.plane] as { onBody?: boolean; body?: string; face?: string } | undefined; return pl?.onBody === true && (!only || carrier(p.sketch, pl) === only); }).map((p) => p.ref);
   const parts = [...new Set([...used, ...onFace])].filter((r) => { const p = scene.parts[r]; return p && p.origin === "drawn" && p.movable && (p.kind === "corner" || p.kind === "line" || p.kind === "circle") && !("derived" in p && p.derived) && !!p.plane; });
   if (!parts.length) return [];
   const byPlane = new Map<Ref, Ref[]>();
   for (const r of parts) { const pl = scene.parts[r]!.plane!; byPlane.set(pl, [...(byPlane.get(pl) ?? []), r]); }
   const base = nextId(scene, "p");
-  const moves = [...byPlane.entries()].map(([plane, ps], k): Command => ({ type: "transformFigure", parts: ps, plane, newPlane: drawnRef(`${base}.k${k}`), turns, pivot, translate, ...(bigger !== 1 ? { scale: bigger } : {}) }));
+  const moves = [...byPlane.entries()].map(([plane, ps], k): Command => ({ type: "transformFigure", parts: ps, plane, newPlane: drawnRef(`${base}.k${k}`), turns, pivot, translate, ...(bigger !== 1 ? { scale: bigger } : {}), ...(only && (scene.parts[plane] as { body?: string }).body !== only ? { byFace: true as const } : {}) }));
   // a scale makes the numbers locked on the carried sketch (a length, a distance, a diameter, a radius) as many times bigger too, or they would hold the sketch at its old size
   const carried = new Set<Ref>(parts);
   const sized = bigger === 1 ? [] : scene.relations.filter((r) => r.value !== undefined && ["length", "distance", "diameter", "radius"].includes(r.kind) && r.parts.every((q) => carried.has(q) || (scene.parts[q]?.kind === "line" && carried.has((scene.parts[q] as { a: Ref }).a))));

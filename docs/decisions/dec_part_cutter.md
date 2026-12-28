@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3773, in_3783, in_3826, in_3874, in_3876, in_3890, in_3900, in_3904
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3773, in_3783, in_3826, in_3874, in_3876, in_3890, in_3900, in_3907
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -107,7 +107,7 @@ On blocks, headless. Mended (the AI's own choices, not reviewed): the cutter's b
 
 Mended (the AI's own choices, not reviewed). Over an edge: the surface spanned on the lines lay flat on the top face (it was split into two flat halves, each on a face, and the faces were not given to the spanning), and the clicked points were a millionth of a millimetre off the faces, so what dipped in did not meet them. Bent on one face: spanned on its points it lay on that face; lines on one flat face now go straight through from it.
 
-## Tried on a cylinder (`in_3904`)
+## Tried on a cylinder (`in_3907`)
 
 Headless, nothing changed. Planes, a ring round the side, lines over the top, a line down the side, a wedge by two radii, moving and Auto cut split as drawn. Seen: a wedge drawn down the side to part height cuts a cone from the top's middle, and one down to the bottom rim is closed by a straight line across the bottom, so it comes out smaller than the sector.
 

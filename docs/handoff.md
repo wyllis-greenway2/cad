@@ -12555,4 +12555,17 @@ owner's view of it, one command for the whole run, and a second object.
 
 ## Handoff 3437 — 2026-12-28
 
-`in_3904`: the cutter tried on a cylinder, no code changed (see `dec_part_cutter`). **Run:** headless page checks on a cylinder, check_docs. **Not run:** unit tests, meshes, touch.
+`in_3904`: Reassemble puts standing mates back itself (`session.ts`: mates wait only while bodies stay apart). **Run:** typecheck, check_docs, check_i18n. **Not run:** no tests, nothing in a browser.
+
+## Handoff 3438 — 2026-12-28
+
+Refused move reproduced and fixed (`in_3905`): a cut’s line drawn on a face that the cut left wholly on the other half was carried by the half that kept the body’s name, then pulled back to the face by the face-follow. A cut’s lines now go with the piece that has their face (`carrySketches`, `byFace` on `transformFigure`). Checked with the file sent, in node: both pieces move and turn, one after the other, and the saved text reads back the same. No test written, no test files run.
+
+## Handoff 3439 — 2026-12-28
+
+`in_3906`: weighting the network frames helps. The depth model is promising for outlines and the hollow; its conversion
+to outlines (`depthcut.py`) gets the top wrong.
+
+## Handoff 3440 — 2026-12-28
+
+`in_3907`: the cutter tried on a cylinder, no code changed (see `dec_part_cutter`). **Run:** headless page checks on a cylinder, check_docs. **Not run:** unit tests, meshes, touch.

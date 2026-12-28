@@ -717,7 +717,7 @@ function runOnce(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: 
   if (adrift.length && !next.message) return { ...next, message: adriftSaid(adrift) }; // (several at once are one sentence, not the same one over for each, `in_2689`, `change-delete-first-sketch-no-warning`)
   let odds: string[] = []; // (the standing mates that cannot all hold, `in_329`)
   // standing mates (`in_321`): the ones the change broke are put back in the same step, so one undo takes back the change and the corrections together
-  if (!next.outcome.kernel?.stale && !openExplosion(s.history.scene) && !openExplosion(next.history.scene)) {
+  if (!next.outcome.kernel?.stale && !openExplosion(next.history.scene)) { // (not while bodies are apart; a Reassemble ends that, and its mates are put back with it, `in_3904`)
     const { fixes, atOdds, hard } = standingFixes(next.history, (q) => !!withHistory(s, q).outcome.kernel?.stale);
     odds = atOdds;
     // a change that leaves mates that held with no placement where they all hold is refused, as one that breaks sketch constraints is: the mates are named and nothing is made (`in_330`, `in_331`); a conflict that was already there is not the change's
@@ -850,7 +850,7 @@ function refreshed(s: Session): Session {
   // the answer has come for a change made while it was awaited (the browser): the standing mates it broke are put back now, in the same step as the change (`in_321`, `in_328`: they were not before)
   // (not for a change in the middle of the list, `mid`: the fixes are worked out for the model at the end and were put into the last command of the list, which is not the change, so Ctrl+Z took that command
   // and left the change; and the change was "taken back" by cutting that command off. Such a change is left standing and the sentence below says that a mate is not true: pinned in `docs/roadmap.md`)
-  const apart = !!openExplosion(now.history.scene) || (h.cursor > 0 && !!openExplosion(sceneAt(h, h.cursor - 1))); // (bodies apart, or just put back: no mate is put back or called untrue, `operation/explosion.ts`)
+  const apart = !!openExplosion(now.history.scene); // (bodies apart: no mate is put back or called untrue, `operation/explosion.ts`)
   if (!apart && fresh && s.outcome.kernel?.stale && h.cursor === h.commands.length && h.cursor > 0 && !mid) {
     const { fixes, atOdds, hard } = standingFixes(now.history, (q) => !!withHistory(s, q).outcome.kernel?.stale);
     if (fixes.length) {
