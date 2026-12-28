@@ -16716,3 +16716,8 @@ To the AI's offer: draw the built-in shapes itself, not copy a seller's drawings
 With the file saved while the move is refused (the bigger half of a cut part).
 
 > yes see it is right here, try to move the bigger part
+
+## in_3906 — 2026-12-28 — directive
+Said after the 20-frame combination worked.
+
+> Okay what other tricks could we do to get the quality a bit higher without sacrificing too much more speed? could we have a few high quality samples to help inform things with more weight? Also I had a seperate idea, we have a model that is designed to find depth  in images, it is used in our scan to impression tool in the app on claude/exciting-ptolemy-rdfums branch, what if we actually used that to identify the target object because it might help pull out the close target object from further away things? Maybe that would be a faster more accurate way to get information? and it might also help us get other more useful information too in order to make a better model like for example it could detect the hollow on top of the mug for the mug interior, it might be able to detect the pattern embossed on the outside of the mug too etc.
