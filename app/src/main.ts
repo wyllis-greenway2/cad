@@ -142,7 +142,7 @@ import { createClayButton, createSculptBar } from "./ui/sculptbar.ts";
 import { CAGE_ID, caging } from "./interaction/cage.ts";
 import { DEFORM_ID, deforming as deformOn, type Deforming } from "./interaction/deform.ts";
 import { handIntent, handRaw, looking, type Hand } from "./interaction/inhand.ts";
-import { createDeformUi } from "./ui/deform.ts";
+import { createDeformUi, type Arrow } from "./ui/deform.ts";
 import { DETAIL_ID, detailFound, detailing, welded, type Detailing, type Found } from "./interaction/meshdetail.ts";
 import { createMeshDetailUi } from "./ui/meshdetail.ts";
 import { EXPORT_QUALITY } from "./interaction/exportstl.ts";
@@ -2718,11 +2718,19 @@ function saveKept(): void {
 }
 // Deform cage (`dec_deform_cage`): in hand, the points of a lattice round a body are dragged; Done keeps it as one History step, the cross leaves the body as it was.
 let deformJob: Deforming | null = null;
-let deformDrag: { id: number; handle: number; x: number; y: number; at: Vec3 } | null = null;
+let deformDrag: { id: number; handle: number; axis: 0 | 1 | 2 | null; x: number; y: number; at: Vec3; /** the handle was picked before this press */ was: boolean; moved: boolean } | null = null;
+const deformPicked = new Set<number>(); // (the cage's points that move together)
+let deformAway: { id: number; x: number; y: number } | null = null; // (a press beside the points: let go where it was, it drops the pick)
 let deformPress: Extract<RawInput, { id: number }> | null = null; // (kept for the view, should a second finger come)
 const deformUi = createDeformUi(document.body, {
   flatten: (amount) => { deformJob?.setFlat(amount); if (deformJob && !deformJob.warped()) say("Flatten: nothing to take out, one face is already flat"); deformDraw(); keepDraft(); },
-  points: () => { if (!deformJob) return; const had = deformJob.changed(); deformJob.morePoints(); if (had) say("Cage points moved were put back"); deformDraw(); keepDraft(); },
+  offset: (axis, mm) => {
+    if (!deformJob || !deformPicked.size) return;
+    const by: [number, number, number] = [0, 0, 0];
+    by[axis] = mm - deformJob.offset([...deformPicked])[axis];
+    deformJob.nudge([...deformPicked], by); deformDraw(); keepDraft();
+  },
+  points: () => { if (!deformJob) return; const had = deformJob.changed(); deformPicked.clear(); deformJob.morePoints(); if (had) say("Cage points moved were put back"); deformDraw(); keepDraft(); },
 });
 let deformDrawing = false;
 /** The body as deformed, once a frame however many times the pointer has moved since. */
@@ -2742,7 +2750,31 @@ function deformScreen(): [number, number][] {
   const pj = projector(state.cam, view.size().w, view.size().h), page = host.getBoundingClientRect();
   return deformJob!.handles().map((h) => { const c = pj.project(h.at); return [c[0] + page.left, c[1] + page.top]; });
 }
-function deformDots(): void { if (deformJob) deformUi.draw(deformScreen(), deformDrag?.handle ?? null); }
+/** The middle of the picked points, where the mover stands. */
+function deformMiddle(): Vec3 {
+  const all = deformJob!.handles(), at = [...deformPicked].map((h) => all[h]!.at);
+  return [0, 1, 2].map((k) => at.reduce((sum, p) => sum + p[k]!, 0) / (at.length || 1)) as unknown as Vec3;
+}
+/** The mover's arrows on the page: a way that points at the eye has none. */
+function deformArrows(): Arrow[] {
+  if (!deformJob || !deformPicked.size) return [];
+  const pj = projector(state.cam, view.size().w, view.size().h), page = host.getBoundingClientRect(), middle = deformMiddle(), c = pj.project(middle);
+  const step = state.cam.distance / 100;
+  return ([0, 1, 2] as const).flatMap((axis): Arrow[] => {
+    const p: [number, number, number] = [...middle]; p[axis] += step;
+    const q = pj.project(p), dx = q[0] - c[0], dy = q[1] - c[1], long = Math.hypot(dx, dy);
+    const view1 = pj.ray(c[0], c[1]).d;
+    if (!long || Math.abs(view1[axis]!) > 0.97) return [];
+    const on = (far: number): [number, number] => [c[0] + page.left + (dx / long) * far, c[1] + page.top + (dy / long) * far];
+    return [{ axis, from: on(14), to: on(68) }];
+  });
+}
+function deformDots(): void {
+  if (!deformJob) return;
+  const count = deformJob.handles().length;
+  for (const h of deformPicked) if (h >= count) deformPicked.delete(h);
+  deformUi.draw(deformScreen(), deformPicked, deformArrows(), deformPicked.size ? deformJob.offset([...deformPicked]) : null);
+}
 function deformOpen(): void {
   if (!putDown()) return;
   if (state.op) { state = doApply(state); dirty = true; }
@@ -2752,10 +2784,11 @@ function deformOpen(): void {
   const made = deformOn(scene(state.session), answer, selection(state.session));
   if (!made.ok) return say(made.why);
   deformJob = made.job;
+  deformPicked.clear();
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
   deformDraw();
 }
-function deformEnd(): void { deformJob = null; deformDrag = null; deformPress = null; view.setSculpt(null); deformUi.hide(); dropDraft(); dirty = true; }
+function deformEnd(): void { deformJob = null; deformPicked.clear(); deformAway = null; deformDrag = null; deformPress = null; view.setSculpt(null); deformUi.hide(); dropDraft(); dirty = true; }
 function deformDone(): boolean {
   if (deformJob && !applied(deformJob.command(scene(state.session)))) return false;
   deformEnd();
@@ -2780,27 +2813,61 @@ function deformInput(raw: RawInput): boolean {
     const page = host.getBoundingClientRect(), reach = raw.device === "touch" ? 24 : 12;
     let best = -1, off = reach;
     deformScreen().forEach((p, i) => { const d = Math.hypot(p[0] - page.left - raw.x, p[1] - page.top - raw.y); if (d < off) { off = d; best = i; } });
-    if (best < 0) return false;
-    deformDrag = { id: raw.id, handle: best, x: raw.x, y: raw.y, at: deformJob.handles()[best]!.at };
+    let axis: 0 | 1 | 2 | null = null;
+    if (best < 0) for (const a of deformArrows()) {
+      const px = raw.x + page.left - a.from[0], py = raw.y + page.top - a.from[1], sx = a.to[0] - a.from[0], sy = a.to[1] - a.from[1];
+      const t1 = Math.min(1, Math.max(0, (px * sx + py * sy) / (sx * sx + sy * sy || 1))), d = Math.hypot(px - sx * t1, py - sy * t1); // (how far the pointer is from the arrow)
+      if (d < off) { off = d; axis = a.axis; }
+    }
+    if (best < 0 && axis === null) { deformAway = raw.mods.shift ? null : { id: raw.id, x: raw.x, y: raw.y }; return false; }
+    deformAway = null;
+    // (Shift, or a finger, adds to the pick; a plain click on a point not picked picks it alone; a picked one takes the others with it)
+    const was = best >= 0 && deformPicked.has(best);
+    if (best >= 0 && !was) { if (!raw.mods.shift && raw.device !== "touch") deformPicked.clear(); deformPicked.add(best); }
+    deformDrag = { id: raw.id, handle: best, axis, x: raw.x, y: raw.y, at: axis === null ? deformJob.handles()[best]!.at : deformMiddle(), was, moved: false };
     deformPress = raw;
-    deformJob.grab(best);
+    deformJob.grab([...deformPicked]);
     deformDots();
     return true;
   }
-  if (!deformDrag) return false;
+  if (!deformDrag) {
+    if (raw.kind === "up" && deformAway?.id === raw.id && Math.hypot(raw.x - deformAway.x, raw.y - deformAway.y) < 5 && deformPicked.size) { deformPicked.clear(); deformDots(); }
+    if (raw.kind !== "move") deformAway = null;
+    return false;
+  }
   if (raw.kind === "move") {
-    // (the point follows the pointer across the plane that faces the eye where it was taken)
+    if (!deformDrag.moved && Math.hypot(raw.x - deformDrag.x, raw.y - deformDrag.y) < 3) return true;
+    deformDrag.moved = true;
     const pj = projector(state.cam, view.size().w, view.size().h);
-    const a = pj.ray(deformDrag.x, deformDrag.y), b = pj.ray(raw.x, raw.y), n = pj.ray(view.size().w / 2, view.size().h / 2).d;
-    const meet = (r: { o: readonly number[]; d: readonly number[] }): number[] => {
-      const down = r.d[0]! * n[0]! + r.d[1]! * n[1]! + r.d[2]! * n[2]!;
-      const far = ((deformDrag!.at[0] - r.o[0]!) * n[0]! + (deformDrag!.at[1] - r.o[1]!) * n[1]! + (deformDrag!.at[2] - r.o[2]!) * n[2]!) / (down || 1);
-      return [0, 1, 2].map((k) => r.o[k]! + r.d[k]! * far);
-    };
-    const from = meet(a), to = meet(b);
-    deformJob.drag([to[0]! - from[0]!, to[1]! - from[1]!, to[2]! - from[2]!]);
+    const a = pj.ray(deformDrag.x, deformDrag.y), b = pj.ray(raw.x, raw.y), at = deformDrag.at, axis = deformDrag.axis;
+    if (axis !== null) {
+      // (along the arrow: the place on its line nearest the ray of the pointer)
+      const along = (r: { o: readonly number[]; d: readonly number[] }): number => {
+        const w = [0, 1, 2].map((k) => at[k]! - r.o[k]!), tilt = r.d[axis]!, dw = r.d[0]! * w[0]! + r.d[1]! * w[1]! + r.d[2]! * w[2]!;
+        return (tilt * dw - w[axis]!) / Math.max(1 - tilt * tilt, 0.02);
+      };
+      const by: [number, number, number] = [0, 0, 0];
+      by[axis] = along(b) - along(a);
+      deformJob.drag(by);
+    } else {
+      // (the point follows the pointer across the plane that faces the eye where it was taken)
+      const n = pj.ray(view.size().w / 2, view.size().h / 2).d;
+      const meet = (r: { o: readonly number[]; d: readonly number[] }): number[] => {
+        const down = r.d[0]! * n[0]! + r.d[1]! * n[1]! + r.d[2]! * n[2]!;
+        const far = ((at[0] - r.o[0]!) * n[0]! + (at[1] - r.o[1]!) * n[1]! + (at[2] - r.o[2]!) * n[2]!) / (down || 1);
+        return [0, 1, 2].map((k) => r.o[k]! + r.d[k]! * far);
+      };
+      const from = meet(a), to = meet(b);
+      deformJob.drag([to[0]! - from[0]!, to[1]! - from[1]!, to[2]! - from[2]!]);
+    }
     deformDraw();
     return true;
+  }
+  // let go where it was pressed: a picked point leaves the pick (Shift, a finger) or is picked alone
+  const { handle, was, moved } = deformDrag;
+  if (raw.kind === "up" && !moved && was) {
+    if (raw.mods.shift || raw.device === "touch") deformPicked.delete(handle);
+    else { deformPicked.clear(); deformPicked.add(handle); }
   }
   deformJob.drop(); deformDrag = null; deformPress = null;
   deformDraw(); keepDraft();

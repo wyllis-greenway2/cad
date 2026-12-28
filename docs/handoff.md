@@ -12434,3 +12434,7 @@ Speed: u2net cuts the cutout step from about 55 minutes to 2, and model building
 ## Handoff 3408 — 2026-12-28
 
 `in_3869`. The usual key light is now angle 275 degrees, height 75 degrees (`USUAL_LIGHT`; read as degrees); `view.ts` uses it in place of its own offset. Settings a person has moved are kept. `typecheck`, `check_docs` only.
+
+## Handoff 3409 — 2026-12-28
+
+`in_3870`. Deform cage: points are picked (Shift+click; a tap on a finger) and dragged together; X, Y, Z arrows on the picked ones drag along one way; boxes in the bar take how far (`main.ts` `deformInput`, `ui/deform.ts`, `interaction/deform.ts`). The arrows are the tool's own drawing, not the app's mover. Two `i18n:ok` marks added to the packing thread's errors (missed earlier). `typecheck`, `check_docs`, `check_i18n`, `check_words` only; not tried in a browser. A test calling `grab` with one number is out of date.

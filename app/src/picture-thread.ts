@@ -7,7 +7,7 @@ export function startPicturePacker(): void {
   const waiting = new Map<number, { yes: (packed: string[]) => void; no: (why: Error) => void }>();
   let next = 0;
   const fail = (why: string): void => { setPacker(null); worker.terminate(); for (const w of waiting.values()) w.no(new Error(why)); waiting.clear(); };
-  worker.addEventListener("error", () => fail("the packing thread failed"));
+  worker.addEventListener("error", () => fail("the packing thread failed")); // i18n:ok an error inside the page, never shown
   worker.addEventListener("message", (e: MessageEvent<PackAnswer>) => {
     if ("error" in e.data) return fail(e.data.error);
     waiting.get(e.data.id)?.yes(e.data.packed);

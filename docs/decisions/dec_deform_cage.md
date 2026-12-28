@@ -15,6 +15,8 @@ On a thin part the points are moved in columns through the thickness, so the par
 
 Flatten measures the warp from the face that lies smoothest (the back of a carved panel), so a raised border or relief on the other face is not taken for warp. The lattice lines up with the smallest rectangle round the part.
 
+Several points can be picked (Shift, or a tap on a finger) and move together; X, Y and Z arrows and number boxes move the picked ones along one way (`in_3870`).
+
 ## Rationale
 
 The owner wants to change the overall form of a detailed mesh without redoing its surface.

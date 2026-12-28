@@ -22,10 +22,14 @@ export interface Deforming {
   buffers(): Shape;
   net(): Float32Array;
   handles(): readonly { at: V3; points: number[] }[];
-  /** a handle taken hold of; `by` from there; let go */
-  grab(handle: number): void;
+  /** handles taken hold of, to move together; `by` from there; let go */
+  grab(handles: readonly number[]): void;
   drag(by: V3): void;
   drop(): void;
+  /** how far these handles stand from where the cage had them, in the world (their middle) */
+  offset(handles: readonly number[]): V3;
+  /** these handles moved by `by`, one thing to undo */
+  nudge(handles: readonly number[], by: V3): void;
   flat(): number;
   /** whether there is any warp to speak of for Flatten to take out */
   warped(): boolean;
@@ -115,6 +119,7 @@ export function deforming(s: Scene, answer: KernelAnswer | null | undefined, sel
   const past: Deform[] = [], future: Deform[] = [];
   let held: { from: Deform; points: number[] } | null = null;
   const keep = (): void => { past.push(df); future.length = 0; };
+  const pointsOf = (picked: readonly number[]): number[] => { const all = handles(df, mesh); return picked.flatMap((h) => all[h]?.points ?? []); };
   return {
     ok: true,
     job: {
@@ -122,9 +127,14 @@ export function deforming(s: Scene, answer: KernelAnswer | null | undefined, sel
       buffers: () => shape(deformed(df, mesh, moving)),
       net: () => netOf(df, mesh),
       handles: () => handles(df, mesh),
-      grab(handle) { const h = handles(df, mesh)[handle]; held = h ? { from: df, points: h.points } : null; },
+      grab(picked) { const points = pointsOf(picked); held = points.length ? { from: df, points } : null; },
       drag(by) { if (held) df = moved(held.from, held.points, by); },
       drop() { if (held && df !== held.from) { past.push(held.from); future.length = 0; } held = null; },
+      offset(picked) {
+        const points = pointsOf(picked), q = [0, 1, 2].map((k) => points.reduce((sum, p) => sum + df.d[3 * p + k]!, 0) / (points.length || 1));
+        return [0, 1, 2].map((k) => df.x[k]! * q[0]! + df.y[k]! * q[1]! + df.z[k]! * q[2]!) as V3;
+      },
+      nudge(picked, by) { const points = pointsOf(picked); if (!points.length || by.every((v) => v === 0)) return; keep(); df = moved(df, points, by); },
       flat: () => df.flat,
       warped: () => warpOf(df) > 0.002 * df.warp[0]! * 2,
       setFlat(amount) { if (amount === df.flat) return; keep(); df = { ...df, flat: amount }; },

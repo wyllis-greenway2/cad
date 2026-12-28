@@ -16534,3 +16534,7 @@ With a screenshot of the ⋯ list open over the Light and quality window.
 ## in_3869 — 2026-12-28 — directive
 
 > Can we have it default to light angle of 275%, and light height of 75%
+
+## in_3870 — 2026-12-28 — directive
+
+> there is a thing called a deform cage under body operations. Can we have it so that the verticies of that cage can be selected with shift to select may so that they can be moved together? Can we also offer the xyz mover tool in order to move the selected ones with precision?
