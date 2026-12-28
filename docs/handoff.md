@@ -12430,3 +12430,7 @@ measurements, a second object, and folding `calibrate.py` and `track.py` into on
 
 Speed: u2net cuts the cutout step from about 55 minutes to 2, and model building is under 2 minutes
 (`prototypes/scan-fresh/fit/README.md`). Its licence goes in `docs/licenses.md` before the app uses it.
+
+## Handoff 3408 — 2026-12-28
+
+`in_3869`. The usual key light is now angle 275 degrees, height 75 degrees (`USUAL_LIGHT`; read as degrees); `view.ts` uses it in place of its own offset. Settings a person has moved are kept. `typecheck`, `check_docs` only.

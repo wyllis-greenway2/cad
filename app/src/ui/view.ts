@@ -921,14 +921,11 @@ export function createView(host: HTMLElement) {
     active.up.set(...b.up);
     active.lookAt(...cam.target);
     active.updateProjectionMatrix();
-    // (the key light stands up and to the left of the eye; a person can put it anywhere round the view and at any height, `dec_look_controls`)
+    // (where the key light stands round the view and how high: the usual place, or where a person has put it, `dec_look_controls`)
     const { lightTurnDeg: turn, lightUpDeg: up, lightBright, lightSoft, allGloss } = settings.view;
-    if (turn === null && up === null) key.position.set(...([0, 1, 2].map((i) => eye[i]! - b.right[i]! * 0.7 * cam.distance + b.up[i]! * 0.9 * cam.distance) as unknown as Vec3));
-    else {
-      const rad = Math.PI / 180, az = (turn ?? USUAL_LIGHT.turn) * rad, el = (up ?? USUAL_LIGHT.up) * rad;
-      const back = [0, 1, 2].map((i) => eye[i]! - cam.target[i]!), long = Math.hypot(...back) || 1;
-      key.position.set(...([0, 1, 2].map((i) => cam.target[i]! + cam.distance * ((back[i]! / long) * Math.sin(el) + (b.right[i]! * Math.cos(az) + b.up[i]! * Math.sin(az)) * Math.cos(el))) as unknown as Vec3));
-    }
+    const rad = Math.PI / 180, az = (turn ?? USUAL_LIGHT.turn) * rad, el = (up ?? USUAL_LIGHT.up) * rad;
+    const back = [0, 1, 2].map((i) => eye[i]! - cam.target[i]!), long = Math.hypot(...back) || 1;
+    key.position.set(...([0, 1, 2].map((i) => cam.target[i]! + cam.distance * ((back[i]! / long) * Math.sin(el) + (b.right[i]! * Math.cos(az) + b.up[i]! * Math.sin(az)) * Math.cos(el))) as unknown as Vec3));
     key.intensity = settings.light.key * lightBright;
     ambient.intensity = settings.light.ambient * Math.PI * lightSoft;
     fill.intensity = settings.light.fill * lightSoft;

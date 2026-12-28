@@ -16530,3 +16530,7 @@ One Scan Part row in the ⋯ list, opening a choice of three, each with a small 
 With a screenshot of the ⋯ list open over the Light and quality window.
 
 > Okay lets remove the lighting settings from the settings area, because you would need to be in the real world view context to see what it looks like. Also if you open the lighting menu while the ... menu is open it conflicts and open behind it. If we reused the code so these menus worked all the same, the history menu has a method to handle if two menus want the same spot in order to avoid these conflicts.
+
+## in_3869 — 2026-12-28 — directive
+
+> Can we have it default to light angle of 275%, and light height of 75%
