@@ -97,6 +97,9 @@ export interface Seam { key: Ref; lines: Ref[]; sheets: Vec3[][] }
 /** How far past the point where lines of one seam meet each of them is run on. */
 const MEET = 0.01;
 
+/** A click lands a millionth of a millimetre off the face, and a surface that stops that short of it cuts nothing: a number that close to a round one is the round one. */
+const clean = (x: number): number => { const r = Math.round(x * 1000) / 1000; return Math.abs(x - r) < 1e-5 ? r : x; };
+
 /** The plan of the cut, or why there is none. Lines that join end to end are one seam; a seam that ends on an earlier one cuts only the pieces its lines are on. */
 export function planCut(s: AppState): Plan | string {
   if (s.partCut?.trim) return SAY.none; // (its lines cut nothing)
@@ -113,7 +116,7 @@ export function planCut(s: AppState): Plan | string {
   const moved = planes.find((p) => p!.through)?.body; // (a sheet moved by its handles knows its body: its lines may stand off it now)
   const body = Object.values(sc.parts).flatMap((p) => (p.kind === "body" && p.bbox ? [p] : [])).filter((b) => (moved !== undefined ? b.id === moved : points.every((p) => [0, 1, 2].every((i) => p[i]! >= b.bbox!.min[i]! - 0.05 && p[i]! <= b.bbox!.max[i]! + 0.05)))).sort((a, b) => size(a) - size(b))[0];
   if (!body?.id) return SAY.face;
-  const low = body.bbox!.min, high = body.bbox!.max, near = (p: Vec3): Vec3 => [p[0] - low[0]!, p[1] - low[1]!, p[2] - low[2]!];
+  const low = body.bbox!.min, high = body.bbox!.max, near = (p: Vec3): Vec3 => [clean(p[0] - low[0]!), clean(p[1] - low[1]!), clean(p[2] - low[2]!)];
   const across = Math.hypot(...[0, 1, 2].map((a) => high[a]! - low[a]!)), margin = Math.max(2, across * 0.08);
   const plan: Plan = { strokes: [], body: body.id, sheets: [], seams: [], into: scale(over[0]?.normals[0] ?? normalOfPlane(planes[0]!), -1) };
   const ends = (k: number): Vec3[] => [every[k]![0]!, every[k]![every[k]!.length - 1]!];
@@ -178,6 +181,15 @@ export function planCut(s: AppState): Plan | string {
     const branched = used.some((k) => ends(k).some((p) => used.filter((j) => ends(j).some((q) => same(p, q))).length > 2));
     const sheet = (pts: readonly Vec3[]): void => { plan.sheets.push([...pts]); };
     if (through) {
+      const done = throughSeam(used, every as Vec3[][], on, { box, wide, margin, branched });
+      if (typeof done === "string") return done;
+      done.sheets.forEach(sheet);
+      plan.strokes.push(...done.strokes.map((x) => ({ ...x, p: x.p.map(near), ...(x.faces ? { faces: x.faces.map((f) => f.map(near)) } : {}) })));
+      close();
+      continue;
+    }
+    // (lines over one flat face only, bent or not: they go straight through from it, as lines sketched on it do; spanned on their points they would lie on the face and cut nothing)
+    if (used.some((k) => over[k]) && chain(used.map((k) => every[k]!)).pts.length > 2 && wayOff(used.flatMap((k) => every[k]!), on)) {
       const done = throughSeam(used, every as Vec3[][], on, { box, wide, margin, branched });
       if (typeof done === "string") return done;
       done.sheets.forEach(sheet);
@@ -284,7 +296,7 @@ function throughSeam(used: number[], every: Vec3[][], on: Plane[], fit: { box: {
   let pts = chain(used.map((k) => every[k]!)).pts;
   const closed = isClosed(pts);
   if (closed) pts = pts.slice(0, -1);
-  const face = on[0]!.surface?.normals[0] ?? normalOfPlane(on[0]!), into = scale(face, -1); // (the face the lines are drawn on)
+  const face = wayOff(pts, on) ?? on[0]!.surface?.normals[0] ?? normalOfPlane(on[0]!), into = scale(face, -1); // (the face the lines are drawn on)
   const whole = (at: Vec3, n: Vec3): ReturnType<typeof throughSeam> => {
     const sides = corners.map((c) => dot(sub(c, at), n));
     if (Math.max(...sides) < 0.05 || Math.min(...sides) > -0.05) return SAY.miss;
@@ -319,6 +331,8 @@ function throughSeam(used: number[], every: Vec3[][], on: Plane[], fit: { box: {
 }
 
 const onOneFace = (pts: readonly Vec3[], face: Vec3): boolean => pts.every((p) => Math.abs(dot(sub(p, pts[0]!), face)) < 1e-3);
+/** The way out of the one flat face all these points lie on, or null. A line over the surface knows the surface's ways out along it (slanted at an edge); a sketched one its plane's. */
+const wayOff = (pts: readonly Vec3[], on: readonly Plane[]): Vec3 | null => on.flatMap((p) => p.surface?.normals ?? [normalOfPlane(p)]).find((f) => onOneFace(pts, f)) ?? null;
 /** The points of these lines of the cut. */
 const ofLines = (sc: Scene, refs: readonly Ref[]): Vec3[] => drawn(sc, refs).flatMap((l) => surfaceRun(sc, l)?.pts ?? pointsOf(sc, l) ?? []);
 const middleOf = (pts: readonly Vec3[]): Vec3 => [0, 1, 2].map((i) => (Math.min(...pts.map((p) => p[i]!)) + Math.max(...pts.map((p) => p[i]!))) / 2) as unknown as Vec3;
@@ -425,7 +439,9 @@ function surfaceSeam(s: AppState, used: number[], every: Vec3[][], over: ({ pts:
   // (the triangles over a loop are worked out from every three of its points: kept to a number that is quick)
   for (let off = 0.1; pts.length > 48; off *= 2) pts = thinned([...pts, pts[0]!], off).slice(0, -1);
   const lift = pts.map((p) => add(p, scale(normal(p), fit.margin))); // (out past the surface, further than the straight pieces cut under it)
-  const spanned = (twoPlanes(pts, Math.max(0.5, Math.hypot(...sub(fit.box.high, fit.box.low)) * 0.02)) ?? [pts]).flatMap((half) => spanLoop(half, [])); // (in triangles: points put on a round face are a little off one plane)
+  // (two flat halves, unless one of them lies on a face of the part: that one would cut nothing)
+  const split = twoPlanes(pts, Math.max(0.5, Math.hypot(...sub(fit.box.high, fit.box.low)) * 0.02)), lain = split?.some((half) => known.some((f) => half.every((p) => Math.abs(dot(sub(p, f.at), f.n)) < 0.05)));
+  const spanned = (split && !lain ? split : [pts]).flatMap((half) => spanLoop(half, known)); // (in triangles: points put on a round face are a little off one plane; none laid flat on a face of the part where another way spans them, or it would cut nothing)
   const rim = pts.flatMap((p, k): Vec3[][] => { const m = (k + 1) % pts.length; return [[p, pts[m]!, lift[m]!], [p, lift[m]!, lift[k]!]]; }).filter((t) => Math.hypot(...cross(sub(t[1]!, t[0]!), sub(t[2]!, t[0]!))) > 1e-3);
   return { pts, faces: [...spanned, ...rim], sheets: merged(spanned), rim, out };
 }
