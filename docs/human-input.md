@@ -16772,3 +16772,8 @@ Answering "Should I try a pilot of about 10 tiles to see whether they tile and c
 After the pilot tiles, to the offer of a catalog picker.
 
 > Okay lets start with just textures. Can you imagine up a bunch of beautiful ornate carvings and I can select the ones I like? are you a good AI model for that or should we go to an image based AI model to help us?
+
+## in_3917 — 2026-12-28 — directive
+Choosing from the twenty textures of `docs/catalog/texture_prompts.md` (1 acanthus river, 3 lotus and bud, 15 star and rosette).
+
+> Start with 1, 3, 15

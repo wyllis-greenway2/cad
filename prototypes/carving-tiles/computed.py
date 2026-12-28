@@ -1,4 +1,4 @@
-# Tiles computed from their geometry (throwaway): flutes, dentil, guilloche, egg and dart. One repeat each, exact ends.
+# Tiles computed from their geometry (throwaway): flutes, dentil, guilloche, egg and dart, star and rosette. One repeat each, exact ends.
 # python computed.py outdir
 import sys, numpy as np
 from lib import save_height, seam, shade
@@ -46,8 +46,28 @@ def egg_and_dart(w=180):
     h[y <= 30] = 0.9; h[y >= 232] = 0.5
     return h
 
+def star_rosette(S=512):
+    """Eight-point stars (two squares) with a moulded rim and a rosette, tip to tip, a small rosette in each cross between."""
+    x, y = grid(S, S); u, v = np.abs(x - S / 2), np.abs(y - S / 2)
+    a = S / 2 / np.sqrt(2)  # so that the points meet the next star's
+    d = np.minimum(np.maximum(u, v) - a, (u + v - np.sqrt(2) * a) / np.sqrt(2))  # to the star's outline, inside < 0
+    h = np.where(d < 0, 0.28, 0.08)
+    for at, half, high in ((0.0, S * 0.026, 0.72), (-S * 0.062, S * 0.013, 0.5)):  # the outer rim and an inner bead
+        off = np.abs(d - at)
+        h = np.where(off < half, np.maximum(h, 0.2 + (high - 0.2) * dome(off, half) ** 0.6), h)
+    for cx, cy, R, n in [(S / 2, S / 2, S * 0.24, 8)] + [(i * S, j * S, S * 0.13, 4) for i in (0, 1) for j in (0, 1)]:
+        dx, dy = x - cx, y - cy; r = np.hypot(dx, dy); th = np.arctan2(dy, dx)
+        for turn, size, base, rise in ((0, 1.0, 0.3, 0.34), (np.pi / n, 0.64, 0.46, 0.38)):  # two rings of petals
+            w = np.pi / n; local = (th - turn + w) % (2 * w) - w
+            edge = R * size * (0.6 + 0.4 * np.clip(np.cos(local / w * np.pi / 2), 0, 1) ** 0.6)
+            petal = base + rise * np.sqrt(np.clip(1 - (local / w) ** 2, 0, 1)) * (0.4 + 0.6 * np.sin(np.pi * np.clip(r / edge, 0, 1)))
+            petal -= 0.07 * dome(np.abs(local) * r, R * 0.04)  # the rib
+            h = np.where(r < edge, np.maximum(h, petal), h)
+        h = np.where(r < R * 0.22, np.maximum(h, 0.62 + 0.36 * dome(r, R * 0.22)), h)
+    return h
+
 if __name__ == "__main__":
-    for f in (flutes, dentil, guilloche, egg_and_dart):
+    for f in (flutes, dentil, guilloche, egg_and_dart, star_rosette):
         h = f(); save_height(h, f"{sys.argv[1]}/{f.__name__}.png")
         shade(np.tile(h, (1, 4)), 26).save(f"{sys.argv[1]}/{f.__name__}_x4.png")
         print(f.__name__, h.shape[::-1], "join", round(seam(h), 2))

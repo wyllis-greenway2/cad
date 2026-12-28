@@ -12611,3 +12611,8 @@ pictures added to `prototypes/carving-tiles`. **Run:** the prototype's scripts, 
 
 `in_3916`: twenty carving textures imagined, as image-generator prompts (`docs/catalog/texture_prompts.md`); waiting for the person to choose.
 **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3450 — 2026-12-28
+
+`in_3917`: textures 1, 3 and 15 chosen. 15 computed (`prototypes/carving-tiles/star_rosette.png`); 1 and 3 wait for pictures from an
+image generator. **Run:** the prototype's script, check_docs. **Not run:** no tests, nothing in the app.

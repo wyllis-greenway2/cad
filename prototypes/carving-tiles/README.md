@@ -5,7 +5,7 @@
 Run from this folder: `python3 computed.py <outdir>`;
 `python3 phototile.py photo ../../app/src/scan3d/model/depth-anything-v2-small.onnx <outdir> name mode x0 y0 x1 y1 [pmin pmax]`.
 `LONG` sets how many points the depth is read at; `BAND="x0 y0 x1 y1"` cuts a border out after the whole crop is read.
-Needs numpy, Pillow, onnxruntime. The PNGs here are 16-bit height tiles (white = high): four computed, and six (`m_*`) from museum
+Needs numpy, Pillow, onnxruntime. The PNGs here are 16-bit height tiles (white = high): five computed (`star_rosette`, chosen by the person, `in_3917`, repeats both ways), and six (`m_*`) from museum
 pictures, listed below. A first six photo tiles were made from the pictures sent with `in_3914`, which are not ours: not kept.
 
 | Tile | Object | Licence as the museum's record gives it | Command (photo at the size fetched) |
