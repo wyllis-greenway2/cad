@@ -108,6 +108,21 @@ export const SHAPES: Partial<Record<Profile, Section>> = {
   crown: shape([0, 0.16], [0.08, 0.16], ...curve(0.08 + EDGE, 0.55, 0.24, 0.7, hollow, 10), [0.55 + EDGE, 0.62], ...curve(0.6, 0.9, 0.62, 1, half, 10), [0.9 + EDGE, 0.8], [1, 0.8]),
 };
 
+/** level, then down and back: a dip (half an ellipse, from `low` to `high` and back) */
+const dip = (s: number): [number, number] => [(1 - Math.cos(s * Math.PI)) / 2, Math.sin(s * Math.PI)];
+/** a flat face with three round flutes run along it */
+const fluted = [0.3, 0.5, 0.7].flatMap((mid) => curve(mid - 0.07, mid + 0.07, 1, 0.45, dip, 8));
+
+/** The catalog's further sections (`interaction/mouldings.ts`): drawn from the classical curves (ovolo, ogee, cove, scotia), no seller's drawing copied. A trim made from one keeps a copy. */
+export const MORE_SHAPES = {
+  ovolo: shape([0, 0.2], [0.12, 0.2], ...curve(0.12 + EDGE, 0.86, 0.28, 0.92, bulge, 14), [0.86 + EDGE, 1], [1, 1]),
+  scotia: shape([0, 0.9], [0.12, 0.9], ...curve(0.12 + EDGE, 0.82, 0.8, 0.15, dip, 16), [0.82 + EDGE, 1], [1, 1]),
+  ogeeCrown: shape([0, 0.12], [0.06, 0.12], ...curve(0.06 + EDGE, 0.4, 0.18, 0.5, hollow, 10), ...curve(0.4 + EDGE, 0.72, 0.5, 0.82, bulge, 10).slice(1), [0.72 + EDGE, 0.68], [0.78, 0.68], ...curve(0.78 + EDGE, 0.92, 0.72, 1, half, 8), [0.92 + EDGE, 0.86], [1, 0.86]),
+  colonial: shape([0, 0.3], ...curve(0.02, 0.16, 0.35, 0.65, half, 8), [0.16 + EDGE, 0.45], [0.55, 0.65], ...curve(0.55 + EDGE, 0.72, 0.65, 0.82, hollow, 8), ...curve(0.72 + EDGE, 0.87, 0.82, 1, bulge, 8).slice(1), [1, 1]),
+  fluted: shape([0, 0.7], [0.07, 0.7], [0.07 + EDGE, 1], ...fluted, [0.93 - EDGE, 1], [0.93, 0.7], [1, 0.7]),
+  ogeeBase: shape([0, 1], [0.6, 1], [0.6 + EDGE, 0.9], ...curve(0.64, 0.78, 0.9, 0.68, bulge, 8), ...curve(0.78 + EDGE, 0.92, 0.68, 0.46, hollow, 8), [0.92 + EDGE, 0.3], [1, 0.3]),
+} satisfies Record<string, Section>;
+
 /** How high a section given as points stands at `u`. */
 function on(section: Section, u: number): number {
   const i = section.findIndex((q) => q[0] >= u);

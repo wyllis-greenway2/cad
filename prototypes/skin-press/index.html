@@ -1,0 +1,626 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Press-on skin prototype</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#20242a;color:#e8eaed;font:13px system-ui,sans-serif}
+  #bar{position:fixed;left:0;right:0;top:0;padding:6px 8px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:#2b3038;z-index:2}
+  button,.file{background:#3a414c;color:inherit;border:1px solid #525b68;border-radius:6px;padding:4px 9px;cursor:pointer;font:inherit}
+  button.on{background:#3b82f6;border-color:#3b82f6}
+  label{display:flex;gap:5px;align-items:center;white-space:nowrap}
+  input[type=range]{width:90px}
+  input[type=file]{display:none}
+  #view{position:fixed;left:0;right:0;bottom:0}
+  canvas{position:absolute;left:0;top:0;touch-action:none}
+  #hint{position:fixed;left:8px;bottom:8px;max-width:560px;background:#000a;padding:6px 9px;border-radius:6px;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="bar">
+  <span id="modes"></span>
+  <button id="undo">Undo</button>
+  <button id="clear">Clear</button>
+  <label>Brush <input id="brush" type="range" min="10" max="200" value="70"></label>
+  <label>Steepest <input id="angle" type="range" min="20" max="89" value="75"><output id="angleOut"></output></label>
+  <label>Drape <input id="drape" type="range" min="0" max="100" value="0"><output id="drapeOut"></output></label>
+  <label>Reach hidden <input id="reach" type="range" min="0" max="60" value="25"></label>
+  <label>See-through <input id="ghost" type="range" min="0" max="100" value="40"></label>
+  <label><input id="bare" type="checkbox">Only on bare surface</label>
+  <label><input id="show" type="checkbox">Show stretch</label>
+  <label class="file">Picture…<input id="pic" type="file" accept="image/*"></label>
+  <label class="file">Mesh (STL, OBJ)…<input id="mesh" type="file" accept=".stl,.obj"></label>
+</div>
+<div id="view"><canvas id="gl"></canvas><canvas id="over"></canvas></div>
+<div id="hint"></div>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const view = $("view"), glc = $("gl"), over = $("over"), o2 = over.getContext("2d");
+const gl = glc.getContext("webgl2", { antialias: true });
+if (!gl) document.body.textContent = "This prototype needs WebGL 2.";
+
+// ---------------- mesh ----------------
+let P, N, T, nv, adj, vtris;
+
+/** Halve every edge longer than `long` (both sides alike, so a closed mesh stays closed). */
+function refine(V, F, long, cap) {
+  for (let pass = 0; pass < 10 && F.length / 3 < cap; pass++) {
+    const mids = new Map(), next = [];
+    const d2 = (a, b) => (V[3*a]-V[3*b])**2 + (V[3*a+1]-V[3*b+1])**2 + (V[3*a+2]-V[3*b+2])**2;
+    const mid = (a, b) => {
+      if (!(d2(a, b) > long * long)) return -1;
+      const key = a < b ? a + "," + b : b + "," + a;
+      let m = mids.get(key);
+      if (m === undefined) { m = V.length / 3; for (let k = 0; k < 3; k++) V.push((V[3*a+k] + V[3*b+k]) / 2); mids.set(key, m); }
+      return m;
+    };
+    for (let t = 0; t < F.length; t += 3) {
+      let c = [F[t], F[t+1], F[t+2]], m = [mid(c[0], c[1]), mid(c[1], c[2]), mid(c[2], c[0])];
+      const n = m.filter((x) => x >= 0).length;
+      if (n === 0) next.push(...c);
+      else if (n === 3) next.push(c[0], m[0], m[2], m[0], c[1], m[1], m[2], m[1], c[2], m[0], m[1], m[2]);
+      else {
+        // turn until the edge not to be cut (two cuts) is the last, or the one cut is the first
+        let k = 0;
+        while (n === 1 ? m[k] < 0 : m[(k + 2) % 3] >= 0) k++;
+        const [a, b, d] = [c[k], c[(k+1)%3], c[(k+2)%3]], [ab, bd] = [m[k], m[(k+1)%3]];
+        if (n === 1) next.push(a, ab, d, ab, b, d);
+        else next.push(ab, b, bd, a, ab, bd, a, bd, d);
+      }
+    }
+    const grew = next.length !== F.length;
+    F = next;
+    if (!grew) break;
+  }
+  return [V, F];
+}
+
+function setMesh(V, F) {
+  P = Float32Array.from(V); T = Uint32Array.from(F); nv = P.length / 3; N = new Float32Array(P.length);
+  const sets = Array.from({ length: nv }, () => new Set());
+  vtris = Array.from({ length: nv }, () => []);
+  for (let t = 0; t < T.length; t += 3) {
+    const [a, b, c] = [T[t], T[t+1], T[t+2]];
+    const u = sub3(b, a), v = sub3(c, a), n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]];
+    for (const i of [a, b, c]) { vtris[i].push(t); for (let k = 0; k < 3; k++) N[3*i+k] += n[k]; }
+    sets[a].add(b).add(c); sets[b].add(a).add(c); sets[c].add(a).add(b);
+  }
+  for (let i = 0; i < nv; i++) { const l = Math.hypot(N[3*i], N[3*i+1], N[3*i+2]) || 1; for (let k = 0; k < 3; k++) N[3*i+k] /= l; }
+  adj = sets.map((s) => [...s]);
+  gl.bindBuffer(gl.ARRAY_BUFFER, posBuf); gl.bufferData(gl.ARRAY_BUFFER, P, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, nrmBuf); gl.bufferData(gl.ARRAY_BUFFER, N, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, T, gl.STATIC_DRAW);
+  layers.length = 0; history.length = 0; solving = null; zdirty = true; openLayer = null;
+}
+function sub3(a, b) { return [P[3*a]-P[3*b], P[3*a+1]-P[3*b+1], P[3*a+2]-P[3*b+2]]; }
+
+/** A made head with a steep nose whose underside is hidden from the front, eye hollows and lips. */
+function headMesh() {
+  const phi = (1 + Math.sqrt(5)) / 2;
+  let V = [-1,phi,0, 1,phi,0, -1,-phi,0, 1,-phi,0, 0,-1,phi, 0,1,phi, 0,-1,-phi, 0,1,-phi, phi,0,-1, phi,0,1, -phi,0,-1, -phi,0,1];
+  let F = [0,11,5, 0,5,1, 0,1,7, 0,7,10, 0,10,11, 1,5,9, 5,11,4, 11,10,2, 10,7,6, 7,1,8, 3,9,4, 3,4,2, 3,2,6, 3,6,8, 3,8,9, 4,9,5, 2,4,11, 6,2,10, 8,6,7, 9,8,1];
+  for (let level = 0; level < 6; level++) {
+    const mids = new Map(), next = [];
+    const mid = (a, b) => { const key = a < b ? a + "," + b : b + "," + a; let m = mids.get(key); if (m === undefined) { m = V.length / 3; for (let k = 0; k < 3; k++) V.push((V[3*a+k] + V[3*b+k]) / 2); mids.set(key, m); } return m; };
+    for (let t = 0; t < F.length; t += 3) { const [a, b, c] = [F[t], F[t+1], F[t+2]], ab = mid(a, b), bc = mid(b, c), ca = mid(c, a); next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca); }
+    F = next;
+  }
+  const g = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2) - (((y - cy) / sy) ** 2));
+  for (let i = 0; i < V.length; i += 3) {
+    const l = Math.hypot(V[i], V[i+1], V[i+2]);
+    let x = V[i] / l * 75, y = V[i+1] / l * 100, z = V[i+2] / l * 80;
+    if (z > 0) {
+      const front = Math.min(1, z / 40);
+      z -= 13 * front * (g(x, y, -27, 18, 15, 10) + g(x, y, 27, 18, 15, 10));
+      z += 7 * front * (g(x, y, -27, 18, 7, 5) + g(x, y, 27, 18, 7, 5));
+      z += 7 * front * g(x, y, 0, 36, 45, 7);
+      z += front * (6 * g(x, y, 0, -44, 20, 4) + 5 * g(x, y, 0, -54, 17, 4) + 8 * g(x, y, 0, -80, 22, 14));
+      // the nose: grows from the bridge to the tip, steep at the sides, and droops so its underside is hidden
+      const ramp = Math.max(0, Math.min(1, (34 - y) / 52)), below = y < -18 ? Math.exp(-(((y + 18) / 8) ** 2)) : 1;
+      const nose = front * ramp * below * Math.exp(-((Math.abs(x) / (7 + 6 * ramp)) ** 4));
+      z += 34 * nose; y -= 11 * nose * ramp * ramp;
+    }
+    V[i] = x; V[i+1] = y; V[i+2] = z;
+  }
+  return [V, F];
+}
+
+/** STL (binary or text) or OBJ: corners at one place joined, centred, sized to the head's size, refined. */
+function readMesh(name, buf) {
+  let pts = [], tris = [];
+  if (/\.obj$/i.test(name)) {
+    for (const line of new TextDecoder().decode(buf).split("\n")) {
+      const w = line.trim().split(/\s+/);
+      if (w[0] === "v") pts.push(+w[1], +w[2], +w[3]);
+      else if (w[0] === "f") { const c = w.slice(1).map((s) => { const i = parseInt(s, 10); return i < 0 ? pts.length / 3 + i : i - 1; }); for (let k = 2; k < c.length; k++) tris.push(c[0], c[k-1], c[k]); }
+    }
+  } else {
+    const d = new DataView(buf), n = buf.byteLength >= 84 ? d.getUint32(80, true) : 0;
+    if (84 + 50 * n === buf.byteLength) for (let t = 0; t < n; t++) for (let k = 0; k < 9; k++) pts.push(d.getFloat32(96 + 50 * t + 4 * k, true));
+    else for (const m of new TextDecoder().decode(buf).matchAll(/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g)) pts.push(+m[1], +m[2], +m[3]);
+    for (let i = 0; i < pts.length / 3; i++) tris.push(i);
+    for (let i = 0; i < pts.length; i += 3) { const y = pts[i+1]; pts[i+1] = pts[i+2]; pts[i+2] = -y; } // STL is usually z up
+  }
+  if (!tris.length) throw new Error("no triangles found");
+  const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  pts.forEach((v, i) => { lo[i%3] = Math.min(lo[i%3], v); hi[i%3] = Math.max(hi[i%3], v); });
+  const size = Math.max(hi[0]-lo[0], hi[1]-lo[1], hi[2]-lo[2]), k = 200 / size;
+  const V = [], ids = new Map(), map = [];
+  for (let i = 0; i < pts.length; i += 3) {
+    const p = [0, 1, 2].map((j) => (pts[i+j] - (lo[j] + hi[j]) / 2) * k), key = p.map((v) => Math.round(v * 1000)).join(",");
+    let id = ids.get(key);
+    if (id === undefined) { id = V.length / 3; V.push(...p); ids.set(key, id); }
+    map.push(id);
+  }
+  const F = [];
+  for (let t = 0; t < tris.length; t += 3) { const c = [map[tris[t]], map[tris[t+1]], map[tris[t+2]]]; if (c[0] !== c[1] && c[1] !== c[2] && c[2] !== c[0]) F.push(...c); }
+  return refine(V, F, 2.5, 200000);
+}
+
+// ---------------- view ----------------
+let R = [1,0,0, 0,1,0, 0,0,1], scale = 3, W = 1, H = 1, zbuf = null, zdirty = true;
+const toView = (x, y, z) => [R[0]*x+R[1]*y+R[2]*z, R[3]*x+R[4]*y+R[5]*z, R[6]*x+R[7]*y+R[8]*z];
+const fromView = (x, y, z) => [R[0]*x+R[3]*y+R[6]*z, R[1]*x+R[4]*y+R[7]*z, R[2]*x+R[5]*y+R[8]*z];
+let SX, SY, SZ; // every vertex on the screen (CSS pixels) and its nearness
+
+function turn(dx, dy) {
+  const mul = (a, b) => [0,1,2].flatMap((r) => [0,1,2].map((c) => a[3*r]*b[c] + a[3*r+1]*b[3+c] + a[3*r+2]*b[6+c]));
+  const a = dx * 0.008, b = dy * 0.008, c = Math.cos(a), s = Math.sin(a), d = Math.cos(b), e = Math.sin(b);
+  R = mul([1,0,0, 0,d,-e, 0,e,d], mul([c,0,s, 0,1,0, -s,0,c], R));
+  zdirty = true; openLayer = null;
+}
+
+/** Screen places and a depth buffer, to know what is seen. */
+function look() {
+  if (!zdirty) return;
+  zdirty = false;
+  SX = new Float32Array(nv); SY = new Float32Array(nv); SZ = new Float32Array(nv);
+  for (let i = 0; i < nv; i++) { const v = toView(P[3*i], P[3*i+1], P[3*i+2]); SX[i] = W/2 + v[0]*scale; SY[i] = H/2 - v[1]*scale; SZ[i] = v[2]; }
+  zbuf = new Float32Array(W * H).fill(-1e9);
+  for (let t = 0; t < T.length; t += 3) {
+    const a = T[t], b = T[t+1], c = T[t+2];
+    const x0 = Math.max(0, Math.floor(Math.min(SX[a], SX[b], SX[c]))), x1 = Math.min(W-1, Math.ceil(Math.max(SX[a], SX[b], SX[c])));
+    const y0 = Math.max(0, Math.floor(Math.min(SY[a], SY[b], SY[c]))), y1 = Math.min(H-1, Math.ceil(Math.max(SY[a], SY[b], SY[c])));
+    const den = (SY[b]-SY[c])*(SX[a]-SX[c]) + (SX[c]-SX[b])*(SY[a]-SY[c]);
+    if (Math.abs(den) < 1e-9) continue;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const u = ((SY[b]-SY[c])*(x-SX[c]) + (SX[c]-SX[b])*(y-SY[c])) / den, v = ((SY[c]-SY[a])*(x-SX[c]) + (SX[a]-SX[c])*(y-SY[c])) / den, w = 1-u-v;
+      if (u < -0.01 || v < -0.01 || w < -0.01) continue;
+      const z = u*SZ[a] + v*SZ[b] + w*SZ[c];
+      if (z > zbuf[y*W+x]) zbuf[y*W+x] = z;
+    }
+  }
+}
+function seen(i) {
+  const x = Math.round(SX[i]), y = Math.round(SY[i]);
+  return x >= 0 && y >= 0 && x < W && y < H && SZ[i] >= zbuf[y*W+x] - 2.5;
+}
+const facing = (i) => R[6]*N[3*i] + R[7]*N[3*i+1] + R[8]*N[3*i+2];
+function vertexAt(x, y) {
+  look();
+  let best = -1, z = -1e9;
+  for (let i = 0; i < nv; i++) if (Math.abs(SX[i]-x) < 8 && Math.abs(SY[i]-y) < 8 && SZ[i] > z && seen(i)) { best = i; z = SZ[i]; }
+  return best;
+}
+
+// ---------------- picture and layers ----------------
+let picture = drawnFace(), place = { x: 0, y: -5, w: 120, a: 0 }; // where the picture stands, in view units
+const height = () => place.w * picture.height / picture.width;
+function drawnFace() {
+  const c = document.createElement("canvas"); c.width = 600; c.height = 800;
+  const g = c.getContext("2d");
+  g.fillStyle = "#f3dcc0"; g.fillRect(0, 0, 600, 800);
+  g.strokeStyle = "#8884"; g.lineWidth = 2;
+  for (let x = 0; x <= 600; x += 50) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 800); g.stroke(); }
+  for (let y = 0; y <= 800; y += 50) { g.beginPath(); g.moveTo(0, y); g.lineTo(600, y); g.stroke(); }
+  g.lineCap = "round";
+  for (const s of [-1, 1]) {
+    const x = 300 + s * 135;
+    g.fillStyle = "#fff"; g.beginPath(); g.ellipse(x, 285, 62, 32, 0, 0, 7); g.fill();
+    g.fillStyle = "#2a6f97"; g.beginPath(); g.arc(x, 285, 26, 0, 7); g.fill();
+    g.fillStyle = "#111"; g.beginPath(); g.arc(x, 285, 11, 0, 7); g.fill();
+    g.strokeStyle = "#4a2c1a"; g.lineWidth = 18; g.beginPath(); g.moveTo(x - 70, 215); g.quadraticCurveTo(x, 185, x + 70, 215); g.stroke();
+  }
+  g.strokeStyle = "#a9715a"; g.lineWidth = 8; g.beginPath(); g.moveTo(270, 270); g.lineTo(255, 480); g.quadraticCurveTo(300, 515, 345, 480); g.lineTo(330, 270); g.stroke();
+  g.fillStyle = "#b03a48"; g.beginPath(); g.moveTo(205, 610); g.quadraticCurveTo(300, 555, 395, 610); g.quadraticCurveTo(300, 690, 205, 610); g.fill();
+  return c;
+}
+
+const layers = [], history = [];
+let openLayer = null; // the layer the present view's strokes go into
+let solving = null;
+function newLayer() {
+  return { q: new Float32Array(2*nv), p: new Float32Array(2*nv), mask: new Float32Array(nv), seen: new Uint8Array(nv), bad: new Float32Array(nv), pins: new Set(), place: { ...place, h: height() }, stroke: new Uint8Array(W*H), dirty: true,
+    qb: gl.createBuffer(), mb: gl.createBuffer(), sb: gl.createBuffer() };
+}
+function remember() {
+  history.push(layers.map((l) => [l, l.q.slice(), l.p.slice(), l.mask.slice(), l.seen.slice(), new Set(l.pins), l.stroke.slice()]));
+  if (history.length > 20) history.shift();
+}
+function undo() {
+  const was = history.pop(); if (!was) return;
+  solving = null; openLayer = null; layers.length = 0;
+  for (const [l, q, p, mask, s, pins, stroke] of was) { Object.assign(l, { q, p, mask, seen: s, pins, stroke, dirty: true }); layers.push(l); }
+}
+
+/** Brush over the model: what is seen, faces the view enough and stands under the picture takes it. */
+function press(x, y) {
+  look();
+  if (!openLayer) { openLayer = newLayer(); layers.push(openLayer); }
+  const l = openLayer, r = +$("brush").value, min = Math.cos(+$("angle").value * Math.PI / 180);
+  for (let j = Math.max(0, Math.floor(y-r)); j <= Math.min(H-1, y+r); j++) for (let i = Math.max(0, Math.floor(x-r)); i <= Math.min(W-1, x+r); i++) if ((i-x)**2 + (j-y)**2 <= r*r) l.stroke[j*W+i] = 1;
+  const c = Math.cos(l.place.a), s = Math.sin(l.place.a);
+  for (let i = 0; i < nv; i++) {
+    if (l.mask[i] || (SX[i]-x)**2 + (SY[i]-y)**2 > r*r || facing(i) < min || !seen(i)) continue;
+    const qx = (SX[i] - W/2) / scale, qy = (H/2 - SY[i]) / scale, dx = qx - l.place.x, dy = qy - l.place.y;
+    if (Math.abs(c*dx + s*dy) > l.place.w/2 || Math.abs(c*dy - s*dx) > l.place.h/2) continue;
+    if ($("bare").checked && layers.some((o) => o !== l && o.mask[i])) continue;
+    l.mask[i] = 1; l.seen[i] = 1; l.q[2*i] = l.p[2*i] = qx; l.q[2*i+1] = l.p[2*i+1] = qy;
+  }
+  l.dirty = true;
+}
+
+/** Corners in order of their distance over the surface from the starts, up to `limit` (with a small heap). */
+function reachOut(starts, limit, allow) {
+  const dist = new Map(), heap = [];
+  const put = (d, i, from) => { heap.push([d, i, from]); for (let k = heap.length - 1; k > 0;) { const up = (k-1) >> 1; if (heap[up][0] <= heap[k][0]) break; [heap[up], heap[k]] = [heap[k], heap[up]]; k = up; } };
+  const take = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; for (let k = 0;;) { let m = 2*k+1; if (m >= heap.length) break; if (m+1 < heap.length && heap[m+1][0] < heap[m][0]) m++; if (heap[k][0] <= heap[m][0]) break; [heap[k], heap[m]] = [heap[m], heap[k]]; k = m; } } return top; };
+  const order = [];
+  for (const i of starts) put(0, i, -1);
+  while (heap.length) {
+    const [d, i, from] = take();
+    if (dist.has(i)) continue;
+    dist.set(i, d); order.push([i, d, from]);
+    for (const j of adj[i]) {
+      const next = d + Math.hypot(P[3*i]-P[3*j], P[3*i+1]-P[3*j+1], P[3*i+2]-P[3*j+2]);
+      if (next <= limit && !dist.has(j) && (!allow || allow(j))) put(next, j, i);
+    }
+  }
+  return order;
+}
+
+/** After a stroke: the picture is carried on over what is beside it and hidden or too steep, inside where the brush went. */
+function carry(l) {
+  look();
+  const starts = []; for (let i = 0; i < nv; i++) if (l.mask[i]) starts.push(i);
+  const limit = +$("reach").value;
+  if (!starts.length || !limit) return;
+  const under = (i) => { const x = Math.round(SX[i]), y = Math.round(SY[i]); return x >= 0 && y >= 0 && x < W && y < H && l.stroke[y*W+x] === 1; };
+  for (const [i, , from] of reachOut(starts, limit, (j) => l.mask[j] || under(j))) {
+    if (l.mask[i] || from < 0) continue;
+    // carried on from the neighbour it was reached from, by its length over the surface, the way the picture was going there
+    const [gx, gy] = stepQ(l, from, i);
+    l.mask[i] = 1; l.q[2*i] = l.p[2*i] = l.q[2*from] + gx; l.q[2*i+1] = l.p[2*i+1] = l.q[2*from+1] + gy;
+  }
+  l.dirty = true;
+}
+function stepQ(l, from, to) {
+  const e = sub3(to, from), len = Math.hypot(...e);
+  const v = toView(...e);
+  let x = v[0], y = v[1];
+  const m = Math.hypot(x, y);
+  if (m < 0.2 * len) { // seen end on: take the way the picture last went
+    for (const j of adj[from]) if (l.mask[j]) { x = l.q[2*from] - l.q[2*j]; y = l.q[2*from+1] - l.q[2*j+1]; if (Math.hypot(x, y) > 1e-4) break; }
+  }
+  const k = len / (Math.hypot(x, y) || 1);
+  return [x * k, y * k];
+}
+
+// ---------------- even stretch (as rigid as possible) ----------------
+/** A solver over the layer's triangles; `free(i)` says which corners may move, `hold(i)` how strongly each is drawn to where it was seen. */
+function solver(l, free, hold) {
+  const tris = [], link = new Map();
+  const at = (i) => { let a = link.get(i); if (!a) link.set(i, a = []); return a; };
+  const done = new Set();
+  for (let i = 0; i < nv; i++) if (l.mask[i] && free(i)) for (const t of vtris[i]) {
+    if (done.has(t)) continue; done.add(t);
+    const c = [T[t], T[t+1], T[t+2]];
+    if (!c.every((v) => l.mask[v])) continue;
+    const u = sub3(c[1], c[0]), v = sub3(c[2], c[0]), lu = Math.hypot(...u);
+    if (lu < 1e-6) continue;
+    const x = (u[0]*v[0] + u[1]*v[1] + u[2]*v[2]) / lu, y = Math.sqrt(Math.max(0, v[0]**2 + v[1]**2 + v[2]**2 - x*x));
+    if (y < 1e-6) continue;
+    const rest = [[0, 0], [lu, 0], [x, y]], tri = { c, rest, e: [], cos: 1, sin: 0 };
+    for (let k = 0; k < 3; k++) {
+      const a = k, b = (k+1)%3, o = (k+2)%3;
+      const ax = rest[a][0]-rest[o][0], ay = rest[a][1]-rest[o][1], bx = rest[b][0]-rest[o][0], by = rest[b][1]-rest[o][1];
+      const w = Math.min(10, Math.max(0.05, (ax*bx + ay*by) / (Math.abs(ax*by - ay*bx) || 1e-9))); // the cotangent facing the edge
+      const rx = rest[a][0]-rest[b][0], ry = rest[a][1]-rest[b][1];
+      tri.e.push({ i: c[a], j: c[b], w, rx, ry });
+      at(c[a]).push({ j: c[b], w, tri, rx, ry });
+      at(c[b]).push({ j: c[a], w, tri, rx: -rx, ry: -ry });
+    }
+    tris.push(tri);
+  }
+  // laid out flat in typed arrays: this loop runs hundreds of times over tens of thousands of corners
+  const moving = Int32Array.from([...link.keys()].filter(free));
+  const from = new Int32Array(moving.length + 1);
+  moving.forEach((i, k) => { from[k+1] = from[k] + link.get(i).length; });
+  const n = from[moving.length], J = new Int32Array(n), Tn = new Int32Array(n), We = new Float64Array(n), Rx = new Float64Array(n), Ry = new Float64Array(n);
+  const index = new Map(tris.map((t, k) => [t, k]));
+  moving.forEach((i, k) => link.get(i).forEach((e, m) => { const at = from[k] + m; J[at] = e.j; Tn[at] = index.get(e.tri); We[at] = e.w; Rx[at] = e.rx; Ry[at] = e.ry; }));
+  const nt = tris.length, EI = new Int32Array(3*nt), EJ = new Int32Array(3*nt), EW = new Float64Array(3*nt), EX = new Float64Array(3*nt), EY = new Float64Array(3*nt), Cos = new Float64Array(nt), Sin = new Float64Array(nt);
+  tris.forEach((t, k) => t.e.forEach((e, m) => { const at = 3*k + m; EI[at] = e.i; EJ[at] = e.j; EW[at] = e.w; EX[at] = e.rx; EY[at] = e.ry; }));
+  const held = Float64Array.from(moving, hold);
+  return () => {
+    const q = l.q, p = l.p;
+    for (let t = 0; t < nt; t++) {
+      let a = 0, b = 0;
+      for (let e = 3*t; e < 3*t + 3; e++) { const i = 2*EI[e], j = 2*EJ[e], dx = q[i]-q[j], dy = q[i+1]-q[j+1]; a += EW[e] * (dx*EX[e] + dy*EY[e]); b += EW[e] * (dy*EX[e] - dx*EY[e]); }
+      const len = Math.sqrt(a*a + b*b) || 1; Cos[t] = a / len; Sin[t] = b / len;
+    }
+    let most = 0;
+    for (let k = 0; k < moving.length; k++) {
+      const i = 2*moving[k], h = held[k];
+      let sx = h * p[i], sy = h * p[i+1], sw = h;
+      for (let e = from[k]; e < from[k+1]; e++) { const j = 2*J[e], c = Cos[Tn[e]], d = Sin[Tn[e]], w = We[e]; sx += w * (q[j] + c*Rx[e] - d*Ry[e]); sy += w * (q[j+1] + d*Rx[e] + c*Ry[e]); sw += w; }
+      const dx = 1.6 * (sx/sw - q[i]), dy = 1.6 * (sy/sw - q[i+1]);
+      q[i] += dx; q[i+1] += dy;
+      const far = Math.max(Math.abs(dx), Math.abs(dy)); if (far > most) most = far;
+    }
+    l.dirty = true;
+    return most;
+  };
+}
+/** Drape the layer: at 0 what was seen stays exactly as seen; at 100 the stretch is shared evenly. Pins hold. */
+function drape(l) {
+  if (!l) return;
+  const d = +$("drape").value / 100;
+  for (let i = 0; i < nv; i++) if (l.mask[i] && !l.pins.has(i)) { l.q[2*i] = l.p[2*i]; l.q[2*i+1] = l.p[2*i+1]; }
+  l.dirty = true;
+  const k = (1 - d) / Math.max(d, 0.05), h = 0.0002 + 0.02 * k * k;
+  const step = solver(l, (i) => !l.pins.has(i) && !(d === 0 && l.seen[i]), (i) => d > 0 && l.seen[i] ? h : 0);
+  solving = { step, left: 500 };
+}
+
+// ---------------- pins and the pull brush ----------------
+/** Whether the layer shows picture at this corner (the skin's corners run on a little past the picture's edge). */
+function covers(l, i) {
+  if (!l.mask[i]) return false;
+  const c = Math.cos(l.place.a), s = Math.sin(l.place.a), dx = l.q[2*i] - l.place.x, dy = l.q[2*i+1] - l.place.y;
+  return Math.abs(c*dx + s*dy) <= l.place.w/2 && Math.abs(c*dy - s*dx) <= l.place.h/2;
+}
+function pin(x, y) {
+  const i = vertexAt(x, y);
+  if (i < 0) return;
+  // a pin near the press takes that pin away
+  for (const l of layers) for (const j of l.pins) if (Math.hypot(SX[j]-x, SY[j]-y) < 10 && seen(j)) { remember(); l.pins.delete(j); return; }
+  for (let k = layers.length - 1; k >= 0; k--) if (covers(layers[k], i)) { remember(); layers[k].pins.add(i); return; }
+}
+let pull = null;
+function startPull(x, y, even) {
+  const i = vertexAt(x, y);
+  if (i < 0) return;
+  const l = [...layers].reverse().find((o) => covers(o, i));
+  if (!l) return;
+  remember(); solving = null; openLayer = null;
+  const r = +$("brush").value / scale;
+  const region = reachOut([i], r, (j) => l.mask[j] === 1);
+  const near = new Map(region.map(([v, d]) => [v, (1 - (d / r) ** 2) ** 2]));
+  pull = { l, i, near, x, y, step: even ? solver(l, (v) => near.has(v) && !l.pins.has(v), () => 0) : null };
+}
+const area = (q, t) => (q[2*T[t+1]]-q[2*T[t]]) * (q[2*T[t+2]+1]-q[2*T[t]+1]) - (q[2*T[t+2]]-q[2*T[t]]) * (q[2*T[t+1]+1]-q[2*T[t]+1]);
+function movePull(x, y) {
+  const { l, i, near } = pull, dx = (x - pull.x) / scale, dy = -(y - pull.y) / scale;
+  pull.x = x; pull.y = y;
+  if (pull.step) { for (let k = 0; k < 4; k++) pull.step(); return; }
+  // the pointer's move, laid on the surface
+  const n = toView(N[3*i], N[3*i+1], N[3*i+2]), dz = -(n[0]*dx + n[1]*dy) / Math.max(0.25, n[2]);
+  const t = fromView(dx, dy, dz);
+  // how the picture runs over the surface here
+  const nn = [N[3*i], N[3*i+1], N[3*i+2]], a = Math.abs(nn[0]) < 0.9 ? [1,0,0] : [0,1,0], da = a[0]*nn[0]+a[1]*nn[1]+a[2]*nn[2];
+  let e1 = a.map((v, k) => v - nn[k]*da); const l1 = Math.hypot(...e1); e1 = e1.map((v) => v / l1);
+  const e2 = [nn[1]*e1[2]-nn[2]*e1[1], nn[2]*e1[0]-nn[0]*e1[2], nn[0]*e1[1]-nn[1]*e1[0]];
+  const dot = (u, v) => u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
+  let A = 0, B = 0, C = 0, ux = 0, uy = 0, vx = 0, vy = 0;
+  for (const j of adj[i]) if (l.mask[j]) {
+    const e = sub3(j, i), s = dot(e, e1), u = dot(e, e2), qx = l.q[2*j]-l.q[2*i], qy = l.q[2*j+1]-l.q[2*i+1];
+    A += s*s; B += s*u; C += u*u; ux += qx*s; uy += qx*u; vx += qy*s; vy += qy*u;
+  }
+  const det = A*C - B*B;
+  if (!(det > 1e-9)) return;
+  const ts = dot(t, e1), tu = dot(t, e2), ms = (C*ts - B*tu) / det, mu = (A*tu - B*ts) / det;
+  const mx = ux*ms + uy*mu, my = vx*ms + vy*mu;
+  // never fold the picture over itself: the move is halved until no triangle turns over
+  const tris = new Set(); for (const v of near.keys()) for (const f of vtris[v]) if (l.mask[T[f]] && l.mask[T[f+1]] && l.mask[T[f+2]]) tris.add(f);
+  const up = [...tris].filter((f) => area(l.q, f) > 0), before = l.q.slice();
+  for (let k = 1; k > 0.05; k /= 2) {
+    l.q.set(before);
+    for (const [v, w] of near) if (!l.pins.has(v)) { l.q[2*v] -= mx*w*k; l.q[2*v+1] -= my*w*k; }
+    if (up.every((f) => area(l.q, f) > 0)) { l.dirty = true; return; }
+  }
+  l.q.set(before);
+}
+
+/** How far from true size the picture is at each corner: 0 true, 1 doubled, halved or folded. */
+function measure(l) {
+  l.bad.fill(0);
+  for (let t = 0; t < T.length; t += 3) {
+    const c = [T[t], T[t+1], T[t+2]];
+    if (!c.every((v) => l.mask[v])) continue;
+    const u = sub3(c[1], c[0]), v = sub3(c[2], c[0]), lu = Math.hypot(...u), x = (u[0]*v[0]+u[1]*v[1]+u[2]*v[2]) / lu, y = Math.sqrt(Math.max(1e-12, v[0]**2+v[1]**2+v[2]**2 - x*x));
+    const ax = (l.q[2*c[1]]-l.q[2*c[0]]) / lu, cx = (l.q[2*c[1]+1]-l.q[2*c[0]+1]) / lu;
+    const bx = (l.q[2*c[2]]-l.q[2*c[0]] - ax*x) / y, dx = (l.q[2*c[2]+1]-l.q[2*c[0]+1] - cx*x) / y;
+    const E = (ax+dx)/2, F = (ax-dx)/2, G = (cx+bx)/2, Hh = (cx-bx)/2, s1 = Math.hypot(E, Hh) + Math.hypot(F, G), s2 = Math.hypot(E, Hh) - Math.hypot(F, G);
+    const bad = s2 <= 0 ? 1 : Math.min(1, Math.max(1/s2 - 1, s1 - 1, 0));
+    for (const i of c) l.bad[i] = Math.max(l.bad[i], bad);
+  }
+}
+
+// ---------------- drawing ----------------
+function shader(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+const prog = gl.createProgram();
+gl.attachShader(prog, shader(gl.VERTEX_SHADER, `#version 300 es
+  layout(location=0) in vec3 pos; layout(location=1) in vec3 nrm; layout(location=2) in vec2 q; layout(location=3) in float mask; layout(location=4) in float bad;
+  uniform mat3 R; uniform vec2 sc; out vec3 n; out vec2 vq; out float vm; out float vb;
+  void main(){ vec3 v = R*pos; n = R*nrm; vq = q; vm = mask; vb = bad; gl_Position = vec4(v.xy*sc, -v.z/1000.0, 1.0); }`));
+gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `#version 300 es
+  precision highp float; in vec3 n; in vec2 vq; in float vm; in float vb;
+  uniform bool skin; uniform bool stretch; uniform vec4 pl; uniform float ang; uniform sampler2D tex; out vec4 o;
+  void main(){
+    float light = 0.35 + 0.65*abs(dot(normalize(n), normalize(vec3(0.3,0.45,0.85))));
+    if (!skin) { o = vec4(vec3(0.72,0.73,0.76)*light, 1); return; }
+    if (vm < 0.999) discard;
+    vec2 d = vq - pl.xy; float c = cos(ang), s = sin(ang);
+    vec2 uv = vec2((c*d.x + s*d.y)/pl.z + 0.5, 0.5 - (c*d.y - s*d.x)/pl.w);
+    vec4 t = texture(tex, uv);
+    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
+    vec3 col = stretch ? mix(vec3(0.2,0.75,0.35), vec3(0.9,0.15,0.1), smoothstep(0.1,0.8,vb)) : t.rgb;
+    o = vec4(col*light, stretch ? 1.0 : t.a);
+  }`));
+gl.linkProgram(prog);
+if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+const U = (n) => gl.getUniformLocation(prog, n);
+const posBuf = gl.createBuffer(), nrmBuf = gl.createBuffer(), idxBuf = gl.createBuffer(), tex = gl.createTexture();
+function upload() {
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+  for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+}
+function attr(at, buf, size) { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, size, gl.FLOAT, false, 0, 0); }
+
+let mode = "turn", pointer = null;
+function draw() {
+  if (solving) { let most = 1; const began = performance.now(); while (solving.left > 0 && most >= 0.008 && performance.now() - began < 30) { most = solving.step(); solving.left--; } if (solving.left <= 0 || most < 0.008) solving = null; }
+  gl.viewport(0, 0, glc.width, glc.height);
+  gl.clearColor(0.125, 0.14, 0.165, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+  gl.useProgram(prog);
+  gl.uniformMatrix3fv(U("R"), false, [R[0],R[3],R[6], R[1],R[4],R[7], R[2],R[5],R[8]]);
+  gl.uniform2f(U("sc"), 2*scale/W, 2*scale/H);
+  attr(0, posBuf, 3); attr(1, nrmBuf, 3);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idxBuf);
+  for (const at of [2, 3, 4]) gl.disableVertexAttribArray(at);
+  gl.uniform1i(U("skin"), 0); gl.disable(gl.BLEND);
+  gl.drawElements(gl.TRIANGLES, T.length, gl.UNSIGNED_INT, 0);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniform1i(U("skin"), 1); gl.uniform1i(U("stretch"), $("show").checked ? 1 : 0);
+  for (const l of layers) {
+    if (l.dirty) {
+      if ($("show").checked) measure(l);
+      for (const [buf, data] of [[l.qb, l.q], [l.mb, l.mask], [l.sb, l.bad]]) { gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); }
+      l.dirty = false;
+    }
+    attr(2, l.qb, 2); attr(3, l.mb, 1); attr(4, l.sb, 1);
+    gl.uniform4f(U("pl"), l.place.x, l.place.y, l.place.w, l.place.h); gl.uniform1f(U("ang"), l.place.a);
+    gl.drawElements(gl.TRIANGLES, T.length, gl.UNSIGNED_INT, 0);
+  }
+  // over the model: the standing picture, the pins, the brush
+  const k = window.devicePixelRatio || 1;
+  o2.setTransform(k, 0, 0, k, 0, 0); o2.clearRect(0, 0, W, H);
+  const ghost = +$("ghost").value / 100;
+  if (ghost && (mode === "press" || mode === "picture")) {
+    o2.save(); o2.globalAlpha = ghost; o2.translate(W/2 + place.x*scale, H/2 - place.y*scale); o2.rotate(-place.a);
+    o2.drawImage(picture, -place.w*scale/2, -height()*scale/2, place.w*scale, height()*scale); o2.restore();
+  }
+  if (layers.some((l) => l.pins.size)) {
+    look();
+    o2.fillStyle = "#ffd60a"; o2.strokeStyle = "#000";
+    for (const l of layers) for (const i of l.pins) if (seen(i)) { o2.beginPath(); o2.arc(SX[i], SY[i], 5, 0, 7); o2.fill(); o2.stroke(); }
+  }
+  if (pointer && (mode === "press" || mode === "pull" || mode === "even")) { o2.strokeStyle = "#fff"; o2.beginPath(); o2.arc(pointer[0], pointer[1], +$("brush").value, 0, 7); o2.stroke(); }
+  requestAnimationFrame(draw);
+}
+
+// ---------------- hands ----------------
+const MODES = [
+  ["turn", "Turn", "Drag turns the model, the wheel zooms. In any tool a right drag turns too."],
+  ["picture", "Place picture", "Drag moves the standing picture; the wheel sizes it, Shift + wheel turns it."],
+  ["press", "Press", "Brush over the model to press the picture on. Turn the model and press again for another side."],
+  ["pin", "Pin", "Click the skin to hold that spot; click a pin to take it away. Then raise Drape."],
+  ["pull", "Pull", "Drag the pressed picture over the surface."],
+  ["even", "Even out", "Brush over bunched or smeared places to relax them."],
+];
+function setMode(m) {
+  mode = m;
+  for (const b of $("modes").children) b.classList.toggle("on", b.dataset.m === m);
+  $("hint").textContent = MODES.find((x) => x[0] === m)[2];
+}
+for (const [m, name] of MODES) { const b = document.createElement("button"); b.textContent = name; b.dataset.m = m; b.onclick = () => setMode(m); $("modes").append(b, " "); }
+
+const spot = (e) => { const r = over.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+let drag = null;
+over.addEventListener("contextmenu", (e) => e.preventDefault());
+over.addEventListener("pointerdown", (e) => {
+  if (drag) return;
+  over.setPointerCapture(e.pointerId);
+  const [x, y] = spot(e);
+  drag = { id: e.pointerId, x, y, as: e.button === 0 ? mode : "turn" };
+  if (drag.as === "press") { remember(); solving = null; press(x, y); }
+  if (drag.as === "pin") pin(x, y);
+  if (drag.as === "pull" || drag.as === "even") startPull(x, y, drag.as === "even");
+});
+over.addEventListener("pointermove", (e) => {
+  const [x, y] = spot(e); pointer = [x, y];
+  if (!drag || drag.id !== e.pointerId) return;
+  if (drag.as === "turn") turn(x - drag.x, y - drag.y);
+  if (drag.as === "picture") { place.x += (x - drag.x) / scale; place.y -= (y - drag.y) / scale; openLayer = null; }
+  if (drag.as === "press") press(x, y);
+  if ((drag.as === "pull" || drag.as === "even") && pull) movePull(x, y);
+  drag.x = x; drag.y = y;
+});
+const up = (e) => {
+  if (!drag || drag.id !== e.pointerId) return;
+  if (drag.as === "press" && openLayer) { carry(openLayer); drape(openLayer); }
+  drag = null; pull = null;
+};
+over.addEventListener("pointerup", up);
+over.addEventListener("pointercancel", up);
+over.addEventListener("pointerleave", () => { pointer = null; });
+over.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  const k = Math.exp(-(e.deltaY || e.deltaX) * 0.001);
+  if (mode === "picture") { if (e.shiftKey) place.a += (e.deltaY || e.deltaX) * 0.001; else place.w *= k; }
+  else { scale *= k; zdirty = true; }
+  openLayer = null;
+}, { passive: false });
+
+$("undo").onclick = undo;
+$("clear").onclick = () => { remember(); layers.length = 0; openLayer = null; solving = null; };
+window.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); } });
+const outs = () => { $("angleOut").textContent = $("angle").value + "°"; $("drapeOut").textContent = $("drape").value + "%"; };
+$("angle").oninput = outs;
+$("drape").oninput = outs;
+$("drape").onchange = () => { if (layers.length) { remember(); drape(layers[layers.length - 1]); } };
+$("show").onchange = () => { for (const l of layers) l.dirty = true; };
+$("pic").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  const bmp = await createImageBitmap(f), k = Math.min(1, 2048 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  picture = c; upload(); layers.length = 0; history.length = 0; openLayer = null; solving = null; setMode("picture");
+};
+$("mesh").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { setMesh(...readMesh(f.name, await f.arrayBuffer())); fit(); } catch (err) { alert("This mesh cannot be read: " + err.message); }
+};
+
+/** The whole mesh in the window, from the front. */
+function fit() {
+  let far = 0;
+  for (let i = 0; i < nv; i++) far = Math.max(far, Math.hypot(P[3*i], P[3*i+1], P[3*i+2]));
+  R = [1,0,0, 0,1,0, 0,0,1]; scale = Math.min(W, H) / (2.2 * far); zdirty = true; openLayer = null;
+}
+
+function size() {
+  view.style.top = $("bar").offsetHeight + "px";
+  W = view.clientWidth; H = view.clientHeight;
+  const k = window.devicePixelRatio || 1;
+  for (const c of [glc, over]) { c.width = W*k; c.height = H*k; c.style.width = W + "px"; c.style.height = H + "px"; }
+  zdirty = true; openLayer = null;
+}
+window.addEventListener("resize", () => { size(); for (const l of layers) l.stroke = new Uint8Array(W*H); });
+
+size();
+scale = Math.min(W, H) / 250;
+setMesh(...headMesh());
+upload();
+outs();
+setMode("turn");
+draw();
+</script>
+</body>
+</html>

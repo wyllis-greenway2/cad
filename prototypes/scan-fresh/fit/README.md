@@ -195,3 +195,20 @@ Network only on disputed frames (`dispute.py`, `in_3912`), over depth + edge fit
 180-frame BiRefNet model (not ground truth), median / 95% / 99% in mm: depth + edges 0.60 / 1.71 / 1.85; plus BiRefNet
 on 20 evenly spaced 0.62 / 1.37 / 1.55; on 20 disputed 0.66 / 1.56 / 1.71. **Disputed frames were no better than even
 spacing**, probably because the fitted outlines start from the model and so agree with it (median mismatch 0.2%).
+
+Edge-to-surface step, first version (`edgefit.py`, `in_3918`): moves the mesh itself onto image edges, 180 frames, six
+rounds, about 90 s (frame reading included). Outer-surface gap to the 180-frame BiRefNet model (`score.py`), median /
+95% / 99% mm: depth 60 start 0.69 / 1.64 / 2.55, after 0.64 / 1.61 / 2.00; depth 20 start 0.86 / 3.75 / 7.64, after
+0.79 / 2.41 / 9.03; depth + cutouts + carve 0.61 / 1.71 / 1.85. **Not yet better to look at**: a ridge round the rim,
+lumps at the foot, a ragged handle. It cannot change the mesh's topology, so holes in a rough start stay. Depth-only
+starts also hold a closed pocket inside the mug, left out of the score.
+
+Edge step, second version (`in_3919`): an edge counts only where the object's colours end, the lowest 6 mm stay,
+more smoothing, at most 4 mm from the start. Fewer lumps at the foot; rim ridge and ragged handle remain; gaps
+(median / 95% / 99% mm) depth 60: 0.65 / 1.71 / 2.49, depth 20: 0.79 / 2.41 / 7.50. **No real gain**: not used.
+
+## One command (`run.py`, `in_3927`)
+`run.py EMPTY_PAGE_VIDEO OBJECT_VIDEO DEPTH_MODEL.onnx WORKDIR` gives `WORKDIR/model.stl`; no cut-out network, nothing
+from earlier runs. Second mug scan, 4 cores, 673 s: page positions 101, lens 33, follow the page 135, find the object
+58 (`locate.py`), depth on 60 frames 162, rough model 34, fit edges in 180 frames 51, final model 99. Gap to the
+180-frame BiRefNet model: median 0.60 mm, 95% 1.72, 99% 1.85. Size 112 x 91 x 94 mm (not measured on the real mug).

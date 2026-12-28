@@ -12614,5 +12614,61 @@ pictures added to `prototypes/carving-tiles`. **Run:** the prototype's scripts, 
 
 ## Handoff 3450 — 2026-12-28
 
-`in_3917`: textures 1, 3 and 15 chosen. 15 computed (`prototypes/carving-tiles/star_rosette.png`); 1 and 3 wait for pictures from an
+`in_3918`: the edge step is fast and nudges the numbers the right way, with visible faults at rim, foot and handle.
+Next if pursued: keep only edges with the right inside and outside colours, leave the foot alone, smooth more.
+
+## Handoff 3451 — 2026-12-28
+
+`in_3919`: the edge step is still behind depth + `hybrid.py` + carve; parked. Next: one command and a timed full run,
+then a second object.
+
+`in_3911`: picture on a surface, then carve. Read the code; proposal in `q_surface_picture`, awaiting the human.
+Only change in code: the Carve face window stays on a press outside it (`interaction/carving.ts`); the view still cannot
+be turned while it is open (that needs it as a side panel, step 1). Worked on `claude/brave-archimedes-61si2o`, moved up
+to `claude/exciting-ptolemy-rdfums`. No tests run.
+
+## Handoff 3452 — 2026-12-28
+
+`in_3920`: a skin tool comes first. Proposal written in `q_surface_picture` (sticker, repeating material, full wrap);
+offered a prototype of the sticker on a statue mesh, not started. No code changed, no tests run.
+
+## Handoff 3453 — 2026-12-28
+
+`in_3921`: skin tool planned (`dec_skin_tool`, replaces `q_surface_picture`; `docs/skin_plan.md`). Press-on from the
+view proposed as the first to prototype; awaiting the human. No code changed, no tests run.
+
+
+## Handoff 3454 — 2026-12-28
+
+`in_3922`: brainstorm on pressing over steep and hidden places; drape, pins and a pull brush added to
+`docs/skin_plan.md`. No code changed, no tests run.
+
+## Handoff 3455 — 2026-12-28
+
+`in_3923`: built `prototypes/skin-press` (press-on, drape, pins, pull and even brushes). Syntax-checked only, never run.
+
+## Handoff 3456 — 2026-12-28
+
+`in_3924`: `prototypes/skin-press` run by script in a headless browser; faster solver, pins and pulls only on the picture, a loaded mesh fitted to the window. What was learned is in its README. Not tried: by hand, touch, a real statue.
+
+## Handoff 3457 — 2026-12-28
+
+`in_3925` (`dec_spray_paint`): the Spray paint tool built in `app/src/paint`; shared files touched: `main.ts`, `ui/view.ts`, the ring, `ui/icons.ts`, `check_layers.py`. **Run:** typecheck, check_i18n, check_words, check_layers (only the old `memory.ts` one), check_docs. **Not run:** nothing in a browser, no tests; to try first: open on the statue, a sticker, R and the wheel, Stretch, Undo, Done and open again.
+
+## Handoff 3458 — 2026-12-28
+
+`in_3926`: `claude/brave-archimedes-61si2o` merged into the main line (Spray paint, the Carve face window fix, the skin press prototype and their records). Typecheck and check_docs only; Spray paint has not been run in a browser.
+
+## Handoff 3459 — 2026-12-28
+
+`in_3927`: `prototypes/scan-fresh/fit/run.py` runs the whole scan in 11 minutes. Next: a second object, then the scan
+screen in `app/` calling it.
+
+## Handoff 3460 — 2026-12-28
+
+`in_3928` (`dec_moulding_catalog`): `interaction/mouldings.ts` (data, saved ones in `cad.mouldings`), `ui/mouldings.ts` (the window); the trim button's picture list is replaced by it. Six new sections. `test/world.test.ts` row list has the new row (not run). **Run:** typecheck, check_i18n, check_words, check_docs, check_layers (only the old `memory.ts` one); the sections rendered on their own. **Not run:** no tests or page check: the window, saving, sizes and typing in the name box have not been seen in the app.
+
+## Handoff 3461 — 2026-12-28
+
+`in_3929`: textures 1, 3 and 15 chosen. 15 computed (`prototypes/carving-tiles/star_rosette.png`); 1 and 3 wait for pictures from an
 image generator. **Run:** the prototype's script, check_docs. **Not run:** no tests, nothing in the app.

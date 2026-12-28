@@ -9,7 +9,7 @@ opts = onnxruntime.SessionOptions(); opts.log_severity_level = 3
 net = onnxruntime.InferenceSession(model, opts)
 inp = net.get_inputs()[0]
 p = np.load(W + "/poses_tracked.npz"); dist = p["dist"]
-index = np.load(W + "/u/masks2.npz")["index"]
+index = np.load(W + "/frames.npz")["index"]
 index = index[np.linspace(0, len(index) - 1, count).astype(int)]
 v = np.load(box)["verts"]
 low, high = v.min(0) - 15, v.max(0) + 15

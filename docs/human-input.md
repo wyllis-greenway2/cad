@@ -16774,6 +16774,70 @@ After the pilot tiles, to the offer of a catalog picker.
 > Okay lets start with just textures. Can you imagine up a bunch of beautiful ornate carvings and I can select the ones I like? are you a good AI model for that or should we go to an image based AI model to help us?
 
 ## in_3917 — 2026-12-28 — directive
+Said when asking for a fresh design of the whole scanning pipeline.
+
+> Okay lets think creatively. What can we do to arrive at a good model with all the tools we have, only using tools for what they are good at? lets go back to the drawing board and think of any assembly of the pieces we have, and possibly new pieces we could create or research, to arrive at at the best model we can as fast as we can
+
+## in_3918 — 2026-12-28 — approval
+Answering "Should I prototype the edge-to-surface step first, on your mug?".
+
+> Prototype the edge step
+
+## in_3919 — 2026-12-28 — approval
+Answering "Should I try fixing those faults, or leave this and time a full run of today's best method?".
+
+> Fix the edge step
+
+Carve from a picture rebuilt on the impression tool, with a texture placed on the surface first; the carve window's bugs.
+
+> Dear Mr Claude, can you help me work on claude/exciting-ptolemy-rdfums ? I am interested in working on something in the sculpt tool that can project images on parts. Right now I am interested in using it so that it can be used as a carve tool to carve an impression into an object. But I am thinking it basically needs a regular texture tool built first in order to get there. Something that can wrap a texture skin over a mesh or body basically like a regular video game texture wrapper.  The goal is to get a better carve tool, so first off the carve tool menu has some bugs like the menu entirely deletes itself if you try to move the world view at all while it is open, and it doesn't have any preview to show you what it will do before it does it. Also the carve from image is a great idea but it basically doesn't work at all. Lets rebuild it using the scan to impression tool we already have. So basically the idea is that you would be selecting a surface to apply the image on before you do the image to surface impression tool. So I think the way it should work is that you can apply an image on a surface, but I think this poses some unique problems because the normal impression tool allows you to set the corners to trim the area of the image you want, but in this case what would happen if the image was projected around a cylinder? Or some other shape? it also highlights some classic problems you would have with basically texturing a mesh like you would in a game creator. For example how is the image oriented relative to the part? can it rotate? does it stretch to fit? What if it is a complex part like a mesh? How can that be skinned at all? Not that gets really complicated.
+
+## in_3920 — 2026-12-28 — directive
+A skin tool (textures wrapped on models) comes first, carving from it later.
+
+> Okay so maybe we should just build a full skin tool to wrap textures on models first, then we can worry about using that to create 3d impressions into the model from those images. So What should we do for that and how should we do it? I know lots of other software solves this problem, I know blender does it, but I remember the UI being very confusing and difficult especially for complex things like a statue mesh, it is very confusing to understand how it can be cut etc. How hard would it be for us to build something better?
+
+## in_3921 — 2026-12-28 — directive
+The skin tool is planned with all three types; reuse of tools; pressing a picture on from the view.
+
+> Okay lets plan to do the whole thing, all three types, what planning do we need to do in order to get it right and what are some supporting tools that we could reuse so we dont need to reinvent things? for example we already have a part cutter tool, maybe it just needs a few more abilities like freehand cut in order to help cut a mesh open etc? Also are there any novel ways to skin an object without needing to cut it open at all? Like for example you could have water printing. So you could have a semi transparent sheet image static to the viewport, then you rotate the model behind it, and where there are places you want to print into the model you just press the image into it, kind of like pressing gold leave into a part, so basically its like a part airbrushing tool, but it just directly stretches the image in front of the surfaces unto that surface, probably in a narrow mostly normal surface range so that it doesn't stretch too much?
+
+## in_3922 — 2026-12-28 — directive
+Brainstorm on pressing a picture over steep and hidden parts, and pulling it about afterwards.
+
+> maybe we should brainstorm just a little bit more, so for pressing an image into the part, what do we do about undercut triangles, or like imagine where it goes from normal to perpendicular to you quickly. Like for imagine pressing a face image on a statue face around the nose, where the eye is straight but the bridge of the nose goes almost perpendicular to you on the sides? I am thinking it presses the image into the shape and the spaces between the press points are stretched uniformly so that there are no holes in the image surface. Then I think there could be a paint tool that basically grabs the texture and pulls it over the surface to reposition things slightly. What do you think?
+
+## in_3923 — 2026-12-28 — approval
+To the AI's offer to build a prototype of press-on with drape, pins and the pull brush.
+
+> Build that prototype
+
+## in_3924 — 2026-12-28 — approval
+To the AI's offer to run the press-on prototype in the headless browser.
+
+> Run it and fix bugs
+
+## in_3925 — 2026-12-28 — directive
+A spray paint tool in the app, in a folder of its own, in place of pressing a picture from the view.
+
+> Hmm it is pretty hard to orient correctly, pretty darn hard, how about we try something else, how about we make a spray painting tool, so it is just the model but you have a pallet you can pick colors from, one of the method can be image, and the way that works is whatever you click on the image copies into the circle and that circle can be pasted on the object surface. Kind of like stickers. So I think it should use something like the teal circle that follows the cursors and maps over the surface of the object, it should reuse most of the sculpting tool stuff, where control and mouse wheel changes circle size, I think the pallet needs to pop up and go down to get out of the way. I think that the contents of the circle selection when you copy a portion of an an image needs to copy whatever size the circle was at the copy time, then while it is in hand changing the circle size scales it, I also think we need to be able to rotate the contents of the circle to align properly, so holding R and scroll wheel should rotate it. I think we also need a stretch tool so you can grab surfaces of the model and stretch the texture along the model surface, we will also probably need a blend and color picker tool, the color picker should be able to pick colors from the model or the pallet, picking colors should save them in the pallet in a recent colors thing, lets try on something much more complicated. Can you make or find me a mesh of an Aphrodite statue and an image of an Aphrodite statue I can try to paint on it? Also lets just try building this directly in the app so we can reuse the app code for things we want, maybe we should try to isolate it a little bit in a project folder so the paint tool can be removed or worked on separately if it turns out bad
+
+## in_3926 — 2026-12-28 — directive
+The skin and paint work goes into the main line.
+
+> can you merge it into claude/exciting-ptolemy-rdfums please?
+
+## in_3927 — 2026-12-28 — approval
+Answering "Should I now build that command and time a full run?".
+
+> Time a full run
+
+## in_3928 — 2026-12-28 — approval
+To the AI's design of a moulding catalog (a ⋯ entry, also opened by the Trim button; pictures by kind with names and sizes; stock size or fitted to the part; one's own saved from a drawn shape; built-ins drawn from the classical curves).
+
+> Build the catalog
+
+## in_3929 — 2026-12-28 — directive
 Choosing from the twenty textures of `docs/catalog/texture_prompts.md` (1 acanthus river, 3 lotus and bud, 15 star and rosette).
 
 > Start with 1, 3, 15

@@ -56,32 +56,29 @@ const sizeOf = (mesh: NonNullable<Answer["mesh"]>, among: readonly number[]): nu
 };
 
 /** A section chosen for the trims to come: one of the app's, or a drawn shape with its own size. */
-export interface TrimPick { profile: Profile; shape?: string; width?: number; depth?: number }
+export interface TrimPick { profile: Profile; shape?: string; /** a catalog's or one's own, for the button that says which */ name?: string; width?: number; depth?: number; /** its depth for its width, where it keeps the width there is */ ratio?: number }
 
-/** How deep each section is for its width, from the sizes common stock is sold in (thickness by face width, inches; `docs/sources/README.md`). */
-const RATIO: Record<Exclude<Profile, "own">, number> = {
-  round: (5 / 16) / (5 / 8), // half round
-  rope: 0.5, // (cut from half round)
-  bead: (1 / 4) / (3 / 4), // screen bead
-  ogee: (11 / 16) / (11 / 8), // base cap, WM163
-  cove: (5 / 8) / (3 / 4), // cove, WM96
-  quarter: 1, // quarter round
-  bevel: (11 / 16) / (9 / 4), // casing, as WM366
-  steps: (11 / 16) / (9 / 4), // casing
-  reeds: (11 / 16) / 5, // reeded casing
-  crown: (9 / 16) / (37 / 8), // crown stock
-  dentil: (11 / 16) / (17 / 4), // dentil moulding
+/** The face width and thickness stock of each built-in section is sold in, inches (`docs/sources/README.md`; from sellers' listings, sizes only). */
+export const INCHES: Record<Exclude<Profile, "own">, [number, number]> = {
+  round: [5 / 8, 5 / 16], // half round
+  rope: [5 / 8, 5 / 16], // (cut from half round)
+  bead: [3 / 4, 1 / 4], // screen bead
+  ogee: [11 / 8, 11 / 16], // base cap, WM163
+  cove: [3 / 4, 5 / 8], // cove, WM96
+  quarter: [3 / 4, 3 / 4], // quarter round
+  bevel: [9 / 4, 11 / 16], // casing, as WM366
+  steps: [9 / 4, 11 / 16], // casing
+  reeds: [5, 11 / 16], // reeded casing
+  crown: [37 / 8, 9 / 16], // crown stock
+  dentil: [17 / 4, 11 / 16], // dentil moulding
 };
-const deep = (width: number, profile: string): number => Number((width * (RATIO[profile as keyof typeof RATIO] ?? 0.35)).toPrecision(3));
+const deep = (width: number, profile: string): number => { const at = INCHES[profile as keyof typeof INCHES]; return Number((width * (at ? at[1] / at[0] : 0.35)).toPrecision(3)); };
 
-/** The sections to choose from, each with a picture of it: points across (-1 to 1) and up (0 to 1), and its depth for its width. */
-export const TRIM_SHAPES: readonly { id: Profile; points: [number, number][]; ratio: number }[] = (["round", "bead", "ogee", "cove", "quarter", "bevel", "steps", "reeds", "crown", "dentil", "rope"] as const).map((id) => ({
-  id,
-  ratio: RATIO[id],
-  points: id === "dentil" ? [[-1, 1], [-0.6, 1], [-0.6, 0.15], [-0.2, 0.15], [-0.2, 1], [0.2, 1], [0.2, 0.15], [0.6, 0.15], [0.6, 1], [1, 1]] // (seen from the side)
+/** The sections drawn as the app's own: the top of each, across from -1 to 1, up from 0 to 1. */
+export const builtIn = (id: Exclude<Profile, "own">): [number, number][] =>
+  id === "dentil" ? [[-1, 1], [-0.6, 1], [-0.6, 0.15], [-0.2, 0.15], [-0.2, 1], [0.2, 1], [0.2, 0.15], [0.6, 0.15], [0.6, 1], [1, 1]] // (seen from the side)
     : id === "rope" ? Array.from({ length: 49 }, (_, i): [number, number] => [i / 24 - 1, 0.55 + 0.45 * Math.abs(Math.sin((i * Math.PI) / 12))])
-    : SHAPES[id]?.map(([u, h]): [number, number] => [u, h]) ?? Array.from({ length: 33 }, (_, i): [number, number] => [i / 16 - 1, height(id, i / 16 - 1, 0, 1, 1)]),
-}));
+    : SHAPES[id]?.map(([u, h]): [number, number] => [u, h]) ?? Array.from({ length: 33 }, (_, i): [number, number] => [i / 16 - 1, height(id, i / 16 - 1, 0, 1, 1)]);
 
 /** The selected drawn shape (the area inside a closed outline) as a trim's section. Null when the selection is none. */
 export function drawnSection(s: Scene, selection: readonly Ref[]): { ok: true; pick: TrimPick } | { ok: false; why: string } | null {
@@ -113,7 +110,7 @@ function trimStep(s: Scene, a: Answer, body: number, make: (width: number) => Pa
   const path = make(width);
   if (!path) return { ok: false, why: "Drag further for a trim" };
   const edge = path.points.filter((q, i) => i > 0 && onEdge(mesh, [0, 1, 2].map((k) => (q.at[k]! + path.points[i - 1]!.at[k]!) / 2) as V3)).length > path.points.length / 4;
-  const params = { ...(edge ? { edge: 1 } : {}), ...(kept?.rounded ? { rounded: 1 } : {}), body: a.bodies?.[body]?.id ?? "", path: packPath(path), profile, ...(shape ? { shape } : {}), mode: String(kept?.mode ?? "add"), width, depth: pick ? pick.depth ?? deep(width, profile) : Number(kept?.depth ?? deep(width, profile)), pitch: Number(kept?.pitch ?? width), align: Number(kept?.align ?? 0), offset: Number(kept?.offset ?? 0) };
+  const params = { ...(edge ? { edge: 1 } : {}), ...(kept?.rounded ? { rounded: 1 } : {}), body: a.bodies?.[body]?.id ?? "", path: packPath(path), profile, ...(shape ? { shape } : {}), ...(pick ? (pick.name ? { name: pick.name } : {}) : kept?.name ? { name: String(kept.name) } : {}), mode: String(kept?.mode ?? "add"), width, depth: pick ? pick.depth ?? (pick.ratio ? Number((width * pick.ratio).toPrecision(3)) : deep(width, profile)) : Number(kept?.depth ?? deep(width, profile)), pitch: pick?.width ?? Number(kept?.pitch ?? width), align: Number(kept?.align ?? 0), offset: Number(kept?.offset ?? 0) };
   return { ok: true, command: { type: "addStep", step: { id: nextId(s, "s"), type: "molding", parts: [], params } } };
 }
 type Made = { ok: true; command: Command } | { ok: false; why: string };
@@ -228,11 +225,11 @@ export function moldingAlong(s: Scene, a: Answer, lines: readonly V3[][], extend
 }
 
 /** What can still be chosen about the newest trim. `side`: which part of it is on its line. */
-export function moldingChoice(s: Scene): { profile: Profile; raised: boolean; side: "middle" | "outer" | "inner" | "left" | "right" | "both" | "one" | "other"; /** how the top goes over an edge, for a trim that wraps one */ crest: "peak" | "round" | null } | null {
+export function moldingChoice(s: Scene): { profile: Profile; name: string; raised: boolean; side: "middle" | "outer" | "inner" | "left" | "right" | "both" | "one" | "other"; /** how the top goes over an edge, for a trim that wraps one */ crest: "peak" | "round" | null } | null {
   const last = lastTrim(s);
   if (!last) return null;
   const align = Number(last.params.align ?? 0), closed = String(last.params.path).startsWith("o");
-  return { crest: last.params.edge && !align ? (last.params.rounded ? "round" : "peak") : null, profile: String(last.params.profile) as Profile, raised: last.params.mode !== "cut", side: last.params.edge ? (!align ? "both" : align > 0 ? "one" : "other") : !align ? "middle" : closed ? (align > 0 ? "outer" : "inner") : align > 0 ? "right" : "left" };
+  return { name: String(last.params.name ?? ""), crest: last.params.edge && !align ? (last.params.rounded ? "round" : "peak") : null, profile: String(last.params.profile) as Profile, raised: last.params.mode !== "cut", side: last.params.edge ? (!align ? "both" : align > 0 ? "one" : "other") : !align ? "middle" : closed ? (align > 0 ? "outer" : "inner") : align > 0 ? "right" : "left" };
 }
 
 /** The newest trim with another section, turned from raised to cut and back, or with another part of it on its line. */
@@ -240,6 +237,6 @@ export function moldingChange(s: Scene, what: "mode" | "side" | "crest" | TrimPi
   const last = lastTrim(s);
   if (!last) return null;
   const align = Number(last.params.align ?? 0);
-  const params: Record<string, string | number> = typeof what === "object" ? { profile: what.profile, shape: what.shape ?? "", ...(what.width ? { width: what.width, depth: what.depth! } : { depth: deep(Number(last.params.width), what.profile) }) } : what === "crest" ? { rounded: last.params.rounded ? 0 : 1 } : what === "mode" ? { mode: last.params.mode === "cut" ? "add" : "cut" } : what === "side" ? { align: align === 0 ? 1 : align === 1 ? -1 : 0 } : { align: align === 0 ? 1 : align === 1 ? -1 : 0 };
+  const params: Record<string, string | number> = typeof what === "object" ? { profile: what.profile, shape: what.shape ?? "", name: what.name ?? "", ...(what.width ? { width: what.width, depth: what.depth!, pitch: what.width } : { depth: what.ratio ? Number((Number(last.params.width) * what.ratio).toPrecision(3)) : deep(Number(last.params.width), what.profile) }) } : what === "crest" ? { rounded: last.params.rounded ? 0 : 1 } : what === "mode" ? { mode: last.params.mode === "cut" ? "add" : "cut" } : what === "side" ? { align: align === 0 ? 1 : align === 1 ? -1 : 0 } : { align: align === 0 ? 1 : align === 1 ? -1 : 0 };
   return { type: "setStepParams", id: last.id, params };
 }
