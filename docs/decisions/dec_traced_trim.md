@@ -23,7 +23,7 @@ A dentil trim has a solid block on every sharp corner and fits its blocks betwee
 
 A trim over both faces of an edge has a crest that is peaked, as the edge is, or rounded, chosen with a button (`in_3784`); peaked unless chosen.
 
-The section is chosen from pictures of them all (`in_3896`). A shape of one's own is a closed sketch shape, used as in Loft (a profile, then the trace): select it (with lines, if the trim is to go along them) and open the tool, or choose From a sketch and click it. It is kept at the size it was drawn; its longest straight side is the back that lies on the surface; the step keeps a copy, so a later edit of the sketch does not change the trim. A trim is a height above the surface at each place across, so a shape that hides part of itself under an overhang loses the overhang.
+The section is chosen from the moulding catalog (`dec_moulding_catalog`). A shape of one's own is a closed sketch shape, used as in Loft (a profile, then the trace): select it (with lines, if the trim is to go along them) and open the tool, or choose From a sketch and click it. It is kept at the size it was drawn; its longest straight side is the back that lies on the surface; the step keeps a copy, so a later edit of the sketch does not change the trim. A trim is a height above the surface at each place across, so a shape that hides part of itself under an overhang loses the overhang.
 
 In the Sculpt menu the tools that work on a surface's mesh or cage (Detail mesh, Smooth cage, Deform cage, Mesh detail) stand together (`in_3896`).
 

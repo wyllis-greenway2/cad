@@ -16831,3 +16831,8 @@ The skin and paint work goes into the main line.
 Answering "Should I now build that command and time a full run?".
 
 > Time a full run
+
+## in_3928 — 2026-12-28 — approval
+To the AI's design of a moulding catalog (a ⋯ entry, also opened by the Trim button; pictures by kind with names and sizes; stock size or fitted to the part; one's own saved from a drawn shape; built-ins drawn from the classical curves).
+
+> Build the catalog

@@ -110,6 +110,8 @@ import type { Ref, Command, Vec3 } from "./interaction/api.ts";
 import { createView } from "./ui/view.ts";
 import { SCAN_ART } from "./ui/scanart.ts";
 import { createMenu } from "./ui/menu.ts";
+import { createMouldings } from "./ui/mouldings.ts";
+import { CATALOG, savedMouldings, mouldingsText, mouldingOf, mouldingPick, type Moulding } from "./interaction/mouldings.ts";
 import { createRing } from "./ui/ring.ts";
 import { createLearn } from "./learn.ts";
 import { practiceSession } from "./interaction/guide/fixtures.ts";
@@ -148,7 +150,7 @@ import { DETAIL_ID, detailFound, detailing, welded, type Detailing, type Found }
 import { createMeshDetailUi } from "./ui/meshdetail.ts";
 import { EXPORT_QUALITY } from "./interaction/exportstl.ts";
 import { SLASH_ID, slashChange, slashChoice, slashCommand } from "./interaction/slash.ts";
-import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart, moldingAlong, linePoints, drawnSection, TRIM_SHAPES, type TrimPick } from "./interaction/molding.ts";
+import { MOLDING_ID, moldingChange, moldingChoice, moldingCommand, onPart, moldingAlong, linePoints, drawnSection, type TrimPick } from "./interaction/molding.ts";
 import { startTrimDrawing, layDrawnTrim } from "./interaction/control/cutter.ts";
 import { createMoldingBar } from "./ui/moldingbar.ts";
 import { createSlashUi } from "./ui/slash.ts";
@@ -611,7 +613,7 @@ function closeMenus(): void {
 /** A row of the ⋯ list chosen (and a key that is such a row's, `in_2705`). */
 function menuPick(id: string): void {
   // (Export, Settings, a project: a tool that covers the model is put down first; the rows that only open another list leave it)
-  if (inHand()?.covers && !["fullscreen", "import", "projects", "fabricate", "scan"].includes(id) && !putDown()) return;
+  if (inHand()?.covers && !["fullscreen", "import", "projects", "fabricate", "scan", "mouldings"].includes(id) && !putDown()) return;
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
   if (scan3d.active && !["fullscreen", "settingspage", "settings", "scan", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
@@ -626,6 +628,7 @@ function menuPick(id: string): void {
   else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scan3d.open(); } } // (`dec_scan3d`)
   else if (id === "scan:fresh") { if (!window.open("/__fresh/", "_blank")) location.assign("/__fresh/"); } // (a new tab, so the model stays open; a browser that refuses one goes there instead; `dec_scan_fresh_link`)
   else if (id === "scan") menu.again([], videoScan());
+  else if (id === "mouldings") { closeMenus(); showMouldings(false); } // (`dec_moulding_catalog`)
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
   else if (id === "browse") void importDialogFlow();
@@ -3235,18 +3238,48 @@ function useTrim(pick: TrimPick): void {
   if (command) slashRun(command);
   dirty = true;
 }
-const moldingBar = createMoldingBar((what) => {
-  if (what === "sketch") {
-    const got = drawnSection(scene(state.session), state.session.click.selection);
-    if (got?.ok) return useTrim(got.pick);
-    if (got) return say(got.why);
+// the moulding catalog (`dec_moulding_catalog`): opened from the ⋯ list, or from the trim's button; one's own are kept in this browser
+const MOULDINGS_KEY = "cad.mouldings", MOULDING_SIZE_KEY = "cad.mouldings.stock";
+let mouldingsFromBar = false;
+const myMouldings = (): Moulding[] => savedMouldings(webStore.get(MOULDINGS_KEY));
+const keepMouldings = (list: readonly Moulding[]): void => { if (!webStore.set(MOULDINGS_KEY, mouldingsText(list))) say("Not kept: the browser's storage is full"); };
+function showMouldings(fromBar: boolean): void {
+  mouldingsFromBar = fromBar;
+  const mine = myMouldings(), last = fromBar ? moldingChoice(scene(state.session)) : null;
+  const now = last ?? trimPick;
+  const chosen = !now ? "" : now.profile !== "own" ? now.profile : [...CATALOG.flatMap((g) => g.mouldings), ...mine].find((m) => m.name === now.name)?.id ?? "";
+  mouldings.show({ groups: CATALOG, mine, chosen, stock: webStore.get(MOULDING_SIZE_KEY) === "1", canSave: !!drawnSection(scene(state.session), state.session.click.selection)?.ok });
+}
+const mouldings = createMouldings({
+  pick(id) {
+    const m = [...CATALOG.flatMap((g) => g.mouldings), ...myMouldings()].find((x) => x.id === id);
+    if (!m) return;
+    const pick = mouldingPick(m, webStore.get(MOULDING_SIZE_KEY) === "1");
+    if (mouldingsFromBar) return useTrim(pick); // (the newest trim takes it)
+    trimAsking = false;
+    if (slashing?.trim) { trimPick = pick; dirty = true; return; }
+    if (!Object.values(scene(state.session).parts).some((p) => p.kind === "body")) return say("make or import a body first");
+    if (state.exploded !== null) return say(EXPLODED_SAYS);
+    slashOpen(true, pick);
+  },
+  size(stock) { webStore.set(MOULDING_SIZE_KEY, stock ? "1" : "0"); showMouldings(mouldingsFromBar); },
+  sketch() {
     if (state.partCut?.trim) { state = layDrawnTrim(state); trimPoints = false; }
     if (!slashing) slashOpen(true);
     trimAsking = !!slashing;
     if (trimAsking) say("Click the drawn shape to use as the trim");
-    return;
-  }
-  if (typeof what === "object") return useTrim(what);
+  },
+  save(name) {
+    const got = drawnSection(scene(state.session), state.session.click.selection);
+    if (!got?.ok) return say(got ? got.why : "Select a drawn shape, then save it here");
+    const mine = myMouldings();
+    keepMouldings([...mine, mouldingOf(mine, name, got.pick)]);
+    showMouldings(mouldingsFromBar);
+  },
+  remove(id) { keepMouldings(myMouldings().filter((m) => m.id !== id)); showMouldings(mouldingsFromBar); },
+});
+const moldingBar = createMoldingBar((what) => {
+  if (what === "catalog") return showMouldings(true);
   if (what === "draw") {
     trimPoints = !trimPoints;
     if (trimPoints) { slashEnd(); state = startTrimDrawing(state); }
@@ -3255,14 +3288,14 @@ const moldingBar = createMoldingBar((what) => {
   }
   const command = moldingChange(scene(state.session), what);
   if (command) slashRun(command);
-}, TRIM_SHAPES);
+});
 for (const el of moldingBar.els) toolChip.add(el);
 function slashRun(command: Command): void {
   state = { ...state, session: run(state.session, command, { watchAll: true }) };
   saidAgain();
   dirty = true;
 }
-function slashOpen(trim = false): void {
+function slashOpen(trim = false, pick: TrimPick | null = null): void {
   const picked = trim ? state.session.click.selection.flatMap((r) => { const p = linePoints(scene(state.session), r); return p ? [p] : []; }) : [];
   // (a drawn shape selected with the lines is the section to run along them)
   const drawn = trim ? drawnSection(scene(state.session), state.session.click.selection) : null;
@@ -3270,7 +3303,7 @@ function slashOpen(trim = false): void {
   if (state.op) { state = doApply(state); dirty = true; }
   if (busyNow(state)) return say("Slash: finish what is open first");
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
-  if (drawn?.ok) trimPick = drawn.pick;
+  if (pick) trimPick = pick; else if (drawn?.ok) trimPick = drawn.pick;
   if (trim && picked.length) { slashing = { from: state.session.history.cursor, trim }; trimAlong(picked, false); dirty = true; return; }
   if (trim && trimPoints) { state = startTrimDrawing(state); saidAgain(); dirty = true; return; }
   slashing = { from: state.session.history.cursor, trim };
@@ -4337,7 +4370,7 @@ function drawFrame(now: number) {
         if (got.ok) { useTrim(got.pick); say("Drag along a part to lay trim"); } else say(got.why);
       }
     }
-    moldingBar.update(dctx.open || covered || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null, trimPick?.profile);
+    moldingBar.update(dctx.open || covered || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null, trimPick);
     lookCard.update(dctx.open || scan3d.active || covered ? null : lookShown());
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     selectBar.update(!dctx.open && !inHand() && (state.dragSelect || (ctrlHeld && !state.tool && !state.op)) ? { set: pickOf(state) } : null); // (before the bar is laid out below: a lone Ctrl press draws one frame)

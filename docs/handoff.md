@@ -12663,3 +12663,7 @@ view proposed as the first to prototype; awaiting the human. No code changed, no
 
 `in_3927`: `prototypes/scan-fresh/fit/run.py` runs the whole scan in 11 minutes. Next: a second object, then the scan
 screen in `app/` calling it.
+
+## Handoff 3460 — 2026-12-28
+
+`in_3928` (`dec_moulding_catalog`): `interaction/mouldings.ts` (data, saved ones in `cad.mouldings`), `ui/mouldings.ts` (the window); the trim button's picture list is replaced by it. Six new sections. `test/world.test.ts` row list has the new row (not run). **Run:** typecheck, check_i18n, check_words, check_docs, check_layers (only the old `memory.ts` one); the sections rendered on their own. **Not run:** no tests or page check: the window, saving, sizes and typing in the name box have not been seen in the app.
