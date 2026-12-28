@@ -12621,3 +12621,8 @@ Next if pursued: keep only edges with the right inside and outside colours, leav
 
 `in_3919`: the edge step is still behind depth + `hybrid.py` + carve; parked. Next: one command and a timed full run,
 then a second object.
+
+## Handoff 3452 — 2026-12-28
+
+`in_3920`: `prototypes/scan-fresh/fit/run.py` runs the whole scan in 11 minutes. Next: a second object, then the scan
+screen in `app/` calling it.

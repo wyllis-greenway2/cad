@@ -16787,3 +16787,8 @@ Answering "Should I prototype the edge-to-surface step first, on your mug?".
 Answering "Should I try fixing those faults, or leave this and time a full run of today's best method?".
 
 > Fix the edge step
+
+## in_3920 — 2026-12-28 — approval
+Answering "Should I now build that command and time a full run?".
+
+> Time a full run
