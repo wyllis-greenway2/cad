@@ -12477,4 +12477,41 @@ Not tried in a browser; no tests run (typecheck, i18n, words and record checks o
 
 ## Handoff 3418 — 2026-12-28
 
-`in_3880`: the cutter tried in a browser and mended (see `dec_part_cutter`). **Run:** headless page checks on blocks, `tools`, `menutips`, `fasteners` tests (101 pass, 14 fail, pinned), typecheck, check_docs, check_i18n, check_words. **Not run:** cylinders, meshes, touch, the rest of the tests.
+`in_3880`: `holeroom.ts` used by `receiverPlan`. Run by script: split pieces M6 x 15 short of material on 3 of 24 faces (were 5), each because the part is thinner than the hole there; M3 x 6 none; a plain block places as before; a cut made again keeps its holes. **Not run:** the fastener unit tests, the app.
+
+## Handoff 3419 — 2026-12-28
+
+`in_3882`: the 12 fastener and hole test files run. One failure was from `6aac4b41` (a row ending on the side edges was moved diagonally, losing its inset): holes now move along one way of the face first. 233 tests, 211 pass, 22 fail with the same messages without the edge check (pinned in the roadmap, not looked into).
+
+## Handoff 3420 — 2026-12-28
+
+The area select was tried in the browser (`in_3883`, a box with mouse, keys and emulated touch). Fixed: the Ctrl bar did not appear on a lone Ctrl press; "Select faces" with "Select first" also took hidden faces; the bar had a Done button beside the cross that does the same (removed). Open for the human: on a 390 px wide phone the bar scrolls, so only some choices show at once. Not tried: a real touch screen, a Mac, a large mesh. No tests run.
+
+## Handoff 3421 — 2026-12-28
+
+`in_3884`: all 22 were tests behind a change made on purpose, brought up to date (`in_1384`): holes drawn at the screw's size (`in_3589`, most), Connect in the Fabricate ring, the Solids group, the exploded view gliding back, screws in round-face holes with no typed depth. The 12 files: 233 pass, 0 fail. The roadmap pin is removed. Only those files were run.
+
+## Handoff 3422 — 2026-12-28
+
+The select choices stay in the scrolling bottom bar on phones (`in_3885`); no code change.
+
+## Handoff 3423 — 2026-12-28
+
+`in_3886`: tried cutouts without a network; fast but not usable. Next candidate: the network on about 20 frames,
+edges fitted classically on the rest.
+
+## Handoff 3424 — 2026-12-28
+
+The disc under the pointer shrank away on zooming in (`in_3887`): its size was a share of the distance to the view’s centre, which can be far nearer than the surface. It, the vertex balls and the preview dots are now sized by their own depth (`reachAt`, as the pull arrow). By reading and typecheck only: not tried in a browser, the model file not opened in the app.
+
+## Handoff 3425 — 2026-12-28
+
+The disc fix checked in the browser with the human’s model (`in_3888`): zooming 30 wheel steps on four faces the disc stayed 32 px in radius; by the old sizing it went from 34 px to 740 and more on some faces, and down to 11 px (on the floor, 19 px to nothing). No code change. It is now 32 px at the whole-model view too, where it was often smaller.
+
+## Handoff 3426 — 2026-12-28
+
+The disc under the pointer stays 32 px in radius (`in_3889`); no code change.
+
+## Handoff 3427 — 2026-12-28
+
+`in_3890`: the cutter tried in a browser and mended (see `dec_part_cutter`). **Run:** headless page checks on blocks, `tools`, `menutips`, `fasteners` tests (101 pass, 14 fail, pinned), typecheck, check_docs, check_i18n, check_words. **Not run:** cylinders, meshes, touch, the rest of the tests.

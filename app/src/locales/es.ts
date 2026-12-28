@@ -7307,4 +7307,6 @@ export const ES: Record<string, string> = {
   "Looking for shapes": "Buscando formas",
   "no room here for a socket clear of the edges: make the parts smaller or shorter": "aquí no cabe un alojamiento separado de los bordes: haz las piezas más pequeñas o más cortas",
   "some parts were moved in or left out, to stay clear of the edges": "se han metido hacia dentro o quitado algunas piezas para no tocar los bordes",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "en esta cara no cabe un agujero separado de los lados: hazlo más pequeño o menos profundo",
+  "some holes were moved in or left out, to stay clear of the sides": "se han metido hacia dentro o quitado algunos agujeros para no tocar los lados",
 };

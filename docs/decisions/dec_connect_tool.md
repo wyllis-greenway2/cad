@@ -3,7 +3,7 @@ id: dec_connect_tool
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708, in_3718, in_3721, in_3727, in_3741, in_3744, in_3748, in_3768, in_3771, in_3841, in_3879
+human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708, in_3718, in_3721, in_3727, in_3741, in_3744, in_3748, in_3768, in_3771, in_3841, in_3879, in_3880
 date: 2026-12-26
 depends_on:
   - dec_feature_fastener_tool: the tool sits beside that one
@@ -40,6 +40,8 @@ The AI's own, not reviewed: width half and height three quarters of the thinnest
 **The face's icon, a made mate, and following changes** (`in_3841`): a face that is part of a connector carries an icon (as a gear does): edit the connection, pick or change the mating face, or **Make the mating part**. The made part is a plate of the face's outline, standing 10 mm or more off it, built by the connector's own step (`make`: its thickness, 5 mm to begin, the AI's number), so it is rebuilt from the face every time. Faces are read where they are now; two that lay together and were moved apart keep their joint; places keep their distance from the edges when the face changes size (`sized`), their number does not change. Compiled, **not run**.
 
 **Sockets stay inside** (`in_3879`): each peg and pin socket is tried against the solids as they are (other joints' sockets already in them) with 0.8 mm of material round and below it (the AI's number; less in a thin rim); one that breaks out is moved in toward the face's middle, else left out, and the step says so. Hooks, rails, lip and tongue are not checked yet. The window's guides are carried by the moves of the piece made after the step (`movedSince`); the rings show where a part was asked for, not where it was moved in to.
+
+**Fastener holes stay clear of the sides too** (`in_3880`): the holes the Fastener tool places itself on a flat face (Automatic, edges, one edge, middle) are tried against the body's surface (`interaction/holeroom.ts`, 0.8 mm of wall) before they are shown; one that would break out of a side or into another hole is moved in, else left out, and the note says so. Holes the person placed (one, picked points, lines, dragged) and holes on round faces are not moved. A hole deeper than the part still goes through it.
 
 ## Rationale
 

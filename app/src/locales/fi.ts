@@ -7307,4 +7307,6 @@ export const FI: Record<string, string> = {
   "Looking for shapes": "Etsitään muotoja",
   "no room here for a socket clear of the edges: make the parts smaller or shorter": "tähän ei mahdu koloa irti reunoista: tee osista pienemmät tai lyhyemmät",
   "some parts were moved in or left out, to stay clear of the edges": "joitakin osia siirrettiin sisemmäs tai jätettiin pois, jotta reunoihin jää väli",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "pinnalle ei mahdu reikää irti sivuista: tee siitä pienempi tai matalampi",
+  "some holes were moved in or left out, to stay clear of the sides": "joitakin reikiä siirrettiin sisemmäs tai jätettiin pois, jotta sivuihin jää väli",
 };

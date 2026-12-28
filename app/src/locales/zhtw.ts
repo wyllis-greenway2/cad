@@ -7307,4 +7307,6 @@ export const ZHTW: Record<string, string> = {
   "Looking for shapes": "正在尋找形狀",
   "no room here for a socket clear of the edges: make the parts smaller or shorter": "此處沒有避開邊緣的插孔位置：請將零件做小或做短",
   "some parts were moved in or left out, to stay clear of the edges": "為避開邊緣，部分零件已內移或省去",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "此面上沒有避開側面的孔位：請將孔做小或做淺",
+  "some holes were moved in or left out, to stay clear of the sides": "為避開側面，部分孔已內移或省去",
 };

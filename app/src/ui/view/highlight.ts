@@ -7,6 +7,7 @@ import { outlineOf, lookup, settings, normalOfPlane, faceEdges, edgeCentre, sket
 import type { Camera } from "../../interaction/camera.ts";
 import { surfaceTriangles } from "../../interaction/surfaces.ts";
 import { centreDots } from "../../interaction/centredots.ts";
+import { reachAt } from "../../interaction/camera.ts";
 import { hoverOrb, selectOrb, fullOrb, orbMaterial, selectedLook } from "../orb.ts";
 import type { Pen } from "./pen.ts";
 import { clearGroup, trisMesh, ringOf, sphereAt, spheresAt, rgb } from "./pen.ts";
@@ -76,12 +77,11 @@ function fillTriangles(s: Scene, ref: Ref, kind: Kind, body: { vertices: Float32
 }
 
 /** The orb on a surface: a ring that follows the pointer, a fill that spreads from the click, or a fill all over. */
-function surfaceOrb(kind: Kind, ref: Ref, tris: number[], h: Highlight, unit: number, nowMs: number): THREE.Mesh {
+function surfaceOrb(kind: Kind, ref: Ref, tris: number[], h: Highlight, nowMs: number): THREE.Mesh {
   const spread = h.spread?.ref === ref && kind === "select";
   const orb = kind === "hover" ? hoverOrb : spread ? selectOrb : fullOrb;
   if (kind === "hover") {
     hoverOrb.uOrbC.value.set(...(h.hoverPoint ?? [0, 0, 0]));
-    hoverOrb.uOrbR.value = settings.orb.radius * unit;
     hoverOrb.uOrbA.value = 0;
     hoverOrb.uOrbRingA.value = 0; // (a solid disc and no ring: a ring looked like a circle that a click would place, `in_300`)
     hoverOrb.uOrbDisc.value = settings.orb.hoverOpacity;
@@ -169,6 +169,13 @@ export function discFollows(s: Scene | null, h: Highlight): boolean {
   return !!h.hoverPoint && !(h.through ?? 0) && h.seeThrough === undefined && !h.listed?.length && !(p?.kind === "plane" && p.origin === "world");
 }
 export const moveDisc = (at: Vec3): void => { hoverOrb.uOrbC.value.set(...at); };
+/** The disc's size, by the depth of the point it is at, so that it keeps its size on the screen however near the view comes (the view's own centre can be far nearer than the surface). */
+export const sizeDisc = (at: Vec3, cam: Camera): void => { hoverOrb.uOrbR.value = settings.orb.radius * reachAt(cam, at); };
+/** Where the last build put something that is sized by its depth: a change of size there builds it again. */
+let sized: Vec3[] = [];
+export const sizedKey = (cam: Camera): string => sized.slice(0, 64).map((a) => Math.round(Math.log(reachAt(cam, a)) * 10)).join();
+/** How large a ball of this share of the view is where it stands. */
+const ballAt = (at: Vec3, cam: Camera, share: number): number => { if (sized.length < 64) sized.push(at); return share * reachAt(cam, at); };
 
 /** More selected points than this and their dots are not drawn. */
 const CROWDED = 300;
@@ -197,7 +204,8 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
     }
   };
   const get = lookup(s);
-  const unit = cam.distance;
+  const unit = cam.distance; // (dashes only; what is round is sized by its own depth)
+  sized = [];
   // a large selection (a whole traced drawing) shows its lines only: thousands of end and through points bury them. Pointing at one, or selecting a few, shows them as ever.
   let points = 0;
   for (const r of h.selection) { const p = get(r); if (p?.kind === "corner") points++; else if (p?.kind === "line" && p.spline && p.movable) points += p.spline.length; }
@@ -217,11 +225,11 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   };
   const mark0 = (ref: Ref, kind: Kind, p: NonNullable<ReturnType<typeof get>>) => {
     const onEdge = centreAt.get(ref);
-    if (onEdge && kind === "hover" && p.kind === "corner") { overlay.add(sphereAt(onEdge, unit * settings.pick.vertexScale * 1.0, tealHex, false)); return; }
+    if (onEdge && kind === "hover" && p.kind === "corner") { overlay.add(sphereAt(onEdge, ballAt(onEdge, cam, settings.pick.vertexScale), tealHex, false)); return; }
     if (kind === "hover" && p.kind === "plane" && p.origin === "world") {
       // an infinite world plane has nothing to fill: the ring alone, drawn as a plain thin circle so it cannot smear over a plane seen at a shallow angle
       if (h.hoverPoint) { // (a flat disc, as on any other surface, `in_300`)
-        const ring = ringOf(h.hoverPoint, settings.orb.radius * unit, normalOfPlane(p));
+        const ring = ringOf(h.hoverPoint, ballAt(h.hoverPoint, cam, settings.orb.radius), normalOfPlane(p));
         const tris: number[] = [];
         for (let i = 0; i + 5 < ring.length; i += 3) tris.push(...h.hoverPoint, ring[i]!, ring[i + 1]!, ring[i + 2]!, ring[i + 3]!, ring[i + 4]!, ring[i + 5]!);
         overlay.add(trisMesh(tris, new THREE.MeshBasicMaterial({ color: tealHex, transparent: true, opacity: settings.orb.hoverOpacity, side: THREE.DoubleSide, depthWrite: false })));
@@ -242,7 +250,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
     if (tris && kind === "hover" && p.kind === "face" && p.origin === "drawn") {
       // a closed sketch under the pointer fills with teal all over: it is closed and can be extruded (`in_194`); the ring still follows the pointer on it
       const fill = trisMesh(tris, new THREE.MeshBasicMaterial({ color: tealHex, transparent: true, opacity: settings.theme.sketchHoverOpacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-      overlay.add(fill, surfaceOrb(kind, ref, tris, h, unit, nowMs));
+      overlay.add(fill, surfaceOrb(kind, ref, tris, h, nowMs));
       return;
     }
     if (tris && kind === "select" && (p.kind === "face" || (p.kind === "plane" && p.origin !== "world"))) {
@@ -251,7 +259,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
       const edge = p.kind === "plane" && p.origin === "body" ? faceEdges(s, p).flatMap((r) => { const l = get(r); const o = l ? outlineOf(get, l) : null; return o?.shape === "polyline" ? o.pts.slice(1).flatMap((q, i) => [...o.pts[i]!, ...q]) : o?.shape === "segment" ? [...o.a, ...o.b] : o?.shape === "circle" ? ringPairs(o) : []; }) : outlineOfTriangles(tris);
       if (edge.length) { const line = pen.raise(pen.segments(edge, tealHex, settings.pick.edgeWidthPx, true)); line.renderOrder = 5; overlay.add(line); }
     }
-    if (tris) { const lit = surfaceOrb(kind, ref, tris, h, unit, nowMs); const by = h.shifts?.[ref]; if (by) lit.position.set(...(by as [number, number, number])); return void overlay.add(lit); }
+    if (tris) { const lit = surfaceOrb(kind, ref, tris, h, nowMs); const by = h.shifts?.[ref]; if (by) lit.position.set(...(by as [number, number, number])); return void overlay.add(lit); }
     const o = outlineOf(get, p);
     const w = kind === "select" ? settings.pick.edgeWidthPx * (p.origin === "body" && (p.kind === "line" || p.kind === "circle") ? 1.7 : 1) : settings.pick.edgeHoverWidthPx; // (a picked edge of a body is heavier than the outline of a picked face, so a face and an edge together can be told from the face alone, `in_2673`)
     const col = kind === "amber" ? AMBER : kind === "red" ? RED : kind === "green" || kind === "held" ? GREEN : kind === "temp" ? settings.theme.sketch.copies : tealHex;
@@ -267,7 +275,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
       return;
     }
     const b = batchFor(kind, col, wide, true, alpha);
-    if (o.shape === "point") { if (kind === "select" && crowded) return; batchFor(kind, col, 0, true, alpha).balls.push({ at: o.at, radius: unit * settings.pick.vertexScale * (kind === "select" ? settings.pick.vertexSelectScale : 1) }); }
+    if (o.shape === "point") { if (kind === "select" && crowded) return; batchFor(kind, col, 0, true, alpha).balls.push({ at: o.at, radius: ballAt(o.at, cam, settings.pick.vertexScale * (kind === "select" ? settings.pick.vertexSelectScale : 1)) }); }
     else if (o.shape === "polyline") b.segs.push(...pairsOf(o.pts));
     else if (o.shape === "segment") b.segs.push(...o.a, ...o.b);
     else if (o.shape === "circle") b.segs.push(...pairsOf(chunk3(ringOf(o.center, o.radius, o.normal))));
@@ -275,7 +283,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   };
   // the middle of a circle or an arc is always shown: a small dot, so it can be picked to line the curve up with other things (`in_159`). It is in `marks`, not in `overlay`: a body dragged on the graphics card moves the overlay (its highlight) by the body's matrix, and a dot of a sketch that is not the body's must not go with it (what is the body's is already carried in the scene shown)
   const dots = h.sketching ? centreDots(s) : [];
-  if (dots.length) { const d = spheresAt(dots.map((at) => ({ at, radius: unit * settings.pick.vertexScale * 0.7 })), settings.theme.sketch.dot, true); if (h.seeThrough !== undefined) d.userData.through = true; marks.add(d); }
+  if (dots.length) { const d = spheresAt(dots.map((at) => ({ at, radius: ballAt(at, cam, settings.pick.vertexScale * 0.7) })), settings.theme.sketch.dot, true); if (h.seeThrough !== undefined) d.userData.through = true; marks.add(d); }
   for (const r of h.amber ?? []) mark(r, "amber");
   for (const r of h.held ?? []) mark(r, "held");
   for (const r of h.red?.refs ?? []) mark(r, "red");
@@ -292,10 +300,10 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   // a selected arc or circle shows its centre vertex too, so it can be picked to line the curve up with other things (`in_143`)
   if (h.sketching) for (const r of h.selection) { const p = get(r); if (p && (p.kind === "circle" || (p.kind === "line" && p.center)) && p.center && !h.selection.includes(p.center)) mark(p.center, "hover"); }
   // a selected curved edge of the body shows its middle too, as the curve of a sketch does (`in_209`)
-  if (h.sketching) for (const r of h.selection) { const p = get(r); const c = p && p.kind === "line" && p.origin === "body" ? edgeCentre(s, p) : null; if (c) overlay.add(sphereAt(c, unit * settings.pick.vertexScale * 0.7, settings.theme.sketch.dot, false)); }
+  if (h.sketching) for (const r of h.selection) { const p = get(r); const c = p && p.kind === "line" && p.origin === "body" ? edgeCentre(s, p) : null; if (c) overlay.add(sphereAt(c, ballAt(c, cam, settings.pick.vertexScale * 0.7), settings.theme.sketch.dot, false)); }
   // a selected spline shows the points it passes through, to take hold of and move (`dec_spline_and_cams`)
   const through: { at: Vec3; radius: number }[] = []; // (one object for them all: a large sketch has thousands)
-  for (const r of crowded ? [] : h.selection) { const p = get(r); const w = p && p.kind === "line" && p.spline && p.movable ? splineWorld(get, p) : null; if (w) for (const q of w.slice(1, -1)) through.push({ at: q, radius: unit * settings.pick.vertexScale * 0.9 }); }
+  for (const r of crowded ? [] : h.selection) { const p = get(r); const w = p && p.kind === "line" && p.spline && p.movable ? splineWorld(get, p) : null; if (w) for (const q of w.slice(1, -1)) through.push({ at: q, radius: ballAt(q, cam, settings.pick.vertexScale * 0.9) }); }
   if (through.length) overlay.add(spheresAt(through, tealHex, false));
   // (a part a hint is about stays in the hint's amber: the hover teal would be drawn over it, and the circle or arc the line is tangent to would not look lit, `in_230`)
   if (h.hover && !h.selection.includes(h.hover) && !(h.amber ?? []).includes(h.hover) && !(h.held ?? []).includes(h.hover)) {

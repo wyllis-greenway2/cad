@@ -7307,4 +7307,6 @@ export const NL: Record<string, string> = {
   "Looking for shapes": "Vormen zoeken",
   "no room here for a socket clear of the edges: make the parts smaller or shorter": "hier is geen plek voor een gat vrij van de randen: maak de delen kleiner of korter",
   "some parts were moved in or left out, to stay clear of the edges": "sommige delen zijn naar binnen geschoven of weggelaten om vrij van de randen te blijven",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "op dit vlak is geen plek voor een gat vrij van de zijkanten: maak het kleiner of ondieper",
+  "some holes were moved in or left out, to stay clear of the sides": "sommige gaten zijn naar binnen geschoven of weggelaten om vrij van de zijkanten te blijven",
 };

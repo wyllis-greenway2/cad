@@ -231,7 +231,7 @@ test("the exploded view is a state of the view: the model is not changed, one sl
   assert.deepEqual(scene(refused.session).steps, scene(s).steps);
   st = reduce(clicked, { type: "escape" } as never, env);
   assert.equal(st.exploded, null);
-  f = frameOf(st, env);
+  f = frameOf({ ...st, explodeOut: null }, env); // (once the bodies have glided back)
   assert.equal(f.explodeBar, null);
   assert.equal(f.bodyMatrix, null, "the bodies are drawn where they are");
   assert.deepEqual(scene(st.session).steps, scene(s).steps, "and nothing was changed on the way");

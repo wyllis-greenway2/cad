@@ -1015,7 +1015,7 @@ const sketchNames = createSketchNames(host, {
 });
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
 const toolChip = createToolChip(document.getElementById("bottombar")!, () => { const held = inHand(); if (held) return held.cancel(); if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ const held = inHand(); if (held) return held.done(); if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
-const selectBar = createSelectBar(document.getElementById("bottombar")!, { set: (set) => dispatch({ type: "pickSet", set }), done: () => dispatch({ type: "runAction", id: "select:drag" }) });
+const selectBar = createSelectBar(document.getElementById("bottombar")!, { set: (set) => dispatch({ type: "pickSet", set }) });
 // (Ctrl or Cmd held for a moment shows the select choices; a shortcut such as Ctrl+Z is over before that)
 let ctrlHeld = false, ctrlTimer: ReturnType<typeof setTimeout> | null = null;
 function ctrlLet(): void { if (ctrlTimer !== null) clearTimeout(ctrlTimer); ctrlTimer = null; if (ctrlHeld) { ctrlHeld = false; dirty = true; } }
@@ -2202,7 +2202,7 @@ function holesOptions(): { bar: HolePanelView; view: ToolpathView | null } {
     if (Object.keys(hardware.values.moved ?? {}).length || (hardware.values.removed ?? []).length || hardware.values.at || at || hardware.values.from) hardware = { values: holesLetGo(hardware.values, hardware.values.one === "yes" ? at : undefined) };
   }
   const { values, mode } = holesValues();
-  const plan = mode === "none" ? null : receiverPlan(session, { ...values, ...(hardware ? { moved: hardware.values.moved, removed: hardware.values.removed } : {}) });
+  const plan = mode === "none" ? null : receiverPlan(session, { ...values, ...(hardware ? { moved: hardware.values.moved, removed: hardware.values.removed } : {}) }, holesReplacing ?? []);
   holesPlan = plan?.ok ? plan.value : null;
   if (hardware && plan?.ok && plan.value.one && plan.value.one.from.length && !hardware.values.from) hardware = { values: { ...hardware.values, from: plan.value.one.from } }; // (the lines its distances are measured from are chosen when it is placed, and kept while it is moved)
   const problem = mode !== "none" && plan && !plan.ok ? plan.error : null; // (nothing selected is not an error: it is said in the plain line below)
@@ -4285,6 +4285,7 @@ function drawFrame(now: number) {
     moldingBar.update(dctx.open || covered || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null);
     lookCard.update(dctx.open || scan3d.active || covered ? null : lookShown());
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
+    selectBar.update(!dctx.open && !inHand() && (state.dragSelect || (ctrlHeld && !state.tool && !state.op)) ? { set: pickOf(state) } : null); // (before the bar is laid out below: a lone Ctrl press draws one frame)
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.openCut?.id ?? f.sketchId;
       toolChip.update(dctx.open ? drawingToolFrame() : tool ? null : f.tool, dctx.open ? null : tool ? tool.bar() : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || covered ? [] : f.options, dctx.open ? sheetCanStep() : tool?.canStep?.() ?? f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
@@ -4516,7 +4517,6 @@ function drawFrame(now: number) {
     touchRects = rects;
     touchHandle.update(icons.map((c) => ({ icon: [c.icon[0] + page.left, c.icon[1] + page.top] as [number, number], target: [c.anchor[0] + page.left, c.anchor[1] + page.top] as [number, number], vertex: th?.kind === "figure", kind: th?.kind ?? "", index: c.index, also: c.also.map((o) => [o.anchor[0] + page.left, o.anchor[1] + page.top] as [number, number]) })));
     boxView.update(f.box, page.left, page.top);
-    selectBar.update(!dctx.open && !inHand() && (state.dragSelect || (ctrlHeld && !state.tool && !state.op)) ? { set: pickOf(state), tool: !!state.dragSelect } : null);
     host.style.cursor = f.cursor;
     const tBuilt = performance.now();
     view.render(state.cam, f.grid); lastGrid = f.grid;

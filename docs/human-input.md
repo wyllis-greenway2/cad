@@ -16585,6 +16585,61 @@ Connect's sockets break out of the part; editing a connector shows its guides wh
 > Okay there are a few problems with the mating tool. I am not sure if it would have these same problems for fasteners too because it reuses the fastener tool so we should probably check that as well. So the problem is that it can position a plug so close to the edge that it cuts through, we dont want that. See this. Another problem is editing the mate. So for example in this part if you take these two pieces with the problem away, and you try to edit the original mate, then the dashed line and position of the plug dont actually follow the body or faces that it should belong to. It seems to still belong to the original large body before it was cut into smaller parts, not this individual smaller part.
 
 ## in_3880 — 2026-12-28 — directive
+The AI asked whether to add Connect's edge check to the Fastener tool (`dec_connect_tool`).
+
+> Fix the Fastener tool
+
+## in_3881 — 2026-12-28 — directive
+Asked about the cutout network.
+
+> Okay I have a few questions, first what is this neural net package and does it have license problems? second, why do we need it at all? Is this mostly to figure out angles distances and depths? because for the profile itself cant we mostly just use edge detection and pattern recognition?
+
+## in_3882 — 2026-12-28 — approval
+The AI asked whether to run the fastener unit tests.
+
+> Run fastener tests
+
+## in_3883 — 2026-12-28 — directive
+
+On the offer to try the new select modes in a browser.
+
+> Try it in a browser
+
+## in_3884 — 2026-12-28 — approval
+The AI asked whether to look into the 22 failing fastener and hole tests.
+
+> Investigate the failures
+
+## in_3885 — 2026-12-28 — directive
+
+On whether the select choices should stack in two rows on phones instead of scrolling with the bar.
+
+> Keep it scrolling
+
+## in_3886 — 2026-12-28 — approval
+Answering "Should I try cutouts with no network, on your mug, and compare?".
+
+> Try it without network
+
+## in_3887 — 2026-12-28 — directive
+
+With a screen recording and a model file: the teal disc under the pointer on a surface shrinks and vanishes on zooming in.
+
+> There is this bug that happens sometimes where parts shrink and vanish as you zoom in. We had this problem earlier with the pull arrows, now we are having it with the blue teal circle thing that follows the circle.
+
+## in_3888 — 2026-12-28 — directive
+
+On the offer to check the fix of the shrinking disc in a browser with the model sent.
+
+> Check with my model
+
+## in_3889 — 2026-12-28 — directive
+
+On whether the disc under the pointer, now 32 px in radius at every zoom, should be smaller.
+
+> Keep the dot size
+
+## in_3890 — 2026-12-28 — directive
 (Asked whether the Part cutter's new features should be tested in a browser.)
 
 > Test the cutter

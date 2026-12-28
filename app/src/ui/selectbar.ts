@@ -4,7 +4,7 @@ import { C, SPACE } from "../shared/style.ts";
 import { t } from "../shared/i18n.ts";
 import { SHAPES, WHATS, SHAPE_WORDS, WHAT_WORDS, RADIUS_LEAST, RADIUS_MOST, type PickSet } from "../interaction/pickarea.ts";
 
-export function createSelectBar(host: HTMLElement, on: { set(change: Partial<PickSet>): void; done(): void }) {
+export function createSelectBar(host: HTMLElement, on: { set(change: Partial<PickSet>): void }) {
   let now: PickSet | null = null;
   const button = (press: () => void): HTMLButtonElement => {
     const b = document.createElement("button");
@@ -25,13 +25,12 @@ export function createSelectBar(host: HTMLElement, on: { set(change: Partial<Pic
   slider.addEventListener("input", () => on.set({ radius: Number(slider.value) }));
   size.append(words, slider);
   host.appendChild(size);
-  const done = button(() => on.done());
-  const all = [reach, what, shape, size, done];
+  const all = [reach, what, shape, size];
   let last = "";
   return {
     els: all as readonly HTMLElement[],
-    /** null: not there. `tool`: the select tool is on, so it has a button that puts it away. */
-    update(of: { set: PickSet; tool: boolean } | null): void {
+    /** null: not there. (The select tool is put away with the cross of the bar.) */
+    update(of: { set: PickSet } | null): void {
       const key = of ? JSON.stringify(of) : "";
       if (key === last) return;
       last = key;
@@ -43,7 +42,6 @@ export function createSelectBar(host: HTMLElement, on: { set(change: Partial<Pic
       show(what, WHAT_WORDS[of.set.what]);
       show(shape, SHAPE_WORDS[of.set.shape]);
       if (of.set.shape === "round") { show(size); words.textContent = t("Circle size"); slider.setAttribute("aria-label", t("Circle size")); slider.value = String(Math.round(of.set.radius)); }
-      if (of.tool) show(done, "Done");
     },
   };
 }

@@ -78,11 +78,17 @@ export function boxSelect(scene: Scene, box: Box, project: (p: Vec3) => [number,
     const got = new Set<Ref>();
     for (const p of Object.values(scene.parts)) {
       if (p.kind !== "plane" || p.origin !== "body" || !p.mesh || used.has(p.ref) || inHiddenBody(scene, p)) continue;
-      const m = p.mesh, step = 3 * Math.max(1, Math.floor(m.length / 3 / 120)), pts: Vec3[] = [];
-      for (let n = 0; n + 2 < m.length; n += step) pts.push([m[n]!, m[n + 1]!, m[n + 2]!]);
-      const px = pts.map(project), at = px.flatMap((q, i) => (inside(q) ? [i] : []));
-      if (!(touch ? at.length : at.length === pts.length)) continue;
-      if (at.filter((_, i) => i % Math.max(1, Math.floor(at.length / 6)) === 0).some((i) => !hidden(pts[i]!, px[i]!))) got.add(p.ref);
+      // by points of its triangles; whether it is seen is asked a little inside each one, since a face's corners are shared with the faces that can be seen
+      const m = p.mesh, step = 9 * Math.max(1, Math.floor(m.length / 9 / 60)), corners: Vec3[] = [], within: Vec3[] = [];
+      for (let n = 0; n + 8 < m.length; n += step) {
+        const tri = [0, 3, 6].map((k): Vec3 => [m[n + k]!, m[n + k + 1]!, m[n + k + 2]!]);
+        const middle = scale(add(add(tri[0]!, tri[1]!), tri[2]!), 1 / 3);
+        corners.push(...tri);
+        within.push(middle, ...tri.map((q) => add(middle, scale(sub(q, middle), 0.8))));
+      }
+      const px = within.map(project), at = px.flatMap((q, i) => (inside(q) ? [i] : []));
+      if (!(touch ? at.length : corners.every((q) => inside(project(q))))) continue;
+      if (at.filter((_, i) => i % Math.max(1, Math.floor(at.length / 8)) === 0).some((i) => !hidden(within[i]!, px[i]!))) got.add(p.ref);
     }
     if (shape === "round") {
       let last: readonly [number, number] | null = null;

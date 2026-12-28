@@ -7307,4 +7307,6 @@ export const KO: Record<string, string> = {
   "Looking for shapes": "모양 찾는 중",
   "no room here for a socket clear of the edges: make the parts smaller or shorter": "가장자리에서 떨어진 소켓을 둘 자리가 없습니다. 부품을 더 작거나 짧게 만드세요",
   "some parts were moved in or left out, to stay clear of the edges": "가장자리에서 떨어지도록 일부 부품을 안쪽으로 옮기거나 뺐습니다",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "이 면에는 옆면에서 떨어진 구멍을 둘 자리가 없습니다. 더 작거나 얕게 만드세요",
+  "some holes were moved in or left out, to stay clear of the sides": "옆면에서 떨어지도록 일부 구멍을 안쪽으로 옮기거나 뺐습니다",
 };
