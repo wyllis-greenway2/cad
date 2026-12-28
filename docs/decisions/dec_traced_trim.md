@@ -3,7 +3,7 @@ id: dec_traced_trim
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3742, in_3743, in_3749, in_3763, in_3775, in_3782, in_3784, in_3896, in_3902, in_3903
+human_input: in_3742, in_3743, in_3749, in_3763, in_3775, in_3782, in_3784, in_3896, in_3902, in_3903, in_3913
 date: 2026-12-28
 depends_on:
   - dec_mesh_bodies: a trim is triangles on a body that stays exact underneath, as a carving is
@@ -28,6 +28,8 @@ The section is chosen from pictures of them all (`in_3896`). A shape of one's ow
 In the Sculpt menu the tools that work on a surface's mesh or cage (Detail mesh, Smooth cage, Deform cage, Mesh detail) stand together (`in_3896`).
 
 The built-in sections are the app's own drawings of the common shapes, each as deep for its width as the stock it is sold as (`in_3903`); no seller's drawings are copied. Choosing a section keeps the width and sets the depth.
+
+An open run ends flush with the body it stops at, and a dentil trim on an open run begins and ends with a whole block (`in_3913`).
 
 ## Rationale
 

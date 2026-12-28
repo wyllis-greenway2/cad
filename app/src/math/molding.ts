@@ -173,13 +173,16 @@ export function sectionOf(segments: readonly (readonly [readonly number[], reado
   return section.length > 1 ? { section, width, depth } : null;
 }
 
+/** The share of a dentil's repeat that is block; the rest is gap. */
+const BLOCK = 0.6;
+
 /** How high the section stands (0 to 1) at `u` across it (-1 to 1), `l` along the path. A cut takes out the same shape. */
 export function height(profile: Profile, u: number, l: number, pitch: number, width: number, section: Section | undefined = SHAPES[profile]): number {
   if (section) return on(section, u);
   const round = (t: number): number => Math.sqrt(Math.max(0, 1 - t * t));
   switch (profile) {
     case "bead": return Math.abs(u) < 0.65 ? Math.max(0.25, round(u / 0.65)) : 0.25;
-    case "dentil": return ((l % pitch) + pitch) % pitch < pitch * 0.6 ? 1 : 0;
+    case "dentil": return ((l % pitch) + pitch) % pitch <= pitch * (BLOCK + 1e-6) ? 1 : 0;
     case "rope": return round(u) * (0.55 + 0.45 * Math.abs(Math.sin((Math.PI * (l + (u * width) / 2)) / pitch)));
     default: return round(u);
   }
@@ -283,6 +286,9 @@ function facing(s: Surface, near: (a: V3, b: V3) => number[], p: V3): V3[] {
   return found;
 }
 
+/** How far in from an open end the surface is read (mm). */
+const INSIDE = 0.01;
+
 /** Columns across the section. */
 const ACROSS = 16;
 
@@ -293,7 +299,9 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
   const long = lengths(p)[p.length - 1]!;
   const patterned = o.profile === "dentil" || o.profile === "rope";
   // (a pattern's repeats are fitted to the path, so a closed one has no broken repeat)
-  const pitch = patterned ? long / Math.max(1, Math.round(long / o.pitch)) : o.pitch;
+  // (dentils on an open run begin and end with a whole block, so no sliver of one is left at an end)
+  const ends = o.profile === "dentil" && !closed ? BLOCK : 0;
+  const pitch = patterned ? long / Math.max(1, Math.round(long / o.pitch - ends) + ends) : o.pitch;
   const step = Math.min(width / 6, patterned ? pitch / 12 : Infinity);
   const even = stations(path, step, width / 2 + Math.abs(o.shift ?? 0) + depth / 2, o.profile === "dentil" ? o.pitch : undefined);
   const over = depth + width / 4 + 0.5, pad = 4 * (width + Math.abs(o.shift ?? 0)) + over; // (a sharp mitre reaches out furthest)
@@ -308,7 +316,10 @@ export function trimSolid(path: Path, o: Trim, surface: Surface): { vertices: nu
   even.forEach((q) => {
     const t = q.t, wide = width, l = q.l, shift = o.shift ?? 0;
     // (by a corner the surface is read a little way off along the run, where its faces have not ended)
-    const past = q.past ?? 0, off = q.bend ? (past > 0 ? 1 : -1) * Math.max(0, q.bend.reach - Math.abs(past)) : 0;
+    const past = q.past ?? 0;
+    // (so at the two ends of an open run, a hair in: an end drawn to a corner of the body can lie just past it, the body's points being single precision, and the section there would meet nothing and stand off the faces)
+    const hair = closed ? 0 : l < INSIDE ? INSIDE : l > long - INSIDE ? -INSIDE : 0;
+    const off = q.bend ? (past > 0 ? 1 : -1) * Math.max(0, q.bend.reach - Math.abs(past)) : hair;
     const read = add(q.at, t, off);
     const flat = (n: V3): V3 => unit(sub(n, add([0, 0, 0], t, dot(n, t))));
     let up = flat(q.n), at0 = read;

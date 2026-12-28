@@ -16752,3 +16752,8 @@ Said before asking for a timed full run.
 Answering "Should I try the "only where they disagree" idea first?".
 
 > Try disagreement idea
+
+## in_3913 — 2026-12-28 — directive
+With a screenshot and a saved model: a dentil trim on a box's edge stuck out at the corner; a question on the profiles; a catalog of mouldings, put as a question.
+
+> Okay it seems like it has a lot of problems terminating when the trim is on the corner. Also are you sure these are real standard moulding profiles? Also since there could be zillions of profiles eventually, maybe we should just have a catalog that opens in the regular menu so you can select the moulding you want? and maybe that should have a place to define and save your own?
