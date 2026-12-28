@@ -16578,3 +16578,9 @@ The selection shapes, the choices in the bottom bar and the select tool.
 
 > Okay for other select options
 >  I am thinking of ctrl plus scroll wheel click to get a round selection area that selects anything in that round space, where scroll wheel scrolling increases or decreases the selection diameter circle. Also I was thinking that ctrl plus right click could offer free hand select where you just swipe a pattern on screen. Also I was thinking that while control is held down it could offer a toggle button at the bottom of the screen to switch from "Select first", "Select through all". And another button for toggling "Select bodies", "Select faces", "Select edges", "Select vertices" (maybe I spelled verticies wrong). It could also have a toggle button to just manually select the selection mode too of "Square select" "Round select" "Free select". Also I think this whole selection mode should be acessible from the circle menu under the select area under a select tool icon that looks like a little finger same as parent icon with a little dragger thingy. This would be useful for mobile that doesn't have a mouse or ctrl button. That basically enters a select mode with all those same buttons, it works on mobile with tap, it could work where the first tap sets a corner then you hold and drag to the other corner and it shows the square selection area, or for circle you tap and drag a blue circle that selects things in its path ( we should probably have a diameter slider button that shows up when you are on circle select to make it work the same on desktop and mobile since mobile has no scroll wheel), and free hand would be the same for both mobile or desktop.
+
+## in_3879 — 2026-12-28 — directive
+
+On the offer to try the new select modes in a browser.
+
+> Try it in a browser

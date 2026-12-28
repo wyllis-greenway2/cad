@@ -12470,3 +12470,7 @@ minutes. Not yet run end to end with both.
 Area select built as described (`in_3878`, `dec_selection_tools`): round brush (Ctrl + middle, wheel sizes), free loop (Ctrl + right drag), bottom-bar choices (`ui/selectbar.ts`), the ring's Select tool (was Drag select, now on every screen and stays on until put away), shapes and kinds in `interaction/boxselect.ts` and `pickarea.ts`. Ctrl + middle no longer pans where the middle button rotates: the controls list, Settings text and `test/bindings.test.ts` say Shift.
 
 Not tried in a browser; no tests run (typecheck, i18n, words and record checks only). No unit test written for the new shapes. `test/boxselect.test.ts` was already noted as possibly out of date.
+
+## Handoff 3417 — 2026-12-28
+
+The area select was tried in the browser (`in_3879`, a box with mouse, keys and emulated touch). Fixed: the Ctrl bar did not appear on a lone Ctrl press; "Select faces" with "Select first" also took hidden faces; the bar had a Done button beside the cross that does the same (removed). Open for the human: on a 390 px wide phone the bar scrolls, so only some choices show at once. Not tried: a real touch screen, a Mac, a large mesh. No tests run.
