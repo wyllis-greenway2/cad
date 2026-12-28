@@ -620,3 +620,73 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | BiRefNet weights and their training data: model cards on huggingface.co and a mirror of the DIS repository (https://github.com/shakedel/DIS), 2026-12-28 | searched, summaries only; the DIS5K terms file was not read | weights and code MIT; trained partly on DIS5K, which has its own terms (the mirrored README: commercial users sign a separate agreement), other sets may be research-only | whether the cutout network may ship | `prototypes/scan-fresh/fit/README.md` |
 | Web search results for stock moulding sizes, 2026-12-28: listings at homedepot.com (WM366 casing, WM163 base cap, WM144 screen), Horner Millwork (WM96 cove), BB Wood (half round), Smith Millwork (dentil), a U.S. Lumber catalog (reeded casing), a Woodgrain listing (9/16 x 4-5/8 crown stock); the catalog files could not be fetched (hosts blocked) | searched, result summaries only | sellers' pages; only sizes taken, no drawings | the depth of each built-in trim for its width | `dec_traced_trim` |
 | Kuiken Brothers and White River moulding CAD download pages (search results only), 2026-12-28 | seen in results, not opened | terms not read | nothing bundled; named to the person as places to get a profile to import | `dec_traced_trim` |
+
+## Carving catalog (`q_carving_catalog`, 2026-12-28; searched through fetching agents)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Wikimedia Commons, reusing content (https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia) | read | free licences, per file | which Commons items can ship | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://historymuseum.ca/harbinson/glossary/ | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://osbornewood.com/blog/gallery/moulding-appliques/crown-molding-a-fit-for-any-room | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://vandykes.com/embossed-wooden-appliques/c/357/ | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://thepanelhub.com/blogs/news/contemporary-wall-panel-trends-2026-whats-popular-right-now | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://handicrafts.nic.in/crafts/All_Crafts/Craft_Categories/Wood/Wooden_Artware/Saharanpur_Wood_Craft/SaharanpurWoodWebPage.html | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://studiomatrx.org/guides/carved-door-designs-india | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://en.wikipedia.org/wiki/Dongyang_wood_carving | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://en.wikipedia.org/wiki/Kranok_pattern | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://en.wikipedia.org/wiki/Swahili_door | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://si.edu/object/palace-door:nmafa_88-13-1 | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://metmuseum.org/art/collection/search/307443 | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://en.wikipedia.org/wiki/Viking_art | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://gw2ru.com/arts/72909-russian-window-decoration-nalichniki | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://craftsmanspace.com/node/395 | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://bfa.winterthur.org/furniture-guide/style | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://metmuseum.org/en/essays/geometric-patterns-in-islamic-art | searched | not checked | styles and motifs (summaries) | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://homedepot.com/c/ab/types-of-moulding/9ba683603be9fa5395fab905aac6715 | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://en.wikipedia.com/wiki/Bedmould | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://lowes.com/projects/build-and-remodel/moulding-glossary/project | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://lowes.com/n/buying-guide/moulding-buying-guide | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://en.wikipedia.com/wiki/Egg-and-dart | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://wikipedia.org/wiki/Bead_and_reel | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://sites.pitt.edu/~medart/menuglossary/repmotiftable.htm | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://en.wikipedia.com/wiki/Rinceau | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://wikipedia.org/wiki/Scrollwork | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://thisoldhouse.com/walls/wainscoting-ideas | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://homebuilding.co.uk/structure/walls-ceilings/types-of-wall-panelling | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://johncanningco.com/14-types-of-ornamental-woodwork-in-historic-buildings/ | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://whiteriver.com/pages/hand-carved-woodcarvings | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://whiteriver.com/pages/mouldings | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://whiteriver.com/collections/shop-all-embossed-mouldings | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://images.architecturalinfo.com/catalogs/pdf/CAT-ENKEBOLL_2012.pdf | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://heartwoodcarving.com/enkeboll-inspired | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://store.designandmake.com/ | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://support.carveco.com/hc/en-gb/articles/19603254801820 | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://stl24.com/en/catalogue/molding/ | searched | not checked | mouldings, panels and how sellers sort them | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://metmuseum.org/policies/image-resources | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://metmuseum.org/policies/terms-and-conditions | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://si.edu/openaccess/faq | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://si.edu/termsofuse | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://cooperhewitt.org/open-source-at-cooper-hewitt/ | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://data.rijksmuseum.nl/policy/information-and-data-policy | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://clevelandart.org/open-access | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://artic.edu/image-licensing | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://loc.gov/collections/historic-american-buildings-landscapes-and-engineering-records/about-this-collection/rights-and-access/ | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://about.biodiversitylibrary.org/help/copyright-and-reuse/ | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://help.archive.org/help/rights/ | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://apti.org/building-technology-heritage-library | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://vam.ac.uk/info/va-websites-terms-conditions/ | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://unsplash.com/license | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://pexels.com/license/ | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://pixabay.com/service/license-summary/ | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://stock.adobe.com/license-terms | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://myminifactory.com/pages/object-licensing | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://sketchfab.com/blogs/community/sketchfab-launches-public-domain-dedication-for-3d-cultural-heritage | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://oliverlaric.com/3dscansandthelaw.html | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://openai.com/policies/terms-of-use/ | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://docs.midjourney.com/docs/terms-of-service | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://ai.google.dev/gemini-api/terms | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://sidley.com/en/insights/newsupdates/2025/02/us-copyright-office-issues-report-on-artificial-intelligence-and-copyrightability | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://supremecourt.gov/docket/docketfiles/html/public/25-449.html | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://en.wikipedia.org/wiki/Bridgeman_Art_Library_v._Corel_Corp. | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| https://commons.wikimedia.org/wiki/Commons:Copyright_rules_by_subject_matter | searched | not checked | image and model licences | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |
+| Six pictures of carvings attached to the chat (`in_3914`; at least one watermarked); files not kept | sent | not the project's: not kept, not shipped | showing the kind of entry wanted | `q_carving_catalog`, `docs/catalog/carving_catalog_plan.md` |

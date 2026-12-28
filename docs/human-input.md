@@ -16757,3 +16757,8 @@ Answering "Should I try the "only where they disagree" idea first?".
 With a screenshot and a saved model: a dentil trim on a box's edge stuck out at the corner; a question on the profiles; a catalog of mouldings, put as a question.
 
 > Okay it seems like it has a lot of problems terminating when the trim is on the corner. Also are you sure these are real standard moulding profiles? Also since there could be zillions of profiles eventually, maybe we should just have a catalog that opens in the regular menu so you can select the moulding you want? and maybe that should have a place to define and save your own?
+
+## in_3914 — 2026-12-28 — directive
+Sent with six pictures (carved panels, borders and scroll work; some carry a maker's or stock library's mark).
+
+> Hello Dear sir, can you please help me work on this cad project? I would like to work on branch claude/exciting-ptolemy-rdfums. What I want to do is make a catalog of images that can be used in our scan to impression tool. Particularly I want to create a catalog of wood and architectural carvings for now. Here are some examples of the types of things I would want. The key attribute that makes them really usable is that they are tile-able at least in one direction. So a scroll work pattern can keep going, a panel can be reused etc, symmetry sometimes helps too. Anyway before we get started, can you go research all kinds of scroll work, wood carving, paneling designs, crown molding designs, carved trim etc and help me plan the catalog categories we could have? maybe broken down by style or type? Can you help me research the different styles we could offer?

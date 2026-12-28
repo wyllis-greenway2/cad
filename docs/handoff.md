@@ -12591,3 +12591,8 @@ second object.
 ## Handoff 3445 — 2026-12-28
 
 `in_3913` (`dec_traced_trim`): an end at a body corner stood off the faces (the path's 68.99 lay past the body's single-precision 68.989998, so the end section met nothing); the surface is now read 0.01 mm in at open ends. Dentil on an open run ends on a whole block. **Run:** typecheck; the sent path on a matching box in node, before and after (dentil, round, ogee, crown); the sent file opened in the browser. **Not run:** no tests. **Open:** asked whether the profiles are real standards (they are not: own drawings, only depth to width from stock sizes), and whether to have a moulding catalog with one's own saved; a design was offered, not built.
+
+## Handoff 3446 — 2026-12-28
+
+`in_3914`, branch `claude/exciting-ptolemy-rdfums`: researched carving and moulding styles and image licences for a Scan to Impression catalog;
+the proposal is `docs/catalog/carving_catalog_plan.md`, the choices open in `q_carving_catalog`. Nothing built. **Run:** check_docs. **Not run:** no tests.
