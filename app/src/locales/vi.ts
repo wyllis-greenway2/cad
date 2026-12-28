@@ -7307,4 +7307,6 @@ export const VI: Record<string, string> = {
   "Looking for shapes": "Đang tìm hình dạng",
   "no room here for a socket clear of the edges: make the parts smaller or shorter": "không có chỗ cho một lỗ cách xa mép: hãy làm chi tiết nhỏ hơn hoặc ngắn hơn",
   "some parts were moved in or left out, to stay clear of the edges": "một số chi tiết đã được dời vào trong hoặc bỏ đi để cách xa mép",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "mặt này không có chỗ cho một lỗ cách xa cạnh bên: hãy làm nhỏ hơn hoặc nông hơn",
+  "some holes were moved in or left out, to stay clear of the sides": "một số lỗ đã được dời vào trong hoặc bỏ đi để cách xa cạnh bên",
 };

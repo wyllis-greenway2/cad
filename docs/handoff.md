@@ -12474,3 +12474,7 @@ Not tried in a browser; no tests run (typecheck, i18n, words and record checks o
 ## Handoff 3417 — 2026-12-28
 
 `in_3879`: peg and pin sockets checked against the solid (interpreter `lip`); guides follow a moved piece (`connectCarry`, `movedSince`). Run by script on the two saved models: all 12 joints take their full sockets (three did not before); guides of s_029..s_031 land in the moved pieces. **Fastener tool, checked, not changed:** on the split pieces M3 x 6 deep cut whole on 24 faces; M6 x 15 lost material on 5 of 24 (breaks out or goes through). **Not checked:** in the app; hooks, rails.
+
+## Handoff 3418 — 2026-12-28
+
+`in_3880`: `holeroom.ts` used by `receiverPlan`. Run by script: split pieces M6 x 15 short of material on 3 of 24 faces (were 5), each because the part is thinner than the hole there; M3 x 6 none; a plain block places as before; a cut made again keeps its holes. **Not run:** the fastener unit tests, the app.

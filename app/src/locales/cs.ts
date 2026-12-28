@@ -7307,4 +7307,6 @@ export const CS: Record<string, string> = {
   "Looking for shapes": "Hledání tvarů",
   "no room here for a socket clear of the edges: make the parts smaller or shorter": "tady není místo pro otvor mimo hrany: zmenšete nebo zkraťte díly",
   "some parts were moved in or left out, to stay clear of the edges": "některé díly byly posunuty dovnitř nebo vynechány, aby nezasahovaly k hranám",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "na této ploše není místo pro díru mimo boky: zmenšete ji nebo udělejte mělčí",
+  "some holes were moved in or left out, to stay clear of the sides": "některé díry byly posunuty dovnitř nebo vynechány, aby nezasahovaly k bokům",
 };

@@ -7307,4 +7307,6 @@ export const ZH: Record<string, string> = {
   "Looking for shapes": "正在查找形状",
   "no room here for a socket clear of the edges: make the parts smaller or shorter": "此处没有避开边缘的插孔位置：请将零件做小或做短",
   "some parts were moved in or left out, to stay clear of the edges": "为避开边缘，部分零件已内移或省去",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "此面上没有避开侧面的孔位：请将孔做小或做浅",
+  "some holes were moved in or left out, to stay clear of the sides": "为避开侧面，部分孔已内移或省去",
 };

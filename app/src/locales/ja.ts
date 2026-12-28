@@ -7307,4 +7307,6 @@ export const JA: Record<string, string> = {
   "Looking for shapes": "形を検索中",
   "no room here for a socket clear of the edges: make the parts smaller or shorter": "縁から離れた穴を置く場所がありません。部品を小さくするか短くしてください",
   "some parts were moved in or left out, to stay clear of the edges": "縁から離すために、一部の部品を内側へ移動または省きました",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "この面には側面から離れた穴を置く場所がありません。小さくするか浅くしてください",
+  "some holes were moved in or left out, to stay clear of the sides": "側面から離すために、一部の穴を内側へ移動または省きました",
 };

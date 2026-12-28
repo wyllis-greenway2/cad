@@ -2202,7 +2202,7 @@ function holesOptions(): { bar: HolePanelView; view: ToolpathView | null } {
     if (Object.keys(hardware.values.moved ?? {}).length || (hardware.values.removed ?? []).length || hardware.values.at || at || hardware.values.from) hardware = { values: holesLetGo(hardware.values, hardware.values.one === "yes" ? at : undefined) };
   }
   const { values, mode } = holesValues();
-  const plan = mode === "none" ? null : receiverPlan(session, { ...values, ...(hardware ? { moved: hardware.values.moved, removed: hardware.values.removed } : {}) });
+  const plan = mode === "none" ? null : receiverPlan(session, { ...values, ...(hardware ? { moved: hardware.values.moved, removed: hardware.values.removed } : {}) }, holesReplacing ?? []);
   holesPlan = plan?.ok ? plan.value : null;
   if (hardware && plan?.ok && plan.value.one && plan.value.one.from.length && !hardware.values.from) hardware = { values: { ...hardware.values, from: plan.value.one.from } }; // (the lines its distances are measured from are chosen when it is placed, and kept while it is moved)
   const problem = mode !== "none" && plan && !plan.ok ? plan.error : null; // (nothing selected is not an error: it is said in the plain line below)
