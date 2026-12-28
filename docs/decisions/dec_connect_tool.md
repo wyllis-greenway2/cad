@@ -3,7 +3,7 @@ id: dec_connect_tool
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708, in_3718, in_3721, in_3727, in_3741, in_3744, in_3748, in_3768, in_3771, in_3841, in_3879, in_3880
+human_input: in_3678, in_3679, in_3684, in_3691, in_3693, in_3700, in_3708, in_3718, in_3721, in_3727, in_3741, in_3744, in_3748, in_3768, in_3771, in_3841, in_3879, in_3880, in_3894
 date: 2026-12-26
 depends_on:
   - dec_feature_fastener_tool: the tool sits beside that one
@@ -42,6 +42,10 @@ The AI's own, not reviewed: width half and height three quarters of the thinnest
 **Sockets stay inside** (`in_3879`): each peg and pin socket is tried against the solids as they are (other joints' sockets already in them) with 0.8 mm of material round and below it (the AI's number; less in a thin rim); one that breaks out is moved in toward the face's middle, else left out, and the step says so. Hooks, rails, lip and tongue are not checked yet. The window's guides are carried by the moves of the piece made after the step (`movedSince`); the rings show where a part was asked for, not where it was moved in to.
 
 **Fastener holes stay clear of the sides too** (`in_3880`): the holes the Fastener tool places itself on a flat face (Automatic, edges, one edge, middle) are tried against the body's surface (`interaction/holeroom.ts`, 0.8 mm of wall) before they are shown; one that would break out of a side or into another hole is moved in, else left out, and the note says so. Holes the person placed (one, picked points, lines, dragged) and holes on round faces are not moved. A hole deeper than the part still goes through it.
+
+## Hexagon pins (`in_3894`)
+
+Pegs and sockets and Loose pins take a **Shape**: Round or Hexagon, for printing a pin lying on its side. The width of a hexagon is across its flats, and the gap is added to each flat. By default (AI's choice) one corner points toward the model's up (Z) as it lies along the face, and one away, so two walls stand upright; on a level face the corner points toward Y. **Turn** turns every pin and socket of the joint together about its own axis. A later 3D printing tool is to set it from the printing direction.
 
 ## Rationale
 
