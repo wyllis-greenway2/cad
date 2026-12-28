@@ -19,3 +19,11 @@ and at 0.7 of the long side:
 - Larger pieces did not fix it. Likely (not shown): a piece of dense carving loses the context that lets the model see relief in it, and
   small photos have no more to give.
 So not to be switched on for every picture.
+
+**Filters on the depth already read** (`filters.py model.onnx outdir name:photo:x0,y0,x1,y1 ...`), asked for by the owner. Meant to learn:
+do four hand-made filters improve the result on 11 photos? Learned (AI's eye, shaded renders, not in the app):
+- At full strength they damage: Flat face wipes domed parts flat, Flat background swallows low relief, all four together wash panels out.
+- At half strength nothing breaks and the gains are modest. Crisp cuts helps most (edges, flutes), at the price of a slightly outlined look;
+  Smooth, keep edges cleans grain and softens fine grooves; Flat background is mild; Flat face does little good.
+- None brings back detail the model did not read.
+`HALF` in the script is the strength.

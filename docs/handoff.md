@@ -12306,3 +12306,7 @@ shallower. Next: cut out at higher resolution still, or a better capture from th
 
 Owner's second scan processed (not committed). Page tracking fails on the near side-on pass; the first model has lost
 the handle (`prototypes/scan-fresh/fit/README.md`). The owner was asked whether to fix low-view tracking.
+
+## Handoff 3383 — 2026-12-28
+
+`in_3844`: four depth filters tried (`prototypes/scan3d-repeat/filters.py`): modest gains at half strength, damage at full. Asked the owner which to add to Scan 3; the app is unchanged.

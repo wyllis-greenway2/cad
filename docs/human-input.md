@@ -16399,3 +16399,13 @@ An icon on a mated face: mate a face to it or have one made, edit the mate, and 
 
 > Okay can we put the drawing area of settings above the sketching section. 
 >  Also I noticed that sometimes depending on a part there is either no reflection or all reflection. For example if I normal to a block face then I believe the z currently shows pure white even in dark mode because the reflection is just right. Other times it can be hard to see a part because there is no reflection, would it be possible to have dynamic lighting that changes as you do such that something always reflects at least a little, but never 100% ? Would that complicate and slow down rendering much? I like it where it is mostly stable so that your movement feels like moving in a world with ambient stable light instead of feeling like you have a flashlight that moves with you.
+
+## in_3843 — 2026-12-28 — question
+Filters as a way to fix the depth by eye.
+
+> What if we just invented some intelligent filters? Like for example smoothing and contrasting shape, making shapes more continuous, eccentuating sweeps etc, smoothing to shapes, or maybe flattening, so knowing that friezes and patterns generally have set depth levels, like a flat ish background, a flatish foreground, and the carving only happening between with smooth cuttings into the surface to the set depth etc, what kind of filters can we offer a user to fix it to their eye?
+
+## in_3844 — 2026-12-28 — approval
+Try four filters on the photos (Flat background, Flat face, Smooth keeping edges, Crisp cuts), proposed in answer to the question before it.
+
+> Try the four filters
