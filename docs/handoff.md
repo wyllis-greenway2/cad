@@ -12552,3 +12552,7 @@ owner's view of it, one command for the whole run, and a second object.
 ## Handoff 3436 — 2026-12-28
 
 `in_3902`, `in_3903` (`dec_traced_trim`): each built-in trim's depth now follows common stock thickness by face width (from search-result listings; the catalog files themselves could not be fetched), the quarter round is a plain quarter circle, the picture list shows true proportions. **Run:** typecheck and the record checks. **Not run:** no tests or page check.
+
+## Handoff 3437 — 2026-12-28
+
+`in_3904`: the cutter tried on a cylinder, no code changed (see `dec_part_cutter`). **Run:** headless page checks on a cylinder, check_docs. **Not run:** unit tests, meshes, touch.

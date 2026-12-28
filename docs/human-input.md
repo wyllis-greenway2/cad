@@ -16704,3 +16704,8 @@ On the trim shapes.
 To the AI's offer: draw the built-in shapes itself, not copy a seller's drawings, to the proportions and sizes real trim comes in.
 
 > yes, redraw them to real trim proportions
+
+## in_3904 — 2026-12-28 — directive
+(Asked for the Part cutter to be tried in a browser on a cylinder.)
+
+> Test the cutter on a cylinder
