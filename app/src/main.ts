@@ -2343,7 +2343,7 @@ function connectReopen(id: string, params: Readonly<Record<string, number | stri
   const before = scene(goToCursor(state.session, Math.max(0, at - 1)));
   const faces = stepFaces(before, params);
   const kind = String(params.kind ?? "lip") as LipValues["kind"];
-  const values: LipValues = { kind, width: Number(params.width), height: Number(params.height), gap: Number(params.gap), count: Number(params.count ?? 2), snap: Number(params.snap ?? 0), flip: Number(params.flip) === 1 };
+  const values: LipValues = { kind, width: Number(params.width), height: Number(params.height), gap: Number(params.gap), count: Number(params.count ?? 2), snap: Number(params.snap ?? 0), flip: Number(params.flip) === 1, shape: params.shape === "hex" ? "hex" : "round", turn: Number(params.turn ?? 0) };
   connectPicks = null;
   connectJob = { base: state.session, faces, step: id, kind, edit: state.session, values, before, layout: null, face: null, laid: null, picked: null, drag: null, placing: null, grab: null };
   if (typeof params.layout === "string" && params.layout) { try { connectJob.layout = JSON.parse(params.layout) as Layout; } catch { /* (made again from nothing) */ } }
@@ -2531,9 +2531,9 @@ function connectMake(v: LipValues) {
   connectJob.values = v;
   if (unlaid) { connectPanel.say(unlaid); dirty = true; return; }
   const laid = connectJob.laid ? { at: connectJob.laid.at, sized: connectJob.laid.sized, layout: JSON.stringify(connectJob.layout) } : undefined;
-  const crowd = v.kind !== "rail" && !!connectJob.laid?.spots.some((a, i, all) => all.slice(i + 1).some((b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2]) < v.width + 2 * v.gap));
+  const crowd = v.kind !== "rail" && !!connectJob.laid?.spots.some((a, i, all) => all.slice(i + 1).some((b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2]) < (v.width + 2 * v.gap) * (v.shape === "hex" ? 2 / Math.sqrt(3) : 1)));
   const lip: Command = connectJob.edit
-    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, snap: v.snap, flip: v.flip ? 1 : 0, at: laid?.at ?? "", sized: laid?.sized ?? "", make: connectJob.faces.alone ? connectJob.faces.make ?? 0 : 0, layout: laid?.layout ?? "", lay: connectJob.faces.lay, put: connectJob.faces.place ? placeText(connectJob.faces.place) : "" } }
+    ? { type: "setStepParams", id: connectJob.step, params: { kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, snap: v.snap, flip: v.flip ? 1 : 0, shape: v.shape ?? "round", turn: v.turn ?? 0, at: laid?.at ?? "", sized: laid?.sized ?? "", make: connectJob.faces.alone ? connectJob.faces.make ?? 0 : 0, layout: laid?.layout ?? "", lay: connectJob.faces.lay, put: connectJob.faces.place ? placeText(connectJob.faces.place) : "" } }
     : lipCommand(connectJob.step, connectJob.faces, v, laid);
   const next = run(connectJob.base, connectJob.edit ? withSiblings(connectJob, lip, v) : lip, { watchAll: true });
   state = { ...state, session: next };
@@ -2549,11 +2549,11 @@ function withSiblings(job: NonNullable<typeof connectJob>, own: Command, v: LipV
   const typed = Object.fromEntries([...connectPanel.typed].map((k) => [k, v[k]]));
   const others = steps.filter((x) => x.type === "lip" && x.id !== job.step && x.params.cut === cut).map((x): Command => {
     const p = x.params, same = p.kind === v.kind;
-    const sizes = same ? { width: Number(p.width), height: Number(p.height), gap: Number(p.gap), count: Number(p.count), snap: Number(p.snap ?? 0) } : lipValues(stepFaces(job.before, p), v.kind);
-    const { width, height, gap, count, snap } = { ...sizes, ...typed };
+    const sizes = same ? { width: Number(p.width), height: Number(p.height), gap: Number(p.gap), count: Number(p.count), snap: Number(p.snap ?? 0), shape: p.shape === "hex" ? "hex" as const : "round" as const, turn: Number(p.turn ?? 0) } : lipValues(stepFaces(job.before, p), v.kind);
+    const { width, height, gap, count, snap, shape = "round", turn = 0 } = { ...sizes, ...typed };
     // (another type or number: its places are laid again, as the window lays them)
     const laid = same && !connectPanel.typed.has("count") ? null : placesOn(job.before, stepFaces(job.before, p), { ...v, width, height, gap, count, snap });
-    return { type: "setStepParams", id: x.id, params: { kind: v.kind, width, height, gap, count: laid?.count ?? count, snap, flip: v.flip ? 1 : 0, ...(same && !connectPanel.typed.has("count") ? {} : { at: laid?.at ?? "", layout: laid?.layout ?? "" }) } };
+    return { type: "setStepParams", id: x.id, params: { kind: v.kind, width, height, gap, count: laid?.count ?? count, snap, shape, turn, flip: v.flip ? 1 : 0, ...(same && !connectPanel.typed.has("count") ? {} : { at: laid?.at ?? "", layout: laid?.layout ?? "" }) } };
   });
   return { type: "batch", commands: [own, ...others] };
 }

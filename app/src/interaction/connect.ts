@@ -15,7 +15,7 @@ export const CONNECT_ID = "tool:connect";
 interface Rim { /** the longest side and the area of the face's outline */ long: number; area: number; ref: Ref; name: string; on: Vec3; body: string; n: Vec3; d: number; outer: Pt[] | null; opening: Pt[] | null; wall: number | null; span: number }
 export interface ConnectFaces { a: string; abody: string; b: string; bbody: string; /** the thinnest wall of the two rims; null: one of the faces has no opening */ wall: number | null; /** the shortest width of the two faces */ span: number; /** the two faces do not lie on each other: each is cut to fit where it is, the second turned `twist` degrees to the first (worked out by `fitted`) */ apart: { first: Ref; second: Ref } | null; twist?: number; /** the longest side of the smaller face */ long: number; /** two solid faces that lie on each other: a board's end on another's side, or end to end; else null */ meet: "corner" | "end" | null; /** the two faces as parts, and which is the smaller one, that the parts are laid on */ refs: [Ref, Ref] | null; lay: "a" | "b"; /** one face alone, paired later */ alone?: boolean; /** and a part made to mate with it: its thickness */ make?: number; /** the smaller face differs from the larger and they stand apart: where it goes on it */ place?: PlaceSpec; /** the two faces differ in size */ differ?: boolean }
 export type ConnectKind = "lip" | "tongue" | "pegs" | "pins" | "hook" | "rail" | "finger" | "dovetail" | "mitre" | "halflap" | "scarf" | "fingerscarf";
-export interface LipValues { kind: ConnectKind; width: number; height: number; gap: number; count: number; /** how far a bead on a lip or tongue catches, mm; 0: no bead */ snap: number; flip: boolean }
+export interface LipValues { kind: ConnectKind; width: number; height: number; gap: number; count: number; /** how far a bead on a lip or tongue catches, mm; 0: no bead */ snap: number; flip: boolean; /** pegs and pins: their cross section; a hexagon's width is across its flats */ shape?: "round" | "hex"; /** a hexagon turned this far about its own axis from peak up, degrees */ turn?: number }
 /** The connectors the two faces can take: a lip and a tongue go round a rim; a dovetail rail needs solid faces; the board joints need two solid faces that lie on each other. */
 export const kindsFor = (f: ConnectFaces): ConnectKind[] => [
   ...(f.wall === null ? (["pegs", "pins", "hook", "rail"] as const) : (["lip", "tongue", "pegs", "pins", "hook"] as const)),
@@ -146,7 +146,7 @@ export function lipValues(f: ConnectFaces, kind: ConnectKind = kindsFor(f)[0]!):
   const sized = (v: number): number => tenth(Math.max(c.minMm, Math.min(c.maxMm, v)));
   const some = (v: number, least = 1): number => Math.max(least, Math.min(20, Math.round(v)));
   const wall = f.wall, peg = sized(wall === null ? f.span / 6 : wall * c.widthOfWall);
-  const made = (width: number, height: number, count = 2, snap = 0): LipValues => ({ kind, width, height, gap: c.gapMm, count, snap, flip: false });
+  const made = (width: number, height: number, count = 2, snap = 0): LipValues => ({ kind, width, height, gap: c.gapMm, count, snap, flip: false, shape: "round", turn: 0 });
   switch (kind) {
     case "lip": return made(sized(wall! * c.widthOfWall), sized(wall! * c.heightOfWall), 4);
     case "tongue": return made(sized(wall! / 3), sized(wall! * c.heightOfWall), 4);
@@ -193,7 +193,7 @@ export const mateThickness = (v: LipValues): number => Math.max(5, Math.ceil(v.h
 export const LAID: readonly ConnectKind[] = ["pegs", "pins", "hook", "rail"];
 export const lipCommand = (id: string, f: ConnectFaces, v: LipValues, laid?: { at: string; sized: string; layout: string }): Command => ({
   type: "addStep",
-  step: { id, type: "lip", parts: [], params: { a: f.a, abody: f.abody, ...(f.alone ? {} : { b: f.b, bbody: f.bbody }), ...(f.alone && f.make ? { make: f.make } : {}), ...(f.place ? { put: placeText(f.place), lay: f.lay } : f.apart ? { fit: f.twist ?? 0 } : {}), kind: v.kind, width: v.width, height: v.height, gap: v.gap, count: v.count, ...(v.snap > 0 && (v.kind === "lip" || v.kind === "tongue" || v.kind === "hook") ? { snap: v.snap } : {}), ...(v.flip ? { flip: 1 } : {}), ...(laid ? { ...laid, lay: f.lay } : {}) } },
+  step: { id, type: "lip", parts: [], params: { a: f.a, abody: f.abody, ...(f.alone ? {} : { b: f.b, bbody: f.bbody }), ...(f.alone && f.make ? { make: f.make } : {}), ...(f.place ? { put: placeText(f.place), lay: f.lay } : f.apart ? { fit: f.twist ?? 0 } : {}), kind: v.kind, ...(v.shape === "hex" ? { shape: v.shape, turn: v.turn ?? 0 } : {}), width: v.width, height: v.height, gap: v.gap, count: v.count, ...(v.snap > 0 && (v.kind === "lip" || v.kind === "tongue" || v.kind === "hook") ? { snap: v.snap } : {}), ...(v.flip ? { flip: 1 } : {}), ...(laid ? { ...laid, lay: f.lay } : {}) } },
 });
 
 /** The places of a joint's parts as the Connect window first lays them (its automatic rows); null for a joint with no places, or where none can be laid (the kernel then spaces them). */

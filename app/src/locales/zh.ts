@@ -7326,4 +7326,6 @@ export const ZH: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "请先删除其后的步骤：它们是在当时实体所在位置做的",
   "Move the bodies apart for real": "真正把实体分开",
   "Put the bodies back together": "把实体放回原处",
+  "Hexagon": "六边形",
+  "Across flats": "对边宽度",
 };

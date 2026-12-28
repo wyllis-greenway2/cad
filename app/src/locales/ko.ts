@@ -7326,4 +7326,6 @@ export const KO: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "먼저 뒤의 단계를 지우세요: 그때 바디가 있던 곳에서 만들어졌습니다",
   "Move the bodies apart for real": "바디를 실제로 떨어뜨리기",
   "Put the bodies back together": "바디를 다시 모으기",
+  "Hexagon": "육각형",
+  "Across flats": "맞변 거리",
 };

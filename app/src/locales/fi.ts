@@ -7326,4 +7326,6 @@ export const FI: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "poista ensin myöhemmät vaiheet: ne tehtiin siellä, missä kappaleet olivat",
   "Move the bodies apart for real": "Siirrä kappaleet oikeasti erilleen",
   "Put the bodies back together": "Laita kappaleet takaisin yhteen",
+  "Hexagon": "Kuusikulmio",
+  "Across flats": "Avainväli",
 };

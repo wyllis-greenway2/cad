@@ -16657,3 +16657,8 @@ On whether the disc under the pointer, now 32 px in radius at every zoom, should
 > Build the explosion step
 
 (to the AI's account of the build: an Explode step and a Reassemble step; standing mates paused while apart; glue and hard bodies ignored by the two moves; new pieces going back with their parent; the Explode step protected; a warning, possibly with "just making room", when one part is moved alone; to be built and pushed on claude/exciting-ptolemy-rdfums.)
+
+## in_3894 — 2026-12-28 — directive
+Hexagon pins and sockets for the Connect tool, with a turn.
+
+> Can we have a hexagon pin type? The reason being is that cylinder pins dont print very well on their side, but hexagons do for 3d printers. However this needs to have the peak of the hexagon facing upward if the hexagon is on its side with the two walls vertical. So the hexagon is oriented such that a peak goes down, a peak goes up, and to straight walls, this prints well. However we don't know exactly how the part will be oriented when printed so we may need to think about that. For now we should probably just make it so that the pins and sockets can be rotated, and a later special 3d printer tool can rotate them to orient in line with its printing direction.

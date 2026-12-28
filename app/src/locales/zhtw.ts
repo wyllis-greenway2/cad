@@ -7326,4 +7326,6 @@ export const ZHTW: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "請先刪除其後的步驟：它們是在當時實體所在位置做的",
   "Move the bodies apart for real": "真正把實體分開",
   "Put the bodies back together": "把實體放回原處",
+  "Hexagon": "六邊形",
+  "Across flats": "對邊寬度",
 };

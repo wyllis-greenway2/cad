@@ -7326,4 +7326,6 @@ export const TR: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "önce sonraki adımları kaldırın: gövdelerin o zaman durduğu yerde yapıldılar",
   "Move the bodies apart for real": "Gövdeleri gerçekten ayır",
   "Put the bodies back together": "Gövdeleri yeniden bir araya getir",
+  "Hexagon": "Altıgen",
+  "Across flats": "Anahtar ağzı",
 };

@@ -7,7 +7,7 @@ import type { PlaceSpec } from "../interaction/engine.ts";
 import { textButton } from "./look.ts";
 import { settings } from "../shared/settings.ts";
 
-export interface ConnectPanel { /** the box that has a change made to every joint of the cut this one is of: shown for such a joint, ticked at first */ all(show: boolean): void; allOn(): boolean; open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void; /** the places of the parts that have their own; null: this type has none */ lay(l: Layout | null, kind: ConnectKind, rim?: boolean): void; /** where a face of a different size goes on the larger one; null: nothing to place */ place(spec: PlaceSpec | null): void; /** more buttons, or none */ extra(buttons: readonly { label: string; click: () => void }[]): void; /** the thickness of a part made to mate; null: none is made */ thickness(value: number | null, change?: (v: number) => void): void }
+export interface ConnectPanel { /** the box that has a change made to every joint of the cut this one is of: shown for such a joint, ticked at first */ all(show: boolean): void; allOn(): boolean; open(v: LipValues, kinds: ConnectKind[]): void; /** the numbers the person has typed, which a change of type keeps */ typed: Set<"width" | "height" | "gap" | "count" | "snap" | "shape" | "turn">; say(text: string | null): void; /** only the window and what to select, until the faces are picked */ wait(text: string): void; close(): void; /** the places of the parts that have their own; null: this type has none */ lay(l: Layout | null, kind: ConnectKind, rim?: boolean): void; /** where a face of a different size goes on the larger one; null: nothing to place */ place(spec: PlaceSpec | null): void; /** more buttons, or none */ extra(buttons: readonly { label: string; click: () => void }[]): void; /** the thickness of a part made to mate; null: none is made */ thickness(value: number | null, change?: (v: number) => void): void }
 
 /** Per joint: the first and second numbers' names ("" for none), and which of gap, snap catch, count and the raised side it has. */
 const SHOWN: Record<ConnectKind, [string, string, string]> = {
@@ -24,12 +24,13 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
   const el = panelShell(host, "connect", () => done()); // (closing the window keeps the lip)
   el.style.display = "none";
   let values: LipValues = { kind: "lip", width: 0, height: 0, gap: 0, count: 2, snap: 0, flip: false };
-  const typed = new Set<"width" | "height" | "gap" | "count" | "snap">();
+  const typed = new Set<"width" | "height" | "gap" | "count" | "snap" | "shape" | "turn">();
   const read = (): void => {
     const [width, height, gap, snap] = [boxes.width, boxes.height, boxes.gap, boxes.snap].map((b) => typedLength(b.value));
     const count = Math.round(Number(boxes.count.value));
-    if (width == null || height == null || gap == null || snap == null || snap < 0 || !(count >= 1)) return;
-    const next = { kind: type.value as ConnectKind, width, height, gap, count, snap, flip: side.value === "second" };
+    const turn = Number(hexTurn.value);
+    if (width == null || height == null || gap == null || snap == null || snap < 0 || !(count >= 1) || !Number.isFinite(turn)) return;
+    const next = { kind: type.value as ConnectKind, width, height, gap, count, snap, flip: side.value === "second", shape: shape.value === "hex" ? "hex" as const : "round" as const, turn };
     if (JSON.stringify(next) === JSON.stringify(values)) return;
     values = next;
     change(next);
@@ -41,6 +42,10 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
   };
   const boxes = { width: box("width"), height: box("height"), gap: box("gap"), count: box("count"), snap: box("snap") };
   const side = choiceSelect(read), type = choiceSelect(read);
+  const shape = choiceSelect(() => { typed.add("shape"); read(); });
+  const hexTurn = numberInput({ onInput: () => { typed.add("turn"); }, onEnter: read, onEscape: cancel });
+  hexTurn.addEventListener("change", read);
+  const shaped = panelRow("Shape", shape), turned = panelRow("Turn", hexTurn, "°");
   const rows = [panelRow("Width", boxes.width, unitName("mm")), panelRow("Height", boxes.height, unitName("mm")), panelRow("Gap", boxes.gap, unitName("mm"))];
   const counted = panelRow("Count", boxes.count), snapped = panelRow("Snap catch", boxes.snap, unitName("mm")), sided = panelRow("Raised side", side);
   const note = noteBox("warn");
@@ -103,7 +108,7 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
   const prompt = noteBox("info"), typeRow = panelRow("Type", type);
   setNote(prompt, null);
   const form = document.createElement("div");
-  form.append(everyRow.el, typeRow.el, sided.el, ...rows.map((r) => r.el), snapped.el, counted.el, laidForm, spotForm);
+  form.append(everyRow.el, typeRow.el, sided.el, shaped.el, turned.el, ...rows.map((r) => r.el), snapped.el, counted.el, laidForm, spotForm);
   el.append(panelTitle("Connect"), prompt, note, form, thickRow.el, more, panelButtons({ label: "Cancel", click: cancel }, { label: "Done", click: () => { read(); done(); } }));
   return {
     typed,
@@ -116,7 +121,12 @@ export function createConnectPanel(host: HTMLElement, change: (v: LipValues) => 
       for (const r of [...rows, snapped]) r.unit.textContent = unitName("mm");
       // which numbers each joint has, and what the first two are called
       const [first, second, has] = SHOWN[v.kind];
-      rows[0]!.label.textContent = first;
+      const pin = v.kind === "pegs" || v.kind === "pins", hex = pin && v.shape === "hex";
+      shaped.el.style.display = pin ? "" : "none";
+      turned.el.style.display = hex ? "" : "none";
+      fillSelect(shape, [{ id: "round", label: "Round" }, { id: "hex", label: "Hexagon" }], v.shape ?? "round");
+      hexTurn.value = String(v.turn ?? 0);
+      rows[0]!.label.textContent = hex ? "Across flats" : first;
       rows[1]!.label.textContent = second;
       [rows[0]!.el, rows[1]!.el, rows[2]!.el, snapped.el, counted.el].forEach((r, i) => { r.style.display = [first, second, has.includes("g"), has.includes("s"), has.includes("c")][i] ? "" : "none"; });
       sided.el.style.display = has.includes("f") ? "" : "none";

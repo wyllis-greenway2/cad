@@ -2680,9 +2680,25 @@ const OPS = {
         const way = raw.map((x) => x / Math.hypot(...raw));
         places = Array.from({ length: count }, (_, i) => { const s = ((i + 0.5) / count - 0.5) * (hi[axis] - lo[axis]); return here([at.x + way[0] * s, at.y + way[1] * s, at.z + way[2] * s]); });
       }
-      const rod = (p, r, from, to) => makeCylinder(r, to - from, p.map((v, i) => v + n[i] * from), n);
+      // (a hexagon, `r` half its width across the flats: a peak toward the model's up, as it lies along the face, and one away, so two walls stand upright and it prints lying down; on a level face the peak is toward Y. `turn` turns it from there)
+      const hex = op.shape === "hex";
+      const up = (() => {
+        if (!hex) return null;
+        const along = (w) => w.map((x, i) => x - n[i] * n.reduce((s, y, k) => s + y * w[k], 0));
+        const z = along([0, 0, 1]), w = Math.hypot(...z) > 1e-6 ? z : along([0, 1, 0]);
+        return spin(w.map((x) => x / Math.hypot(...w)), n, resolve(op.turn ?? 0, ctx.params));
+      })();
+      const side = up && [n[1] * up[2] - n[2] * up[1], n[2] * up[0] - n[0] * up[2], n[0] * up[1] - n[1] * up[0]];
+      /** how far the corners reach, for a half width across the flats of 1 */
+      const reach = hex ? 2 / Math.sqrt(3) : 1;
+      const rod = (p, r, from, to) => {
+        const foot = p.map((v, i) => v + n[i] * from);
+        if (!hex) return makeCylinder(r, to - from, foot, n);
+        const corners = [0, 1, 2, 3, 4, 5].map((k) => foot.map((v, i) => v + r * reach * (up[i] * Math.cos((k * Math.PI) / 3) + side[i] * Math.sin((k * Math.PI) / 3))));
+        return basicFaceExtrusion(makePolygon(corners), new Vector(n.map((x) => x * (to - from))));
+      };
       // (no socket breaks out of its part or into another one: each is tried against the solids as they are now, with a wall of material round it, moved in toward the middle of the face until it has one, else left out)
-      const spare = rim ? (wall() - width - 2 * gap) / 4 : 0.8;
+      const spare = rim ? (wall() - (width + 2 * gap) * reach) / 4 : 0.8;
       if (spare > 0) {
         const skin = Math.min(0.8, Math.max(0.2, spare));
         const inside = (solid, probe) => measureVolume(solid.intersect(probe)) >= measureVolume(probe) * 0.999;
@@ -2698,7 +2714,7 @@ const OPS = {
           let found = null;
           for (let k = 0; k <= (rim ? 0 : 12) && !found; k++) {
             const q = p.map((v, i) => v + ((middle[i] - v) * k) / 12);
-            if ((k === 0 || kept.every((o) => Math.hypot(...o.map((v, i) => v - q[i])) >= width + 2 * gap + skin)) && fits(q)) found = q;
+            if ((k === 0 || kept.every((o) => Math.hypot(...o.map((v, i) => v - q[i])) >= (width + 2 * gap) * reach + skin)) && fits(q)) found = q;
             if (found && k > 0) moved++;
           }
           if (found) kept.push(found);

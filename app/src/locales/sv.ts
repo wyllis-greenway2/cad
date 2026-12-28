@@ -7326,4 +7326,6 @@ export const SV: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "ta först bort stegen efter: de gjordes där kropparna stod då",
   "Move the bodies apart for real": "Flytta isär kropparna på riktigt",
   "Put the bodies back together": "Sätt ihop kropparna igen",
+  "Hexagon": "Sexkant",
+  "Across flats": "Nyckelvidd",
 };

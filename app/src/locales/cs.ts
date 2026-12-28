@@ -7326,4 +7326,6 @@ export const CS: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "nejdřív odstraňte pozdější kroky: vznikly tam, kde tehdy tělesa stála",
   "Move the bodies apart for real": "Opravdu odsunout tělesa",
   "Put the bodies back together": "Dát tělesa zase dohromady",
+  "Hexagon": "Šestiúhelník",
+  "Across flats": "Přes plochy",
 };

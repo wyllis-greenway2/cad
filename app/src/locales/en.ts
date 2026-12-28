@@ -7326,4 +7326,6 @@ export const EN: readonly string[] = [
   "take out the steps after it first: they were made where the bodies stood then",
   "Move the bodies apart for real",
   "Put the bodies back together",
+  "Hexagon",
+  "Across flats",
 ];

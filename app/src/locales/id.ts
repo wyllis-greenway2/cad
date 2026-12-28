@@ -7326,4 +7326,6 @@ export const ID: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "hapus dulu langkah sesudahnya: dibuat di tempat bodi saat itu",
   "Move the bodies apart for real": "Pisahkan bodi sungguhan",
   "Put the bodies back together": "Satukan kembali bodi",
+  "Hexagon": "Segi enam",
+  "Across flats": "Jarak antar sisi",
 };

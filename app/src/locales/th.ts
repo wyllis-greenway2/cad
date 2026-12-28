@@ -7326,4 +7326,6 @@ export const TH: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "ลบขั้นหลังจากนี้ก่อน: สร้างขึ้นตรงที่ชิ้นงานอยู่ตอนนั้น",
   "Move the bodies apart for real": "แยกชิ้นงานออกจริง",
   "Put the bodies back together": "นำชิ้นงานกลับมารวมกัน",
+  "Hexagon": "หกเหลี่ยม",
+  "Across flats": "ระยะระหว่างด้านแบน",
 };

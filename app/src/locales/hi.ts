@@ -7326,4 +7326,6 @@ export const HI: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "पहले बाद के चरण हटाएँ: वे वहाँ बने जहाँ तब बॉडी थीं",
   "Move the bodies apart for real": "बॉडी को सचमुच अलग करें",
   "Put the bodies back together": "बॉडी को वापस साथ रखें",
+  "Hexagon": "षट्भुज",
+  "Across flats": "फलकों के आर-पार",
 };

@@ -7326,4 +7326,6 @@ export const BN: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "আগে পরের ধাপগুলো সরান: তখন বডি যেখানে ছিল সেখানে সেগুলো তৈরি",
   "Move the bodies apart for real": "বডিগুলো সত্যিই আলাদা করুন",
   "Put the bodies back together": "বডিগুলো আবার একসাথে রাখুন",
+  "Hexagon": "ষড়ভুজ",
+  "Across flats": "সমতল থেকে সমতল",
 };

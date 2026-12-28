@@ -7326,4 +7326,6 @@ export const VI: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "hãy bỏ các bước sau trước: chúng được tạo ở chỗ các khối lúc đó",
   "Move the bodies apart for real": "Tách các khối ra thật",
   "Put the bodies back together": "Đưa các khối về lại",
+  "Hexagon": "Lục giác",
+  "Across flats": "Khoảng cách hai mặt",
 };

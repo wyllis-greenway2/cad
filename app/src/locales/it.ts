@@ -7326,4 +7326,6 @@ export const IT: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "togli prima i passi successivi: sono stati fatti dove si trovavano i corpi",
   "Move the bodies apart for real": "Separa davvero i corpi",
   "Put the bodies back together": "Rimetti insieme i corpi",
+  "Hexagon": "Esagono",
+  "Across flats": "Tra le facce",
 };

@@ -7326,4 +7326,6 @@ export const JA: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "先に後のステップを削除してください: 当時のボディ位置で作られています",
   "Move the bodies apart for real": "ボディを実際に引き離す",
   "Put the bodies back together": "ボディを元に戻す",
+  "Hexagon": "六角形",
+  "Across flats": "二面幅",
 };

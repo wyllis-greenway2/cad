@@ -7326,4 +7326,6 @@ export const PL: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "najpierw usuń późniejsze kroki: powstały tam, gdzie wtedy stały bryły",
   "Move the bodies apart for real": "Naprawdę rozsuń bryły",
   "Put the bodies back together": "Złóż bryły z powrotem",
+  "Hexagon": "Sześciokąt",
+  "Across flats": "Między ściankami",
 };

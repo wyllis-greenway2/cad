@@ -7326,4 +7326,6 @@ export const DA: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "fjern først trinene efter: de blev lavet, hvor legemerne stod dengang",
   "Move the bodies apart for real": "Flyt legemerne rigtigt fra hinanden",
   "Put the bodies back together": "Sæt legemerne sammen igen",
+  "Hexagon": "Sekskant",
+  "Across flats": "Nøglevidde",
 };

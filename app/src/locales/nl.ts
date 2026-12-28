@@ -7326,4 +7326,6 @@ export const NL: Record<string, string> = {
   "take out the steps after it first: they were made where the bodies stood then": "verwijder eerst de stappen erna: die zijn gemaakt waar de lichamen toen stonden",
   "Move the bodies apart for real": "Lichamen echt uit elkaar zetten",
   "Put the bodies back together": "Lichamen weer samenvoegen",
+  "Hexagon": "Zeshoek",
+  "Across flats": "Sleutelwijdte",
 };
