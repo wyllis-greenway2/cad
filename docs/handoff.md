@@ -12485,4 +12485,8 @@ Not tried in a browser; no tests run (typecheck, i18n, words and record checks o
 
 ## Handoff 3420 — 2026-12-28
 
-`in_3883`: all 22 were tests behind a change made on purpose, brought up to date (`in_1384`): holes drawn at the screw's size (`in_3589`, most), Connect in the Fabricate ring, the Solids group, the exploded view gliding back, screws in round-face holes with no typed depth. The 12 files: 233 pass, 0 fail. The roadmap pin is removed. Only those files were run.
+The area select was tried in the browser (`in_3883`, a box with mouse, keys and emulated touch). Fixed: the Ctrl bar did not appear on a lone Ctrl press; "Select faces" with "Select first" also took hidden faces; the bar had a Done button beside the cross that does the same (removed). Open for the human: on a 390 px wide phone the bar scrolls, so only some choices show at once. Not tried: a real touch screen, a Mac, a large mesh. No tests run.
+
+## Handoff 3421 — 2026-12-28
+
+`in_3884`: all 22 were tests behind a change made on purpose, brought up to date (`in_1384`): holes drawn at the screw's size (`in_3589`, most), Connect in the Fabricate ring, the Solids group, the exploded view gliding back, screws in round-face holes with no typed depth. The 12 files: 233 pass, 0 fail. The roadmap pin is removed. Only those files were run.

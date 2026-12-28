@@ -16599,7 +16599,13 @@ The AI asked whether to run the fastener unit tests.
 
 > Run fastener tests
 
-## in_3883 — 2026-12-28 — approval
+## in_3883 — 2026-12-28 — directive
+
+On the offer to try the new select modes in a browser.
+
+> Try it in a browser
+
+## in_3884 — 2026-12-28 — approval
 The AI asked whether to look into the 22 failing fastener and hole tests.
 
 > Investigate the failures
