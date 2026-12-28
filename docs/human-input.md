@@ -16742,3 +16742,13 @@ Answering "Should I try fixing the depth method's top next?".
 To the offer of a page check on the trim tool.
 
 > Check the trim tool
+
+## in_3911 — 2026-12-28 — directive
+Said before asking for a timed full run.
+
+> okay before we time a full run, can we brainstorm more creative ways to get better quality and faster? what is the best attribute of each method we have and how can we pair them together so in concert they offer their best abilities only where needed and otherwise rely on speedier methods?
+
+## in_3912 — 2026-12-28 — approval
+Answering "Should I try the "only where they disagree" idea first?".
+
+> Try disagreement idea

@@ -190,3 +190,8 @@ Depth top fixed (`in_3909`): the tall top was background behind the rim; `depthc
 depth puts them over the object's footprint. Depth on 60 frames, then `hybrid.py` with `ROUGH` set to that model: clean
 mug, handle whole, 112 x 92 x 94 mm (BiRefNet on 180: 113 x 92 x 96), **no cutout network**. Depth 157 s, edge fitting
 56 s, builds about 2 min, the footprint from `nonet.py`'s rough model about 1 min. One mug, one scan.
+
+Network only on disputed frames (`dispute.py`, `in_3912`), over depth + edge fitting. Surface distance to the
+180-frame BiRefNet model (not ground truth), median / 95% / 99% in mm: depth + edges 0.60 / 1.71 / 1.85; plus BiRefNet
+on 20 evenly spaced 0.62 / 1.37 / 1.55; on 20 disputed 0.66 / 1.56 / 1.71. **Disputed frames were no better than even
+spacing**, probably because the fitted outlines start from the model and so agree with it (median mismatch 0.2%).
