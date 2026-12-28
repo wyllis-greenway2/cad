@@ -12301,3 +12301,8 @@ shallower. Next: cut out at higher resolution still, or a better capture from th
 ## Handoff 3381 — 2026-12-27
 
 `in_3842`. Settings: "New drawings" now stands directly above "Sketching" (`ui/settings.ts`). Lighting asked about, answered from reading, nothing changed: proposed a ceiling on the gloss and a small floor of it in the body shader (`ui/view/content.ts` `finished`), no moving lights; the studio (`view/studio.ts`) is built Y-up in a Z-up world, offered to stand upright. `typecheck`, `check_docs` only.
+
+## Handoff 3382 — 2026-12-28
+
+Owner's second scan processed (not committed). Page tracking fails on the near side-on pass; the first model has lost
+the handle (`prototypes/scan-fresh/fit/README.md`). The owner was asked whether to fix low-view tracking.
