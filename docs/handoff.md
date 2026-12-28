@@ -12499,3 +12499,7 @@ The select choices stay in the scrolling bottom bar on phones (`in_3885`); no co
 
 `in_3886`: tried cutouts without a network; fast but not usable. Next candidate: the network on about 20 frames,
 edges fitted classically on the rest.
+
+## Handoff 3424 — 2026-12-28
+
+The disc under the pointer shrank away on zooming in (`in_3887`): its size was a share of the distance to the view’s centre, which can be far nearer than the surface. It, the vertex balls and the preview dots are now sized by their own depth (`reachAt`, as the pull arrow). By reading and typecheck only: not tried in a browser, the model file not opened in the app.

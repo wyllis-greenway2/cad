@@ -15,7 +15,7 @@ import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
 import { buildContent, bodyMaterial, bodyLook, HATCH_LINE, HATCH_SCALE, viewHeight, setSketchSeen, setSketchInk, setFadedDash, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
-import { buildHighlight, highlightKey, discFollows, moveDisc, TEAL } from "./view/highlight.ts";
+import { buildHighlight, highlightKey, discFollows, moveDisc, sizeDisc, sizedKey, TEAL } from "./view/highlight.ts";
 import { sectionClip, makeOrb, orbMaterial } from "./orb.ts";
 import { buildGizmo } from "./view/gizmo.ts";
 import type { ToolpathView } from "../interaction/api.ts";
@@ -489,17 +489,21 @@ export function createView(host: HTMLElement) {
   const setBodyFade = (on: boolean) => { if (on !== fade) { fade = on; applyLook(); } };
   const setHighlight = (h: Highlight, cam: Camera, nowMs: number) => {
     // turning the view changes nothing the highlight is made from (only a zoom does, by the size of its balls): it is not built again while it is the same
-    const key = highlightKey(h, nowMs, cam.distance, `${sceneStamp}|${sectionKey}`);
+    if (h.hoverPoint) sizeDisc(h.hoverPoint, cam); // (a number told to the shader: nothing is built for it)
+    const key = highlightKey(h, nowMs, cam.distance, `${sceneStamp}|${sectionKey}|${sizedKey(cam)}`);
     if (key !== null && key === highlightWas) return;
     highlightWas = key;
     // the pointer moved on the same surface and nothing else changed: its disc is moved, not made again
-    const still = discFollows(lastScene, h) ? highlightKey({ ...h, hoverPoint: [0, 0, 0] }, nowMs, cam.distance, `${sceneStamp}|${sectionKey}`) : null;
+    const still = discFollows(lastScene, h) ? highlightKey({ ...h, hoverPoint: [0, 0, 0] }, nowMs, cam.distance, `${sceneStamp}|${sectionKey}|${sizedKey(cam)}`) : null;
     if (still !== null && still === stillWas) return moveDisc(h.hoverPoint!);
     stillWas = still;
     // a closed sketch that is pointed at or selected shows the teal alone: its hatching is put out under it, so the whole teal is all that shows (the owner's ask after the tint went to half, `in_3201`)
     const tealed = new Set<string>([...(h.hover ? [h.hover] : []), ...h.selection, ...(h.listed ?? [])]);
     content.traverse((o) => { if (o.userData.sketchFace) o.visible = !tealed.has(o.userData.sketchFace as string); });
     buildHighlight(overlay, marks, lastScene, lastMesh, h, cam, pen, nowMs);
+    // (what is sized by depth is known only once built: the key is taken again, so the next frame does not build it twice)
+    if (key !== null) highlightWas = highlightKey(h, nowMs, cam.distance, `${sceneStamp}|${sectionKey}|${sizedKey(cam)}`);
+    if (still !== null) stillWas = highlightKey({ ...h, hoverPoint: [0, 0, 0] }, nowMs, cam.distance, `${sceneStamp}|${sectionKey}|${sizedKey(cam)}`);
     if (clips.length) raiseLines();
     // what is selected or pointed at is cut where the part is: the teal of a face stops at the section plane, it does not go on into the cut-away space (`in_680`)
     if (clips.length) for (const g of [overlay, marks]) g.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined; for (const mat of Array.isArray(m) ? m : m ? [m] : []) if (!(mat instanceof THREE.ShaderMaterial) || mat.clipping) mat.clippingPlanes = clipsOf(o); });
@@ -554,8 +558,8 @@ export function createView(host: HTMLElement) {
     pen.build("preview", () => {
       if (!p) return;
       const colour = p.red ? RED : p.orange ? settings.theme.sketch.corrected : TEAL; // (a gear whose number was just put right flashes red, `in_690`)
-      if (p.cursor) preview.add(sphereAt(p.cursor, cam.distance * settings.pick.vertexScale, TEAL));
-      for (const at of p.points ?? []) preview.add(sphereAt(at, cam.distance * settings.pick.vertexScale, TEAL));
+      if (p.cursor) preview.add(sphereAt(p.cursor, reachAt(cam, p.cursor) * settings.pick.vertexScale, TEAL));
+      for (const at of p.points ?? []) preview.add(sphereAt(at, reachAt(cam, at) * settings.pick.vertexScale, TEAL));
       const consDash = cam.distance * 0.012 * settings.theme.sketch.constructionDash; // (the dash of a construction line, as `content.ts` draws the ones that are made)
       for (const [a, b] of p.segments) preview.add(p.construction ? pen.dashed([...a, ...b], colour, 2, consDash) : pen.line([...a, ...b], colour, 2, false));
       if (p.ghost) { // (the face a pull is moving: a tint that shows through the body, so a pull inward is seen, and a thin outline, `in_1943`)
@@ -590,7 +594,7 @@ export function createView(host: HTMLElement) {
       }
       for (const [a, b] of p.guides ?? []) preview.add(pen.dashed([...a, ...b], settings.theme.sketch.guideLine, 1.5, cam.distance * 0.012)); // (alignment guides are dashed so they read differently from the figure, `in_381`)
       for (const d of p.dots ?? []) { // (the ends of the line a pull measures along, in the amber of what is on offer: a circle lying on the surface it measures from, as the pointer's ring does, and wrapped round it when that is round, `in_2063`, `in_2129`)
-        const amber = new THREE.Color(settings.theme.sketch.bubbleOffer), n = p.dotNormal ?? [0, 0, 1], r = cam.distance * 0.014, cyl = p.dotCyl;
+        const amber = new THREE.Color(settings.theme.sketch.bubbleOffer), n = p.dotNormal ?? [0, 0, 1], r = reachAt(cam, d) * 0.014, cyl = p.dotCyl;
         const mat = new THREE.MeshBasicMaterial({ color: amber, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthTest: false, depthWrite: false });
         if (cyl) {
           // a point of the wall at (a, b): a along the way round, b along the axis; a circle of radius r there is the points (r cos t, r sin t) mapped onto the wall
