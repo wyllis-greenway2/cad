@@ -12494,3 +12494,8 @@ The area select was tried in the browser (`in_3883`, a box with mouse, keys and 
 ## Handoff 3422 — 2026-12-28
 
 The select choices stay in the scrolling bottom bar on phones (`in_3885`); no code change.
+
+## Handoff 3423 — 2026-12-28
+
+`in_3886`: tried cutouts without a network; fast but not usable. Next candidate: the network on about 20 frames,
+edges fitted classically on the rest.

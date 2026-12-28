@@ -164,3 +164,8 @@ in all instead of 456. Positions agree with the earlier ones: median 0.9 mm, 9 i
 
 **Before shipping BiRefNet:** weights and code are MIT, but the training pictures (DIS5K and others) have their own
 terms; read them or ask the authors. U-2-Net's training pictures (DUTS) need the same look (`docs/licenses.md`).
+
+Cutouts with no network (`nonet.py`, `in_3886`): difference from the empty page with the lighting difference fitted
+out, rough model from high views, then GrabCut at its outline. About 2 to 4 minutes for 180 views, but the shape is
+wrong: rim and top warped, handle mostly filled. The mug's pale inside against wall and page, and a bare shot lit
+differently, are the likely causes (not proven). Not usable as it is.

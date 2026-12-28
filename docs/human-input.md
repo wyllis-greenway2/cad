@@ -16615,3 +16615,8 @@ The AI asked whether to look into the 22 failing fastener and hole tests.
 On whether the select choices should stack in two rows on phones instead of scrolling with the bar.
 
 > Keep it scrolling
+
+## in_3886 — 2026-12-28 — approval
+Answering "Should I try cutouts with no network, on your mug, and compare?".
+
+> Try it without network
