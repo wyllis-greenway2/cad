@@ -16767,3 +16767,8 @@ Sent with six pictures (carved panels, borders and scroll work; some carry a mak
 Answering "Should I try a pilot of about 10 tiles to see whether they tile and carve well?".
 
 > Run the pilot tiles
+
+## in_3916 — 2026-12-28 — directive
+After the pilot tiles, to the offer of a catalog picker.
+
+> Okay lets start with just textures. Can you imagine up a bunch of beautiful ornate carvings and I can select the ones I like? are you a good AI model for that or should we go to an image based AI model to help us?

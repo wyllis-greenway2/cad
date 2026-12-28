@@ -12606,3 +12606,8 @@ the proposal is `docs/catalog/carving_catalog_plan.md`, the choices open in `q_c
 
 `in_3915`: museum hosts added to the `cad` environment (approved on the card); six tiles from CC0 and public-domain museum
 pictures added to `prototypes/carving-tiles`. **Run:** the prototype's scripts, check_docs. **Not run:** no tests, nothing in the app.
+
+## Handoff 3449 — 2026-12-28
+
+`in_3916`: twenty carving textures imagined, as image-generator prompts (`docs/catalog/texture_prompts.md`); waiting for the person to choose.
+**Run:** check_docs. **Not run:** no tests.
