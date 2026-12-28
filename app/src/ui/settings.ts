@@ -260,15 +260,6 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     const pointPick = (x: number | null, auto: number): string => String(x ?? auto);
     const pointSet = (x: string, auto: number): number | null => (Number(x) === auto ? null : Number(x));
     const AUTO_TEXT = +(INK_TEXT_DEFAULT * POINTS.text).toFixed(1), AUTO_LINE = +POINTS.line.toFixed(1);
-    body.append(about(section("New drawings",
-      
-      choice("Paper size", SHEET_SIZES.map((s) => ({ v: s, t: s === autoSize ? tag(s) : s })), dd.size ?? autoSize, (v) => set({ size: v === autoSize ? null : (v as DrawingDefaults["size"]) }), "The default follows the number system: A3 in millimetres, ANSI B in inches."),
-      choice("Projection", [{ v: "first", t: autoAngle === "first" ? tag(t("First angle")) : "First angle" }, { v: "third", t: autoAngle === "third" ? tag(t("Third angle")) : "Third angle" }], dd.angle ?? autoAngle, (v) => set({ angle: v === autoAngle ? null : (v as DrawingDefaults["angle"]) }), "First angle is the usual in Europe and Asia; third angle in the USA."),
-      choice("Text size", pointList(AUTO_TEXT, [8, 10, 12, AUTO_TEXT, 18]), pointPick(dd.textPt, AUTO_TEXT), (v) => set({ textPt: pointSet(v, AUTO_TEXT) }), "The size of the text on the sheet."),
-      choice("Line weight", pointList(AUTO_LINE, [0.7, 1, AUTO_LINE, 2]), pointPick(dd.linePt, AUTO_LINE), (v) => set({ linePt: pointSet(v, AUTO_LINE) }), "The weight of the lines on the sheet."),
-      choice("Dimension format", [["mm", "Millimetres"], ["in", "Decimal inches"], ["fractional", "Fractional inches"], ["feet", "Feet and inches"]].map(([v, w]) => ({ v: v!, t: v === autoStyle ? tag(t(w!)) : w! })), styleKey, (v) => set({ style: v === autoStyle ? null : { system: v === "mm" ? "mm" : "in", kind: v === "fractional" || v === "feet" ? v : "decimal", denom: dd.style?.denom ?? 16 } }), "How the dimensions of a new drawing are written. The default is how the Numbers section shows lengths."),
-      ...(dd.style && dd.style.kind !== "decimal" ? [choice("Smallest fraction", DENOMINATORS.map((n) => ({ v: String(n), t: `1/${n}` })), String(dd.style.denom), (v) => set({ style: { ...dd.style!, denom: Number(v) as Denominator } }), "Lengths are rounded to the nearest one of these.")] : []),
-    ), "What a drawing starts with when you make one. A drawing you have already made keeps its own, and each sheet can still be changed in the Drawings window."));
     // for a computer with little power (`dec_settings_more`, `in_3036`): off is how the app is; the button puts them all back
     const lowPower = p.light || p.plain;
     const usualRow = el("div", `padding:${SPACE.row} 0 ${SPACE.hair};display:flex;align-items:center;gap:${SPACE.loose}`);
@@ -281,6 +272,15 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       usualRow,
       choice("Speed check", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.speedCheck ? "on" : "off", (v) => { change({ what: "speedCheck", value: v === "on" }); draw(); }, "On: if drawing is slow, help is offered. Nothing is sent."),
     ), "For a computer with little memory or power. Quality settings start off, as the app is. Edge lines (View) and Detailed display also cost a little when on."));
+    body.append(about(section("New drawings",
+      
+      choice("Paper size", SHEET_SIZES.map((s) => ({ v: s, t: s === autoSize ? tag(s) : s })), dd.size ?? autoSize, (v) => set({ size: v === autoSize ? null : (v as DrawingDefaults["size"]) }), "The default follows the number system: A3 in millimetres, ANSI B in inches."),
+      choice("Projection", [{ v: "first", t: autoAngle === "first" ? tag(t("First angle")) : "First angle" }, { v: "third", t: autoAngle === "third" ? tag(t("Third angle")) : "Third angle" }], dd.angle ?? autoAngle, (v) => set({ angle: v === autoAngle ? null : (v as DrawingDefaults["angle"]) }), "First angle is the usual in Europe and Asia; third angle in the USA."),
+      choice("Text size", pointList(AUTO_TEXT, [8, 10, 12, AUTO_TEXT, 18]), pointPick(dd.textPt, AUTO_TEXT), (v) => set({ textPt: pointSet(v, AUTO_TEXT) }), "The size of the text on the sheet."),
+      choice("Line weight", pointList(AUTO_LINE, [0.7, 1, AUTO_LINE, 2]), pointPick(dd.linePt, AUTO_LINE), (v) => set({ linePt: pointSet(v, AUTO_LINE) }), "The weight of the lines on the sheet."),
+      choice("Dimension format", [["mm", "Millimetres"], ["in", "Decimal inches"], ["fractional", "Fractional inches"], ["feet", "Feet and inches"]].map(([v, w]) => ({ v: v!, t: v === autoStyle ? tag(t(w!)) : w! })), styleKey, (v) => set({ style: v === autoStyle ? null : { system: v === "mm" ? "mm" : "in", kind: v === "fractional" || v === "feet" ? v : "decimal", denom: dd.style?.denom ?? 16 } }), "How the dimensions of a new drawing are written. The default is how the Numbers section shows lengths."),
+      ...(dd.style && dd.style.kind !== "decimal" ? [choice("Smallest fraction", DENOMINATORS.map((n) => ({ v: String(n), t: `1/${n}` })), String(dd.style.denom), (v) => set({ style: { ...dd.style!, denom: Number(v) as Denominator } }), "Lengths are rounded to the nearest one of these.")] : []),
+    ), "What a drawing starts with when you make one. A drawing you have already made keeps its own, and each sheet can still be changed in the Drawings window."));
     body.append(section("Sketching", choice("Grid spacing", gridList, stepPick(p.gridStep, gridList), (v) => { change({ what: "gridStep", value: v === "usual" ? null : Number(v) }); draw(); }, "Automatic: a round spacing that fits what is in view, and finer as you zoom in. A chosen spacing is kept, and only made coarser when it would be too close to see."),
       choice("Arrow key step", stepList, stepPick(p.step, stepList), (v) => { change({ what: "step", value: v === "usual" || Number(v) === STEP_DEFAULT_MM ? null : Number(v) }); draw(); }, "How far an arrow key, or a drag on an arrow, changes a distance. The default is 0.1 mm."),
       choice("Snapping", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.snapSketch ? "on" : "off", (v) => { change({ what: "snapSketch", value: v === "on" }); draw(); }, "On: while drawing, a point is pulled to corners and edges, and a line to level, upright or parallel. Off: it is where the pointer is. Typed sizes are the same either way.")));

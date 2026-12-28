@@ -120,3 +120,12 @@ The three differ by over 2 mm on 17% of the surface. Within one video, pool the 
 The cutouts were stored at 720 and halved before carving. Using them whole: smoother surface, and the dent in the wall
 under the handle went from about 2.7 mm to 1.6 mm (views wrongly calling it empty: 6-20 of 180, now 3-5). The crease
 is fainter, not gone. refine.py's pixel limits now scale with the size; rounds cut from 8 to 4.
+
+## Second capture-page scan: three passes, tilt sensor on (2026-12-28)
+- Sensor against the angle from the page (`sensor.py`, 253 frames): median difference 3.0 degrees, 90th 7.1
+  (high pass 1, middle 5). One phone, one session.
+- Low pass (sensor about 17 degrees): the page was lost for long stretches, so those views are mostly unused.
+- First model is worse than the first scan's: the handle is nearly gone; the high pass alone has none.
+- Ruled out: the mug moving on the page (`where.py`, fitting the first scan's model per frame: same place and heading
+  from start to end where the fit is good). Seen: second-round cutouts drop the handle in some high views. Positions
+  still scatter by a few mm. Which of these matters most is not established.

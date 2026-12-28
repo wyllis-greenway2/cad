@@ -3,7 +3,7 @@ id: dec_scan_rebuild
 kind: decision
 status: accepted
 origin: human
-human_input: in_3846
+human_input: in_3847
 date: 2026-12-27
 depends_on:
   - dec_scan3d: it works on that tool's depth, before the panel is made
@@ -11,8 +11,8 @@ alternative_to:
 ---
 # Scan to Impression finds the shapes of a panel and rebuilds the depth on them
 
-Asked (`in_3845`): put edges, lines and pattern matching to work on the depth model's answer, to get straight frames, right sizes, clean
-repeats and symmetry. The offer to build it into Scan to Impression was accepted (`in_3846`).
+Asked (`in_3846`): put edges, lines and pattern matching to work on the depth model's answer, to get straight frames, right sizes, clean
+repeats and symmetry. The offer to build it into Scan to Impression was accepted (`in_3847`).
 
 **Built: Find shapes** (`scan3d/compiler/shapes.ts`), after the depth is read, on a panel that is a whole rectangle. The choices are the
 AI's, **not reviewed**:

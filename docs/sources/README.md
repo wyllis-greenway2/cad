@@ -616,4 +616,4 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
-| Twelve pictures of carvings and drawn borders, attached to the chat (some carry a maker's watermark or handle); files not kept | sent (`in_3842`), 2026-12-27 | not the project's: not kept, not shipped | trying the pattern finder | `dec_scan_compose` |
+| Twelve pictures of carvings and drawn borders, attached to the chat (some carry a maker's watermark or handle); files not kept | sent (`in_3843`), 2026-12-27 | not the project's: not kept, not shipped | trying the pattern finder | `dec_scan_compose` |
