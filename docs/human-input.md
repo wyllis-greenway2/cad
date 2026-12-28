@@ -16525,3 +16525,8 @@ Said after the second scan gave a good model.
 One Scan Part row in the ⋯ list, opening a choice of three, each with a small graphic (`dec_scan_menu`).
 
 > Okay now can we make it so that there is one Scan Part option in the ... menu, then once in that menu it will let you select, image to sketch, image to 3D impression, video to 3D model, Each one of those options needs a little graphic to indicate what it is for
+
+## in_3868 — 2026-12-28 — directive
+With a screenshot of the ⋯ list open over the Light and quality window.
+
+> Okay lets remove the lighting settings from the settings area, because you would need to be in the real world view context to see what it looks like. Also if you open the lighting menu while the ... menu is open it conflicts and open behind it. If we reused the code so these menus worked all the same, the history menu has a method to handle if two menus want the same spot in order to avoid these conflicts.

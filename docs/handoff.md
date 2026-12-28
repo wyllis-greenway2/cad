@@ -12421,3 +12421,7 @@ measurements, a second object, and folding `calibrate.py` and `track.py` into on
 ## Handoff 3405 — 2026-12-28
 
 `in_3867`, `dec_scan_menu`: built; the ⋯ list test updated (not run). **Run:** typecheck, the record, text and word checks, a picture of the three graphics on their own. **Not run:** the menu in the app, unit tests.
+
+## Handoff 3406 — 2026-12-28
+
+`in_3868`. "Light and quality" is out of Settings. The ⋯ list opened from its icon is now a member of the right slot (`ui/menu.ts`, `ui/slot.ts`): the sun window folds it to a bar ("List") instead of opening behind it. `typecheck`, `check_docs` only; not seen in a browser.

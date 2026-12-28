@@ -1,4 +1,4 @@
-// The sliders of the light and the picture (`dec_look_controls`): the same rows in the window that the sun button opens and in the Settings page, each with a button back to the default.
+// The sliders of the light and the picture (`dec_look_controls`): the rows of the window that the sun button opens (not in Settings: what they change is judged against the model), each with a button back to the default.
 import { textButton, ruledRowCss } from "./look.ts";
 import { panelShell, panelTitle } from "./panelkit.ts";
 import { C, SPACE } from "../shared/style.ts";

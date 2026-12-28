@@ -3,14 +3,18 @@ import { windowFrame, squareCss, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT
 import { C, LAYER, TEXT_SIZE, WEIGHT, SPACE } from "../shared/style.ts";
 import { t as tr } from "../shared/i18n.ts";
 import { iconSvg } from "./icons.ts";
+import { rightSlot } from "./slot.ts";
 export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string; /** the id a small trash can at the row's end reports (the row's own press opens it as before) */ trash?: string; /** an icon of the app's set at the row's start; `detail`: words at its end; `warn`: the icon stands on the amber warning badge and the words are strong (`in_2759`) */ icon?: string; detail?: string; warn?: boolean }
 
-export function createMenu(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (why: string) => void = () => {}, iconOf: (id: string) => string | undefined = () => undefined, artOf: (id: string) => string | undefined = () => undefined) {
+export function createMenu(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (why: string) => void = () => {}, iconOf: (id: string) => string | undefined = () => undefined, artOf: (id: string) => string | undefined = () => undefined, onClose: () => void = () => {}) {
   const el = document.createElement("div");
   el.style.cssText = "position:fixed;display:none;min-width:180px;" + WINDOW + `;z-index:${LAYER.menu};max-height:calc(100vh - 16px);user-select:none;-webkit-user-select:none`;
   host.appendChild(el);
   let shut = true; // (closed, or going back into its icon)
   let fromIcon = false;
+  // the list out of the ⋯ icon takes its turn in the right's place with the windows that stand there (`ui/slot.ts`): one opened over it (Light and quality) folds it to a bar, it does not open behind it
+  let slotted = false;
+  const unslot = (): void => { if (slotted) { slotted = false; rightSlot.leave("list"); } };
   el.addEventListener("contextmenu", (e) => e.preventDefault());
   let rows: Row[] = [];
   // the row the arrow keys are on (`in_2689`, `laptop-keyboard-only-stops-at-first-point`): none until an arrow is pressed
@@ -70,16 +74,18 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
         head.style.height = `${ICON_AT.size + 2}px`; // (the room of the icon at the corner, which is the cross)
         fromIcon = true;
         if (was) growFrom(el, "right");
+        if (!slotted) { slotted = true; rightSlot.take("list", el, () => onClose()); } // (once while it is up: rows drawn again do not put it back over a window opened since)
         return;
       }
       const w = el.offsetWidth;
       const h = el.offsetHeight;
       fromIcon = false;
+      unslot();
       Object.assign(el.style, { right: "" });
       el.style.left = `${Math.max(4, Math.min(x, window.innerWidth - w - 4))}px`;
       el.style.top = `${Math.max(4, Math.min(y, window.innerHeight - h - 4))}px`;
     },
-    hide() { if (shut) return; shut = true; if (fromIcon) shrinkInto(el, "right", () => { if (shut) el.style.display = "none"; }); else el.style.display = "none"; },
+    hide() { if (shut) return; shut = true; unslot(); if (fromIcon) shrinkInto(el, "right", () => { if (shut) el.style.display = "none"; }); else el.style.display = "none"; },
     /** Other rows in the window as it stands (a list under a row of the ⋯ list): it does not grow out of the icon again. */
     again(list: Row[], extra: Row[] = []) { shut = false; stay(el); this.show("icon", 0, list, extra); },
     /** The arrow keys: the next row that can be chosen (`d` 1 down, -1 up, round at the ends) is lit. */

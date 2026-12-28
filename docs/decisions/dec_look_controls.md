@@ -8,7 +8,7 @@ date: 2026-12-27
 ---
 # The light, the finish and the picture quality are set in the view; the usual look is kept
 
-- **Sliders, not knobs** (`in_3808`): **Light and quality**, a window opened by a button beside the XYZ column, and the same rows in Settings: light angle,
+- **Sliders, not knobs** (`in_3808`): **Light and quality**, a window opened by a button beside the XYZ column, and nowhere else (they were in Settings too until `in_3868`: what they change is judged against the model): light angle,
   light height, brightness, soft light, one gloss for all parts, picture quality. Both have **Back to default**, which gives the usual look back.
 - **A body's finish** (matte to gloss) is its own, kept in the file like its colour, set in **Colour and finish** (a button of the bottom bar while a
   body is selected; **View → Colour → Matte or gloss**). The all-parts knob covers each body's finish and forgets none: its first place is **Each own**.
