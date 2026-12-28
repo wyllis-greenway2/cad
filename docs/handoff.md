@@ -12400,3 +12400,8 @@ the app's page; no tests. Known: plain stone picks up its pitting.
 ## Handoff 3400 — 2026-12-28
 
 `in_3863`: `claude/serene-mccarthy-1887o9` merged into the main line: the three Scan rows, Find patterns (Scan to Sketch), Find shapes and Feature lines (Scan to Impression), beside the four filter sliders. Its records are renumbered (`in_3853`-`in_3862`, Handoffs 3391-3399). Order on the depth: shapes and feature lines, then the filters, then Detail depth. typecheck, check_docs, check_words pass; check_i18n and check_layers fail only as pinned. Nothing run in a browser.
+
+## Handoff 3401 — 2026-12-28
+
+The second mug scan now gives a whole, smooth model (`prototypes/scan-fresh/fit/README.md`). Next: the owner's real
+measurements, a second object, and folding `calibrate.py` and `track.py` into one run.

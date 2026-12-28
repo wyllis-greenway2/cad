@@ -135,3 +135,8 @@ The page finder's coarse search said 875 px (of 1440); calibrating on close matc
 says 695, and the page is then explained to about 1 px. This skewed every camera position, in the first scan too.
 Run after `pages.py`: `calibrate.py`, then `track.py`, which follows the page through every frame (brightness evened
 out first): 645 of 647 frames located, against 253, the near side-on pass included.
+
+Result on the second scan (180 views, 2026-12-28): with the calibrated lens and tracked positions the mug comes out
+whole and smooth, handle included; overlap on held-back views 0.958 without refine.py, 0.961 with it (not independent).
+refine.py now adds little and its moves grow each round (4 to 9 mm) while overlap slips: leave it out when the lens is
+calibrated, until shown otherwise. Size against the real mug is not yet checked.
