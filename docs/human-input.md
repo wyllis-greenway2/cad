@@ -16583,3 +16583,8 @@ The selection shapes, the choices in the bottom bar and the select tool.
 Connect's sockets break out of the part; editing a connector shows its guides where the piece was, not where it is; check the Fastener tool too (two screenshots, two saved models).
 
 > Okay there are a few problems with the mating tool. I am not sure if it would have these same problems for fasteners too because it reuses the fastener tool so we should probably check that as well. So the problem is that it can position a plug so close to the edge that it cuts through, we dont want that. See this. Another problem is editing the mate. So for example in this part if you take these two pieces with the problem away, and you try to edit the original mate, then the dashed line and position of the plug dont actually follow the body or faces that it should belong to. It seems to still belong to the original large body before it was cut into smaller parts, not this individual smaller part.
+
+## in_3880 — 2026-12-28 — directive
+(Asked whether the Part cutter's new features should be tested in a browser.)
+
+> Test the cutter

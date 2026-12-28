@@ -178,7 +178,7 @@ export function planCut(s: AppState): Plan | string {
     const branched = used.some((k) => ends(k).some((p) => used.filter((j) => ends(j).some((q) => same(p, q))).length > 2));
     const sheet = (pts: readonly Vec3[]): void => { plan.sheets.push([...pts]); };
     if (through) {
-      const done = throughSeam(used, every as Vec3[][], used.some((k) => over[k]), on, { box, wide, margin, branched });
+      const done = throughSeam(used, every as Vec3[][], on, { box, wide, margin, branched });
       if (typeof done === "string") return done;
       done.sheets.forEach(sheet);
       plan.strokes.push(...done.strokes.map((x) => ({ ...x, p: x.p.map(near), ...(x.faces ? { faces: x.faces.map((f) => f.map(near)) } : {}) })));
@@ -278,24 +278,24 @@ export function planCut(s: AppState): Plan | string {
  * A seam moved or turned by its handles: it cuts right through the body wherever it stands. One flat plane: the whole of it across the part. Lines drawn on one face that bend: through the part both ways,
  * their open ends run on out of it. Faceted: the surface spanned on its points, with a skirt run outward past the part.
  */
-function throughSeam(used: number[], every: Vec3[][], surface: boolean, on: Plane[], fit: { box: { low: Vec3; high: Vec3 }; wide: { low: Vec3; high: Vec3 }; margin: number; branched: boolean }): { sheets: Vec3[][]; strokes: { d: Vec3; p: Vec3[]; faces?: Vec3[][]; c?: true; e?: number[] }[] } | string {
+function throughSeam(used: number[], every: Vec3[][], on: Plane[], fit: { box: { low: Vec3; high: Vec3 }; wide: { low: Vec3; high: Vec3 }; margin: number; branched: boolean }): { sheets: Vec3[][]; strokes: { d: Vec3; p: Vec3[]; faces?: Vec3[][]; c?: true; e?: number[] }[] } | string {
   const { box, wide, margin } = fit, size = Math.hypot(...sub(box.high, box.low)), mid = scale(add(box.low, box.high), 0.5);
   const corners = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => [0, 1, 2].map((i) => (k & (1 << i) ? box.high[i]! : box.low[i]!)) as unknown as Vec3);
   let pts = chain(used.map((k) => every[k]!)).pts;
   const closed = isClosed(pts);
   if (closed) pts = pts.slice(0, -1);
-  const out = normalOfPlane(on[0]!), into = scale(out, -1);
+  const face = on[0]!.surface?.normals[0] ?? normalOfPlane(on[0]!), into = scale(face, -1); // (the face the lines are drawn on)
   const whole = (at: Vec3, n: Vec3): ReturnType<typeof throughSeam> => {
     const sides = corners.map((c) => dot(sub(c, at), n));
     if (Math.max(...sides) < 0.05 || Math.min(...sides) > -0.05) return SAY.miss;
     const face = acrossBox(at, n, wide);
     return { sheets: [face], strokes: [{ d: into, p: pts, faces: [face] }] };
   };
-  const flat = !surface && on.every((p) => Math.abs(dot(normalOfPlane(p), out)) > 1 - 1e-6 && Math.abs(dot(sub(p.at, on[0]!.at), out)) < 1e-4);
   const first = pts[0]!, last = pts[pts.length - 1]!;
+  // (one straight line: the whole plane it stands on; lines that all lie on one face, bent or not, go straight through from it)
+  const along = normalize(sub(last, first)), flat = onOneFace(pts, face);
+  if (!closed && !fit.branched && pts.every((p) => Math.hypot(...cross(sub(p, first), along)) < 1e-3)) return whole(first, normalize(cross(along, face)));
   if (flat) {
-    const along = normalize(sub(last, first));
-    if (!closed && !fit.branched && pts.every((p) => Math.hypot(...cross(sub(p, first), along)) < 1e-3)) return whole(first, normalize(cross(along, into)));
     const runs = fit.branched ? used.map((k) => ({ line: every[k]!, shut: false })) : [{ line: pts, shut: closed }];
     const sheets: Vec3[][] = [], strokes = runs.map(({ line, shut }) => {
       const n = line.length - 1, far = (p: Vec3): number => 2 * size + dist(p, mid);
@@ -318,6 +318,7 @@ function throughSeam(used: number[], every: Vec3[][], surface: boolean, on: Plan
   return { sheets: [...merged(spanned), ...skirt], strokes: [{ d: into, p: pts, faces: [...spanned, ...skirt] }] };
 }
 
+const onOneFace = (pts: readonly Vec3[], face: Vec3): boolean => pts.every((p) => Math.abs(dot(sub(p, pts[0]!), face)) < 1e-3);
 /** The points of these lines of the cut. */
 const ofLines = (sc: Scene, refs: readonly Ref[]): Vec3[] => drawn(sc, refs).flatMap((l) => surfaceRun(sc, l)?.pts ?? pointsOf(sc, l) ?? []);
 const middleOf = (pts: readonly Vec3[]): Vec3 => [0, 1, 2].map((i) => (Math.min(...pts.map((p) => p[i]!)) + Math.max(...pts.map((p) => p[i]!))) / 2) as unknown as Vec3;
@@ -575,19 +576,22 @@ function markAt(s: AppState, x: number, y: number, env: Env): Vec3 | null {
       if (Math.hypot(x - ax - t * (bx - ax), y - ay - t * (by - ay)) < 10) near = true;
       if ((by > y) !== (ay > y) && x < ((ax - bx) * (y - by)) / (ay - by) + bx) inside = !inside;
     }
-    if (inside || near) return sheet[1]!;
+    if (inside || near) return topCorner(sheet, view);
   }
   return null;
 }
+/** The corner of a sheet highest on the screen: it stands out past the part, where a low one is hidden behind it. */
+const topCorner = (sheet: readonly Vec3[], view: ReturnType<typeof projector>): Vec3 => sheet.reduce((a, b) => (view.project(b)[1] < view.project(a)[1] ? b : a));
 /** The point the icon stands on: the picked sheet's all the while it is picked, else the hovered one's. */
-function markPoint(s: AppState): Vec3 | null {
+function markPoint(s: AppState, w: number, h: number): Vec3 | null {
   const cut = s.partCut;
   if (!cut || cut.preview || cut.trim) return null;
-  return (cut.picked ? cutPlanes(s).find((x) => x.key === cut.picked)?.sheets[0]?.[1] : undefined) ?? cut.mark ?? null;
+  const sheet = cut.picked ? cutPlanes(s).find((x) => x.key === cut.picked)?.sheets[0] : undefined;
+  return sheet ? topCorner(sheet, projector(s.cam, w, h)) : cut.mark ?? null;
 }
 /** Where the icon is drawn, or null. */
 export function cutMarkAt(s: AppState, w: number, h: number): [number, number] | null {
-  const at = markPoint(s);
+  const at = markPoint(s, w, h);
   if (!at) return null;
   const [x, y] = projector(s.cam, w, h).project(at);
   return [x, y];
@@ -706,18 +710,20 @@ function step(s: AppState, i: Intent, env: Env, inner: (s: AppState, i: Intent, 
   if (i.type === "runAction" && i.id === "cutter:drop") return { ...s, partCut: null, tool: null, session: { ...(s.partCut.editing ?? s.session), message: null } };
   if (i.type === "runAction" && i.id.startsWith("cutter:max:")) return remade(s, i.id.slice(11));
   if (i.type === "runAction" && i.id.startsWith("cutter:joint:")) return s.partCut.auto ? { ...s, partCut: { ...s.partCut, auto: { ...s.partCut.auto, joint: SPLIT_JOINTS.find((k) => k === i.id.slice(13)) ?? null } } } : s;
-  if (!s.partCut.trim) {
+  // (a sheet that Undo has taken away is picked no longer)
+  if (s.partCut.picked && !s.partCut.preview && !drawn(sceneOf(s.session), [s.partCut.picked]).length) s = { ...s, partCut: { ...s.partCut, picked: null } };
+  if (!s.partCut!.trim) {
     // (a right click ends the line being drawn and keeps the pen: it does not put the cutter's tool away)
-    if (i.type === "menu" && !i.button) return { ...s, menu: null, tool: armTool("line"), partCut: { ...s.partCut, from: s.partCut.lines.length, preset: false, surf: null, way: null, grab: undefined } };
+    if (i.type === "menu" && !i.button) return { ...s, menu: null, tool: armTool("line"), partCut: { ...s.partCut!, from: s.partCut!.lines.length, preset: false, surf: null, way: null, grab: undefined } };
     if (i.type === "runAction" && i.id === "cutter:plane") return addPlane(s);
-    if (i.type === "runAction" && i.id === "cutter:auto" && !s.partCut.auto) return autoCut(s);
-    if (i.type === "runAction" && (i.id === "op:copy" || i.id === "clipboard:copy") && s.partCut.picked) return copied(s);
+    if (i.type === "runAction" && i.id === "cutter:auto" && !s.partCut!.auto) return autoCut(s);
+    if (i.type === "runAction" && (i.id === "op:copy" || i.id === "clipboard:copy") && s.partCut!.picked) return copied(s);
     if (i.type === "runAction" && i.id === "clipboard:paste" && s.sheetClip) return pasted(s);
   }
   const held1 = s.menu ? null : onHandles(s, i, env);
   if (held1) return held1;
-  if (s.partCut.grab) s = { ...s, partCut: { ...s.partCut, grab: undefined } };
-  const icon = i.type === "click" && !s.menu ? markPoint(s) : null;
+  if (s.partCut!.grab) s = { ...s, partCut: { ...s.partCut!, grab: undefined } };
+  const icon = i.type === "click" && !s.menu ? markPoint(s, env.w, env.h) : null;
   if (i.type === "click" && icon) { const [x, y] = projector(s.cam, env.w, env.h).project(icon); if (Math.hypot(x - i.x, y - i.y) < MARK) return cutterEnter(s); }
   if (i.type === "hover") s = { ...s, partCut: { ...s.partCut!, mark: markAt(s, i.x, i.y, env), over: !s.tool || !pointed(s, i.x, i.y, env) ? planeAt(s, i.x, i.y, env)?.key ?? null : null } };
   const picked = s.partCut!.picked ? cutPlanes(s).find((x) => x.key === s.partCut!.picked) : undefined;
@@ -960,7 +966,9 @@ function pasted(s: AppState): AppState {
   const clip = s.sheetClip!, b = bodyFor(s), sc = sceneOf(clip.session), l = drawn(sc, clip.lines)[0], p = l?.plane ? (sc.parts[l.plane] as Plane | undefined) : undefined;
   const pts = ofLines(sc, clip.lines);
   if (!b || !l || !p || pts.length < 2) return s;
-  const n = planeThrough(pts)?.n ?? normalize(cross(sub(pts[pts.length - 1]!, pts[0]!), normalOfPlane(p)));
+  // (beside it: across the line on a face, or off the plane the whole shape stands on)
+  const face = p.surface?.normals[0] ?? normalOfPlane(p), span = dist(pts[pts.length - 1]!, pts[0]!) > 1e-3 ? sub(pts[pts.length - 1]!, pts[0]!) : sub(pts[1]!, pts[0]!);
+  const n = (onOneFace(pts, face) ? undefined : planeThrough(pts)?.n) ?? normalize(cross(span, face));
   const step = Math.hypot(...[0, 1, 2].map((i) => b.bbox!.max[i]! - b.bbox!.min[i]!)) * 0.1;
   for (const by of [step, -step]) {
     const put = replaced(s, s.session, clip.lines, (q) => add(q, scale(n, by)), (d) => d, { from: clip.session, body: b.id! });

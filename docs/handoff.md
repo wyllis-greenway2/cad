@@ -12474,3 +12474,7 @@ Not tried in a browser; no tests run (typecheck, i18n, words and record checks o
 ## Handoff 3417 — 2026-12-28
 
 `in_3879`: peg and pin sockets checked against the solid (interpreter `lip`); guides follow a moved piece (`connectCarry`, `movedSince`). Run by script on the two saved models: all 12 joints take their full sockets (three did not before); guides of s_029..s_031 land in the moved pieces. **Fastener tool, checked, not changed:** on the split pieces M3 x 6 deep cut whole on 24 faces; M6 x 15 lost material on 5 of 24 (breaks out or goes through). **Not checked:** in the app; hooks, rails.
+
+## Handoff 3418 — 2026-12-28
+
+`in_3880`: the cutter tried in a browser and mended (see `dec_part_cutter`). **Run:** headless page checks on blocks, `tools`, `menutips`, `fasteners` tests (101 pass, 14 fail, pinned), typecheck, check_docs, check_i18n, check_words. **Not run:** cylinders, meshes, touch, the rest of the tests.
