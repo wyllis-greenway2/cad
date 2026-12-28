@@ -169,3 +169,11 @@ Cutouts with no network (`nonet.py`, `in_3886`): difference from the empty page 
 out, rough model from high views, then GrabCut at its outline. About 2 to 4 minutes for 180 views, but the shape is
 wrong: rim and top warped, handle mostly filled. The mug's pale inside against wall and page, and a bare shot lit
 differently, are the likely causes (not proven). Not usable as it is.
+
+Further methods (`in_3898`), same scan:
+- `parallax.py`, frames laid over each other along the page instead of the empty shot: worse (handle gone), 22 min.
+- BiRefNet on 20 frames alone: rough body and handle.
+- `hybrid.py`: that rough model, then GrabCut at its outline in all 180 views. **Good**: handle whole with its hole,
+  body close to the 180-frame network result, small patches beside the handle. BiRefNet 180 s, edge fitting and build
+  180 s (4 cores, onnxruntime). The zoom box for the 20 frames came from `nonet.py`'s rough model (about 1 min more).
+  One mug, one scan.

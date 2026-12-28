@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3773, in_3783, in_3826, in_3874, in_3876, in_3890
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3773, in_3783, in_3826, in_3874, in_3876, in_3890, in_3900
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -102,6 +102,10 @@ As built, never run (the AI's own, not reviewed): Auto cut keeps the planes ther
 ## Tried in a browser (`in_3890`)
 
 On blocks, headless. Mended (the AI's own choices, not reviewed): the cutter's buttons show from the start, not only once a whole cut exists; a straight or bent line on one face, once moved, keeps its sheet and goes through from that face; a paste stands beside its original; a sheet that Undo took is no longer picked; the knife stands on the sheet's highest corner on screen; Split part's preview has Draw more cuts in its window, and at its lines the bar has the cutter's buttons.
+
+## Cuts that did not go through (`in_3900`)
+
+Mended (the AI's own choices, not reviewed). Over an edge: the surface spanned on the lines lay flat on the top face (it was split into two flat halves, each on a face, and the faces were not given to the spanning), and the clicked points were a millionth of a millimetre off the faces, so what dipped in did not meet them. Bent on one face: spanned on its points it lay on that face; lines on one flat face now go straight through from it.
 
 ## Rationale
 
