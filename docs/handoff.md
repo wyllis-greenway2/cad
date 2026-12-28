@@ -12318,3 +12318,7 @@ the handle (`prototypes/scan-fresh/fit/README.md`). The owner was asked whether 
 ## Handoff 3385 — 2026-12-28
 
 `in_3846`: made mating part tested by script (kernel, not the app). Found and fixed: Connect read no face on a model of one body (`rimAt`); a 5 mm plate was thinner than the joints (`mateThickness`). After the fixes pegs, pins, hook, rail, lip, tongue built a part with no errors and followed the block made taller; the first four also a face pulled longer. **Not checked:** the icon and window in the app, paired faces moved apart, faces of different size, board joints, the snap bead.
+
+## Handoff 3386 — 2026-12-28
+
+`in_3847`: Scan 3 has three filter sliders (Smooth, keep edges; Flat background; Crisp cuts; `scan3d/compiler/filters.ts`). typecheck, check_docs, check_words pass; nothing run in a browser. check_i18n fails on picture-thread.ts and picture-worker.ts and check_layers on shared/memory.ts (not this session's, already pinned in the roadmap).

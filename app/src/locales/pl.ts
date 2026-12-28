@@ -7262,4 +7262,7 @@ export const PL: Record<string, string> = {
   "Make the mating part": "Utwórz część parującą",
   "Part thickness": "Grubość części",
   "the mating part needs a thickness above zero": "część parująca wymaga grubości większej od zera",
+  "Smooth, keep edges": "Wygładź, zachowaj krawędzie",
+  "Flat background": "Płaskie tło",
+  "Crisp cuts": "Ostre cięcia",
 };

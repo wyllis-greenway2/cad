@@ -7262,4 +7262,7 @@ export const CS: Record<string, string> = {
   "Make the mating part": "Vytvořit protikus",
   "Part thickness": "Tloušťka dílu",
   "the mating part needs a thickness above zero": "protikus potřebuje tloušťku větší než nula",
+  "Smooth, keep edges": "Vyhladit, zachovat hrany",
+  "Flat background": "Ploché pozadí",
+  "Crisp cuts": "Ostré řezy",
 };

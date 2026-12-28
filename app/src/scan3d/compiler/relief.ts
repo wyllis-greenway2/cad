@@ -1,6 +1,8 @@
 // A picture of a carved panel made into a solid relief (`dec_scan3d`). Pure: pixels in, triangles out.
 // The depth is a guess from light and shade (bright stands out, dark is cut in): one picture holds no measure of depth.
 
+import { filtered, NO_FILTERS, type Filters } from "./filters.ts";
+
 export interface Pixels { data: Uint8ClampedArray; w: number; h: number }
 /** The panel found in the picture: its box in the picture's pixels, and which pixels of the box are panel (1). */
 export interface Found { box: [number, number, number, number]; mask: Uint8Array }
@@ -101,7 +103,7 @@ function sampled({ data, w, h }: Depth, nx: number, ny: number, inside: Uint8Arr
   return out.map((d, k) => d - (a * ((k % (nx + 1)) / nx - 0.5) + b * (((k / (nx + 1)) | 0) / ny - 0.5) + c));
 }
 
-export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0, boost = 1): Relief {
+export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0, boost = 1, filters: Filters = NO_FILTERS): Relief {
   const [bx, by, bw, bh] = found.box;
   const k = Math.min(1, long / Math.max(bw, bh));
   const nx = Math.max(2, Math.round(bw * k)), ny = Math.max(2, Math.round(bh * k)), w = nx + 1, n = w * (ny + 1);
@@ -134,8 +136,8 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
       const broad = blur(height, w, ny + 1, Math.max(1, Math.round(side / 100)));
       model = model.map((d, i) => d + 0.5 * detail * (height[i]! - broad[i]!));
     }
-    height = boosted(model, inside, w, ny + 1, Math.round(side / 30), boost);
-  }
+    height = boosted(filtered(model, inside, w, ny + 1, filters), inside, w, ny + 1, Math.round(side / 30), boost);
+  } else height = filtered(height, inside, w, ny + 1, filters);
   return { nx, ny, height, inside };
 }
 

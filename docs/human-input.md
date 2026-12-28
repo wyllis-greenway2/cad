@@ -16419,3 +16419,8 @@ Answering "Should I stand the reflections upright and add a gloss minimum and ma
 The AI offered to test making a mating part and then resizing the original.
 
 > Test the mating part
+
+## in_3847 — 2026-12-28 — approval
+Add Crisp cuts, Smooth (keep edges) and Flat background to Scan 3, leaving Flat face out, as the AI proposed after the trial.
+
+> Add those three

@@ -54,6 +54,10 @@ Undo and Redo while Scan 3 is open step through what was done in it (the photo, 
 
 Its window has a Mesh detail slider: the panel is built from the depth with 5 to 100 percent of the triangles, with the count shown (`in_3822`).
 
+**Three filters** (`in_NNN`, the human's; proposed by the AI after a trial on 11 photos, `prototypes/scan3d-repeat/`): sliders **Smooth, keep edges**,
+**Flat background** and **Crisp cuts**, each from nothing, on the depth already read. A fourth, flattening the face, was left out (it wiped domed parts).
+The AI's choices, not reviewed: the names, the order they apply in, and that 100% is the trial's full strength.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

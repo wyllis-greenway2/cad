@@ -7262,4 +7262,7 @@ export const PT: Record<string, string> = {
   "Make the mating part": "Criar a peça correspondente",
   "Part thickness": "Espessura da peça",
   "the mating part needs a thickness above zero": "a peça correspondente precisa de uma espessura acima de zero",
+  "Smooth, keep edges": "Suavizar, manter arestas",
+  "Flat background": "Fundo plano",
+  "Crisp cuts": "Cortes nítidos",
 };

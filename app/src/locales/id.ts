@@ -7262,4 +7262,7 @@ export const ID: Record<string, string> = {
   "Make the mating part": "Buat bagian pasangan",
   "Part thickness": "Tebal bagian",
   "the mating part needs a thickness above zero": "bagian pasangan perlu tebal di atas nol",
+  "Smooth, keep edges": "Haluskan, jaga tepi",
+  "Flat background": "Latar rata",
+  "Crisp cuts": "Potongan tajam",
 };

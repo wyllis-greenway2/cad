@@ -7262,4 +7262,7 @@ export const JA: Record<string, string> = {
   "Make the mating part": "相手の部品を作る",
   "Part thickness": "部品の厚さ",
   "the mating part needs a thickness above zero": "相手の部品の厚さはゼロより大きくしてください",
+  "Smooth, keep edges": "エッジを残して滑らかに",
+  "Flat background": "背景を平らに",
+  "Crisp cuts": "くっきりした彫り",
 };

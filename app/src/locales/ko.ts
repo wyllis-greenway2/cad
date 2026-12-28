@@ -7262,4 +7262,7 @@ export const KO: Record<string, string> = {
   "Make the mating part": "맞물릴 부품 만들기",
   "Part thickness": "부품 두께",
   "the mating part needs a thickness above zero": "맞물릴 부품의 두께는 0보다 커야 합니다",
+  "Smooth, keep edges": "모서리 유지하며 다듬기",
+  "Flat background": "평평한 배경",
+  "Crisp cuts": "또렷한 절삭",
 };

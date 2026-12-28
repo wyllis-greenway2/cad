@@ -7262,4 +7262,7 @@ export const TH: Record<string, string> = {
   "Make the mating part": "สร้างชิ้นคู่ประกบ",
   "Part thickness": "ความหนาชิ้นงาน",
   "the mating part needs a thickness above zero": "ชิ้นคู่ประกบต้องมีความหนามากกว่าศูนย์",
+  "Smooth, keep edges": "เกลี่ยเรียบ คงขอบ",
+  "Flat background": "พื้นหลังเรียบ",
+  "Crisp cuts": "รอยตัดคม",
 };

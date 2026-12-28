@@ -7262,4 +7262,7 @@ export const TR: Record<string, string> = {
   "Make the mating part": "Eş parçayı oluştur",
   "Part thickness": "Parça kalınlığı",
   "the mating part needs a thickness above zero": "eş parçanın kalınlığı sıfırdan büyük olmalı",
+  "Smooth, keep edges": "Yumuşat, kenarları koru",
+  "Flat background": "Düz arka plan",
+  "Crisp cuts": "Keskin kesimler",
 };

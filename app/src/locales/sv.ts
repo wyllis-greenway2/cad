@@ -7262,4 +7262,7 @@ export const SV: Record<string, string> = {
   "Make the mating part": "Skapa motstycket",
   "Part thickness": "Delens tjocklek",
   "the mating part needs a thickness above zero": "motstycket behöver en tjocklek över noll",
+  "Smooth, keep edges": "Jämna ut, behåll kanter",
+  "Flat background": "Plan bakgrund",
+  "Crisp cuts": "Skarpa snitt",
 };

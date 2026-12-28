@@ -7262,4 +7262,7 @@ export const HI: Record<string, string> = {
   "Make the mating part": "जोड़ीदार हिस्सा बनाएँ",
   "Part thickness": "हिस्से की मोटाई",
   "the mating part needs a thickness above zero": "जोड़ीदार हिस्से की मोटाई शून्य से अधिक होनी चाहिए",
+  "Smooth, keep edges": "चिकना करें, किनारे रखें",
+  "Flat background": "सपाट पृष्ठभूमि",
+  "Crisp cuts": "तीखे कट",
 };

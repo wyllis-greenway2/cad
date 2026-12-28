@@ -7262,4 +7262,7 @@ export const ZH: Record<string, string> = {
   "Make the mating part": "生成配合件",
   "Part thickness": "零件厚度",
   "the mating part needs a thickness above zero": "配合件的厚度必须大于零",
+  "Smooth, keep edges": "平滑并保留边缘",
+  "Flat background": "平整背景",
+  "Crisp cuts": "清晰刀口",
 };

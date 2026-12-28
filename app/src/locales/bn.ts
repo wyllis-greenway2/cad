@@ -7262,4 +7262,7 @@ export const BN: Record<string, string> = {
   "Make the mating part": "জোড়ার অংশ বানান",
   "Part thickness": "অংশের পুরুত্ব",
   "the mating part needs a thickness above zero": "জোড়ার অংশের পুরুত্ব শূন্যের বেশি হতে হবে",
+  "Smooth, keep edges": "মসৃণ, কিনারা অটুট",
+  "Flat background": "সমতল পটভূমি",
+  "Crisp cuts": "তীক্ষ্ণ কাট",
 };

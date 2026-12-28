@@ -7262,4 +7262,7 @@ export const ZHTW: Record<string, string> = {
   "Make the mating part": "產生配合件",
   "Part thickness": "零件厚度",
   "the mating part needs a thickness above zero": "配合件的厚度必須大於零",
+  "Smooth, keep edges": "平滑並保留邊緣",
+  "Flat background": "平整背景",
+  "Crisp cuts": "清晰刀口",
 };

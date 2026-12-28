@@ -7262,4 +7262,7 @@ export const DE: Record<string, string> = {
   "Make the mating part": "Gegenstück erzeugen",
   "Part thickness": "Teiledicke",
   "the mating part needs a thickness above zero": "Das Gegenstück braucht eine Dicke über null",
+  "Smooth, keep edges": "Glätten, Kanten erhalten",
+  "Flat background": "Flacher Hintergrund",
+  "Crisp cuts": "Scharfe Schnitte",
 };

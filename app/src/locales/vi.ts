@@ -7262,4 +7262,7 @@ export const VI: Record<string, string> = {
   "Make the mating part": "Tạo chi tiết ghép",
   "Part thickness": "Độ dày chi tiết",
   "the mating part needs a thickness above zero": "chi tiết ghép cần độ dày lớn hơn không",
+  "Smooth, keep edges": "Làm mịn, giữ cạnh",
+  "Flat background": "Nền phẳng",
+  "Crisp cuts": "Đường cắt sắc",
 };

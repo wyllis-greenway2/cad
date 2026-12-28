@@ -7262,4 +7262,7 @@ export const EN: readonly string[] = [
   "Make the mating part",
   "Part thickness",
   "the mating part needs a thickness above zero",
+  "Smooth, keep edges",
+  "Flat background",
+  "Crisp cuts",
 ];

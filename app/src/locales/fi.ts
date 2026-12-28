@@ -7262,4 +7262,7 @@ export const FI: Record<string, string> = {
   "Make the mating part": "Tee vastakappale",
   "Part thickness": "Osan paksuus",
   "the mating part needs a thickness above zero": "vastakappaleen paksuuden on oltava yli nolla",
+  "Smooth, keep edges": "Tasoita, säilytä reunat",
+  "Flat background": "Tasainen tausta",
+  "Crisp cuts": "Terävät leikkaukset",
 };

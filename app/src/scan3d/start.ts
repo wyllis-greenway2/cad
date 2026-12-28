@@ -5,6 +5,7 @@ import { readPhoto, cropPhoto, type Photo } from "../platform/photo.ts";
 import type { Session } from "../interaction/session.ts";
 import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
 import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels } from "./compiler/relief.ts";
+import { NO_FILTERS, type Filters } from "./compiler/filters.ts";
 import { stlOf, glbOf } from "./compiler/files.ts";
 import { straighten, over, type Corners } from "./compiler/straighten.ts";
 import { inputOf } from "./compiler/depth.ts";
@@ -54,10 +55,10 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     marking: Corners | null;
     /** cut a plain background away: only when the person ticks it */
     cut: boolean;
-    typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; /** Mesh detail: the share of the triangles the panel could have */ share: number; mesh: PanelMesh | null;
+    typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; /** Mesh detail: the share of the triangles the panel could have */ share: number; /** how far each of the three filters is applied */ filters: Filters; mesh: PanelMesh | null;
     /** the coarse shape that moves while the depth is read, and since when */ loading: (PanelMesh & { since: number }) | null; note: string | null;
     useModel: boolean; /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
-  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, share: 100, mesh: null, loading: null, note: null, useModel: true, depth: null, reading: false, failed: false };
+  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, useModel: true, depth: null, reading: false, failed: false };
   const model = createDepthFrame();
   const marks = createCropMarks(document.body, host);
   /** the finish chosen here for the part with its photo (matte to start with) and without (null: the usual) */
@@ -111,7 +112,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     Object.assign(finish, then.finish);
     if (then.light) host.setLight(then.light);
     const [width, depth, thickness] = kept.sizes;
-    panel.set(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.useModel, colour);
+    panel.set(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, kept.useModel, colour);
     if (kept.marking) return mark();
     marks.hide();
     if (!kept.source) { framed = null; return show(null); }
@@ -121,11 +122,11 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   const panel = createReliefPanel(document.body, {
     step: (which) => step(which),
     choose: () => void choose(),
-    change: (typed, smoothing, detail, boost, share) => {
+    change: (typed, smoothing, detail, boost, share, filters) => {
       const mm = [typed.width, typed.depth, typed.thickness].map((x) => typedLength(x));
       if (mm.some((v) => v === null || !(v > 0))) return show("Type a size above 0.");
-      if (smoothing !== kept.smoothing || detail !== kept.detail || boost !== kept.boost || share !== kept.share || mm.some((v, i) => v !== kept.sizes[i])) remember();
-      Object.assign(kept, { typed, smoothing, detail, boost, share, sizes: mm as [number, number, number] });
+      if (smoothing !== kept.smoothing || detail !== kept.detail || boost !== kept.boost || share !== kept.share || (Object.keys(filters) as (keyof Filters)[]).some((k) => filters[k] !== kept.filters[k]) || mm.some((v, i) => v !== kept.sizes[i])) remember();
+      Object.assign(kept, { typed, smoothing, detail, boost, share, filters, sizes: mm as [number, number, number] });
       make();
     },
     add: () => void add(),
@@ -177,7 +178,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     panel.close();
     host.show(null);
   }
-  const built = (long: number): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, kept.useModel ? kept.depth : null, kept.detail, kept.boost), ...kept.sizes));
+  const built = (long: number): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, kept.useModel ? kept.depth : null, kept.detail, kept.boost, kept.filters), ...kept.sizes));
   /** The panel with its lower left corner at the origin. */
   function cornered(mesh: PanelMesh): PanelMesh {
     const at = mesh.positions;

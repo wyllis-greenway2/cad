@@ -7262,4 +7262,7 @@ export const DA: Record<string, string> = {
   "Make the mating part": "Lav modparten",
   "Part thickness": "Delens tykkelse",
   "the mating part needs a thickness above zero": "modparten skal have en tykkelse over nul",
+  "Smooth, keep edges": "Udglat, bevar kanter",
+  "Flat background": "Flad baggrund",
+  "Crisp cuts": "Skarpe snit",
 };

@@ -7262,4 +7262,7 @@ export const NL: Record<string, string> = {
   "Make the mating part": "Tegenstuk maken",
   "Part thickness": "Dikte van het deel",
   "the mating part needs a thickness above zero": "het tegenstuk heeft een dikte boven nul nodig",
+  "Smooth, keep edges": "Gladmaken, randen behouden",
+  "Flat background": "Vlakke achtergrond",
+  "Crisp cuts": "Scherpe sneden",
 };
