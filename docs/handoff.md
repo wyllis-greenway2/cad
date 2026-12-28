@@ -12331,3 +12331,7 @@ the handle (`prototypes/scan-fresh/fit/README.md`). The owner was asked whether 
 ## Handoff 3388 — 2026-12-28
 
 `in_3850`: a levels filter tried (`prototypes/scan3d-repeat/levels.py`): helps flat-cut patterns at half strength, hurts rounded and finely ribbed carving. Asked the owner whether to add it; the app is unchanged by it.
+
+## Handoff 3389 — 2026-12-28
+
+`in_3851`: levels rejected; even depth tried instead (`prototypes/scan3d-repeat/even.py`): detail kept, clearer over small areas. Asked the owner whether to add it; not in the app.

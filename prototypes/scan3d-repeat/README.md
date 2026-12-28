@@ -33,3 +33,8 @@ shaded renders, not in the app):
 - At half strength it helps flat-cut patterns much (dark corner, small square, dark scroll, tall bird).
 - It hurts rounded or finely ribbed carving: frieze flutes break up, flower petals get dark rings and lose their dome, small figures and tiles break.
 - At full strength fine detail is lost (the white mandala breaks into specks). Steep walls are worse. Three and four levels give odd terraces.
+
+**Even depth** (`even.py`): the owner rejected levels (it flattens) and asked for the carving kept with only its depth scale evened, so high
+points meet one top and low points one floor. A smooth surface over the highs and under the lows, each point keeping its place between them,
+no area stretched more than three times. Learned (AI's eye, 8 photos, shaded renders): nothing is flattened or lost; over small areas
+(1/24 of the long side) it gives clearly more definition; over wide areas (1/10) the change is slight.
