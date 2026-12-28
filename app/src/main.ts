@@ -2722,17 +2722,18 @@ let deformDrag: { id: number; handle: number; axis: 0 | 1 | 2 | null; x: number;
 const deformPicked = new Set<number>(); // (the cage's points that move together)
 let deformAway: { id: number; x: number; y: number } | null = null; // (a press beside the points: let go where it was, it drops the pick)
 // A drag select of the cage's points: Ctrl and a drag, both buttons, or a press held still beside the points (the app's own rectangle does not reach them)
-let deformBox: { id: number; x0: number; y0: number; x: number; y: number; add: boolean } | null = null;
+let deformBox: { id: number; x0: number; y0: number; x: number; y: number; how: "replace" | "add" | "toggle" } | null = null;
+const boxHow = (m: { shift: boolean; ctrl: boolean }) => (m.shift ? "add" : m.ctrl ? "toggle" : "replace"); // (as the app's own rectangle)
 let deformWait: ReturnType<typeof setTimeout> | null = null;
 /** The press the view has, beside the points (it turns the view, or opens the menu), until it moves or is let go. */
 let deformViews: Extract<RawInput, { id: number }> | null = null;
 function deformUnwait(): void { if (deformWait !== null) clearTimeout(deformWait); deformWait = null; }
 /** The rectangle begins at a press; a press the view already had is taken back from it. */
-function deformBoxFrom(press: Extract<RawInput, { id: number }>, add: boolean): void {
+function deformBoxFrom(press: Extract<RawInput, { id: number }>): void {
   deformUnwait();
   if (deformViews) for (const i of recognizer.feed({ ...deformViews, kind: "cancel" })) dispatch(i);
   deformViews = null; deformAway = null;
-  deformBox = { id: press.id, x0: press.x, y0: press.y, x: press.x, y: press.y, add };
+  deformBox = { id: press.id, x0: press.x, y0: press.y, x: press.x, y: press.y, how: boxHow(press.mods) };
   deformBoxDraw();
 }
 function deformBoxDraw(): void {
@@ -2745,10 +2746,12 @@ function deformBoxEnd(): void {
   deformBox = null;
   if (Math.hypot(b.x - b.x0, b.y - b.y0) < 4) {
     const i = at.findIndex((p) => Math.hypot(p[0] - b.x, p[1] - b.y) < 12);
-    if (i < 0) { if (!b.add) deformPicked.clear(); } else if (deformPicked.has(i)) deformPicked.delete(i); else deformPicked.add(i);
+    if (i < 0) { if (b.how === "replace") deformPicked.clear(); } else if (deformPicked.has(i)) deformPicked.delete(i); else deformPicked.add(i);
   } else {
-    if (!b.add) deformPicked.clear();
-    at.forEach((p, i) => { if (p[0] >= Math.min(b.x0, b.x) && p[0] <= Math.max(b.x0, b.x) && p[1] >= Math.min(b.y0, b.y) && p[1] <= Math.max(b.y0, b.y)) deformPicked.add(i); });
+    const inside = at.flatMap((p, i) => (p[0] >= Math.min(b.x0, b.x) && p[0] <= Math.max(b.x0, b.x) && p[1] >= Math.min(b.y0, b.y) && p[1] <= Math.max(b.y0, b.y) ? [i] : []));
+    const out = b.how === "toggle" && inside.every((i) => deformPicked.has(i)); // (all of it picked already: it is taken out)
+    if (b.how === "replace") deformPicked.clear();
+    for (const i of inside) if (out) deformPicked.delete(i); else deformPicked.add(i);
   }
   deformBoxDraw(); deformDots();
 }
@@ -2842,11 +2845,11 @@ function deformInput(raw: RawInput): boolean {
   }
   if (deformViews) {
     // (the other of the two mouse buttons, pressed while the first is still: a rectangle, as everywhere in the app)
-    if (raw.kind === "down" && raw.id === deformViews.id && raw.button !== deformViews.button && (raw.button === 0 || raw.button === 2)) { deformBoxFrom(raw, raw.mods.shift); return true; }
+    if (raw.kind === "down" && raw.id === deformViews.id && raw.button !== deformViews.button && (raw.button === 0 || raw.button === 2)) { deformBoxFrom(raw); return true; }
     if (raw.kind === "down" || raw.kind !== "move" || Math.hypot(raw.x - deformViews.x, raw.y - deformViews.y) > settings.view.clickMovePx) { deformUnwait(); deformViews = null; }
   }
   if (raw.kind === "down" && !menu.open && !ring.open) {
-    if (raw.button === 0 && raw.mods.ctrl) { deformBoxFrom(raw, raw.mods.shift); return true; }
+    if (raw.button === 0 && raw.mods.ctrl) { deformBoxFrom(raw); return true; }
     if (raw.button === 2) deformViews = raw;
   }
   if (deformDrag && raw.id !== deformDrag.id) { // (a second finger: the two are the view's)
@@ -2870,7 +2873,7 @@ function deformInput(raw: RawInput): boolean {
       deformAway = raw.mods.shift ? null : { id: raw.id, x: raw.x, y: raw.y };
       deformViews = raw;
       deformUnwait();
-      deformWait = setTimeout(() => { deformWait = null; if (deformJob && deformViews === raw) deformBoxFrom(raw, raw.mods.shift); }, settings.input.boxHoldMs);
+      deformWait = setTimeout(() => { deformWait = null; if (deformJob && deformViews === raw) deformBoxFrom(raw); }, settings.input.boxHoldMs);
       return false;
     }
     deformAway = null;

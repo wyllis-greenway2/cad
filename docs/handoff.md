@@ -12460,3 +12460,7 @@ minutes. Not yet run end to end with both.
 ## Handoff 3414 — 2026-12-28
 
 `in_3876`: + Cut plane, Auto cut, sheet copy and paste, right click keeps the pen. **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser.
+
+## Handoff 3415 — 2026-12-28
+
+`in_3877`. Ctrl (Cmd) + left drag draws the selection rectangle at once (`input/mouse.ts`); a Ctrl rectangle adds, or takes out when all of it is selected (`control/box.ts`); the Deform cage does the same. Where no rectangle can be (a tool or operation running, a handle) the drag is as before. `typecheck`, `check_docs`, `check_i18n` only; not tried. `test/boxselect.test.ts` "Ctrl takes what is in the rectangle out" may be out of date (it holds only if all in the rectangle was selected).

@@ -16566,3 +16566,8 @@ Said after seeing the 60-frame result.
 (The Part cutter: more buttons, copy and paste, right click.)
 
 > Can we also have it so that there is an "+ Cut plane" button that just directly adds a plane which you can move around. Also can we have an "Auto cut" button which basically starts up the auto splitter for the part. If that is clicked then the user already added cut planes how should that behave? Should it try to work around those ? like start setting parallel cuts using the same sheet shapes? or should it override them and apply its own? Also on a separate note if a sheet is selectable, I think you should be able to copy and past it to add another copy of the shape flat or faceted sheet to cut more. Also if you right click in the cutting mode it loses the cutting tool in hand which is not good.
+
+## in_3877 — 2026-12-28 — directive
+Answering "Should Ctrl+drag everywhere add the boxed items, or remove them if all are already selected?".
+
+> Yes, do that

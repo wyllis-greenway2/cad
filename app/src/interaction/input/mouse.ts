@@ -40,7 +40,9 @@ export function createMouse(countClick: ClickCounter, spaceHeld: () => boolean, 
       const [dx, dy] = [e.x - g.x, e.y - g.y];
       g.x = e.x;
       g.y = e.y;
-      return [g.action === "pan" ? { type: "pan", dx, dy } : { type: "orbit", dx, dy, x: e.x, y: e.y, ...(g.button !== 0 ? { view: true } : {}), ...(cont ? { cont: true } : {}) }];
+      // Ctrl (Cmd) and a drag draws the selection rectangle at once, with no wait; where there can be none (a tool or an operation running, a handle) the drag goes on as it was
+      const box: Intent[] = !cont && g.action === "click" && g.button === 0 && g.ctrl && !g.held ? [{ type: "hold", x: g.x0, y: g.y0, shift: false, remove: true }] : [];
+      return [...box, g.action === "pan" ? { type: "pan", dx, dy } : { type: "orbit", dx, dy, x: e.x, y: e.y, ...(g.button !== 0 ? { view: true } : {}), ...(cont ? { cont: true } : {}) }];
     }
     const cur = g;
     g = null;
