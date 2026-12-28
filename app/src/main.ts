@@ -4246,7 +4246,7 @@ function drawFrame(now: number) {
     worldOrb.passive(!!state.tool || !!state.op || !!state.picking || !!state.awaiting || !!state.sketchOn); // (in an open sketch the origin is a point to click; outside one a plain left click on the dot hides the axes whatever is selected, `in_463`, `in_2698` 30a, and only a Shift or Ctrl click goes through to add the origin to the selection, `worldorb.ts`; `in_2689`, `onshape-dimension-two-things-typed-value-ignored`)
     { const pg = host.getBoundingClientRect(); const c = projector(state.cam, size.w, size.h).project([0, 0, 0]); worldOrb.update(!dctx.open && c && c[0] > -20 && c[1] > -20 && c[0] < size.w + 20 && c[1] < size.h + 20 ? [c[0] + pg.left, c[1] + pg.top] : null, f.worldHidden, view.originHidden(state.cam)); }
     // (the bar's own buttons first: `toolChip.update` lays the row out, and one switched on after it was not in the row until something else drew the screen again, `in_3527`)
-    exitExploded.update(!dctx.open && !!f.explodeBar);
+    exitExploded.update(!dctx.open && !!f.explodeBar && !f.splitShown); // (a preview of cuts has Draw more cuts in its place)
     groupButtons.update(dctx.open ? [] : f.suggest?.items.map((o) => o.id) ?? []); // (the same offers as the bubbles beside the parts: Select similar, Group, Ungroup)
     backButton.update(dctx.open);
     const tool = inHand(), covered = !!tool?.covers;

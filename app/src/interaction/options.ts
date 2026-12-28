@@ -92,7 +92,8 @@ export function autoRoundOp(s: AppState): Op | null {
   return a && (a.kind === "edge" || (a.kind === "pushpull" && a.edit?.kind === "edgeSize")) ? a : null;
 }
 export function optionsOf(s: AppState): Option[] {
-  if (s.partCut?.preview) return s.partCut.auto ? [] : [
+  const more: Option = { group: "Cutter", id: "more", label: "Draw more cuts", title: "Close the exploded view and go on cutting", on: false, radio: false, action: true, focus: false, intent: { type: "runAction", id: "cutter:more" } };
+  if (s.partCut?.preview) return s.partCut.auto ? [more] : [more, 
     { group: "Cutter", id: "apply", label: "Apply cuts", title: "Make the cuts: the part stays in pieces", on: true, radio: false, action: true, focus: false, intent: { type: "runAction", id: "cutter:apply" } },
   ];
   const op = s.op ?? autoRoundOp(s);

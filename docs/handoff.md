@@ -12447,3 +12447,7 @@ Awaiting the owner's view of the three results, then the scan screen in `app/`.
 ## Handoff 3411 — 2026-12-28
 
 `in_3872`. The Deform cage held back the app's drag select (`inhand.ts` `HELD`). It now draws its own over the cage points: both mouse buttons, a press held still, or Ctrl (Cmd) and a drag; Shift adds. Ctrl+drag is in the cage only; app-wide it is offered to the owner (a held Ctrl rectangle takes out of the selection there, `in_257`). `typecheck`, `check_docs`, `check_i18n` only; not tried in a browser.
+
+## Handoff 3412 — 2026-12-28
+
+`in_3874`: Draw more cuts; a cut's sheet keeps the knife and has a mover (`onHandles`, `replaced`, `throughSeam`). **Run:** typecheck, check_docs, check_i18n, check_words. **Not run:** no tests, nothing in a browser.

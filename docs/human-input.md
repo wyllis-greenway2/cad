@@ -16552,3 +16552,8 @@ Said after seeing the fast model beside the slow one.
 Said after seeing the 60-frame result.
 
 > Okay this is a good option, but why don't we see where else we can speed things up? Maybe we could get 180 frames faster? or even if we use 60 frames it would still be nice to go faster
+
+## in_3874 — 2026-12-28 — directive
+(The Part cutter's preview and its sheets.)
+
+> Okay for the individual cutting tool (not the auto splitter, since the auto splitter will auto adopt these rules since it uses the individual cutter) can we change it a bit? So can we make it so that preview cuts goes into mode with another button that says "Draw more cuts" next "Apply cuts" that closes the exploded view and goes back to cutting mode. Can we have that button be used instead of the Exit exploded view button, only in this context, in all other context whenever exploded view is open it should have its own regular "Exit Exploded View" button. Also can we have it so that after a cut makes a sheet, then that sheet has the knife icon as long as it is selected and if hovered but not selected. Also can we have it act like a regular cross section sheet where if it is selected then it offers the xyz and rotate mover orb so that you can reposition it? if you do reposition it it should reposition all the lines that describe it in order to land in that new place. It should work for flate planes or faceted places. If it gets moved or rotated such that it doesn't fully extend through the body then it should extend itself to always cut all the way through the body.

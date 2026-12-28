@@ -3,7 +3,7 @@ id: dec_part_cutter
 kind: decision
 status: accepted
 origin: human
-human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3773, in_3783, in_3826
+human_input: in_3543, in_3558, in_3559, in_3570, in_3599, in_3600, in_3626, in_3637, in_3638, in_3642, in_3645, in_3648, in_3654, in_3657, in_3661, in_3663, in_3665, in_3670, in_3697, in_3720, in_3773, in_3783, in_3826, in_3874
 date: 2026-12-25
 depends_on:
   - dec_split_screen: the splitter is the cutter with its lines made by the app
@@ -86,6 +86,12 @@ Tested in a browser at `in_3783` (80 × 40 × 30 block, eight pieces, twelve sea
 The human's: one window for the automatic split; it opens straight on the preview, with pegs already chosen and shown on the pieces.
 
 As built, never run (the AI's own, not reviewed): Split part's window stays over the preview, with Largest piece, Joint type, Cancel and Apply cuts; the Part cutter's own bottom buttons are not shown for it. A change of size or type shows the pieces anew. The joints are made on the preview's pieces and made again on the kept cut. "Exit Exploded View" goes back to the lines, where the window has Preview cuts. The window's cross gives the split up.
+
+## Draw more cuts, and sheets that are moved (`in_3874`)
+
+The human's: the preview of cuts has Draw more cuts beside Apply cuts, in place of Exit Exploded View (only there); a cut's sheet keeps the knife icon while selected and shows it on hover; a selected sheet has a cross section's mover, which moves its lines; flat and faceted; a sheet moved or turned so it would not go through the body extends to cut right through.
+
+As built, never run (the AI's own, not reviewed): the sheet has arrows, rings and the ball (`cutGizmo`); its lines are made anew on planes marked `through`, one Undo a drag. A moved sheet that is one flat plane cuts that whole plane; a bent one on one face goes through both ways with its ends run out; a faceted one is spanned on its points with a skirt past the part. A place where the plane would miss the body is not taken. A moved sheet no longer stops at an earlier cut.
 
 ## Rationale
 

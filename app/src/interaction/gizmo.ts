@@ -130,6 +130,8 @@ function moverHandles(kind: "move" | "rotate" | "both", centre: Vec3, L: number,
 }
 
 /** The Move tool's own handles at a point, for what is moved that is no step of the model (the exploded view, `dec_feature_assembly_aids`): the three arrows and the ball. */
+/** The handles of the Part cutter's sheet picked: arrows, rings and the ball, as a cross section plane has. */
+export const sheetHandles = (centre: Vec3, cam: Camera): Gizmo => moverHandles("both", centre, cam.distance * settings.gizmo.sizeOfView, false);
 export const placeHandles = (centre: Vec3, cam: Camera): Gizmo => moverHandles("move", centre, cam.distance * settings.gizmo.sizeOfView, false);
 
 /** A full circle round `axis` through `centre`, so which plane it turns in is plain to see; the arrowhead sits a little way round. */
