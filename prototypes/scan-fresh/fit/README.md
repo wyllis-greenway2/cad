@@ -146,3 +146,9 @@ calibrated, until shown otherwise. Size against the real mug is not yet checked.
   `bench.py`). u2net's model has small flaws beside the handle and its first round sometimes takes the page.
 - carve.py now works on a fine grid only around what a coarse carve finds: model building 108 s (was over 7 min).
 - Not yet timed or sped up: pages.py, calibrate.py, track.py.
+
+Cleaning up the fast result (`in_3871`), same scan:
+- Dropping outlines that disagree with the model removed none: u2net took the whole page in about half the frames.
+- Cutting out again zoomed to the rough model (`again.py`): u2net and isnet both lose the handle.
+- Middle route: u2net finds the object, BiRefNet cuts out 60 zoomed frames once: 400 s, handle whole and clean, body a
+  little rougher than 180 frames; about 10 minutes for cutouts and building together.

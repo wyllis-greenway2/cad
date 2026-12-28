@@ -16538,3 +16538,8 @@ With a screenshot of the ⋯ list open over the Light and quality window.
 ## in_3870 — 2026-12-28 — directive
 
 > there is a thing called a deform cage under body operations. Can we have it so that the verticies of that cage can be selected with shift to select may so that they can be moved together? Can we also offer the xyz mover tool in order to move the selected ones with precision?
+
+## in_3871 — 2026-12-28 — directive
+Said after seeing the fast model beside the slow one.
+
+> why dont we see if there is any intelligent ways we can just clean up the fast model, and then keep the slow model as a backup for when it really needs a good render accuracy

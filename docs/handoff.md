@@ -12438,3 +12438,8 @@ Speed: u2net cuts the cutout step from about 55 minutes to 2, and model building
 ## Handoff 3409 — 2026-12-28
 
 `in_3870`. Deform cage: points are picked (Shift+click; a tap on a finger) and dragged together; X, Y, Z arrows on the picked ones drag along one way; boxes in the bar take how far (`main.ts` `deformInput`, `ui/deform.ts`, `interaction/deform.ts`). The arrows are the tool's own drawing, not the app's mover. Two `i18n:ok` marks added to the packing thread's errors (missed earlier). `typecheck`, `check_docs`, `check_i18n`, `check_words` only; not tried in a browser. A test calling `grab` with one number is out of date.
+
+## Handoff 3410 — 2026-12-28
+
+`in_3871`: quick u2net result, BiRefNet for accuracy. BiRefNet on 60 frames is a good middle (about 10 minutes).
+Awaiting the owner's view of the three results, then the scan screen in `app/`.
