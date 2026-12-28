@@ -16726,3 +16726,9 @@ Said after the 20-frame combination worked.
 (Asked for the Part cutter to be tried in a browser on a cylinder.)
 
 > Test the cutter on a cylinder
+
+## in_3908 — 2026-12-28 — directive
+
+On the offer to run the browser check again for the mates put back at Reassemble.
+
+> Rerun the browser check

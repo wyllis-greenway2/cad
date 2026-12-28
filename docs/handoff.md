@@ -12569,3 +12569,7 @@ to outlines (`depthcut.py`) gets the top wrong.
 ## Handoff 3440 — 2026-12-28
 
 `in_3907`: the cutter tried on a cylinder, no code changed (see `dec_part_cutter`). **Run:** headless page checks on a cylinder, check_docs. **Not run:** unit tests, meshes, touch.
+
+## Handoff 3441 — 2026-12-28
+
+`in_3908`: the browser check run again. After an uncounted lone move, Reassemble moved the mated body in the same step; one Undo and Redo took and gave both; the earlier cases behaved as before. No page errors. No code changed. No tests run.
