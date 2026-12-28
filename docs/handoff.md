@@ -12579,27 +12579,35 @@ to outlines (`depthcut.py`) gets the top wrong.
 `in_3909`: depth model plus edge fitting now gives the best fast result (`fit/README.md`). Next: a second object, one
 command for the whole run.
 
-`in_3910`: picture on a surface, then carve. Read the code; proposal in `q_surface_picture`, awaiting the human.
+## Handoff 3443 — 2026-12-28
+
+`in_3910`: browser check of Traced trim on the demo box. **Run:** the picture list opens; ogee chosen before drawing is taken; a freehand drag lays it; each of the other ten sections rebuilt it with its depth and no error; From a sketch with a click on the shape, and the shape selected before opening the tool, both gave the drawn section at its size; no page errors. **Not run:** point to point, pressing an edge or line, a drawn shape with curves, cut in; no tests.
+
+`in_3911`: picture on a surface, then carve. Read the code; proposal in `q_surface_picture`, awaiting the human.
 Only change in code: the Carve face window stays on a press outside it (`interaction/carving.ts`); the view still cannot
 be turned while it is open (that needs it as a side panel, step 1). Worked on `claude/brave-archimedes-61si2o`, moved up
 to `claude/exciting-ptolemy-rdfums`. No tests run.
 
-## Handoff 3443 — 2026-12-28
-
-`in_3911`: a skin tool comes first. Proposal written in `q_surface_picture` (sticker, repeating material, full wrap);
-offered a prototype of the sticker on a statue mesh, not started. No code changed, no tests run.
-
 ## Handoff 3444 — 2026-12-28
 
-`in_3912`: skin tool planned (`dec_skin_tool`, replaces `q_surface_picture`; `docs/skin_plan.md`). Press-on from the
-view proposed as the first to prototype; awaiting the human. No code changed, no tests run.
-
+`in_3912`: a skin tool comes first. Proposal written in `q_surface_picture` (sticker, repeating material, full wrap);
+offered a prototype of the sticker on a statue mesh, not started. No code changed, no tests run.
 
 ## Handoff 3445 — 2026-12-28
 
-`in_3913`: brainstorm on pressing over steep and hidden places; drape, pins and a pull brush added to
-`docs/skin_plan.md`. No code changed, no tests run.
+`in_3913`: skin tool planned (`dec_skin_tool`, replaces `q_surface_picture`; `docs/skin_plan.md`). Press-on from the
+view proposed as the first to prototype; awaiting the human. No code changed, no tests run.
+
 
 ## Handoff 3446 — 2026-12-28
 
-`in_3914`: built `prototypes/skin-press` (press-on, drape, pins, pull and even brushes). Syntax-checked only, never run.
+`in_3914`: brainstorm on pressing over steep and hidden places; drape, pins and a pull brush added to
+`docs/skin_plan.md`. No code changed, no tests run.
+
+## Handoff 3447 — 2026-12-28
+
+`in_3915`: built `prototypes/skin-press` (press-on, drape, pins, pull and even brushes). Syntax-checked only, never run.
+
+## Handoff 3448 — 2026-12-28
+
+`in_3916`: `prototypes/skin-press` run by script in a headless browser; faster solver, pins and pulls only on the picture, a loaded mesh fitted to the window. What was learned is in its README. Not tried: by hand, touch, a real statue.
