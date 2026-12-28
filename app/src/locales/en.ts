@@ -7305,4 +7305,8 @@ export const EN: readonly string[] = [
   "Adjust photo",
   "Reading the depth",
   "Looking for shapes",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter",
+  "some parts were moved in or left out, to stay clear of the edges",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower",
+  "some holes were moved in or left out, to stay clear of the sides",
 ];

@@ -34,6 +34,12 @@ const bodyIdOf = (scene: Scene, body: Ref | null): string | null => { const b = 
  * moved either way). A sentence in place of the motion when where the body is now cannot be told from the steps: a turn about a point that was not recorded, or a scale (what was made at a size is no longer
  * that size). As a repeat of a feature refuses the same (`operation/featurerepeat.ts` `motionBetween`): it is said, never guessed.
  */
+/** Where a body has been moved and turned to since a step: what is shown of that step (a connector's places) is carried there. Nothing moved, or it cannot be told: stays. */
+export function movedSince(steps: readonly Step[], step: string, body: string): Rigid {
+  const at = steps.findIndex((x) => x.id === step);
+  const m = at < 0 ? NONE : since(steps, at, body, "hole");
+  return typeof m === "string" ? NONE : m;
+}
 function since(steps: readonly Step[], index: number, body: string | null, what: "screw" | "hole"): Rigid | string {
   const screw = what === "screw"; // (whole sentences for a screw and for a body with a hole, `dec_languages`)
   let m = NONE;

@@ -7305,4 +7305,8 @@ export const HI: Record<string, string> = {
   "Adjust photo": "फ़ोटो ठीक करें",
   "Reading the depth": "गहराई पढ़ी जा रही है",
   "Looking for shapes": "आकृतियाँ खोजी जा रही हैं",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "यहाँ किनारों से हटकर सॉकेट की जगह नहीं है: हिस्से छोटे या कम लंबे करें",
+  "some parts were moved in or left out, to stay clear of the edges": "किनारों से दूर रखने के लिए कुछ हिस्से अंदर खिसकाए या छोड़े गए",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "इस फलक पर किनारों से हटकर छेद की जगह नहीं है: छेद छोटा या कम गहरा करें",
+  "some holes were moved in or left out, to stay clear of the sides": "किनारों से दूर रखने के लिए कुछ छेद अंदर खिसकाए या छोड़े गए",
 };

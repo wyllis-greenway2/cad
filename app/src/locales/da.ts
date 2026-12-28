@@ -7305,4 +7305,8 @@ export const DA: Record<string, string> = {
   "Adjust photo": "Juster foto",
   "Reading the depth": "Læser dybden",
   "Looking for shapes": "Søger efter former",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "der er ikke plads til et hul fri af kanterne: gør delene mindre eller kortere",
+  "some parts were moved in or left out, to stay clear of the edges": "nogle dele er flyttet indad eller udeladt for at holde fri af kanterne",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "der er ikke plads på fladen til et hul fri af siderne: gør det mindre eller lavere",
+  "some holes were moved in or left out, to stay clear of the sides": "nogle huller er flyttet indad eller udeladt for at holde fri af siderne",
 };

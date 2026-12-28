@@ -12473,4 +12473,16 @@ Not tried in a browser; no tests run (typecheck, i18n, words and record checks o
 
 ## Handoff 3417 — 2026-12-28
 
-The area select was tried in the browser (`in_3879`, a box with mouse, keys and emulated touch). Fixed: the Ctrl bar did not appear on a lone Ctrl press; "Select faces" with "Select first" also took hidden faces; the bar had a Done button beside the cross that does the same (removed). Open for the human: on a 390 px wide phone the bar scrolls, so only some choices show at once. Not tried: a real touch screen, a Mac, a large mesh. No tests run.
+`in_3879`: peg and pin sockets checked against the solid (interpreter `lip`); guides follow a moved piece (`connectCarry`, `movedSince`). Run by script on the two saved models: all 12 joints take their full sockets (three did not before); guides of s_029..s_031 land in the moved pieces. **Fastener tool, checked, not changed:** on the split pieces M3 x 6 deep cut whole on 24 faces; M6 x 15 lost material on 5 of 24 (breaks out or goes through). **Not checked:** in the app; hooks, rails.
+
+## Handoff 3418 — 2026-12-28
+
+`in_3880`: `holeroom.ts` used by `receiverPlan`. Run by script: split pieces M6 x 15 short of material on 3 of 24 faces (were 5), each because the part is thinner than the hole there; M3 x 6 none; a plain block places as before; a cut made again keeps its holes. **Not run:** the fastener unit tests, the app.
+
+## Handoff 3419 — 2026-12-28
+
+`in_3882`: the 12 fastener and hole test files run. One failure was from `6aac4b41` (a row ending on the side edges was moved diagonally, losing its inset): holes now move along one way of the face first. 233 tests, 211 pass, 22 fail with the same messages without the edge check (pinned in the roadmap, not looked into).
+
+## Handoff 3420 — 2026-12-28
+
+The area select was tried in the browser (`in_3883`, a box with mouse, keys and emulated touch). Fixed: the Ctrl bar did not appear on a lone Ctrl press; "Select faces" with "Select first" also took hidden faces; the bar had a Done button beside the cross that does the same (removed). Open for the human: on a 390 px wide phone the bar scrolls, so only some choices show at once. Not tried: a real touch screen, a Mac, a large mesh. No tests run.

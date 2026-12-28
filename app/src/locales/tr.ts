@@ -7305,4 +7305,8 @@ export const TR: Record<string, string> = {
   "Adjust photo": "Fotoğrafı ayarla",
   "Reading the depth": "Derinlik okunuyor",
   "Looking for shapes": "Şekiller aranıyor",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "burada kenarlardan uzak bir yuvaya yer yok: parçaları küçültün veya kısaltın",
+  "some parts were moved in or left out, to stay clear of the edges": "bazı parçalar kenarlardan uzak kalsın diye içeri alındı veya çıkarıldı",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "bu yüzde kenarlardan uzak bir deliğe yer yok: deliği küçültün veya sığlaştırın",
+  "some holes were moved in or left out, to stay clear of the sides": "bazı delikler yanlardan uzak kalsın diye içeri alındı veya çıkarıldı",
 };

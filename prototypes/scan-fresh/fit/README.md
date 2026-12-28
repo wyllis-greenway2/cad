@@ -161,3 +161,6 @@ memory arena off); OpenVINO 6.7 s at f32 and 3.4 s at bf16 (this CPU has it, the
 Camera positions, same scan, 4 cores: pages.py 300 s, calibrate.py 33 s, track.py 123 s. `pages_fast.py` drops what the
 later two redo (frame following, lens search) and matches fewer object frames: 94 s, then 158 s for the other two, 252 s
 in all instead of 456. Positions agree with the earlier ones: median 0.9 mm, 9 in 10 within 1.1 mm (model not rebuilt).
+
+**Before shipping BiRefNet:** weights and code are MIT, but the training pictures (DIS5K and others) have their own
+terms; read them or ask the authors. U-2-Net's training pictures (DUTS) need the same look (`docs/licenses.md`).

@@ -7305,4 +7305,8 @@ export const BN: Record<string, string> = {
   "Adjust photo": "ছবি ঠিক করুন",
   "Reading the depth": "গভীরতা পড়া হচ্ছে",
   "Looking for shapes": "আকৃতি খোঁজা হচ্ছে",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "এখানে কিনারা থেকে দূরে সকেটের জায়গা নেই: অংশগুলি ছোট বা খাটো করুন",
+  "some parts were moved in or left out, to stay clear of the edges": "কিনারা থেকে দূরে রাখতে কিছু অংশ ভেতরে সরানো বা বাদ দেওয়া হয়েছে",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "এই তলে পাশ থেকে দূরে ছিদ্রের জায়গা নেই: ছিদ্র ছোট বা কম গভীর করুন",
+  "some holes were moved in or left out, to stay clear of the sides": "পাশ থেকে দূরে রাখতে কিছু ছিদ্র ভেতরে সরানো বা বাদ দেওয়া হয়েছে",
 };

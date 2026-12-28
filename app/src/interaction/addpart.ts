@@ -30,12 +30,14 @@ import { clearanceCommand, outOfSpot } from "./fastenercut.ts";
 import type { CutRecord } from "./fastenercut.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { pathRepeatNumbers, pathRepeatStart } from "./pathrepeat.ts";
+import { bodyTriangles, roomFor, HOLE_WALL } from "./holeroom.ts";
 import type { PathRepeatValues } from "./pathrepeat.ts";
 import { faceEdges } from "./offsetbody.ts";
 import { hostOfFace, namedHost } from "./faceedit.ts";
 import type { HostRecord } from "../operation/holehost.ts";
 import { partDrawing } from "./partdrawing.ts";
 import { holeOfStep, receiverLabel, countersink, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace, drawnHole, holeNumbers, holeStandard, ownOfKind, OWN_FOR, sinkDepth } from "../operation/fasteners.ts";
+import { receiverProfile } from "../operation/fasteners.ts";
 import type { FastenerFamily, FastenerSize, PartSteps, ReceiverKind, ClearanceFit, FaceSpot, HoleOwn, HoleOwnKey, HoleNumbers } from "../operation/fasteners.ts";
 import { planeForDrawing } from "./tools.ts";
 
@@ -482,7 +484,7 @@ function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: nu
   }
   return ok({ own, kind, depth, engagement, drill, far, insert, washer, ...(depthNote ? { depthNote } : {}) });
 }
-export function receiverPlan(session: Session, v: ReceiverValues): Result<ReceiverPlan> {
+export function receiverPlan(session: Session, v: ReceiverValues, /** the steps of a cut being made again: their holes are not in the way */ replacing: readonly string[] = []): Result<ReceiverPlan> {
   const round = selectedRound(session);
   if (round) return round.ok ? curvedPlan(session, v, round.value) : round;
   const face = selectedFace(session);
@@ -549,6 +551,34 @@ export function receiverPlan(session: Session, v: ReceiverValues): Result<Receiv
   spots = keep.map((i) => spots[i]!);
   const base = keep.map((i) => baseAll[i]!);
   const [ox, oy] = along ? [0, 0] : [dx, dy]; // (the offsets are from each place; along a line the line's own offset is the way in)
+  // (holes the tool placed itself along the face stay clear of the sides: one that would break out is moved in toward the middle of the face, else left out; one the person placed is left where it is)
+  let clearNote = "";
+  if (where === "auto" || where === "outline" || where === "edge" || where === "midline") {
+    const first = hardwareOf(v, face.value.through, face.value.reach, stackReach(sc, face.value.spot, spots.map((q) => q.centre), face.value.reach), false);
+    const fits = first.ok ? holeFits(session, v, fv.face, first.value, replacing) : null;
+    if (fits) {
+      const gap = 2 * headRadius(v), kept: { i: number; centre: Vec3 }[] = [];
+      let changed = false;
+      spots.forEach((q, i) => {
+        if (v.moved?.[keep[i]!]) { kept.push({ i, centre: q.centre }); return; }
+        // (moved the least that will do: along one of the face's two ways before both, so a row keeps its distance from its edge)
+        const d: Vec3 = [sp.centre[0] - q.centre[0], sp.centre[1] - q.centre[1], sp.centre[2] - q.centre[2]];
+        const ways: Vec3[] = [scale3(sp.u, dot(d, sp.u)), scale3(sp.v, dot(d, sp.v)), d];
+        const tries = [q.centre, ...ways.flatMap((w) => Array.from({ length: 40 }, (_, k) => add3(q.centre, scale3(w, (k + 1) / 40))))];
+        const far = (c: Vec3): number => Math.hypot(c[0] - q.centre[0], c[1] - q.centre[1], c[2] - q.centre[2]);
+        for (const c of tries.sort((x, y) => far(x) - far(y))) {
+          const moved = far(c) > 1e-9;
+          if ((!moved || kept.every((o) => Math.hypot(o.centre[0] - c[0], o.centre[1] - c[1], o.centre[2] - c[2]) >= gap)) && fits(c)) { kept.push({ i, centre: c }); changed ||= moved; return; }
+        }
+        changed = true;
+      });
+      if (!kept.length) return err("no room on this face for a hole clear of the sides: make it smaller or shallower");
+      if (changed) clearNote = "some holes were moved in or left out, to stay clear of the sides";
+      const at = kept.map((o) => ({ ...spots[o.i]!, centre: o.centre }));
+      const ids = kept.map((o) => keep[o.i]!), bases = kept.map((o) => base[o.i]!);
+      spots = at; keep.splice(0, keep.length, ...ids); base.splice(0, base.length, ...bases);
+    }
+  }
   const places = spots.map((q): Vec3 => [q.centre[0] + sp.u[0] * ox + sp.v[0] * oy, q.centre[1] + sp.u[1] * ox + sp.v[1] * oy, q.centre[2] + sp.u[2] * ox + sp.v[2] * oy]);
   const stack = stackReach(scene(session), face.value.spot, places, face.value.reach);
   const hw = hardwareOf(v, face.value.through, face.value.reach, stack, false);
@@ -565,7 +595,7 @@ export function receiverPlan(session: Session, v: ReceiverValues): Result<Receiv
       : `stopped under this part to keep a thread: ${stopped.length} of ${stops.length} holes, ${at} deep; the others: ${depthNote}`;
     if (insert?.screw && stopped[0]!.screw && stopped.length === stops.length) insert = { ...insert, screw: stopped[0]!.screw };
   }
-  return ok({ ...(stops ? { stops } : {}), own: hw.value.own, ...(one ? { one } : {}), base, index: keep, washer, ...(depthNote ? { depthNote } : {}), kind, size: v.size as FastenerSize, fit: fitOf(v.fit), depth, engagement, spot: sp, places, far, spacing, guide, reach: face.value.reach, stack, drill, insert, spots: places.map((c, i) => ({ ...spots[i]!, centre: c })), curved: false, ...(insetUsed !== undefined ? { insetUsed } : {}), ...(autoNote ? { auto: autoNote } : {}) });
+  return ok({ ...(stops ? { stops } : {}), own: hw.value.own, ...(one ? { one } : {}), base, index: keep, washer, ...(depthNote ? { depthNote } : {}), kind, size: v.size as FastenerSize, fit: fitOf(v.fit), depth, engagement, spot: sp, places, far, spacing, guide, reach: face.value.reach, stack, drill, insert, spots: places.map((c, i) => ({ ...spots[i]!, centre: c })), curved: false, ...(insetUsed !== undefined ? { insetUsed } : {}), ...(autoNote ? { auto: autoNote } : {}) , ...(clearNote ? { auto: [autoNote, clearNote].filter(Boolean).join("; ") } : {}) });
 }
 
 /** The radius the hardware takes at the surface: the head, the countersink, the counterbore or the nut pocket, whichever is widest (`in_980`). */
@@ -932,7 +962,7 @@ const recorded = (r: CutRecord, steps: PartSteps): PartSteps => steps.map((make)
 const oneCut = (key: string, steps: PartSteps): PartSteps => steps.map((make) => (s) => { const c = make(s); return c.type === "addStep" ? { ...c, step: { ...c.step, params: { ...c.step.params, fcut: key } } } : c; });
 /** `replaces`: a Cut made before that this one takes the place of: the command that takes it out, and its steps. */
 export function cutReceiver(session: Session, v: ReceiverValues, replaces?: { before: Command; mates: readonly string[] }): Result<Session> {
-  const plan = receiverPlan(session, v);
+  const plan = receiverPlan(session, v, replaces?.mates);
   if (!plan.ok) return plan;
   const p = plan.value;
   let base = scene(session);
@@ -980,4 +1010,21 @@ export function cutReceiver(session: Session, v: ReceiverValues, replaces?: { be
   const commands = [...(replaces ? [replaces.before] : []), c.value, ...(room ? [room] : [])];
   const s = run(session, commands.length === 1 ? commands[0]! : { type: "batch", commands }, { tool: true });
   return s.message ? err(s.message) : ok(s);
+}
+
+/** A test of whether a hole of these numbers at a place of the face stays inside the face's body; null while there is no surface to test against. */
+function holeFits(session: Session, v: ReceiverValues, face: Extract<Part, { kind: "plane" }>, hw: { kind: ReceiverKind; depth: number; engagement?: number; drill?: number; washer?: boolean; own?: HoleOwn }, replacing: readonly string[]): ((at: Vec3) => boolean) | null {
+  const k = session.outcome.kernel, sc = scene(session);
+  if (!k?.mesh || !k.faces || !isFastenerSize(v.size)) return null;
+  const of = face.of ? sc.parts[face.of] : undefined;
+  const body = (k.bodies?.length ?? 1) > 1 ? k.bodies!.findIndex((b) => of?.kind === "body" && b.id === of.id) : null;
+  if (body === -1) return null;
+  const tris = bodyTriangles(k.mesh, k.faces, body);
+  const profile = receiverProfile(hw.kind, v.size as FastenerSize, fitOf(v.fit), hw.depth, hw.engagement, hw.drill, hw.washer, hw.own);
+  const widest = Math.max(...profile.map((p) => p[0])), shaft = Math.max(...profile.filter((p) => Math.abs(p[1] + hw.depth) < 1e-6).map((p) => p[0]), 0);
+  const headDepth = Math.max(0.5, ...profile.filter((p) => p[0] > shaft + 0.01).map((p) => -p[1]));
+  const rings = [{ r: Math.max(widest, headRadius(v)) + HOLE_WALL, to: 0.5 }, { r: widest + HOLE_WALL, to: headDepth }, { r: shaft + HOLE_WALL, to: hw.depth }];
+  const filled = sc.steps.filter((st) => st.type === "revolve" && replacing.includes(st.id)).map((st) => ({ at: [Number(st.params.ax), Number(st.params.ay), Number(st.params.az)] as Vec3, r: widest + headRadius(v) }));
+  const into = scale3(normalOfPlane(face), -1);
+  return (at) => roomFor(tris, at, into, rings, filled);
 }

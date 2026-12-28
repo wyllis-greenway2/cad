@@ -7305,4 +7305,8 @@ export const ID: Record<string, string> = {
   "Adjust photo": "Sesuaikan foto",
   "Reading the depth": "Membaca kedalaman",
   "Looking for shapes": "Mencari bentuk",
+  "no room here for a socket clear of the edges: make the parts smaller or shorter": "tidak ada tempat untuk soket yang jauh dari tepi: perkecil atau perpendek bagiannya",
+  "some parts were moved in or left out, to stay clear of the edges": "beberapa bagian digeser ke dalam atau ditiadakan agar jauh dari tepi",
+  "no room on this face for a hole clear of the sides: make it smaller or shallower": "muka ini tidak punya tempat untuk lubang yang jauh dari sisi: perkecil atau dangkalkan",
+  "some holes were moved in or left out, to stay clear of the sides": "beberapa lubang digeser ke dalam atau ditiadakan agar jauh dari sisi",
 };
