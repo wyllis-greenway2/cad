@@ -12478,3 +12478,7 @@ Not tried in a browser; no tests run (typecheck, i18n, words and record checks o
 ## Handoff 3418 — 2026-12-28
 
 `in_3880`: `holeroom.ts` used by `receiverPlan`. Run by script: split pieces M6 x 15 short of material on 3 of 24 faces (were 5), each because the part is thinner than the hole there; M3 x 6 none; a plain block places as before; a cut made again keeps its holes. **Not run:** the fastener unit tests, the app.
+
+## Handoff 3419 — 2026-12-28
+
+`in_3882`: the 12 fastener and hole test files run. One failure was from `6aac4b41` (a row ending on the side edges was moved diagonally, losing its inset): holes now move along one way of the face first. 233 tests, 211 pass, 22 fail with the same messages without the edge check (pinned in the roadmap, not looked into).

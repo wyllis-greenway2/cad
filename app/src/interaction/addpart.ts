@@ -561,9 +561,14 @@ export function receiverPlan(session: Session, v: ReceiverValues, /** the steps 
       let changed = false;
       spots.forEach((q, i) => {
         if (v.moved?.[keep[i]!]) { kept.push({ i, centre: q.centre }); return; }
-        for (let k = 0; k <= 12; k++) {
-          const c = q.centre.map((x, j) => x + ((sp.centre[j]! - x) * k) / 12) as unknown as Vec3;
-          if ((k === 0 || kept.every((o) => Math.hypot(o.centre[0] - c[0], o.centre[1] - c[1], o.centre[2] - c[2]) >= gap)) && fits(c)) { kept.push({ i, centre: c }); changed ||= k > 0; return; }
+        // (moved the least that will do: along one of the face's two ways before both, so a row keeps its distance from its edge)
+        const d: Vec3 = [sp.centre[0] - q.centre[0], sp.centre[1] - q.centre[1], sp.centre[2] - q.centre[2]];
+        const ways: Vec3[] = [scale3(sp.u, dot(d, sp.u)), scale3(sp.v, dot(d, sp.v)), d];
+        const tries = [q.centre, ...ways.flatMap((w) => Array.from({ length: 40 }, (_, k) => add3(q.centre, scale3(w, (k + 1) / 40))))];
+        const far = (c: Vec3): number => Math.hypot(c[0] - q.centre[0], c[1] - q.centre[1], c[2] - q.centre[2]);
+        for (const c of tries.sort((x, y) => far(x) - far(y))) {
+          const moved = far(c) > 1e-9;
+          if ((!moved || kept.every((o) => Math.hypot(o.centre[0] - c[0], o.centre[1] - c[1], o.centre[2] - c[2]) >= gap)) && fits(c)) { kept.push({ i, centre: c }); changed ||= moved; return; }
         }
         changed = true;
       });
