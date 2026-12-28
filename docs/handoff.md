@@ -12685,3 +12685,7 @@ image generator. **Run:** the prototype's script, check_docs. **Not run:** no te
 ## Handoff 3464 — 2026-12-28
 
 A statue scan would not import (`in_3933`): 5 edges under 0.003 mm shared by four triangles, plus 21 flakes under 1 µm thick, one of which the solid builder refused. The Part Doctor never saw it (it works on bodies already imported). Import’s repair now closes such pinches (`closePinches`) and, only then, leaves out flakes (`shellsOf` thinnest); it says both. Checked with the file in node (imports as a mesh body of 149,256 triangles); not opened in the browser, no test written or run.
+
+## Handoff 3465 — 2026-12-28
+
+`in_3934`: this session works and pushes on `claude/exciting-ptolemy-rdfums` from here; its earlier work was already in it. No code changed, no tests run.

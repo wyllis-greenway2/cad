@@ -16863,3 +16863,8 @@ camera, a see-through dome in a corner that fills in, one line of guidance, trim
 With a scanned statue (binary STL, 150,352 triangles) that was refused at import.
 
 > I cant open this file, shouldn't our part doctor be able to handle problems like this?
+
+## in_3934 — 2026-12-28 — directive
+This session works on the main line from here on.
+
+> can you please push your work to claude/exciting-ptolemy-rdfums and then we will work from there from now on
