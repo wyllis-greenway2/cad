@@ -1,10 +1,10 @@
 // Scan 3's window (`dec_scan3d`): it asks for a picture, then holds the rows with the width, depth, thickness and the rest, beside the world view
 // where the photo and the relief are drawn. It shows what it is told and says what the person did.
 import { textButton, guardOpenClicks } from "../../ui/look.ts";
-import { panelShell, panelTitle, panelRow, numberInput, noteBox, setNote, panelButtons } from "../../ui/panelkit.ts";
-import { C, LAYER, RADIUS, SPACE, lineOf } from "../../shared/style.ts";
+import { panelShell, panelTitle, sectionTitle, panelRow, numberInput, noteBox, setNote, panelButtons } from "../../ui/panelkit.ts";
+import { C, RADIUS, SPACE, lineOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
-import { unitName } from "../../shared/units.ts";
+import { unitName, typedLength, lengthTypedText } from "../../shared/units.ts";
 
 export interface ReliefTyped { width: string; depth: string; thickness: string }
 /** How far each filter is applied, 0 to 1. */
@@ -12,8 +12,8 @@ export interface Filters { edges: number; ground: number; crisp: number; even: n
 export interface ReliefSays {
   /** look for shapes; one ticked or unticked; how far to rebuild them, 0 to 1 */ find(): void; shape(index: number, on: boolean): void; pick(index: number, choice: number): void; much(share: number): void; /** how deep the photo's lines are pressed in, 0 to 1 */ lines(share: number): void;
   choose(): void; /** a size, the smoothing, the fine detail the detail depth, the mesh detail or a filter changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, filters: Filters): void;
-  /** the person wants to choose the part of the photo again */ select(): void; /** the part marked is to be made */ make(): void; /** the marks go back to the corners of the photo */ whole(): void;
-  /** the background cut away, or not */ cut(on: boolean): void; /** the depth model switched on or off */ useModel(on: boolean): void; /** the photo worn on the panel, or not */ colour(on: boolean): void; add(): void; save(): void; close(): void; step(which: "undo" | "redo"): void;
+  /** the person wants to choose the part of the photo again */ select(): void; /** the part marked is to be made */ make(): void;
+  /** the background cut away, or not */ cut(on: boolean): void; /** the photo worn on the panel, or not */ colour(on: boolean): void; add(): void; save(): void; close(): void; step(which: "undo" | "redo"): void;
 }
 /** What there is so far: no picture; the photo, its part being marked; the flat photo while its depth is read; the panel. */
 export type Stage = "none" | "marking" | "waiting" | "made";
@@ -49,61 +49,48 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   ask.append(mark, where, hint);
   const choose = textButton("Upload image", { tone: "primary", click: () => say.choose() });
 
-  const smooth = document.createElement("input");
-  smooth.type = "range"; smooth.min = "0"; smooth.max = "100"; smooth.step = "5"; smooth.value = "40";
-  const fine = document.createElement("input");
-  fine.type = "range"; fine.min = "0"; fine.max = "100"; fine.step = "5"; fine.value = "0";
-  const deeper = document.createElement("input");
-  deeper.type = "range"; deeper.min = "50"; deeper.max = "300"; deeper.step = "10"; deeper.value = "100";
+  /** A slider's row, its value said beside it; `say_` is told when it is let go. */
+  const slider = (label: string, min: number, max: number, step: number, words: (v: number) => string, done: () => void) => {
+    const input = document.createElement("input");
+    input.type = "range"; input.min = String(min); input.max = String(max); input.step = String(step);
+    const row = panelRow(label, input, " ");
+    row.unit.style.width = "52px";
+    const show_ = (): void => { row.unit.textContent = words(Number(input.value)); };
+    input.addEventListener("input", show_);
+    input.addEventListener("change", done);
+    return { input, row, now: () => Number(input.value), set: (v: number) => { input.value = String(v); show_(); } };
+  };
+  const percent = (v: number): string => `${v}%`;
   // Mesh detail: the slider goes over these shares of the triangles
   const SHARES = [5, 10, 20, 35, 50, 70, 100];
-  const coarse = document.createElement("input");
-  coarse.type = "range"; coarse.min = "0"; coarse.max = String(SHARES.length - 1); coarse.step = "1"; coarse.value = coarse.max;
-  const shareNow = (): number => SHARES[Number(coarse.value)] ?? 100;
-  const changed = (): void => say.change({ width: width.value, depth: depth.value, thickness: thickness.value }, Number(smooth.value) / 100, Number(fine.value) / 100, Number(deeper.value) / 100, shareNow(), filtersNow());
+  const changed = (): void => say.change({ width: width.value, depth: lengthTypedText(deep.now()), thickness: thickness.value }, smooth.now() / 100, fine.now() / 100, deeper.now() / 100, SHARES[coarse.now()] ?? 100, filtersNow());
+  const deep = slider(t("Depth"), 1, 100, 0.5, (v) => `${lengthTypedText(v)} ${unitName("mm")}`, () => changed());
+  const smooth = slider(t("Smooth all"), 0, 100, 5, percent, () => changed());
+  const fine = slider(t("Fine detail"), 0, 100, 5, percent, () => changed());
+  const deeper = slider(t("Detail depth"), 50, 300, 10, percent, () => changed());
+  const coarse = slider(t("Mesh detail"), 0, SHARES.length - 1, 1, (v) => `${SHARES[v] ?? 100}%`, () => changed());
   // the filters, each from nothing to its whole strength
-  const filter = (label: string): { input: HTMLInputElement; row: ReturnType<typeof panelRow>; set(amount: number): void } => {
-    const input = document.createElement("input");
-    input.type = "range"; input.min = "0"; input.max = "100"; input.step = "5"; input.value = "0";
-    const row = panelRow(label, input, "0%");
-    row.unit.style.width = "38px";
-    input.addEventListener("input", () => { row.unit.textContent = `${input.value}%`; });
-    input.addEventListener("change", changed);
-    return { input, row, set: (amount) => { input.value = String(Math.round(amount * 100)); row.unit.textContent = `${input.value}%`; } };
-  };
-  const edges = filter(t("Smooth, keep edges")), ground = filter(t("Flat background")), crisp = filter(t("Crisp cuts")), even = filter(t("Even depth"));
-  const filterRows = [edges.row, ground.row, crisp.row, even.row];
-  const filtersNow = (): Filters => ({ edges: Number(edges.input.value) / 100, ground: Number(ground.input.value) / 100, crisp: Number(crisp.input.value) / 100, even: Number(even.input.value) / 100 });
+  const filter = (label: string) => slider(label, 0, 100, 5, percent, () => changed());
+  const edges = filter(t("Smooth features")), ground = filter(t("Flat background")), crisp = filter(t("Crisp cuts")), even = filter(t("Even depth"));
+  const filtersNow = (): Filters => ({ edges: edges.now() / 100, ground: ground.now() / 100, crisp: crisp.now() / 100, even: even.now() / 100 });
+  /** The depth's slider goes to this, further than usual if it has to. */
+  const setDepth = (typed: string): void => { const mm = typedLength(typed) ?? 20; deep.input.max = String(Math.max(100, Math.ceil(mm))); deep.set(mm); };
   const box = (): HTMLInputElement => {
     const el = numberInput({ onInput: () => {}, onEnter: changed, onEscape: () => say.close() });
     el.addEventListener("change", changed);
     return el;
   };
-  const width = box(), depth = box(), thickness = box();
-  const sizes = [panelRow(t("Width"), width, unitName("mm")), panelRow(t("Depth"), depth, unitName("mm")), panelRow(t("Thickness"), thickness, unitName("mm"))];
-  const smoothRow = panelRow(t("Smoothing"), smooth);
-  smooth.addEventListener("change", changed);
-  const fineRow = panelRow(t("Fine detail"), fine);
-  fine.addEventListener("change", changed);
-  const coarseRow = panelRow(t("Mesh detail"), coarse, "100%");
-  coarseRow.unit.style.width = "38px";
-  coarse.addEventListener("input", () => { coarseRow.unit.textContent = `${shareNow()}%`; });
-  coarse.addEventListener("change", changed);
+  const width = box(), thickness = box();
+  const sizes = [panelRow(t("Width"), width, unitName("mm")), panelRow(t("Thickness"), thickness, unitName("mm"))];
+  smooth.set(40); fine.set(0); deeper.set(100); coarse.set(SHARES.length - 1);
+  for (const f of [edges, ground, crisp, even]) f.set(0);
   const triangles = document.createElement("div");
   triangles.style.cssText = `color:${C.faded};text-align:right`;
   const cut = document.createElement("input");
   cut.type = "checkbox";
   const cutRow = panelRow(t("Remove background"), cut);
   cut.addEventListener("change", () => say.cut(cut.checked));
-  const deeperRow = panelRow(t("Detail depth"), deeper, "100%");
-  deeperRow.unit.style.width = "38px";
-  deeper.addEventListener("input", () => { deeperRow.unit.textContent = `${deeper.value}%`; });
-  deeper.addEventListener("change", changed);
-  const useModel = document.createElement("input");
-  useModel.type = "checkbox"; useModel.checked = true;
-  const modelRow = panelRow(t("Depth model"), useModel);
-  useModel.addEventListener("change", () => { fineRow.el.style.display = deeperRow.el.style.display = useModel.checked ? "" : "none"; say.useModel(useModel.checked); });
-  const find = textButton("Find shapes", { click: () => say.find() });
+  const find = textButton("Repair", { click: () => say.find() });
   // the photo, small, with the outline of each shape: the one under the pointer stands out
   const drawing = document.createElement("canvas");
   drawing.style.cssText = `display:block;width:100%;border-radius:${RADIUS.card}`;
@@ -144,35 +131,34 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   const colourRow = panelRow(t("Show photo"), colour);
   colour.addEventListener("change", () => say.colour(colour.checked));
   const save = textButton("Save with colour", { click: () => say.save() });
-  const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Add to model", click: () => say.add() });
+  const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Done", click: () => say.add() });
   const add = buttons.lastElementChild as HTMLElement;
-  const reselect = textButton("Change the selection", { click: () => say.select() });
+  const reselect = textButton("Adjust photo", { click: () => say.select() });
   const make = textButton("Make 3D", { tone: "primary", click: () => say.make() });
-  const whole = textButton("Use the whole photo", { click: () => say.whole() });
-  card.append(panelTitle(t("Scan to Impression")), note, ask, choose, reselect, make, whole, cutRow.el, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, find, drawing, list, rebuildRow.el, carveRow.el, deeperRow.el, fineRow.el, ...filterRows.map((r) => r.el), coarseRow.el, triangles, colourRow.el, ...looking.els, save, buttons);
-  const ofPanel = [reselect, ...sizes.map((r) => r.el), smoothRow.el, modelRow.el, deeperRow.el, fineRow.el, ...filterRows.map((r) => r.el), coarseRow.el, triangles, colourRow.el, ...looking.els];
-  // a small turning mark, in a corner, while the depth is being read
-  const wait = document.createElement("div");
-  wait.style.cssText = `position:fixed;right:24px;bottom:90px;z-index:${LAYER.window};width:32px;height:32px;box-sizing:border-box;border-radius:50%;border:4px solid transparent;border-top-color:${C.ink};border-left-color:${C.ink};display:none`;
-  host.appendChild(wait);
-  wait.animate?.([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], { duration: 900, iterations: Infinity });
-
+  // the rows of the part, by what they change; they stay below the photo's own while the part's photo is adjusted
+  const ofPanel = [
+    sectionTitle(t("Size")), ...sizes.map((r) => r.el),
+    sectionTitle(t("Shape")), deep.row.el, deeper.row.el, even.row.el, ground.row.el, crisp.row.el, fine.row.el,
+    sectionTitle(t("Smooth")), smooth.row.el, edges.row.el,
+    find, drawing, list, rebuildRow.el, carveRow.el, coarse.row.el, triangles,
+    sectionTitle(t("View")), colourRow.el, ...looking.els,
+  ];
+  card.append(panelTitle(t("Scan to Impression")), note, ask, choose, cutRow.el, make, reselect, ...ofPanel, save, buttons);
   return {
     open(typed: ReliefTyped): void {
       armed();
-      width.value = typed.width; depth.value = typed.depth; thickness.value = typed.thickness;
+      width.value = typed.width; setDepth(typed.depth); thickness.value = typed.thickness;
       for (const r of sizes) r.unit.textContent = unitName("mm"); // (the setting may have changed since the panel was built)
       card.style.display = "block";
     },
-    close(): void { card.style.display = wait.style.display = "none"; },
+    close(): void { card.style.display = "none"; },
     /** The rows show these, after Undo or Redo. */
-    set(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, filters: Filters, model: boolean, photo: boolean): void {
-      edges.set(filters.edges); ground.set(filters.ground); crisp.set(filters.crisp); even.set(filters.even);
-      coarse.value = String(Math.max(0, SHARES.indexOf(share))); coarseRow.unit.textContent = `${share}%`;
-      width.value = typed.width; depth.value = typed.depth; thickness.value = typed.thickness;
-      smooth.value = String(Math.round(smoothing * 100)); fine.value = String(Math.round(detail * 100)); deeper.value = String(Math.round(boost * 100));
-      deeperRow.unit.textContent = `${deeper.value}%`;
-      useModel.checked = model; colour.checked = photo;
+    set(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, filters: Filters, photo: boolean): void {
+      edges.set(Math.round(filters.edges * 100)); ground.set(Math.round(filters.ground * 100)); crisp.set(Math.round(filters.crisp * 100)); even.set(Math.round(filters.even * 100));
+      coarse.set(Math.max(0, SHARES.indexOf(share)));
+      width.value = typed.width; setDepth(typed.depth); thickness.value = typed.thickness;
+      smooth.set(Math.round(smoothing * 100)); fine.set(Math.round(detail * 100)); deeper.set(Math.round(boost * 100));
+      colour.checked = photo;
     },
     /** The shapes found (null: not looked for, and the button offers to), over this photo, and how far they are rebuilt. `can`: there is a depth to look in. */
     shapes(seen: ShapeSeen[] | null, photo: HTMLCanvasElement | null, much: number, lines: number, can: boolean): void {
@@ -208,18 +194,17 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
     /** The box beside Show photo, as it is now. */
     photo(on: boolean): void { colour.checked = on; },
     sync(): void { looking.sync(); },
-    show(note_: string | null, stage: Stage, cutting: boolean): void {
+    /** `part`: there is a panel, and its rows are shown (also while its photo is adjusted). */
+    show(note_: string | null, stage: Stage, cutting: boolean, part: boolean): void {
       setNote(note, note_);
       cut.checked = cutting;
-      const panel = stage === "waiting" || stage === "made";
-      if (stage !== "made") triangles.textContent = "";
+      if (!part) triangles.textContent = "";
       ask.style.display = stage === "none" ? "flex" : "none";
-      for (const el of ofPanel) el.style.display = panel ? "" : "none";
-      if (!useModel.checked) fineRow.el.style.display = deeperRow.el.style.display = "none";
-      make.style.display = whole.style.display = cutRow.el.style.display = stage === "marking" ? "" : "none";
+      for (const el of ofPanel) el.style.display = part ? "" : "none";
+      make.style.display = cutRow.el.style.display = stage === "marking" ? "" : "none";
+      reselect.style.display = part && stage !== "marking" ? "" : "none";
       // (nothing can be saved or added before there is a panel)
-      save.style.display = add.style.display = stage === "made" ? "" : "none";
-      wait.style.display = stage === "waiting" ? "block" : "none";
+      save.style.display = add.style.display = part && stage !== "waiting" ? "" : "none";
     },
   };
 }

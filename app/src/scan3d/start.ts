@@ -34,6 +34,8 @@ export interface Scan3dHost extends Seen {
   rows(finish: LookSlider, reset: () => void, before: (slider: string) => void): { els: HTMLElement[]; sync(): void };
   /** The light as it is set, and set back to what it was. */
   light(): Light; setLight(light: Light): void;
+  /** The app's one wait sign, until the function returned is called. */
+  wait(label: string): () => void;
   /** The view comes to a part of this half size round this point. */
   lookAt(at: [number, number, number], radius: number): void;
 }
@@ -59,9 +61,9 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     cut: boolean;
     typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; /** Mesh detail: the share of the triangles the panel could have */ share: number; /** how far each of the three filters is applied */ filters: Filters; mesh: PanelMesh | null;
     /** the coarse shape that moves while the depth is read, and since when */ loading: (PanelMesh & { since: number }) | null; note: string | null;
-    useModel: boolean; /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
+    /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
     /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** how deep the photo's lines are pressed in, 0 to 1 */ lines: number;
-  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, useModel: true, depth: null, reading: false, failed: false, shapes: null, much: 1, lines: 0.5 };
+  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, lines: 0.5 };
   const model = createDepthFrame();
   const marks = createCropMarks(document.body, host);
   /** the finish chosen here for the part with its photo (matte to start with) and without (null: the usual) */
@@ -115,7 +117,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     Object.assign(finish, then.finish);
     if (then.light) host.setLight(then.light);
     const [width, depth, thickness] = kept.sizes;
-    panel.set(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, kept.useModel, colour);
+    panel.set(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
     if (kept.marking) return mark();
     marks.hide();
     if (!kept.source) { framed = null; return show(null); }
@@ -130,7 +132,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       if (mm.some((v) => v === null || !(v > 0))) return show("Type a size above 0.");
       if (smoothing !== kept.smoothing || detail !== kept.detail || boost !== kept.boost || share !== kept.share || (Object.keys(filters) as (keyof Filters)[]).some((k) => filters[k] !== kept.filters[k]) || mm.some((v, i) => v !== kept.sizes[i])) remember();
       Object.assign(kept, { typed, smoothing, detail, boost, share, filters, sizes: mm as [number, number, number] });
-      make();
+      // (while the photo is adjusted it takes the new size; the panel takes the rest at Make 3D)
+      if (kept.marking) mark(); else make();
     },
     find: () => find(),
     shape: (index, on) => {
@@ -149,10 +152,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     lines: (share) => { remember("lines"); kept.lines = share; make(); },
     add: () => void add(),
     save: () => void save(),
-    useModel: (on) => { remember(); kept.useModel = on; kept.failed = false; make(); void read(); },
     select: () => { remember(); mark(); },
     make: () => made(),
-    whole: () => { if (!kept.photo) return; remember(); kept.marking = wholePhoto(kept.photo); mark(); },
     cut: (on) => { remember(); kept.cut = on; kept.source = null; if (kept.marking) marks.patches(on ? removed(kept.marking) : []); },
     colour: (on) => { remember(); colour = on; fade(on ? 1 : 0, 600); },
     close: () => close(),
@@ -189,8 +190,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   const carvedOn = new WeakMap<Plate, Float32Array>();
   function depthNow(): Depth | null {
-    const { depth, shapes, much, lines, useModel: on } = kept;
-    if (!on || !depth) return null;
+    const { depth, shapes, much, lines } = kept;
+    if (!depth) return null;
     if (!shapes) return depth;
     let out = depth;
     if (shapes.zones.some((z) => z.on) && much) {
@@ -238,25 +239,33 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     canvas.getContext("2d")!.putImageData(new ImageData(data, size, size), 0, 0);
     return canvas;
   }
-  const listShapes = (): void => panel.shapes(kept.shapes && seenAs(kept.shapes), kept.picture, kept.much, kept.lines, !kept.marking && !!kept.depth && kept.useModel && rectangle());
+  const listShapes = (): void => panel.shapes(kept.shapes && seenAs(kept.shapes), kept.picture, kept.much, kept.lines, !!kept.depth && rectangle());
   function find(): void {
     const { source } = kept;
     if (!kept.depth || !source) return;
-    show("Looking for shapes.");
+    const done = host.wait("Looking for shapes");
     // (the words are drawn before the work holds the page)
     setTimeout(() => {
-      if (!active || kept.source !== source || !kept.depth || kept.marking) return;
+      done();
+      if (!active || kept.source !== source || !kept.depth) return;
       remember();
       kept.shapes = findShapes(plate());
-      make();
+      if (kept.marking) show(MARK_HELP); else make();
       if (!kept.shapes.zones.length) show("No shapes were found.");
     }, 30);
+  }
+  /** ends the app's wait sign, while it is up for the depth */
+  let reading_: (() => void) | null = null;
+  function waits(on: boolean): void {
+    if (on) reading_ ??= host.wait("Reading the depth");
+    else { reading_?.(); reading_ = null; }
   }
   function show(note: string | null): void {
     kept.note = note;
     if (!active) return;
     const mesh = kept.loading ?? kept.mesh;
-    panel.show(note, kept.marking ? "marking" : kept.loading ? "waiting" : mesh ? "made" : "none", kept.cut);
+    waits(!kept.marking && !!kept.loading);
+    panel.show(note, kept.marking ? "marking" : kept.loading ? "waiting" : mesh ? "made" : "none", kept.cut, !!mesh);
     listShapes();
     if (kept.marking) { host.show(flatPhoto().part); return worn(1); }
     if (!mesh || !kept.picture) return host.show(null);
@@ -267,6 +276,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   function close(): void {
     active = false;
     run++;
+    waits(false);
     marks.hide();
     panel.close();
     host.show(null);
@@ -281,7 +291,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     return mesh;
   }
   /** Whether the depth model's answer is still to come. */
-  const pending = (): boolean => !!kept.source && kept.useModel && !kept.depth && !kept.failed;
+  const pending = (): boolean => !!kept.source && !kept.depth && !kept.failed;
   /** The cells the screen's panel can have and still be a mesh body. */
   function fitting(): number {
     const { box: [, , w, h], mask } = kept.found!, on = mask.reduce((a, b) => a + b, 0) / mask.length, faces = on === 1 ? 2 : 4;
@@ -331,7 +341,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   /** The cells along the longer side for the share of triangles chosen, out of `most` (triangles go by the square of the cells). */
   const cells = (most: number): number => Math.max(8, Math.round(most * Math.sqrt(kept.share / 100)));
   function make(): void {
-    if (!kept.source || kept.marking) return;
+    if (kept.marking) return listShapes();
+    if (!kept.source) return;
     run++;
     if (pending()) {
       kept.mesh = null;
@@ -341,14 +352,13 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     kept.loading = null;
     kept.mesh = built(cells(fitting()));
     panel.count(kept.mesh.triangles.length / 3);
-    if (kept.useModel && kept.depth) show("Drag to turn. The depth comes from the depth model.");
-    else if (kept.useModel && kept.failed) show("The depth model could not run. The depth is guessed from light and shade.");
-    else show("Drag to turn. The depth is guessed from light and shade.");
+    if (kept.depth) show("Drag to turn. The depth comes from the depth model.");
+    else show("The depth model could not run. The depth is guessed from light and shade.");
   }
   /** Ask the model for this panel's depth, once. */
   async function read(): Promise<void> {
     const { source, found } = kept;
-    if (!source || !found || !kept.useModel || kept.depth || kept.reading || kept.failed) return;
+    if (!source || !found || kept.depth || kept.reading || kept.failed) return;
     kept.reading = true;
     const depth = await model.read(inputOf(source, found.box, MODEL));
     kept.reading = false;

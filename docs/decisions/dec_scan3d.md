@@ -62,6 +62,11 @@ The AI's choices, not reviewed: the names, the order they apply in, and that 100
 points near by meet one top and low points one floor, keeping the carving. The AI's choices, not reviewed: areas of 1/24 of the long side, no
 area stretched more than three times.
 
+**The window tidied** (`in_3864`, the human's): the app's own wait sign; **Find shapes** is **Repair**; Depth is a slider among the sliders; no Depth model box
+(the model is always used); **Smooth all** and **Smooth features**; of the light only its height; **Done** in place of Add to model; no Use the whole photo;
+**Adjust photo** keeps the panel's rows below. The AI's choices, not reviewed: the headings Size, Shape, Smooth, View; matte-or-gloss and Back to default
+kept; Depth from 1 to 100 mm. This replaces the Depth model box, the light sliders and those names above.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

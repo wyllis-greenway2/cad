@@ -2,10 +2,10 @@
 
 **⋯ → Scan to Impression.** A trial (`dec_scan3d`), kept in this one folder so it can be taken out.
 The plain background is cut off, the depth comes from a depth model (Depth Anything V2 Small, with a little of the light and shade for the
-fine carving; switched off, or if it cannot run, light and shade alone: bright stands out, dark is cut in), and the panel can be
+fine carving; if it cannot run, light and shade alone: bright stands out, dark is cut in), and the panel can be
 added to the model as a mesh body or saved as a `.glb` with the picture's colour on it.
 
-**Find shapes** (`compiler/shapes.ts`, `dec_scan_rebuild`), once the depth is read: straight frames, an even border, round rims, a repeat of
+**Repair** (`compiler/shapes.ts`, `dec_scan_rebuild`), once the depth is read: straight frames, an even border, round rims, a repeat of
 any size (`compiler/repeat.ts`) and a mirror are looked for, listed with ticks and drawn over a small copy of the photo; the ticked ones are built into the depth, as far as **Rebuild** says.
 A border whose unit is carved takes its carving from the photo (`compiler/ornament.ts`); the likely carvings are shown to pick from.
 
@@ -20,11 +20,12 @@ A border whose unit is carved takes its carving from the photo (`compiler/orname
 It all happens in the world view. Scan 3's window asks for a picture: **Upload image**, or a picture dragged and dropped onto the page. The photo lies flat in the view and is only shown: four marks (`ui/cropmarks.ts`) are dragged around the part wanted (laid flat by them), **Remove background** (off by itself) shades
 what it would take away, and nothing is made until **Make 3D**. **Fine detail** (starts at
 nothing) adds the light's finer part to the model's shape. **Detail depth** (100% is the model as it is) makes the relief within each
-area deeper or shallower and leaves the broad shape. **Smooth, keep edges** (ripples go, steps stay), **Flat background** (what is nearly on the floor is laid flat) and **Crisp cuts** (slopes
-become walls) and **Even depth** (the depth scale evened so high points meet one top and low points one floor, the carving kept) start at nothing and work on the depth already read (`compiler/filters.ts`); pushed far they damage the carving. **Mesh detail** builds the panel from the depth with fewer triangles (5 to 100%), and shows how many. The light is the app's own, set by the sliders of Light and quality (beside XYZ, and in Settings).
+area deeper or shallower and leaves the broad shape. **Smooth features** (ripples go, steps stay), **Flat background** (what is nearly on the floor is laid flat) and **Crisp cuts** (slopes
+become walls) and **Even depth** (the depth scale evened so high points meet one top and low points one floor, the carving kept) start at nothing and work on the depth already read (`compiler/filters.ts`); pushed far they damage the carving. **Mesh detail** builds the panel from the depth with fewer triangles (5 to 100%), and shows how many. **Depth** is a slider; **Smooth all** smooths the whole. **Done** adds the panel to the model. **Adjust photo** goes back to the photo and its marks, with the panel's rows still below.
+The app's own wait sign is up while the depth is read and while shapes are looked for.
 
 While the depth is read the light and shade's guess comes slowly up in the flat photo, to half its height at most, then goes over into the model's
-shape. A photo worn on the part is drawn matte. After **Make 3D** the photo fades out; **Show photo** brings it back. The window has the light sliders
+shape. A photo worn on the part is drawn matte. After **Make 3D** the photo fades out; **Show photo** brings it back. The window has a light height slider
 and a matte-or-gloss slider for the part.
 
 The photo and the panel are drawn in the world view (`ui/view/trial.ts`, the app's own) with the model out of sight; looking round and game
@@ -49,23 +50,21 @@ are non-commercial: never put one of those in its place. The training pictures' 
 ## Texts only this folder uses
 
 - "Scan to Impression"
-- "Smoothing"
+- "Smooth all"
+- "Smooth features"
+- "Adjust photo"
+- "Reading the depth"
+- "Looking for shapes"
 - "Save with colour"
-- "Add to model"
 - "Drag and drop a picture here"
 - "A carving, taken straight on, on a plain background works best."
 - "Upload image"
 - "Type a size above 0."
-- "Drag to turn. The depth is guessed from light and shade."
 - "The panel could not be added to the model."
 - "Panel added to the model"
-- "Depth model"
-- "Change the selection"
 - "Make 3D"
-- "Use the whole photo"
 - "Drag the four round marks around the part you want, then press Make 3D."
 - "Detail depth"
-- "Smooth, keep edges"
 - "Flat background"
 - "Crisp cuts"
 - "Even depth"
@@ -74,11 +73,9 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "Reading the depth. This can take a minute."
 - "Drag to turn. The depth comes from the depth model."
 - "The depth model could not run. The depth is guessed from light and shade."
-- "Find shapes"
 - "Rebuild"
 - "Straight frame"
 - "Round rim"
 - "Repeated pattern, {0} times"
 - "Even border, {0} by {1}"
-- "Looking for shapes."
 - "No shapes were found."

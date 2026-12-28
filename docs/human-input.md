@@ -16506,3 +16506,8 @@ Asked whether 50% is the right strength for the feature lines (`dec_scan_rebuild
 Integrate the pattern work of branch `claude/serene-mccarthy-1887o9` into the main line.
 
 > okay branch claude/serene-mccarthy-1887o9 has a bunch of really good stuff developed to help offer enhancement tools for impressions, it has pattern recognition and enhancement, can you integrate this stuff?
+
+## in_3864 — 2026-12-28 — directive
+Scan to Impression's window.
+
+> Can we make it reuse the same working loading symbol that is normally used in the cad software for when it is loading the mesh from image to 3d? Can we standardize the menu a bit? Lets make Find Shapes be called Repair. Can we have the depth be a slider and be among the other sliders. Lets get rid of the depth model checkbox, it just always uses it. Lets organize the sliders a bit better. lets have smooth keep edges be called smooth features, and the other smooth be called smooth all, lets offer just the light height slider. Lets have it say Done instead of add model. Lets get rid of "whole photo" you can just drag the edges to the whole photo to use it. Lets have it so that if you already have a part and click adjust photo, which brings you back to the place to upload photo and adjust edges, the rest of the menu should stay below that.

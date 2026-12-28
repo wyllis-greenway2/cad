@@ -12405,3 +12405,7 @@ the app's page; no tests. Known: plain stone picks up its pitting.
 
 The second mug scan now gives a whole, smooth model (`prototypes/scan-fresh/fit/README.md`). Next: the owner's real
 measurements, a second object, and folding `calibrate.py` and `track.py` into one run.
+
+## Handoff 3402 — 2026-12-28
+
+`in_3864`: Scan to Impression's window tidied (`dec_scan3d`). typecheck, check_docs, check_words pass; check_i18n and check_layers fail only as pinned. Nothing run in a browser.
