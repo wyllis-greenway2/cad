@@ -16928,3 +16928,8 @@ The speed of Scan to Impression, after Fine detail was cleaned.
 Fine detail, and the mesh.
 
 > Can we try a fine detail method that does fine detail to the darker shadows only? I think that might solve a lot of the problem where it makes large flat smooth areas rough. Also would it be faster if we had a variable mesh? much finer for places with sharp details edges and lines, and coarser for larger flat smooth areas?
+
+## in_3947 — 2026-12-29 — directive
+The answer to whether to build the variable mesh of Scan to Impression (`in_3946`).
+
+> Build variable mesh

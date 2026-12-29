@@ -12736,3 +12736,7 @@ phone. **Run:** check_docs; replays on recorded videos. **Not run:** no tests.
 ## Handoff 3476 — 2026-12-29
 
 `in_3946`: **Fine detail** works only in and beside the photo's shadows (`compiler/detail.ts` `shadows`, tried first in `prototypes/scan3d-repeat/spikes.py`). The variable mesh was asked about, not built. typecheck and check_docs pass. Nothing run in the app's page.
+
+## Handoff 3477 — 2026-12-29
+
+`in_3947`: the panel's mesh is variable (`compiler/relief.ts` `panelMesh` with a triangle limit; the loading shape stays even). typecheck, check_docs and check_words pass; check_layers fails as pinned. Watertightness checked by reading only; nothing run in the app's page.

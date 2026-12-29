@@ -159,11 +159,14 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
   return { nx, ny, height, inside };
 }
 
+/** How far the surface may leave the heights where cells are joined, as a share of the depth asked for; and the longest side of a joined stretch. */
+const LOOSE = 0.004, LARGEST = 16;
+
 /** A closed surface: x to the picture's right, y to its top, z out of it, millimetres, standing on z = 0 and centred. `uv` is each corner's place in the panel's picture. */
 export interface PanelMesh { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array }
 
-export function panelMesh(r: Relief, width: number, depth: number, thickness: number): PanelMesh {
-  const { nx, ny } = r, w = nx + 1, step = width / nx, tall = step * ny;
+export function panelMesh(r: Relief, width: number, depth: number, thickness: number, limit = 0): PanelMesh {
+  const { nx, ny } = r, w = nx + 1;
   const cell = new Uint8Array(nx * ny);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * w + i; cell[j * nx + i] = r.inside[a]! + r.inside[a + 1]! + r.inside[a + w]! + r.inside[a + w + 1]! >= 3 ? 1 : 0; }
   const on = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < nx && j < ny && cell[j * nx + i] === 1;
@@ -174,36 +177,94 @@ export function panelMesh(r: Relief, width: number, depth: number, thickness: nu
       if (on(i, j) === on(i + 1, j + 1) && on(i + 1, j) === on(i, j + 1) && on(i, j) !== on(i + 1, j)) { cell[on(i, j) ? j * nx + i + 1 : j * nx + i] = 1; again = true; }
     }
   }
+  const whole = cell.every((c) => c === 1);
+  // flat stretches take larger cells; if that is still too many triangles for `limit`, the surface is let stray further
+  for (let loose = limit ? LOOSE : -1; ; loose *= 1.7) {
+    const mesh = triangulated(r, on, whole, loose, width, depth, thickness);
+    if (!limit || loose > 1 || mesh.triangles.length / 3 <= limit) return mesh;
+  }
+}
+
+/** A stretch of the grid's cells meshed as one. */
+type Leaf = [x0: number, y0: number, x1: number, y1: number];
+
+/** The stretches the cells `on` are meshed in: each cell by itself (`loose` below 0), else quartered until every height within is within `loose` of
+ *  the flat stretch through its corners. */
+function leavesOf({ nx, ny, height }: Relief, on: (i: number, j: number) => boolean, loose: number): Leaf[] {
+  const w = nx + 1, leaves: Leaf[] = [];
+  if (loose < 0) {
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (on(i, j)) leaves.push([i, j, i + 1, j + 1]);
+    return leaves;
+  }
+  const flat = (x0: number, y0: number, x1: number, y1: number): boolean => {
+    for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) if (!on(i, j)) return false;
+    if (x1 - x0 === 1 && y1 - y0 === 1) return true;
+    const a = height[y0 * w + x0]!, b = height[y0 * w + x1]!, c = height[y1 * w + x0]!, d = height[y1 * w + x1]!;
+    if (Math.abs(a + d - b - c) / 4 > loose) return false;
+    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
+      const u = (i - x0) / (x1 - x0), v = (j - y0) / (y1 - y0);
+      if (Math.abs(height[j * w + i]! - ((a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v)) > loose) return false;
+    }
+    return true;
+  };
+  const split = (x0: number, y0: number, x1: number, y1: number): void => {
+    if (flat(x0, y0, x1, y1)) { leaves.push([x0, y0, x1, y1]); return; }
+    if (x1 - x0 === 1 && y1 - y0 === 1) return; // (a cell that is not panel)
+    const xs = x1 - x0 > 1 ? [x0, (x0 + x1) >> 1, x1] : [x0, x1], ys = y1 - y0 > 1 ? [y0, (y0 + y1) >> 1, y1] : [y0, y1];
+    for (let b = 0; b + 1 < ys.length; b++) for (let a = 0; a + 1 < xs.length; a++) split(xs[a]!, ys[b]!, xs[a + 1]!, ys[b + 1]!);
+  };
+  for (let j = 0; j < ny; j += LARGEST) for (let i = 0; i < nx; i += LARGEST) split(i, j, Math.min(nx, i + LARGEST), Math.min(ny, j + LARGEST));
+  return leaves;
+}
+
+/** The closed surface over these cells. Every corner of a stretch that lies on a neighbour's side is a corner of the neighbour's triangles too,
+ *  so nothing is left open where large cells meet small ones. */
+function triangulated(r: Relief, on: (i: number, j: number) => boolean, whole: boolean, loose: number, width: number, depth: number, thickness: number): PanelMesh {
+  const { nx, ny } = r, w = nx + 1, step = width / nx, tall = step * ny;
+  const leaves = leavesOf(r, on, loose);
+  const used = new Uint8Array(w * (ny + 1));
+  for (const [x0, y0, x1, y1] of leaves) used[y0 * w + x0] = used[y0 * w + x1] = used[y1 * w + x0] = used[y1 * w + x1] = 1;
   const positions: number[] = [], uvs: number[] = [], triangles: number[] = [];
   const made = new Int32Array(2 * w * (ny + 1)).fill(-1);
+  const point = (i: number, j: number, z: number): number => { positions.push(i * step - width / 2, tall / 2 - j * step, z); uvs.push(i / nx, j / ny); return positions.length / 3 - 1; };
   const corner = (i: number, j: number, top: boolean): number => {
     const key = 2 * (j * w + i) + (top ? 1 : 0);
-    if (made[key]! < 0) {
-      made[key] = positions.length / 3;
-      positions.push(i * step - width / 2, tall / 2 - j * step, top ? thickness + depth * r.height[j * w + i]! : 0);
-      uvs.push(i / nx, j / ny);
-    }
+    if (made[key]! < 0) made[key] = point(i, j, top ? thickness + depth * r.height[j * w + i]! : 0);
     return made[key]!;
   };
   const quad = (a: number, b: number, c: number, d: number): void => { triangles.push(a, b, c, a, c, d); };
-  const whole = cell.every((c) => c === 1);
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
-    if (!on(i, j)) continue;
-    quad(corner(i, j, true), corner(i, j + 1, true), corner(i + 1, j + 1, true), corner(i + 1, j, true));
-    if (!whole) quad(corner(i, j, false), corner(i + 1, j, false), corner(i + 1, j + 1, false), corner(i, j + 1, false));
-    // a wall on each side with no neighbour
-    const wall = (ai: number, aj: number, bi: number, bj: number): void => quad(corner(ai, aj, true), corner(bi, bj, true), corner(bi, bj, false), corner(ai, aj, false));
-    if (!on(i, j - 1)) wall(i, j, i + 1, j);
-    if (!on(i + 1, j)) wall(i + 1, j, i + 1, j + 1);
-    if (!on(i, j + 1)) wall(i + 1, j + 1, i, j + 1);
-    if (!on(i - 1, j)) wall(i, j + 1, i, j);
+  for (const [x0, y0, x1, y1] of leaves) {
+    // the corners round the stretch: down its left side, along the bottom, up the right and back along the top
+    const ring: [number, number][] = [];
+    for (let j = y0; j < y1; j++) if (used[j * w + x0]) ring.push([x0, j]);
+    for (let i = x0; i < x1; i++) if (used[y1 * w + i]) ring.push([i, y1]);
+    for (let j = y1; j > y0; j--) if (used[j * w + x1]) ring.push([x1, j]);
+    for (let i = x1; i > x0; i--) if (used[y0 * w + i]) ring.push([i, y0]);
+    const faces = (top: boolean): void => {
+      const at = ring.map(([i, j]) => corner(i, j, top));
+      if (at.length === 4) { if (top) quad(at[0]!, at[1]!, at[2]!, at[3]!); else quad(at[0]!, at[3]!, at[2]!, at[1]!); return; }
+      // (more corners than four: a fan from the middle)
+      const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+      const h = (r.height[Math.floor(my) * w + Math.floor(mx)]! + r.height[Math.floor(my) * w + Math.ceil(mx)]! + r.height[Math.ceil(my) * w + Math.floor(mx)]! + r.height[Math.ceil(my) * w + Math.ceil(mx)]!) / 4;
+      const middle = point(mx, my, top ? thickness + depth * h : 0);
+      at.forEach((a, k) => { const b = at[(k + 1) % at.length]!; if (top) triangles.push(middle, a, b); else triangles.push(middle, b, a); });
+    };
+    faces(true);
+    if (!whole) faces(false);
+    // a wall under each piece of the rim with no panel beyond it
+    ring.forEach((p, k) => {
+      const q = ring[(k + 1) % ring.length]!;
+      const open = p[0] === x0 && q[0] === x0 ? !on(x0 - 1, p[1]) : p[1] === y1 && q[1] === y1 ? !on(p[0], y1) : p[0] === x1 && q[0] === x1 ? !on(x1, q[1]) : !on(q[0], y0 - 1);
+      if (open) quad(corner(q[0], q[1], true), corner(p[0], p[1], true), corner(p[0], p[1], false), corner(q[0], q[1], false));
+    });
   }
   if (whole) { // (a rectangle's back is a fan from its middle: as many triangles as its rim, not as its face)
     const rim: number[] = [];
-    for (let i = 0; i < nx; i++) rim.push(corner(i, 0, false));
-    for (let j = 0; j < ny; j++) rim.push(corner(nx, j, false));
-    for (let i = nx; i > 0; i--) rim.push(corner(i, ny, false));
-    for (let j = ny; j > 0; j--) rim.push(corner(0, j, false));
+    const add = (i: number, j: number): void => { if (used[j * w + i]) rim.push(corner(i, j, false)); };
+    for (let i = 0; i < nx; i++) add(i, 0);
+    for (let j = 0; j < ny; j++) add(nx, j);
+    for (let i = nx; i > 0; i--) add(i, ny);
+    for (let j = ny; j > 0; j--) add(0, j);
     const middle = positions.length / 3;
     positions.push(0, 0, 0); uvs.push(0.5, 0.5);
     rim.forEach((a, k) => triangles.push(middle, a, rim[(k + 1) % rim.length]!));

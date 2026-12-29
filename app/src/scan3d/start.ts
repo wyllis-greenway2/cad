@@ -41,8 +41,8 @@ export interface Scan3dHost extends Seen {
 }
 
 // cells along the longer side: the most for the screen and the model, for the saved file, and for the shape that moves while the depth is read
-const SHOWN = 640, SAVED = 700, LOADING = 240;
-// a mesh body holds 500,000 triangles; a panel with its background cut away has a back as fine as its face, and gets coarser cells to fit
+const SHOWN = 800, SAVED = 1000, LOADING = 240;
+// a mesh body holds 500,000 triangles: the panel's surface is let stray further until it has no more than these
 const TRIANGLES = 470000;
 // points on the longer side of what the depth model is given: finer finds more, and takes far more memory and time
 const MODEL = 770;
@@ -297,7 +297,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     panel.close();
     host.show(null);
   }
-  const built = (long: number): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters), ...kept.sizes));
+  const built = (long: number, joined = true): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters), ...kept.sizes, joined ? TRIANGLES : 0));
   /** The panel with its lower left corner at the origin. */
   function cornered(mesh: PanelMesh): PanelMesh {
     const at = mesh.positions;
@@ -308,11 +308,6 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   /** Whether the depth model's answer is still to come. */
   const pending = (): boolean => !!kept.source && !kept.depth && !kept.failed;
-  /** The cells the screen's panel can have and still be a mesh body. */
-  function fitting(): number {
-    const { box: [, , w, h], mask } = kept.found!, on = mask.reduce((a, b) => a + b, 0) / mask.length, faces = on === 1 ? 2 : 4;
-    return Math.min(SHOWN, Math.floor(Math.sqrt(TRIANGLES / (faces * on * (Math.min(w, h) / Math.max(w, h))))));
-  }
   /** The shape's corners go from `from` towards `to` by `k`. */
   function between(from: Float32Array, to: Float32Array, k: number): void {
     const at = kept.loading!.positions;
@@ -344,7 +339,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   /** The depth has come (or cannot): the moving shape goes over into it, and then the fine panel takes its place. */
   function settle(): void {
-    const from = kept.loading!.positions.slice(), to = built(LOADING).positions;
+    const from = kept.loading!.positions.slice(), to = built(LOADING, false).positions;
     if (to.length !== from.length) return make();
     moving(0, (ms) => {
       const k = Math.min(1, ms / 1400);
@@ -366,7 +361,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       return show("Reading the depth. This can take a minute.");
     }
     kept.loading = null;
-    kept.mesh = built(cells(fitting()));
+    kept.mesh = built(cells(SHOWN));
     panel.count(kept.mesh.triangles.length / 3);
     if (sharpening() && close_[1]) show(t("Sharpening the detail: close-up {0} of {1}.", close_[0] + 1, close_[1]));
     else if (kept.depth) show("Drag to turn. The depth comes from the depth model.");

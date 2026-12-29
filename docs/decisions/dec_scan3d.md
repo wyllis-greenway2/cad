@@ -81,6 +81,9 @@ not across, faint grain to nothing, tops levelled; the dial goes to 200%.
 
 **Fine detail in shadows only** (`in_3946`, the human's): it works where the photo is darker than its surroundings, and just beside.
 
+**Variable mesh** (`in_3947`; the numbers the AI's): flat stretches of the panel are meshed with cells up to 16 wide, sharp places with single ones, within
+0.4% of the depth; the screen's grid goes to 800 cells on the longer side and the saved file's to 1000.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.
