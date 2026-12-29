@@ -12732,3 +12732,7 @@ phone. **Run:** check_docs; replays on recorded videos. **Not run:** no tests.
 ## Handoff 3475 — 2026-12-29
 
 `in_3945`: close-ups are read only when **Sharp detail** is above 0, its start now. typecheck and check_docs pass. Nothing run in the app's page.
+
+## Handoff 3476 — 2026-12-29
+
+`in_3946`: **Fine detail** works only in and beside the photo's shadows (`compiler/detail.ts` `shadows`, tried first in `prototypes/scan3d-repeat/spikes.py`). The variable mesh was asked about, not built. typecheck and check_docs pass. Nothing run in the app's page.

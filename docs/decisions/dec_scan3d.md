@@ -79,6 +79,8 @@ not across, faint grain to nothing, tops levelled; the dial goes to 200%.
 
 **Speed** (`in_3945`; the choice the AI's): close-ups are read only when **Sharp detail** is turned up, and it starts at 0.
 
+**Fine detail in shadows only** (`in_3946`, the human's): it works where the photo is darker than its surroundings, and just beside.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

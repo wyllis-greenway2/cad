@@ -16923,3 +16923,8 @@ Fine detail in Scan to Impression. Sent with three screenshots of the model (not
 The speed of Scan to Impression, after Fine detail was cleaned.
 
 > Hey that is much better! thank you, but it takes really really long, is this working with our own model? is there any way we can make it faster?
+
+## in_3946 — 2026-12-29 — directive
+Fine detail, and the mesh.
+
+> Can we try a fine detail method that does fine detail to the darker shadows only? I think that might solve a lot of the problem where it makes large flat smooth areas rough. Also would it be faster if we had a variable mesh? much finer for places with sharp details edges and lines, and coarser for larger flat smooth areas?

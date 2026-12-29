@@ -2,7 +2,7 @@
 // The depth is a guess from light and shade (bright stands out, dark is cut in): one picture holds no measure of depth.
 
 import { filtered, NO_FILTERS, type Filters } from "./filters.ts";
-import { cleaned } from "./detail.ts";
+import { cleaned, shadows } from "./detail.ts";
 
 export interface Pixels { data: Uint8ClampedArray; w: number; h: number }
 /** The panel found in the picture: its box in the picture's pixels, and which pixels of the box are panel (1). */
@@ -63,11 +63,12 @@ export function blur(a: Float32Array, w: number, h: number, r: number): Float32A
 
 /** The cleaned fine detail last worked out for each picture: it takes a moment, and most changes to the panel leave it as it is. */
 const fines = new WeakMap<Pixels, { key: string; fine: Float32Array }>();
-function fineOf(picture: Pixels, key: string, light: Float32Array, inside: Uint8Array, w: number, h: number): Float32Array {
+function fineOf(picture: Pixels, key: string, form: Float32Array, light: Float32Array, inside: Uint8Array, w: number, h: number): Float32Array {
   const held = fines.get(picture);
   if (held?.key === key) return held.fine;
-  const broad = blur(light, w, h, Math.max(1, Math.round(Math.max(w, h) / 100)));
-  const fine = cleaned(light.map((v, i) => v - broad[i]!), inside, w, h);
+  const broad = blur(form, w, h, Math.max(1, Math.round(Math.max(w, h) / 100))), dark = shadows(light, w, h);
+  // (only in and beside the photo's shadows: on an open face there is nothing to add but grain)
+  const fine = cleaned(form.map((v, i) => v - broad[i]!), inside, w, h).map((v, i) => v * dark[i]!);
   fines.set(picture, { key, fine });
   return fine;
 }
@@ -145,7 +146,7 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
     // lines but also makes bumps of highlights and shadows
     let model = levelled(sampled(depth, nx, ny, inside), inside, 0);
     if (detail > 0) {
-      const fine = fineOf(picture, `${found.box.join()} ${nx} ${ny} ${smoothing}`, height, inside, w, ny + 1);
+      const fine = fineOf(picture, `${found.box.join()} ${nx} ${ny} ${smoothing}`, height, light, inside, w, ny + 1);
       model = model.map((d, i) => d + 0.5 * detail * fine[i]!);
     }
     height = boosted(filtered(model, inside, w, ny + 1, filters), inside, w, ny + 1, Math.round(side / 30), boost);

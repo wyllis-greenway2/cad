@@ -65,3 +65,30 @@ export function cleaned(f: Float32Array, inside: Uint8Array, w: number, h: numbe
   const quiet = sizes[Math.floor((sizes.length - 1) * QUIET)] ?? 0, top = Math.max(1e-6, (sizes[Math.floor((sizes.length - 1) * FULL)] ?? 0) - quiet);
   return blur(lined.map((v) => top * Math.tanh((Math.sign(v) * Math.max(0, Math.abs(v) - quiet)) / top)), w, h, 1).map((v) => GAIN * v);
 }
+
+/** The highest value over a square of side 2r+1 round each point. */
+function highest(a: Float32Array, w: number, h: number, r: number): Float32Array {
+  let out = a;
+  for (const [dx, dy] of [[1, 0], [0, 1]] as const) {
+    const from = out;
+    out = new Float32Array(a.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      let top = 0;
+      for (let k = -r; k <= r; k++) top = Math.max(top, from[Math.min(h - 1, Math.max(0, y + k * dy)) * w + Math.min(w - 1, Math.max(0, x + k * dx))]!);
+      out[y * w + x] = top;
+    }
+  }
+  return out;
+}
+
+// how much darker than round about (in the logarithm of the light) a point is when it begins to count as shadow, and when fully
+const DIM = 0.08, DARK = 0.3;
+
+/** 1 where the photo (`light`, 0 to 1) is darker than round about, and just beside, 0 on open faces. A ratio, so that lit and unlit parts count alike. */
+export function shadows(light: Float32Array, w: number, h: number): Float32Array {
+  const v = light.map((l) => Math.log(l + 0.05)), side = Math.max(w, h), wide = Math.max(1, Math.floor(side / 40));
+  const round = blur(blur(v, w, h, wide), w, h, wide), here = blur(v, w, h, 1);
+  const dark = round.map((b, i) => Math.min(1, Math.max(0, (b - here[i]! - DIM) / (DARK - DIM))));
+  const soft = Math.max(1, Math.round(side / 320));
+  return blur(blur(highest(dark, w, h, Math.max(1, Math.round(side / 213))), w, h, soft), w, h, soft);
+}

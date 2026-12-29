@@ -61,8 +61,16 @@ def side_view(h, scale):
             out[sy[row, col]:floor[row, 0] + 1, col] = lit[row, col]
     return Image.fromarray(out).convert("RGB")
 
+def shadows(grey, lo=0.08, hi=0.3):   # 1 where the photo is darker than round about (a ratio, so lit and unlit parts alike), 0 on open faces
+    v = np.log(grey + 0.05).astype(np.float32); side = max(grey.shape)
+    d = box(box(v, side // 40), side // 40) - box(v, 1)
+    m = np.clip((d - lo) / (hi - lo), 0, 1)
+    p = np.pad(m, 3, mode="edge"); m = np.lib.stride_tricks.sliding_window_view(p, (7, 7)).max(axis=(2, 3))   # and the lips beside them
+    return box(box(m.astype(np.float32), 2), 2)
+
 scale = 0.067 * gw                                                    # 20 mm of depth on 300 mm of width
-cols = [("Model alone", model), ("Fine detail as now", model + 0.5 * fine), ("Cleaned", model + 0.5 * cleaned(fine, 1.7, 35)), ("Cleaned, stronger", model + 0.5 * cleaned(fine, 2.6, 35))]
+mask = shadows(grey); c = cleaned(fine, 1.7, 35)
+cols = [("Model alone", model), ("Cleaned (as now)", model + 0.5 * c), ("Shadows only", model + 0.5 * c * mask), ("Shadows only, 200%", model + c * mask)]
 font = ImageFont.load_default(size=26)
 def sheet(file, pictures, CW):
     CH = max(round(CW * p.height / p.width) for _, p in pictures)
@@ -71,5 +79,5 @@ def sheet(file, pictures, CW):
         d.text((i * (CW + 10) + 6, 6), n, fill="black", font=font)
         out.paste(p.resize((CW, round(CW * p.height / p.width)), Image.LANCZOS), (i * (CW + 10), 40))
     out.save(file)
-sheet(sys.argv[2], [("Photo", im)] + [(n, shade(h)) for n, h in cols], 420)
+sheet(sys.argv[2], [("Photo", im)] + [(n, shade(h)) for n, h in cols] + [("Where it works", Image.fromarray((255 * (1 - mask)).astype(np.uint8)).convert("RGB"))], 420)
 sheet(sys.argv[2].replace(".png", "-side.png"), [(n, side_view(h, scale)) for n, h in cols], 640)
