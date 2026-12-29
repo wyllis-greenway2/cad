@@ -16898,3 +16898,8 @@ The lines in Scan to Impression.
 The detail in Scan to Impression.
 
 > okay it seems like its own detail deeper was the best or maybe many close ups deeper so far, but it still seems like it really washes out the finer detail? maybe the depth model is doing that? Can you see what you can do to make a model that literally looks just like the original image but in 3d? with smooth in the same places, nice deep cuts, all the detail preserved
+
+## in_3941 — 2026-12-29 — question
+Other ways than depth models for Scan to Impression.
+
+> okay this is a possible maybe, is there anything that can just directly build a nice 3d model from an image? or is there only these different depth models to work with? Like what is the best option for turning this image into a nice model that looks just like it?
