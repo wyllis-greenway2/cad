@@ -62,7 +62,7 @@ export function createPaint(host: PaintHost) {
     const file = await webFiles.pick("image/*");
     if (!file) return;
     try {
-      const bmp = await createImageBitmap(new Blob([file.bytes as BlobPart])), k = Math.min(1, 2400 / Math.max(bmp.width, bmp.height));
+      const bmp = await createImageBitmap(new Blob([file.bytes as BlobPart])), k = Math.min(1, 4096 / Math.max(bmp.width, bmp.height));
       const c = document.createElement("canvas");
       c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
       c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
@@ -224,6 +224,8 @@ export function createPaint(host: PaintHost) {
   function input(raw: RawInput): boolean {
     if (!job) return false;
     const listOpen = host.listOpen();
+    // (the picture over the window: the keys are not the model's, and Esc closes it)
+    if (palette.viewing() && raw.kind === "key" && raw.key !== "Control" && raw.key !== "Meta") { if (raw.down && raw.key === "Escape") palette.shutViewer(); return true; }
     // (Ctrl and the wheel size the circle; a trackpad's pinch also says Ctrl, with no key down, and goes on zooming)
     if (raw.kind === "key" && (raw.key === "Control" || raw.key === "Meta")) { ctrl = raw.down; return false; }
     if (raw.kind === "key" && raw.key.toLowerCase() === "r" && !raw.mods.ctrl) { turning = raw.down; return true; }

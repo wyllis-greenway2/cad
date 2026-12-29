@@ -1,6 +1,7 @@
 // The paint tool's palette (`dec_spray_paint`): tools, colours, the recent ones, a picture to cut stickers from, and two sliders. A card that stands over the foot of the view and lowers out of the way.
 import { BAR_BTN, cardCss, textButton, onPress } from "../../ui/look.ts";
 import { C, LAYER, SHADOW, SPACE, fontOf } from "../../shared/style.ts";
+import { createViewer } from "./picture.ts";
 
 export type PaintTool = "spray" | "sticker" | "stretch" | "blend" | "pick";
 export interface Choice {
@@ -95,21 +96,19 @@ export function createPalette(host: HTMLElement, say: { changed(): void; open():
     choice.size = Math.max(SIZE.least, Math.min(SIZE.most, choice.size * Math.exp(-Math.max(-150, Math.min(150, e.deltaY)) * 0.0015)));
     refresh(); drawRing();
   }, { passive: false });
-  shown.addEventListener("pointerup", (e) => {
-    if (!picture) return;
-    const box = shown.getBoundingClientRect(), k = picture.width / box.width;
-    const x = (e.clientX - box.left) * k, y = (e.clientY - box.top) * k;
-    if (choice.tool === "pick") {
-      const d = picture.getContext("2d", { willReadFrequently: true })!.getImageData(Math.max(0, Math.min(picture.width - 1, x)), Math.max(0, Math.min(picture.height - 1, y)), 1, 1).data;
+  /** What the circle holds, `r` of the picture's own pixels round `x, y`: a sticker in hand, or the colour there. */
+  function take(from: HTMLCanvasElement, x: number, y: number, r: number, as: "sticker" | "pick"): void {
+    if (as === "pick") {
+      const d = from.getContext("2d", { willReadFrequently: true })!.getImageData(Math.max(0, Math.min(from.width - 1, x)), Math.max(0, Math.min(from.height - 1, y)), 1, 1).data;
       setColour([d[0]!, d[1]!, d[2]!]); remember(choice.colour); choice.tool = "spray"; refresh(); say.changed();
       return;
     }
-    // what the circle holds, at the picture's own fineness (512 across at most)
-    const r = Math.max(1, choice.size * k), size = Math.max(8, Math.min(512, Math.round(2 * r)));
+    // (at the picture's own fineness, 512 across at most)
+    const size = Math.max(8, Math.min(512, Math.round(2 * r)));
     const cut = document.createElement("canvas");
     cut.width = cut.height = size;
     const g = cut.getContext("2d", { willReadFrequently: true })!;
-    g.drawImage(picture, x - r, y - r, 2 * r, 2 * r, 0, 0, size, size);
+    g.drawImage(from, x - r, y - r, 2 * r, 2 * r, 0, 0, size, size);
     const h = inHand.getContext("2d")!;
     h.clearRect(0, 0, 64, 64); h.drawImage(cut, 0, 0, 64, 64);
     inHand.style.display = "block";
@@ -117,14 +116,24 @@ export function createPalette(host: HTMLElement, say: { changed(): void; open():
     say.copied({ size, data: g.getImageData(0, 0, size, size).data });
     refresh();
     raise(false); // (out of the way, to paste it)
+  }
+  shown.addEventListener("pointerup", (e) => {
+    if (!picture) return;
+    const box = shown.getBoundingClientRect(), k = picture.width / box.width;
+    take(picture, (e.clientX - box.left) * k, (e.clientY - box.top) * k, Math.max(1, choice.size * k), choice.tool === "pick" ? "pick" : "sticker");
   });
+  const resize = (factor: number): void => { choice.size = Math.max(SIZE.least, Math.min(SIZE.most, choice.size * factor)); refresh(); say.changed(); };
+  const viewer = createViewer(host, { size: () => choice.size, resize, take });
+  const full = textButton("Full screen", {}); // i18n:ok experimental paint tool
+  full.style.display = "none";
+  onPress(full, () => { if (picture) viewer.open(picture, choice.tool === "pick" ? "pick" : "sticker"); });
 
   card.append(
     row(...toolButtons.map(([, b]) => b)),
     row(now, ...SWATCHES.map(swatch), own),
     recentRow,
     row(...sliders.map(([box]) => box)),
-    row(openButton, inHand),
+    row(openButton, full, inHand),
     board,
   );
 
@@ -154,8 +163,10 @@ export function createPalette(host: HTMLElement, say: { changed(): void; open():
     raise,
     remember,
     pickColour(c: [number, number, number]): void { setColour(c); remember(c); refresh(); },
-    setPicture(canvas: HTMLCanvasElement): void { picture = canvas; shown.width = canvas.width; shown.height = canvas.height; shown.getContext("2d")!.drawImage(canvas, 0, 0); board.style.display = "block"; },
+    setPicture(canvas: HTMLCanvasElement): void { picture = canvas; shown.width = canvas.width; shown.height = canvas.height; shown.getContext("2d")!.drawImage(canvas, 0, 0); board.style.display = "block"; full.style.display = ""; viewer.open(canvas, choice.tool === "pick" ? "pick" : "sticker"); },
+    viewing: (): boolean => viewer.up,
+    shutViewer(): void { viewer.shut(); },
     show(): void { lift.style.display = "inline-flex"; raise(true); },
-    hide(): void { card.style.display = "none"; lift.style.display = "none"; },
+    hide(): void { viewer.shut(); card.style.display = "none"; lift.style.display = "none"; },
   };
 }

@@ -16868,3 +16868,8 @@ With a scanned statue (binary STL, 150,352 triangles) that was refused at import
 This session works on the main line from here on.
 
 > can you please push your work to claude/exciting-ptolemy-rdfums and then we will work from there from now on
+
+## in_3935 — 2026-12-29 — directive
+Spray paint uses the regular menu; its picture can be opened full screen, zoomed, panned and picked from.
+
+> Okay so why don't we just reuse the regular menu for the spray paint thing? also I think it needs to have an option to open the image full screen so you can zoom in and pan and select portions of it for color picking or for stickers

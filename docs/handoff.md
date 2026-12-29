@@ -12689,3 +12689,7 @@ A statue scan would not import (`in_3933`): 5 edges under 0.003 mm shared by fou
 ## Handoff 3465 — 2026-12-28
 
 `in_3934`: this session works and pushes on `claude/exciting-ptolemy-rdfums` from here; its earlier work was already in it. No code changed, no tests run.
+
+## Handoff 3466 — 2026-12-29
+
+`in_3935`: the picture opens over the whole window (`app/src/paint/ui/picture.ts`): wheel zooms, drag pans, Ctrl and wheel size the circle, a press takes a sticker or a colour. "Reuse the regular menu" not built: asked which menu is meant (the right-click ring, as a drawing sheet swaps in its own, or the bar as sculpting has). Read checks only; never run in a browser.
