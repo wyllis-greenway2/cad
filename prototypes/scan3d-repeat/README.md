@@ -60,3 +60,6 @@ settled (`docs/sources/README.md`), the model is 150 MB, and it takes several ti
 **Fine detail without spikes** (`spikes.py`): the owner: it does most of the job but is spiky seen from the side. Learned (two photos, AI's eye,
 top and low side views): a small median, smoothing along the ridge lines only, faint values to nothing and a soft ceiling remove the spikes and
 keep the edges. Built into the app.
+
+**Speed** (`speed.py`): one reading on one processor thread here: 2.9 s at 770, 1.4 s at 630, 0.9 s at 518 (native; a browser is slower). 630
+loses a little in flowers and leaves, 518 more (AI's eye).

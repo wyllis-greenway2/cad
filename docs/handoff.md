@@ -12744,3 +12744,7 @@ phone. **Run:** check_docs; replays on recorded videos. **Not run:** no tests.
 ## Handoff 3478 — 2026-12-29
 
 `in_3948`: Cancel in Scan to Impression drops the part and stops the depth model (`platform/depthframe.ts` `stop`); Done too. typecheck and check_docs pass. Nothing run in the app's page.
+
+## Handoff 3479 — 2026-12-29
+
+`in_3949`: measured the reading's time at three sizes (`prototypes/scan3d-repeat/speed.py`) and offered ways to be faster; nothing changed in the app.

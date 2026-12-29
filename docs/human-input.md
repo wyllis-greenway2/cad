@@ -16938,3 +16938,8 @@ The answer to whether to build the variable mesh of Scan to Impression (`in_3946
 Cancel in Scan to Impression.
 
 > Also the cancel button doesn't really cancel, it just closes the scan interface menu, but if you go back to scanning it is still working on the part, so you can't cancel and redo another part.
+
+## in_3949 — 2026-12-29 — question
+The speed of Scan to Impression.
+
+> okay now what can we do to make it faster?
