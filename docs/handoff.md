@@ -12748,3 +12748,8 @@ phone. **Run:** check_docs; replays on recorded videos. **Not run:** no tests.
 ## Handoff 3479 — 2026-12-29
 
 `in_3949`: measured the reading's time at three sizes (`prototypes/scan3d-repeat/speed.py`) and offered ways to be faster; nothing changed in the app.
+
+## Handoff 3480 — 2026-12-29
+
+Second phone scan after the fixes works (numbers in `prototypes/scan-fresh/fit/README.md`). Next: speed on the laptop
+(18 minutes), and check proportions against the real mug. **Run:** check_docs. **Not run:** no tests.

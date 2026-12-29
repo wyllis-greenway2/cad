@@ -225,3 +225,8 @@ middle of the rough model's thin parts is now held. The earlier scan is unchange
 The page saved 4.3 frames a second, not 10, and 4.3 MB; it now records from the camera track, not a canvas. On screen
 the turn was badly undercounted below 50 degrees. Replayed on the two videos (share of the true turn, low / middle /
 high): before 50 / 62 / 90% and 0 / 32 / 74%; after about 82 / 80 / 94% and 3 / 93 / 90%. Very low views still fail.
+
+## Second scan from the phone, after those fixes
+10 frames a second (15 MB, 117 s), 388 of 388 positions, handle whole. Turn counted on screen: low (27 to 30 degrees)
+90%, middle 78%, high 91%. Laptop: 1109 s. Height over body width: 1.04 (first video), 1.09, 1.10 (this one); not
+measured on the mug, so which is right is not known.
