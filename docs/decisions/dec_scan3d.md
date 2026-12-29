@@ -71,6 +71,9 @@ kept; Depth from 1 to 100 mm. This replaces the Depth model box, the light slide
 so it is then given close-ups a third of the panel across, and their finer shape is added to the whole's (**Sharp detail**). Nothing is taken from the
 photo's lines or grain. **Smooth all** is applied last. The panel's grid on the screen goes up to 640 cells on the longer side.
 
+**A second model** (`in_3940`; open, not in the app): a surface-direction model tried in a prototype looks closer to the photo. Its licence for sale is
+not settled (`docs/sources/README.md`), so it waits for the human's word.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

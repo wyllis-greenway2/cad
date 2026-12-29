@@ -712,3 +712,10 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Politecnico di Torino, Arte italiana decorativa e industriale (https://digit.biblio.polito.it/5560/) | searched | CC BY-NC-SA | warned against | `docs/catalog/renaissance_sources.md` |
 | Cleveland Museum of Art and Met open access records for Italian Renaissance ornament (https://openaccess-api.clevelandart.org/api/artworks/) | read | CC0 / per object | Renaissance source material | `docs/catalog/renaissance_sources.md` |
 | Universitätsbibliothek Heidelberg, terms for digital images (https://digi.ub.uni-heidelberg.de/en/bpd/projekt/nutzungsbedingungen.html) | searched | per volume | nothing | `docs/catalog/renaissance_sources.md` |
+
+## Models that read a photo's surface (`dec_scan3d`, `prototypes/scan3d-repeat`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Metric3D v2, ViT small: model card zachL1/Metric3D (https://huggingface.co/zachL1/Metric3D) and the ONNX copy onnx-community/metric3d-vit-small, 2026-12-29 | card data read; model run in a prototype | card says BSD-2-Clause (the copy is labelled CC0); **commercial use of the weights not settled**: search results mention non-commercial wording and asking the authors. Not in the app | surface directions, added up into heights | `dec_scan3d` |
+| MoGe-2 small with normals, model cards Ruicheng/moge-2-vits-normal and -onnx, 2026-12-29 | card data read | CC BY-NC-SA 4.0 (non-commercial: not used) | nothing | `dec_scan3d` |

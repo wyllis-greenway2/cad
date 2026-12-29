@@ -51,3 +51,8 @@ smooth at the lower settings; high detection brings the grain back. Built into t
 **Close-ups** (`tiles.py`): the owner found the lines noisy and asked what washes the detail out. Learned (one photo, AI's eye): it is the model
 reading the whole photo at once (a patch covers about 33 of its pixels); the app's later steps change little. Overlapping close-ups, their fine part
 only added to the whole reading, bring back grooves and petals with no grain. About 10 times the time of one reading. Built into the app.
+
+**Surface directions** (`normals.py`, `both.py`): the owner wants the model to look like the photo. Learned (one photo, AI's eye): a model that
+reads which way each point faces (Metric3D v2 small) gives rounder, truer ribs, flutes and domes than depth; its close-ups from the full-size photo,
+with the depth close-ups' fine part added, look the most like the carving so far. Fine hairlines are still soft. Its licence for sale is not
+settled (`docs/sources/README.md`), the model is 150 MB, and it takes several times longer. Not in the app.

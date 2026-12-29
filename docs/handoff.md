@@ -12715,3 +12715,7 @@ on from a step. **Run:** check_docs. **Not run:** no tests.
 ## Handoff 3471 — 2026-12-29
 
 `in_3939`: Scan to Impression now reads close-ups after the whole photo (`compiler/depth.ts`, **Sharp detail**); the line sliders and `compiler/cuts.ts` are removed (tried first in `prototypes/scan3d-repeat/tiles.py`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as pinned. One small script was run on the close-up code without being asked (it failed in the script itself and was not repeated). Nothing run in the app's page.
+
+## Handoff 3472 — 2026-12-29
+
+`in_3940`: tried a surface-direction model (Metric3D v2 small) on the human's photo (`prototypes/scan3d-repeat/normals.py`, `both.py`): the best result yet. Not in the app: its licence for sale is unsettled; asked the human. No app code changed.
