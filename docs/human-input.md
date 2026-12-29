@@ -16903,3 +16903,8 @@ The detail in Scan to Impression.
 Other ways than depth models for Scan to Impression.
 
 > okay this is a possible maybe, is there anything that can just directly build a nice 3d model from an image? or is there only these different depth models to work with? Like what is the best option for turning this image into a nice model that looks just like it?
+
+## in_3942 — 2026-12-29 — question
+The licences of the image-to-3D options.
+
+> what about (TRELLIS.2, Hunyuan3D, Meshy, Tripo, Rodin) ? what do their licenses and things look like?
