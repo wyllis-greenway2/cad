@@ -6,6 +6,8 @@ import sys, time, cv2, numpy as np, onnxruntime
 
 model, W, box, count, OUT = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5]
 opts = onnxruntime.SessionOptions(); opts.log_severity_level = 3
+# onnxruntime 1.23 (the newest for Python 3.10) crashes on this model in one of its further rewrites; basic is as fast
+opts.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_BASIC
 net = onnxruntime.InferenceSession(model, opts)
 inp = net.get_inputs()[0]
 p = np.load(W + "/poses_tracked.npz"); dist = p["dist"]

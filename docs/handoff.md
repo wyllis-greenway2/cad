@@ -12698,3 +12698,8 @@ A statue scan would not import (`in_3933`): 5 edges under 0.003 mm shared by fou
 
 `in_3936`: Renaissance source material found (`docs/catalog/renaissance_sources.md`); Internet Archive hosts added to the `cad` environment
 (approved on the card). **Run:** the tile script on one plate, check_docs. **Not run:** no tests, nothing in the app.
+
+## Handoff 3468 — 2026-12-29
+
+First run of `run.py` on the laptop stopped at the depth step (onnxruntime 1.23 crash, reproduced and fixed); `START=` carries
+on from a step. **Run:** check_docs. **Not run:** no tests.

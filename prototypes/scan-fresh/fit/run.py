@@ -1,6 +1,7 @@
 """From the two videos to a model, in one command. No cut-out network.
 
 usage: run.py EMPTY_PAGE_VIDEO OBJECT_VIDEO DEPTH_MODEL.onnx WORKDIR      (WORKDIR/model.stl is the result)
+START=depthcut.py (a step's script) carries on from that step, using what an earlier run left in WORKDIR.
 """
 import os
 import shutil
@@ -13,9 +14,14 @@ import numpy as np
 bare, video, depth, work = (os.path.abspath(a) for a in sys.argv[1:5])
 here = os.path.dirname(os.path.abspath(__file__))
 took = []
+start = os.environ.get("START")
 
 
 def step(name, script, *args, **env):
+    global start
+    if start and script != start:
+        return
+    start = None
     t = time.time()
     print(f"--- {name}", flush=True)
     subprocess.run([sys.executable, "-u", os.path.join(here, script), *args], check=True, env={**os.environ, **env})
