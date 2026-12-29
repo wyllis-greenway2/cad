@@ -3881,7 +3881,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
   if (scan3d.active) { // (the model is out of sight while Scan 3's panel is up: looking goes on, nothing is picked or changed, `dec_scan3d`)
-    if (i.type === "escape" && !menu.open && !ring.open) return scan3d.close();
+    if (i.type === "escape" && !menu.open && !ring.open) return scan3d.cancel();
     if (i.type === "fit" || i.type === "fitAll") return scan3d.frame();
     if (i.type === "undo" || i.type === "redo") return scan3d.step(i.type);
     if (!looking(i)) return;

@@ -52,7 +52,9 @@ const CLOSE = 518;
 interface Fine { whole: Depth; add: Float32Array }
 const MARK_HELP = "Drag the four round marks around the part you want, then press Make 3D.";
 
-export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** a picture dropped on the page */ drop(file: File): void; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
+export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** closed, and the part being made dropped */ cancel(): void; /** a picture dropped on the page */ drop(file: File): void; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
+  // a panel not yet begun
+  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 0 });
   const kept: {
     photo: Photo | null;
     /** what the relief is made from: the photo, or the panel laid flat by its corners */
@@ -67,7 +69,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     /** the coarse shape that moves while the depth is read, and since when */ loading: (PanelMesh & { since: number }) | null; note: string | null;
     /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
     /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** what the close-ups add to the depth, at the panel's own size; and how strongly it is used, 0 to 2 */ fine: Fine | null; sharp: number;
-  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.1, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 0 };
+  } = fresh();
   const model = createDepthFrame();
   const marks = createCropMarks(document.body, host);
   /** the finish chosen here for the part with its photo (matte to start with) and without (null: the usual) */
@@ -90,6 +92,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   /** the box Show photo */
   let active = false, colour = true, framed: HTMLCanvasElement | null = null, lying: TrialPart | null = null;
+  /** counts up when a panel is dropped: what was being read for it is not taken */
+  let job = 0;
   /** counts up when the moving shape is to stop moving */
   let run = 0;
   // Undo and redo in Scan 3 are its own: the work as it was before each thing the person did. The photos and depths are kept by reference.
@@ -161,7 +165,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     make: () => made(),
     cut: (on) => { remember(); kept.cut = on; kept.source = null; if (kept.marking) marks.patches(on ? removed(kept.marking) : []); },
     colour: (on) => { remember(); colour = on; fade(on ? 1 : 0, 600); },
-    close: () => close(),
+    close: () => cancel(),
   }, host.rows(
     { label: "Matte or gloss", min: 0, max: 100, step: 5,
       now: () => Math.round((colour ? finish.photo : finish.plain ?? host.usualFinish()) * 100),
@@ -297,6 +301,21 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     panel.close();
     host.show(null);
   }
+  /** Cancel, or the panel added to the model: the part and its history are dropped and the model stops reading it, so the next one starts clean. */
+  function cancel(): void {
+    close();
+    job++;
+    model.stop();
+    fading++;
+    Object.assign(kept, fresh());
+    past.length = future.length = 0;
+    lastKey = "";
+    Object.assign(finish, { photo: 0, plain: null });
+    colour = true; seen = 1; framed = null; lying = null; shaped = null; close_ = [0, 0];
+    const [width, depth, thickness] = kept.sizes;
+    panel.set({ width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
+    panel.sharp(kept.sharp);
+  }
   const built = (long: number, joined = true): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters), ...kept.sizes, joined ? TRIANGLES : 0));
   /** The panel with its lower left corner at the origin. */
   function cornered(mesh: PanelMesh): PanelMesh {
@@ -372,10 +391,12 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const { source, found } = kept;
     if (!source || !found || kept.reading || kept.failed || (kept.depth && (kept.fine || !kept.sharp))) return;
     kept.reading = true;
+    const mine = job;
     close_ = [0, 0];
     let depth = kept.depth;
     if (!depth) {
       depth = await model.read(inputOf(source, found.box, MODEL));
+      if (mine !== job) return; // (dropped meanwhile)
       depths.set(source, depth ?? null);
       if (kept.source === source) {
         Object.assign(kept, { depth, failed: !depth });
@@ -383,6 +404,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       }
     }
     if (depth && active && kept.source === source && kept.sharp) await sharpen(source, found, depth);
+    if (mine !== job) return;
     kept.reading = false;
     if (kept.source !== source) return void read(); // (another photo or other corners were chosen meanwhile)
     // (the wait sign and the words are put right)
@@ -390,12 +412,12 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   /** The close-ups read one at a time, until all are or the panel is left. */
   async function sharpen(source: Pixels, found: Found, depth: Depth): Promise<void> {
-    const [bx, by, bw, bh] = found.box, whole = resized(depth, bw, bh), shape = fineShape(whole), boxes = closeUps(bw, bh);
+    const mine = job, [bx, by, bw, bh] = found.box, whole = resized(depth, bw, bh), shape = fineShape(whole), boxes = closeUps(bw, bh);
     for (const [k, box] of boxes.entries()) {
       close_ = [k, boxes.length];
       if (kept.source === source && !kept.marking && !kept.loading) show(t("Sharpening the detail: close-up {0} of {1}.", k + 1, boxes.length));
       const got = await model.read(inputOf(source, [bx + box[0], by + box[1], box[2], box[3]], CLOSE));
-      if (!got || !active || !kept.sharp || kept.source !== source) return;
+      if (mine !== job || !got || !active || !kept.sharp || kept.source !== source) return;
       shape.add(box, got);
     }
     const fine = { whole, add: shape.done() };
@@ -481,7 +503,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (!kept.mesh) return;
     const done = await importAny(host.session(), "panel.stl", stlOf(kept.mesh), { ...IMPORT_DEFAULTS, units: "mm", place: "file", repair: false, as: "mesh" });
     if (!done.ok) return show("The panel could not be added to the model.");
-    close();
+    cancel();
     host.made({ ...done.session, message: "Panel added to the model" });
   }
   async function save(): Promise<void> {
@@ -503,6 +525,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       else show(null);
     },
     close,
+    cancel,
     drop: (file) => void file.arrayBuffer().then((b) => take(new Uint8Array(b))),
     frame,
     get active(): boolean { return active; },

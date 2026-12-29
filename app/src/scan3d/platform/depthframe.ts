@@ -46,14 +46,17 @@ parent.postMessage({ ready: true }, "*");
 /** How long an answer is waited for before the model is given up. */
 const PATIENCE_MS = 240_000;
 
-export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer | null> } {
+export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer | null>; /** the reading under way, and any asked for, are given up */ stop(): void } {
   let frame: Promise<HTMLIFrameElement> | null = null, loaded = false, asked = 0, last: Promise<unknown> = Promise.resolve();
+  /** counts up at each stop; and ends the wait for an answer that will not come */
+  let stops = 0, giveUp: (() => void) | null = null;
   const drop = (): void => { void frame?.then((f) => f.remove(), () => {}); frame = null; loaded = false; };
   /** The next message from the frame that `is` what is waited for. */
   const heard = <T>(from: () => Window | null, is: (m: Record<string, unknown>) => boolean): Promise<T> => new Promise((done, fail) => {
     const end = (): void => { removeEventListener("message", hear); clearTimeout(timer); };
     const hear = (e: MessageEvent): void => { if (e.source !== from() || !is(e.data)) return; end(); done(e.data as T); };
     const timer = setTimeout(() => { end(); fail(new Error("the depth model did not answer")); /* i18n:ok only logged */ }, PATIENCE_MS);
+    giveUp = () => { end(); fail(new Error("the reading was stopped")); /* i18n:ok only logged */ };
     addEventListener("message", hear);
   });
   const open = (): Promise<HTMLIFrameElement> => {
@@ -70,12 +73,14 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
     if (!got.ok) throw new Error(`${url.pathname}: ${got.status}`);
     return got.arrayBuffer();
   };
-  async function one(ask: DepthAsk): Promise<DepthAnswer | null> {
+  async function one(ask: DepthAsk, since: number): Promise<DepthAnswer | null> {
+    if (since !== stops) return null;
     try {
       const f = await (frame ??= open());
       const id = ++asked;
       // (the runtime and the model are handed over once, with the first picture: the thread keeps them)
       const files = loaded ? undefined : await Promise.all([runtimeText(), file(FILES.wasm), file(FILES.model)]).then(([runtime, wasm, model]) => ({ runtime, wasm, model }));
+      if (since !== stops) return null;
       const answer = heard<DepthAnswer & { error?: string }>(() => f.contentWindow, (m) => m.id === id || (m.id === undefined && typeof m.error === "string"));
       f.contentWindow!.postMessage({ id, ...ask, files }, "*", files ? [files.wasm, files.model] : []);
       const got = await answer;
@@ -83,17 +88,22 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
       loaded = true;
       return got;
     } catch (e) {
-      console.warn("Scan 3 depth model:", e);
-      drop();
+      if (since === stops) { console.warn("Scan 3 depth model:", e); drop(); }
       return null;
     }
   }
   return {
     // one picture at a time, in the order asked
     read(ask) {
-      const next = last.then(() => one(ask));
+      const since = stops, next = last.then(() => one(ask, since));
       last = next;
       return next;
+    },
+    stop() {
+      stops++;
+      // (the thread cannot be interrupted: its frame is taken away, and made again for the next picture)
+      drop();
+      giveUp?.();
     },
   };
 }

@@ -25,7 +25,8 @@ shadows, so that open faces stay smooth. **Detail depth** (100% is the model as 
 area deeper or shallower and leaves the broad shape. **Smooth features** (ripples go, steps stay), **Flat background** (what is nearly on the floor is laid flat) and **Crisp cuts** (slopes
 become walls) and **Even depth** (the depth scale evened so high points meet one top and low points one floor, the carving kept) start at nothing and work on the depth already read (`compiler/filters.ts`); pushed far they damage the carving. **Mesh detail** builds the panel from the depth with fewer triangles (5 to 100%), and shows how many. Flat stretches are meshed with larger triangles and sharp places with small ones, on a grid of up to 800 cells along the longer side (1000 in the saved file). With **Sharp detail** turned up (0 to 200%, starting at 0), the depth model is also given close-ups of the panel's parts, and the finer shape they
 show is added (`compiler/depth.ts`). This takes several times as long as the first reading.
-**Depth** is a slider; **Smooth all** smooths the whole, after everything else. **Done** adds the panel to the model. **Adjust photo** goes back to the photo and its marks, with the panel's rows still below.
+**Depth** is a slider; **Smooth all** smooths the whole, after everything else. **Done** adds the panel to the model. **Cancel** (and × or Esc) drops the part and stops the reading; after it or **Done**, Scan 3 opens
+empty. Another tool opened meanwhile only hides it. **Adjust photo** goes back to the photo and its marks, with the panel's rows still below.
 The app's own wait sign is up while the depth is read and while shapes are looked for.
 
 While the depth is read the light and shade's guess comes slowly up in the flat photo, to half its height at most, then goes over into the model's

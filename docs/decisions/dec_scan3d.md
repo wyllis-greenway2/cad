@@ -84,6 +84,8 @@ not across, faint grain to nothing, tops levelled; the dial goes to 200%.
 **Variable mesh** (`in_3947`; the numbers the AI's): flat stretches of the panel are meshed with cells up to 16 wide, sharp places with single ones, within
 0.4% of the depth; the screen's grid goes to 800 cells on the longer side and the saved file's to 1000.
 
+**Cancel** (`in_3948`; Done and Esc treated alike by the AI): the part, its history and the model's reading are dropped, and the window opens empty.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.
