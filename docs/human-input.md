@@ -16888,3 +16888,8 @@ The detail lost, and Feature lines on smooth surfaces. Sent with a photo of a ca
 Deep cuts in Scan to Impression. Sent with two screenshots of the model (not kept).
 
 > okay but now it makes the smooth parts really rough, and the carved detail you want to capture is better but the height is very volotile. Can we have something more like the detail lines detected from edge detection can set a detection threshold to detect more or less line edges, and then those lines can be pulled up or down after they are overlayed into the already existing smooth surface? Also it seems like smooth all doesn't work anymore, maybe because of order of application?
+
+## in_3939 — 2026-12-29 — directive
+The lines in Scan to Impression.
+
+> Hmm that seems to just be picking up a bunch of noise, can we try to just have the actual shadows cut deeper cleaner and smoother? What is washing out all the detail? maybe we should hunt that down instead of trying to add it back

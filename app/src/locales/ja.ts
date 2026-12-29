@@ -7361,6 +7361,7 @@ export const JA: Record<string, string> = {
   "Put the bodies back together": "ボディを元に戻す",
   "Hexagon": "六角形",
   "Across flats": "二面幅",
-  "Line detection": "線の検出",
-  "Line height": "線の高さ",
+  "Sharp detail": "くっきりした細部",
+  "Sharpening the detail": "細部を鮮明にしています",
+  "Sharpening the detail: close-up {0} of {1}.": "細部を鮮明にしています: 拡大 {0}/{1}。",
 };

@@ -47,3 +47,7 @@ glossy rounded parts; small raised beads (flower petals) are not helped. Built i
 **Lines of one height** (`lines.py`): Deep cuts made smooth parts rough and the depth jumpy (the owner). Learned (one photo, AI's eye): thin
 crests of the photo's dark lines, with a detection threshold, each stamped by the same amount on the model's smooth surface, leave the boards
 smooth at the lower settings; high detection brings the grain back. Built into the app in place of Deep cuts.
+
+**Close-ups** (`tiles.py`): the owner found the lines noisy and asked what washes the detail out. Learned (one photo, AI's eye): it is the model
+reading the whole photo at once (a patch covers about 33 of its pixels); the app's later steps change little. Overlapping close-ups, their fine part
+only added to the whole reading, bring back grooves and petals with no grain. About 10 times the time of one reading. Built into the app.

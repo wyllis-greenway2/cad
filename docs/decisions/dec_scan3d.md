@@ -67,9 +67,9 @@ area stretched more than three times.
 **Adjust photo** keeps the panel's rows below. The AI's choices, not reviewed: the headings Size, Shape, Smooth, View; matte-or-gloss and Back to default
 kept; Depth from 1 to 100 mm. This replaces the Depth model box, the light sliders and those names above.
 
-**Lines** (`in_3938`, the human's design; the numbers the AI's): the photo's dark lines are found as thin curves, **Line detection** sets how faint a line is
-taken, and **Line height** pulls them all down or up by the same amount on the model's smooth surface. **Smooth all** is applied last, to everything.
-The panel's grid on the screen goes up to 640 cells on the longer side.
+**Close-ups** (`in_3939`: hunt the loss down, do not add it back; the fix the AI's): the model reading the whole panel at once is what washes detail out,
+so it is then given close-ups a third of the panel across, and their finer shape is added to the whole's (**Sharp detail**). Nothing is taken from the
+photo's lines or grain. **Smooth all** is applied last. The panel's grid on the screen goes up to 640 cells on the longer side.
 
 ## Rationale
 

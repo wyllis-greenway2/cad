@@ -7361,6 +7361,7 @@ export const CS: Record<string, string> = {
   "Put the bodies back together": "Dát tělesa zase dohromady",
   "Hexagon": "Šestiúhelník",
   "Across flats": "Přes plochy",
-  "Line detection": "Detekce linií",
-  "Line height": "Výška linií",
+  "Sharp detail": "Ostré detaily",
+  "Sharpening the detail": "Zaostřování detailů",
+  "Sharpening the detail: close-up {0} of {1}.": "Zaostřování detailů: záběr zblízka {0} z {1}.",
 };

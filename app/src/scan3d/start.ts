@@ -5,11 +5,10 @@ import { readPhoto, cropPhoto, type Photo } from "../platform/photo.ts";
 import type { Session } from "../interaction/session.ts";
 import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
 import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels } from "./compiler/relief.ts";
-import { crestsOf, linesOf, type Crests } from "./compiler/cuts.ts";
 import { NO_FILTERS, type Filters } from "./compiler/filters.ts";
 import { stlOf, glbOf } from "./compiler/files.ts";
 import { straighten, over, type Corners } from "./compiler/straighten.ts";
-import { inputOf } from "./compiler/depth.ts";
+import { inputOf, closeUps, fineShape, resized } from "./compiler/depth.ts";
 import { plateOf, findShapes, rebuilt, type Plate, type Shapes, type Zone } from "./compiler/shapes.ts";
 import { t } from "../shared/i18n.ts";
 import { createDepthFrame } from "./platform/depthframe.ts";
@@ -47,6 +46,10 @@ const SHOWN = 640, SAVED = 700, LOADING = 240;
 const TRIANGLES = 470000;
 // points on the longer side of what the depth model is given: finer finds more, and takes far more memory and time
 const MODEL = 770;
+// and of each close-up of a part of the panel, read after the whole to sharpen it
+const CLOSE = 518;
+/** The whole reading at the panel's own size, and what its close-ups add to it. */
+interface Fine { whole: Depth; add: Float32Array }
 const MARK_HELP = "Drag the four round marks around the part you want, then press Make 3D.";
 
 export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** a picture dropped on the page */ drop(file: File): void; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
@@ -63,8 +66,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; /** Mesh detail: the share of the triangles the panel could have */ share: number; /** how far each of the three filters is applied */ filters: Filters; mesh: PanelMesh | null;
     /** the coarse shape that moves while the depth is read, and since when */ loading: (PanelMesh & { since: number }) | null; note: string | null;
     /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
-    /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** how far the photo's lines are raised (below 0: cut), -1 to 1, and how faint a line is still found, 0 to 1 */ lines: number; detect: number;
-  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.1, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, lines: -0.5, detect: 0.3 };
+    /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** what the close-ups add to the depth, at the panel's own size; and how strongly it is used, 0 to 2 */ fine: Fine | null; sharp: number;
+  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.1, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 1.5 };
   const model = createDepthFrame();
   const marks = createCropMarks(document.body, host);
   /** the finish chosen here for the part with its photo (matte to start with) and without (null: the usual) */
@@ -91,7 +94,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   let run = 0;
   // Undo and redo in Scan 3 are its own: the work as it was before each thing the person did. The photos and depths are kept by reference.
   interface Then { work: typeof kept; colour: boolean; finish: typeof finish; /** kept only by a step that moved the light */ light: Light | null }
-  const past: Then[] = [], future: Then[] = [], depths = new WeakMap<Pixels, Depth | null>();
+  const past: Then[] = [], future: Then[] = [], depths = new WeakMap<Pixels, Depth | null>(), fines = new WeakMap<Pixels, Fine>();
   let lastKey = "", lastAt = 0;
   const corneredCopy = (c: Corners | null): Corners | null => c && (c.map((p) => [...p]) as Corners);
   const now_ = (light: boolean): Then => ({ work: { ...kept, marking: corneredCopy(kept.marking) }, colour, finish: { ...finish }, light: light ? host.light() : null });
@@ -113,12 +116,12 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const { reading } = kept;
     Object.assign(kept, then.work, { marking: corneredCopy(then.work.marking), reading, mesh: null, loading: null });
     const read_ = kept.source ? depths.get(kept.source) : undefined;
-    Object.assign(kept, { depth: read_ ?? null, failed: read_ === null });
+    Object.assign(kept, { depth: read_ ?? null, failed: read_ === null, fine: (kept.source && fines.get(kept.source)) ?? null });
     colour = then.colour; seen = colour ? 1 : 0;
     Object.assign(finish, then.finish);
     if (then.light) host.setLight(then.light);
     const [width, depth, thickness] = kept.sizes;
-    panel.lines(kept.lines, kept.detect);
+    panel.sharp(kept.sharp);
     panel.set(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
     if (kept.marking) return mark();
     marks.hide();
@@ -151,7 +154,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       make();
     },
     much: (share) => { remember("much"); kept.much = share; make(); },
-    lines: (raise, detect) => { remember(raise !== kept.lines ? "lines" : "detect"); Object.assign(kept, { lines: raise, detect }); make(); },
+    sharp: (amount) => { remember("sharp"); kept.sharp = amount; make(); },
     add: () => void add(),
     save: () => void save(),
     select: () => { remember(); mark(); },
@@ -184,33 +187,30 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   // the depth as measured points, and the depth with the shapes put to use: each worked out once
   const plates = new WeakMap<Depth, Plate>();
   let shaped: { depth: Depth; shapes: Shapes; full: Depth } | null = null;
+  let sharpened: { fine: Fine; sharp: number; depth: Depth } | null = null;
+  /** The depth with what the close-ups add. */
+  function seenDepth(): Depth {
+    const { depth, fine, sharp } = kept;
+    if (!fine || !sharp) return depth!;
+    if (sharpened?.fine !== fine || sharpened.sharp !== sharp) sharpened = { fine, sharp, depth: { ...fine.whole, data: fine.whole.data.map((v, i) => v + sharp * fine.add[i]!) } };
+    return sharpened.depth;
+  }
   function plate(): Plate {
-    const depth = kept.depth!;
+    const depth = seenDepth();
     let p = plates.get(depth);
     if (!p) plates.set(depth, (p = plateOf(kept.source!, kept.found!, depth)));
     return p;
   }
-  /** each picture's crests, found once, and the lines at the detection last asked for */
-  const crests = new WeakMap<Pixels, { all: Crests; at: number; lines: Depth }>();
-  function linesNow(): Depth | null {
-    const { source, found, depth, lines, detect } = kept;
-    if (!source || !found || !depth || !lines) return null;
-    let held = crests.get(source);
-    if (!held || held.at !== detect) {
-      const all = held?.all ?? crestsOf(source, found);
-      crests.set(source, (held = { all, at: detect, lines: linesOf(all, detect) }));
-    }
-    return held.lines;
-  }
   function depthNow(): Depth | null {
-    const { depth, shapes, much } = kept;
-    if (!depth) return null;
+    const { shapes, much } = kept;
+    if (!kept.depth) return null;
+    const depth = seenDepth();
     if (!shapes) return depth;
     let out = depth;
     if (shapes.zones.some((z) => z.on) && much) {
       if (shaped?.depth !== depth || shaped.shapes !== shapes) shaped = { depth, shapes, full: rebuilt(plate(), shapes, 1) };
-      const { full } = shaped, read_ = plate().z;
-      out = much === 1 ? full : { ...full, data: full.data.map((v, i) => read_[i]! + much * (v - read_[i]!)) };
+      const { full } = shaped, asRead = plate().z;
+      out = much === 1 ? full : { ...full, data: full.data.map((v, i) => asRead[i]! + much * (v - asRead[i]!)) };
     }
     return out;
   }
@@ -265,14 +265,22 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   /** ends the app's wait sign, while it is up for the depth */
   let reading_: (() => void) | null = null;
   function waits(on: boolean): void {
-    if (on) reading_ ??= host.wait("Reading the depth");
-    else { reading_?.(); reading_ = null; }
+    const label = on ? (kept.loading ? "Reading the depth" : "Sharpening the detail") : null;
+    if (label === waiting_) return;
+    reading_?.();
+    waiting_ = label;
+    reading_ = label === null ? null : host.wait(label);
   }
+  let waiting_: string | null = null;
+  /** Whether close-ups are still being read for the panel shown. */
+  const sharpening = (): boolean => kept.reading && !!kept.depth && !kept.fine;
+  /** how far the close-ups have got: read, and in all */
+  let close_: [number, number] = [0, 0];
   function show(note: string | null): void {
     kept.note = note;
     if (!active) return;
     const mesh = kept.loading ?? kept.mesh;
-    waits(!kept.marking && !!kept.loading);
+    waits(!kept.marking && (!!kept.loading || sharpening()));
     panel.show(note, kept.marking ? "marking" : kept.loading ? "waiting" : mesh ? "made" : "none", kept.cut, !!mesh);
     listShapes();
     if (kept.marking) { host.show(flatPhoto().part); return worn(1); }
@@ -289,7 +297,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     panel.close();
     host.show(null);
   }
-  const built = (long: number): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters, linesNow(), kept.lines), ...kept.sizes));
+  const built = (long: number): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters), ...kept.sizes));
   /** The panel with its lower left corner at the origin. */
   function cornered(mesh: PanelMesh): PanelMesh {
     const at = mesh.positions;
@@ -360,21 +368,44 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     kept.loading = null;
     kept.mesh = built(cells(fitting()));
     panel.count(kept.mesh.triangles.length / 3);
-    if (kept.depth) show("Drag to turn. The depth comes from the depth model.");
+    if (sharpening() && close_[1]) show(t("Sharpening the detail: close-up {0} of {1}.", close_[0] + 1, close_[1]));
+    else if (kept.depth) show("Drag to turn. The depth comes from the depth model.");
     else show("The depth model could not run. The depth is guessed from light and shade.");
   }
-  /** Ask the model for this panel's depth, once. */
+  /** Ask the model for this panel's depth, once: the whole of it, then close-ups of its parts to sharpen it. */
   async function read(): Promise<void> {
     const { source, found } = kept;
-    if (!source || !found || kept.depth || kept.reading || kept.failed) return;
+    if (!source || !found || kept.reading || kept.failed || (kept.depth && kept.fine)) return;
     kept.reading = true;
-    const depth = await model.read(inputOf(source, found.box, MODEL));
+    close_ = [0, 0];
+    let depth = kept.depth;
+    if (!depth) {
+      depth = await model.read(inputOf(source, found.box, MODEL));
+      depths.set(source, depth ?? null);
+      if (kept.source === source) {
+        Object.assign(kept, { depth, failed: !depth });
+        if (!kept.marking) { if (active && kept.loading) settle(); else { kept.loading = null; make(); } }
+      }
+    }
+    if (depth && active && kept.source === source) await sharpen(source, found, depth);
     kept.reading = false;
-    if (kept.source !== source) { depths.set(source, depth ?? null); return void read(); } // (another photo or other corners were chosen meanwhile)
-    depths.set(source, depth ?? null);
-    Object.assign(kept, { depth, failed: !depth });
-    if (kept.marking) return;
-    if (active && kept.loading) settle(); else { kept.loading = null; make(); }
+    if (kept.source !== source) return void read(); // (another photo or other corners were chosen meanwhile)
+    // (the wait sign and the words are put right)
+    if (active && !kept.marking && kept.depth) { if (kept.loading) waits(true); else make(); }
+  }
+  /** The close-ups read one at a time, until all are or the panel is left. */
+  async function sharpen(source: Pixels, found: Found, depth: Depth): Promise<void> {
+    const [bx, by, bw, bh] = found.box, whole = resized(depth, bw, bh), shape = fineShape(whole), boxes = closeUps(bw, bh);
+    for (const [k, box] of boxes.entries()) {
+      close_ = [k, boxes.length];
+      if (kept.source === source && !kept.marking && !kept.loading) show(t("Sharpening the detail: close-up {0} of {1}.", k + 1, boxes.length));
+      const got = await model.read(inputOf(source, [bx + box[0], by + box[1], box[2], box[3]], CLOSE));
+      if (!got || !active || kept.source !== source) return;
+      shape.add(box, got);
+    }
+    const fine = { whole, add: shape.done() };
+    fines.set(source, fine);
+    kept.fine = fine;
   }
   const wholePhoto = ({ w, h }: Photo): Corners => [[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]];
   /** The pixels the relief is made from, and which of them are panel. */
@@ -435,7 +466,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const picture = document.createElement("canvas");
     picture.width = w; picture.height = h;
     picture.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(cropPhoto(source, found.box).data), w, h), 0, 0);
-    Object.assign(kept, { corners, source, found, picture, depth: null, failed: false, loading: null, shapes: null });
+    Object.assign(kept, { corners, source, found, picture, depth: null, fine: null, failed: false, loading: null, shapes: null });
     make();
   }
   async function choose(): Promise<void> {

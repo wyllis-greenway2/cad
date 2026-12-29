@@ -7361,6 +7361,7 @@ export const TH: Record<string, string> = {
   "Put the bodies back together": "นำชิ้นงานกลับมารวมกัน",
   "Hexagon": "หกเหลี่ยม",
   "Across flats": "ระยะระหว่างด้านแบน",
-  "Line detection": "การตรวจจับเส้น",
-  "Line height": "ความสูงของเส้น",
+  "Sharp detail": "รายละเอียดคมชัด",
+  "Sharpening the detail": "กำลังเพิ่มความคมของรายละเอียด",
+  "Sharpening the detail: close-up {0} of {1}.": "กำลังเพิ่มความคมของรายละเอียด: ภาพใกล้ {0} จาก {1}",
 };

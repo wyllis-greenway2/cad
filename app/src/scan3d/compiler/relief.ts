@@ -46,7 +46,7 @@ export function findPanel({ data, w, h }: Pixels): Found {
 }
 
 /** The mean over a square of side 2r+1 round each point (the edge's value carried on past the edge). */
-function blur(a: Float32Array, w: number, h: number, r: number): Float32Array {
+export function blur(a: Float32Array, w: number, h: number, r: number): Float32Array {
   const pass = (from: Float32Array, count: number, length: number, step: number, next: number): Float32Array => {
     const to = new Float32Array(from.length);
     for (let line = 0; line < count; line++) {
@@ -103,10 +103,7 @@ function sampled({ data, w, h }: Depth, nx: number, ny: number, inside: Uint8Arr
   return out.map((d, k) => d - (a * ((k % (nx + 1)) / nx - 0.5) + b * (((k / (nx + 1)) | 0) / ny - 0.5) + c));
 }
 
-/** How far a line is pressed in or raised at full strength, where 1 is the depth asked for. */
-const LINE = 0.14;
-
-export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0, boost = 1, filters: Filters = NO_FILTERS, lines: { data: Float32Array; w: number; h: number } | null = null, raise = 0): Relief {
+export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0, boost = 1, filters: Filters = NO_FILTERS): Relief {
   const [bx, by, bw, bh] = found.box;
   const k = Math.min(1, long / Math.max(bw, bh));
   const nx = Math.max(2, Math.round(bw * k)), ny = Math.max(2, Math.round(bh * k)), w = nx + 1, n = w * (ny + 1);
@@ -141,23 +138,11 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
     }
     height = boosted(filtered(model, inside, w, ny + 1, filters), inside, w, ny + 1, Math.round(side / 30), boost);
   } else height = filtered(height, inside, w, ny + 1, filters);
-  // the photo's lines, each pressed in or raised by the same amount
-  if (lines && raise !== 0) for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-    const cx = (i / nx) * (lines.w - 1), cy = (j / ny) * (lines.h - 1), half = (0.5 * (lines.w - 1)) / nx;
-    let sum = 0, count = 0;
-    for (let y = Math.max(0, Math.round(cy - half)); y <= Math.min(lines.h - 1, Math.round(cy + half)); y++) for (let x = Math.max(0, Math.round(cx - half)); x <= Math.min(lines.w - 1, Math.round(cx + half)); x++) { sum += lines.data[y * lines.w + x]!; count++; }
-    const at = j * w + i;
-    if (inside[at] && count) height[at] = height[at]! + LINE * raise * (sum / count);
-  }
-  // Smooth all last, so that it smooths everything, the lines too (with a model's depth; without one the light was smoothed above)
+  // Smooth all last, so that it smooths everything (with a model's depth; without one the light was smoothed above)
   if (depth && smoothing > 0) {
     const r = Math.round(smoothing * side / 200), sum = blur(blur(height.map((v, i) => (inside[i] ? v : 0)), w, ny + 1, r), w, ny + 1, r), count = blur(blur(Float32Array.from(inside), w, ny + 1, r), w, ny + 1, r);
     height = height.map((v, i) => (inside[i] ? sum[i]! / Math.max(1e-6, count[i]!) : v));
   }
-  // and all of it stands on 0 again
-  let low = 0;
-  for (let i = 0; i < n; i++) if (inside[i]) low = Math.min(low, height[i]!);
-  if (low < 0) height = height.map((v, i) => (inside[i] ? v - low : v));
   return { nx, ny, height, inside };
 }
 

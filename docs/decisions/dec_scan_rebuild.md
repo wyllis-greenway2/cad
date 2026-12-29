@@ -30,7 +30,7 @@ AI's, **not reviewed**:
 - **Round rim**: the ring's broad height is made the same all round about its own centre, its detail kept, and the photo's carving laid on.
 - **Mirror**: single raised shapes that are all but their own mirror image are drawn toward it, each about its own middle; never a whole
   block. Listed and left unticked.
-- **Feature lines** are replaced (`in_3937`: they drew lines all over smooth surfaces) by the lines of `compiler/cuts.ts` (`dec_scan3d`; **Deep cuts** was tried between and rejected, `in_3938`).
+- **Feature lines** are gone (`in_3939`, and what was tried in their place): detail comes from the depth model's close-ups (`dec_scan3d`).
 - **Rebuild**: how far from the depth as read (0) to the shapes (100, the start).
 
 **Said by the owner while trying it:** copies averaged washed the flower out and obvious repeats were missed (`in_3858`); a bead was added

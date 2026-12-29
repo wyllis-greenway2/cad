@@ -7361,6 +7361,7 @@ export const EN: readonly string[] = [
   "Put the bodies back together",
   "Hexagon",
   "Across flats",
-  "Line detection",
-  "Line height",
+  "Sharp detail",
+  "Sharpening the detail",
+  "Sharpening the detail: close-up {0} of {1}.",
 ];

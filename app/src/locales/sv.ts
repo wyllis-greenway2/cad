@@ -7361,6 +7361,7 @@ export const SV: Record<string, string> = {
   "Put the bodies back together": "Sätt ihop kropparna igen",
   "Hexagon": "Sexkant",
   "Across flats": "Nyckelvidd",
-  "Line detection": "Linjeidentifiering",
-  "Line height": "Linjehöjd",
+  "Sharp detail": "Skarpa detaljer",
+  "Sharpening the detail": "Skärper detaljerna",
+  "Sharpening the detail: close-up {0} of {1}.": "Skärper detaljerna: närbild {0} av {1}.",
 };

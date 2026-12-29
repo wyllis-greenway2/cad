@@ -7361,6 +7361,7 @@ export const TR: Record<string, string> = {
   "Put the bodies back together": "Gövdeleri yeniden bir araya getir",
   "Hexagon": "Altıgen",
   "Across flats": "Anahtar ağzı",
-  "Line detection": "Çizgi algılama",
-  "Line height": "Çizgi yüksekliği",
+  "Sharp detail": "Keskin ayrıntı",
+  "Sharpening the detail": "Ayrıntı keskinleştiriliyor",
+  "Sharpening the detail: close-up {0} of {1}.": "Ayrıntı keskinleştiriliyor: yakın çekim {0}/{1}.",
 };

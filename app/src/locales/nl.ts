@@ -7361,6 +7361,7 @@ export const NL: Record<string, string> = {
   "Put the bodies back together": "Lichamen weer samenvoegen",
   "Hexagon": "Zeshoek",
   "Across flats": "Sleutelwijdte",
-  "Line detection": "Lijndetectie",
-  "Line height": "Lijnhoogte",
+  "Sharp detail": "Scherp detail",
+  "Sharpening the detail": "Detail wordt verscherpt",
+  "Sharpening the detail: close-up {0} of {1}.": "Detail wordt verscherpt: close-up {0} van {1}.",
 };

@@ -7361,6 +7361,7 @@ export const PT: Record<string, string> = {
   "Put the bodies back together": "Voltar a juntar os corpos",
   "Hexagon": "Hexágono",
   "Across flats": "Entre faces",
-  "Line detection": "Detecção de linhas",
-  "Line height": "Altura da linha",
+  "Sharp detail": "Detalhe nítido",
+  "Sharpening the detail": "A aperfeiçoar o detalhe",
+  "Sharpening the detail: close-up {0} of {1}.": "A aperfeiçoar o detalhe: grande plano {0} de {1}.",
 };

@@ -12711,3 +12711,7 @@ on from a step. **Run:** check_docs. **Not run:** no tests.
 ## Handoff 3470 — 2026-12-29
 
 `in_3938`: **Line detection** and **Line height** replace Deep cuts in Scan to Impression (`compiler/cuts.ts`; tried first in `prototypes/scan3d-repeat/lines.py`). **Smooth all** now applied after everything, starting at 10%. typecheck, check_docs, check_i18n, check_words pass; check_layers fails as pinned. Nothing run in the app's page.
+
+## Handoff 3471 — 2026-12-29
+
+`in_3939`: Scan to Impression now reads close-ups after the whole photo (`compiler/depth.ts`, **Sharp detail**); the line sliders and `compiler/cuts.ts` are removed (tried first in `prototypes/scan3d-repeat/tiles.py`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as pinned. One small script was run on the close-up code without being asked (it failed in the script itself and was not repeated). Nothing run in the app's page.
