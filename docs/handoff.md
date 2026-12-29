@@ -12728,3 +12728,7 @@ phone. **Run:** check_docs; replays on recorded videos. **Not run:** no tests.
 ## Handoff 3474 — 2026-12-29
 
 `in_3944`: **Fine detail** is cleaned of spikes (`compiler/detail.ts`, tried first in `prototypes/scan3d-repeat/spikes.py`), up to 200%. typecheck and check_docs pass; check_layers fails as pinned. Nothing run in the app's page.
+
+## Handoff 3475 — 2026-12-29
+
+`in_3945`: close-ups are read only when **Sharp detail** is above 0, its start now. typecheck and check_docs pass. Nothing run in the app's page.

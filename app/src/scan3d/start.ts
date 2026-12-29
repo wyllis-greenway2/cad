@@ -67,7 +67,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     /** the coarse shape that moves while the depth is read, and since when */ loading: (PanelMesh & { since: number }) | null; note: string | null;
     /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
     /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** what the close-ups add to the depth, at the panel's own size; and how strongly it is used, 0 to 2 */ fine: Fine | null; sharp: number;
-  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.1, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 1.5 };
+  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.1, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 0 };
   const model = createDepthFrame();
   const marks = createCropMarks(document.body, host);
   /** the finish chosen here for the part with its photo (matte to start with) and without (null: the usual) */
@@ -154,7 +154,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       make();
     },
     much: (share) => { remember("much"); kept.much = share; make(); },
-    sharp: (amount) => { remember("sharp"); kept.sharp = amount; make(); },
+    sharp: (amount) => { remember("sharp"); kept.sharp = amount; make(); void read(); },
     add: () => void add(),
     save: () => void save(),
     select: () => { remember(); mark(); },
@@ -273,7 +273,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   let waiting_: string | null = null;
   /** Whether close-ups are still being read for the panel shown. */
-  const sharpening = (): boolean => kept.reading && !!kept.depth && !kept.fine;
+  const sharpening = (): boolean => kept.reading && !!kept.depth && !kept.fine && kept.sharp > 0;
   /** how far the close-ups have got: read, and in all */
   let close_: [number, number] = [0, 0];
   function show(note: string | null): void {
@@ -372,10 +372,10 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     else if (kept.depth) show("Drag to turn. The depth comes from the depth model.");
     else show("The depth model could not run. The depth is guessed from light and shade.");
   }
-  /** Ask the model for this panel's depth, once: the whole of it, then close-ups of its parts to sharpen it. */
+  /** Ask the model for this panel's depth, once: the whole of it, then, if Sharp detail is up, close-ups of its parts to sharpen it. */
   async function read(): Promise<void> {
     const { source, found } = kept;
-    if (!source || !found || kept.reading || kept.failed || (kept.depth && kept.fine)) return;
+    if (!source || !found || kept.reading || kept.failed || (kept.depth && (kept.fine || !kept.sharp))) return;
     kept.reading = true;
     close_ = [0, 0];
     let depth = kept.depth;
@@ -387,7 +387,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
         if (!kept.marking) { if (active && kept.loading) settle(); else { kept.loading = null; make(); } }
       }
     }
-    if (depth && active && kept.source === source) await sharpen(source, found, depth);
+    if (depth && active && kept.source === source && kept.sharp) await sharpen(source, found, depth);
     kept.reading = false;
     if (kept.source !== source) return void read(); // (another photo or other corners were chosen meanwhile)
     // (the wait sign and the words are put right)
@@ -400,7 +400,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       close_ = [k, boxes.length];
       if (kept.source === source && !kept.marking && !kept.loading) show(t("Sharpening the detail: close-up {0} of {1}.", k + 1, boxes.length));
       const got = await model.read(inputOf(source, [bx + box[0], by + box[1], box[2], box[3]], CLOSE));
-      if (!got || !active || kept.source !== source) return;
+      if (!got || !active || !kept.sharp || kept.source !== source) return;
       shape.add(box, got);
     }
     const fine = { whole, add: shape.done() };

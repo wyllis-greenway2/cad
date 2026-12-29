@@ -22,8 +22,8 @@ what it would take away, and nothing is made until **Make 3D**. **Fine detail** 
 nothing) adds the light's finer part to the model's shape, cleaned
 (`compiler/detail.ts`: no spikes, smoothed along each ridge, tops levelled), up to 200%. **Detail depth** (100% is the model as it is) makes the relief within each
 area deeper or shallower and leaves the broad shape. **Smooth features** (ripples go, steps stay), **Flat background** (what is nearly on the floor is laid flat) and **Crisp cuts** (slopes
-become walls) and **Even depth** (the depth scale evened so high points meet one top and low points one floor, the carving kept) start at nothing and work on the depth already read (`compiler/filters.ts`); pushed far they damage the carving. **Mesh detail** builds the panel from the depth with fewer triangles (5 to 100%), and shows how many. After the whole photo is read, the depth model is given close-ups of its parts, and the finer shape they show is added (**Sharp detail**, 0 to 200%,
-starting at 150%; `compiler/depth.ts`). This takes several times as long as the first reading.
+become walls) and **Even depth** (the depth scale evened so high points meet one top and low points one floor, the carving kept) start at nothing and work on the depth already read (`compiler/filters.ts`); pushed far they damage the carving. **Mesh detail** builds the panel from the depth with fewer triangles (5 to 100%), and shows how many. With **Sharp detail** turned up (0 to 200%, starting at 0), the depth model is also given close-ups of the panel's parts, and the finer shape they
+show is added (`compiler/depth.ts`). This takes several times as long as the first reading.
 **Depth** is a slider; **Smooth all** smooths the whole, after everything else. **Done** adds the panel to the model. **Adjust photo** goes back to the photo and its marks, with the panel's rows still below.
 The app's own wait sign is up while the depth is read and while shapes are looked for.
 

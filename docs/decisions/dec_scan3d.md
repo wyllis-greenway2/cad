@@ -77,6 +77,8 @@ not settled (`docs/sources/README.md`), so it waits for the human's word.
 **Fine detail cleaned** (`in_3944`, the human's idea; the method the AI's, `compiler/detail.ts`): no lone specks, smoothed along each ridge and groove and
 not across, faint grain to nothing, tops levelled; the dial goes to 200%.
 
+**Speed** (`in_3945`; the choice the AI's): close-ups are read only when **Sharp detail** is turned up, and it starts at 0.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.
