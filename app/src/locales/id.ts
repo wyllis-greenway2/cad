@@ -7361,5 +7361,6 @@ export const ID: Record<string, string> = {
   "Put the bodies back together": "Satukan kembali bodi",
   "Hexagon": "Segi enam",
   "Across flats": "Jarak antar sisi",
-  "Deep cuts": "Potongan dalam",
+  "Line detection": "Deteksi garis",
+  "Line height": "Tinggi garis",
 };

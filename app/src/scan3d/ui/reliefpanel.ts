@@ -10,7 +10,7 @@ export interface ReliefTyped { width: string; depth: string; thickness: string }
 /** How far each filter is applied, 0 to 1. */
 export interface Filters { edges: number; ground: number; crisp: number; even: number }
 export interface ReliefSays {
-  /** look for shapes; one ticked or unticked; how far to rebuild them, 0 to 1 */ find(): void; shape(index: number, on: boolean): void; pick(index: number, choice: number): void; much(share: number): void; /** how deep the photo's grooves are cut, 0 to 1 */ lines(share: number): void;
+  /** look for shapes; one ticked or unticked; how far to rebuild them, 0 to 1 */ find(): void; shape(index: number, on: boolean): void; pick(index: number, choice: number): void; much(share: number): void; /** how far the photo's lines are raised (below 0: cut), -1 to 1, and how faint a line is still found, 0 to 1 */ lines(raise: number, detection: number): void;
   choose(): void; /** a size, the smoothing, the fine detail the detail depth, the mesh detail or a filter changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, filters: Filters): void;
   /** the person wants to choose the part of the photo again */ select(): void; /** the part marked is to be made */ make(): void;
   /** the background cut away, or not */ cut(on: boolean): void; /** the photo worn on the panel, or not */ colour(on: boolean): void; add(): void; save(): void; close(): void; step(which: "undo" | "redo"): void;
@@ -72,8 +72,10 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   // the filters, each from nothing to its whole strength
   const filter = (label: string) => slider(label, 0, 100, 5, percent, () => changed());
   const edges = filter(t("Smooth features")), ground = filter(t("Flat background")), crisp = filter(t("Crisp cuts")), even = filter(t("Even depth"));
-  const grooves = slider(t("Deep cuts"), 0, 100, 5, percent, () => say.lines(grooves.now() / 100));
-  grooves.set(50);
+  const lined = (): void => say.lines(high.now() / 100, detect.now() / 100);
+  const detect = slider(t("Line detection"), 0, 100, 5, percent, lined);
+  const high = slider(t("Line height"), -100, 100, 5, (v) => `${v > 0 ? "+" : ""}${v}%`, lined);
+  detect.set(30); high.set(-50);
   const filtersNow = (): Filters => ({ edges: edges.now() / 100, ground: ground.now() / 100, crisp: crisp.now() / 100, even: even.now() / 100 });
   /** The depth's slider goes to this, further than usual if it has to. */
   const setDepth = (typed: string): void => { const mm = typedLength(typed) ?? 20; deep.input.max = String(Math.max(100, Math.ceil(mm))); deep.set(mm); };
@@ -84,7 +86,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   };
   const width = box(), thickness = box();
   const sizes = [panelRow(t("Width"), width, unitName("mm")), panelRow(t("Thickness"), thickness, unitName("mm"))];
-  smooth.set(40); fine.set(0); deeper.set(100); coarse.set(SHARES.length - 1);
+  smooth.set(10); fine.set(0); deeper.set(100); coarse.set(SHARES.length - 1);
   for (const f of [edges, ground, crisp, even]) f.set(0);
   const triangles = document.createElement("div");
   triangles.style.cssText = `color:${C.faded};text-align:right`;
@@ -134,7 +136,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   // the rows of the part, by what they change; they stay below the photo's own while the part's photo is adjusted
   const ofPanel = [
     sectionTitle(t("Size")), ...sizes.map((r) => r.el),
-    sectionTitle(t("Shape")), deep.row.el, grooves.row.el, deeper.row.el, even.row.el, ground.row.el, crisp.row.el, fine.row.el,
+    sectionTitle(t("Shape")), deep.row.el, detect.row.el, high.row.el, deeper.row.el, even.row.el, ground.row.el, crisp.row.el, fine.row.el,
     sectionTitle(t("Smooth")), smooth.row.el, edges.row.el,
     find, drawing, list, rebuildRow.el, coarse.row.el, triangles,
     sectionTitle(t("View")), colourRow.el, ...looking.els,
@@ -156,8 +158,8 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
       smooth.set(Math.round(smoothing * 100)); fine.set(Math.round(detail * 100)); deeper.set(Math.round(boost * 100));
       colour.checked = photo;
     },
-    /** The Deep cuts slider shows this. */
-    cuts(amount: number): void { grooves.set(Math.round(amount * 100)); },
+    /** The lines' sliders show these. */
+    lines(raise: number, detection: number): void { high.set(Math.round(raise * 100)); detect.set(Math.round(detection * 100)); },
     /** The shapes found (null: not looked for, and the button offers to), over this photo, and how far they are rebuilt. `can`: there is a depth to look in. */
     shapes(seen: ShapeSeen[] | null, photo: HTMLCanvasElement | null, much: number, can: boolean): void {
       seenShapes = seen; photoOf = photo;

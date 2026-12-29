@@ -7361,5 +7361,6 @@ export const FI: Record<string, string> = {
   "Put the bodies back together": "Laita kappaleet takaisin yhteen",
   "Hexagon": "Kuusikulmio",
   "Across flats": "Avainväli",
-  "Deep cuts": "Syvät leikkaukset",
+  "Line detection": "Viivojen tunnistus",
+  "Line height": "Viivan korkeus",
 };

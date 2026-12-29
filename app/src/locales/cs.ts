@@ -7361,5 +7361,6 @@ export const CS: Record<string, string> = {
   "Put the bodies back together": "Dát tělesa zase dohromady",
   "Hexagon": "Šestiúhelník",
   "Across flats": "Přes plochy",
-  "Deep cuts": "Hluboké řezy",
+  "Line detection": "Detekce linií",
+  "Line height": "Výška linií",
 };

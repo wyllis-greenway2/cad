@@ -12707,3 +12707,7 @@ on from a step. **Run:** check_docs. **Not run:** no tests.
 ## Handoff 3469 — 2026-12-29
 
 `in_3937`: **Deep cuts** replaces Feature lines in Scan to Impression (`compiler/cuts.ts`; tried first in `prototypes/scan3d-repeat/cuts.py`), grid up to 640. typecheck, check_docs, check_i18n, check_words pass; check_layers fails as pinned. Nothing run in the app's page.
+
+## Handoff 3470 — 2026-12-29
+
+`in_3938`: **Line detection** and **Line height** replace Deep cuts in Scan to Impression (`compiler/cuts.ts`; tried first in `prototypes/scan3d-repeat/lines.py`). **Smooth all** now applied after everything, starting at 10%. typecheck, check_docs, check_i18n, check_words pass; check_layers fails as pinned. Nothing run in the app's page.

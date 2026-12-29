@@ -43,3 +43,7 @@ no area stretched more than three times. Learned (AI's eye, 8 photos, shaded ren
 photo, shaded renders): reading the model finer (1036) barely helps; cutting where the photo is a good deal darker than its surroundings,
 with a fixed floor so grain stays under it, brings the grooves back sharp and deep and leaves smooth boards nearly smooth. Some speckle on
 glossy rounded parts; small raised beads (flower petals) are not helped. Built into the app in place of Feature lines.
+
+**Lines of one height** (`lines.py`): Deep cuts made smooth parts rough and the depth jumpy (the owner). Learned (one photo, AI's eye): thin
+crests of the photo's dark lines, with a detection threshold, each stamped by the same amount on the model's smooth surface, leave the boards
+smooth at the lower settings; high detection brings the grain back. Built into the app in place of Deep cuts.

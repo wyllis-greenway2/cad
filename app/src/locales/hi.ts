@@ -7361,5 +7361,6 @@ export const HI: Record<string, string> = {
   "Put the bodies back together": "बॉडी को वापस साथ रखें",
   "Hexagon": "षट्भुज",
   "Across flats": "फलकों के आर-पार",
-  "Deep cuts": "गहरे कट",
+  "Line detection": "रेखा पहचान",
+  "Line height": "रेखा की ऊँचाई",
 };

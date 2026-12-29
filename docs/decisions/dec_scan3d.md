@@ -67,8 +67,9 @@ area stretched more than three times.
 **Adjust photo** keeps the panel's rows below. The AI's choices, not reviewed: the headings Size, Shape, Smooth, View; matte-or-gloss and Back to default
 kept; Depth from 1 to 100 mm. This replaces the Depth model box, the light sliders and those names above.
 
-**Deep cuts** (`in_3937`, the human's complaint; the fix the AI's): a slider, half to start with, that cuts where the photo is a good deal darker than its
-surroundings, after all smoothing, in place of Feature lines. The panel's grid on the screen goes up to 640 cells on the longer side.
+**Lines** (`in_3938`, the human's design; the numbers the AI's): the photo's dark lines are found as thin curves, **Line detection** sets how faint a line is
+taken, and **Line height** pulls them all down or up by the same amount on the model's smooth surface. **Smooth all** is applied last, to everything.
+The panel's grid on the screen goes up to 640 cells on the longer side.
 
 ## Rationale
 

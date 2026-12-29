@@ -7361,5 +7361,6 @@ export const DA: Record<string, string> = {
   "Put the bodies back together": "Sæt legemerne sammen igen",
   "Hexagon": "Sekskant",
   "Across flats": "Nøglevidde",
-  "Deep cuts": "Dybe snit",
+  "Line detection": "Linjeregistrering",
+  "Line height": "Linjehøjde",
 };

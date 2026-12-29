@@ -7361,5 +7361,6 @@ export const NL: Record<string, string> = {
   "Put the bodies back together": "Lichamen weer samenvoegen",
   "Hexagon": "Zeshoek",
   "Across flats": "Sleutelwijdte",
-  "Deep cuts": "Diepe sneden",
+  "Line detection": "Lijndetectie",
+  "Line height": "Lijnhoogte",
 };

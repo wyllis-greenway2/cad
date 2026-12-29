@@ -7361,5 +7361,6 @@ export const IT: Record<string, string> = {
   "Put the bodies back together": "Rimetti insieme i corpi",
   "Hexagon": "Esagono",
   "Across flats": "Tra le facce",
-  "Deep cuts": "Tagli profondi",
+  "Line detection": "Rilevamento linee",
+  "Line height": "Altezza linee",
 };

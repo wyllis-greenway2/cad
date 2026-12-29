@@ -7361,5 +7361,6 @@ export const ZH: Record<string, string> = {
   "Put the bodies back together": "把实体放回原处",
   "Hexagon": "六边形",
   "Across flats": "对边宽度",
-  "Deep cuts": "深刻线",
+  "Line detection": "线条检测",
+  "Line height": "线条高度",
 };

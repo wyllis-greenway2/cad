@@ -7361,5 +7361,6 @@ export const BN: Record<string, string> = {
   "Put the bodies back together": "বডিগুলো আবার একসাথে রাখুন",
   "Hexagon": "ষড়ভুজ",
   "Across flats": "সমতল থেকে সমতল",
-  "Deep cuts": "গভীর কাট",
+  "Line detection": "রেখা শনাক্তকরণ",
+  "Line height": "রেখার উচ্চতা",
 };

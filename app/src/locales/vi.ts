@@ -7361,5 +7361,6 @@ export const VI: Record<string, string> = {
   "Put the bodies back together": "Đưa các khối về lại",
   "Hexagon": "Lục giác",
   "Across flats": "Khoảng cách hai mặt",
-  "Deep cuts": "Đường cắt sâu",
+  "Line detection": "Phát hiện đường nét",
+  "Line height": "Độ cao đường nét",
 };

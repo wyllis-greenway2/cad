@@ -7361,5 +7361,6 @@ export const ZHTW: Record<string, string> = {
   "Put the bodies back together": "把實體放回原處",
   "Hexagon": "六邊形",
   "Across flats": "對邊寬度",
-  "Deep cuts": "深刻線",
+  "Line detection": "線條偵測",
+  "Line height": "線條高度",
 };

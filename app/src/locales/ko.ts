@@ -7361,5 +7361,6 @@ export const KO: Record<string, string> = {
   "Put the bodies back together": "바디를 다시 모으기",
   "Hexagon": "육각형",
   "Across flats": "맞변 거리",
-  "Deep cuts": "깊은 절삭",
+  "Line detection": "선 감지",
+  "Line height": "선 높이",
 };

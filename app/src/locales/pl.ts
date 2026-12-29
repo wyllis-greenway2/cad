@@ -7361,5 +7361,6 @@ export const PL: Record<string, string> = {
   "Put the bodies back together": "Złóż bryły z powrotem",
   "Hexagon": "Sześciokąt",
   "Across flats": "Między ściankami",
-  "Deep cuts": "Głębokie cięcia",
+  "Line detection": "Wykrywanie linii",
+  "Line height": "Wysokość linii",
 };

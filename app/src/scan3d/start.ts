@@ -5,7 +5,7 @@ import { readPhoto, cropPhoto, type Photo } from "../platform/photo.ts";
 import type { Session } from "../interaction/session.ts";
 import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
 import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels } from "./compiler/relief.ts";
-import { deepCuts } from "./compiler/cuts.ts";
+import { crestsOf, linesOf, type Crests } from "./compiler/cuts.ts";
 import { NO_FILTERS, type Filters } from "./compiler/filters.ts";
 import { stlOf, glbOf } from "./compiler/files.ts";
 import { straighten, over, type Corners } from "./compiler/straighten.ts";
@@ -63,8 +63,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; /** Mesh detail: the share of the triangles the panel could have */ share: number; /** how far each of the three filters is applied */ filters: Filters; mesh: PanelMesh | null;
     /** the coarse shape that moves while the depth is read, and since when */ loading: (PanelMesh & { since: number }) | null; note: string | null;
     /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
-    /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** how deep the photo's grooves are cut, 0 to 1 */ lines: number;
-  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, lines: 0.5 };
+    /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** how far the photo's lines are raised (below 0: cut), -1 to 1, and how faint a line is still found, 0 to 1 */ lines: number; detect: number;
+  } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.1, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, lines: -0.5, detect: 0.3 };
   const model = createDepthFrame();
   const marks = createCropMarks(document.body, host);
   /** the finish chosen here for the part with its photo (matte to start with) and without (null: the usual) */
@@ -118,7 +118,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     Object.assign(finish, then.finish);
     if (then.light) host.setLight(then.light);
     const [width, depth, thickness] = kept.sizes;
-    panel.cuts(kept.lines);
+    panel.lines(kept.lines, kept.detect);
     panel.set(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
     if (kept.marking) return mark();
     marks.hide();
@@ -151,7 +151,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       make();
     },
     much: (share) => { remember("much"); kept.much = share; make(); },
-    lines: (share) => { remember("lines"); kept.lines = share; make(); },
+    lines: (raise, detect) => { remember(raise !== kept.lines ? "lines" : "detect"); Object.assign(kept, { lines: raise, detect }); make(); },
     add: () => void add(),
     save: () => void save(),
     select: () => { remember(); mark(); },
@@ -190,14 +190,17 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (!p) plates.set(depth, (p = plateOf(kept.source!, kept.found!, depth)));
     return p;
   }
-  /** the grooves of each picture, found once */
-  const grooves = new WeakMap<Pixels, Depth>();
-  function cutsNow(): Depth | null {
-    const { source, found, depth, lines } = kept;
+  /** each picture's crests, found once, and the lines at the detection last asked for */
+  const crests = new WeakMap<Pixels, { all: Crests; at: number; lines: Depth }>();
+  function linesNow(): Depth | null {
+    const { source, found, depth, lines, detect } = kept;
     if (!source || !found || !depth || !lines) return null;
-    let cuts = grooves.get(source);
-    if (!cuts) grooves.set(source, (cuts = deepCuts(source, found)));
-    return cuts;
+    let held = crests.get(source);
+    if (!held || held.at !== detect) {
+      const all = held?.all ?? crestsOf(source, found);
+      crests.set(source, (held = { all, at: detect, lines: linesOf(all, detect) }));
+    }
+    return held.lines;
   }
   function depthNow(): Depth | null {
     const { depth, shapes, much } = kept;
@@ -286,7 +289,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     panel.close();
     host.show(null);
   }
-  const built = (long: number): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters, cutsNow(), kept.lines), ...kept.sizes));
+  const built = (long: number): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters, linesNow(), kept.lines), ...kept.sizes));
   /** The panel with its lower left corner at the origin. */
   function cornered(mesh: PanelMesh): PanelMesh {
     const at = mesh.positions;
