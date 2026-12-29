@@ -702,3 +702,13 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Metropolitan Museum collection API search (https://collectionapi.metmuseum.org/public/collection/v1/search) | tried: 410 Gone |  | nothing | `prototypes/carving-tiles/README.md` |
 | Smithsonian 3D, Hiram Powers, "Model of the Greek Slave", low resolution OBJ and scene picture (https://3d-api.si.edu); files not kept in the repository | downloaded, 2026-12-28 | open access as the Smithsonian offers it; its terms page not read | a statue to try Spray paint on | `dec_spray_paint` |
 | Cleveland Museum of Art, "Aphrodite" 1927.489 and "Venus" 1950.578, pictures (https://openaccess-api.clevelandart.org); files not kept | downloaded, 2026-12-28 | marked CC0 by the museum's listing | pictures to cut stickers from | `dec_spray_paint` |
+
+## Italian Renaissance source material (`in_3936`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Internet Archive records and sample pages: gri_33125011666225 (Nicolai 1888), ornamentaldetail00blakuoft (Blakeslee) (https://archive.org/details/gri_33125011666225) | read | NOT_IN_COPYRIGHT; Blakeslee: none stated | Renaissance source material; one plate made into a tile | `docs/catalog/renaissance_sources.md` |
+| Internet Archive records: wohnungskulturun00schouoft, italianrenaissan00boderich, furnitureinterio00scho (https://archive.org/details/wohnungskulturun00schouoft) | record read | NOT_IN_COPYRIGHT for the first two; third none | Renaissance source material | `docs/catalog/renaissance_sources.md` |
+| Politecnico di Torino, Arte italiana decorativa e industriale (https://digit.biblio.polito.it/5560/) | searched | CC BY-NC-SA | warned against | `docs/catalog/renaissance_sources.md` |
+| Cleveland Museum of Art and Met open access records for Italian Renaissance ornament (https://openaccess-api.clevelandart.org/api/artworks/) | read | CC0 / per object | Renaissance source material | `docs/catalog/renaissance_sources.md` |
+| Universitätsbibliothek Heidelberg, terms for digital images (https://digi.ub.uni-heidelberg.de/en/bpd/projekt/nutzungsbedingungen.html) | searched | per volume | nothing | `docs/catalog/renaissance_sources.md` |

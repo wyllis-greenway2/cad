@@ -12693,3 +12693,8 @@ A statue scan would not import (`in_3933`): 5 edges under 0.003 mm shared by fou
 ## Handoff 3466 — 2026-12-29
 
 `in_3935`: the picture opens over the whole window (`app/src/paint/ui/picture.ts`): wheel zooms, drag pans, Ctrl and wheel size the circle, a press takes a sticker or a colour. "Reuse the regular menu" not built: asked which menu is meant (the right-click ring, as a drawing sheet swaps in its own, or the bar as sculpting has). Read checks only; never run in a browser.
+
+## Handoff 3467 — 2026-12-29
+
+`in_3936`: Renaissance source material found (`docs/catalog/renaissance_sources.md`); Internet Archive hosts added to the `cad` environment
+(approved on the card). **Run:** the tile script on one plate, check_docs. **Not run:** no tests, nothing in the app.

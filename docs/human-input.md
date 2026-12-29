@@ -16873,3 +16873,8 @@ This session works on the main line from here on.
 Spray paint uses the regular menu; its picture can be opened full screen, zoomed, panned and picked from.
 
 > Okay so why don't we just reuse the regular menu for the spray paint thing? also I think it needs to have an option to open the image full screen so you can zoom in and pan and select portions of it for color picking or for stickers
+
+## in_3936 — 2026-12-29 — directive
+Asking where catalog pictures can come from without licence trouble.
+
+> Okay I think we need a source of really good sketches and patterns from real stuff. Is there any book or website or catlog full of Italian renaissance wood carving sketches or photographs or prints? Were can we get a good source of material that doesn't have license problems if we want to use it?

@@ -1,0 +1,18 @@
+# Italian Renaissance source material that can be shipped
+
+Asked in `in_3936`. Found by the AI, 2026-12-29; not a lawyer's opinion.
+
+| Source | What it holds | Rights as the source gives them | Seen |
+|---|---|---|---|
+| H. G. Nicolai, *Das Ornament der italienischen Kunst des XV. Jahrhunderts*, Dresden 1888 (https://archive.org/details/gri_33125011666225) | photographic plates: carved pilasters, friezes, panels, doors, choir stalls, much of it marble | Internet Archive: NOT_IN_COPYRIGHT | sample plates |
+| A. L. Blakeslee, *Ornamental Details of the Italian Renaissance*, New York c. 1920 (https://archive.org/details/ornamentaldetail00blakuoft) | measured line drawings: friezes, pilasters, rosettes | no statement; published in the US before 1931 (date as catalogued, "[1920]"); the author's dates not checked | sample plates |
+| F. Schottmüller, *Wohnungskultur und Möbel der italienischen Renaissance*, 1921 (https://archive.org/details/wohnungskulturun00schouoft) | photographs of furniture and interiors | NOT_IN_COPYRIGHT | record only |
+| W. von Bode, *Italian Renaissance Furniture*, 1921 (https://archive.org/details/italianrenaissan00boderich) | photographs of furniture | NOT_IN_COPYRIGHT | record only |
+| Cleveland Museum of Art, Open Access | grotesque engravings (Nicoletto da Modena and others), carved chests | CC0, per object | thumbnails |
+| Metropolitan Museum, Open Access | ornament engravings and woodwork | per object: check `isPublicDomain` (one set of grotesques is not) | two records |
+
+**Not to take from as they are:** the Turin Polytechnic scans of *Arte italiana decorativa e industriale* (1890-1911), a very rich set of plates, are
+offered as CC BY-NC-SA (non-commercial). Another library's scan of the same journal would have to be found and its terms read.
+
+Photo plates go straight into the tile pipeline (`prototypes/carving-tiles`, `nicolai_altar.png`). Line drawings hold no depth: they are
+patterns to model or redraw from (not tried with the depth model).

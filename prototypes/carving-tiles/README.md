@@ -32,3 +32,6 @@ pictures, listed below. A first six photo tiles were made from the pictures sent
 
 **Not done:** the Met (its search answered "410 Gone"), Wikimedia Commons (answered "too many requests"); the Art Institute's
 terms page was not read; corners; loading into the app; a mesh or a cut.
+
+`nicolai_altar.png`: plate 68 of Nicolai 1888 (page n170 of the Internet Archive scan, turned 90 degrees), `whole` 580 428 2440 1598, LONG 1540,
+saved at 1024 wide. The plate reads very well; the highest fruit is clipped flat.
