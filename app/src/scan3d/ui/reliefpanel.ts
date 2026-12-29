@@ -66,7 +66,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   const changed = (): void => say.change({ width: width.value, depth: lengthTypedText(deep.now()), thickness: thickness.value }, smooth.now() / 100, fine.now() / 100, deeper.now() / 100, SHARES[coarse.now()] ?? 100, filtersNow());
   const deep = slider(t("Depth"), 1, 100, 0.5, (v) => `${lengthTypedText(v)} ${unitName("mm")}`, () => changed());
   const smooth = slider(t("Smooth all"), 0, 100, 5, percent, () => changed());
-  const fine = slider(t("Fine detail"), 0, 100, 5, percent, () => changed());
+  const fine = slider(t("Fine detail"), 0, 200, 10, percent, () => changed());
   const deeper = slider(t("Detail depth"), 50, 300, 10, percent, () => changed());
   const coarse = slider(t("Mesh detail"), 0, SHARES.length - 1, 1, (v) => `${SHARES[v] ?? 100}%`, () => changed());
   // the filters, each from nothing to its whole strength

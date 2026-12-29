@@ -74,6 +74,9 @@ photo's lines or grain. **Smooth all** is applied last. The panel's grid on the 
 **A second model** (`in_3940`; open, not in the app): a surface-direction model tried in a prototype looks closer to the photo. Its licence for sale is
 not settled (`docs/sources/README.md`), so it waits for the human's word.
 
+**Fine detail cleaned** (`in_3944`, the human's idea; the method the AI's, `compiler/detail.ts`): no lone specks, smoothed along each ridge and groove and
+not across, faint grain to nothing, tops levelled; the dial goes to 200%.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

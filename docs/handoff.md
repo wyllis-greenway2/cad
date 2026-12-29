@@ -12724,3 +12724,7 @@ on from a step. **Run:** check_docs. **Not run:** no tests.
 
 `in_3943`: handle kept, turn measured better at middle and low views, recording from the camera track. Not tried on the
 phone. **Run:** check_docs; replays on recorded videos. **Not run:** no tests.
+
+## Handoff 3474 — 2026-12-29
+
+`in_3944`: **Fine detail** is cleaned of spikes (`compiler/detail.ts`, tried first in `prototypes/scan3d-repeat/spikes.py`), up to 200%. typecheck and check_docs pass; check_layers fails as pinned. Nothing run in the app's page.

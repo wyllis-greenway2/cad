@@ -16913,3 +16913,8 @@ The licences of the image-to-3D options.
 With the two videos of the first scan from the full-screen page.
 
 > Also I did notice that the UI seemed to have a really hard time recognizing that I was rotating the object in the low view, Maybe it lost track of the paper edges or something?
+
+## in_3944 — 2026-12-29 — directive
+Fine detail in Scan to Impression. Sent with three screenshots of the model (not kept).
+
+> honestly it seems like our fine detail dial already does most of the job, the only problem is that it gets extremely spiky. From the top down view it looks good, then from the side it looks terrible. Maybe we could use the fine detail but use some tricks to smooth it only in ways that matter? like for example it is good that it is sharpening some edges so maybe the trick would be to smooth the peaks together and and then smoooth surfaces together so that you remain with a defined edge but it has a flat top and flat curved sides, or maybe use the line from edge detection information to help define ridge lines that should exist but smoothed on the peak of that line? What do you think?
