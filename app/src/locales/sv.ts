@@ -6810,7 +6810,6 @@ export const SV: Record<string, string> = {
   "Slanted mirror": "Sned spegling",
   "Turns {0} times": "Vrids {0} gånger",
   "Rebuild": "Bygg om",
-  "Feature lines": "Detaljlinjer",
   "Straight frame": "Rak ram",
   "Round rim": "Rund ring",
   "Repeated pattern, {0} times": "Upprepat mönster, {0} gånger",
@@ -7362,4 +7361,5 @@ export const SV: Record<string, string> = {
   "Put the bodies back together": "Sätt ihop kropparna igen",
   "Hexagon": "Sexkant",
   "Across flats": "Nyckelvidd",
+  "Deep cuts": "Djupa snitt",
 };

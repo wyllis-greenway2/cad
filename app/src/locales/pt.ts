@@ -6810,7 +6810,6 @@ export const PT: Record<string, string> = {
   "Slanted mirror": "Espelho inclinado",
   "Turns {0} times": "Roda {0} vezes",
   "Rebuild": "Reconstruir",
-  "Feature lines": "Linhas de detalhe",
   "Straight frame": "Moldura reta",
   "Round rim": "Aro redondo",
   "Repeated pattern, {0} times": "Padrão repetido, {0} vezes",
@@ -7362,4 +7361,5 @@ export const PT: Record<string, string> = {
   "Put the bodies back together": "Voltar a juntar os corpos",
   "Hexagon": "Hexágono",
   "Across flats": "Entre faces",
+  "Deep cuts": "Cortes fundos",
 };

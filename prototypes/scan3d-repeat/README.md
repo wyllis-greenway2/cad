@@ -38,3 +38,8 @@ shaded renders, not in the app):
 points meet one top and low points one floor. A smooth surface over the highs and under the lows, each point keeping its place between them,
 no area stretched more than three times. Learned (AI's eye, 8 photos, shaded renders): nothing is flattened or lost; over small areas
 (1/24 of the long side) it gives clearly more definition; over wide areas (1/10) the change is slight.
+
+**Deep cuts** (`cuts.py`): the owner lost detail on a crisp carving, and Feature lines drew lines on smooth boards. Learned (AI's eye, one
+photo, shaded renders): reading the model finer (1036) barely helps; cutting where the photo is a good deal darker than its surroundings,
+with a fixed floor so grain stays under it, brings the grooves back sharp and deep and leaves smooth boards nearly smooth. Some speckle on
+glossy rounded parts; small raised beads (flower petals) are not helped. Built into the app in place of Feature lines.

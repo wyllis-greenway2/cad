@@ -6810,7 +6810,6 @@ export const BN: Record<string, string> = {
   "Slanted mirror": "তির্যক প্রতিফলন",
   "Turns {0} times": "{0} বার ঘোরে",
   "Rebuild": "নতুন করে গড়ুন",
-  "Feature lines": "বিবরণ রেখা",
   "Straight frame": "সোজা ফ্রেম",
   "Round rim": "গোল বেড়",
   "Repeated pattern, {0} times": "পুনরাবৃত্ত নকশা, {0} বার",
@@ -7362,4 +7361,5 @@ export const BN: Record<string, string> = {
   "Put the bodies back together": "বডিগুলো আবার একসাথে রাখুন",
   "Hexagon": "ষড়ভুজ",
   "Across flats": "সমতল থেকে সমতল",
+  "Deep cuts": "গভীর কাট",
 };

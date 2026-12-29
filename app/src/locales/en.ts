@@ -6810,7 +6810,6 @@ export const EN: readonly string[] = [
   "Slanted mirror",
   "Turns {0} times",
   "Rebuild",
-  "Feature lines",
   "Straight frame",
   "Round rim",
   "Repeated pattern, {0} times",
@@ -7362,4 +7361,5 @@ export const EN: readonly string[] = [
   "Put the bodies back together",
   "Hexagon",
   "Across flats",
+  "Deep cuts",
 ];

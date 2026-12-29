@@ -6810,7 +6810,6 @@ export const HI: Record<string, string> = {
   "Slanted mirror": "तिरछा दर्पण",
   "Turns {0} times": "{0} बार घूमता है",
   "Rebuild": "फिर से बनाएँ",
-  "Feature lines": "विवरण रेखाएँ",
   "Straight frame": "सीधा फ़्रेम",
   "Round rim": "गोल घेरा",
   "Repeated pattern, {0} times": "दोहराया गया पैटर्न, {0} बार",
@@ -7362,4 +7361,5 @@ export const HI: Record<string, string> = {
   "Put the bodies back together": "बॉडी को वापस साथ रखें",
   "Hexagon": "षट्भुज",
   "Across flats": "फलकों के आर-पार",
+  "Deep cuts": "गहरे कट",
 };

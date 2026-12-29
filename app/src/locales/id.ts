@@ -6810,7 +6810,6 @@ export const ID: Record<string, string> = {
   "Slanted mirror": "Cermin miring",
   "Turns {0} times": "Berputar {0} kali",
   "Rebuild": "Bangun ulang",
-  "Feature lines": "Garis detail",
   "Straight frame": "Bingkai lurus",
   "Round rim": "Lingkar bulat",
   "Repeated pattern, {0} times": "Pola berulang, {0} kali",
@@ -7362,4 +7361,5 @@ export const ID: Record<string, string> = {
   "Put the bodies back together": "Satukan kembali bodi",
   "Hexagon": "Segi enam",
   "Across flats": "Jarak antar sisi",
+  "Deep cuts": "Potongan dalam",
 };

@@ -6810,7 +6810,6 @@ export const TH: Record<string, string> = {
   "Slanted mirror": "สมมาตรแนวเฉียง",
   "Turns {0} times": "หมุนซ้ำ {0} ครั้ง",
   "Rebuild": "สร้างใหม่",
-  "Feature lines": "เส้นรายละเอียด",
   "Straight frame": "กรอบตรง",
   "Round rim": "ขอบวงกลม",
   "Repeated pattern, {0} times": "ลายซ้ำ {0} ครั้ง",
@@ -7362,4 +7361,5 @@ export const TH: Record<string, string> = {
   "Put the bodies back together": "นำชิ้นงานกลับมารวมกัน",
   "Hexagon": "หกเหลี่ยม",
   "Across flats": "ระยะระหว่างด้านแบน",
+  "Deep cuts": "รอยตัดลึก",
 };

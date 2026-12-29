@@ -6810,7 +6810,6 @@ export const KO: Record<string, string> = {
   "Slanted mirror": "대각 대칭",
   "Turns {0} times": "{0}회 회전 대칭",
   "Rebuild": "다시 만들기",
-  "Feature lines": "세부 선",
   "Straight frame": "곧은 테두리",
   "Round rim": "둥근 고리",
   "Repeated pattern, {0} times": "반복 무늬, {0}회",
@@ -7362,4 +7361,5 @@ export const KO: Record<string, string> = {
   "Put the bodies back together": "바디를 다시 모으기",
   "Hexagon": "육각형",
   "Across flats": "맞변 거리",
+  "Deep cuts": "깊은 절삭",
 };

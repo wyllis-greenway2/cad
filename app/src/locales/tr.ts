@@ -6810,7 +6810,6 @@ export const TR: Record<string, string> = {
   "Slanted mirror": "Eğik ayna",
   "Turns {0} times": "{0} kez döner",
   "Rebuild": "Yeniden kur",
-  "Feature lines": "Detay çizgileri",
   "Straight frame": "Düz çerçeve",
   "Round rim": "Yuvarlak halka",
   "Repeated pattern, {0} times": "Tekrarlanan desen, {0} kez",
@@ -7362,4 +7361,5 @@ export const TR: Record<string, string> = {
   "Put the bodies back together": "Gövdeleri yeniden bir araya getir",
   "Hexagon": "Altıgen",
   "Across flats": "Anahtar ağzı",
+  "Deep cuts": "Derin kesimler",
 };

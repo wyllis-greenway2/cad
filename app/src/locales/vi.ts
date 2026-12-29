@@ -6810,7 +6810,6 @@ export const VI: Record<string, string> = {
   "Slanted mirror": "Đối xứng xiên",
   "Turns {0} times": "Xoay {0} lần",
   "Rebuild": "Dựng lại",
-  "Feature lines": "Đường chi tiết",
   "Straight frame": "Khung thẳng",
   "Round rim": "Vành tròn",
   "Repeated pattern, {0} times": "Hoa văn lặp lại, {0} lần",
@@ -7362,4 +7361,5 @@ export const VI: Record<string, string> = {
   "Put the bodies back together": "Đưa các khối về lại",
   "Hexagon": "Lục giác",
   "Across flats": "Khoảng cách hai mặt",
+  "Deep cuts": "Đường cắt sâu",
 };

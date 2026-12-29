@@ -103,7 +103,10 @@ function sampled({ data, w, h }: Depth, nx: number, ny: number, inside: Uint8Arr
   return out.map((d, k) => d - (a * ((k % (nx + 1)) / nx - 0.5) + b * (((k / (nx + 1)) | 0) / ny - 0.5) + c));
 }
 
-export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0, boost = 1, filters: Filters = NO_FILTERS): Relief {
+/** How deep the deepest cut goes at full strength, where 1 is the depth asked for. */
+const CUT = 0.18;
+
+export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0, boost = 1, filters: Filters = NO_FILTERS, cuts: { data: Float32Array; w: number; h: number } | null = null, cutting = 0): Relief {
   const [bx, by, bw, bh] = found.box;
   const k = Math.min(1, long / Math.max(bw, bh));
   const nx = Math.max(2, Math.round(bw * k)), ny = Math.max(2, Math.round(bh * k)), w = nx + 1, n = w * (ny + 1);
@@ -138,6 +141,20 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
     }
     height = boosted(filtered(model, inside, w, ny + 1, filters), inside, w, ny + 1, Math.round(side / 30), boost);
   } else height = filtered(height, inside, w, ny + 1, filters);
+  // the photo's grooves, pressed in after everything else so that no smoothing softens them; then all of it raised back to stand on 0
+  if (cuts && cutting > 0) {
+    let low = 0;
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+      const cx = (i / nx) * (cuts.w - 1), cy = (j / ny) * (cuts.h - 1), half = (0.5 * (cuts.w - 1)) / nx;
+      let sum = 0, count = 0;
+      for (let y = Math.max(0, Math.round(cy - half)); y <= Math.min(cuts.h - 1, Math.round(cy + half)); y++) for (let x = Math.max(0, Math.round(cx - half)); x <= Math.min(cuts.w - 1, Math.round(cx + half)); x++) { sum += cuts.data[y * cuts.w + x]!; count++; }
+      const at = j * w + i;
+      if (!inside[at] || !count) continue;
+      height[at] = height[at]! - CUT * cutting * (sum / count);
+      low = Math.min(low, height[at]!);
+    }
+    height = height.map((v, i) => (inside[i] ? v - low : v));
+  }
   return { nx, ny, height, inside };
 }
 

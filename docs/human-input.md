@@ -16878,3 +16878,8 @@ Spray paint uses the regular menu; its picture can be opened full screen, zoomed
 Asking where catalog pictures can come from without licence trouble.
 
 > Okay I think we need a source of really good sketches and patterns from real stuff. Is there any book or website or catlog full of Italian renaissance wood carving sketches or photographs or prints? Were can we get a good source of material that doesn't have license problems if we want to use it?
+
+## in_3937 — 2026-12-29 — rejection
+The detail lost, and Feature lines on smooth surfaces. Sent with a photo of a carved frieze and two screenshots of the model (not kept).
+
+> I am losing a LOT of detail, when I try to go to repair mesh and use the line feature, it helps but then it imagines lines all over smooth surfaces. Also the mesh seems fine enough to capture this detail with sharper deeper cuts exactly in the detail places?

@@ -6810,7 +6810,6 @@ export const ZHTW: Record<string, string> = {
   "Slanted mirror": "斜向對稱",
   "Turns {0} times": "旋轉對稱 {0} 次",
   "Rebuild": "重建",
-  "Feature lines": "細節線",
   "Straight frame": "直邊框",
   "Round rim": "圓環",
   "Repeated pattern, {0} times": "重複圖案，{0} 次",
@@ -7362,4 +7361,5 @@ export const ZHTW: Record<string, string> = {
   "Put the bodies back together": "把實體放回原處",
   "Hexagon": "六邊形",
   "Across flats": "對邊寬度",
+  "Deep cuts": "深刻線",
 };

@@ -6810,7 +6810,6 @@ export const CS: Record<string, string> = {
   "Slanted mirror": "Šikmé zrcadlení",
   "Turns {0} times": "Otočení {0}×",
   "Rebuild": "Přestavět",
-  "Feature lines": "Linie detailů",
   "Straight frame": "Rovný rám",
   "Round rim": "Kulatý prstenec",
   "Repeated pattern, {0} times": "Opakovaný vzor, {0}krát",
@@ -7362,4 +7361,5 @@ export const CS: Record<string, string> = {
   "Put the bodies back together": "Dát tělesa zase dohromady",
   "Hexagon": "Šestiúhelník",
   "Across flats": "Přes plochy",
+  "Deep cuts": "Hluboké řezy",
 };

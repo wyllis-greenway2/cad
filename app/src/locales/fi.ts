@@ -6810,7 +6810,6 @@ export const FI: Record<string, string> = {
   "Slanted mirror": "Vino peilaus",
   "Turns {0} times": "Kiertyy {0} kertaa",
   "Rebuild": "Rakenna uudelleen",
-  "Feature lines": "Yksityiskohtaviivat",
   "Straight frame": "Suora kehys",
   "Round rim": "Pyöreä rengas",
   "Repeated pattern, {0} times": "Toistuva kuvio, {0} kertaa",
@@ -7362,4 +7361,5 @@ export const FI: Record<string, string> = {
   "Put the bodies back together": "Laita kappaleet takaisin yhteen",
   "Hexagon": "Kuusikulmio",
   "Across flats": "Avainväli",
+  "Deep cuts": "Syvät leikkaukset",
 };

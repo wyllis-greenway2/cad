@@ -6810,7 +6810,6 @@ export const JA: Record<string, string> = {
   "Slanted mirror": "斜めの対称",
   "Turns {0} times": "{0}回の回転対称",
   "Rebuild": "再構築",
-  "Feature lines": "ディテール線",
   "Straight frame": "まっすぐな枠",
   "Round rim": "丸いリング",
   "Repeated pattern, {0} times": "繰り返し模様、{0} 回",
@@ -7362,4 +7361,5 @@ export const JA: Record<string, string> = {
   "Put the bodies back together": "ボディを元に戻す",
   "Hexagon": "六角形",
   "Across flats": "二面幅",
+  "Deep cuts": "深い彫り",
 };

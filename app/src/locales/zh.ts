@@ -6810,7 +6810,6 @@ export const ZH: Record<string, string> = {
   "Slanted mirror": "斜向对称",
   "Turns {0} times": "旋转对称 {0} 次",
   "Rebuild": "重建",
-  "Feature lines": "细节线",
   "Straight frame": "直边框",
   "Round rim": "圆环",
   "Repeated pattern, {0} times": "重复图案，{0} 次",
@@ -7362,4 +7361,5 @@ export const ZH: Record<string, string> = {
   "Put the bodies back together": "把实体放回原处",
   "Hexagon": "六边形",
   "Across flats": "对边宽度",
+  "Deep cuts": "深刻线",
 };

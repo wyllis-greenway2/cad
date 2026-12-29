@@ -6810,7 +6810,6 @@ export const NL: Record<string, string> = {
   "Slanted mirror": "Schuine spiegeling",
   "Turns {0} times": "Draait {0} keer",
   "Rebuild": "Herbouwen",
-  "Feature lines": "Detaillijnen",
   "Straight frame": "Rechte lijst",
   "Round rim": "Ronde ring",
   "Repeated pattern, {0} times": "Herhaald patroon, {0} keer",
@@ -7362,4 +7361,5 @@ export const NL: Record<string, string> = {
   "Put the bodies back together": "Lichamen weer samenvoegen",
   "Hexagon": "Zeshoek",
   "Across flats": "Sleutelwijdte",
+  "Deep cuts": "Diepe sneden",
 };

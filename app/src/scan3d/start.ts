@@ -5,11 +5,12 @@ import { readPhoto, cropPhoto, type Photo } from "../platform/photo.ts";
 import type { Session } from "../interaction/session.ts";
 import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
 import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels } from "./compiler/relief.ts";
+import { deepCuts } from "./compiler/cuts.ts";
 import { NO_FILTERS, type Filters } from "./compiler/filters.ts";
 import { stlOf, glbOf } from "./compiler/files.ts";
 import { straighten, over, type Corners } from "./compiler/straighten.ts";
 import { inputOf } from "./compiler/depth.ts";
-import { plateOf, findShapes, rebuilt, lined, linesOf, type Plate, type Shapes, type Zone } from "./compiler/shapes.ts";
+import { plateOf, findShapes, rebuilt, type Plate, type Shapes, type Zone } from "./compiler/shapes.ts";
 import { t } from "../shared/i18n.ts";
 import { createDepthFrame } from "./platform/depthframe.ts";
 import { createReliefPanel, type ReliefTyped, type ShapeSeen } from "./ui/reliefpanel.ts";
@@ -41,7 +42,7 @@ export interface Scan3dHost extends Seen {
 }
 
 // cells along the longer side: the most for the screen and the model, for the saved file, and for the shape that moves while the depth is read
-const SHOWN = 480, SAVED = 700, LOADING = 240;
+const SHOWN = 640, SAVED = 700, LOADING = 240;
 // a mesh body holds 500,000 triangles; a panel with its background cut away has a back as fine as its face, and gets coarser cells to fit
 const TRIANGLES = 470000;
 // points on the longer side of what the depth model is given: finer finds more, and takes far more memory and time
@@ -62,7 +63,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; /** Mesh detail: the share of the triangles the panel could have */ share: number; /** how far each of the three filters is applied */ filters: Filters; mesh: PanelMesh | null;
     /** the coarse shape that moves while the depth is read, and since when */ loading: (PanelMesh & { since: number }) | null; note: string | null;
     /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
-    /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** how deep the photo's lines are pressed in, 0 to 1 */ lines: number;
+    /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** how deep the photo's grooves are cut, 0 to 1 */ lines: number;
   } = { photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8], smoothing: 0.4, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, lines: 0.5 };
   const model = createDepthFrame();
   const marks = createCropMarks(document.body, host);
@@ -117,6 +118,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     Object.assign(finish, then.finish);
     if (then.light) host.setLight(then.light);
     const [width, depth, thickness] = kept.sizes;
+    panel.cuts(kept.lines);
     panel.set(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
     if (kept.marking) return mark();
     marks.hide();
@@ -188,9 +190,17 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (!p) plates.set(depth, (p = plateOf(kept.source!, kept.found!, depth)));
     return p;
   }
-  const carvedOn = new WeakMap<Plate, Float32Array>();
+  /** the grooves of each picture, found once */
+  const grooves = new WeakMap<Pixels, Depth>();
+  function cutsNow(): Depth | null {
+    const { source, found, depth, lines } = kept;
+    if (!source || !found || !depth || !lines) return null;
+    let cuts = grooves.get(source);
+    if (!cuts) grooves.set(source, (cuts = deepCuts(source, found)));
+    return cuts;
+  }
   function depthNow(): Depth | null {
-    const { depth, shapes, much, lines } = kept;
+    const { depth, shapes, much } = kept;
     if (!depth) return null;
     if (!shapes) return depth;
     let out = depth;
@@ -199,12 +209,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       const { full } = shaped, read_ = plate().z;
       out = much === 1 ? full : { ...full, data: full.data.map((v, i) => read_[i]! + much * (v - read_[i]!)) };
     }
-    // the carved lines of the photo, on what the depth model smoothed over
-    if (!lines) return out;
-    const p = plate();
-    let carving = carvedOn.get(p);
-    if (!carving) carvedOn.set(p, (carving = linesOf(p)));
-    return lined(p, out === depth ? { data: p.z, w: p.w, h: p.h } : out, carving, much ? shapes : null, lines);
+    return out;
   }
   /** Shapes are looked for on a whole rectangle only: a panel cut to its outline has no frames to speak of. */
   const rectangle = (): boolean => !!kept.found && kept.found.mask.every((m) => m === 1);
@@ -239,7 +244,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     canvas.getContext("2d")!.putImageData(new ImageData(data, size, size), 0, 0);
     return canvas;
   }
-  const listShapes = (): void => panel.shapes(kept.shapes && seenAs(kept.shapes), kept.picture, kept.much, kept.lines, !!kept.depth && rectangle());
+  const listShapes = (): void => panel.shapes(kept.shapes && seenAs(kept.shapes), kept.picture, kept.much, !!kept.depth && rectangle());
   function find(): void {
     const { source } = kept;
     if (!kept.depth || !source) return;
@@ -281,7 +286,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     panel.close();
     host.show(null);
   }
-  const built = (long: number): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters), ...kept.sizes));
+  const built = (long: number): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters, cutsNow(), kept.lines), ...kept.sizes));
   /** The panel with its lower left corner at the origin. */
   function cornered(mesh: PanelMesh): PanelMesh {
     const at = mesh.positions;

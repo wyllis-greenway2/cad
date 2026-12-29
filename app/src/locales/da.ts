@@ -6810,7 +6810,6 @@ export const DA: Record<string, string> = {
   "Slanted mirror": "Skråt spejl",
   "Turns {0} times": "Drejes {0} gange",
   "Rebuild": "Genopbyg",
-  "Feature lines": "Detaljelinjer",
   "Straight frame": "Lige ramme",
   "Round rim": "Rund ring",
   "Repeated pattern, {0} times": "Gentaget mønster, {0} gange",
@@ -7362,4 +7361,5 @@ export const DA: Record<string, string> = {
   "Put the bodies back together": "Sæt legemerne sammen igen",
   "Hexagon": "Sekskant",
   "Across flats": "Nøglevidde",
+  "Deep cuts": "Dybe snit",
 };

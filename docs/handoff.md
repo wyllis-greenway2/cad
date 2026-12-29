@@ -12703,3 +12703,7 @@ A statue scan would not import (`in_3933`): 5 edges under 0.003 mm shared by fou
 
 First run of `run.py` on the laptop stopped at the depth step (onnxruntime 1.23 crash, reproduced and fixed); `START=` carries
 on from a step. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3469 — 2026-12-29
+
+`in_3937`: **Deep cuts** replaces Feature lines in Scan to Impression (`compiler/cuts.ts`; tried first in `prototypes/scan3d-repeat/cuts.py`), grid up to 640. typecheck, check_docs, check_i18n, check_words pass; check_layers fails as pinned. Nothing run in the app's page.
