@@ -16908,3 +16908,8 @@ Other ways than depth models for Scan to Impression.
 The licences of the image-to-3D options.
 
 > what about (TRELLIS.2, Hunyuan3D, Meshy, Tripo, Rodin) ? what do their licenses and things look like?
+
+## in_3943 — 2026-12-29 — directive
+With the two videos of the first scan from the full-screen page.
+
+> Also I did notice that the UI seemed to have a really hard time recognizing that I was rotating the object in the low view, Maybe it lost track of the paper edges or something?

@@ -218,3 +218,11 @@ Second mug scan, scored against the 180-frame BiRefNet model (median / 95% / 99%
 0.60 / 1.72 / 1.85 mm. Only the stretches within 2.5 s of a new view (52% of frames, 53 MB): 0.74 / 3.59 / 6.25, the
 page lost across the gaps and no view below 46 degrees kept. Every third frame (10 a second, 44 MB): 0.65 / 1.56 / 1.72,
 views down to 3 degrees kept, 472 s. So the phone records at 10 a second and drops nothing.
+
+## First scan from the full-screen page (`in_3943`)
+The mug's handle was lost in `hybrid.py` (the rough model had it): thin parts are never "surely object" to GrabCut. The
+middle of the rough model's thin parts is now held. The earlier scan is unchanged by it (median gap 0.61 against 0.60 mm).
+The page saved 4.3 frames a second, not 10, and 4.3 MB; it now records from the camera track, not a canvas. On screen
+the turn was badly undercounted below 50 degrees. Replayed on the two videos (share of the true turn, low / middle /
+high): before 50 / 62 / 90% and 0 / 32 / 74%; after about 82 / 80 / 94% and 3 / 93 / 90%. Very low views still fail.
+`model.stl` now stands upright (it was upside down).

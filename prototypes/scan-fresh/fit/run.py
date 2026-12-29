@@ -4,7 +4,6 @@ usage: run.py EMPTY_PAGE_VIDEO OBJECT_VIDEO DEPTH_MODEL.onnx WORKDIR      (WORKD
 START=depthcut.py (a step's script) carries on from that step, using what an earlier run left in WORKDIR.
 """
 import os
-import shutil
 import subprocess
 import sys
 import time
@@ -43,6 +42,12 @@ step("rough model", "carve.py", w("poses_tracked.npz"), w("depth", "masks.npz"),
 step("fit edges in 180 frames", "hybrid.py", work, w("v1.mp4"), w("frames.npz"), w("edges"),
      ROUGH=w("rough", "mesh_world.npz"))
 step("final model", "carve.py", w("poses_tracked.npz"), w("edges", "masks.npz"), w("model"))
-shutil.copy(w("model", "mesh.stl"), w("model.stl"))
+# The page's frame has "up" as minus z: turn the model over (not a mirror) so that it stands.
+raw = open(w("model", "mesh.stl"), "rb").read()
+tris = np.frombuffer(raw[84:], np.dtype([("n", "<f4", 3), ("v", "<f4", (3, 3)), ("a", "<u2")])).copy()
+tris["n"][:, 1:] *= -1
+tris["v"][:, :, 1:] *= -1
+with open(w("model.stl"), "wb") as out:
+    out.write(raw[:84] + tris.tobytes())
 print("\n".join(f"{name:28s}{s:6.0f} s" for name, s in took))
 print(f"{'all':28s}{sum(s for _, s in took):6.0f} s")

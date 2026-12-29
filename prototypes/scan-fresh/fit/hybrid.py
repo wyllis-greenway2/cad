@@ -95,6 +95,13 @@ def settle(n, verts, tris):
     seed[model > 0] = cv2.GC_PR_FGD
     seed[core > 0] = cv2.GC_PR_FGD
     seed[cv2.erode(core, disc) > 0] = cv2.GC_FGD
+    # A handle is thinner than the core needs, so colour alone may drop it: hold on to the middle of whatever thin parts
+    # the rough model has (what a wide opening removes); their edges are still settled by colour.
+    wide = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (4 * r + 1, 4 * r + 1))
+    thin = model & (1 - cv2.morphologyEx(model, cv2.MORPH_OPEN, wide))
+    spine = cv2.erode(thin, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (r | 1, r | 1)))
+    seed[thin > 0] = cv2.GC_PR_FGD
+    seed[spine > 0] = cv2.GC_FGD
     piece = seed[y0:y1, x0:x1].copy()
     cv2.grabCut(frames[n][y0:y1, x0:x1], piece, None, np.zeros((1, 65)), np.zeros((1, 65)), 3, cv2.GC_INIT_WITH_MASK)
     mask = np.zeros((S, S), np.uint8)

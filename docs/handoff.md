@@ -12719,3 +12719,8 @@ on from a step. **Run:** check_docs. **Not run:** no tests.
 ## Handoff 3472 — 2026-12-29
 
 `in_3940`: tried a surface-direction model (Metric3D v2 small) on the human's photo (`prototypes/scan3d-repeat/normals.py`, `both.py`): the best result yet. Not in the app: its licence for sale is unsettled; asked the human. No app code changed.
+
+## Handoff 3473 — 2026-12-29
+
+`in_3943`: handle kept, turn measured better at middle and low views, recording from the camera track. Not tried on the
+phone. **Run:** check_docs; replays on recorded videos. **Not run:** no tests.

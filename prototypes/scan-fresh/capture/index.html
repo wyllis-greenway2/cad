@@ -46,11 +46,12 @@ const BARE_NEEDS = 12, SECTORS = 12, PER_SECTOR = 2;
 const DARK = 55, MOVING = 14, DIFFERENT = 3;
 // Three rows of the dome: the angle is how far the phone looks down.
 const BANDS = [{ name: "low", from: 5, to: 30 }, { name: "middle", from: 30, to: 52 }, { name: "high", from: 52, to: 80 }];
-// The video is recorded at a third of the camera's rate: a much smaller file with no jumps in it. (Pausing the recording
-// where nothing was new lost the page across each gap, and with it every low view.)
-const FILM_FPS = 10, FILM_BITS = 1.5e6;
-const film = document.createElement("canvas");
-const reel = film.getContext("2d");
+// The video is recorded from the camera itself at fewer frames a second (drawing it by way of a canvas gave only 4 a
+// second on the phone). Pausing where nothing was new lost the page across each gap, and with it every low view.
+const FILM_FPS = 10, FILM_BITS = 2.5e6;
+// The turn is measured over this long, so that real movement stands out from shake.
+const TURN_EVERY = 230;
+let followedAt = 0;
 let filming = 0;
 
 // The report: everything needed to see afterwards what the page did on this phone.
@@ -136,7 +137,7 @@ function tick() {
   if (!view.videoWidth) return;
   const m = measure();
   previous = m.grey;
-  if (stage === "object") follow();
+  if (stage === "object" && performance.now() - followedAt >= TURN_EVERY) { followedAt = performance.now(); follow(); }
   sharps.push(m.sharp); if (sharps.length > 60) sharps.shift();
   const usual = [...sharps].sort((a, b) => a - b)[sharps.length >> 1];
   if (stage === "object" && down != null && down > -5 && m.motion <= MOVING) lowest = Math.min(lowest ?? 90, down);
@@ -218,15 +219,13 @@ $("height").onclick = () => {
   $("height").textContent = `Height: ${BANDS[chosen].name}`;
 };
 
-function record(name) {
+async function record(name) {
   stage = name;
   chunks = []; previous = lastKept = before = null; turnedBy = 0; lowest = null; sharps = []; started = performance.now();
   const type = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
-  film.width = view.videoWidth; film.height = view.videoHeight;
-  const shoot = () => reel.drawImage(view, 0, 0, film.width, film.height);
-  shoot();
-  filming = setInterval(shoot, 1000 / FILM_FPS);
-  recorder = new MediaRecorder(film.captureStream(FILM_FPS), { mimeType: type, videoBitsPerSecond: FILM_BITS });
+  const film = stream.getVideoTracks()[0].clone();
+  await film.applyConstraints({ frameRate: { max: FILM_FPS } }).catch((e) => errors.push(`frame rate: ${e.message}`));
+  recorder = new MediaRecorder(new MediaStream([film]), { mimeType: type, videoBitsPerSecond: FILM_BITS });
   recorder.ondataavailable = (e) => chunks.push(e.data);
   recorder.start(1000);
   tick();
@@ -235,7 +234,7 @@ function record(name) {
 function finish() {
   return new Promise((done) => {
     const name = `${stage}.${recorder.mimeType.includes("mp4") ? "mp4" : "webm"}`;
-    recorder.onstop = () => { clearInterval(filming); files.push([name, new Blob(chunks, { type: recorder.mimeType })]); done(); };
+    recorder.onstop = () => { recorder.stream.getTracks().forEach((t) => t.stop()); files.push([name, new Blob(chunks, { type: recorder.mimeType })]); done(); };
     recorder.stop();
   });
 }

@@ -1,7 +1,7 @@
 // How far the sheet has turned between two small grey pictures, whether the sheet or the phone was moved.
 // Marks are followed from one picture to the next, laid back onto the table using the camera's downward tilt,
 // and the rotation most of them agree on is returned (radians, 0 when nothing can be said).
-const HALF = 4, REACH = 14, CELL = 16;
+const HALF = 4, REACH = 14, CELL = 12;
 
 function marks(g, w, h) {
   const found = [];
@@ -46,7 +46,7 @@ function follow(a, b, w, x, y) {
 
 // rollDegrees: how far the phone is rolled from upright (90 when held on its side with screen rotation locked).
 export function turnBetween(before, after, w, h, downDegrees, rollDegrees = 0) {
-  const f = 0.77 * Math.max(w, h); // a usual phone lens
+  const f = 0.5 * Math.max(w, h); // the lens of the phone tried (695 px of 1440): a longer one here halved low turns
   const d = Math.max(8, downDegrees) * Math.PI / 180;
   const r = rollDegrees * Math.PI / 180;
   const onTable = (x, y) => {
@@ -59,12 +59,12 @@ export function turnBetween(before, after, w, h, downDegrees, rollDegrees = 0) {
   const pairs = [];
   for (const [x, y] of marks(before, w, h)) {
     const move = follow(before, after, w, x, y);
-    // Marks that did not move are the table round a turning sheet.
-    if (!move || Math.hypot(...move) < 0.7) continue;
+    // Marks that hardly moved are the table and wall round a turning sheet.
+    if (!move || Math.hypot(...move) < 2) continue;
     const p = onTable(x, y), q = onTable(x + move[0], y + move[1]);
     if (p && q) pairs.push([p, q]);
   }
-  if (pairs.length < 10) return 0;
+  if (pairs.length < 6) return 0;
 
   let inliers = [];
   for (let trial = 0; trial < 150; trial++) {
@@ -77,7 +77,7 @@ export function turnBetween(before, after, w, h, downDegrees, rollDegrees = 0) {
       Math.hypot(c * p[0] - s * p[1] + tx - q[0], s * p[0] + c * p[1] + ty - q[1]) < 1.5 * p[2] / f);
     if (agree.length > inliers.length) inliers = agree;
   }
-  if (inliers.length < 10 || inliers.length < 0.35 * pairs.length) return 0;
+  if (inliers.length < 6 || inliers.length < 0.25 * pairs.length) return 0;
 
   const mean = (k, i) => inliers.reduce((s, pair) => s + pair[k][i], 0) / inliers.length;
   const px = mean(0, 0), py = mean(0, 1), qx = mean(1, 0), qy = mean(1, 1);
