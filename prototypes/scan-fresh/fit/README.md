@@ -225,4 +225,3 @@ middle of the rough model's thin parts is now held. The earlier scan is unchange
 The page saved 4.3 frames a second, not 10, and 4.3 MB; it now records from the camera track, not a canvas. On screen
 the turn was badly undercounted below 50 degrees. Replayed on the two videos (share of the true turn, low / middle /
 high): before 50 / 62 / 90% and 0 / 32 / 74%; after about 82 / 80 / 94% and 3 / 93 / 90%. Very low views still fail.
-`model.stl` now stands upright (it was upside down).
