@@ -13084,4 +13084,13 @@ The person sent seven photos of one mug (no words). `prototypes/scan3d-mug/` tur
 
 ## Handoff 3553 — 2026-12-30
 
-`in_4022`: `prototypes/scan3d-object/` turns six photos of an object it assumes nothing about into a solid (README there). Photos not kept. The app is unchanged; no tests run.
+Ten architecture and craft books made into sharp PDFs and sent in chat (`docs/catalog/renaissance_sources.md`); ten Internet Archive hosts
+added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3554 — 2026-12-30
+
+`in_4023`: a Polish brush and zebra view in `prototypes/fit-brush/`, tried on the mug in Node with rendered stripes. **The page was not opened.** No tests. Nothing in `app/`.
+
+## Handoff 3555 — 2026-12-30
+
+`in_4024`: `prototypes/scan3d-object/` turns six photos of an object it assumes nothing about into a solid (README there). Photos not kept. The app is unchanged; no tests run.

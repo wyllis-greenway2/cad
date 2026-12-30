@@ -68,3 +68,21 @@ All marked NOT_IN_COPYRIGHT by the Internet Archive. Identifiers at `https://arc
 
 Seen on samples and left out: Audsley, *Outlines of Ornament* (flat patterns, `gri_33125016374379`); Page, acanthus guide (mostly text,
 `guidefordrawinga00pagerich`).
+
+## Architecture and craft pattern books and trade catalogues (2026-12-30)
+
+Sharp PDFs made from page images. Identifiers at `https://archive.org/details/<id>`. All published 1765-1899 or in reprints of that time
+(US public domain by date); several records carry no rights statement.
+
+| Book | Id | Holds |
+|---|---|---|
+| *New Universal Moulding Book*, 1891 | `newuniversalmoul00randiala` | moulding profiles, doors, stair rails, balusters |
+| Paine Lumber Co. millwork catalogue, 1893 | `PaineLumberCo.CCA39652` | doors, windows, stairs, mantels, porches |
+| A. Swan, chimney-piece designs, 1765 | `designsforchimni00swan` | fireplaces |
+| Hepplewhite, *Guide* (1897 reprint) | `cabinetmakerupho00ahepuoft` | chairs, tables, beds, bed pillars |
+| Sheraton, *Drawing-Book*, 1802 | `cabinetmakerupho00sher` | furniture, orders, much text |
+| F. S. Meyer, *A Handbook of Art Smithing*, 1896 | `handbookofartsmi00meyeuoft` | grilles, brackets, gates |
+| *Architectural Wrought-Iron*, 1888 | `architecturalwro00kentuoft` | hinges, handles, knockers |
+| Macfarlane's Castings, 1885 (one section) | `macfarlanescasti00walt` | cast fountains and garden seats |
+| Reading Hardware catalogue, 1899 | `illustratedcatal00read` | door knobs, plates, locks, hinge plates |
+| Starr, Fellows & Co. lamps and gas fixtures, 1856 | `Illustratedcata00Star` | lamps, brackets, chandeliers |
