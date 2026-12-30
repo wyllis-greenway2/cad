@@ -8,7 +8,7 @@ import { sculptTarget } from "../interaction/sculpt.ts";
 import { basis, projector, type Camera } from "../interaction/camera.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
-import { age, blend, cageWarp, drawOut, fill, grab, heightFade, hitSkin, lay, paste, patchAt, reachOf, reliefOf, reshape, skinOf, spray, topLight, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
+import { age, blend, cageWarp, drawOut, fill, grab, heightFade, hitSkin, lay, paste, patchAt, reachOf, reliefOf, reshape, skinOf, spray, topLight, treeOf, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
 import { createHandles } from "./ui/handles.ts";
 import { packPaint, paintOnto } from "./compiler/keep.ts";
 import type { Command } from "../operation/commands.ts";
@@ -166,6 +166,7 @@ export function createPaint(host: PaintHost) {
     host.coats([]);
     host.show({ vertices: skin.P, normals: skin.N, triangles: skin.T, colors: skin.C });
     under = []; seen = null;
+    treeOf(skin); // (made on the way in, with the rest of the entering, not at the first move of the pointer)
     palette.show();
   }
 

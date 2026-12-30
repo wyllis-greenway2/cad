@@ -71,26 +71,36 @@ const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 export interface Hit { at: V3; corner: number; triangle: number }
 
 /** The triangles sorted into boxes within boxes, so a ray asks only the few it passes through. Made once for a skin, when first pointed at. */
-interface Tree { order: Uint32Array; box: Float32Array; /** a leaf: where its triangles begin in `order`; else its second child (the first stands next) */ link: Int32Array; count: Int32Array }
+export interface Tree { order: Uint32Array; box: Float32Array; /** a leaf: where its triangles begin in `order`; else its second child (the first stands next) */ link: Int32Array; count: Int32Array }
 const trees = new WeakMap<Skin, Tree>();
-function treeOf(s: Skin): Tree {
+export function treeOf(s: Skin): Tree {
   let tree = trees.get(s);
   if (tree) return tree;
   const { P, T } = s, n = T.length / 3, order = Uint32Array.from({ length: n }, (_, i) => i), mid = new Float32Array(3 * n);
   for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) mid[3 * t + k] = (P[3 * T[3 * t]! + k]! + P[3 * T[3 * t + 1]! + k]! + P[3 * T[3 * t + 2]! + k]!) / 3;
-  const box: number[] = [], link: number[] = [], count: number[] = [];
-  const build = (from: number, to: number): void => {
-    const node = count.length, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], mlo = [Infinity, Infinity, Infinity], mhi = [-Infinity, -Infinity, -Infinity];
-    for (let i = from; i < to; i++) {
-      const t = order[i]!;
-      for (let k = 0; k < 3; k++) {
-        for (let c = 0; c < 3; c++) { const v = P[3 * T[3 * t + c]! + k]!; if (v < lo[k]!) lo[k] = v; if (v > hi[k]!) hi[k] = v; }
-        mlo[k] = Math.min(mlo[k]!, mid[3 * t + k]!); mhi[k] = Math.max(mhi[k]!, mid[3 * t + k]!);
+  // (the boxes are made from the leaves up: each triangle's corners are looked at once, not once at every level)
+  const most = Math.max(8, Math.ceil(n / 2)), box = new Float32Array(6 * most), link = new Int32Array(most), count = new Int32Array(most);
+  let nodes = 0;
+  const build = (from: number, to: number): number => {
+    const node = nodes++, at = 6 * node;
+    if (to - from <= 8) {
+      link[node] = from; count[node] = to - from;
+      for (let k = 0; k < 3; k++) { box[at + k] = Infinity; box[at + 3 + k] = -Infinity; }
+      for (let i = from; i < to; i++) {
+        const t = 3 * order[i]!;
+        for (let c = 0; c < 3; c++) {
+          const v = 3 * T[t + c]!;
+          for (let k = 0; k < 3; k++) { const p = P[v + k]!; if (p < box[at + k]!) box[at + k] = p; if (p > box[at + 3 + k]!) box[at + 3 + k] = p; }
+        }
       }
+      return node;
     }
-    box.push(...lo, ...hi); link.push(from); count.push(to - from);
-    if (to - from <= 8) return;
-    const wide = [0, 1, 2].reduce((m, k) => (mhi[k]! - mlo[k]! > mhi[m]! - mlo[m]! ? k : m), 0), half = (from + to) >> 1;
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (let i = from; i < to; i++) {
+      const m = 3 * order[i]!, x = mid[m]!, y = mid[m + 1]!, z = mid[m + 2]!;
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
+    }
+    const wide = x1 - x0 >= y1 - y0 && x1 - x0 >= z1 - z0 ? 0 : y1 - y0 >= z1 - z0 ? 1 : 2, half = (from + to) >> 1;
     // (only as sorted as it takes to have the lower half before the middle)
     for (let l = from, r = to - 1; l < r;) {
       const pivot = mid[3 * order[(l + r) >> 1]! + wide]!;
@@ -104,11 +114,16 @@ function treeOf(s: Skin): Tree {
     }
     count[node] = 0;
     build(from, half);
-    link[node] = count.length;
-    build(half, to);
+    const second = build(half, to);
+    link[node] = second;
+    for (let k = 0; k < 3; k++) {
+      box[at + k] = Math.min(box[6 * (node + 1) + k]!, box[6 * second + k]!);
+      box[at + 3 + k] = Math.max(box[6 * (node + 1) + 3 + k]!, box[6 * second + 3 + k]!);
+    }
+    return node;
   };
   build(0, n);
-  trees.set(s, (tree = { order, box: Float32Array.from(box), link: Int32Array.from(link), count: Int32Array.from(count) }));
+  trees.set(s, (tree = { order, box, link, count }));
   return tree;
 }
 
