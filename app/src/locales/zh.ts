@@ -7469,4 +7469,5 @@ export const ZH: Record<string, string> = {
   "Polish: brush the body first, then press again": "抛光：请先在实体上刷一下，再按一次",
   "The whole body is polished: press again for more": "整个实体已抛光：再按可继续",
   "Rebuild blend: paint a smaller area": "重建过渡面：请涂抹更小的区域",
+  "Zebra stripes": "斑马纹",
 };

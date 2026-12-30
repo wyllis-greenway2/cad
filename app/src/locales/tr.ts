@@ -7469,4 +7469,5 @@ export const TR: Record<string, string> = {
   "Polish: brush the body first, then press again": "Cila: önce gövdeye fırça sürün, sonra yine basın",
   "The whole body is polished: press again for more": "Tüm gövde cilalandı: daha fazlası için yine basın",
   "Rebuild blend: paint a smaller area": "Geçişi yeniden kur: daha küçük bir alan boyayın",
+  "Zebra stripes": "Zebra çizgileri",
 };

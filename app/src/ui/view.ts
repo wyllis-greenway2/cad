@@ -685,12 +685,21 @@ export function createView(host: HTMLElement) {
       for (const mesh of brushDiscs[i] ?? []) mesh.visible = !!d;
     });
   }
+  /**
+   * Zebra stripes (`dec_sculpt`): the body as it would mirror lamps standing in a ring round the eye. A stripe that wobbles or breaks shows where the surface bends unevenly, which plain shading hides.
+   * (One material, kept: made anew at every touch of a brush it would be compiled each time.)
+   */
+  const zebraMaterial = new THREE.ShaderMaterial({
+    side: THREE.DoubleSide,
+    vertexShader: "varying vec3 n; varying vec3 p; void main() { vec4 q = modelViewMatrix * vec4(position, 1.0); p = q.xyz; n = normalMatrix * normal; gl_Position = projectionMatrix * q; }",
+    fragmentShader: "varying vec3 n; varying vec3 p; void main() { vec3 eye = isOrthographic ? vec3(0.0, 0.0, -1.0) : normalize(p); vec3 r = reflect(eye, normalize(gl_FrontFacing ? n : -n)); float s = sin(atan(r.x, r.z) * 14.0); float w = 0.1 + fwidth(s); gl_FragColor = vec4(vec3(0.08 + 0.84 * smoothstep(-w, w, s)), 1.0); }",
+  });
   /** While a face or a body is sculpted (`dec_sculpt`): the model is drawn as the faces that are not brushed and the mesh that is; null puts the model back. */
-  function setSculpt(p: { still: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array } | null; live: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }; wire: boolean; net?: Float32Array | null } | null): void {
+  function setSculpt(p: { still: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array } | null; live: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array }; wire: boolean; net?: Float32Array | null; zebra?: boolean } | null): void {
     sculpting = !!p;
     triangleGroup.visible = !p;
     content.visible = overlay.visible = marks.visible = !p;
-    for (const o of sculptGroup.children) ((o as THREE.Mesh).material as THREE.Material).dispose(); // (made anew at every touch of a brush)
+    for (const o of sculptGroup.children) if ((o as THREE.Mesh).material !== zebraMaterial) ((o as THREE.Mesh).material as THREE.Material).dispose(); // (made anew at every touch of a brush)
     clearGroup(sculptGroup);
     brushDiscs = brushOrbs.map(() => []);
     if (!p) return;
@@ -700,7 +709,7 @@ export function createView(host: HTMLElement) {
       g.setAttribute("position", new THREE.BufferAttribute(shape.vertices, 3));
       g.setAttribute("normal", new THREE.BufferAttribute(shape.normals, 3));
       g.setIndex(new THREE.BufferAttribute(shape.triangles, 1));
-      const face = new THREE.Mesh(g, bodyMaterial(envMap));
+      const face = new THREE.Mesh(g, p.zebra ? zebraMaterial : bodyMaterial(envMap));
       face.frustumCulled = false;
       const lines = brushed && p.wire ? new THREE.WireframeGeometry(g) : brushed ? null : new THREE.EdgesGeometry(g, 25);
       sculptGroup.add(face);

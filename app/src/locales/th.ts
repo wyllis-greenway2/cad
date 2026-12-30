@@ -7469,4 +7469,5 @@ export const TH: Record<string, string> = {
   "Polish: brush the body first, then press again": "ขัดเงา: ใช้แปรงบนชิ้นงานก่อน แล้วกดอีกครั้ง",
   "The whole body is polished: press again for more": "ขัดเงาทั้งชิ้นแล้ว กดอีกครั้งเพื่อเพิ่ม",
   "Rebuild blend: paint a smaller area": "สร้างรอยต่อใหม่: ทาบริเวณที่เล็กลง",
+  "Zebra stripes": "ลายม้าลาย",
 };

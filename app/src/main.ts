@@ -2646,7 +2646,7 @@ function sculptDraw(): void {
 }
 function sculptShow(): void {
   if (!sculptJob) return;
-  view.setSculpt({ still: sculptJob.still, live: sculptJob.buffers(), wire: sculptBar.choice.wire && !sculptJob.cage, net: sculptJob.net?.() ?? null });
+  view.setSculpt({ still: sculptJob.still, live: sculptJob.buffers(), wire: sculptBar.choice.wire && !sculptJob.cage, net: sculptJob.net?.() ?? null, zebra: sculptBar.choice.zebra });
   if (sculptBar.counted(sculptJob.count())) say("triangle limit reached: the brush shapes but adds no detail");
   dirty = true;
 }

@@ -7469,4 +7469,5 @@ export const JA: Record<string, string> = {
   "Polish: brush the body first, then press again": "磨き：先にボディをなぞってから、もう一度押してください",
   "The whole body is polished: press again for more": "全体を磨きました。もう一度押すと続けます",
   "Rebuild blend: paint a smaller area": "つなぎ目を作り直す：もっと狭い範囲を塗ってください",
+  "Zebra stripes": "ゼブラ縞",
 };

@@ -7469,4 +7469,5 @@ export const PT: Record<string, string> = {
   "Polish: brush the body first, then press again": "Polir: passe o pincel no corpo e pressione de novo",
   "The whole body is polished: press again for more": "Corpo polido: pressione de novo para mais",
   "Rebuild blend: paint a smaller area": "Refazer transição: pinte uma área menor",
+  "Zebra stripes": "Listras de zebra",
 };

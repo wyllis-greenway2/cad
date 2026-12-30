@@ -17381,6 +17381,16 @@ To checking the splinter fix on `mug.stl` in the browser.
 > Check mug in browser
 
 ## in_4032 — 2026-12-30 — approval
+Asked whether the zebra stripe view should go into Sculpt too.
+
+> Add zebra stripes
+
+## in_4033 — 2026-12-30 — directive
+Asking for a brainstorm after the books were collected.
+
+> Okay now what do you think may be some holes in our research so far? Did we get a reasonable spread of styles? like did we get celtic carvings, baroque carvings, maybe Persian and geometric? What lets brainstorm what we should do to get a full catalog for our customers
+
+## in_4034 — 2026-12-30 — approval
 Approved building sticker placement by matched points.
 
 > Build point matching

@@ -7469,4 +7469,5 @@ export const KO: Record<string, string> = {
   "Polish: brush the body first, then press again": "광내기: 먼저 바디에 브러시한 뒤 다시 누르세요",
   "The whole body is polished: press again for more": "바디 전체를 광냈습니다. 더 하려면 다시 누르세요",
   "Rebuild blend: paint a smaller area": "이음부 다시 만들기: 더 작은 영역을 칠하세요",
+  "Zebra stripes": "지브라 줄무늬",
 };

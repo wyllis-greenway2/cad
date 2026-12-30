@@ -7469,4 +7469,5 @@ export const EN: readonly string[] = [
   "Polish: brush the body first, then press again",
   "The whole body is polished: press again for more",
   "Rebuild blend: paint a smaller area",
+  "Zebra stripes",
 ];

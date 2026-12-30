@@ -7469,4 +7469,5 @@ export const FI: Record<string, string> = {
   "Polish: brush the body first, then press again": "Kiillotus: sivele ensin kappaletta ja paina uudelleen",
   "The whole body is polished: press again for more": "Koko kappale kiillotettu: paina uudelleen lisää",
   "Rebuild blend: paint a smaller area": "Rakenna liitos uudelleen: maalaa pienempi alue",
+  "Zebra stripes": "Seeprajuovat",
 };

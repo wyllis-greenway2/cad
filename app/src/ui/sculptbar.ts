@@ -9,7 +9,7 @@ import { t } from "../shared/i18n.ts";
 
 type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "fit" | "form" | "tension" | "polish" | "rebuild" | "line";
 /** `size`: the brush's radius on the screen, px; `over`: the brush's radius over the finest edge of its triangles (more is finer). */
-export interface BrushChoice { /** no brush in hand: the pointer only looks */ empty: boolean; brush: Tool; size: number; strength: number; over: number; mirror: [boolean, boolean, boolean]; wire: boolean; /** the Fit brush's own settings */ fit: FitChoice }
+export interface BrushChoice { /** no brush in hand: the pointer only looks */ empty: boolean; brush: Tool; size: number; strength: number; over: number; mirror: [boolean, boolean, boolean]; wire: boolean; /** drawn in zebra stripes, to see how evenly it bends */ zebra: boolean; /** the Fit brush's own settings */ fit: FitChoice }
 
 const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "add", icon: "brushAdd", label: "Add material" }, { id: "sub", icon: "brushSub", label: "Remove material" },
@@ -50,7 +50,7 @@ export function createClayButton(press: () => void) {
 
 export function createSculptBar(host: HTMLElement, say: { changed(): void; /** Smooth form or Polish over the whole body */ wholeBody(brush: "form" | "polish"): void; /** out of the mode, keeping what was made */ exit(): void }) {
   let picked: Tool = "add";
-  const choice: BrushChoice = { empty: false, get brush() { return picked; }, set brush(v) { picked = v; this.empty = false; }, size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, fit: { shape: "auto", keep: false, round: 0, broad: 5, wave: 20 } };
+  const choice: BrushChoice = { empty: false, get brush() { return picked; }, set brush(v) { picked = v; this.empty = false; }, size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, zebra: false, fit: { shape: "auto", keep: false, round: 0, broad: 5, wave: 20 } };
 
   const panel = (): HTMLDivElement => {
     const el = document.createElement("div");
@@ -187,15 +187,17 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     return b;
   });
   mirror.append(mirrorName, ...axes);
+  const zebra = textButton("Zebra stripes", {});
+  zebra.addEventListener("click", () => { choice.zebra = !choice.zebra; refresh(); say.changed(); });
   const count = document.createElement("div");
   count.style.cssText = `color:${C.faded};margin-top:${SPACE.close}`;
-  set.append(mirror, count);
+  set.append(mirror, zebra, count);
 
   let drawnTool = "";
   // (each of the two tools keeps its own brush and its own "show" choice)
   let caged = false, other: { brush: Tool; wire: boolean } = { brush: "grab", wire: false };
   function refresh(): void {
-    lit(toolButton, opened(tools)); lit(setButton, opened(set)); lit(wireButton, choice.wire);
+    lit(toolButton, opened(tools)); lit(setButton, opened(set)); lit(wireButton, choice.wire); lit(zebra, choice.zebra);
     axes.forEach((b, k) => lit(b, choice.mirror[k]! && !b.disabled));
     for (const p of picks) lit(p.b, !choice.empty && p.id === choice.brush);
     fitRows.style.display = choice.brush === "fit" ? "flex" : "none";
