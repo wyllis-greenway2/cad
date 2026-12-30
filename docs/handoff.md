@@ -13061,3 +13061,7 @@ Asked about, nothing decided: a re-editable scan part with an edit icon, and one
 ## Handoff 3547 — 2026-12-30
 
 `in_4017`: `prototypes/scan3d-twoview/solve.py` fits the lion to all four pictures at once. Small gain, because the pictures show different poses (README). The app is unchanged.
+
+## Handoff 3548 — 2026-12-30
+
+The person sent seven photos of one mug (no words). `prototypes/scan3d-mug/` turns them into a solid; what was learned and what is guessed are in its README. The photos are not kept. The app is unchanged; no tests run.
