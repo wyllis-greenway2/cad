@@ -12871,3 +12871,7 @@ The moving pictures lie over the camera's picture and are not fixed to the real 
 
 Sharp PDFs of Vulliamy, Nicolai, Dolmetsch and Owen Jones made from the Internet Archive JP2 page images and sent in chat (not kept in the
 repository; blank backs and tissue guard sheets left out). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3505 — 2026-12-30
+
+`in_3973`: finer **Line width** and thinner drawn lines. typecheck and check_docs pass. Not run.

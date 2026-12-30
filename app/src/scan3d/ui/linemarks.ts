@@ -63,13 +63,13 @@ export function createLineMarks(host: HTMLElement, project: (p: Place) => Point)
       const g = make("g", "", under);
       const look = (colour: string, wide: number): SVGPathElement => make("path", `fill:none;stroke:${colour};stroke-width:${wide};stroke-linecap:round;stroke-linejoin:round`, g);
       const chosen = i === data.chosen;
-      const dark = look(C.ink, chosen ? 6 : 3), line = look(chosen || s.changed ? C.teal : C.paper, chosen ? 3.5 : 1.2), hit = look("transparent", 10);
+      const dark = look(C.ink, chosen ? 4 : 1.8), line = look(chosen || s.changed ? C.teal : C.paper, chosen ? 2 : 0.7), hit = look("transparent", 10);
       hit.style.pointerEvents = "stroke"; hit.style.cursor = "ns-resize"; hit.style.touchAction = "none";
       hit.addEventListener("pointerdown", (e) => {
         e.stopPropagation(); e.preventDefault();
         drag = { stroke: i, y: e.clientY, by: 0 };
         hit.setPointerCapture(e.pointerId);
-        dark.style.strokeWidth = "6"; line.style.stroke = C.teal; line.style.strokeWidth = "3.5";
+        dark.style.strokeWidth = "4"; line.style.stroke = C.teal; line.style.strokeWidth = "2";
       });
       hit.addEventListener("pointermove", (e) => {
         if (drag?.stroke !== i || !drawn) return;

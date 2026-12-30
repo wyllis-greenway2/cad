@@ -217,7 +217,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   /** The strokes over the panel, each lying on its surface; put away when they are not being edited. */
   function drawLines(): void {
     const all = kept.lines;
-    panel.editing(editing, all?.[chosen]?.width ?? lineWidth, chosen >= 0);
+    const [, , bw, bh] = kept.found?.box ?? [0, 0, 1, 1];
+    panel.editing(editing, all?.[chosen]?.width ?? lineWidth, chosen >= 0, (kept.sizes[0] * Math.max(bw, bh)) / bw);
     if (!editing || !all || !active || kept.marking || kept.loading || !kept.mesh) return strokes.hide();
     const { nx, ny, height, inside } = reliefNow(SHOWN), [width, depth, thickness] = kept.sizes, step = width / nx, w = nx + 1;
     // (the panel stands with its lower left corner at the origin: a panel cut to an outline begins further in)

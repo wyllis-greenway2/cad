@@ -84,7 +84,9 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   const editHelp = document.createElement("div");
   editHelp.textContent = t("Drag a line up to pull it out, down to push it in.");
   editHelp.style.color = C.faded;
-  const wide = slider(t("Line width"), 2, 30, 1, (v) => `${v / 10}%`, () => say.lineWidth(wide.now() / 1000));
+  // (the slider is half a stroke's width, in thousandths of the panel's longer side; `across` is that side in millimetres)
+  let across = 300;
+  const wide = slider(t("Line width"), 1, 20, 1, (v) => `${lengthTypedText(Math.round((2 * v * across) / 100) / 10)} ${unitName("mm")}`, () => say.lineWidth(wide.now() / 1000));
   const flatLine = textButton("Reset line", { click: () => say.lineFlat() }), goneLine = textButton("Remove line", { click: () => say.lineGone() });
   const editRows = [editHelp, wide.row.el, flatLine, goneLine];
   const filtersNow = (): Filters => ({ edges: edges.now() / 100, ground: ground.now() / 100, crisp: crisp.now() / 100, even: even.now() / 100 });
@@ -172,8 +174,8 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
     /** The Carved lines slider shows this. */
     carved(amount: number): void { lines.set(Math.round(amount * 100)); },
     /** The rows of the strokes' editing: whether they are shown, the width beside the slider, and whether one is chosen. */
-    editing(on: boolean, width: number, one: boolean): void {
-      editing = on;
+    editing(on: boolean, width: number, one: boolean, side: number): void {
+      editing = on; across = side;
       edit.textContent = on ? t("Hide lines") : t("Edit lines");
       wide.set(Math.round(width * 1000));
       for (const el of editRows) el.style.display = on ? "" : "none";

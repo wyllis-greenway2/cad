@@ -108,6 +108,8 @@ first and taken a wide band. Lines drawn on the surface to push or pull by hand 
 **Editable lines** (`in_3970`): the photo's thin dark lines are shown as strokes over the panel; the person drags one out or in, sets its width, or
 removes it. How they are found and shaped is the AI's.
 
+**Finer lines** (`in_3973`): **Line width** goes finer, starts at half what it did and reads in millimetres; the lines drawn on screen are thinner.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

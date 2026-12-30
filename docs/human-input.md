@@ -17064,3 +17064,8 @@ About the video scan.
 Answering the offer to make sharp PDFs of the four books whose PDFs are poor.
 
 > Make sharp PDFs
+
+## in_3973 — 2026-12-30 — directive
+The editable lines of Scan to Impression.
+
+> Can we have a line fine-ness because because it line strokes are too big sometimes

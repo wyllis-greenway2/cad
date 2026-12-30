@@ -11,7 +11,7 @@ export interface Line {
   gone: boolean;
 }
 
-export const USUAL_WIDTH = 0.006;
+export const USUAL_WIDTH = 0.003;
 // the grid the lines are found on, the shortest stroke kept (cells), and the most strokes (the longest are kept)
 const LONG = 800, SHORTEST = 14, MOST = 500;
 
@@ -116,7 +116,7 @@ export function raised(relief: Relief, lines: Line[]): Relief {
   if (!changed.length) return relief;
   const { nx, ny, inside } = relief, w = nx + 1, more = new Float32Array(relief.height.length);
   for (const { points, push, width } of changed) {
-    const r = Math.max(1.5, width * Math.max(nx, ny)), cells = points.map(([u, v]): [number, number] => [u * nx, v * ny]);
+    const r = Math.max(1.2, width * Math.max(nx, ny)), cells = points.map(([u, v]): [number, number] => [u * nx, v * ny]);
     for (let s = 0; s + 1 < cells.length; s++) {
       const a = cells[s]!, b = cells[s + 1]!;
       const x1 = Math.min(nx, Math.ceil(Math.max(a[0], b[0]) + r)), y1 = Math.min(ny, Math.ceil(Math.max(a[1], b[1]) + r));
