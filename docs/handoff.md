@@ -13156,3 +13156,7 @@ design has yet gone from a plate into the app or onto a machine. Nothing decided
 ## Handoff 3570 — 2026-12-30
 
 `in_4039`: `prototypes/fit-brush/magic.js` holds the whole rim (lower line angle, thin parts left out before length). Tried in Node with renders on the mug; mesh closed. **The page was not opened.** No tests. Nothing in `app/`.
+
+## Handoff 3571 — 2026-12-30
+
+`in_4040`: the owner found Views to 3D model's result on the sphinx pictures bad (not seen here), and asked for a unified design of the scans: proposed in `q_scan_unified`, not approved, nothing built.
