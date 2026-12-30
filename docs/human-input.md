@@ -17022,3 +17022,8 @@ About the video scan.
 Sent with a zip of 57 photos of carvings (not kept in the repository).
 
 > Okay now can you try with a bunch of these images to stress test it and see if you can find any ways to improve it until it makes impressions that look as close as possible to all these carvings?
+
+## in_3965 — 2026-12-30 — directive
+Sent with a screenshot of one of the trial pictures (a frieze of scrolls and grapes).
+
+> Okay that is pretty good, but can we do better? Some detail is still lost, and sometimes there are these blurry spots? What can we do to make it more like the original?

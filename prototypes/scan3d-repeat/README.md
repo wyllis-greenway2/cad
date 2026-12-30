@@ -73,3 +73,7 @@ triangles changed little. All the meshes were closed (no unpaired edge).
 away most of the carving on 5 dark photos. One larger reading (1288) was as sharp as the ten close-ups or sharper, about half their time, and
 did not tear shapes (the close-ups hollowed grape clusters). A mirrored second reading and an input with its contrast evened changed nothing to
 the eye. 1288 by 1288 took 4 GB, so the larger reading is capped by its number of points. (`stress.ts` now runs the app's one larger reading.)
+
+**Sharper again**: a finer grid (1400 for 800) changed nothing to the eye. Two larger halves in place of one larger whole gave faces eyes and a
+mouth; taking less blur off the merge (radius a sixteenth, not a seventy-second, of the longer side) removed a glow round tall shapes. Both
+together are now the app's (`halves`, `fineShape`): about 10 s of reading here, one thread.

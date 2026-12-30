@@ -96,6 +96,9 @@ the flat ground alone.
 **Stress test** (`in_3964`, 57 carvings; the changes the AI's): **Sharp detail** reads the panel once more, larger, in place of close-ups, and starts at
 100%. **Remove background** cuts nothing when carving would be left outside. This replaces close-ups and Sharp detail from 0 wherever this entry says so.
 
+**Two halves** (`in_3965`; the AI's): **Sharp detail** reads the panel's two halves larger, in place of one larger reading, and takes less blur off the
+merge, which was making a glow round tall shapes.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

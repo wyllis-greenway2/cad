@@ -10,8 +10,8 @@ ways, names = [a.split(":") for a in sys.argv[3:split]], sys.argv[split + 1:]
 WIDE = int(os.environ.get("WIDE", 620))
 CROP = [float(v) for v in os.environ.get("CROP", "0,0,1,1").split(",")]
 
-def surface(name, variant, sharp, carved, ground):
-    out = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", f"{here}/stress.ts", "make", work, name, variant, sharp, carved, ground], check=True, capture_output=True, text=True).stdout.split()
+def surface(name, variant, sharp, carved, ground, grid='800'):
+    out = subprocess.run(["node", "--experimental-strip-types", "--no-warnings", f"{here}/stress.ts", "make", work, name, variant, sharp, carved, ground, grid], check=True, capture_output=True, text=True).stdout.split()
     w, h = int(out[0]), int(out[1])
     return np.fromfile(f"{work}/{name}.h", np.float32).reshape(h, w).astype(float), out
 

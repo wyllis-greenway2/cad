@@ -22,12 +22,12 @@ export function inputOf(picture: Pixels, [bx, by, bw, bh]: Found["box"], long: n
   return { data, w, h };
 }
 
-// Sharpening (`dec_scan3d`): the model rounds grooves off at the size it first reads; read again larger, it finds them. The larger reading is
-// set to the first one's scale and only what of it is finer is taken, so the broad shape stays the first's.
+// Sharpening (`dec_scan3d`): the model rounds grooves off at the size it first reads; read again in two larger halves, it finds them. Each half
+// is set to the first reading's scale and only what of it is finer is taken, so the broad shape stays the first's.
 
-// the larger reading's longer side at most, and its points at most (more take memory a browser may not have: about 1.6 GB at this)
+// a half's larger reading: longer side at most, and its points at most (more take memory a browser may not have: about 1.6 GB at this)
 const LARGE = 1288, POINTS = 940_000;
-/** The longer side of the larger reading of a panel `w` by `h`. */
+/** The longer side of the larger reading of a piece `w` by `h`. */
 export const largeSide = (w: number, h: number): number => Math.min(LARGE, Math.round(Math.sqrt((POINTS * Math.max(w, h)) / Math.min(w, h))));
 
 /** `d` at `w` by `h` points. */
@@ -41,16 +41,39 @@ export function resized(d: Depth, w: number, h: number): Depth {
   return { data, w, h };
 }
 
-/** The fine shape the larger reading adds to the first one (`whole`, given at the panel's own size). */
-export function fineShape(whole: Depth, larger: Depth): Float32Array {
-  const { w, h } = whole, near = resized(larger, w, h).data, under = whole.data, r = Math.round(Math.max(w, h) / 72);
-  // (the scale and level that bring the larger reading nearest to the first, by least squares)
-  let mc = 0, mu = 0, cc = 0, cu = 0;
-  for (let i = 0; i < near.length; i++) { mc += near[i]!; mu += under[i]!; }
-  mc /= near.length; mu /= near.length;
-  for (let i = 0; i < near.length; i++) { const c = near[i]! - mc; cc += c * c; cu += c * (under[i]! - mu); }
-  const scale = cc > 0 ? cu / cc : 0;
-  const apart = near.map((c, i) => mu + scale * (c - mc) - under[i]!);
-  const broad = blur(blur(blur(apart, w, h, r), w, h, r), w, h, r);
-  return apart.map((v, i) => v - broad[i]!);
+// each half's share of the panel's longer side (they overlap, and go over into one another there)
+const HALF = 0.56;
+/** The two halves of a panel `w` by `h`, across its longer side, as boxes within it. */
+export function halves(w: number, h: number): [number, number, number, number][] {
+  if (w >= h) { const side = Math.ceil(w * HALF); return [[0, 0, side, h], [w - side, 0, side, h]]; }
+  const side = Math.ceil(h * HALF);
+  return [[0, 0, w, side], [0, h - side, w, side]];
+}
+
+/** The fine shape the halves' readings add to the first one (`whole`, given at the panel's own size), taken in one at a time. */
+export function fineShape(whole: Depth): { add(box: [number, number, number, number], reading: Depth): void; done(): Float32Array } {
+  const { w, h } = whole, sum = new Float32Array(w * h), weight = new Float32Array(w * h), across = w >= h;
+  const lap = 2 * Math.ceil(Math.max(w, h) * HALF) - Math.max(w, h);
+  return {
+    add([bx, by, bw, bh], reading) {
+      const near = resized(reading, bw, bh).data, under = new Float32Array(bw * bh), r = Math.round(Math.max(bw, bh) / 16);
+      for (let j = 0; j < bh; j++) under.set(whole.data.subarray((by + j) * w + bx, (by + j) * w + bx + bw), j * bw);
+      // (the scale and level that bring the half's reading nearest to the first, by least squares)
+      let mc = 0, mu = 0, cc = 0, cu = 0;
+      for (let i = 0; i < near.length; i++) { mc += near[i]!; mu += under[i]!; }
+      mc /= near.length; mu /= near.length;
+      for (let i = 0; i < near.length; i++) { const c = near[i]! - mc; cc += c * c; cu += c * (under[i]! - mu); }
+      const scale = cc > 0 ? cu / cc : 0;
+      const apart = near.map((c, i) => mu + scale * (c - mc) - under[i]!);
+      const broad = blur(blur(blur(apart, bw, bh, r), bw, bh, r), bw, bh, r);
+      // (its share goes down evenly across the overlap, towards the side the other half covers)
+      const second = across ? bx > 0 : by > 0;
+      for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
+        const along = across ? i : j, length = across ? bw : bh, k = j * bw + i, at = (by + j) * w + bx + i;
+        const share = Math.max(1e-4, Math.min(1, (second ? along : length - 1 - along) / lap));
+        sum[at] = sum[at]! + share * (apart[k]! - broad[k]!); weight[at] = weight[at]! + share;
+      }
+    },
+    done: () => sum.map((v, i) => v / Math.max(1e-9, weight[i]!)),
+  };
 }

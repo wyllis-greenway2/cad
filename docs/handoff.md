@@ -12831,3 +12831,8 @@ fails as pinned. Not run in the app's page: the larger reading's time and memory
 
 A faded plate sent in chat was PDF compression; the page image is sharp (`docs/catalog/renaissance_sources.md`). **Run:** check_docs.
 **Not run:** no tests.
+
+## Handoff 3497 — 2026-12-30
+
+`in_3965`: **Sharp detail** reads two halves (`halves`, `fineShape`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as pinned. Not
+run in the app's page.

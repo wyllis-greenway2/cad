@@ -1,9 +1,9 @@
 // Throwaway (dec_scan3d): many photos through the app's own crop, surface and mesh code. `crop`: the box; `ask`: the model's inputs; `make`: surface.
 import { readFileSync, writeFileSync } from "node:fs";
 import { findPanel, reliefOf, panelMesh } from "../../app/src/scan3d/compiler/relief.ts";
-import { inputOf, resized, fineShape } from "../../app/src/scan3d/compiler/depth.ts";
+import { inputOf, resized, fineShape, largeSide, halves } from "../../app/src/scan3d/compiler/depth.ts";
 import { NO_FILTERS } from "../../app/src/scan3d/compiler/filters.ts";
-const [step, dir, name, variant = "base", sharp = "0", carved = "0", ground = "0"] = process.argv.slice(2) as string[];
+const [step, dir, name, variant = "base", sharp = "0", carved = "0", ground = "0", grid = "800", ] = process.argv.slice(2) as string[];
 const [w, h] = readFileSync(`${dir}/${name}.size`, "utf8").split(" ").map(Number) as [number, number];
 const picture = { data: new Uint8ClampedArray(readFileSync(`${dir}/${name}.rgba`)), w, h };
 const whole: [number, number, number, number] = [0, 0, w, h];
@@ -12,17 +12,20 @@ const put = (path: string, a: { data: Float32Array; w: number; h: number }): str
 if (step === "crop") console.log(findPanel(picture).box.join(" "));
 else if (step === "ask") {
   const out = [`a770 ${put(`${dir}/${name}.a770`, inputOf(picture, whole, 770))}`, `a1288 ${put(`${dir}/${name}.a1288`, inputOf(picture, whole, 1288))}`];
+  halves(w, h).forEach((box, k) => out.push(`h${k} ${put(`${dir}/${name}.h${k}`, inputOf(picture, box, largeSide(box[2], box[3])))}`));
   writeFileSync(`${dir}/${name}.asks`, out.join("\n"));
 } else {
   const sizes = new Map(readFileSync(`${dir}/${name}.asks`, "utf8").split("\n").map((l) => { const [k, a, b] = l.split(" "); return [k!, [Number(a), Number(b)] as const]; }));
   const read = (key: string, suffix = "d") => { const [dw, dh] = sizes.get(key)!; return { data: floats(`${dir}/${name}.${key}${suffix}`), w: dw, h: dh }; };
   let depth = variant === "direct" ? read("a1288") : read("a770", variant === "flip" || variant === "even" ? `d_${variant}` : "d");
   if (Number(sharp)) {
-    const full = resized(depth, w, h), add = fineShape(full, read("a1288"));
+    const full = resized(depth, w, h), shape = fineShape(full);
+    halves(w, h).forEach((box, k) => shape.add(box, read(`h${k}`)));
+    const add = shape.done();
     depth = { ...full, data: full.data.map((v, i) => v + Number(sharp) * add[i]!) };
   }
   const t = Date.now();
-  const r = reliefOf(picture, { box: whole, mask: new Uint8Array(w * h).fill(1) }, 800, 0.1, depth, 0, 1, { ...NO_FILTERS, ground: Number(ground) }, Number(carved));
+  const r = reliefOf(picture, { box: whole, mask: new Uint8Array(w * h).fill(1) }, Number(grid), 0.1, depth, 0, 1, { ...NO_FILTERS, ground: Number(ground) }, Number(carved));
   const surface = Date.now() - t;
   writeFileSync(`${dir}/${name}.h`, new Uint8Array(r.height.buffer));
   let mesh = "";

@@ -8,7 +8,7 @@ import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth,
 import { NO_FILTERS, type Filters } from "./compiler/filters.ts";
 import { stlOf, glbOf } from "./compiler/files.ts";
 import { straighten, over, type Corners } from "./compiler/straighten.ts";
-import { inputOf, largeSide, fineShape, resized } from "./compiler/depth.ts";
+import { inputOf, largeSide, halves, fineShape, resized } from "./compiler/depth.ts";
 import { plateOf, findShapes, rebuilt, type Plate, type Shapes, type Zone } from "./compiler/shapes.ts";
 import { t } from "../shared/i18n.ts";
 import { createDepthFrame } from "./platform/depthframe.ts";
@@ -46,8 +46,8 @@ const SHOWN = 800, SAVED = 1000, LOADING = 240;
 const TRIANGLES = 470000;
 // points on the longer side of what the depth model is given: finer finds more, and takes far more memory and time
 const MODEL = 770;
-// (the second, larger reading's size is `largeSide`, `compiler/depth.ts`)
-/** The first reading at the panel's own size, and what the larger one adds to it. */
+// (a half's larger reading has the size `largeSide`, `compiler/depth.ts`)
+/** The first reading at the panel's own size, and what the larger ones add to it. */
 interface Fine { whole: Depth; add: Float32Array }
 const MARK_HELP = "Drag the four round marks around the part you want, then press Make 3D.";
 
@@ -68,7 +68,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     /** the coarse shape that moves while the depth is read, and since when */ loading: (PanelMesh & { since: number }) | null; note: string | null;
     /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
     /** how deep the photo's thin dark lines are cut in, 1 the usual */ carved: number;
-    /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** what the larger reading adds to the depth, at the panel's own size; and how strongly it is used, 0 to 2 */ fine: Fine | null; sharp: number;
+    /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** what the larger readings add to the depth, at the panel's own size; and how strongly it is used, 0 to 2 */ fine: Fine | null; sharp: number;
   } = fresh();
   const model = createDepthFrame();
   const marks = createCropMarks(document.body, host);
@@ -194,7 +194,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   const plates = new WeakMap<Depth, Plate>();
   let shaped: { depth: Depth; shapes: Shapes; full: Depth } | null = null;
   let sharpened: { fine: Fine; sharp: number; depth: Depth } | null = null;
-  /** The depth with what the larger reading adds. */
+  /** The depth with what the larger readings add. */
   function seenDepth(): Depth {
     const { depth, fine, sharp } = kept;
     if (!fine || !sharp) return depth!;
@@ -278,7 +278,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     reading_ = label === null ? null : host.wait(label);
   }
   let waiting_: string | null = null;
-  /** Whether the larger reading is still being made for the panel shown. */
+  /** Whether the larger readings are still being made for the panel shown. */
   const sharpening = (): boolean => kept.reading && !!kept.depth && !kept.fine && kept.sharp > 0;
   function show(note: string | null): void {
     kept.note = note;
@@ -385,7 +385,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     else if (kept.depth) show("Drag to turn. The depth comes from the depth model.");
     else show("The depth model could not run. The depth is guessed from light and shade.");
   }
-  /** Ask the model for this panel's depth, once: the whole of it, then, if Sharp detail is up, the whole again, larger, to sharpen it. */
+  /** Ask the model for this panel's depth, once: the whole of it, then, if Sharp detail is up, its two halves again, larger, to sharpen it. */
   async function read(): Promise<void> {
     const { source, found } = kept;
     if (!source || !found || kept.reading || kept.failed || (kept.depth && (kept.fine || !kept.sharp))) return;
@@ -408,13 +408,16 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     // (the wait sign and the words are put right)
     if (active && !kept.marking && kept.depth) { if (kept.loading) waits(true); else make(); }
   }
-  /** The panel read again, larger, for the finer shape. */
+  /** The panel read again, in two larger halves, for the finer shape. */
   async function sharpen(source: Pixels, found: Found, depth: Depth): Promise<void> {
-    const mine = job, [, , bw, bh] = found.box, whole = resized(depth, bw, bh);
-    if (kept.source === source && !kept.marking && !kept.loading) show("Sharpening the detail");
-    const got = await model.read(inputOf(source, found.box, largeSide(bw, bh)));
-    if (mine !== job || !got || kept.source !== source) return;
-    const fine = { whole, add: fineShape(whole, got) };
+    const mine = job, [bx, by, bw, bh] = found.box, whole = resized(depth, bw, bh), shape = fineShape(whole);
+    for (const box of halves(bw, bh)) {
+      if (kept.source === source && !kept.marking && !kept.loading) show("Sharpening the detail");
+      const got = await model.read(inputOf(source, [bx + box[0], by + box[1], box[2], box[3]], largeSide(box[2], box[3])));
+      if (mine !== job || !got || kept.source !== source) return;
+      shape.add(box, got);
+    }
+    const fine = { whole, add: shape.done() };
     fines.set(source, fine);
     kept.fine = fine;
   }
