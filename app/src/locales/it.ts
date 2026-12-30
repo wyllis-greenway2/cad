@@ -7460,4 +7460,5 @@ export const IT: Record<string, string> = {
   "Smoothing the whole body…": "Levigatura di tutto il corpo…",
   "Smooth form: brush the body first, then press again": "Forma liscia: passa prima il pennello sul corpo, poi ripremi",
   "The whole body is smoothed once: press again for more": "Corpo levigato una volta: ripremi per continuare",
+  "Surface tension": "Tensione superficiale",
 };

@@ -76,6 +76,7 @@ Object.assign(ICONS, {
   brushSub: svg('<path d="M1.5 8h3c1.500 0 1.5 4 3.5 4s2-4 3.5-4h3"/><path d="M5.8 3.5h4.4"/>'),
   brushSmooth: svg('<path d="M1.5 5.5l2-2 2 2 2-2 2 2 2-2 2 2" opacity=".55"/><path d="M1.5 11.5c3.5-2.5 9.5-2.5 13 0"/>'),
   brushFit: svg('<path d="M1.5 11.5C4 4.5 12 4.5 14.5 11.5"/><circle cx="4" cy="4.5" r=".8"/><circle cx="9" cy="3.5" r=".8"/><circle cx="12.5" cy="12.5" r=".8"/>'),
+  brushTension: svg('<path d="M8 2c2.5 3.4 4.3 5.6 4.3 7.7a4.3 4.3 0 0 1-8.6 0C3.7 7.6 5.5 5.4 8 2z"/><path d="M6 10a2 2 0 0 0 2 2" opacity=".5"/>'),
   brushForm: svg('<path d="M8 2c3.8 0 6 2.6 6 6s-2.2 6-6 6-6-2.6-6-6 2.2-6 6-6z"/><path d="M2 8c2 2.2 10 2.2 12 0" opacity=".5"/><path d="M8 2c2.6 2.4 2.6 9.6 0 12" opacity=".5"/>'),
   brushFlat: svg('<path d="M2 9.5h12"/><path d="M2 13h12" opacity=".45"/><path d="M8 1.8v4.7M6 4.6l2 2 2-2"/>'),
   brushGrab: svg('<path d="M1.5 13c2.5 0 3-6.5 6.5-6.5s4 6.5 6.5 6.5"/><path d="M8 6.5V1.8M6 3.6l2-2 2 2"/>'),

@@ -7,7 +7,7 @@ import { ridgeMoves, type RidgePoint } from "./ridge.ts";
 
 export type Point = [number, number, number];
 /** What one touch does. The second of each pair is what Ctrl gives (`sub`, `deflate`, `ridge`, `spread`). Grab is not a touch but a drag (`grabStart`, `grabTo`). */
-export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "form" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
+export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "form" | "tension" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
 /** What the Fit brush is to fit, and whether one stroke keeps the surface it began with. */
 export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number; /** Smooth form: how far round a point its patch looks, mm */ broad: number }
 /** The brush's radius over the finest edge of the triangles it makes: more is finer. */
@@ -696,6 +696,70 @@ export function smoothWhole(m: SculptMesh, reach: number, strength: number): voi
   smoothForm(m, share, reach);
 }
 
+/** How many rounds a dab of surface tension runs, and how many times the facings are run into one another in each. */
+const FLOWS = 4, SPREAD = 4;
+
+/**
+ * Surface tension: the ways the triangles face are run into one another, as a liquid's skin evens out, and each point of `share` is moved that far (0 to 1) to suit them. The points also slide apart evenly, and after
+ * every round the volume is put back, so that a thin handle does not shrink away. No edge is spared: what is under the brush flows.
+ */
+export function tension(m: SculptMesh, share: ReadonlyMap<number, number>): void {
+  const mine = [...share].filter(([v, by]) => by > 0 && m.vt[v]!.length);
+  const touched = [...new Set(mine.flatMap(([v]) => m.vt[v]!))];
+  if (!touched.length) return;
+  const near = new Map(touched.map((t) => [t, [...new Set(corners(m, t).flatMap((v) => m.vt[v]!))]]));
+  const joined = new Map(mine.map(([v]) => [v, neighbours(m, v)]));
+  const twice = (t: number): Point => { const [a, b, c] = corners(m, t); return cross(sub(pos(m, b), pos(m, a)), sub(pos(m, c), pos(m, a))); };
+  const holds = (): number => touched.reduce((sum, t) => { const [a, b, c] = corners(m, t); return sum + dot(pos(m, a), cross(pos(m, b), pos(m, c))) / 6; }, 0);
+  const along = (d: Point): Point => { if (!m.up) return d; const k = dot(d, m.up); return [m.up[0] * k, m.up[1] * k, m.up[2] * k]; };
+  const shift = (moves: Point[]): void => mine.forEach(([v], i) => { const p = pos(m, v), d = along(moves[i]!); put(m, v, p[0] + d[0], p[1] + d[1], p[2] + d[2]); });
+  const whole = holds();
+  for (let round = 0; round < FLOWS; round++) {
+    let way = new Map<number, Point>();
+    const area = new Map<number, number>();
+    const look = (t: number): Point => {
+      let n = way.get(t);
+      if (!n) { const x = twice(t); area.set(t, length(x) / 2); way.set(t, (n = unit(x))); }
+      return n;
+    };
+    for (const list of near.values()) for (const t of list) look(t);
+    for (let s = 0; s < SPREAD; s++) {
+      const next = new Map(way);
+      for (const [t, list] of near) {
+        const sum: Point = [0, 0, 0];
+        for (const u of list) { const n = way.get(u)!, w = area.get(u)! + 1e-6; sum[0] += n[0] * w; sum[1] += n[1] * w; sum[2] += n[2] * w; }
+        next.set(t, unit(sum));
+      }
+      way = next;
+    }
+    for (let step = 0; step < 3; step++) {
+      shift(mine.map(([v, by]): Point => {
+        const p = pos(m, v), sum: Point = [0, 0, 0];
+        let total = 0;
+        for (const t of m.vt[v]!) {
+          const [a, b, c] = corners(m, t), pa = pos(m, a), pb = pos(m, b), pc = pos(m, c), size = length(twice(t)) / 2, n = way.get(t)!;
+          const off = size * dot(n, sub([(pa[0] + pb[0] + pc[0]) / 3, (pa[1] + pb[1] + pc[1]) / 3, (pa[2] + pb[2] + pc[2]) / 3], p));
+          sum[0] += n[0] * off; sum[1] += n[1] * off; sum[2] += n[2] * off; total += size;
+        }
+        const k = total ? by / total : 0;
+        return [sum[0] * k, sum[1] * k, sum[2] * k];
+      }));
+    }
+    const facing = (v: number): Point => unit(m.vt[v]!.reduce((sum, t): Point => { const n = way.get(t)!; return [sum[0] + n[0], sum[1] + n[1], sum[2] + n[2]]; }, [0, 0, 0] as Point));
+    // each point slides toward the middle of its neighbours, along the surface only, so that pinched places open out
+    shift(mine.map(([v, by]): Point => {
+      const p = pos(m, v), list = joined.get(v)!, n = facing(v), middle: Point = [0, 0, 0];
+      for (const u of list) { const q = pos(m, u); middle[0] += q[0] / list.length; middle[1] += q[1] / list.length; middle[2] += q[2] / list.length; }
+      const d = sub(middle, p), out = dot(d, n), k = 0.5 * by;
+      return [(d[0] - n[0] * out) * k, (d[1] - n[1] * out) * k, (d[2] - n[2] * out) * k];
+    }));
+    // what the flow took from the volume is given back, evenly over what flowed
+    const skin = mine.reduce((sum, [v, by]) => sum + (by * m.vt[v]!.reduce((s, t) => s + length(twice(t)) / 2, 0)) / 3, 0);
+    const lift = skin ? (whole - holds()) / skin : 0;
+    shift(mine.map(([v, by]): Point => { const n = facing(v); return [n[0] * lift * by, n[1] * lift * by, n[2] * lift * by]; }));
+  }
+}
+
 /** The end of a ridge stroke: the corners near each drag are laid on the two sides it was read to have. */
 function layRidge(m: SculptMesh): void {
   const { paths, radius, strength, round } = m.ridged!;
@@ -745,6 +809,14 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
       if (k > 0) share.set(v, strength * k);
     }
     return smoothForm(m, share, choice.broad);
+  }
+  if (brush === "tension") { // (the same: nothing is split or joined)
+    const share = new Map<number, number>();
+    for (const t of reached(m, c, radius)) for (const v of corners(m, t)) {
+      const k = Math.min(1, Math.max(0, (1 - length(sub(pos(m, v), c)) / radius) * 2));
+      if (k > 0 && !rim(m, v)) share.set(v, strength * k);
+    }
+    return tension(m, share);
   }
   const near = fit(m, c, radius, fine, cap, pushing || brush === "inflate" || brush === "deflate" || brush === "pinch" || brush === "spread");
   if (brush === "fit" && choice.shape === "ridge") { // (only the way is taken down: the two sides are read from all of it when the stroke ends)

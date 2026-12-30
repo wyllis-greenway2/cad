@@ -7460,4 +7460,5 @@ export const PL: Record<string, string> = {
   "Smoothing the whole body…": "Wygładzanie całej bryły…",
   "Smooth form: brush the body first, then press again": "Gładka forma: najpierw przejedź pędzlem po bryle, potem naciśnij ponownie",
   "The whole body is smoothed once: press again for more": "Cała bryła wygładzona raz: naciśnij ponownie po więcej",
+  "Surface tension": "Napięcie powierzchniowe",
 };

@@ -7460,4 +7460,5 @@ export const SV: Record<string, string> = {
   "Smoothing the whole body…": "Jämnar ut hela kroppen…",
   "Smooth form: brush the body first, then press again": "Jämn form: pensla på kroppen först och tryck igen",
   "The whole body is smoothed once: press again for more": "Hela kroppen utjämnad en gång: tryck igen för mer",
+  "Surface tension": "Ytspänning",
 };

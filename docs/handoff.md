@@ -13072,4 +13072,8 @@ Asked about, nothing decided: a re-editable scan part with an edit icon, and one
 
 ## Handoff 3550 — 2026-12-30
 
-`in_4020`: paint fineness is per triangle (`Texels.at`, `sharpen`, `detailed` in `paint/compiler/texels.ts`; saved as "PNT3", older paint still read). A sticker cuts to its picture's pixels (cut from the picture at 1024 across at most), up to 64 steps a side and about 50M dots a body; while only shown it is no finer than the screen. Detail setting in Brush settings. **Not run: typecheck and read checks only.** To check: sticker sharpness, speed of setting a large sticker, undo after it, project size and save time, Finest on a large mesh.
+`in_4020`: the Surface tension brush is in Sculpt. **Run:** a throwaway Node script on the mug with the app's code (a dab of radius 8: 22 ms, volume the same, undone cleanly), typecheck, check_i18n, check_words, check_docs. **Not run:** in a browser. No project tests.
+
+## Handoff 3551 — 2026-12-30
+
+`in_4021`: paint fineness is per triangle (`Texels.at`, `sharpen`, `detailed` in `paint/compiler/texels.ts`; saved as "PNT3", older paint still read). A sticker cuts to its picture's pixels (cut from the picture at 1024 across at most), up to 64 steps a side and about 50M dots a body; while only shown it is no finer than the screen. Detail setting in Brush settings. **Not run: typecheck and read checks only.** To check: sticker sharpness, speed of setting a large sticker, undo after it, project size and save time, Finest on a large mesh.

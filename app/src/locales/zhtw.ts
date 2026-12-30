@@ -7460,4 +7460,5 @@ export const ZHTW: Record<string, string> = {
   "Smoothing the whole body…": "正在平滑整個實體…",
   "Smooth form: brush the body first, then press again": "平滑形體：請先在實體上刷一下，再按一次",
   "The whole body is smoothed once: press again for more": "整個實體已平滑一次：再按可繼續",
+  "Surface tension": "表面張力",
 };

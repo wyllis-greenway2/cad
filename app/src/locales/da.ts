@@ -7460,4 +7460,5 @@ export const DA: Record<string, string> = {
   "Smoothing the whole body…": "Udglatter hele emnet…",
   "Smooth form: brush the body first, then press again": "Glat form: pensl først på emnet, og tryk igen",
   "The whole body is smoothed once: press again for more": "Hele emnet er udglattet én gang: tryk igen for mere",
+  "Surface tension": "Overfladespænding",
 };

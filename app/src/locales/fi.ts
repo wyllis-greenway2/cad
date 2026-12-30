@@ -7460,4 +7460,5 @@ export const FI: Record<string, string> = {
   "Smoothing the whole body…": "Tasoitetaan koko kappaletta…",
   "Smooth form: brush the body first, then press again": "Tasainen muoto: sivele ensin kappaletta ja paina uudelleen",
   "The whole body is smoothed once: press again for more": "Koko kappale tasoitettu kerran: paina uudelleen lisää",
+  "Surface tension": "Pintajännitys",
 };

@@ -7460,4 +7460,5 @@ export const KO: Record<string, string> = {
   "Smoothing the whole body…": "바디 전체를 다듬는 중…",
   "Smooth form: brush the body first, then press again": "매끄러운 형태: 먼저 바디에 브러시한 뒤 다시 누르세요",
   "The whole body is smoothed once: press again for more": "바디 전체를 한 번 다듬었습니다. 더 하려면 다시 누르세요",
+  "Surface tension": "표면 장력",
 };
