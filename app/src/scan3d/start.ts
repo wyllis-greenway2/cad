@@ -54,7 +54,7 @@ const MARK_HELP = "Drag the four round marks around the part you want, then pres
 
 export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** closed, and the part being made dropped */ cancel(): void; /** a picture dropped on the page */ drop(file: File): void; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
   // a panel not yet begun
-  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0, boost: 1, share: 20, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 0 });
+  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0, boost: 1, carved: 0, share: 20, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 0 });
   const kept: {
     photo: Photo | null;
     /** what the relief is made from: the photo, or the panel laid flat by its corners */
@@ -68,6 +68,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     typed: ReliefTyped | null; sizes: [number, number, number]; smoothing: number; detail: number; /** how many times as deep the relief within each area is */ boost: number; /** Mesh detail: the share of the triangles the panel could have */ share: number; /** how far each of the three filters is applied */ filters: Filters; mesh: PanelMesh | null;
     /** the coarse shape that moves while the depth is read, and since when */ loading: (PanelMesh & { since: number }) | null; note: string | null;
     /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
+    /** how deep the photo's thin dark lines are cut in, 1 the usual */ carved: number;
     /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** what the close-ups add to the depth, at the panel's own size; and how strongly it is used, 0 to 2 */ fine: Fine | null; sharp: number;
   } = fresh();
   const model = createDepthFrame();
@@ -126,6 +127,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (then.light) host.setLight(then.light);
     const [width, depth, thickness] = kept.sizes;
     panel.sharp(kept.sharp);
+    panel.carved(kept.carved);
     panel.set(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
     if (kept.marking) return mark();
     marks.hide();
@@ -158,6 +160,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       make();
     },
     much: (share) => { remember("much"); kept.much = share; make(); },
+    carved: (amount) => { remember("carved"); kept.carved = amount; make(); },
     sharp: (amount) => { remember("sharp"); kept.sharp = amount; make(); void read(); },
     add: () => void add(),
     save: () => void save(),
@@ -315,8 +318,9 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const [width, depth, thickness] = kept.sizes;
     panel.set({ width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
     panel.sharp(kept.sharp);
+    panel.carved(kept.carved);
   }
-  const built = (long: number, limit = Math.round((TRIANGLES * kept.share) / 100)): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters), ...kept.sizes, limit));
+  const built = (long: number, limit = Math.round((TRIANGLES * kept.share) / 100)): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters, kept.carved), ...kept.sizes, limit));
   /** The panel with its lower left corner at the origin. */
   function cornered(mesh: PanelMesh): PanelMesh {
     const at = mesh.positions;

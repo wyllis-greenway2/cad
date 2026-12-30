@@ -7362,6 +7362,7 @@ export const ID: Record<string, string> = {
   "Hexagon": "Segi enam",
   "Across flats": "Jarak antar sisi",
   "Sharp detail": "Detail tajam",
+  "Carved lines": "Garis ukiran",
   "Sharpening the detail": "Menajamkan detail",
   "Sharpening the detail: close-up {0} of {1}.": "Menajamkan detail: bidikan dekat {0} dari {1}.",
 };

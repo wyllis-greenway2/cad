@@ -90,6 +90,9 @@ not across, faint grain to nothing, tops levelled; the dial goes to 200%.
 furthest off, then edges are turned to lie along the shape. **Mesh detail** sets the triangle count, starting at 20%. A panel cut to its outline keeps
 square cells.
 
+**Carved lines** (`in_3956`; the method the AI's, tried on six panels): a slider, starting at 0, cuts the photo's thin dark lines into the carving, leaving
+the flat ground alone.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

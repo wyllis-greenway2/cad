@@ -7362,6 +7362,7 @@ export const VI: Record<string, string> = {
   "Hexagon": "Lục giác",
   "Across flats": "Khoảng cách hai mặt",
   "Sharp detail": "Chi tiết sắc nét",
+  "Carved lines": "Đường khắc",
   "Sharpening the detail": "Đang làm nét chi tiết",
   "Sharpening the detail: close-up {0} of {1}.": "Đang làm nét chi tiết: ảnh cận {0}/{1}.",
 };

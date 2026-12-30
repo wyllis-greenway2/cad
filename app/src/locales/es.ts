@@ -7362,6 +7362,7 @@ export const ES: Record<string, string> = {
   "Hexagon": "Hexágono",
   "Across flats": "Entre caras",
   "Sharp detail": "Detalle nítido",
+  "Carved lines": "Líneas talladas",
   "Sharpening the detail": "Afinando el detalle",
   "Sharpening the detail: close-up {0} of {1}.": "Afinando el detalle: primer plano {0} de {1}.",
 };

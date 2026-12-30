@@ -7362,6 +7362,7 @@ export const CS: Record<string, string> = {
   "Hexagon": "Šestiúhelník",
   "Across flats": "Přes plochy",
   "Sharp detail": "Ostré detaily",
+  "Carved lines": "Vyřezávané linky",
   "Sharpening the detail": "Zaostřování detailů",
   "Sharpening the detail: close-up {0} of {1}.": "Zaostřování detailů: záběr zblízka {0} z {1}.",
 };

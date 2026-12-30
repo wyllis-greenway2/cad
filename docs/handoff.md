@@ -12782,3 +12782,8 @@ Read iStock's licence (asked in chat): bought photos cannot go into a catalog th
 ## Handoff 3486 — 2026-12-30
 
 `in_3955`: tried ways on the six photos (`prototypes/scan3d-repeat/`, README there). Proposed, not built: Sharp detail with gentle carved-line cuts. No app code changed; the edge mesh came out closed on all six outside the app's page.
+
+## Handoff 3487 — 2026-12-30
+
+`in_3956`: built **Carved lines** (`compiler/detail.ts` `carvedLines`, `relief.ts`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as
+pinned. Not run in the app's page.

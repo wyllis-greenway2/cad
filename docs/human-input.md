@@ -16977,3 +16977,8 @@ To the AI's offer to make spray paint save with the project.
 Sent with six photos of carved panels (not kept in the repository).
 
 > Okay do you want to try a few to see if you can improve quality? The goal is to basically get the model to look almost identical or as close as possible to what is in the image
+
+## in_3956 — 2026-12-30 — directive
+The answer to whether to build the gentle line cuts into Scan to Impression.
+
+> Build line cuts
