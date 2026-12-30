@@ -12753,3 +12753,7 @@ phone. **Run:** check_docs; replays on recorded videos. **Not run:** no tests.
 
 Second phone scan after the fixes works (numbers in `prototypes/scan-fresh/fit/README.md`). Next: speed on the laptop
 (18 minutes), and check proportions against the real mug. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3481 — 2026-12-30
+
+`in_3950`: answered (the reading is kept, so quality can be raised without it; a mesh with vertices placed along edges is proposed, not built). No app code changed.

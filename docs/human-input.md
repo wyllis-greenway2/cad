@@ -16943,3 +16943,8 @@ Cancel in Scan to Impression.
 The speed of Scan to Impression.
 
 > okay now what can we do to make it faster?
+
+## in_3950 — 2026-12-30 — question
+The mesh of Scan to Impression.
+
+> would it be possible to just load a cleaner smaller triangle mesh first, and then let the user increase the quality if they want? or would that require us to recalculate everything? Also could we solve a lot of our issues with appearance by using coarser mesh instead of finer mesh to fill in the details and instead try to position the vertices more along the edges or lines of the details so that the faces describe the surfaces better even if they are coarser so they don't just flatten stuff out?
