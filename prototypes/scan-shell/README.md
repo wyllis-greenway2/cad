@@ -9,3 +9,5 @@ length), moving, sizing, turning and cropping pictures on their planes, the heig
 recent scans, History. No page is looked for in a video. Files stay in the browser.
 
 **Learned:** (waiting for the owner to try it)
+
+`looks.py` draws four looks for the start screen's cards as one picture (needs cairosvg). None is chosen yet.

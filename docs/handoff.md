@@ -13168,3 +13168,7 @@ The lighter copy drawn while the view moves is finer (`in_4041`): the mug’s 40
 ## Handoff 3573 — 2026-12-30
 
 `in_4042`: `prototypes/scan-shell/index.html`, a clickable mock of `q_scan_unified`. Its script was syntax-checked only; not run in a browser. The app is unchanged.
+
+## Handoff 3574 — 2026-12-30
+
+`in_4043`: whether scans keep their own list, and four looks for the start cards (`q_scan_unified`); waiting for the owner's choice. The app is unchanged.
