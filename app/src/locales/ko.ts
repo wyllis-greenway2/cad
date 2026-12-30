@@ -381,7 +381,6 @@ export const KO: Record<string, string> = {
   "click on a surface to draw on": "그릴 표면을 클릭하세요",
   "make a body first: there is nothing to slice": "먼저 바디를 만드세요: 자를 것이 없습니다",
   "no bodies to select: make a body first": "선택할 바디가 없습니다: 먼저 바디를 만드세요",
-  "select something on a plane first": "먼저 평면 위의 무언가를 선택하세요",
   "the orb's 0, 0, 0 is here now": "오브의 0, 0, 0이 이제 여기입니다",
   "saved the sheet as a DXF, in millimetres": "시트를 DXF로 저장했습니다 (밀리미터 단위)",
   "saved the sheet as an SVG, in millimetres": "시트를 SVG로 저장했습니다 (밀리미터 단위)",

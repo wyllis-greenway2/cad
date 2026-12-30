@@ -381,7 +381,6 @@ export const VI: Record<string, string> = {
   "click on a surface to draw on": "hãy bấm vào một bề mặt để vẽ lên",
   "make a body first: there is nothing to slice": "hãy tạo một khối trước: chưa có gì để cắt lát",
   "no bodies to select: make a body first": "không có khối nào để chọn: hãy tạo một khối trước",
-  "select something on a plane first": "hãy chọn thứ gì đó trên một mặt phẳng trước",
   "the orb's 0, 0, 0 is here now": "điểm 0, 0, 0 của quả cầu nay ở đây",
   "saved the sheet as a DXF, in millimetres": "đã lưu tờ giấy thành DXF, đơn vị milimét",
   "saved the sheet as an SVG, in millimetres": "đã lưu tờ giấy thành SVG, đơn vị milimét",

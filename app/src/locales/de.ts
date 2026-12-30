@@ -381,7 +381,6 @@ export const DE: Record<string, string> = {
   "click on a surface to draw on": "klicke auf eine Fläche zum Zeichnen",
   "make a body first: there is nothing to slice": "erstelle zuerst einen Körper: es gibt nichts zu schneiden",
   "no bodies to select: make a body first": "keine Körper zum Auswählen: erstelle zuerst einen",
-  "select something on a plane first": "wähle zuerst etwas auf einer Ebene",
   "the orb's 0, 0, 0 is here now": "der Nullpunkt 0, 0, 0 der Kugel ist jetzt hier",
   "saved the sheet as a DXF, in millimetres": "Blatt als DXF in Millimetern gespeichert",
   "saved the sheet as an SVG, in millimetres": "Blatt als SVG in Millimetern gespeichert",

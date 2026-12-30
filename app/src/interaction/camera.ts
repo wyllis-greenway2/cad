@@ -103,6 +103,12 @@ export function sideOf(c: Camera, normal: Vec3, tol = settings.view.normalTolera
   if (d < -Math.cos(tol)) return -1;
   return 0;
 }
+/** The straight view of a world plane that the eye is closest to (N with nothing to look at). From above or below, the quarter turn closest to the one the view has, so that it does not spin. */
+export function nearestStraight(c: Camera): Camera {
+  const [x, y, z] = offsetOf(c), quarter = Math.PI / 2;
+  if (Math.abs(z) >= Math.max(Math.abs(x), Math.abs(y))) return { ...c, azimuth: Math.round(c.azimuth / quarter) * quarter, elevation: z > 0 ? quarter : -quarter, straight: true };
+  return { ...c, azimuth: Math.abs(x) >= Math.abs(y) ? (x > 0 ? 0 : Math.PI) : y > 0 ? quarter : -quarter, elevation: 0, straight: true };
+}
 /** N, X, Y, Z pressed: look straight at the plane; if already looking straight from the front, from the back (and back again). */
 export function lookAlternating(c: Camera, normal: Vec3, u: Vec3): Camera {
   const here = sideOf(c, normal);

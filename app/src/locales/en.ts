@@ -381,7 +381,6 @@ export const EN: readonly string[] = [
   "click on a surface to draw on",
   "make a body first: there is nothing to slice",
   "no bodies to select: make a body first",
-  "select something on a plane first",
   "the orb's 0, 0, 0 is here now",
   "saved the sheet as a DXF, in millimetres",
   "saved the sheet as an SVG, in millimetres",

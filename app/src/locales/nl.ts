@@ -381,7 +381,6 @@ export const NL: Record<string, string> = {
   "click on a surface to draw on": "klik op een oppervlak om op te tekenen",
   "make a body first: there is nothing to slice": "maak eerst een lichaam: er is niets om te snijden",
   "no bodies to select: make a body first": "geen lichamen om te selecteren: maak eerst een lichaam",
-  "select something on a plane first": "selecteer eerst iets op een vlak",
   "the orb's 0, 0, 0 is here now": "de 0, 0, 0 van de bol is nu hier",
   "saved the sheet as a DXF, in millimetres": "blad opgeslagen als DXF, in millimeters",
   "saved the sheet as an SVG, in millimetres": "blad opgeslagen als SVG, in millimeters",

@@ -381,7 +381,6 @@ export const SV: Record<string, string> = {
   "click on a surface to draw on": "klicka på en yta att rita på",
   "make a body first: there is nothing to slice": "skapa en kropp först: det finns inget att dela",
   "no bodies to select: make a body first": "inga kroppar att markera: skapa en kropp först",
-  "select something on a plane first": "markera något på ett plan först",
   "the orb's 0, 0, 0 is here now": "klotets 0, 0, 0 är här nu",
   "saved the sheet as a DXF, in millimetres": "sparade arket som DXF, i millimeter",
   "saved the sheet as an SVG, in millimetres": "sparade arket som SVG, i millimeter",

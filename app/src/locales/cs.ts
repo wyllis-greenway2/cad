@@ -381,7 +381,6 @@ export const CS: Record<string, string> = {
   "click on a surface to draw on": "klikněte na povrch, na který kreslit",
   "make a body first: there is nothing to slice": "nejprve vytvořte těleso: není co rozříznout",
   "no bodies to select: make a body first": "žádná tělesa k výběru: nejprve vytvořte těleso",
-  "select something on a plane first": "nejprve vyberte něco na rovině",
   "the orb's 0, 0, 0 is here now": "0, 0, 0 koule je nyní zde",
   "saved the sheet as a DXF, in millimetres": "list uložen jako DXF v milimetrech",
   "saved the sheet as an SVG, in millimetres": "list uložen jako SVG v milimetrech",

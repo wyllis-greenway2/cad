@@ -17,7 +17,7 @@ import { scene as sceneOf, selection as selectionOf } from "../session.ts";
 import type { Session } from "../session.ts";
 import { initialClick } from "../selection.ts";
 import { candidatesAt } from "../picking.ts";
-import { homeCamera, position, basis, orbit, pan, zoomAt, frame, blend, easeInOut, projector, sideOf, lookStraight, standardView } from "../camera.ts";
+import { homeCamera, position, basis, orbit, pan, zoomAt, frame, blend, easeInOut, projector, sideOf, lookStraight, nearestStraight, standardView } from "../camera.ts";
 import { pivotOf, planeOf } from "../objects.ts";
 import type { AppState, Env } from "./state.ts";
 import { resetTarget, fitBounds } from "../lastseen.ts";
@@ -125,7 +125,7 @@ function doLook0(s: AppState, i: Extract<Intent, { type: "look" }>, env: Env): A
   if (s.op && (s.op.kind === "move" || s.op.kind === "rotate") && i.plane !== "N" && !i.view) return { ...s, op: { ...s.op, axis: ({ X: 0, Y: 1, Z: 2 } as const)[i.plane] } };
   if (i.plane === "N") {
     const pl = selectionOf(s.session).map((r) => planeOf(get, r)).find((p) => p);
-    return pl ? animateTo(s, planeView(s.cam, pl, true), env.now) : withSession(s, { ...s.session, message: "select something on a plane first" });
+    return animateTo(s, pl ? planeView(s.cam, pl, true) : nearestStraight(s.cam), env.now);
   }
   const ref = worldRef(WORLD_PLANE[i.plane]);
   // (sketching or a cross section in hand: the buttons only turn the view: nothing is selected, the world plane that is on stays, `in_1385`. From the side the eye is on, not the plane's front (`worldView`): a sketch on a

@@ -381,7 +381,6 @@ export const JA: Record<string, string> = {
   "click on a surface to draw on": "描画するサーフェスをクリックしてください",
   "make a body first: there is nothing to slice": "先にボディを作成してください: スライスするものがありません",
   "no bodies to select: make a body first": "選択できるボディがありません: 先にボディを作成してください",
-  "select something on a plane first": "先に平面上のものを選択してください",
   "the orb's 0, 0, 0 is here now": "オーブの0, 0, 0はここになりました",
   "saved the sheet as a DXF, in millimetres": "シートをDXF(ミリメートル)で保存しました",
   "saved the sheet as an SVG, in millimetres": "シートをSVG(ミリメートル)で保存しました",

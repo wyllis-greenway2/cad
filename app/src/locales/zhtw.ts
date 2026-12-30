@@ -381,7 +381,6 @@ export const ZHTW: Record<string, string> = {
   "click on a surface to draw on": "請點選要繪製的表面",
   "make a body first: there is nothing to slice": "請先建立本體：沒有可切片的內容",
   "no bodies to select: make a body first": "沒有可選取的本體：請先建立本體",
-  "select something on a plane first": "請先選取平面上的內容",
   "the orb's 0, 0, 0 is here now": "控制球的 0, 0, 0 現在在這裡",
   "saved the sheet as a DXF, in millimetres": "已將圖紙儲存為 DXF，單位為公釐",
   "saved the sheet as an SVG, in millimetres": "已將圖紙儲存為 SVG，單位為公釐",

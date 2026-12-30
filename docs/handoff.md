@@ -12991,3 +12991,7 @@ Step two of the graphics card plan (`in_3997`, `dec_compute_offload`): Scan to I
 
 `in_3998`: the panel and photo stand on the ZX plane (crop marks, strokes, view, STL, GLB with them); **More** folds the less used rows. typecheck,
 check_docs, check_i18n, check_words pass; check_layers fails as pinned. Not run.
+
+## Handoff 3532 — 2026-12-30
+
+N with nothing to look at turns to the nearest straight view (`in_3999`, `in_4000`; `nearestStraight` in `interaction/camera.ts`). Not run in a browser, no test written or run.

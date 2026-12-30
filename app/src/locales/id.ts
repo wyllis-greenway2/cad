@@ -381,7 +381,6 @@ export const ID: Record<string, string> = {
   "click on a surface to draw on": "klik permukaan untuk menggambar",
   "make a body first: there is nothing to slice": "buat bodi dulu: tidak ada yang bisa diiris",
   "no bodies to select: make a body first": "tidak ada bodi untuk dipilih: buat bodi dulu",
-  "select something on a plane first": "pilih sesuatu pada bidang dulu",
   "the orb's 0, 0, 0 is here now": "0, 0, 0 orb sekarang ada di sini",
   "saved the sheet as a DXF, in millimetres": "lembar disimpan sebagai DXF, dalam milimeter",
   "saved the sheet as an SVG, in millimetres": "lembar disimpan sebagai SVG, dalam milimeter",

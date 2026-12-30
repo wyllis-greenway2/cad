@@ -381,7 +381,6 @@ export const FI: Record<string, string> = {
   "click on a surface to draw on": "napsauta pintaa, jolle piirretään",
   "make a body first: there is nothing to slice": "tee ensin kappale: ei ole mitään viipaloitavaa",
   "no bodies to select: make a body first": "ei valittavia kappaleita: tee ensin kappale",
-  "select something on a plane first": "valitse ensin jotain tasolta",
   "the orb's 0, 0, 0 is here now": "pallon 0, 0, 0 on nyt tässä",
   "saved the sheet as a DXF, in millimetres": "arkki tallennettu DXF-tiedostona, millimetreinä",
   "saved the sheet as an SVG, in millimetres": "arkki tallennettu SVG-tiedostona, millimetreinä",

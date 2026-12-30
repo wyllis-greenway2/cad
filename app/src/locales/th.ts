@@ -381,7 +381,6 @@ export const TH: Record<string, string> = {
   "click on a surface to draw on": "คลิกบนพื้นผิวที่จะวาด",
   "make a body first: there is nothing to slice": "สร้างชิ้นงานก่อน: ไม่มีอะไรให้หั่น",
   "no bodies to select: make a body first": "ไม่มีชิ้นงานให้เลือก: สร้างชิ้นงานก่อน",
-  "select something on a plane first": "เลือกบางอย่างบนระนาบก่อน",
   "the orb's 0, 0, 0 is here now": "ตอนนี้ 0, 0, 0 ของออร์บอยู่ตรงนี้",
   "saved the sheet as a DXF, in millimetres": "บันทึกแผ่นงานเป็น DXF หน่วยมิลลิเมตรแล้ว",
   "saved the sheet as an SVG, in millimetres": "บันทึกแผ่นงานเป็น SVG หน่วยมิลลิเมตรแล้ว",

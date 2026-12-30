@@ -381,7 +381,6 @@ export const TR: Record<string, string> = {
   "click on a surface to draw on": "üzerine çizmek için bir yüzeye tıklayın",
   "make a body first: there is nothing to slice": "önce bir gövde yapın: dilimlenecek bir şey yok",
   "no bodies to select: make a body first": "seçilecek gövde yok: önce bir gövde yapın",
-  "select something on a plane first": "önce bir düzlem üzerinde bir şey seçin",
   "the orb's 0, 0, 0 is here now": "küre işaretinin 0, 0, 0 noktası artık burada",
   "saved the sheet as a DXF, in millimetres": "sayfa milimetre olarak DXF kaydedildi",
   "saved the sheet as an SVG, in millimetres": "sayfa milimetre olarak SVG kaydedildi",

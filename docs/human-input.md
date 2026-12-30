@@ -17206,3 +17206,15 @@ To step two of the proposal of q_compute_offload: scan image processing off the 
 The controls of Scan to Impression, after the offer to remove three sliders or only fold them away; and which plane it is built on.
 
 > Just organize it, don't delete anything, also can we change it so that the image and the part gets built on the zx plane not the xy plane?
+
+## in_3999 — 2026-12-30 — question
+
+Asking for a key that squares the view to the plane it is nearly square to.
+
+> Can we have a hot key that is for normaling ortho to whatever plane you are already close to normal to? what key should we have for that?
+
+## in_4000 — 2026-12-30 — directive
+
+To the proposal: N, which with nothing selected turns to the nearest of the six straight views.
+
+> Use N

@@ -381,7 +381,6 @@ export const HI: Record<string, string> = {
   "click on a surface to draw on": "ड्रॉ करने के लिए किसी सतह पर क्लिक करें",
   "make a body first: there is nothing to slice": "पहले कोई बॉडी बनाएँ: काटने को कुछ नहीं है",
   "no bodies to select: make a body first": "चुनने के लिए कोई बॉडी नहीं: पहले कोई बॉडी बनाएँ",
-  "select something on a plane first": "पहले किसी प्लेन पर कुछ चुनें",
   "the orb's 0, 0, 0 is here now": "ऑर्ब का 0, 0, 0 अब यहाँ है",
   "saved the sheet as a DXF, in millimetres": "शीट को DXF के रूप में, मिलीमीटर में सहेजा",
   "saved the sheet as an SVG, in millimetres": "शीट को SVG के रूप में, मिलीमीटर में सहेजा",

@@ -381,7 +381,6 @@ export const DA: Record<string, string> = {
   "click on a surface to draw on": "klik på en overflade at tegne på",
   "make a body first: there is nothing to slice": "lav først et legeme: der er intet at skære",
   "no bodies to select: make a body first": "ingen legemer at vælge: lav først et legeme",
-  "select something on a plane first": "vælg først noget på et plan",
   "the orb's 0, 0, 0 is here now": "kuglens 0, 0, 0 er nu her",
   "saved the sheet as a DXF, in millimetres": "arket er gemt som DXF i millimeter",
   "saved the sheet as an SVG, in millimetres": "arket er gemt som SVG i millimeter",

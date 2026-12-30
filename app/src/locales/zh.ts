@@ -381,7 +381,6 @@ export const ZH: Record<string, string> = {
   "click on a surface to draw on": "单击要绘制的曲面",
   "make a body first: there is nothing to slice": "请先创建实体:没有可切片的内容",
   "no bodies to select: make a body first": "没有可选择的实体:请先创建实体",
-  "select something on a plane first": "请先在平面上选择内容",
   "the orb's 0, 0, 0 is here now": "控制球的 0, 0, 0 现在在此处",
   "saved the sheet as a DXF, in millimetres": "已将图纸保存为 DXF,单位为毫米",
   "saved the sheet as an SVG, in millimetres": "已将图纸保存为 SVG,单位为毫米",

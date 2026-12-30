@@ -381,7 +381,6 @@ export const BN: Record<string, string> = {
   "click on a surface to draw on": "আঁকার জন্য একটি তলে ক্লিক করুন",
   "make a body first: there is nothing to slice": "আগে একটি বডি বানান: কাটার মতো কিছু নেই",
   "no bodies to select: make a body first": "নির্বাচনের মতো বডি নেই: আগে একটি বডি বানান",
-  "select something on a plane first": "আগে একটি প্লেনের উপর কিছু নির্বাচন করুন",
   "the orb's 0, 0, 0 is here now": "অর্বের 0, 0, 0 এখন এখানে",
   "saved the sheet as a DXF, in millimetres": "শিটটি মিলিমিটারে DXF হিসেবে সংরক্ষিত হয়েছে",
   "saved the sheet as an SVG, in millimetres": "শিটটি মিলিমিটারে SVG হিসেবে সংরক্ষিত হয়েছে",
