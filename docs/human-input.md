@@ -16979,9 +16979,9 @@ Sent with six photos of carved panels (not kept in the repository).
 > Okay do you want to try a few to see if you can improve quality? The goal is to basically get the model to look almost identical or as close as possible to what is in the image
 
 ## in_3956 — 2026-12-30 — directive
-The answer to whether to build the gentle line cuts into Scan to Impression.
+Sent with an engraving of an ornamental corner (scrolling leaves and a winged figure).
 
-> Build line cuts
+> Okay can you see if you can help me find a supply of drawings of ornamental work kind of like the one I showed you here but where it is free to use because it is in public domain or no longer has license issues? also I am pretty sure all of these photos on istock photo of these old ornamental carvings are scans of drawings that are hundreds of years old, how can they still have copyright?
 
 ## in_3957 — 2026-12-30 — approval
 Answering "Should I work on making it faster on your laptop next?".
@@ -16989,9 +16989,9 @@ Answering "Should I work on making it faster on your laptop next?".
 > Make it faster
 
 ## in_3958 — 2026-12-30 — directive
-Sent with an engraving of an ornamental corner (scrolling leaves and a winged figure).
+The answer to whether to build the gentle line cuts into Scan to Impression.
 
-> Okay can you see if you can help me find a supply of drawings of ornamental work kind of like the one I showed you here but where it is free to use because it is in public domain or no longer has license issues? also I am pretty sure all of these photos on istock photo of these old ornamental carvings are scans of drawings that are hundreds of years old, how can they still have copyright?
+> Build line cuts
 
 ## in_3959 — 2026-12-30 — directive
 Spray paint is slow on a large mesh; speed it up.

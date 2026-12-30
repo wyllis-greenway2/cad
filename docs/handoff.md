@@ -12785,8 +12785,8 @@ Read iStock's licence (asked in chat): bought photos cannot go into a catalog th
 
 ## Handoff 3487 — 2026-12-30
 
-`in_3956`: built **Carved lines** (`compiler/detail.ts` `carvedLines`, `relief.ts`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as
-pinned. Not run in the app's page.
+Asked in chat for more line drawings like a sent engraving: Meyer and Speltz (`docs/catalog/renaissance_sources.md`). Four Internet Archive
+hosts added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
 
 ## Handoff 3488 — 2026-12-30
 
@@ -12795,9 +12795,9 @@ pinned. Not run in the app's page.
 
 ## Handoff 3489 — 2026-12-30
 
-`in_3958`: Asked in chat for more line drawings like a sent engraving: Meyer and Speltz (`docs/catalog/renaissance_sources.md`). Four Internet Archive
-hosts added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
+`in_3958`: built **Carved lines** (`compiler/detail.ts` `carvedLines`, `relief.ts`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as
+pinned. Not run in the app's page.
 
 ## Handoff 3490 — 2026-12-30
 
-`in_3959`: in paint mode a pointer move now redraws the picture only, not the whole page; the cursor once a frame; rays through a tree of boxes; the surface walk on typed arrays; only changed stretches of colour sent to the card; the kept draft 5 s after the last stroke. Found by reading, not measured; typecheck only, never run in a browser. Also repaired: merge markers committed to these two record files (two entries had shared one heading).
+`in_3959`: in paint mode a pointer move now redraws the picture only, not the whole page; the cursor once a frame; rays through a tree of boxes; the surface walk on typed arrays; only changed stretches of colour sent to the card; the kept draft 5 s after the last stroke. Found by reading, not measured; typecheck only, never run in a browser.
