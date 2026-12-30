@@ -12785,10 +12785,10 @@ Read iStock's licence (asked in chat): bought photos cannot go into a catalog th
 
 ## Handoff 3487 — 2026-12-30
 
-<<<<<<< HEAD
-`in_3956`: built **Carved lines** (`compiler/detail.ts` `carvedLines`, `relief.ts`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as
-pinned. Not run in the app's page.
-=======
 Asked in chat for more line drawings like a sent engraving: Meyer and Speltz (`docs/catalog/renaissance_sources.md`). Four Internet Archive
 hosts added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
->>>>>>> 8488b3932b8613e4bafc42d0ed480ce03c643c97
+
+## Handoff 3488 — 2026-12-30
+
+`in_3957`: built **Carved lines** (`compiler/detail.ts` `carvedLines`, `relief.ts`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as
+pinned. Not run in the app's page.

@@ -16979,12 +16979,11 @@ Sent with six photos of carved panels (not kept in the repository).
 > Okay do you want to try a few to see if you can improve quality? The goal is to basically get the model to look almost identical or as close as possible to what is in the image
 
 ## in_3956 — 2026-12-30 — directive
-<<<<<<< HEAD
-The answer to whether to build the gentle line cuts into Scan to Impression.
-
-> Build line cuts
-=======
 Sent with an engraving of an ornamental corner (scrolling leaves and a winged figure).
 
 > Okay can you see if you can help me find a supply of drawings of ornamental work kind of like the one I showed you here but where it is free to use because it is in public domain or no longer has license issues? also I am pretty sure all of these photos on istock photo of these old ornamental carvings are scans of drawings that are hundreds of years old, how can they still have copyright?
->>>>>>> 8488b3932b8613e4bafc42d0ed480ce03c643c97
+
+## in_3957 — 2026-12-30 — directive
+The answer to whether to build the gentle line cuts into Scan to Impression.
+
+> Build line cuts
