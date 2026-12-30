@@ -13049,3 +13049,7 @@ Asked about, nothing decided: a re-editable scan part with an edit icon, and one
 ## Handoff 3544 — 2026-12-30
 
 `in_4014`: the four-view lion added to `prototypes/scan3d-twoview/`; what was learned is in its README. The app is unchanged.
+
+## Handoff 3545 — 2026-12-30
+
+`in_4015`: `prototypes/scan3d-twoview/solve.py` fits the lion to all four pictures at once. Small gain, because the pictures show different poses (README). The app is unchanged.

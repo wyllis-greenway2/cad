@@ -22,3 +22,11 @@ sphinx pictures by hand.
 - By hand: the outlines of the legs and tail, the widths, the face's matching rows. A tool would have to find or ask for all of these.
 - Good from the sides and at angles. Weak head-on and from behind: the face stays soft, the legs' spacing and the back of the mane are guessed. The back
   view added almost nothing but widths.
+
+## Solving the four views together (`solve.py <folder>`, after `lion.py`)
+- Finds a camera for each picture by laying outlines over each other, then moves the surface by one smooth amount towards all pictures' outlines and depth.
+- Pushing points one by one destroyed the surface; it must be solved as a whole, stiffly, with a limit on the distance (3.5 mm on a 300 mm lion).
+- Gain is small. Outline overlap, before and after: left .970 to .981, right .851 to .854, front .824 to .847, back .747 to .753. By eye: hardly different.
+  Looser settings matched better (front .873) but made lumps and dents.
+- Why (`fit.png`): the pictures are not of one shape. The left fits closely; the front has both front paws down, and the tail is elsewhere in three.
+  No surface can satisfy them. Not tried on pictures that do agree (photos of a real object), where the method should have far more to work with.
