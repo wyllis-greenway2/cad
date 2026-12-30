@@ -17434,5 +17434,23 @@ Answering whether to build a clickable mock of the new scan screens.
 
 > Build the mock
 
-## in_4043 — 2026-12-30 — question
+
+## in_4043 — 2026-12-30 — directive
+After the magic tool's prototype had its torn rim fixed, asked whether to try it on the page first or have it in Sculpt.
+
+> Add magic to Sculpt
+
+## in_4044 — 2026-12-30 — directive
+
+To checking the finer moving copy of `mug.stl` in the browser.
+
+> Check mug again
+
+## in_4045 — 2026-12-30 — directive
+
+To "Should I try the better simplification method?" (meshoptimizer, a new dependency, MIT), for the copy of a large mesh drawn while the view moves.
+
+> Try the better method
+
+## in_4046 — 2026-12-30 — question
 > Do you think we should have a history for recent scans for you to go back into flow and pickup where you left off? or should it be strictly tied to the part file itself? so only a history for that particular part file? I am inclined to think of scan flows as their own thing you can go into any one and add parts from then to whatever file you have open. Can we try better visuals for the different flows? I am not sure exactly what I want, can you just try a few different examples and I will choose one?

@@ -18,7 +18,7 @@ The person asks how the picture, views and video scans can share their parts. Th
 - Sculpting is the app's own Sculpt, after; only tools that need the photo stay in the scan.
 - A method gives: the sources it needs, a check of them, its setup marks, its build. The shell does the rest.
 
-Since `in_4043` the owner leans to scans being their own thing, not tied to a file: a list of one's scans, from which a part is added to whatever
+Since `in_4046` the owner leans to scans being their own thing, not tied to a file: a list of one's scans, from which a part is added to whatever
 file is open. The AI agrees, with the added part keeping a copy of its pictures and settings so it can be edited where the list is not. Four looks
 for the start cards are in `prototypes/scan-shell/looks.py`, none chosen.
 

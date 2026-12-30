@@ -13169,6 +13169,19 @@ The lighter copy drawn while the view moves is finer (`in_4041`): the mug’s 40
 
 `in_4042`: `prototypes/scan-shell/index.html`, a clickable mock of `q_scan_unified`. Its script was syntax-checked only; not run in a browser. The app is unchanged.
 
+
 ## Handoff 3574 — 2026-12-30
 
-`in_4043`: whether scans keep their own list, and four looks for the start cards (`q_scan_unified`); waiting for the owner's choice. The app is unchanged.
+`in_4043`: the magic tool is in Sculpt (`app/src/math/magic.ts`, `cleanWhole` in `sculptmesh.ts`, **Magic clean up** and a Cleanness slider in the settings panel). Typecheck, check_i18n, check_words, check_docs only. **The app's version has never run**: it is a rewrite of the prototype using Sculpt's own triangle, tension and Polish steps, so its result can differ from the prototype's renders. The page does not answer while it works (about 10 s on the mug in the prototype); no limit on the body's size. No tests.
+
+## Handoff 3575 — 2026-12-30
+
+The finer moving copy seen in headless Chromium (`in_4044`): a little better than before; the rim is still scalloped and the fine carving faceted. The joining by grid cells is the limit; a shape-keeping simplifier (for example meshoptimizer, MIT) is the AI’s suggestion, not decided. No code changed.
+
+## Handoff 3576 — 2026-12-30
+
+The lighter copy drawn while the view moves is now made by meshoptimizer (`in_4045`, `docs/licenses.md`). On the mug: 160,000 of 401,254 triangles, made once in about 0.4 s (node), and in headless Chromium it looks all but the same as the full mesh. Typecheck clean; no test written or run; not tried on the Caryatid.
+
+## Handoff 3577 — 2026-12-30
+
+`in_4046`: whether scans keep their own list, and four looks for the start cards (`q_scan_unified`); waiting for the owner's choice. The app is unchanged.

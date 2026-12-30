@@ -48,9 +48,9 @@ export function createClayButton(press: () => void) {
   };
 }
 
-export function createSculptBar(host: HTMLElement, say: { changed(): void; /** Smooth form or Polish over the whole body */ wholeBody(brush: "form" | "polish"): void; /** out of the mode, keeping what was made */ exit(): void }) {
+export function createSculptBar(host: HTMLElement, say: { changed(): void; /** Smooth form, Polish or the clean up over the whole body */ wholeBody(brush: "form" | "polish" | "magic"): void; /** out of the mode, keeping what was made */ exit(): void }) {
   let picked: Tool = "add";
-  const choice: BrushChoice = { empty: false, get brush() { return picked; }, set brush(v) { picked = v; this.empty = false; }, size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, zebra: false, fit: { shape: "auto", keep: false, round: 0, broad: 5, wave: 20 } };
+  const choice: BrushChoice = { empty: false, get brush() { return picked; }, set brush(v) { picked = v; this.empty = false; }, size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, zebra: false, fit: { shape: "auto", keep: false, round: 0, broad: 5, wave: 20, clean: 0.5 } };
 
   const panel = (): HTMLDivElement => {
     const el = document.createElement("div");
@@ -175,6 +175,23 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
   shine.addEventListener("click", () => say.wholeBody("polish"));
   polishRows.append(waves, shine);
   set.append(polishRows);
+  // the one-press clean up: whatever brush is in hand, over the whole body
+  const magicRows = document.createElement("div");
+  magicRows.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.close}`;
+  const how = document.createElement("label");
+  how.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:${SPACE.loose};min-height:${BAR_BTN}px`;
+  const howName = document.createElement("span");
+  howName.textContent = "Cleanness";
+  const cleanness = document.createElement("input");
+  cleanness.type = "range"; cleanness.min = "0"; cleanness.max = "100"; cleanness.step = "5"; cleanness.value = "50";
+  cleanness.style.cssText = `width:170px;accent-color:${C.teal}`;
+  cleanness.addEventListener("input", () => { choice.fit.clean = Number(cleanness.value) / 100; });
+  cleanness.addEventListener("pointerup", () => cleanness.blur());
+  how.append(howName, cleanness);
+  const wand = textButton("Magic clean up", {});
+  wand.addEventListener("click", () => say.wholeBody("magic"));
+  magicRows.append(how, wand);
+  set.append(magicRows);
   const mirror = document.createElement("div");
   mirror.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};min-height:${BAR_BTN}px`;
   const mirrorName = document.createElement("span");
@@ -236,6 +253,7 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
       if (noLines && choice.brush === "line") choice.brush = "grab";
       detail.parentElement!.style.display = cage ? "none" : "flex";
       count.style.display = cage ? "none" : "block";
+      magicRows.style.display = cage ? "none" : "flex";
       wireButton.title = t(cage ? "Show the net" : "Show triangles");
       wireButton.setAttribute("aria-label", wireButton.title);
       size.value = String(choice.size);

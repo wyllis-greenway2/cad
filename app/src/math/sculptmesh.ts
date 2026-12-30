@@ -5,12 +5,13 @@
 import { polishMoves, rebuildMoves, type Surface } from "./fairing.ts";
 import { cubicAtMiddle, fitSurface, type FitShape, type Fitted } from "./fitsurface.ts";
 import { ridgeMoves, type RidgePoint } from "./ridge.ts";
+import { cleanedSkin, measure, near, thickness, type Plain } from "./magic.ts";
 
 export type Point = [number, number, number];
 /** What one touch does. The second of each pair is what Ctrl gives (`sub`, `deflate`, `ridge`, `spread`). Grab is not a touch but a drag (`grabStart`, `grabTo`). */
 export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "form" | "tension" | "polish" | "rebuild" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
 /** What the Fit brush is to fit, and whether one stroke keeps the surface it began with. */
-export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number; /** Smooth form: how far round a point its patch looks, mm */ broad: number; /** Polish: waves in the bending shorter than this go, mm */ wave: number }
+export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number; /** Smooth form: how far round a point its patch looks, mm */ broad: number; /** Polish: waves in the bending shorter than this go, mm */ wave: number; /** the one-press clean up: 0 faithful to 1 clean */ clean?: number }
 /** The brush's radius over the finest edge of the triangles it makes: more is finer. */
 export type Detail = number;
 
@@ -798,6 +799,59 @@ export function polishWhole(m: SculptMesh, wave: number): void {
   for (let round = 0; round < 3; round++) polishBend(m, share, wave);
 }
 
+/** The triangles among the corners of `area` made about `size` across: long edges split, short ones joined, diagonals turned, corners spread. `area` follows the corners made and lost. */
+function evenTriangles(m: SculptMesh, area: Set<number>, size: number, passes: number): void {
+  const edges = (): [number, number][] => {
+    const out: [number, number][] = [];
+    for (const a of area) for (const b of neighbours(m, a)) if (a < b && area.has(b)) out.push([a, b]);
+    return out;
+  };
+  const joined = (a: number, b: number): boolean => m.vt[a]!.some((t) => corners(m, t).includes(b));
+  for (let pass = 0; pass < passes; pass++) {
+    for (const [a, b] of edges().filter(([a, b]) => dist(m, a, b) > (4 / 3) * size).sort((x, y) => dist(m, y[0], y[1]) - dist(m, x[0], x[1]))) {
+      if (!joined(a, b) || dist(m, a, b) <= (4 / 3) * size) continue;
+      const cut = splitEdge(m, a, b);
+      if (cut) area.add(cut.v);
+    }
+    for (const [a, b] of edges()) if (area.has(a) && area.has(b) && joined(a, b) && dist(m, a, b) < 0.75 * size && join(m, a, b, 1.5 * size)) area.delete(b);
+    for (const [a, b] of edges()) if (joined(a, b)) flip(m, a, b);
+    relax(m, [...area], 0.6);
+  }
+}
+
+/** The mesh with no gaps in its numbering, and which corner of the mesh each of its points is. */
+function plain(m: SculptMesh): { shape: Plain; ids: number[] } {
+  const ids: number[] = [], at = new Map<number, number>();
+  for (let v = 0; v < m.vt.length; v++) if (m.vt[v]!.length) { at.set(v, ids.length); ids.push(v); }
+  const tris: number[] = [], number = new Map<number, number>();
+  for (let t = 0; t < m.T.length / 3; t++) if (m.T[3 * t]! >= 0) { number.set(t, tris.length / 3); for (const v of corners(m, t)) tris.push(at.get(v)!); }
+  return { ids, shape: { points: ids.map((v) => pos(m, v)), tris, around: ids.map((v) => m.vt[v]!.map((t) => number.get(t)!)), next: ids.map((v) => neighbours(m, v).map((o) => at.get(o)!)) } };
+}
+
+/**
+ * The one-press clean up of a whole body, as part of the stroke begun: its triangles made even, its thin parts run out by surface tension, the skin solved for (`magic.ts`), then Polished. It stays within a
+ * little of where it was. Not for the sheet of one face.
+ */
+export function cleanWhole(m: SculptMesh, clean: number): void {
+  if (m.up) return;
+  const every = (): number[] => m.vt.flatMap((list, v) => (list.length ? [v] : []));
+  const lengths: number[] = [];
+  for (const a of every()) for (const b of neighbours(m, a)) if (a < b) lengths.push(dist(m, a, b));
+  if (!lengths.length) return;
+  evenTriangles(m, new Set(every()), lengths.sort((x, y) => x - y)[lengths.length >> 1]!, 3);
+  // (thin parts only: the slivers and nicks of a scanned handle run out, the body is left)
+  const first = plain(m), u = measure(first.shape.points), slim = thickness(first.shape, u);
+  const share = new Map(first.ids.map((v, i) => [v, Math.max(0, Math.min(1, (16 * u - slim[i]!) / (4 * u)))] as const));
+  for (let k = 0; k < 3; k++) tension(m, share);
+  const { shape, ids } = plain(m), done = cleanedSkin(shape, clean);
+  ids.forEach((v, i) => put(m, v, ...done.points[i]!));
+  unfold(m, ids);
+  m.polished = undefined;
+  polishWhole(m, done.wave);
+  m.polished = undefined;
+  near(ids.map((v) => pos(m, v)), shape.points, done.keep).forEach((p, i) => put(m, ids[i]!, ...p));
+}
+
 /**
  * The end of a rebuild stroke: the painted area's triangles are first made even, the size of those round it (long edges split, short ones joined, diagonals turned, corners spread), then what is there is solved for
  * again from what is round it.
@@ -815,22 +869,7 @@ function rebuildBlend(m: SculptMesh): void {
   for (const a of area) for (const b of neighbours(m, a)) if (!area.has(b)) for (const c of neighbours(m, b)) if (!area.has(c)) round.push(dist(m, b, c));
   if (!round.length) { m.unridged = "wide"; return; } // (nothing round it to grow from)
   const size = round.sort((x, y) => x - y)[round.length >> 1]!;
-  const edges = (): [number, number][] => {
-    const out: [number, number][] = [];
-    for (const a of area) for (const b of neighbours(m, a)) if (a < b && area.has(b)) out.push([a, b]);
-    return out;
-  };
-  const joined = (a: number, b: number): boolean => m.vt[a]!.some((t) => corners(m, t).includes(b));
-  for (let pass = 0; pass < 6; pass++) {
-    for (const [a, b] of edges().filter(([a, b]) => dist(m, a, b) > (4 / 3) * size).sort((x, y) => dist(m, y[0], y[1]) - dist(m, x[0], x[1]))) {
-      if (!joined(a, b) || dist(m, a, b) <= (4 / 3) * size) continue;
-      const cut = splitEdge(m, a, b);
-      if (cut) area.add(cut.v);
-    }
-    for (const [a, b] of edges()) if (area.has(a) && area.has(b) && joined(a, b) && dist(m, a, b) < 0.75 * size && join(m, a, b, 1.5 * size)) area.delete(b);
-    for (const [a, b] of edges()) if (joined(a, b)) flip(m, a, b);
-    relax(m, [...area], 0.6);
-  }
+  evenTriangles(m, area, size, 6);
   const free = [...area].filter((v) => m.vt[v]?.length && !rim(m, v));
   for (const [v, to] of rebuildMoves(surfaceOf(m), free)) draw(m, v, to);
   unfold(m, free);
