@@ -8,6 +8,7 @@ import { pass } from "./form.js";
 import { adaptive } from "./adaptive.js";
 import { tension } from "./tension.js";
 import { polish } from "./polish.js";
+import { rebuild } from "./join.js";
 
 const $ = (id) => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -158,7 +159,21 @@ const stripes = new THREE.ShaderMaterial({
   fragmentShader: "varying vec3 n; varying vec3 p; void main() { vec3 r = reflect(normalize(p), normalize(n)); float s = sin(atan(r.x, r.z) * 14.0); gl_FragColor = vec4(vec3(0.1 + 0.85 * smoothstep(-0.2, 0.2, s)), 1.0); }",
 });
 $("zebra").addEventListener("change", () => { if (shown) shown.material = $("zebra").checked ? stripes : material; });
-const brushes = () => ({ form, tension: flow, polish: shine })[$("want").value] ?? touch;
+// Rebuild: the drag paints an area (the line shows where), and letting go grows it again from what is round it
+const rebuilding = () => $("want").value === "join";
+function paint(hit) {
+  const centre = hit.point.toArray(), radius = Number($("size").value);
+  mesh.points.forEach((p, v) => { if (Math.hypot(...p.map((x, i) => x - centre[i])) < radius) stroke.painted.add(v); });
+  follow(hit);
+}
+function workRebuild() {
+  $("say").textContent = "rebuilding...";
+  const done = rebuild(mesh, [...stroke.painted], { order: 2 });
+  for (const [i, from] of done.moved) stroke.before.set(i, from);
+  draw(mesh.points);
+  $("say").textContent = done.moved.length ? `rebuilt; points moved up to ${done.most.toFixed(1)} mm` : "Paint a smaller area: something round it has to stay.";
+}
+const brushes = () => ({ form, tension: flow, polish: shine, join: paint })[$("want").value] ?? touch;
 function touch(hit) {
   const centre = hit.point.toArray();
   const seed = [hit.face.a, hit.face.b, hit.face.c].sort((a, b) => Math.hypot(...mesh.points[a].map((x, i) => x - centre[i])) - Math.hypot(...mesh.points[b].map((x, i) => x - centre[i])))[0];
@@ -178,7 +193,7 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
   if (!hit) return;
   renderer.domElement.setPointerCapture(e.pointerId);
   facing = normals(mesh);
-  stroke = { before: new Map(), held: null, last: null, path: [] };
+  stroke = { before: new Map(), held: null, last: null, path: [], painted: new Set() };
   place(hit);
   if (ridging()) follow(hit); else brushes()(hit);
 }, { capture: true });
@@ -186,9 +201,10 @@ renderer.domElement.addEventListener("pointermove", (e) => {
   const hit = under(e);
   place(hit);
   if (stroke && hit && ridging()) follow(hit);
+  else if (stroke && hit && rebuilding()) paint(hit);
   else if (stroke && hit && (!stroke.last || hit.point.distanceTo(stroke.last) > Number($("size").value) * 0.25)) brushes()(hit);
 });
-const lift = () => { if (stroke?.path.length && ridging()) workRidge(); trail.geometry.dispose(); trail.geometry = new THREE.BufferGeometry(); if (stroke?.before.size) undone.push(stroke.before); stroke = null; controls.enabled = true; };
+const lift = () => { if (stroke?.path.length && ridging()) workRidge(); else if (stroke?.painted.size && rebuilding()) workRebuild(); trail.geometry.dispose(); trail.geometry = new THREE.BufferGeometry(); if (stroke?.before.size) undone.push(stroke.before); stroke = null; controls.enabled = true; };
 renderer.domElement.addEventListener("pointerup", lift);
 renderer.domElement.addEventListener("pointercancel", lift);
 

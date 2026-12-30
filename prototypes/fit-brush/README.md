@@ -66,3 +66,15 @@ and **Zebra stripes**.
 
 **Learned (Node only, the page not opened):** on the mug after the other tools, whole model, 2 s: the body's stripes go from wobbling to nearly
 straight. Beside the handle joins they still zigzag, at 35 mm and 1 mm too, and that setting moves the body more than wanted.
+
+## Rebuild a join (`in_4026`)
+
+`join.js`: the painted points are thrown away and solved for again from the two rings round them (the same slope carried across), and
+`order` 3 carries the bend too. On the page: **Rebuild a join (paint it)**.
+
+**Meant to learn:** whether a lumpy join can be replaced by a clean blend.
+
+**Learned (Node only, the page not opened), both joins of the mug, under 1 s:** seen from the side the kinks in the join's outline are gone and
+it sweeps into the body. From the front the stripes are still ragged, much of it from stretched triangles there, and a hollow stays on each
+side of the top join in every version tried (the mesh has no stray tunnel). Order 3 moved points up to 4 mm and left creased triangles, so
+the page uses order 2. Making the triangles even first is the likely next step, not tried.

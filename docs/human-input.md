@@ -17349,3 +17349,8 @@ Sent with six photos of a guitar case on a wooden floor, taken from round it.
 With a screenshot and `mug.stl`: splinters of triangles on a large mesh while the view turns.
 
 > Can you see why this models shows splinters of triangles all over it only while I rotate the world view?
+
+## in_4026 — 2026-12-30 — directive
+Offered next either rebuilding the lumpy handle joins or a one-button clean up.
+
+> Fix the handle joins
