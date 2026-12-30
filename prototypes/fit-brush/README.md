@@ -99,3 +99,8 @@ thin parts) and drawn smooth, thickness of thin parts evened, the skin solved fo
 the handle nearly clean; the mesh stays closed. Worse than five tools at the rim near the handle, which is torn, and a few specks are left.
 The even-thickness step has **not** been shown to help: the jitter measured did not fall. Dead ends: a solver for the change of bending stopped
 long before finishing; sharp lines held on the handle pinned the scan's nicks in place.
+
+**The torn rim (`in_4039`):** making the triangles even rounds a sharp rim into two half-bends, and the 50 degrees asked of a line then found
+only about half of the rim. Now 35 degrees, and thin parts are left out before a line's length is asked (so no stubs are held on the handle).
+Rim clean all round in renders, stripes on the mug as smooth as after five tools or smoother; a speck by the handle and a slight ridge at its
+top remain. Tried on this one mug only.

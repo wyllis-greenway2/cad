@@ -17412,3 +17412,8 @@ After the join rebuild, Polish and zebra stripes went into Sculpt, asked for one
 
 ## in_4038 — 2026-12-30 — directive
 > Shouldn't it have the option of up to 6 sides? front and side should be required, and other side, back bottom top could be optional
+
+## in_4039 — 2026-12-30 — directive
+The magic tool's prototype was reported with its rim torn near the handle, and asked whether to fix that next.
+
+> Fix the torn rim

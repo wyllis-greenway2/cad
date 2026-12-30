@@ -19,7 +19,7 @@ function steadyNormals(mesh, rounds = 8, apart = 25) {
 }
 
 /** The points on sharp lines at least `longest` mm long: a short sharp place is a nick, a long one is meant. */
-export function creases(mesh, { angle = 50, longest = 45 } = {}) {
+export function creases(mesh, { angle = 35, longest = 45, without = () => false } = {}) {
   rebuilt(mesh);
   const n = steadyNormals(mesh), edges = new Map(), least = Math.cos((angle * Math.PI) / 180);
   for (let t = 0; t < mesh.tris.length / 3; t++) for (let k = 0; k < 3; k++) {
@@ -29,7 +29,7 @@ export function creases(mesh, { angle = 50, longest = 45 } = {}) {
   }
   // the sharp edges, and the groups of them that hang together
   const joined = new Map();
-  for (const { a, b, t, other } of edges.values()) if (other !== undefined && dot(n[t], n[other]) < least) {
+  for (const { a, b, t, other } of edges.values()) if (other !== undefined && !without(a) && !without(b) && dot(n[t], n[other]) < least) {
     for (const [x, y] of [[a, b], [b, a]]) { if (!joined.has(x)) joined.set(x, []); joined.get(x).push(y); }
   }
   const out = new Set(), seen = new Set();
@@ -175,7 +175,8 @@ export function magic(mesh, { clean = 0.5, even = true, steps = () => {} } = {})
   steps("triangles", Math.round(before));
   // a first quick smoothing, so that the lines and the thickness are not read off the grain
   // (on a thin part a sharp place is its own edge, which its thickness rounds: nothing is held there)
-  const lines = () => { const thick = thickness(mesh); return new Set([...creases(mesh)].filter((v) => !(thick[v] < 16))); };
+  // (left out before the length is asked, so that the stubs of them left on a thin part's edge do not count)
+  const lines = () => { const thick = thickness(mesh); return creases(mesh, { without: (v) => thick[v] < 16 }); };
   skin(mesh, lines(), wave * 0.5, scan, keep);
   const held = lines();
   steps("lines", held.size);
