@@ -665,7 +665,8 @@ function layRidge(m: SculptMesh): void {
     found.to.forEach((to, i) => {
       const v = list[i]!;
       if (!to || rim(m, v)) return;
-      const p = pos(m, v), share = to.share * Math.min(1, strength), d = sub(to.at, p);
+      // (a crest moved part of the way is still ragged: from the strength the brush starts with, it goes the whole way)
+      const p = pos(m, v), share = to.share * Math.min(1, 2.5 * strength), d = sub(to.at, p);
       if (m.up) { const by = dot(d, m.up) * share; put(m, v, p[0] + m.up[0] * by, p[1] + m.up[1] * by, p[2] + m.up[2] * by); }
       else put(m, v, p[0] + d[0] * share, p[1] + d[1] * share, p[2] + d[2] * share);
       moved.push(v);
@@ -731,6 +732,36 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
 /** How far the surface may turn from the touched place and still be fitted with it. */
 const ROUND_BEND = Math.cos((50 * Math.PI) / 180), ALONG = Math.cos((37 * Math.PI) / 180);
 
+const OWN_SIDE = Math.cos((30 * Math.PI) / 180);
+
+/**
+ * Whether the triangles are two faces meeting at a sharp edge: the ways they face then gather round two directions well apart with little between, where a round surface faces every way from one to the other.
+ * Answers with the two directions, or null.
+ */
+function edgeUnder(m: SculptMesh, tris: readonly number[]): [Point, Point] | null {
+  if (tris.length < 8) return null;
+  const facing = tris.map((t) => triNormal(m, t));
+  const area = tris.map((t) => { const [a, b, d] = corners(m, t); return length(cross(sub(pos(m, b), pos(m, a)), sub(pos(m, d), pos(m, a)))); });
+  const total = area.reduce((x, y) => x + y, 0);
+  const furthest = (from: Point): Point => facing.reduce((best, n) => (dot(n, from) < dot(best, from) ? n : best), facing[0]!);
+  let one = furthest(facing[0]!), two = furthest(one);
+  let side: number[] = [];
+  for (let round = 0; round < 6; round++) {
+    side = facing.map((n) => (dot(n, one) >= dot(n, two) ? 0 : 1));
+    const sum: [Point, Point] = [[0, 0, 0], [0, 0, 0]];
+    facing.forEach((n, i) => { for (let k = 0; k < 3; k++) sum[side[i]!]![k]! += n[k]! * area[i]!; });
+    one = unit(sum[0]); two = unit(sum[1]);
+  }
+  const apart = Math.acos(Math.max(-1, Math.min(1, dot(one, two))));
+  if (apart < (55 * Math.PI) / 180) return null;
+  let first = 0, between = 0;
+  facing.forEach((n, i) => {
+    if (!side[i]) first += area[i]!;
+    if (Math.acos(Math.max(-1, Math.min(1, dot(n, side[i] ? two : one)))) > 0.3 * apart) between += area[i]!;
+  });
+  return first > 0.08 * total && first < 0.92 * total && between < 0.15 * total ? [one, two] : null;
+}
+
 /**
  * One touch of the Fit brush: the surface under it is fitted, a little wider than the brush so that it runs on into what is round it, and the corners are drawn onto it. Only what is joined to the touched place without
  * a sharp edge between counts, so an edge stays an edge.
@@ -761,20 +792,37 @@ function settle(m: SculptMesh, c: Point, radius: number, strength: number, near:
     }
   }
   const far = (v: number): number => length(sub(pos(m, v), c)) / radius;
+  const draw = (verts: readonly number[], surface: Fitted): void => {
+    for (const v of verts) {
+      // full over the middle, dying away over the outer half
+      const t = Math.min(1, Math.max(0, (1 - far(v)) * 2)), share = strength * t * t * (3 - 2 * t);
+      if (share <= 0 || rim(m, v)) continue;
+      const p = pos(m, v), q = surface.near(p), d = sub(q, p);
+      if (length(d) > radius * 0.5) continue; // (another part of the body, which the surface says nothing about)
+      if (m.up) { const by = dot(d, m.up) * share; put(m, v, p[0] + m.up[0] * by, p[1] + m.up[1] * by, p[2] + m.up[2] * by); }
+      else put(m, v, p[0] + d[0] * share, p[1] + d[1] * share, p[2] + d[2] * share);
+    }
+  };
+  const fitted = (verts: readonly number[]): Fitted | null => choice.shape === "ridge" ? null : fitSurface(verts.map((v) => pos(m, v)), verts.map(way), verts.map((v) => 0.25 + Math.max(0, 1 - far(v) ** 2) ** 2), choice.shape);
+
+  // a sharp edge under the brush: each side is fitted by itself, and what lies on the edge is left where it is
+  const sides = edgeUnder(m, [...near].filter((t) => m.T[3 * t]! >= 0));
+  if (sides) {
+    for (const side of sides) {
+      const own = new Set<number>();
+      for (const t of near) for (const v of corners(m, t)) {
+        if (length(sub(pos(m, v), c)) <= reach && m.vt[v]!.every((u) => dot(triNormal(m, u), side) > OWN_SIDE)) own.add(v);
+      }
+      const surface = fitted([...own]);
+      if (surface) draw([...own], surface);
+    }
+    return;
+  }
   const kept = choice.keep ? m.fitted?.find((f) => length(sub(f.at, c)) < radius * 0.6) : undefined;
-  if (choice.shape === "ridge") return;
-  const surface = kept?.surface ?? fitSurface(patch.map((v) => pos(m, v)), patch.map(way), patch.map((v) => 0.25 + Math.max(0, 1 - far(v) ** 2) ** 2), choice.shape);
+  const surface = kept?.surface ?? fitted(patch);
   if (!surface) return;
   if (kept) kept.at = c; else if (choice.keep) (m.fitted ??= []).push({ at: c, surface });
-  for (const v of patch) {
-    // full over the middle, dying away over the outer half
-    const t = Math.min(1, Math.max(0, (1 - far(v)) * 2)), share = strength * t * t * (3 - 2 * t);
-    if (share <= 0 || rim(m, v)) continue;
-    const p = pos(m, v), q = surface.near(p), d = sub(q, p);
-    if (length(d) > radius * 0.5) continue; // (another part of the body, which the surface says nothing about)
-    if (m.up) { const by = dot(d, m.up) * share; put(m, v, p[0] + m.up[0] * by, p[1] + m.up[1] * by, p[2] + m.up[2] * by); }
-    else put(m, v, p[0] + d[0] * share, p[1] + d[1] * share, p[2] + d[2] * share);
-  }
+  draw(patch, surface);
 }
 
 /** One touch of add or remove: the corners under it are raised (or sunk) along the brush's way from the touch before. */

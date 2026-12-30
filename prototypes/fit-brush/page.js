@@ -4,6 +4,7 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { readStl, writeStl, normals, dab } from "./mesh.js";
 import { NAMES } from "./fit.js";
 import { ridge } from "./ridge.js";
+import { pass } from "./form.js";
 
 const $ = (id) => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -86,6 +87,27 @@ function workRidge() {
   draw(mesh.points);
   $("say").textContent = `${done.convex ? "ridge" : "groove"}; points moved up to ${done.most.toFixed(1)} mm`;
 }
+// Smooth form under the brush: the patch each point looks at is half the brush, between 3 and 8 mm
+const reachOf = () => Math.max(3, Math.min(8, Number($("size").value) / 2));
+function form(hit) {
+  const centre = hit.point.toArray(), radius = Number($("size").value), far = (v) => Math.hypot(...mesh.points[v].map((x, i) => x - centre[i])) / radius;
+  const verts = [...mesh.points.keys()].filter((v) => far(v) < 1);
+  const done = pass(mesh, { reach: reachOf(), strength: Number($("strength").value), verts, share: (v) => Math.min(1, Math.max(0, (1 - far(v)) * 2)) });
+  stroke.last = hit.point.clone();
+  for (const [i, from] of done.moved) if (!stroke.before.has(i)) stroke.before.set(i, from);
+  draw(mesh.points);
+  $("say").textContent = `smooth form; moved up to ${done.most.toFixed(2)} mm`;
+}
+$("whole").addEventListener("click", () => {
+  if (!mesh) return;
+  $("say").textContent = "smoothing the whole model...";
+  setTimeout(() => {
+    const done = pass(mesh, { reach: 5, strength: Number($("strength").value) });
+    undone.push(new Map(done.moved));
+    draw(mesh.points);
+    $("say").textContent = `one pass; moved up to ${done.most.toFixed(2)} mm. Press again for smoother.`;
+  }, 30);
+});
 function touch(hit) {
   const centre = hit.point.toArray();
   const seed = [hit.face.a, hit.face.b, hit.face.c].sort((a, b) => Math.hypot(...mesh.points[a].map((x, i) => x - centre[i])) - Math.hypot(...mesh.points[b].map((x, i) => x - centre[i])))[0];
@@ -107,13 +129,13 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
   facing = normals(mesh);
   stroke = { before: new Map(), held: null, last: null, path: [] };
   place(hit);
-  if (ridging()) follow(hit); else touch(hit);
+  if (ridging()) follow(hit); else if ($("want").value === "form") form(hit); else touch(hit);
 }, { capture: true });
 renderer.domElement.addEventListener("pointermove", (e) => {
   const hit = under(e);
   place(hit);
   if (stroke && hit && ridging()) follow(hit);
-  else if (stroke && hit && (!stroke.last || hit.point.distanceTo(stroke.last) > Number($("size").value) * 0.25)) touch(hit);
+  else if (stroke && hit && (!stroke.last || hit.point.distanceTo(stroke.last) > Number($("size").value) * 0.25)) ($("want").value === "form" ? form : touch)(hit);
 });
 const lift = () => { if (stroke?.path.length && ridging()) workRidge(); trail.geometry.dispose(); trail.geometry = new THREE.BufferGeometry(); if (stroke?.before.size) undone.push(stroke.before); stroke = null; controls.enabled = true; };
 renderer.domElement.addEventListener("pointerup", lift);

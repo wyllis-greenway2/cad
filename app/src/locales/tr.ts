@@ -7444,7 +7444,7 @@ export const TR: Record<string, string> = {
   "Sharp": "Net",
   "Rough preview": "Kaba önizleme",
   "The page is not being found: show more of it.": "Sayfa bulunamıyor: daha fazlasını gösterin.",
-  "Fit surface": "Yüzeye oturt",
+  "Smooth curve": "Düzgün eğri",
   "Keep one surface per stroke": "Her darbede tek yüzey",
   "Curved sheet": "Eğri yüzey",
   "Ridge": "Sırt",

@@ -7444,7 +7444,7 @@ export const EN: readonly string[] = [
   "Sharp",
   "Rough preview",
   "The page is not being found: show more of it.",
-  "Fit surface",
+  "Smooth curve",
   "Keep one surface per stroke",
   "Curved sheet",
   "Ridge",

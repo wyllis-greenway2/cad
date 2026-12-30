@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669, in_3674, in_3676, in_3677, in_3680, in_3682, in_3719, in_3725, in_3729, in_3730, in_3995, in_4009
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669, in_3674, in_3676, in_3677, in_3680, in_3682, in_3719, in_3725, in_3729, in_3730, in_3995, in_4009, in_4012
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -116,6 +116,8 @@ In either brush tool, the first body the brush touches is the only one until Don
 **Fit surface (`in_3995`):** a fifth brush. It fits a plane, cylinder, ball or curved sheet (cubic) to what is under it, joined without a sharp edge, and draws the corners onto it, so bumps go without the shrinking of averaging. Its own settings: the surface (Auto or one of the four) and keeping one surface for a whole stroke. Not on a smooth cage. The numbers (50 degrees of bend, 1.3 of the radius) are the AI's (`math/fitsurface.ts`, `math/sculptmesh.ts`).
 
 **Ridge (`in_4009`):** a surface choice of Fit surface. One drag along a ridge or groove, worked on release: each side is fitted as its own sheet with the crest left out, the spine is where they cross, and Roundness softens the meeting (0 to 6 mm). The numbers are the AI's (`math/ridge.ts`).
+
+**Now named Smooth curve (`in_4012`).** A sharp edge under the brush is found from the ways the triangles face, and each side is smoothed by itself so the edge is not rounded over. Ridge goes the whole way from 40 % strength up.
 
 ## Rationale
 

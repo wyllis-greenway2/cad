@@ -7444,7 +7444,7 @@ export const FI: Record<string, string> = {
   "Sharp": "Terävä",
   "Rough preview": "Karkea esikatselu",
   "The page is not being found: show more of it.": "Sivua ei löydy: näytä siitä enemmän.",
-  "Fit surface": "Sovita pinta",
+  "Smooth curve": "Tasainen käyrä",
   "Keep one surface per stroke": "Yksi pinta per veto",
   "Curved sheet": "Kaareva pinta",
   "Ridge": "Harjanne",
