@@ -12985,5 +12985,9 @@ Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on
 
 ## Handoff 3530 — 2026-12-30
 
-`in_3997`: the panel and photo stand on the ZX plane (crop marks, strokes, view, STL, GLB with them); **More** folds the less used rows. typecheck,
+Step two of the graphics card plan (`in_3997`, `dec_compute_offload`): Scan to Impression’s surface, mesh, shapes and lines moved to a thread. Not run in a browser, no test written or run. Typecheck reports only `scandepthserver.ts` not finding `onnxruntime-node` (another session’s new package, not installed in this container); docs, i18n and words clean.
+
+## Handoff 3531 — 2026-12-30
+
+`in_3998`: the panel and photo stand on the ZX plane (crop marks, strokes, view, STL, GLB with them); **More** folds the less used rows. typecheck,
 check_docs, check_i18n, check_words pass; check_layers fails as pinned. Not run.

@@ -4,13 +4,15 @@ import { webFiles } from "../platform/web-files.ts";
 import { readPhoto, cropPhoto, type Photo } from "../platform/photo.ts";
 import type { Session } from "../interaction/session.ts";
 import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
-import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels } from "./compiler/relief.ts";
+import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels, type Relief } from "./compiler/relief.ts";
+import { cornered, TRIANGLES, type Fine, type Work } from "./compiler/build.ts";
+import { createPanelThread } from "./thread.ts";
 import { NO_FILTERS, type Filters } from "./compiler/filters.ts";
 import { stlOf, glbOf } from "./compiler/files.ts";
 import { straighten, over, type Corners } from "./compiler/straighten.ts";
 import { inputOf, largeSide, halves, fineShape, resized } from "./compiler/depth.ts";
-import { plateOf, findShapes, rebuilt, type Plate, type Shapes, type Zone } from "./compiler/shapes.ts";
-import { findLines, raised, USUAL_WIDTH, type Line } from "./compiler/lines.ts";
+import { type Shapes, type Zone } from "./compiler/shapes.ts";
+import { USUAL_WIDTH, type Line } from "./compiler/lines.ts";
 import { t } from "../shared/i18n.ts";
 import { createDepthFrame } from "./platform/depthframe.ts";
 import { createReliefPanel, type ReliefTyped, type ShapeSeen } from "./ui/reliefpanel.ts";
@@ -44,15 +46,11 @@ export interface Scan3dHost extends Seen {
 
 // cells along the longer side: the most for the screen and the model, for the saved file, and for the shape that moves while the depth is read
 const SHOWN = 800, SAVED = 1000, LOADING = 240;
-// a mesh body holds 500,000 triangles: the panel's surface is let stray further until it has no more than these
-const TRIANGLES = 470000;
 // points on the longer side of what the depth model is given: finer finds more, and takes far more memory and time
 const MODEL = 770;
 // (less when the halves are read after it: only its broad shape is kept then)
 const FIRST = 518;
 // (a half's larger reading has the size `largeSide`, `compiler/depth.ts`)
-/** The first reading at the panel's own size, and what the larger ones add to it. */
-interface Fine { whole: Depth; add: Float32Array }
 const MARK_HELP = "Drag the four round marks around the part you want, then press Make 3D.";
 
 export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** closed, and the part being made dropped */ cancel(): void; /** a picture dropped on the page */ drop(file: File): void; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
@@ -76,6 +74,9 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     /** the photo's strokes as the person has edited them; null: never looked at. Changed by replacing, so Undo keeps the old ones */ lines: Line[] | null;
   } = fresh();
   const model = createDepthFrame();
+  const thread = createPanelThread();
+  /** the surface of the mesh shown, for the strokes to lie on */
+  let shown: Relief | null = null;
   const marks = createCropMarks(document.body, host);
   const strokes = createLineMarks(document.body, (p) => host.project(p));
   /** whether the strokes are shown to be edited, the one chosen (-1: none), and the width given to new changes */
@@ -129,7 +130,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     chosen = -1;
     run++; fading++; fadeDue = false;
     const { reading } = kept;
-    Object.assign(kept, then.work, { marking: corneredCopy(then.work.marking), reading, mesh: null, loading: null });
+    Object.assign(kept, then.work, { marking: corneredCopy(then.work.marking), reading, mesh: kept.mesh, loading: null });
     const read_ = kept.source ? depths.get(kept.source) : undefined;
     Object.assign(kept, { depth: read_ ?? null, failed: read_ === null, fine: (kept.source && fines.get(kept.source)) ?? null });
     colour = then.colour; seen = colour ? 1 : 0;
@@ -157,7 +158,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       // (while the photo is adjusted it takes the new size; the panel takes the rest at Make 3D)
       if (kept.marking) mark(); else make();
     },
-    find: () => find(),
+    find: () => void find(),
     shape: (index, on) => {
       if (!kept.shapes) return;
       remember();
@@ -177,14 +178,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       editing = on; chosen = -1;
       if (!on || !kept.source || !kept.found) return make();
       if (kept.lines) return make();
-      const done = host.wait("Finding the lines"), source = kept.source, found = kept.found;
-      // (the words are drawn before the work holds the page)
-      setTimeout(() => {
-        done();
-        if (!active || kept.source !== source || !editing) return;
-        kept.lines = findLines(source, found.box);
-        make();
-      }, 30);
+      void readLines();
     },
     lineWidth: (width) => {
       if (!kept.lines) return;
@@ -210,6 +204,13 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     () => { finish.photo = 0; finish.plain = null; if (!kept.marking) worn(seen); },
     (slider) => remember(slider, true),
   ));
+  async function readLines(): Promise<void> {
+    const { source } = kept, mine = job, done = host.wait("Finding the lines");
+    const lines = await thread.ask("lines", workNow()).finally(done);
+    if (!lines || mine !== job || !active || kept.source !== source || !editing || kept.lines) return;
+    kept.lines = lines;
+    make();
+  }
   function changeLine(at: number, change: Partial<Line>): boolean {
     if (!kept.lines?.[at]) return false;
     remember();
@@ -221,8 +222,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const all = kept.lines;
     const [, , bw, bh] = kept.found?.box ?? [0, 0, 1, 1];
     panel.editing(editing, all?.[chosen]?.width ?? lineWidth, chosen >= 0, (kept.sizes[0] * Math.max(bw, bh)) / bw);
-    if (!editing || !all || !active || kept.marking || kept.loading || !kept.mesh) return strokes.hide();
-    const { nx, ny, height, inside } = reliefNow(SHOWN), [width, depth, thickness] = kept.sizes, step = width / nx, w = nx + 1;
+    if (!editing || !all || !active || kept.marking || kept.loading || !kept.mesh || !shown) return strokes.hide();
+    const { nx, ny, height, inside } = shown, [width, depth, thickness] = kept.sizes, step = width / nx, w = nx + 1;
     // (the panel stands with its lower left corner at the origin: a panel cut to an outline begins further in)
     let left = nx, foot = 0;
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) if (inside[j * w + i]) { left = Math.min(left, i); foot = Math.max(foot, j); }
@@ -254,35 +255,10 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     for (let i = 0; i < mesh.positions.length; i += 3) { right = Math.max(right, mesh.positions[i]!); top = Math.max(top, mesh.positions[i + 2]!); }
     host.lookAt([right / 2, -kept.sizes[2], top / 2], Math.max(right, top) * 0.7);
   };
-  // the depth as measured points, and the depth with the shapes put to use: each worked out once
-  const plates = new WeakMap<Depth, Plate>();
-  let shaped: { depth: Depth; shapes: Shapes; full: Depth } | null = null;
-  let sharpened: { fine: Fine; sharp: number; depth: Depth } | null = null;
-  /** The depth with what the larger readings add. */
-  function seenDepth(): Depth {
-    const { depth, fine, sharp } = kept;
-    if (!fine || !sharp) return depth!;
-    if (sharpened?.fine !== fine || sharpened.sharp !== sharp) sharpened = { fine, sharp, depth: { ...fine.whole, data: fine.whole.data.map((v, i) => v + sharp * fine.add[i]!) } };
-    return sharpened.depth;
-  }
-  function plate(): Plate {
-    const depth = seenDepth();
-    let p = plates.get(depth);
-    if (!p) plates.set(depth, (p = plateOf(kept.source!, kept.found!, depth)));
-    return p;
-  }
-  function depthNow(): Depth | null {
-    const { shapes, much } = kept;
-    if (!kept.depth) return null;
-    const depth = seenDepth();
-    if (!shapes) return depth;
-    let out = depth;
-    if (shapes.zones.some((z) => z.on) && much) {
-      if (shaped?.depth !== depth || shaped.shapes !== shapes) shaped = { depth, shapes, full: rebuilt(plate(), shapes, 1) };
-      const { full } = shaped, asRead = plate().z;
-      out = much === 1 ? full : { ...full, data: full.data.map((v, i) => asRead[i]! + much * (v - asRead[i]!)) };
-    }
-    return out;
+  /** What the panel is made of now. */
+  function workNow(): Work {
+    const { source, found, depth, fine, sharp, shapes, much, smoothing, detail, boost, filters, carved, lines, sizes, share } = kept;
+    return { source: source!, found: found!, depth, fine, sharp, shapes, much, smoothing, detail, boost, filters, carved, lines, sizes, share };
   }
   /** Shapes are looked for on a whole rectangle only: a panel cut to its outline has no frames to speak of. */
   const rectangle = (): boolean => !!kept.found && kept.found.mask.every((m) => m === 1);
@@ -318,19 +294,16 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     return canvas;
   }
   const listShapes = (): void => panel.shapes(kept.shapes && seenAs(kept.shapes), kept.picture, kept.much, !!kept.depth && rectangle());
-  function find(): void {
-    const { source } = kept;
+  async function find(): Promise<void> {
+    const { source } = kept, mine = job;
     if (!kept.depth || !source) return;
     const done = host.wait("Looking for shapes");
-    // (the words are drawn before the work holds the page)
-    setTimeout(() => {
-      done();
-      if (!active || kept.source !== source || !kept.depth) return;
-      remember();
-      kept.shapes = findShapes(plate());
-      if (kept.marking) show(MARK_HELP); else make();
-      if (!kept.shapes.zones.length) show("No shapes were found.");
-    }, 30);
+    const shapes = await thread.ask("shapes", workNow()).finally(done);
+    if (!shapes || mine !== job || !active || kept.source !== source || !kept.depth) return;
+    remember();
+    kept.shapes = shapes;
+    if (kept.marking) show(MARK_HELP); else make();
+    if (!shapes.zones.length) show("No shapes were found.");
   }
   /** ends the app's wait sign, while it is up for the depth */
   let reading_: (() => void) | null = null;
@@ -372,37 +345,19 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     close();
     job++;
     model.stop();
+    thread.stop();
+    shown = null;
     fading++; fadeDue = false;
     Object.assign(kept, fresh());
     past.length = future.length = 0;
     lastKey = "";
     editing = false; chosen = -1; lineWidth = USUAL_WIDTH;
     Object.assign(finish, { photo: 0, plain: null });
-    colour = true; seen = 1; framed = null; lying = null; shaped = null; surface = null; edited = null;
+    colour = true; seen = 1; framed = null; lying = null;
     const [width, depth, thickness] = kept.sizes;
     panel.set({ width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
     panel.sharp(kept.sharp);
     panel.carved(kept.carved);
-  }
-  /** the last surface made, kept while only the mesh or its size changes */
-  let surface: { of: unknown[]; relief: ReturnType<typeof reliefOf> } | null = null;
-  /** the surface with the strokes' changes in it */
-  let edited: { base: ReturnType<typeof reliefOf>; lines: Line[]; relief: ReturnType<typeof reliefOf> } | null = null;
-  function reliefNow(long: number): ReturnType<typeof reliefOf> {
-    const depth = depthNow(), of = [kept.source, kept.found, long, kept.smoothing, depth, kept.detail, kept.boost, JSON.stringify(kept.filters), kept.carved];
-    if (!surface || of.some((v, i) => v !== surface!.of[i])) surface = { of, relief: reliefOf(kept.source!, kept.found!, long, kept.smoothing, depth, kept.detail, kept.boost, kept.filters, kept.carved) };
-    if (!kept.lines) return surface.relief;
-    if (edited?.base !== surface.relief || edited.lines !== kept.lines) edited = { base: surface.relief, lines: kept.lines, relief: raised(surface.relief, kept.lines) };
-    return edited.relief;
-  }
-  const built = (long: number, limit = Math.round((TRIANGLES * kept.share) / 100)): PanelMesh => cornered(panelMesh(reliefNow(long), ...kept.sizes, limit));
-  /** The panel standing upright on the ZX plane, facing the front, its lower left corner at the origin. (It is made lying flat: x right, y up, z out.) */
-  function cornered(mesh: PanelMesh): PanelMesh {
-    const at = mesh.positions;
-    let left = Infinity, near = Infinity;
-    for (let i = 0; i < at.length; i += 3) { left = Math.min(left, at[i]!); near = Math.min(near, at[i + 1]!); }
-    for (let i = 0; i < at.length; i += 3) { const up = at[i + 1]! - near, out = at[i + 2]!; at[i] = at[i]! - left; at[i + 1] = -out; at[i + 2] = up; }
-    return mesh;
   }
   /** Whether the depth model's answer is still to come. */
   const pending = (): boolean => !!kept.source && !kept.depth && !kept.failed;
@@ -436,8 +391,11 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     moving(100, () => { rise(); return false; });
   }
   /** The depth has come (or cannot): the moving shape goes over into it, and then the fine panel takes its place. */
-  function settle(): void {
-    const from = kept.loading!.positions.slice(), to = built(LOADING, 0).positions;
+  async function settle(): Promise<void> {
+    const mine = run, { source } = kept, made = await thread.ask("panel", workNow(), LOADING, 0);
+    // (something else has been asked for meanwhile: it sets the panel itself)
+    if (!made || mine !== run || kept.source !== source || !kept.loading) return;
+    const from = kept.loading.positions.slice(), to = made.mesh.positions;
     if (to.length !== from.length) return make();
     moving(0, (ms) => {
       const k = Math.min(1, ms / 1400);
@@ -463,13 +421,30 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       load();
       return show("Reading the depth. This can take a minute.");
     }
-    kept.loading = null;
-    kept.mesh = built(SHOWN);
-    panel.count(kept.mesh.triangles.length / 3);
-    if (sharpening()) show("Sharpening the detail");
-    else if (kept.depth) show(readingWords());
-    else show("The depth model could not run. The depth is guessed from light and shade.");
-    if (fadeDue) { fadeDue = false; if (!colour) fade(0, 4000, 300); }
+    void rebuild();
+  }
+  /** how many builds have been asked for, and the one now at work: changes made while it works are built together after it */
+  let wanted = 0, building: Promise<void> | null = null;
+  function rebuild(): Promise<void> {
+    wanted++;
+    return (building ??= (async () => {
+      let done = 0;
+      await null;
+      while (done !== wanted && active && kept.source && !kept.marking && !pending()) {
+        done = wanted;
+        const mine = job, { source } = kept, made = await thread.ask("panel", workNow(), SHOWN);
+        if (!made || mine !== job || kept.source !== source || kept.marking || pending()) continue;
+        kept.loading = null;
+        kept.mesh = made.mesh;
+        shown = made.relief;
+        panel.count(made.mesh.triangles.length / 3);
+        if (sharpening()) show("Sharpening the detail");
+        else if (kept.depth) show(readingWords());
+        else show("The depth model could not run. The depth is guessed from light and shade.");
+        if (fadeDue) { fadeDue = false; if (!colour) fade(0, 4000, 300); }
+      }
+      building = null;
+    })().catch((e) => { building = null; console.warn("Scan to Impression:", e); }));
   }
   /** Ask the model for this panel's depth, once: the whole of it, then, if Sharp detail is up, its two halves again, larger, to sharpen it. */
   /** how long this panel's readings took, and where they were made: said to the person */
@@ -489,7 +464,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       depths.set(source, depth ?? null);
       if (kept.source === source) {
         Object.assign(kept, { depth, failed: !depth });
-        if (!kept.marking) { if (active && kept.loading) settle(); else { kept.loading = null; make(); } }
+        if (!kept.marking) { if (active && kept.loading) void settle(); else { kept.loading = null; make(); } }
       }
     }
     const first = !kept.depth || !took.has(source);
@@ -580,7 +555,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const picture = document.createElement("canvas");
     picture.width = w; picture.height = h;
     picture.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(cropPhoto(source, found.box).data), w, h), 0, 0);
-    Object.assign(kept, { corners, source, found, picture, depth: null, fine: null, failed: false, loading: null, shapes: null, lines: null });
+    Object.assign(kept, { corners, source, found, picture, mesh: null, depth: null, fine: null, failed: false, loading: null, shapes: null, lines: null });
     editing = false; chosen = -1;
     make();
   }
@@ -599,6 +574,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     mark();
   }
   async function add(): Promise<void> {
+    await building;
     if (!kept.mesh) return;
     const done = await importAny(host.session(), "panel.stl", stlOf(kept.mesh), { ...IMPORT_DEFAULTS, units: "mm", place: "file", repair: false, as: "mesh" });
     if (!done.ok) return show("The panel could not be added to the model.");
@@ -606,10 +582,13 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     host.made({ ...done.session, message: "Panel added to the model" });
   }
   async function save(): Promise<void> {
+    await building;
     if (!kept.picture || !kept.mesh) return;
     const blob = await new Promise<Blob | null>((done) => kept.picture!.toBlob(done, "image/jpeg", 0.92));
     if (!blob) return;
-    webFiles.saveBytes("panel.glb", glbOf(built(SAVED, TRIANGLES), new Uint8Array(await blob.arrayBuffer()), "image/jpeg"), "model/gltf-binary");
+    const made = await thread.ask("panel", workNow(), SAVED, TRIANGLES);
+    if (!made) return;
+    webFiles.saveBytes("panel.glb", glbOf(made.mesh, new Uint8Array(await blob.arrayBuffer()), "image/jpeg"), "model/gltf-binary");
   }
   return {
     step,
@@ -620,7 +599,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       active = true; framed = null;
       panel.open(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) });
       if (kept.photo && (kept.marking || !kept.source)) mark();
-      else if (kept.source) { make(); void read(); }
+      else if (kept.source) { if (kept.mesh) show(kept.note); make(); void read(); }
       else show(null);
     },
     close,
