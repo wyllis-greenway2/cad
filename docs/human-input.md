@@ -17255,3 +17255,13 @@ The person's idea for the fit brush, then the go-ahead to try it.
 Asked which to build next, chisel cuts or background textures.
 
 > Build chisel cuts
+
+## in_4008 — 2026-12-30 — question
+Sent with a line drawing of a sphinx, profile and front.
+
+> Okay but before we build it make we should think about how to standardize and maybe extend this to our other scanning methods? So right now we have scan to sketch, scan to impression, and scan to 3D. I am also wondering how much it makes sense to enforce these distinctions? Like for example could we use our impression to to take two images of a part, one from straight on and one from the side and use that to make a mostly 3d part instead of a flat impression panel? Like this for example
+
+## in_4009 — 2026-12-30 — directive
+Sent with two shaded pictures of the sphinx as a wooden carving, front and side.
+
+> Well maybe trying from line drawing is too much, how about something more like this?

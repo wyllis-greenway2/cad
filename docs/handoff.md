@@ -13024,3 +13024,8 @@ check_words pass; check_layers fails on other files. Not run.
 
 `in_4007`: V chisel and round gouge in Scan to Impression's brush. Background textures and accent creases not built. typecheck, check_docs,
 check_i18n, check_words pass. Not run.
+
+## Handoff 3539 — 2026-12-30
+
+`in_4008`, `in_4009`: `prototypes/scan3d-twoview/` makes a mostly round sphinx from a front and a side picture; its README says what was learned.
+Asked about, nothing decided: a re-editable scan part with an edit icon, and one Scan entry for all the scanning tools. The app is unchanged.
