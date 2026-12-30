@@ -12875,3 +12875,7 @@ repository; blank backs and tissue guard sheets left out). **Run:** check_docs. 
 ## Handoff 3505 — 2026-12-30
 
 `in_3973`: finer **Line width** and thinner drawn lines. typecheck and check_docs pass. Not run.
+
+## Handoff 3506 — 2026-12-30
+
+Ring on touch (`in_3974`): a one-finger tap on the view now closes the ring as soon as the recogniser reports the tap, and does nothing else (`main.ts`, the raw input handler). Cause not found: in node the recogniser gives a click after a long press, and by reading that click should have closed it. Not reproduced, not run in a browser.

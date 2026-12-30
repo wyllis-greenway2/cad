@@ -17069,3 +17069,9 @@ Answering the offer to make sharp PDFs of the four books whose PDFs are poor.
 The editable lines of Scan to Impression.
 
 > Can we have a line fine-ness because because it line strokes are too big sometimes
+
+## in_3974 — 2026-12-30 — directive
+
+On mobile, with the ring of operations open.
+
+> Okay a few other small fixes, on mobile when the circle menu is open, a tap in free space should close it, but it doesn't it seems like only a double finger tap in free space does, but a single finger tap should too.

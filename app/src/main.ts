@@ -4056,6 +4056,8 @@ bus.on("input", (raw) => {
   const escRing = raw.kind === "key" && raw.key === "Escape" && raw.down && ring.open;
   if (raw.kind === "game") dirty = true; // (game mode begun or ended: the frame that puts a straight view away, or back, is drawn now and not at the next movement)
   const made = recognizer.feed(raw);
+  // a finger's tap on the view while the ring is open puts the ring away and does nothing else: no pick, no apply, no new ring (a bubble's press never comes here)
+  if (raw.kind === "up" && raw.device === "touch" && ring.open && !recognizer.game && made.some((i) => i.type === "click" || i.type === "tapAim" || i.type === "menu")) { closeMenus(); dirty = true; return; }
   const gesture = gestureWatch.feed(raw, made.filter((i) => i.type !== "hover" && i.type !== "hoverEnd").length);
   if (gesture) usage.record({ kind: "gesture_unhandled", gesture, context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") });
   viaNow = raw.kind === "key" ? "key" : "device" in raw ? (raw.device === "mouse" ? "pointer" : raw.device) : "pointer";
