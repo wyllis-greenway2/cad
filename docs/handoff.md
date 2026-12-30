@@ -13159,4 +13159,12 @@ design has yet gone from a plate into the app or onto a machine. Nothing decided
 
 ## Handoff 3571 — 2026-12-30
 
-`in_4040`: the magic tool is in Sculpt (`app/src/math/magic.ts`, `cleanWhole` in `sculptmesh.ts`, **Magic clean up** and a Cleanness slider in the settings panel). Typecheck, check_i18n, check_words, check_docs only. **The app's version has never run**: it is a rewrite of the prototype using Sculpt's own triangle, tension and Polish steps, so its result can differ from the prototype's renders. The page does not answer while it works (about 10 s on the mug in the prototype); no limit on the body's size. No tests.
+`in_4040`: the owner found Views to 3D model's result on the sphinx pictures bad (not seen here), and asked for a unified design of the scans: proposed in `q_scan_unified`, not approved, nothing built.
+
+## Handoff 3572 — 2026-12-30
+
+The lighter copy drawn while the view moves is finer (`in_4041`): the mug’s 401,254 triangles become 168,516 (were 123,994); meshes up to 200,000 are drawn in full. Counted in node; not run in a browser.
+
+## Handoff 3573 — 2026-12-30
+
+`in_4042`: the magic tool is in Sculpt (`app/src/math/magic.ts`, `cleanWhole` in `sculptmesh.ts`, **Magic clean up** and a Cleanness slider in the settings panel). Typecheck, check_i18n, check_words, check_docs only. **The app's version has never run**: it is a rewrite of the prototype using Sculpt's own triangle, tension and Polish steps, so its result can differ from the prototype's renders. The page does not answer while it works (about 10 s on the mug in the prototype); no limit on the body's size. No tests.

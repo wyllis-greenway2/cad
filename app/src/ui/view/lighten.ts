@@ -3,9 +3,9 @@
 import * as THREE from "three";
 
 /** More triangles than this and the mesh is drawn lighter while the view moves. */
-export const LIGHT_FROM = 150_000;
+export const LIGHT_FROM = 200_000;
 /** About as many triangles as the lighter copy has. */
-const LIGHT_TO = 80_000;
+const LIGHT_TO = 160_000;
 
 /** How alike two corners' facings must be (the cosine between them) for one to stand for the other. */
 const ALIKE = 0.7;

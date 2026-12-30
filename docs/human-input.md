@@ -17418,7 +17418,18 @@ The magic tool's prototype was reported with its rim torn near the handle, and a
 
 > Fix the torn rim
 
-## in_4040 — 2026-12-30 — directive
+## in_4040 — 2026-12-30 — question
+Sent with the two sphinx pictures and an empty project file.
+
+> Okay I tried with the two pictures you prototyped with and the model came out pretty bad. Also maybe we should take a moment to try to build a more unified interface. Why don't we have scan part go to a full screen interface that has scan options. I think we need better graphics and probably a short description to say what each type is for, next I think each flow needs a method to capture and setup the data. So all the image based ones you could either select photo or use camera. The Video one is the same it allows you to select video or use camera. It probably needs to be smart enough to detect if the video uploaded is good enough to make a model from since it wasn't guided through the UI (is that something we can even do and would it be cheap or should we cut off that route?). Then I think generally we want setup so it doesn't immediately make the model necessarily. So that would be image cropping, orientation, placement, maybe lighting or image editing if needed, etc. I think that image editing should happen in the real world on the zx plane generally. Anyway how can we unify these flows so the all reuse the same parts as much as possible? I think they should generally always use the left history menu style thing, they should all have the ability to go back to edit the part kind of like how gears have a little icon to go back and edit the menu options that originally created the part. I think they all probably need to share similar methods where they build the part in the actual world with edits happening to it there as well so if you close the menu you don't lose the part. I think they need similar apply, cancel, change image etc options. I think they probably need similar histories kind of like the video thing, where somewhere you can see your past video inputs or scan to impression things etc so you can go back and work on prior scans. (or do you think this is stupid? maybe we should just have customers save files? this seems kind of close to replicating a file system?)I think also the parts probably want to be able to have sculpting tools available and or their special operation tools like how impression has brush stroke options to adjust lines etc. That probably needs to be built into a unified system like the sculpt tools that share unified tool pallet options ways to grab and drop tools to apply operations etc. Anyway, what is the shared unified architecture all these pieces need to be tied together?
+
+## in_4041 — 2026-12-30 — directive
+
+To "Should the view be smoother while rotating, even if it turns a bit slower?": a finer copy of a large mesh while the view moves.
+
+> Make rotating smoother
+
+## in_4042 — 2026-12-30 — directive
 After the magic tool's prototype had its torn rim fixed, asked whether to try it on the page first or have it in Sculpt.
 
 > Add magic to Sculpt
