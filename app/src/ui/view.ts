@@ -745,7 +745,7 @@ export function createView(host: HTMLElement) {
       side: THREE.DoubleSide,
       uniforms: {
         picked: { value: 0 },
-        ringAt: { value: new THREE.Vector3() }, ringNormal: { value: new THREE.Vector3(0, 0, 1) }, ringRadius: { value: 0 }, ringWidth: { value: 0 }, ringFill: { value: new THREE.Vector3() }, ringFilled: { value: 0 },
+        ringAt: { value: new THREE.Vector3() }, ringNormal: { value: new THREE.Vector3(0, 0, 1) }, ringRadius: { value: 0 }, ringWidth: { value: 0 }, ringFill: { value: new THREE.Vector3() }, ringFilled: { value: 0 }, ringSoft: { value: 0 },
         stroke: { value: 0 }, coverMap: { value: null }, maskMap: { value: null }, colourMap: { value: null }, strokeColour: { value: new THREE.Vector3() }, strokeOpacity: { value: 1 },
       },
       vertexShader: `
@@ -771,7 +771,7 @@ void main() {
   #include <logdepthbuf_vertex>
 }`,
       fragmentShader: `
-uniform float picked, ringRadius, ringWidth, ringFilled;
+uniform float picked, ringRadius, ringWidth, ringFilled, ringSoft;
 uniform vec3 ringAt, ringNormal, ringFill;
 varying vec3 c; varying vec3 n; varying vec3 place; varying vec3 faces;
 #include <logdepthbuf_pars_fragment>
@@ -783,7 +783,7 @@ void main() {
     float d = length(from);
     if (d < ringRadius && dot(faces, ringNormal) > -0.3 && abs(dot(from, ringNormal)) < 0.75 * ringRadius) {
       if (d > ringRadius - ringWidth) colour = vec3(0.0, 0.52, 0.46);
-      else colour = mix(colour, ringFill, ringFilled);
+      else colour = mix(colour, ringFill, ringFilled * (1.0 - smoothstep(1.0 - max(0.02, ringSoft), 1.0, d / ringRadius)));
     }
   }
   gl_FragColor = vec4(mix(colour, vec3(0.0, 0.5, 0.45), picked), 1.0);

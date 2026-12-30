@@ -17120,3 +17120,8 @@ Sent the whole of the browser's graphics report (chrome://gpu) after saying they
 > Chrome version             : Chrome/158.0.8127.92
 
 > GL_RENDERER                     : ANGLE (Intel, Mesa Intel(R) Iris(R) Plus Graphics (ICL GT2), OpenGL ES 3.2 Mesa 23.2.1-1ubuntu3.1~22.04.4)
+
+## in_3983 — 2026-12-30 — directive
+Test the painting on the graphics card in the headless browser.
+
+> Test the card painting

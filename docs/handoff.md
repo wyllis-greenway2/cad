@@ -12922,3 +12922,7 @@ Graphics card use asked about (`in_3981`): answered, recorded as `q_compute_offl
 
 `in_3982`: Brave on Linux (Intel Iris Plus, Ice Lake) reports WebGPU and shader-f16, so why the processor was used is not known. The panel now says the
 reason. Waiting for it.
+
+## Handoff 3516 — 2026-12-30
+
+`in_3983`: card and processor painting run side by side on the statue in headless Chromium (software GL, card path forced): spray, undo, redo, Raised, exit work, no shader errors, final pictures identical. Fixed: the card's hover preview had no soft edge. Blend barely shows on this dense mesh in both paths; not changed. Speed on a real card not measured.
