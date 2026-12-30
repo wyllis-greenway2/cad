@@ -13081,3 +13081,8 @@ Asked about, nothing decided: a re-editable scan part with an edit icon, and one
 ## Handoff 3552 — 2026-12-30
 
 The person sent seven photos of one mug (no words). `prototypes/scan3d-mug/` turns them into a solid; what was learned and what is guessed are in its README. The photos are not kept. The app is unchanged; no tests run.
+
+## Handoff 3553 — 2026-12-30
+
+Ten architecture and craft books made into sharp PDFs and sent in chat (`docs/catalog/renaissance_sources.md`); ten Internet Archive hosts
+added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.

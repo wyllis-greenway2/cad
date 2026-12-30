@@ -748,3 +748,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
 | Internet Archive: Colling 1848 (2 vols), Pugin 1831, Tatham 1911, Chippendale 1762, page images (https://archive.org/details/gothicornamentsb01colluoft) | downloaded, sampled | NOT_IN_COPYRIGHT | plates for the carving catalog | `docs/catalog/renaissance_sources.md` |
+
+## Architecture and craft books and catalogues (`q_carving_catalog`, 2026-12-30)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Internet Archive: ten pattern books and trade catalogues, 1765-1899, page images (https://archive.org/details/PaineLumberCo.CCA39652) | downloaded, sampled | published before 1930; statements vary | reference for doors, furniture, fireplaces, ironwork, hardware, lamps | `docs/catalog/renaissance_sources.md` |

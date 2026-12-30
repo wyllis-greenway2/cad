@@ -17326,3 +17326,8 @@ Asked whether surface tension (tried on the scanned handle; it turns the handle 
 Paint is to be finer where a sticker lands, with a model-wide setting; asks whether a resolution brush makes sense.
 
 > Can we do finer stickers where pixels land so they never lose resolution? but can we also have it so that the user can set finer pixels model wide if they need to? or would it make sense for them to specify regions of finer pixels with a resolution brush?
+
+## in_4022 — 2026-12-30 — directive
+After the third set of books.
+
+> Wow great job! That looks very nice, Now can you find more? maybe some more architecturally related or craftsmanship related? Like specifically for doors, windows, tables, chairs, staircases, beds, pillars, posts, fireplaces, lamps brackets, door knobs, decorative cast parts etc?
