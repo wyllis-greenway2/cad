@@ -15,6 +15,8 @@ export interface Camera {
   record(): Promise<void>;
   /** The video recorded since `record`. */
   stop(): Promise<{ type: "webm" | "mp4"; data: Blob }>;
+  /** A small picture of what the camera sees, for the list of scans. */
+  picture(): Promise<Blob | null>;
   off(): void;
 }
 
@@ -75,6 +77,12 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
         r.stop();
       });
     },
+    picture() {
+      const c = document.createElement("canvas"), k = 240 / Math.max(1, video.videoWidth, video.videoHeight);
+      c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k);
+      c.getContext("2d")!.drawImage(video, 0, 0, c.width, c.height);
+      return new Promise((done) => c.toBlob(done, "image/jpeg", 0.7));
+    },
     off() {
       removeEventListener("deviceorientation", turned);
       if (recorder && recorder.state !== "inactive") { recorder.onstop = null; recorder.stream.getTracks().forEach((x) => x.stop()); recorder.stop(); }
@@ -86,7 +94,7 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
   return { camera };
 }
 
-export type ScanStatus = { state: "waiting" | "working" | "done" | "failed" | "unknown"; step: number; steps: number; why: string };
+export interface ScanRecord { id: string; state: "waiting" | "working" | "done" | "failed" | "stopped" | "unknown"; step: number; steps: number; why: string; scale: number; picture: boolean }
 
 export const newScanId = (): string => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
 
@@ -101,15 +109,16 @@ export function sendFile(id: string, name: string, data: Blob | string, progress
     ask.send(data);
   });
 }
-export async function startScan(id: string): Promise<void> {
-  const r = await fetch(`/__scan/run?session=${id}`, { method: "POST" });
+/** Makes the model of a scan whose videos have arrived; `long`: the long side of its page in mm, when it is not A4 or Letter. */
+export async function startScan(id: string, long: number | null = null): Promise<void> {
+  const r = await fetch(`/__scan/run?session=${id}${long ? `&long=${long}` : ""}`, { method: "POST" });
   if (!r.ok) throw new Error(await r.text());
 }
-export async function scanStatus(id: string): Promise<ScanStatus> { return (await fetch(`/__scan/status?session=${id}`)).json() as Promise<ScanStatus>; }
-/** The newest scan that has a model, whichever device filmed it; null: none. */
-export async function lastScan(): Promise<string | null> {
-  try { return ((await (await fetch("/__scan/last")).json()) as { session: string | null }).session; } catch { return null; }
+/** The scans the server keeps, newest first, whichever device filmed them; null: the server did not answer. */
+export async function listScans(): Promise<ScanRecord[] | null> {
+  try { return (await (await fetch("/__scan/list")).json()) as ScanRecord[]; } catch { return null; }
 }
+export const pictureUrl = (id: string): string => `/__scan/thumb?session=${id}`;
 export async function scanModel(id: string): Promise<Uint8Array> {
   const r = await fetch(`/__scan/model?session=${id}`);
   if (!r.ok) throw new Error(await r.text());

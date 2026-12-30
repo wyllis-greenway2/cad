@@ -12860,3 +12860,9 @@ typecheck and check_docs pass. Not run in the app's page.
 
 `in_3970`: **Edit lines** (`scan3d/compiler/lines.ts`, `scan3d/ui/linemarks.ts`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as
 pinned. Not run at all, in the app or outside it: how good the found strokes are is not known. Not built: drawing a new stroke by hand.
+
+## Handoff 3503 — 2026-12-30
+
+`in_3971`: Video to 3D model opens on a list of scans (kept by the server: `meta.json` and a small picture beside the videos), with preparing (a printable sheet made by `compiler/sheet.ts`; the long side asked only for other sizes), a dismissible two-step tutorial, moving helpers and light/steady/sharp marks, and a question when finishing with sides missing. Made of the app's own pill, pulsing button, card, row and badge. 28 new texts machine translated, unread; 4 unused ones removed.
+
+The moving pictures lie over the camera's picture and are not fixed to the real board (that needs finding the page on the phone). **Checked:** typecheck, check_i18n, check_words, check_docs. **Not run:** anything in a browser or on a phone, the server's side, a scan of the printed sheet. No tests.

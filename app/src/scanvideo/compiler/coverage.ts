@@ -2,7 +2,7 @@
 /** The three rows of the dome: the angle is how far the phone looks down. */
 export const BANDS = [{ from: 5, to: 30 }, { from: 30, to: 52 }, { from: 52, to: 80 }] as const;
 export const SECTORS = 12, PER_CELL = 2, BARE_NEEDS = 12;
-const DARK = 55, MOVING = 14, DIFFERENT = 3, BLURRY = 0.6;
+export const DARK = 55, MOVING = 14, DIFFERENT = 3, BLURRY = 0.6;
 
 export interface Coverage { bare: number; sides: number[][] }
 export const noCoverage = (): Coverage => ({ bare: 0, sides: BANDS.map(() => Array<number>(SECTORS).fill(0)) });
