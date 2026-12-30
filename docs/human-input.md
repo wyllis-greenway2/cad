@@ -17417,3 +17417,8 @@ After the join rebuild, Polish and zebra stripes went into Sculpt, asked for one
 The magic tool's prototype was reported with its rim torn near the handle, and asked whether to fix that next.
 
 > Fix the torn rim
+
+## in_4040 — 2026-12-30 — directive
+After the magic tool's prototype had its torn rim fixed, asked whether to try it on the page first or have it in Sculpt.
+
+> Add magic to Sculpt

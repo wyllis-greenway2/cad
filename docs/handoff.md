@@ -13156,3 +13156,7 @@ design has yet gone from a plate into the app or onto a machine. Nothing decided
 ## Handoff 3570 — 2026-12-30
 
 `in_4039`: `prototypes/fit-brush/magic.js` holds the whole rim (lower line angle, thin parts left out before length). Tried in Node with renders on the mug; mesh closed. **The page was not opened.** No tests. Nothing in `app/`.
+
+## Handoff 3571 — 2026-12-30
+
+`in_4040`: the magic tool is in Sculpt (`app/src/math/magic.ts`, `cleanWhole` in `sculptmesh.ts`, **Magic clean up** and a Cleanness slider in the settings panel). Typecheck, check_i18n, check_words, check_docs only. **The app's version has never run**: it is a rewrite of the prototype using Sculpt's own triangle, tension and Polish steps, so its result can differ from the prototype's renders. The page does not answer while it works (about 10 s on the mug in the prototype); no limit on the body's size. No tests.
