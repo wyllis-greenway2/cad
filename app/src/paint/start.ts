@@ -101,7 +101,7 @@ export function createPaint(host: PaintHost) {
   photoButton.style.display = "none"; photoButton.style.flex = "none"; photoButton.style.whiteSpace = "nowrap";
   onPress(photoButton, () => { hidden = !hidden; photoButton.textContent = t(hidden ? "Show photo" : "Hide photo"); again(); });
   /** how strongly a sticker is shown before it is set, out of its own opacity */
-  const faint = (): number => (hidden || peeking ? 0.08 : 0.6);
+  const faint = (): number => (hidden || peeking ? 0.08 : palette.choice.placing);
   /** What is not yet set is drawn afresh. */
   function again(): void { if (live) render(live); cursor(); }
   let tried: Kept = new Map(); // (the dots a sticker not yet put down is shown on: put back before anything else is done)

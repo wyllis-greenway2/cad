@@ -17359,3 +17359,8 @@ Offered next either rebuilding the lumpy handle joins or a one-button clean up.
 After the join rebuild left ragged stripes, asked whether to make the triangles at the joins even next.
 
 > Even out the triangles
+
+## in_4028 — 2026-12-30 — directive
+The body's shape is to show through a sticker being placed; asks whether it can be aligned automatically.
+
+> Okay it is still really hard to position a sticker properly because no feedback from under the sticker comes through to show position, can we make it so that shadows of the object show through hot or edges or triangles show through? Also I know this sounds really crazy, but can we help a user position it automatically sometimes maybe with an alignment tool? or alignment snap? So maybe it could map low points in the image to low points in the model to help set scale rotation orientation and surface position?

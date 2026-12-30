@@ -9,6 +9,8 @@ export type PaintTool = "spray" | "sticker" | "cage" | "stretch" | "blend" | "pi
 export type Effect = "fill" | "age" | "light" | "fade";
 type Sticker = { size: number; data: Uint8ClampedArray };
 export interface Choice {
+  /** how strongly a sticker is shown before it is set, 0 to 1 */
+  placing: number;
   /** how finely the whole body holds its paint: 0 standard, 1 fine, 2 finest */
   detail: number;
   /** no tool in hand: the pointer only looks */
@@ -56,7 +58,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
   const worked: Record<PaintTool, [strength: number, soft: number]> = { spray: [0.8, 0.4], sticker: [1, 0.06], cage: [1, 0], stretch: [1, 0], blend: [0.6, 0.5], pick: [1, 0] };
   let inHand: PaintTool = "spray";
   const choice: Choice = {
-    empty: false, get tool() { return inHand; }, set tool(v) { inHand = v; this.empty = false; }, colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, depth: 0, spread: 0.35, see: false, detail: 0,
+    empty: false, get tool() { return inHand; }, set tool(v) { inHand = v; this.empty = false; }, colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, depth: 0, spread: 0.35, see: false, detail: 0, placing: 0.5,
     get strength() { return worked[this.tool][0]; }, set strength(v) { worked[this.tool][0] = v; },
     get soft() { return worked[this.tool][1]; }, set soft(v) { worked[this.tool][1] = v; },
   };
@@ -118,6 +120,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     slider("Low / High", -100, 100, () => choice.depth * 100, (v) => { choice.depth = Math.abs(v) < 6 ? 0 : v / 100; }), // i18n:ok experimental paint tool
   ];
   const [spreadBox, setSpread] = slider("Spread", 0, 100, () => choice.spread * 100, (v) => { choice.spread = v / 100; }); // i18n:ok experimental paint tool
+  const [placingBox, setPlacing] = slider("While placing", 5, 100, () => choice.placing * 100, (v) => { choice.placing = v / 100; }); // i18n:ok experimental paint tool
   const brushes = BRUSHES.map(([name, size, soft, opacity, build]) => {
     const b = textButton(name, {});
     onPress(b, () => { choice.tool = "spray"; choice.size = size; choice.soft = soft; choice.strength = opacity; choice.build = build; refresh(); say.changed(); });
@@ -128,7 +131,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     onPress(b, () => { choice.detail = level; refresh(); say.detail(); });
     return b;
   });
-  const brushPanel = panel(row(...brushes), ...sliders.map(([box]) => box), spreadBox, el("div", `margin-top:${SPACE.loose}`, "Detail of the whole model"), row(...details)); // i18n:ok experimental paint tool
+  const brushPanel = panel(row(...brushes), ...sliders.map(([box]) => box), spreadBox, placingBox, el("div", `margin-top:${SPACE.loose}`, "Detail of the whole model"), row(...details)); // i18n:ok experimental paint tool
 
   // ---------- the colour ----------
   const disc = (css: string): HTMLElement => el("div", `width:26px;height:26px;border-radius:6px;border:1px solid ${C.line};cursor:pointer;box-sizing:border-box;${css}`);
@@ -216,6 +219,8 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     for (const [, set] of sliders) set();
     setSpread();
     spreadBox.style.display = choice.tool === "blend" ? "flex" : "none";
+    setPlacing();
+    placingBox.style.display = choice.tool === "sticker" ? "flex" : "none";
   }
   remember(choice.colour);
 

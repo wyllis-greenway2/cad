@@ -13106,3 +13106,7 @@ Splinters while turning a large mesh (`in_4025`): the lighter copy (`ui/view/lig
 ## Handoff 3558 — 2026-12-30
 
 `in_4027`: even triangles before the join rebuild in `prototypes/fit-brush/`, tried on the mug in Node with renders. **The page was not opened.** No tests. Nothing in `app/`.
+
+## Handoff 3559 — 2026-12-30
+
+`in_4028`: round a sticker not yet set, the material puts the shape over it (side light, hollows dark and ridges light from the normals, two-tone triangle edges) and **While placing** sets how strongly the picture shows. **Not run: typecheck and read checks only.** Alignment is asked of the owner, not built: proposed matched points (click a feature on the picture, then on the body; 2 give place, size, turn; more pull the cage), then an automatic snap searching near the hand placement for the best match of the picture's dark places and edges with the body's hollows and creases.
