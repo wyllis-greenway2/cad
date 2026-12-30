@@ -14,7 +14,7 @@ export interface BrushChoice { brush: Tool; size: number; strength: number; over
 const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "add", icon: "brushAdd", label: "Add material" }, { id: "sub", icon: "brushSub", label: "Remove material" },
   { id: "smooth", icon: "brushSmooth", label: "Smooth" }, { id: "flat", icon: "brushFlat", label: "Flatten" },
-  { id: "fit", icon: "brushFit", label: "Fit surface" },
+  { id: "fit", icon: "brushFit", label: "Smooth curve" },
   { id: "grab", icon: "brushGrab", label: "Grab" }, { id: "inflate", icon: "brushInflate", label: "Inflate" },
   { id: "crease", icon: "brushCrease", label: "Crease" }, { id: "pinch", icon: "brushPinch", label: "Pinch" },
   { id: "line", icon: "brushLine", label: "Add line" },

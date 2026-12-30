@@ -7444,7 +7444,7 @@ export const JA: Record<string, string> = {
   "Sharp": "鮮明",
   "Rough preview": "粗いプレビュー",
   "The page is not being found: show more of it.": "紙が見つかりません。もっと映してください。",
-  "Fit surface": "面をフィット",
+  "Smooth curve": "なめらかな曲面",
   "Keep one surface per stroke": "1ストロークで1つの面",
   "Curved sheet": "曲面シート",
   "Ridge": "稜線",

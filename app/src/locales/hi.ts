@@ -7444,7 +7444,7 @@ export const HI: Record<string, string> = {
   "Sharp": "साफ़",
   "Rough preview": "कच्ची झलक",
   "The page is not being found: show more of it.": "पन्ना नहीं मिल रहा: उसका और हिस्सा दिखाएँ।",
-  "Fit surface": "सतह फ़िट करें",
+  "Smooth curve": "चिकना वक्र",
   "Keep one surface per stroke": "हर स्ट्रोक में एक ही सतह",
   "Curved sheet": "घुमावदार चादर",
   "Ridge": "उभरी धार",

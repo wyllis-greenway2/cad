@@ -7444,7 +7444,7 @@ export const IT: Record<string, string> = {
   "Sharp": "Nitido",
   "Rough preview": "Anteprima grezza",
   "The page is not being found: show more of it.": "La pagina non si trova: inquadrane di più.",
-  "Fit surface": "Adatta superficie",
+  "Smooth curve": "Curva liscia",
   "Keep one surface per stroke": "Una superficie per tratto",
   "Curved sheet": "Foglio curvo",
   "Ridge": "Cresta",
