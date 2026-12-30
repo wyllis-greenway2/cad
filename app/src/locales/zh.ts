@@ -7460,4 +7460,5 @@ export const ZH: Record<string, string> = {
   "Smoothing the whole body…": "正在平滑整个实体…",
   "Smooth form: brush the body first, then press again": "平滑形体：请先在实体上刷一下，再按一次",
   "The whole body is smoothed once: press again for more": "整个实体已平滑一次：再按可继续",
+  "Surface tension": "表面张力",
 };

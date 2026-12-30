@@ -7460,4 +7460,5 @@ export const DE: Record<string, string> = {
   "Smoothing the whole body…": "Ganzer Körper wird geglättet…",
   "Smooth form: brush the body first, then press again": "Glatte Form: erst den Körper bepinseln, dann erneut drücken",
   "The whole body is smoothed once: press again for more": "Ganzer Körper einmal geglättet: für mehr erneut drücken",
+  "Surface tension": "Oberflächenspannung",
 };

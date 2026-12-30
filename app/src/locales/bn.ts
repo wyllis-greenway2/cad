@@ -7460,4 +7460,5 @@ export const BN: Record<string, string> = {
   "Smoothing the whole body…": "পুরো বডি মসৃণ হচ্ছে…",
   "Smooth form: brush the body first, then press again": "মসৃণ গড়ন: আগে বডিতে ব্রাশ করুন, তারপর আবার চাপুন",
   "The whole body is smoothed once: press again for more": "পুরো বডি একবার মসৃণ হলো: আরও চাইলে আবার চাপুন",
+  "Surface tension": "পৃষ্ঠটান",
 };

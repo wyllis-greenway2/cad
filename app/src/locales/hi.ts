@@ -7460,4 +7460,5 @@ export const HI: Record<string, string> = {
   "Smoothing the whole body…": "पूरी बॉडी चिकनी हो रही है…",
   "Smooth form: brush the body first, then press again": "चिकना आकार: पहले बॉडी पर ब्रश करें, फिर दोबारा दबाएँ",
   "The whole body is smoothed once: press again for more": "पूरी बॉडी एक बार चिकनी हुई: और के लिए फिर दबाएँ",
+  "Surface tension": "पृष्ठ तनाव",
 };

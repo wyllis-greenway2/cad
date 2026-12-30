@@ -13069,3 +13069,7 @@ Asked about, nothing decided: a re-editable scan part with an edit icon, and one
 ## Handoff 3549 — 2026-12-30
 
 `in_4019`: surface tension flow in `prototypes/fit-brush/`, tried on the scanned handle in Node with renders; further tools pinned in the roadmap. **The page was not opened.** No tests. Nothing in `app/`.
+
+## Handoff 3550 — 2026-12-30
+
+`in_4020`: the Surface tension brush is in Sculpt. **Run:** a throwaway Node script on the mug with the app's code (a dab of radius 8: 22 ms, volume the same, undone cleanly), typecheck, check_i18n, check_words, check_docs. **Not run:** in a browser. No project tests.

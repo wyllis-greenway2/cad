@@ -7460,4 +7460,5 @@ export const NL: Record<string, string> = {
   "Smoothing the whole body…": "Heel lichaam wordt gladgemaakt…",
   "Smooth form: brush the body first, then press again": "Vloeiende vorm: borstel eerst het lichaam en druk opnieuw",
   "The whole body is smoothed once: press again for more": "Heel lichaam eenmaal gladgemaakt: druk opnieuw voor meer",
+  "Surface tension": "Oppervlaktespanning",
 };

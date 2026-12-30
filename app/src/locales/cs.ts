@@ -7460,4 +7460,5 @@ export const CS: Record<string, string> = {
   "Smoothing the whole body…": "Vyhlazuji celé těleso…",
   "Smooth form: brush the body first, then press again": "Hladký tvar: nejdřív přejeďte štětcem po tělese a stiskněte znovu",
   "The whole body is smoothed once: press again for more": "Celé těleso jednou vyhlazeno: pro víc stiskněte znovu",
+  "Surface tension": "Povrchové napětí",
 };

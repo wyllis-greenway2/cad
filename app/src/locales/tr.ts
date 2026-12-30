@@ -7460,4 +7460,5 @@ export const TR: Record<string, string> = {
   "Smoothing the whole body…": "Tüm gövde düzeltiliyor…",
   "Smooth form: brush the body first, then press again": "Düzgün biçim: önce gövdeye fırça sürün, sonra yine basın",
   "The whole body is smoothed once: press again for more": "Tüm gövde bir kez düzeltildi: daha fazlası için yine basın",
+  "Surface tension": "Yüzey gerilimi",
 };

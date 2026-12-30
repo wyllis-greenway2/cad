@@ -17316,3 +17316,8 @@ A mode's tool is put down (applying it) by right click or a click in free space;
 After a list of further tools (zebra stripes, Make round, Make symmetric, Level, Edit the profile, Draw an edge, Even tube).
 
 > These are all good ideas lets pin them, but I want to stay on the smooth form tool for a minute, can we make it so that it can make the coffee handle perfect? almost like liquid with surface tension, it smooths and pulls into spline shapes in all directions?
+
+## in_4020 — 2026-12-30 — approval
+Asked whether surface tension (tried on the scanned handle; it turns the handle rounder and narrower) should go into Sculpt as it is, or the handle's width be kept first.
+
+> Add tension to Sculpt

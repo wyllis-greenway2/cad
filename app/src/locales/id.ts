@@ -7460,4 +7460,5 @@ export const ID: Record<string, string> = {
   "Smoothing the whole body…": "Menghaluskan seluruh bodi…",
   "Smooth form: brush the body first, then press again": "Bentuk halus: sapu bodi dulu, lalu tekan lagi",
   "The whole body is smoothed once: press again for more": "Seluruh bodi dihaluskan sekali: tekan lagi untuk lebih",
+  "Surface tension": "Tegangan permukaan",
 };
