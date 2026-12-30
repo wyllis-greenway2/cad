@@ -17430,6 +17430,12 @@ To "Should the view be smoother while rotating, even if it turns a bit slower?":
 > Make rotating smoother
 
 ## in_4042 — 2026-12-30 — directive
+Answering whether to build a clickable mock of the new scan screens.
+
+> Build the mock
+
+
+## in_4043 — 2026-12-30 — directive
 After the magic tool's prototype had its torn rim fixed, asked whether to try it on the page first or have it in Sculpt.
 
 > Add magic to Sculpt

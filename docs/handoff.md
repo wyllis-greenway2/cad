@@ -13167,4 +13167,9 @@ The lighter copy drawn while the view moves is finer (`in_4041`): the mug’s 40
 
 ## Handoff 3573 — 2026-12-30
 
-`in_4042`: the magic tool is in Sculpt (`app/src/math/magic.ts`, `cleanWhole` in `sculptmesh.ts`, **Magic clean up** and a Cleanness slider in the settings panel). Typecheck, check_i18n, check_words, check_docs only. **The app's version has never run**: it is a rewrite of the prototype using Sculpt's own triangle, tension and Polish steps, so its result can differ from the prototype's renders. The page does not answer while it works (about 10 s on the mug in the prototype); no limit on the body's size. No tests.
+`in_4042`: `prototypes/scan-shell/index.html`, a clickable mock of `q_scan_unified`. Its script was syntax-checked only; not run in a browser. The app is unchanged.
+
+
+## Handoff 3574 — 2026-12-30
+
+`in_4043`: the magic tool is in Sculpt (`app/src/math/magic.ts`, `cleanWhole` in `sculptmesh.ts`, **Magic clean up** and a Cleanness slider in the settings panel). Typecheck, check_i18n, check_words, check_docs only. **The app's version has never run**: it is a rewrite of the prototype using Sculpt's own triangle, tension and Polish steps, so its result can differ from the prototype's renders. The page does not answer while it works (about 10 s on the mug in the prototype); no limit on the body's size. No tests.
