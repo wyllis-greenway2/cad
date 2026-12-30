@@ -17085,3 +17085,8 @@ About the four speed-ups offered for the video scan: a rough preview, processing
 To the offer to run the depth model of Scan to Impression on the graphics card.
 
 > Try the graphics card
+
+## in_3977 — 2026-12-30 — directive
+The speed of Scan to Impression after the graphics card was tried.
+
+> It says image read on processor in 110 seconds? But the intial step seemed faster, then the sharpening details step took really long

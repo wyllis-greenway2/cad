@@ -23,11 +23,14 @@ let ort = null, session = null;
 // whether there is a graphics card here that can run this model (it is kept in half-size numbers); a card drawn by the processor is none
 const probe = async () => {
   try {
+    if (!navigator.gpu) return "not offered to the sealed frame by this browser";
     const card = await Promise.race([navigator.gpu.requestAdapter({ powerPreference: "high-performance" }), new Promise((done) => setTimeout(done, 3000, null))]);
-    return !!card && !card.isFallbackAdapter && !(card.info && card.info.isFallbackAdapter) && card.features.has("shader-f16");
-  } catch { return false; }
+    if (!card) return "not found";
+    if (card.isFallbackAdapter || (card.info && card.info.isFallbackAdapter)) return "only imitated by the processor";
+    return card.features.has("shader-f16") ? "" : "without half-size numbers (shader-f16)";
+  } catch (e) { return "refused: " + e; }
 };
-probe().then((gpu) => postMessage({ ready: true, gpu }));
+probe().then((why) => postMessage({ ready: true, gpu: !why, why }));
 onmessage = async ({ data: ask }) => {
   try {
     if (ask.files) {
@@ -77,9 +80,13 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
     f.setAttribute("sandbox", "allow-scripts"); // (never with allow-same-origin: that would unseal it)
     f.style.display = "none";
     f.srcdoc = PAGE;
-    const ready = heard<{ gpu: boolean }>(() => f.contentWindow, (m) => m.ready === true || (m.id === undefined && typeof m.error === "string"));
+    const ready = heard<{ gpu: boolean; why?: string }>(() => f.contentWindow, (m) => m.ready === true || (m.id === undefined && typeof m.error === "string"));
     document.body.appendChild(f);
-    return ready.then(({ gpu }) => ({ f, gpu: gpu === true }));
+    return ready.then(({ gpu, why }) => {
+      // (said in the browser's console, to tell why a panel was read on the processor)
+      console.info(`Scan 3 depth model: graphics card ${gpu ? "usable" : why}; this page ${"gpu" in navigator ? "has" : "has no"} WebGPU`); // i18n:ok only logged
+      return { f, gpu: gpu === true };
+    });
   };
   const file = async (url: URL): Promise<ArrayBuffer> => {
     const got = await fetch(url);
@@ -102,12 +109,14 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
       // (the runtime and the model are handed over once, with the first picture: the thread keeps them)
       const files = loaded ? undefined : await Promise.all([card ? gpuRuntimeText() : runtimeText(), file(card ? GPU_WASM : FILES.wasm), file(FILES.model)]).then(([runtime, wasm, model]) => ({ runtime, wasm, model }));
       if (since !== stops) return null;
+      const began = performance.now();
       const answer = heard<DepthAnswer & { error?: string }>(() => f.contentWindow, (m) => m.id === id || (m.id === undefined && typeof m.error === "string"));
       f.contentWindow!.postMessage({ id, ...ask, gpu: card, files }, "*", files ? [files.wasm, files.model] : []);
       const got = await answer;
       if (got.error !== undefined) throw new Error(got.error);
       if (card && !sound(got.data)) throw new Error("the graphics card's answer is empty"); // i18n:ok only logged
       loaded = true;
+      console.info(`Scan 3 depth model: ${ask.w} x ${ask.h} read on the ${card ? "graphics card" : "processor"} in ${((performance.now() - began) / 1000).toFixed(1)} s`); // i18n:ok only logged
       return { ...got, gpu: card };
     } catch (e) {
       if (since !== stops) return null;
