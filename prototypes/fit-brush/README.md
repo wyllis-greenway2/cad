@@ -55,3 +55,14 @@ round. No edge is spared. On the page: the **Surface tension (liquid)** shape, a
 **Learned (Node only, the page not opened):** over the handle and joins, 5 s: the nicks and the dent beside the top join are gone, volume the
 same. The handle's section turns rounder: about 16 mm wide became 13.5, 6 mm thick became 6.7. A small pit stays at one side of the top join,
 and the join blends more softly.
+
+## Polish (`in_4023`)
+
+`polish.js`: the mean curvature is taken, its waves shorter than a set length (20 mm) are taken out, and the points moved along their facing to
+bend that way, at most 0.6 mm. Sharp edges stay and nothing is read across them. On the page: the **Polish** shape, **Polish: whole model**,
+and **Zebra stripes**.
+
+**Meant to learn:** whether brushing can bring a scanned part to good zebra stripes.
+
+**Learned (Node only, the page not opened):** on the mug after the other tools, whole model, 2 s: the body's stripes go from wobbling to nearly
+straight. Beside the handle joins they still zigzag, at 35 mm and 1 mm too, and that setting moves the body more than wanted.

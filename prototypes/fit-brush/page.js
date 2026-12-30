@@ -7,6 +7,7 @@ import { ridge } from "./ridge.js";
 import { pass } from "./form.js";
 import { adaptive } from "./adaptive.js";
 import { tension } from "./tension.js";
+import { polish } from "./polish.js";
 
 const $ = (id) => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -49,6 +50,7 @@ $("open").addEventListener("change", async () => {
   g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * mesh.points.length), 3));
   g.setIndex(new THREE.BufferAttribute(mesh.tris, 1));
   shown = new THREE.Mesh(g, material);
+  if ($("zebra")?.checked) queueMicrotask(() => $("zebra").dispatchEvent(new Event("change")));
   scene.add(shown);
   draw(mesh.points);
   const { center, radius } = g.boundingSphere;
@@ -130,7 +132,33 @@ function flow(hit) {
   draw(mesh.points);
   $("say").textContent = `surface tension; moved up to ${done.most.toFixed(2)} mm`;
 }
-const brushes = () => ({ form, tension: flow })[$("want").value] ?? touch;
+// Polish under the brush
+function shine(hit) {
+  const centre = hit.point.toArray(), radius = Number($("size").value), strength = Number($("strength").value);
+  const done = polish(mesh, { wave: Number($("wave").value), rounds: 1, weight: (v) => strength * Math.min(1, Math.max(0, (1 - Math.hypot(...mesh.points[v].map((x, i) => x - centre[i])) / radius) * 2)) });
+  stroke.last = hit.point.clone();
+  for (const [i, from] of done.moved) if (!stroke.before.has(i)) stroke.before.set(i, from);
+  draw(mesh.points);
+  $("say").textContent = `polish; moved up to ${done.most.toFixed(2)} mm`;
+}
+$("wave").addEventListener("input", () => { $("waveSays").textContent = `${$("wave").value} mm`; });
+$("polishAll").addEventListener("click", () => {
+  if (!mesh) return;
+  $("say").textContent = "polishing...";
+  setTimeout(() => {
+    const done = polish(mesh, { wave: Number($("wave").value) });
+    undone.push(new Map(done.moved));
+    draw(mesh.points);
+    $("say").textContent = `polished; moved up to ${done.most.toFixed(2)} mm`;
+  }, 30);
+});
+// zebra stripes: the reflection of lamps standing in a ring round the eye
+const stripes = new THREE.ShaderMaterial({
+  vertexShader: "varying vec3 n; varying vec3 p; void main() { vec4 q = modelViewMatrix * vec4(position, 1.0); p = q.xyz; n = normalMatrix * normal; gl_Position = projectionMatrix * q; }",
+  fragmentShader: "varying vec3 n; varying vec3 p; void main() { vec3 r = reflect(normalize(p), normalize(n)); float s = sin(atan(r.x, r.z) * 14.0); gl_FragColor = vec4(vec3(0.1 + 0.85 * smoothstep(-0.2, 0.2, s)), 1.0); }",
+});
+$("zebra").addEventListener("change", () => { if (shown) shown.material = $("zebra").checked ? stripes : material; });
+const brushes = () => ({ form, tension: flow, polish: shine })[$("want").value] ?? touch;
 function touch(hit) {
   const centre = hit.point.toArray();
   const seed = [hit.face.a, hit.face.b, hit.face.c].sort((a, b) => Math.hypot(...mesh.points[a].map((x, i) => x - centre[i])) - Math.hypot(...mesh.points[b].map((x, i) => x - centre[i])))[0];
