@@ -17141,3 +17141,8 @@ To step one of the proposal of q_compute_offload: the shared module, with painti
 Make the blend tool adjustable.
 
 > Maybe make blend adjustable?
+
+## in_3987 — 2026-12-30 — directive
+After the tool ideas for scanned models, of which the fit brush was offered first: a brush that pulls a patch onto the best flat, cylinder, ball or curved sheet.
+
+> Prototype the fit brush

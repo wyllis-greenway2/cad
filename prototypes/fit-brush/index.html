@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Fit brush (prototype)</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #202225; color: #eee; font: 14px system-ui, sans-serif; }
+  canvas { display: block; touch-action: none; }
+  #bar { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+  #bar > * { background: #2c2f33; border-radius: 8px; padding: 6px 10px; }
+  #say { position: fixed; bottom: 10px; left: 0; right: 0; text-align: center; pointer-events: none; }
+</style>
+<div id="bar">
+  <label>Model <input type="file" id="open" accept=".stl"></label>
+  <label>Shape <select id="want"><option value="auto">Auto</option><option value="flat">Flat</option><option value="cylinder">Cylinder</option><option value="ball">Ball</option><option value="sheet">Curved sheet</option></select></label>
+  <label>Size <input type="range" id="size" min="2" max="40" step="0.5" value="10"> <span id="sizeSays"></span></label>
+  <label>Strength <input type="range" id="strength" min="0.05" max="1" step="0.05" value="0.5"></label>
+  <label><input type="checkbox" id="hold"> Keep the first surface for the whole stroke</label>
+  <button id="undo">Undo</button>
+  <button id="compare">Hold to see the original</button>
+  <button id="save">Save STL</button>
+</div>
+<div id="say">Open a model.stl. Drag on it to brush; drag beside it to turn; wheel to zoom.</div>
+<script type="importmap">{ "imports": { "three": "../../app/node_modules/three/build/three.module.js", "three/addons/": "../../app/node_modules/three/examples/jsm/" } }</script>
+<script type="module" src="./page.js"></script>

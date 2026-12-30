@@ -12939,3 +12939,7 @@ Step one of the graphics card plan (`in_3985`, `dec_compute_offload`): `shared/c
 ## Handoff 3519 — 2026-12-30
 
 `in_3986`: a Spread slider for Blend (1 to 48 averaging passes a dab, default about 7, where it was fixed at 3), on the card and the processor; Opacity still sets how strongly. Typecheck only; not tried in a browser.
+
+## Handoff 3520 — 2026-12-30
+
+`in_3987`: `prototypes/fit-brush/` (its README says what was meant and learned). The fitting was run in Node on made-up shapes and a mug scan; **the page was not opened in a browser.** No tests. Nothing in `app/`.
