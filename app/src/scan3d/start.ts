@@ -86,6 +86,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   let seen = 1, fading = 0;
   const finishNow = (amount: number): number => { const plain = finish.plain ?? host.usualFinish(); return plain + (finish.photo - plain) * amount; };
   const worn = (amount: number): void => host.look(amount, finishNow(amount));
+  /** the photo is to fade once the panel's surface is built: building it holds the page, and a fade begun before would be skipped over */
+  let fadeDue = false;
   /** The photo goes over `ms` to be seen (1) or not (0), after `wait` ms. */
   function fade(to: number, ms: number, wait = 0): void {
     const mine = ++fading, from = seen, start = performance.now() + wait;
@@ -125,7 +127,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     (which === "undo" ? future : past).push(now_(!!then.light));
     lastKey = "";
     chosen = -1;
-    run++; fading++;
+    run++; fading++; fadeDue = false;
     const { reading } = kept;
     Object.assign(kept, then.work, { marking: corneredCopy(then.work.marking), reading, mesh: null, loading: null });
     const read_ = kept.source ? depths.get(kept.source) : undefined;
@@ -198,7 +200,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     select: () => { remember(); mark(); },
     make: () => made(),
     cut: (on) => { remember(); kept.cut = on; kept.source = null; if (kept.marking) marks.patches(on ? removed(kept.marking) : []); },
-    colour: (on) => { remember(); colour = on; fade(on ? 1 : 0, 600); },
+    colour: (on) => { remember(); fadeDue = false; colour = on; fade(on ? 1 : 0, 600); },
     close: () => cancel(),
   }, host.rows(
     { label: "Matte or gloss", min: 0, max: 100, step: 5,
@@ -370,7 +372,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     close();
     job++;
     model.stop();
-    fading++;
+    fading++; fadeDue = false;
     Object.assign(kept, fresh());
     past.length = future.length = 0;
     lastKey = "";
@@ -467,6 +469,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (sharpening()) show("Sharpening the detail");
     else if (kept.depth) show(readingWords());
     else show("The depth model could not run. The depth is guessed from light and shade.");
+    if (fadeDue) { fadeDue = false; if (!colour) fade(0, 4000, 300); }
   }
   /** Ask the model for this panel's depth, once: the whole of it, then, if Sharp detail is up, its two halves again, larger, to sharpen it. */
   /** how long this panel's readings took, and where they were made: said to the person */
@@ -563,11 +566,12 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const corners = marking.every(([x, y], i) => x === wholePhoto(photo)[i]![0] && y === wholePhoto(photo)[i]![1]) ? null : marking;
     kept.marking = null;
     marks.hide();
+    // (the photo goes once the shape is there; Show photo brings it back)
+    fading++; colour = false; panel.photo(false); seen = 1; fadeDue = true;
     // (the same choice as before keeps the depth already read; a change of Remove background forgets the source)
     if (kept.source && JSON.stringify(corners) === JSON.stringify(kept.corners)) make();
     else use(corners);
     // (the photo goes as the shape comes up; Show photo brings it back)
-    colour = false; panel.photo(false); seen = 1; worn(seen); fade(0, 6000, 800);
     void read();
   }
   function use(corners: Corners | null): void {
@@ -591,7 +595,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     remember();
     Object.assign(kept, { photo, source: null, found: null, picture: null, mesh: null, loading: null, corners: null, marking: null, cut: false, depth: null, failed: false, shapes: null, lines: null });
     editing = false; chosen = -1;
-    fading++; seen = 1; colour = true; panel.photo(true);
+    fading++; fadeDue = false; seen = 1; colour = true; panel.photo(true);
     mark();
   }
   async function add(): Promise<void> {

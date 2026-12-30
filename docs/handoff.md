@@ -12949,3 +12949,8 @@ Step one of the graphics card plan (`in_3985`, `dec_compute_offload`): `shared/c
 `in_3988`: `app/scandepthserver.ts` (`/__depth`) reads the depth natively (`onnxruntime-node` 1.31.1, optional, recorded in licenses; `app/.npmrc` skips
 its NVIDIA download). typecheck, check_docs, check_i18n, check_words pass. Not run: neither the endpoint nor its speed. `tools/preview.sh` must be
 restarted to install and serve it.
+
+## Handoff 3522 — 2026-12-30
+
+`in_3989`: the local server reading takes 18 s for the human (98 s in the browser). The photo's fade now begins once the panel's surface is built
+(`fadeDue`, `scan3d/start.ts`). typecheck and check_docs pass. Not run.

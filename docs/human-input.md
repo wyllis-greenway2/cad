@@ -17155,3 +17155,8 @@ Two questions before it, then the go-ahead to have the app's own local server re
 > Okay with that in mind, should we code such that it is easy to move over to the server later but we just pretend like our local computer is the server? would that be smart or dumb?
 
 > Build local reading
+
+## in_3989 — 2026-12-30 — directive
+After the depth was read by the local server.
+
+> Wow that is way better! it ran in 18 seconds now! Although it looks like the image doesn't fade out anymore, it just clips off?
