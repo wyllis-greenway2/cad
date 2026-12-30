@@ -13037,3 +13037,7 @@ The Normal to button is in the bottom bar all the while the model is shown; it, 
 
 `in_4010`, `in_4011`: `prototypes/scan3d-twoview/` makes a mostly round sphinx from a front and a side picture; its README says what was learned.
 Asked about, nothing decided: a re-editable scan part with an edit icon, and one Scan entry for all the scanning tools. The app is unchanged.
+
+## Handoff 3542 — 2026-12-30
+
+`in_4012`: the four-view lion added to `prototypes/scan3d-twoview/`; what was learned is in its README. The app is unchanged.

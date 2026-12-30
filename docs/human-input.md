@@ -17276,3 +17276,8 @@ Sent with a line drawing of a sphinx, profile and front.
 Sent with two shaded pictures of the sphinx as a wooden carving, front and side.
 
 > Well maybe trying from line drawing is too much, how about something more like this?
+
+## in_4012 — 2026-12-30 — directive
+Sent with a sheet of four views of a lion statue.
+
+> Okay lets see what we can do, do you want to continue experimenting with multi image views to 3D first? here is another one.
