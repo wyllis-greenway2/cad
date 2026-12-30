@@ -93,9 +93,40 @@ def around(views, K, dist, quantile, margin=12.0):
     return axes, np.stack(np.meshgrid(*axes, indexing="ij"), -1).reshape(-1, 3)
 
 
+def join_corners(f):
+    """Fills cells of `f` wherever the solid would touch itself only along an edge or at a corner.
+
+    There the surface has an edge shared by four triangles, which is no solid and which the app refuses.
+    """
+    filled = 0.25 * VOXEL
+    while True:
+        inside = f > 0
+        add = np.zeros_like(inside)
+        for axis in range(3):  # two cells meeting along an edge: the square of four is diagonal
+            m, out = np.moveaxis(inside, axis, 0), np.moveaxis(add, axis, 0)
+            a, b, c, d = m[:, :-1, :-1], m[:, 1:, 1:], m[:, :-1, 1:], m[:, 1:, :-1]
+            out[:, :-1, 1:] |= a & b & ~c & ~d
+            out[:, :-1, :-1] |= c & d & ~a & ~b
+        # two cells meeting at a corner (or two empty ones): the block of eight holds just that opposite pair
+        near, far = slice(None, -1), slice(1, None)
+        corner = [(i, j, k) for i in (near, far) for j in (near, far) for k in (near, far)]
+        total = sum(inside[c].astype(np.int8) for c in corner)
+        for one, other in zip(corner[:4], corner[:3:-1]):
+            step = (one[0], one[1], far if one[2] is near else near)
+            add[step] |= (total == 2) & inside[one] & inside[other]  # (grows until they share a face)
+            lone = (total == 6) & ~inside[one] & ~inside[other]
+            add[one] |= lone
+        add &= ~inside
+        add[0], add[-1], add[:, 0], add[:, -1], add[:, :, 0], add[:, :, -1] = (False,) * 6
+        if not add.any():
+            return
+        f[add] = filled
+
+
 def surface(field, axes):
     """Surface nets: one vertex per cell the surface crosses, one quad per crossed grid edge."""
     f = np.pad(field, 1, constant_values=-5.0)
+    join_corners(f)
     inside = f > 0
     cells = tuple(n - 1 for n in f.shape)
     total, count = np.zeros(cells + (3,)), np.zeros(cells)
