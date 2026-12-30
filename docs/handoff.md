@@ -13168,3 +13168,7 @@ The lighter copy drawn while the view moves is finer (`in_4041`): the mug’s 40
 ## Handoff 3573 — 2026-12-30
 
 `in_4042`: `prototypes/scan-shell/index.html`, a clickable mock of `q_scan_unified`. Its script was syntax-checked only; not run in a browser. The app is unchanged.
+
+## Handoff 3574 — 2026-12-30
+
+The finer moving copy seen in headless Chromium (`in_4043`): a little better than before; the rim is still scalloped and the fine carving faceted. The joining by grid cells is the limit; a shape-keeping simplifier (for example meshoptimizer, MIT) is the AI’s suggestion, not decided. No code changed.

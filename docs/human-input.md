@@ -17433,3 +17433,9 @@ To "Should the view be smoother while rotating, even if it turns a bit slower?":
 Answering whether to build a clickable mock of the new scan screens.
 
 > Build the mock
+
+## in_4043 — 2026-12-30 — directive
+
+To checking the finer moving copy of `mug.stl` in the browser.
+
+> Check mug again
