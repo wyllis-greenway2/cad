@@ -47,6 +47,8 @@ export interface PaintHost {
   gesture(raw: RawInput): void;
   say(message: string): void;
   redraw(): void;
+  /** more than the colours changed (Undo can now be pressed, a button came or went): the page is worked out again */
+  stale(): void;
 }
 
 const BASE: [number, number, number] = [205, 204, 200];
@@ -77,9 +79,13 @@ export function createPaint(host: PaintHost) {
   onPress(setButton, () => { commit(); cursor(); });
   let pointer: [number, number] | null = null;
   let under: number[] = []; // (the corners the cursor has coloured on the screen, not on the skin)
+  let look = new Uint8Array(0); // (the colours as shown: the skin's, with the cursor over them)
+  let asked = 0; // (the cursor is worked out once a frame, however often the pointer says it moved)
+  let resting: ReturnType<typeof setTimeout> | null = null;
   let ctrl = false, turning = false;
   let seen: Camera | null = null;
   /** the painted bodies as drawn, cut once for each shape and paint */
+  let cut: { shape: unknown; body: string; skin: Skin } | null = null; // (the last body cut, for taking the tool up again at once)
   const coated = new Map<string, { shape: unknown; data: string; coat: Coat | null }>();
 
   const palette = createPalette(document.body, {
@@ -149,7 +155,9 @@ export function createPaint(host: PaintHost) {
     if (!target.ok) return host.say(t(target.why));
     const list = trianglesOf(target.body);
     if (!list) return host.say("Paint: this body has no surface to paint"); // i18n:ok experimental paint tool
-    const skin = skinOf(answer.mesh.vertices, list, BASE);
+    const skin = cut && cut.shape === answer.mesh.vertices && cut.body === target.body ? cut.skin : skinOf(answer.mesh.vertices, list, BASE);
+    cut = { shape: answer.mesh.vertices, body: target.body, skin };
+    for (let i = 0; i < skin.C.length; i += 3) skin.C.set(BASE, i);
     const data = host.scene().bodyPaint?.[keyOf(target.body)];
     if (data && !paintOnto(skin, data)) host.say("The body has changed shape since it was painted: the paint starts afresh"); // i18n:ok experimental paint tool
     let long = 0;
@@ -160,6 +168,9 @@ export function createPaint(host: PaintHost) {
     under = []; seen = null;
     palette.show();
   }
+
+  /** The cursor, at the next frame. */
+  function cursorSoon(): void { asked ||= requestAnimationFrame(() => { asked = 0; cursor(); }); }
 
   // ---------- painting from the shape ----------
 
@@ -214,10 +225,12 @@ export function createPaint(host: PaintHost) {
     const skin = job.skin, touched = new Set<number>(under);
     under = [];
     const hit = pointer && !host.listOpen() ? rayAt(...pointer) : null;
-    let shown: Uint8Array = skin.C;
+    if (look.length !== skin.C.length) look = skin.C.slice();
+    const shown = look, from = (i: number): void => { shown[3 * i] = skin.C[3 * i]!; shown[3 * i + 1] = skin.C[3 * i + 1]!; shown[3 * i + 2] = skin.C[3 * i + 2]!; };
+    for (const i of touched) from(i);
     if (hit) {
       const c = palette.choice, p = patchUnder(hit);
-      shown = skin.C.slice();
+      for (const i of p.ids) from(i);
       if (!stroke && !live) {
         if (c.tool === "sticker" && stamp) paste(shown, p, stamp, c.angle, c.strength, c.soft);
         else if (c.tool === "spray") spray(shown, p, c.colour, Math.min(0.45, c.strength), c.soft, reach());
@@ -256,6 +269,7 @@ export function createPaint(host: PaintHost) {
     live = { hit, right, radius, angle: c.angle, size: c.size, n, pull: new Float32Array(2 * n * n), patch, before: keep(patch), stamp: sticker, opacity: c.strength, soft: c.soft };
     if (!sticker) live.held = grab(job!.skin, patch, radius);
     setButton.style.display = "inline-flex";
+    host.stale();
     render(live);
   }
   function rehome(l: Live, hit: Hit, radius: number): void {
@@ -271,6 +285,7 @@ export function createPaint(host: PaintHost) {
     live = null; drag = null;
     setButton.style.display = "none"; handles.hide();
     if (!l || !job) return;
+    host.stale();
     const changed: number[] = [];
     l.patch.ids.forEach((i, n) => { const c = colourAt(i); if (c.some((v, k) => v !== l.before[3 * n + k])) changed.push(n); });
     if (!changed.length) return;
@@ -285,6 +300,7 @@ export function createPaint(host: PaintHost) {
     host.recolour(l.patch.ids, job.skin.C);
     live = null; drag = null;
     setButton.style.display = "none"; handles.hide();
+    host.stale();
     cursor();
   }
   /** The palette was changed: what is still live follows its size, turn, opacity and edge; another tool sets it. */
@@ -362,11 +378,17 @@ export function createPaint(host: PaintHost) {
     const C = job!.skin.C;
     for (const i of ids) if (!s.touched.has(i)) s.touched.set(i, [C[3 * i]!, C[3 * i + 1]!, C[3 * i + 2]!]);
   }
+  /** The kept copy of an unfinished painting is written in a pause, not after each stroke: on a large mesh writing it holds the page. */
+  function later(): void {
+    if (resting !== null) clearTimeout(resting);
+    resting = setTimeout(() => { resting = null; if (job) host.painted(); }, 5000);
+  }
   function push(change: Change): void {
+    host.stale();
     job!.done.push(change);
     if (job!.done.length > 100) job!.done.shift();
     job!.undone = [];
-    host.painted();
+    later();
   }
   function dab(s: Stroke, x: number, y: number): void {
     const hit = rayAt(x, y), c = palette.choice;
@@ -398,7 +420,8 @@ export function createPaint(host: PaintHost) {
     if (!change) return;
     (which === "undo" ? job.undone : job.done).push(change);
     write(change.ids, which === "undo" ? change.before : change.after);
-    host.painted();
+    host.stale();
+    later();
     cursor();
   }
 
@@ -506,7 +529,8 @@ export function createPaint(host: PaintHost) {
       pointer = [raw.x, raw.y];
       if (drag) pullTo(raw.x, raw.y);
       else if (stroke) move(stroke, raw.x, raw.y);
-      cursor();
+      cursorSoon();
+      if (resting !== null) later();
       return !!(stroke || drag);
     }
     if (drag) { drag = null; press = null; cursor(); return true; }
@@ -523,14 +547,20 @@ export function createPaint(host: PaintHost) {
     commit();
     const command = made();
     if (command && !host.apply(command)) return false;
+    // (the coat is what is on the screen already: it is not cut a second time)
+    const s = job?.skin, answer = host.session().outcome.kernel;
+    if (command?.type === "paintBody" && command.data && s && answer?.mesh) coated.set(command.ref, { shape: answer.mesh.vertices, data: command.data, coat: { vertices: s.P, normals: s.N, triangles: s.T, colors: s.C.slice() } });
     close();
     return true;
   }
   function close(): void {
+    if (resting !== null) clearTimeout(resting);
+    resting = null; cancelAnimationFrame(asked); asked = 0; look = new Uint8Array(0);
     job = null; stroke = null; press = null; pointer = null; under = []; turning = false;
     palette.hide();
     host.show(null);
     host.ended();
+    host.stale();
     host.redraw();
   }
   function cancel(): void {
@@ -547,7 +577,7 @@ export function createPaint(host: PaintHost) {
     escape: () => palette.raise(false), // (Esc lowers the palette; painting is left by its own button)
     done,
     cancel,
-    drop: () => { live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); close(); },
+    drop: () => { live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); cut = null; close(); },
     draft: () => made(),
     changed: () => !!job?.done.length || !!live,
     step,

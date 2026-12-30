@@ -12782,3 +12782,7 @@ Read iStock's licence (asked in chat): bought photos cannot go into a catalog th
 ## Handoff 3486 — 2026-12-30
 
 `in_3955`: tried ways on the six photos (`prototypes/scan3d-repeat/`, README there). Proposed, not built: Sharp detail with gentle carved-line cuts. No app code changed; the edge mesh came out closed on all six outside the app's page.
+
+## Handoff 3487 — 2026-12-30
+
+`in_3956`: in paint mode a pointer move now redraws the picture only, not the whole page; the cursor once a frame; rays through a tree of boxes; the surface walk on typed arrays; only changed stretches of colour sent to the card; the kept draft 5 s after the last stroke. Found by reading, not measured; typecheck only, never run in a browser.

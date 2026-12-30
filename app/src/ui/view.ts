@@ -762,10 +762,10 @@ export function createView(host: HTMLElement) {
   function recolourPainted(ids: Iterable<number>, colors: Uint8Array): void {
     if (!paintedColours) return;
     const out = paintedColours.array as Uint16Array;
-    let lo = Infinity, hi = -1;
-    for (const i of ids) { for (let k = 3 * i; k < 3 * i + 3; k++) out[k] = linear[colors[k]!]!; if (i < lo) lo = i; if (i > hi) hi = i; }
-    if (hi < 0) return;
-    paintedColours.addUpdateRange(3 * lo, 3 * (hi - lo + 1));
+    const blocks = new Set<number>(); // (only the stretches of the buffer that changed are sent to the graphics card, not all from the first changed to the last)
+    for (const i of ids) { for (let k = 3 * i; k < 3 * i + 3; k++) out[k] = linear[colors[k]!]!; blocks.add(i >> 9); }
+    if (!blocks.size) return;
+    for (const b of blocks) paintedColours.addUpdateRange(3 * 512 * b, Math.min(3 * 512, out.length - 3 * 512 * b));
     paintedColours.needsUpdate = true;
   }
   function setOpening(p: { vertices: Float32Array; triangles: Uint32Array; lines: Float32Array } | null): void {

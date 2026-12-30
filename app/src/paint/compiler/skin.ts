@@ -67,35 +67,96 @@ export function skinOf(vertices: ArrayLike<number>, triangles: ArrayLike<number>
 
 const sub = (V: ArrayLike<number>, a: number, b: number): V3 => [V[3 * a]! - V[3 * b]!, V[3 * a + 1]! - V[3 * b + 1]!, V[3 * a + 2]! - V[3 * b + 2]!];
 const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const dot = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const unit = (a: V3): V3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const onPlane = (v: V3, n: V3): V3 => { const d = dot(v, n); return [v[0] - n[0] * d, v[1] - n[1] * d, v[2] - n[2] * d]; };
 
 export interface Hit { at: V3; corner: number; triangle: number }
 
+/** The triangles sorted into boxes within boxes, so a ray asks only the few it passes through. Made once for a skin, when first pointed at. */
+interface Tree { order: Uint32Array; box: Float32Array; /** a leaf: where its triangles begin in `order`; else its second child (the first stands next) */ link: Int32Array; count: Int32Array }
+const trees = new WeakMap<Skin, Tree>();
+function treeOf(s: Skin): Tree {
+  let tree = trees.get(s);
+  if (tree) return tree;
+  const { P, T } = s, n = T.length / 3, order = Uint32Array.from({ length: n }, (_, i) => i), mid = new Float32Array(3 * n);
+  for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) mid[3 * t + k] = (P[3 * T[3 * t]! + k]! + P[3 * T[3 * t + 1]! + k]! + P[3 * T[3 * t + 2]! + k]!) / 3;
+  const box: number[] = [], link: number[] = [], count: number[] = [];
+  const build = (from: number, to: number): void => {
+    const node = count.length, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity], mlo = [Infinity, Infinity, Infinity], mhi = [-Infinity, -Infinity, -Infinity];
+    for (let i = from; i < to; i++) {
+      const t = order[i]!;
+      for (let k = 0; k < 3; k++) {
+        for (let c = 0; c < 3; c++) { const v = P[3 * T[3 * t + c]! + k]!; if (v < lo[k]!) lo[k] = v; if (v > hi[k]!) hi[k] = v; }
+        mlo[k] = Math.min(mlo[k]!, mid[3 * t + k]!); mhi[k] = Math.max(mhi[k]!, mid[3 * t + k]!);
+      }
+    }
+    box.push(...lo, ...hi); link.push(from); count.push(to - from);
+    if (to - from <= 8) return;
+    const wide = [0, 1, 2].reduce((m, k) => (mhi[k]! - mlo[k]! > mhi[m]! - mlo[m]! ? k : m), 0), half = (from + to) >> 1;
+    // (only as sorted as it takes to have the lower half before the middle)
+    for (let l = from, r = to - 1; l < r;) {
+      const pivot = mid[3 * order[(l + r) >> 1]! + wide]!;
+      let i = l, j = r;
+      while (i <= j) {
+        while (mid[3 * order[i]! + wide]! < pivot) i++;
+        while (mid[3 * order[j]! + wide]! > pivot) j--;
+        if (i <= j) { const t = order[i]!; order[i] = order[j]!; order[j] = t; i++; j--; }
+      }
+      if (half <= j) r = j; else if (half >= i) l = i; else break;
+    }
+    count[node] = 0;
+    build(from, half);
+    link[node] = count.length;
+    build(half, to);
+  };
+  build(0, n);
+  trees.set(s, (tree = { order, box: Float32Array.from(box), link: Int32Array.from(link), count: Int32Array.from(count) }));
+  return tree;
+}
+
 /** The surface under a ray, the nearest first. */
 export function hitSkin(s: Skin, o: V3, d: V3): Hit | null {
-  const { P, T } = s;
+  const { P, T } = s, { order, box, link, count } = treeOf(s);
   let best = Infinity, found = -1, bu = 0, bv = 0;
-  for (let t = 0; t < T.length; t += 3) {
-    const a = 3 * T[t]!, b = 3 * T[t + 1]!, c = 3 * T[t + 2]!;
-    const ax = P[a]!, ay = P[a + 1]!, az = P[a + 2]!;
-    const e1x = P[b]! - ax, e1y = P[b + 1]! - ay, e1z = P[b + 2]! - az, e2x = P[c]! - ax, e2y = P[c + 1]! - ay, e2z = P[c + 2]! - az;
-    const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x;
-    const det = e1x * px + e1y * py + e1z * pz;
-    if (det < 1e-12 && det > -1e-12) continue;
-    const sx = o[0] - ax, sy = o[1] - ay, sz = o[2] - az;
-    const u = (sx * px + sy * py + sz * pz) / det;
-    if (u < -1e-6 || u > 1) continue;
-    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
-    const v = (d[0] * qx + d[1] * qy + d[2] * qz) / det;
-    if (v < -1e-6 || u + v > 1 + 1e-6) continue;
-    const far = (e2x * qx + e2y * qy + e2z * qz) / det;
-    if (far > 0 && far < best) { best = far; found = t; bu = u; bv = v; }
+  const stack = [0];
+  while (stack.length) {
+    const node = stack.pop()!;
+    let near = 0, far = best;
+    for (let k = 0; k < 3 && near <= far; k++) {
+      const inv = 1 / (d[k]! || 1e-12), a = (box[6 * node + k]! - 1e-4 - o[k]!) * inv, b = (box[6 * node + 3 + k]! + 1e-4 - o[k]!) * inv;
+      near = Math.max(near, Math.min(a, b)); far = Math.min(far, Math.max(a, b));
+    }
+    if (near > far) continue;
+    if (!count[node]) { stack.push(node + 1, link[node]!); continue; }
+    for (let q = link[node]!; q < link[node]! + count[node]!; q++) {
+      const t = 3 * order[q]!, a = 3 * T[t]!, b = 3 * T[t + 1]!, c = 3 * T[t + 2]!;
+      const ax = P[a]!, ay = P[a + 1]!, az = P[a + 2]!;
+      const e1x = P[b]! - ax, e1y = P[b + 1]! - ay, e1z = P[b + 2]! - az, e2x = P[c]! - ax, e2y = P[c + 1]! - ay, e2z = P[c + 2]! - az;
+      const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x;
+      const det = e1x * px + e1y * py + e1z * pz;
+      if (det < 1e-12 && det > -1e-12) continue;
+      const sx = o[0] - ax, sy = o[1] - ay, sz = o[2] - az;
+      const u = (sx * px + sy * py + sz * pz) / det;
+      if (u < -1e-6 || u > 1) continue;
+      const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+      const v = (d[0] * qx + d[1] * qy + d[2] * qz) / det;
+      if (v < -1e-6 || u + v > 1 + 1e-6) continue;
+      const dist = (e2x * qx + e2y * qy + e2z * qz) / det;
+      if (dist > 0 && dist < best) { best = dist; found = t; bu = u; bv = v; }
+    }
   }
   if (found < 0) return null;
   const corner = T[found + (bu > 0.5 ? 1 : bv > 0.5 ? 2 : 0)]!;
   return { at: [o[0] + d[0] * best, o[1] + d[1] * best, o[2] + d[2] * best], corner, triangle: found };
+}
+
+/** What the walk over the surface writes on, kept for a skin from one walk to the next (a new mark each walk says what is stale): no collections made on each move of the pointer. */
+interface Slate { mark: number; known: Uint32Array; placed: Uint32Array; spent: Uint32Array; dist: Float64Array; flat: Float64Array; axis: Float64Array }
+const slates = new WeakMap<Skin, Slate>();
+function slateOf(s: Skin): Slate {
+  let w = slates.get(s);
+  const n = s.P.length / 3;
+  if (!w) slates.set(s, (w = { mark: 0, known: new Uint32Array(n), placed: new Uint32Array(n), spent: new Uint32Array(n), dist: new Float64Array(n), flat: new Float64Array(2 * n), axis: new Float64Array(3 * n) }));
+  w.mark++;
+  return w;
 }
 
 /**
@@ -105,58 +166,68 @@ export function hitSkin(s: Skin, o: V3, d: V3): Hit | null {
 export function patchAt(s: Skin, hit: Hit, right: V3, radius: number): Patch {
   const { P, N, start, near, T } = s;
   const reach = radius * 1.3 + 1e-3;
-  const dist = new Map<number, number>(), done = new Map<number, { x: number; y: number; u: V3 }>();
-  const heap: [number, number][] = [];
+  const { mark, known, placed, spent, dist, flat, axis } = slateOf(s);
+  const hd: number[] = [], hi: number[] = [];
   const push = (d: number, i: number): void => {
-    heap.push([d, i]);
-    for (let k = heap.length - 1; k > 0;) { const up = (k - 1) >> 1; if (heap[up]![0] <= heap[k]![0]) break; [heap[up], heap[k]] = [heap[k]!, heap[up]!]; k = up; }
+    let k = hd.length;
+    for (let up = (k - 1) >> 1; k > 0 && hd[up]! > d; k = up, up = (k - 1) >> 1) { hd[k] = hd[up]!; hi[k] = hi[up]!; }
+    hd[k] = d; hi[k] = i;
   };
-  const pop = (): [number, number] => {
-    const top = heap[0]!, last = heap.pop()!;
-    if (heap.length) {
-      heap[0] = last;
-      for (let k = 0; ;) { let m = 2 * k + 1; if (m >= heap.length) break; if (m + 1 < heap.length && heap[m + 1]![0] < heap[m]![0]) m++; if (heap[k]![0] <= heap[m]![0]) break; [heap[k], heap[m]] = [heap[m]!, heap[k]!]; k = m; }
+  const drop = (): void => {
+    const d = hd.pop()!, i = hi.pop()!, size = hd.length;
+    if (!size) return;
+    let k = 0;
+    for (let m = 1; m < size; m = 2 * k + 1) {
+      if (m + 1 < size && hd[m + 1]! < hd[m]!) m++;
+      if (d <= hd[m]!) break;
+      hd[k] = hd[m]!; hi[k] = hi[m]!; k = m;
     }
-    return top;
+    hd[k] = d; hi[k] = i;
   };
-  const normal = (i: number): V3 => [N[3 * i]!, N[3 * i + 1]!, N[3 * i + 2]!];
-  const seeds = [T[hit.triangle]!, T[hit.triangle + 1]!, T[hit.triangle + 2]!];
-  for (const i of seeds) {
-    const n = normal(i), u = unit(onPlane(right, n)), w = cross(n, u);
-    const e: V3 = [P[3 * i]! - hit.at[0], P[3 * i + 1]! - hit.at[1], P[3 * i + 2]! - hit.at[2]];
-    done.set(i, { x: dot(e, u), y: dot(e, w), u });
-    dist.set(i, Math.hypot(...e));
-    push(dist.get(i)!, i);
+  const set = (i: number, x: number, y: number, ux: number, uy: number, uz: number): void => {
+    placed[i] = mark; flat[2 * i] = x; flat[2 * i + 1] = y;
+    // (the across, kept lying on the corner's own face of the surface, one long)
+    const nx = N[3 * i]!, ny = N[3 * i + 1]!, nz = N[3 * i + 2]!, on = ux * nx + uy * ny + uz * nz, ax = ux - nx * on, ay = uy - ny * on, az = uz - nz * on, l = Math.hypot(ax, ay, az) || 1;
+    axis[3 * i] = ax / l; axis[3 * i + 1] = ay / l; axis[3 * i + 2] = az / l;
+  };
+  for (let c = 0; c < 3; c++) {
+    const i = T[hit.triangle + c]!, ex = P[3 * i]! - hit.at[0], ey = P[3 * i + 1]! - hit.at[1], ez = P[3 * i + 2]! - hit.at[2];
+    set(i, 0, 0, right[0], right[1], right[2]);
+    const ux = axis[3 * i]!, uy = axis[3 * i + 1]!, uz = axis[3 * i + 2]!, nx = N[3 * i]!, ny = N[3 * i + 1]!, nz = N[3 * i + 2]!;
+    flat[2 * i] = ex * ux + ey * uy + ez * uz;
+    flat[2 * i + 1] = ex * (ny * uz - nz * uy) + ey * (nz * ux - nx * uz) + ez * (nx * uy - ny * ux);
+    known[i] = mark; dist[i] = Math.hypot(ex, ey, ez);
+    push(dist[i]!, i);
   }
-  const out: number[] = [], spent = new Set<number>();
-  while (heap.length) {
-    const [d, i] = pop();
-    if (spent.has(i) || d > reach) continue;
-    spent.add(i);
-    if (!done.has(i)) {
-      const n = normal(i);
+  const out: number[] = [], r2 = radius * radius;
+  while (hd.length) {
+    const d = hd[0]!, i = hi[0]!;
+    drop();
+    if (spent[i] === mark || d > reach) continue;
+    spent[i] = mark;
+    if (placed[i] !== mark) {
       let x = 0, y = 0, sum = 0, ux = 0, uy = 0, uz = 0;
       for (let k = start[i]!; k < start[i + 1]!; k++) {
         const j = near[k]!;
-        if (!spent.has(j) || j === i) continue;
-        const from = done.get(j)!, m = normal(j), w = cross(m, from.u), e = sub(P, i, j), len = Math.hypot(...e) || 1e-9;
-        const a = dot(e, from.u), b = dot(e, w), flat = Math.hypot(a, b) || 1e-9, weight = 1 / len;
-        x += weight * (from.x + (a * len) / flat); y += weight * (from.y + (b * len) / flat); sum += weight;
-        ux += weight * from.u[0]; uy += weight * from.u[1]; uz += weight * from.u[2];
+        if (spent[j] !== mark || j === i) continue;
+        const fx = axis[3 * j]!, fy = axis[3 * j + 1]!, fz = axis[3 * j + 2]!, mx = N[3 * j]!, my = N[3 * j + 1]!, mz = N[3 * j + 2]!;
+        const ex = P[3 * i]! - P[3 * j]!, ey = P[3 * i + 1]! - P[3 * j + 1]!, ez = P[3 * i + 2]! - P[3 * j + 2]!, len = Math.hypot(ex, ey, ez) || 1e-9;
+        const a = ex * fx + ey * fy + ez * fz, b = ex * (my * fz - mz * fy) + ey * (mz * fx - mx * fz) + ez * (mx * fy - my * fx), across = Math.hypot(a, b) || 1e-9, weight = 1 / len;
+        x += weight * (flat[2 * j]! + (a * len) / across); y += weight * (flat[2 * j + 1]! + (b * len) / across); sum += weight;
+        ux += weight * fx; uy += weight * fy; uz += weight * fz;
       }
       if (!sum) continue;
-      done.set(i, { x: x / sum, y: y / sum, u: unit(onPlane([ux, uy, uz], n)) });
+      set(i, x / sum, y / sum, ux, uy, uz);
     }
-    out.push(i);
+    if (flat[2 * i]! * flat[2 * i]! + flat[2 * i + 1]! * flat[2 * i + 1]! <= r2) out.push(i);
     for (let k = start[i]!; k < start[i + 1]!; k++) {
       const j = near[k]!;
-      if (spent.has(j)) continue;
+      if (spent[j] === mark) continue;
       const next = d + Math.hypot(P[3 * i]! - P[3 * j]!, P[3 * i + 1]! - P[3 * j + 1]!, P[3 * i + 2]! - P[3 * j + 2]!);
-      if (next < (dist.get(j) ?? Infinity) && next <= reach) { dist.set(j, next); push(next, j); }
+      if (next <= reach && (known[j] !== mark || next < dist[j]!)) { known[j] = mark; dist[j] = next; push(next, j); }
     }
   }
-  const inside = out.filter((i) => { const p = done.get(i)!; return p.x * p.x + p.y * p.y <= radius * radius; });
-  return { ids: Int32Array.from(inside), x: Float32Array.from(inside, (i) => done.get(i)!.x), y: Float32Array.from(inside, (i) => done.get(i)!.y), radius };
+  return { ids: Int32Array.from(out), x: Float32Array.from(out, (i) => flat[2 * i]!), y: Float32Array.from(out, (i) => flat[2 * i + 1]!), radius };
 }
 
 /** How much a brush does at `t` of the way to its rim: all of it in the middle, falling to nothing over the last `soft` of the way. */

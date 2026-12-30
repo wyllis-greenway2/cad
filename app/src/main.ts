@@ -1299,6 +1299,7 @@ function logIntent(i: Intent) {
   intentLog.push(entry);
   if (intentLog.length > 400) intentLog.shift();
 }
+let repaint = false;
 let lastGrid: Parameters<typeof view.render>[1] = null; // (the grid of the last frame: a picture of the view is drawn again with it)
 const HELP_EMAIL_KEY = "cad.helpEmail";
 const HELP_DRAFT_KEY = "cad.helpDraft";
@@ -2726,7 +2727,7 @@ const paint = createPaint({
   recolour: (ids, colors) => { view.recolourPainted(ids, colors); },
   listOpen: () => menu.open || ring.open,
   gesture: (raw) => { for (const i of recognizer.feed(raw)) dispatch(i); },
-  say: (message) => say(message), redraw: () => { dirty = true; },
+  say: (message) => say(message), redraw: () => { repaint = true; }, stale: () => { dirty = true; },
 });
 for (const el of paint.els) toolChip.add(el); // (in the bar's one row, beside its cross and its apply button)
 function paintOpen(): void {
@@ -4289,6 +4290,9 @@ function drawFrame(now: number) {
   if (notKept === "due" && !settingsPage.isOpen && !asking() && (!state.session.message || now - saidAt > openFor(state.session.message))) { notKept = "told"; say(NOT_KEPT); }
   const spreading = state.spread && now - state.spread.startMs < settings.orb.fillMs + 50;
   if (sculptWanted && state.session.outcome.kernel && !state.session.outcome.kernel.stale) sculptOpen();
+  // (the paint tool changed colours on the screen and nothing else: the picture is drawn again without working the page out again, which on a large model is the slow part)
+  if (repaint && !(dirty || spreading || state.flash)) view.render(state.cam, lastGrid);
+  repaint = false;
   if (dirty || spreading || state.flash) {
     const size = view.size();
     const tFrame = performance.now();
