@@ -12836,3 +12836,8 @@ A faded plate sent in chat was PDF compression; the page image is sharp (`docs/c
 
 `in_3965`: **Sharp detail** reads two halves (`halves`, `fineShape`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as pinned. Not
 run in the app's page.
+
+## Handoff 3498 — 2026-12-30
+
+Asked in chat whether the other books' PDFs lose detail too: compared one page each (`docs/catalog/renaissance_sources.md`). Four Internet
+Archive hosts added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.

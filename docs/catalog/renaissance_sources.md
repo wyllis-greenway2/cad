@@ -43,3 +43,11 @@ A faithful scan of such a plate gets no new copyright in the US; a stock seller'
 
 **Take plates from the page images, not the PDF** (2026-12-30): the Internet Archive PDF of Vulliamy drops the fine lines and shading
 (seen on leaf n80). A full page image is `https://archive.org/download/gri_33125010877245/page/n80_w2000.jpg`.
+
+### PDF quality by book (2026-12-30, one page of each compared with its page image)
+
+| PDF is | Books |
+|---|---|
+| good | Raguenet (148 MB), Sanders; Jack (black and white; one text page compared, drawings look clean) |
+| a little degraded | Meyer, Blakeslee (lines paler and broken), Speltz (blotchy) |
+| bad: use page images | Vulliamy, Nicolai, Dolmetsch, Owen Jones |
