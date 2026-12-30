@@ -13065,3 +13065,7 @@ Asked about, nothing decided: a re-editable scan part with an edit icon, and one
 ## Handoff 3548 — 2026-12-30
 
 `in_4018`: a mode that stays now has tools it takes up and puts down (`Held`, `interaction/inhand.ts`): Sculpt (now a mode, with **Exit sculpt** / **Exit cage**) and Spray paint. Right click, Enter, Esc or a click beside the body applies and empties the hand; the tool icon goes with the pointer. Paint uses the app's wait sign; a sticker not yet set is at 0.6 of its opacity with triangle edges, and **Hide photo** or a held middle button fades it. **Not run: typecheck and read checks only.** Open, asked of the owner: paint dot spacing is fixed per body (about edge/8 of the cut mesh, edge = sqrt(area/120000) mm, at least 0.15); proposed: finer dots only on triangles a sticker covers.
+
+## Handoff 3549 — 2026-12-30
+
+`in_4019`: surface tension flow in `prototypes/fit-brush/`, tried on the scanned handle in Node with renders; further tools pinned in the roadmap. **The page was not opened.** No tests. Nothing in `app/`.

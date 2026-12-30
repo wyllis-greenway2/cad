@@ -6,6 +6,7 @@ import { NAMES } from "./fit.js";
 import { ridge } from "./ridge.js";
 import { pass } from "./form.js";
 import { adaptive } from "./adaptive.js";
+import { tension } from "./tension.js";
 
 const $ = (id) => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -120,6 +121,16 @@ $("adaptive").addEventListener("click", () => {
     $("say").textContent = "adaptive smooth done";
   }, 30);
 });
+// Surface tension under the brush: the longer it is held over a place, the further it flows
+function flow(hit) {
+  const centre = hit.point.toArray(), radius = Number($("size").value), strength = Number($("strength").value);
+  const done = tension(mesh, { rounds: 4, spread: 4, weight: (v) => strength * Math.min(1, Math.max(0, (1 - Math.hypot(...mesh.points[v].map((x, i) => x - centre[i])) / radius) * 2)) });
+  stroke.last = hit.point.clone();
+  for (const [i, from] of done.moved) if (!stroke.before.has(i)) stroke.before.set(i, from);
+  draw(mesh.points);
+  $("say").textContent = `surface tension; moved up to ${done.most.toFixed(2)} mm`;
+}
+const brushes = () => ({ form, tension: flow })[$("want").value] ?? touch;
 function touch(hit) {
   const centre = hit.point.toArray();
   const seed = [hit.face.a, hit.face.b, hit.face.c].sort((a, b) => Math.hypot(...mesh.points[a].map((x, i) => x - centre[i])) - Math.hypot(...mesh.points[b].map((x, i) => x - centre[i])))[0];
@@ -141,13 +152,13 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
   facing = normals(mesh);
   stroke = { before: new Map(), held: null, last: null, path: [] };
   place(hit);
-  if (ridging()) follow(hit); else if ($("want").value === "form") form(hit); else touch(hit);
+  if (ridging()) follow(hit); else brushes()(hit);
 }, { capture: true });
 renderer.domElement.addEventListener("pointermove", (e) => {
   const hit = under(e);
   place(hit);
   if (stroke && hit && ridging()) follow(hit);
-  else if (stroke && hit && (!stroke.last || hit.point.distanceTo(stroke.last) > Number($("size").value) * 0.25)) ($("want").value === "form" ? form : touch)(hit);
+  else if (stroke && hit && (!stroke.last || hit.point.distanceTo(stroke.last) > Number($("size").value) * 0.25)) brushes()(hit);
 });
 const lift = () => { if (stroke?.path.length && ridging()) workRidge(); trail.geometry.dispose(); trail.geometry = new THREE.BufferGeometry(); if (stroke?.before.size) undone.push(stroke.before); stroke = null; controls.enabled = true; };
 renderer.domElement.addEventListener("pointerup", lift);
