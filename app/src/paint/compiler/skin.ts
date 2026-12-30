@@ -43,7 +43,7 @@ export function skinOf(vertices: ArrayLike<number>, triangles: ArrayLike<number>
     const a = id(triangles[t]!), b = id(triangles[t + 1]!), c = id(triangles[t + 2]!);
     if (a === b || b === c || c === a) continue;
     F.push(a, b, c);
-    area += 0.5 * Math.hypot(...cross(sub(V, b, a), sub(V, c, a)));
+    const [x, y, z] = cross(sub(V, b, a), sub(V, c, a)); area += 0.5 * Math.sqrt(x * x + y * y + z * z);
   }
   const fine = refined({ vertices: V, triangles: F }, Math.max(0.15, Math.sqrt(area / 120000)));
   const P = Float32Array.from(fine.vertices), T = Uint32Array.from(fine.triangles), count = P.length / 3;
@@ -75,11 +75,31 @@ export interface Hit { at: V3; corner: number; triangle: number }
 /** The triangles sorted into boxes within boxes, so a ray asks only the few it passes through. Made once for a skin, when first pointed at. */
 export interface Tree { order: Uint32Array; box: Float32Array; /** a leaf: where its triangles begin in `order`; else its second child (the first stands next) */ link: Int32Array; count: Int32Array }
 const trees = new WeakMap<Skin, Tree>();
+/** Sort `order` by where each triangle's middle falls on the curve that visits a grid of 1024³ cells octant within octant (Morton). */
+function alongCurve(order: Uint32Array, mid: Float32Array): void {
+  const n = order.length, lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < 3 * n; i++) { const k = i % 3, v = mid[i]!; if (v < lo[k]!) lo[k] = v; if (v > hi[k]!) hi[k] = v; }
+  const spread = (v: number): number => { v = (v | (v << 16)) & 0x030000ff; v = (v | (v << 8)) & 0x0300f00f; v = (v | (v << 4)) & 0x030c30c3; return (v | (v << 2)) & 0x09249249; };
+  const scale = lo.map((l, k) => 1023 / (hi[k]! - l || 1)), code = new Uint32Array(n);
+  for (let t = 0; t < n; t++) code[t] = spread((mid[3 * t]! - lo[0]!) * scale[0]!) | (spread((mid[3 * t + 1]! - lo[1]!) * scale[1]!) << 1) | (spread((mid[3 * t + 2]! - lo[2]!) * scale[2]!) << 2);
+  let from: Uint32Array = order, to: Uint32Array = new Uint32Array(n);
+  for (let shift = 0; shift < 30; shift += 10) {
+    const at = new Uint32Array(1025);
+    for (let i = 0; i < n; i++) at[((code[i]! >>> shift) & 1023) + 1]!++;
+    for (let d = 0; d < 1024; d++) at[d + 1]! += at[d]!;
+    for (let i = 0; i < n; i++) { const t = from[i]!; to[at[(code[t]! >>> shift) & 1023]!++] = t; }
+    [from, to] = [to, from];
+  }
+  if (from !== order) order.set(from);
+}
+
 export function treeOf(s: Skin): Tree {
   let tree = trees.get(s);
   if (tree) return tree;
   const { P, T } = s, n = T.length / 3, order = Uint32Array.from({ length: n }, (_, i) => i), mid = new Float32Array(3 * n);
   for (let t = 0; t < n; t++) for (let k = 0; k < 3; k++) mid[3 * t + k] = (P[3 * T[3 * t]! + k]! + P[3 * T[3 * t + 1]! + k]! + P[3 * T[3 * t + 2]! + k]!) / 3;
+  // (the triangles are put in the order of a curve that goes through space cell by cell, so that any run of them lies close together: sorted once, by number, instead of at every level)
+  alongCurve(order, mid);
   // (the boxes are made from the leaves up: each triangle's corners are looked at once, not once at every level)
   const most = Math.max(8, Math.ceil(n / 2)), box = new Float32Array(6 * most), link = new Int32Array(most), count = new Int32Array(most);
   let nodes = 0;
@@ -97,23 +117,7 @@ export function treeOf(s: Skin): Tree {
       }
       return node;
     }
-    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
-    for (let i = from; i < to; i++) {
-      const m = 3 * order[i]!, x = mid[m]!, y = mid[m + 1]!, z = mid[m + 2]!;
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z;
-    }
-    const wide = x1 - x0 >= y1 - y0 && x1 - x0 >= z1 - z0 ? 0 : y1 - y0 >= z1 - z0 ? 1 : 2, half = (from + to) >> 1;
-    // (only as sorted as it takes to have the lower half before the middle)
-    for (let l = from, r = to - 1; l < r;) {
-      const pivot = mid[3 * order[(l + r) >> 1]! + wide]!;
-      let i = l, j = r;
-      while (i <= j) {
-        while (mid[3 * order[i]! + wide]! < pivot) i++;
-        while (mid[3 * order[j]! + wide]! > pivot) j--;
-        if (i <= j) { const t = order[i]!; order[i] = order[j]!; order[j] = t; i++; j--; }
-      }
-      if (half <= j) r = j; else if (half >= i) l = i; else break;
-    }
+    const half = (from + to) >> 1;
     count[node] = 0;
     build(from, half);
     const second = build(half, to);

@@ -17181,3 +17181,8 @@ Test the entry and exit fixes on the statue.
 Slow loading is the main concern; depth painting becomes one balanced slider between low and high points, with the brush hardness setting how abruptly it fades.
 
 > Well in dark mode the model is normally dark, but would probably need to be white for the painting to work normally? Anyway my key concern was how slow it was loading into that. Okay the depth based spray tool doesn't work quite like I had expected, so I was thinking more it would fade with more intensity on higher or lower points, and maybe the tools hardness could help define how abruptly that brush fade happens in depth too and then there could be a single slider for the depth that is default balanced, but more to one side focuses spray on high points, and then the other side focuses spray on low points
+
+## in_3994 — 2026-12-30 — directive
+Make entering paint mode faster.
+
+> Speed up loading

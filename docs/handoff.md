@@ -12970,3 +12970,7 @@ Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on
 ## Handoff 3526 — 2026-12-30
 
 `in_3993`: Everywhere/Raised/Hollows and "Only the most" are one "Low / High" slider (middle: all alike); Soft edge sets how gradual the fade over depth is. Typecheck only; not run. Still open: entry time on the person's own computer.
+
+## Handoff 3527 — 2026-12-30
+
+`in_3994`: profiled on the statue (headless): first entry to a painted frame 3.7 s, now 2.4 s. Refining asks a written-out square root (deform too), the ray lookup sorts triangles along a curve once, the card is made ready after the tool is up and its self-test reads single dots. Painting, undo and depth slider screenshots as expected.

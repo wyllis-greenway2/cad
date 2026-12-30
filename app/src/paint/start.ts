@@ -189,9 +189,22 @@ export function createPaint(host: PaintHost) {
     host.show({ vertices: skin.P, normals: skin.N, triangles: skin.T, colors: skin.C });
     under = []; seen = null;
     treeOf(skin); // (made on the way in, with the rest of the entering, not at the first move of the pointer)
-    const graphics = host.graphics(), brush = graphics && createGpuBrush(graphics.renderer, skin);
-    card = brush ? { brush, material: graphics!.material, masked: null } : null;
+    card = null;
     palette.show();
+    // (the graphics card is made ready once the tool is up: a stroke begun before then is painted on the processor)
+    const mine = job;
+    setTimeout(() => {
+      if (job !== mine || card) return;
+      if (stroke) return void setTimeout(() => readyCard(mine), 500);
+      readyCard(mine);
+    }, 100);
+  }
+
+  function readyCard(mine: typeof job): void {
+    if (job !== mine || !job || card || stroke) return;
+    const graphics = host.graphics(), brush = graphics && createGpuBrush(graphics.renderer, job.skin);
+    card = brush ? { brush, material: graphics!.material, masked: null } : null;
+    if (card) { if (under.length) { host.recolour(under, job.skin.C); under = []; } cursor(); host.redraw(); }
   }
 
   /** The cursor, at the next frame. */

@@ -83,7 +83,7 @@ export interface GpuBrush {
   beginBlend(C: Uint8Array): THREE.Texture;
   blend(dab: Dab, strength: number, passes: number): THREE.Texture;
   /** four bytes a corner, read back from the card; null when the card has been lost */
-  read(what: "cover" | "colours"): Uint8Array | null;
+  read(what: "cover" | "colours", corner?: number): Uint8Array | null;
   dispose(): void;
 }
 
@@ -102,14 +102,14 @@ function passes(brush: GpuBrush, s: GpuSurface): boolean {
   const dab: Dab = { at, normal, radius: most / 4 || 1, soft: 0 };
   brush.beginSpray();
   brush.spray(dab, false);
-  const covered = brush.read("cover");
-  if (!covered || covered[0]! < 250 || covered[4 * far]! > 5) return false;
+  const near0 = brush.read("cover", 0), far0 = brush.read("cover", far);
+  if (!near0 || !far0 || near0[0]! < 250 || far0[0]! > 5) return false;
   const C = new Uint8Array(s.P.length).fill(100);
   brush.beginBlend(C);
   brush.blend(dab, 1, 3);
-  const colours = brush.read("colours");
+  const near1 = brush.read("colours", 0), far1 = brush.read("colours", far);
   brush.beginSpray();
-  return !!colours && Math.abs(colours[0]! - 100) <= 2 && Math.abs(colours[4 * far]! - 100) <= 2 && !faulty(brush);
+  return !!near1 && !!far1 && Math.abs(near1[0]! - 100) <= 2 && Math.abs(far1[0]! - 100) <= 2 && !faulty(brush);
 }
 const faults = new WeakMap<GpuBrush, () => boolean>();
 const faulty = (brush: GpuBrush): boolean => faults.get(brush)?.() ?? true;
@@ -202,10 +202,10 @@ function build(renderer: THREE.WebGLRenderer, s: GpuSurface, count: number, high
       }
       return colA.texture;
     },
-    read(what): Uint8Array | null {
+    read(what, corner): Uint8Array | null {
       if (renderer.getContext().isContextLost()) return null;
-      const out = new Uint8Array(4 * WIDE * high);
-      renderer.readRenderTargetPixels(what === "cover" ? cover : colA, 0, 0, WIDE, high, out);
+      const all = corner === undefined, out = new Uint8Array(all ? 4 * WIDE * high : 4);
+      renderer.readRenderTargetPixels(what === "cover" ? cover : colA, all ? 0 : corner % WIDE, all ? 0 : Math.floor(corner / WIDE), all ? WIDE : 1, all ? high : 1, out);
       return out;
     },
     dispose(): void { for (const m of made) m.dispose(); },

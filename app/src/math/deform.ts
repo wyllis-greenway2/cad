@@ -241,7 +241,8 @@ export function moved(df: Deform, points: readonly number[], by: V3): Deform {
 export function refined(mesh: Soup, long: number): { vertices: number[]; triangles: number[] } {
   const V = Array.from(mesh.vertices);
   let T = Array.from(mesh.triangles);
-  const length = (a: number, b: number): number => Math.hypot(V[3 * a]! - V[3 * b]!, V[3 * a + 1]! - V[3 * b + 1]!, V[3 * a + 2]! - V[3 * b + 2]!);
+  // (a square root written out: `Math.hypot` of three numbers is many times slower, and a large mesh asks this millions of times)
+  const length = (a: number, b: number): number => { const x = V[3 * a]! - V[3 * b]!, y = V[3 * a + 1]! - V[3 * b + 1]!, z = V[3 * a + 2]! - V[3 * b + 2]!; return Math.sqrt(x * x + y * y + z * z); };
   for (let pass = 0; pass < 12; pass++) {
     const halves = new Map<number, number>();
     const half = (a: number, b: number): number | null => {
