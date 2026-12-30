@@ -17434,7 +17434,13 @@ Answering whether to build a clickable mock of the new scan screens.
 
 > Build the mock
 
+
 ## in_4043 — 2026-12-30 — directive
+After the magic tool's prototype had its torn rim fixed, asked whether to try it on the page first or have it in Sculpt.
+
+> Add magic to Sculpt
+
+## in_4044 — 2026-12-30 — directive
 
 To checking the finer moving copy of `mug.stl` in the browser.
 

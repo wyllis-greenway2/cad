@@ -5,7 +5,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, polishWhole, smoothWhole, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type FitChoice, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
+import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, polishWhole, smoothWhole, cleanWhole, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type FitChoice, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
 import { sharpEdged } from "../math/rounded.ts";
 import { packShells, unpackShells } from "./enginefiles.ts";
 
@@ -76,8 +76,8 @@ export interface Sculpting {
   grab(at: Point, radius: number, detail: Detail, mirror: MirrorAxes): void;
   /** draws what is held this far from where it was taken */
   drag(by: Point): void;
-  /** one pass of Smooth form, or of Polish, over the whole body, as a stroke of its own; false when there is no body to do it to or nothing moved */
-  wholeBody?(brush: "form" | "polish", strength: number, choice: FitChoice): boolean;
+  /** one pass of Smooth form, of Polish, or of the one-press clean up over the whole body, as a stroke of its own; false when there is no body to do it to or nothing moved */
+  wholeBody?(brush: "form" | "polish" | "magic", strength: number, choice: FitChoice): boolean;
   /** why the stroke just over did nothing, when it can be said */
   why?(): "short" | "nosides" | "wide" | undefined;
   /** the stroke is over; whether it changed anything */
@@ -144,7 +144,7 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
     why: () => mesh.unridged,
     wholeBody(brush, strength, choice) {
       end(); beginStroke(mesh);
-      if (brush === "polish") polishWhole(mesh, choice.wave); else smoothWhole(mesh, choice.broad, strength);
+      if (brush === "magic") cleanWhole(mesh, choice.clean ?? 0.5); else if (brush === "polish") polishWhole(mesh, choice.wave); else smoothWhole(mesh, choice.broad, strength);
       return end();
     },
     end: () => end(),
