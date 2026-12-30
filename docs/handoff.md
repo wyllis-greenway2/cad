@@ -12765,3 +12765,7 @@ Second phone scan after the fixes works (numbers in `prototypes/scan-fresh/fit/R
 ## Handoff 3483 — 2026-12-30
 
 `in_3952`: whole-rectangle panels are meshed by `compiler/tin.ts`; **Mesh detail** starts at 20%. typecheck and check_docs pass; check_layers fails as pinned. Checked by reading only; nothing run.
+
+## Handoff 3484 — 2026-12-30
+
+`in_3953`: tried ways on the six photos (`prototypes/scan3d-repeat/`, README there). Proposed, not built: Sharp detail with gentle carved-line cuts. No app code changed; the edge mesh came out closed on all six outside the app's page.

@@ -16958,3 +16958,8 @@ Spray paint: full colour stickers; its palette button in the bar; a mode left on
 The answer to whether to build the mesh of Scan to Impression that follows the edges (`in_3951`).
 
 > Build edge mesh
+
+## in_3953 — 2026-12-30 — directive
+Sent with six photos of carved panels (not kept in the repository).
+
+> Okay do you want to try a few to see if you can improve quality? The goal is to basically get the model to look almost identical or as close as possible to what is in the image

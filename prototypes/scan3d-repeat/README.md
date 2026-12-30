@@ -63,3 +63,8 @@ keep the edges. Built into the app.
 
 **Speed** (`speed.py`): one reading on one processor thread here: 2.9 s at 770, 1.4 s at 630, 0.9 s at 518 (native; a browser is slower). 630
 loses a little in flowers and leaves, 518 more (AI's eye).
+
+**Likeness** (`app.ts`, `six.py`: photos through the app's own surface and mesh code; six of the user's panels). Main shapes come through;
+feathers, scales and veins do not. Sharp detail (close-ups) sharpens petals and leaf edges. Cutting the photo's thin dark lines brings feathers
+and scales back, speckled; gentler, specks taken out and kept off the flat ground, with Sharp detail, was best (AI's eye). Three times the
+triangles changed little. All the meshes were closed (no unpaired edge).
