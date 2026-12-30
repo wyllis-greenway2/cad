@@ -7469,4 +7469,5 @@ export const ID: Record<string, string> = {
   "Polish: brush the body first, then press again": "Poles: sapu bodi dulu, lalu tekan lagi",
   "The whole body is polished: press again for more": "Seluruh bodi sudah dipoles: tekan lagi untuk lebih",
   "Rebuild blend: paint a smaller area": "Bangun ulang peralihan: cat area yang lebih kecil",
+  "Zebra stripes": "Garis zebra",
 };

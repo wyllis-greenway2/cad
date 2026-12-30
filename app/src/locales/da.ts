@@ -7469,4 +7469,5 @@ export const DA: Record<string, string> = {
   "Polish: brush the body first, then press again": "Polering: pensl først på emnet, og tryk igen",
   "The whole body is polished: press again for more": "Hele emnet er poleret: tryk igen for mere",
   "Rebuild blend: paint a smaller area": "Genopbyg overgang: mal et mindre område",
+  "Zebra stripes": "Zebrastriber",
 };

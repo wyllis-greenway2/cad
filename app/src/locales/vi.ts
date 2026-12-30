@@ -7469,4 +7469,5 @@ export const VI: Record<string, string> = {
   "Polish: brush the body first, then press again": "Đánh bóng: quét lên khối trước rồi nhấn lại",
   "The whole body is polished: press again for more": "Đã đánh bóng cả khối: nhấn lại để thêm",
   "Rebuild blend: paint a smaller area": "Dựng lại chỗ nối: tô một vùng nhỏ hơn",
+  "Zebra stripes": "Sọc ngựa vằn",
 };

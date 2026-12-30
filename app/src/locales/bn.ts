@@ -7469,4 +7469,5 @@ export const BN: Record<string, string> = {
   "Polish: brush the body first, then press again": "পালিশ: আগে বডিতে ব্রাশ করুন, তারপর আবার চাপুন",
   "The whole body is polished: press again for more": "পুরো বডি পালিশ হলো: আরও চাইলে আবার চাপুন",
   "Rebuild blend: paint a smaller area": "সংযোগ নতুন করে গড়া: ছোট জায়গায় আঁকুন",
+  "Zebra stripes": "জেব্রা ডোরা",
 };

@@ -13123,3 +13123,7 @@ the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** 
 ## Handoff 3562 — 2026-12-30
 
 The mug in headless Chromium (`in_4031`), the lighter copy forced to stay drawn: the splinters show with the old copy and are gone with the new one. The new copy is still visibly rougher than the full mesh (rim notched, fine carving faceted). No code changed.
+
+## Handoff 3563 — 2026-12-30
+
+`in_4032`: the Zebra stripes switch is in Sculpt (`ui/view.ts`, `ui/sculptbar.ts`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** in a browser, so the shader has never been compiled or seen.

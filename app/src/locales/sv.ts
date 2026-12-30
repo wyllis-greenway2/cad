@@ -7469,4 +7469,5 @@ export const SV: Record<string, string> = {
   "Polish: brush the body first, then press again": "Polering: pensla på kroppen först och tryck igen",
   "The whole body is polished: press again for more": "Hela kroppen polerad: tryck igen för mer",
   "Rebuild blend: paint a smaller area": "Bygg om övergången: måla ett mindre område",
+  "Zebra stripes": "Zebraränder",
 };

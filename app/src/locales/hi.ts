@@ -7469,4 +7469,5 @@ export const HI: Record<string, string> = {
   "Polish: brush the body first, then press again": "पॉलिश: पहले बॉडी पर ब्रश करें, फिर दोबारा दबाएँ",
   "The whole body is polished: press again for more": "पूरी बॉडी पॉलिश हुई: और के लिए फिर दबाएँ",
   "Rebuild blend: paint a smaller area": "जोड़ दोबारा बनाएँ: छोटा हिस्सा पेंट करें",
+  "Zebra stripes": "ज़ेब्रा धारियाँ",
 };
