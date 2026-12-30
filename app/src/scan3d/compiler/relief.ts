@@ -3,6 +3,7 @@
 
 import { filtered, NO_FILTERS, type Filters } from "./filters.ts";
 import { cleaned, shadows } from "./detail.ts";
+import { netOf } from "./tin.ts";
 
 export interface Pixels { data: Uint8ClampedArray; w: number; h: number }
 /** The panel found in the picture: its box in the picture's pixels, and which pixels of the box are panel (1). */
@@ -178,11 +179,46 @@ export function panelMesh(r: Relief, width: number, depth: number, thickness: nu
     }
   }
   const whole = cell.every((c) => c === 1);
+  // a whole rectangle's triangles are placed by the shape itself; one cut to an outline keeps to the grid
+  if (limit && whole) return netted(r, limit, width, depth, thickness);
   // flat stretches take larger cells; if that is still too many triangles for `limit`, the surface is let stray further
   for (let loose = limit ? LOOSE : -1; ; loose *= 1.7) {
     const mesh = triangulated(r, on, whole, loose, width, depth, thickness);
     if (!limit || loose > 1 || mesh.triangles.length / 3 <= limit) return mesh;
   }
+}
+
+/** The closed surface over a whole rectangle with its top as a net of triangles (`tin.ts`), no more than `limit` in all. */
+function netted(r: Relief, limit: number, width: number, depth: number, thickness: number): PanelMesh {
+  const { nx, ny } = r, w = nx + 1, step = width / nx, tall = step * ny;
+  const net = netOf(r.height, nx, ny, limit);
+  const positions: number[] = [], uvs: number[] = [], triangles: number[] = [];
+  const made = new Int32Array(2 * w * (ny + 1)).fill(-1);
+  const corner = (i: number, j: number, top: boolean): number => {
+    const key = 2 * (j * w + i) + (top ? 1 : 0);
+    if (made[key]! < 0) {
+      made[key] = positions.length / 3;
+      positions.push(i * step - width / 2, tall / 2 - j * step, top ? thickness + depth * r.height[j * w + i]! : 0);
+      uvs.push(i / nx, j / ny);
+    }
+    return made[key]!;
+  };
+  for (const p of net.triangles) triangles.push(corner(p % w, (p / w) | 0, true));
+  // the points of the net on the panel's edge, in order round it
+  const rim: [number, number][] = [];
+  const add = (i: number, j: number): void => { if (made[2 * (j * w + i) + 1]! >= 0) rim.push([i, j]); };
+  for (let i = 0; i < nx; i++) add(i, 0);
+  for (let j = 0; j < ny; j++) add(nx, j);
+  for (let i = nx; i > 0; i--) add(i, ny);
+  for (let j = ny; j > 0; j--) add(0, j);
+  const back = rim.map(([i, j]) => corner(i, j, false)), middle = positions.length / 3;
+  positions.push(0, 0, 0); uvs.push(0.5, 0.5);
+  rim.forEach(([i, j], k) => {
+    const n = (k + 1) % rim.length, [ni, nj] = rim[n]!;
+    const a = corner(i, j, true), b = corner(ni, nj, true);
+    triangles.push(a, b, back[n]!, a, back[n]!, back[k]!, middle, back[k]!, back[n]!);
+  });
+  return { positions: Float32Array.from(positions), uvs: Float32Array.from(uvs), triangles: Uint32Array.from(triangles) };
 }
 
 /** A stretch of the grid's cells meshed as one. */

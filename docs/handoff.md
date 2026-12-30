@@ -12761,3 +12761,7 @@ Second phone scan after the fixes works (numbers in `prototypes/scan-fresh/fit/R
 ## Handoff 3482 — 2026-12-30
 
 `in_3951` done: painted surface drawn with a plain shader (true colour facing the eye), stickers at full strength with a thin soft rim, each tool its own strength; `Palette` and `Exit paint` in the bar; the palette in the left slot (`panelShell`); a `Hand` may say `stays` (right click, long press, Esc, Enter do not leave it). Read checks only; not run in a browser.
+
+## Handoff 3483 — 2026-12-30
+
+`in_3952`: whole-rectangle panels are meshed by `compiler/tin.ts`; **Mesh detail** starts at 20%. typecheck and check_docs pass; check_layers fails as pinned. Checked by reading only; nothing run.

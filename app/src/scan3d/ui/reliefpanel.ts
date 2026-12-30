@@ -84,7 +84,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   };
   const width = box(), thickness = box();
   const sizes = [panelRow(t("Width"), width, unitName("mm")), panelRow(t("Thickness"), thickness, unitName("mm"))];
-  smooth.set(10); fine.set(0); deeper.set(100); coarse.set(SHARES.length - 1);
+  smooth.set(10); fine.set(0); deeper.set(100); coarse.set(SHARES.indexOf(20));
   for (const f of [edges, ground, crisp, even]) f.set(0);
   const triangles = document.createElement("div");
   triangles.style.cssText = `color:${C.faded};text-align:right`;

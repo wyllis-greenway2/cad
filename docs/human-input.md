@@ -16953,3 +16953,8 @@ The mesh of Scan to Impression.
 Spray paint: full colour stickers; its palette button in the bar; a mode left only by its own button; the palette a window as the History list is.
 
 > The sculpt paint tool is quite difficult to use it seems like the sticker itself is not fuller color? it looks kind of washed out after it is applied to the surface. Also the pallet button is not living with the rest of the normal operation buttons, it is off to the right of the screen. Also right clicking to let go of something constantly loses your tool, I think that paint mode would probably want to stay in paint mode and have an exit paint mode button to get out of it similar to sketching. Also I think the menu of the pallet should just use the regular menu like the history menu
+
+## in_3952 — 2026-12-30 — directive
+The answer to whether to build the mesh of Scan to Impression that follows the edges (`in_3951`).
+
+> Build edge mesh
