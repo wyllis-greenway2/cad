@@ -12,7 +12,7 @@ alternative_to:
 
 **Asked (`in_3981`).** When to use the card, how to know what the person has, how to fall back, central or distributed, what to change now and how to write new things.
 
-**Step one is decided and built: `dec_compute_offload`. The rest is still open.**
+**Steps one and two are decided and built: `dec_compute_offload`. The rest is still open.**
 
 **Before step one.** On the card: the view (WebGL2), the paint brush (`paint/ui/gpu.ts`: self-test, then processor on any fault), the scan depth model (`scan3d/platform/depthframe.ts`: WebGPU in a sealed frame, same picture again on the processor on any fault). On the page's own thread: scan image processing (`scan3d/compiler`) and sculpting (`math/sculptmesh.ts`). Each of the two card users probes and falls back its own way.
 

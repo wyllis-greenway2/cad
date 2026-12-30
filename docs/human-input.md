@@ -17191,3 +17191,9 @@ Make entering paint mode faster.
 Asked whether to add the fit brush (tried as a separate page) to the Sculpt tool.
 
 > Add it to Sculpt
+
+## in_3996 — 2026-12-30 — directive
+
+To step two of the proposal of q_compute_offload: scan image processing off the page’s thread.
+
+> Do step two

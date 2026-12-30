@@ -12978,3 +12978,7 @@ Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on
 ## Handoff 3528 — 2026-12-30
 
 `in_3995`: the Fit surface brush is in Sculpt (rewritten from `prototypes/fit-brush/`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** the brush itself, in a browser or in Node. No tests. (Typecheck here reports only `scandepthserver.ts` not finding `onnxruntime-node`, not installed in this container; not from this change.)
+
+## Handoff 3529 — 2026-12-30
+
+Step two of the graphics card plan (`in_3996`, `dec_compute_offload`): Scan to Impression’s surface, mesh, shapes and lines moved to a thread. Not run in a browser, no test written or run. Typecheck reports only `scandepthserver.ts` not finding `onnxruntime-node` (another session’s new package, not installed in this container); docs, i18n and words clean.
