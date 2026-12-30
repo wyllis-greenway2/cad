@@ -7451,4 +7451,10 @@ export const BN: Record<string, string> = {
   "Roundness": "গোলভাব",
   "Ridge: drag further along it": "শৈলশিরা: এর বরাবর আরও টানুন",
   "Ridge: no two sides meet under the drag": "শৈলশিরা: টানের নিচে দুটি পাশ মেলেনি",
+  "Smooth form": "মসৃণ গড়ন",
+  "Breadth": "প্রসার",
+  "Smooth whole body": "পুরো বডি মসৃণ করুন",
+  "Smoothing the whole body…": "পুরো বডি মসৃণ হচ্ছে…",
+  "Smooth form: brush the body first, then press again": "মসৃণ গড়ন: আগে বডিতে ব্রাশ করুন, তারপর আবার চাপুন",
+  "The whole body is smoothed once: press again for more": "পুরো বডি একবার মসৃণ হলো: আরও চাইলে আবার চাপুন",
 };

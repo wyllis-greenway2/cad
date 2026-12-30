@@ -41,6 +41,12 @@ function least(terms: number[][], target: number[], w: number[], ridge = 0): num
   return solve(m, r);
 }
 
+/** The height at the middle of the cubic fitted to heights `h` at places (x, y), weights `w`; null when it cannot be told. */
+export function cubicAtMiddle(x: number[], y: number[], h: number[], w: number[]): number | null {
+  const s = least(x.map((a, i) => { const b = y[i]!; return [1, a, b, a * a, a * b, b * b, a * a * a, a * a * b, a * b * b, b * b * b]; }), h, w, 1e-4);
+  return s ? s[0]! : null;
+}
+
 /** The sum of the weighted outer products of some directions. */
 function spread(of: Vec[], w: number[]): number[][] {
   const m = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];

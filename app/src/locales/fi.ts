@@ -7451,4 +7451,10 @@ export const FI: Record<string, string> = {
   "Roundness": "Pyöreys",
   "Ridge: drag further along it": "Harjanne: vedä pidemmälle sitä pitkin",
   "Ridge: no two sides meet under the drag": "Harjanne: vedon alla ei kohtaa kaksi sivua",
+  "Smooth form": "Tasainen muoto",
+  "Breadth": "Leveys",
+  "Smooth whole body": "Tasoita koko kappale",
+  "Smoothing the whole body…": "Tasoitetaan koko kappaletta…",
+  "Smooth form: brush the body first, then press again": "Tasainen muoto: sivele ensin kappaletta ja paina uudelleen",
+  "The whole body is smoothed once: press again for more": "Koko kappale tasoitettu kerran: paina uudelleen lisää",
 };

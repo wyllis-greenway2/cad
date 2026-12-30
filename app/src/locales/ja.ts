@@ -7451,4 +7451,10 @@ export const JA: Record<string, string> = {
   "Roundness": "丸み",
   "Ridge: drag further along it": "稜線：もっと長くなぞってください",
   "Ridge: no two sides meet under the drag": "稜線：なぞった所で2面が交わっていません",
+  "Smooth form": "なめらかな形",
+  "Breadth": "広さ",
+  "Smooth whole body": "全体をなめらかに",
+  "Smoothing the whole body…": "全体をなめらかにしています…",
+  "Smooth form: brush the body first, then press again": "なめらかな形：先にボディをなぞってから、もう一度押してください",
+  "The whole body is smoothed once: press again for more": "全体を1回なめらかにしました。もう一度押すと続けます",
 };

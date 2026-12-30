@@ -7451,4 +7451,10 @@ export const ZH: Record<string, string> = {
   "Roundness": "圆度",
   "Ridge: drag further along it": "脊线：请沿着它拖得更长",
   "Ridge: no two sides meet under the drag": "脊线：拖动处没有两个相交的面",
+  "Smooth form": "平滑形体",
+  "Breadth": "广度",
+  "Smooth whole body": "平滑整个实体",
+  "Smoothing the whole body…": "正在平滑整个实体…",
+  "Smooth form: brush the body first, then press again": "平滑形体：请先在实体上刷一下，再按一次",
+  "The whole body is smoothed once: press again for more": "整个实体已平滑一次：再按可继续",
 };

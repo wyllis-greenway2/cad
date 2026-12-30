@@ -7451,4 +7451,10 @@ export const TR: Record<string, string> = {
   "Roundness": "Yuvarlaklık",
   "Ridge: drag further along it": "Sırt: boyunca daha uzun sürükleyin",
   "Ridge: no two sides meet under the drag": "Sırt: sürüklenen yerde iki yüz birleşmiyor",
+  "Smooth form": "Düzgün biçim",
+  "Breadth": "Genişlik",
+  "Smooth whole body": "Tüm gövdeyi düzelt",
+  "Smoothing the whole body…": "Tüm gövde düzeltiliyor…",
+  "Smooth form: brush the body first, then press again": "Düzgün biçim: önce gövdeye fırça sürün, sonra yine basın",
+  "The whole body is smoothed once: press again for more": "Tüm gövde bir kez düzeltildi: daha fazlası için yine basın",
 };

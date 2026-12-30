@@ -7451,4 +7451,10 @@ export const SV: Record<string, string> = {
   "Roundness": "Rundning",
   "Ridge: drag further along it": "Ås: dra längre längs den",
   "Ridge: no two sides meet under the drag": "Ås: inga två sidor möts under draget",
+  "Smooth form": "Jämn form",
+  "Breadth": "Bredd",
+  "Smooth whole body": "Jämna ut hela kroppen",
+  "Smoothing the whole body…": "Jämnar ut hela kroppen…",
+  "Smooth form: brush the body first, then press again": "Jämn form: pensla på kroppen först och tryck igen",
+  "The whole body is smoothed once: press again for more": "Hela kroppen utjämnad en gång: tryck igen för mer",
 };

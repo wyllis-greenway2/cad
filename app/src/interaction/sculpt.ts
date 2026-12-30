@@ -5,7 +5,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type FitChoice, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
+import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, smoothWhole, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type FitChoice, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
 import { sharpEdged } from "../math/rounded.ts";
 import { packShells, unpackShells } from "./enginefiles.ts";
 
@@ -76,6 +76,8 @@ export interface Sculpting {
   grab(at: Point, radius: number, detail: Detail, mirror: MirrorAxes): void;
   /** draws what is held this far from where it was taken */
   drag(by: Point): void;
+  /** one pass of Smooth form over the whole body, as a stroke of its own; false when there is no body to do it to or nothing moved */
+  smoothAll?(reach: number, strength: number): boolean;
   /** why the stroke just over did nothing, when it can be said */
   why?(): "short" | "nosides" | undefined;
   /** the stroke is over; whether it changed anything */
@@ -140,6 +142,7 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
     },
     drag(by) { grabTo(mesh, held(by)); },
     why: () => mesh.unridged,
+    smoothAll(reach, strength) { end(); beginStroke(mesh); smoothWhole(mesh, reach, strength); return end(); },
     end: () => end(),
     abort() { const again = undone.slice(); if (end()) { undoStroke(mesh, strokes.pop()!); changed--; } undone.splice(0, undone.length, ...again); }, // (a touch given up, as for a zoom with two fingers, leaves Redo as it was)
     undo() {
@@ -279,6 +282,16 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined, open
     },
     drag(by) { current?.drag(by); },
     why: () => current?.why?.(),
+    smoothAll(reach, strength) {
+      end();
+      // (the body the brush was last on, or the only one there is)
+      let job = current;
+      if (!job && answer.bodies!.length === 1) { job = openBody(answer.bodies![0]!.id); if (job) { open.set(answer.bodies![0]!.id, job); current = job; still = null; } }
+      if (!job?.smoothAll?.(reach, strength)) return false;
+      locked = job;
+      strokes.push([job]); undone.length = 0;
+      return true;
+    },
     end,
     net: () => current?.net?.() ?? null,
     abort() { if (stroke) for (const j of stroke) j.abort(); stroke = null; if (!strokes.length && !undone.length) locked = null; }, // (a touch given up before anything was done holds no body)

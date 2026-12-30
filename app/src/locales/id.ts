@@ -7451,4 +7451,10 @@ export const ID: Record<string, string> = {
   "Roundness": "Kebulatan",
   "Ridge: drag further along it": "Punggung: seret lebih jauh sepanjangnya",
   "Ridge: no two sides meet under the drag": "Punggung: tak ada dua sisi yang bertemu di sini",
+  "Smooth form": "Bentuk halus",
+  "Breadth": "Keluasan",
+  "Smooth whole body": "Haluskan seluruh bodi",
+  "Smoothing the whole body…": "Menghaluskan seluruh bodi…",
+  "Smooth form: brush the body first, then press again": "Bentuk halus: sapu bodi dulu, lalu tekan lagi",
+  "The whole body is smoothed once: press again for more": "Seluruh bodi dihaluskan sekali: tekan lagi untuk lebih",
 };

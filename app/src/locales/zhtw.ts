@@ -7451,4 +7451,10 @@ export const ZHTW: Record<string, string> = {
   "Roundness": "圓度",
   "Ridge: drag further along it": "脊線：請沿著它拖得更長",
   "Ridge: no two sides meet under the drag": "脊線：拖動處沒有兩個相交的面",
+  "Smooth form": "平滑形體",
+  "Breadth": "廣度",
+  "Smooth whole body": "平滑整個實體",
+  "Smoothing the whole body…": "正在平滑整個實體…",
+  "Smooth form: brush the body first, then press again": "平滑形體：請先在實體上刷一下，再按一次",
+  "The whole body is smoothed once: press again for more": "整個實體已平滑一次：再按可繼續",
 };

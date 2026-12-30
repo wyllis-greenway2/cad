@@ -7,7 +7,7 @@ import { C, LAYER, SHADOW, SPACE, fontOf } from "../shared/style.ts";
 import { settings } from "../shared/settings.ts";
 import { t } from "../shared/i18n.ts";
 
-type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "fit" | "line";
+type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "fit" | "form" | "line";
 /** `size`: the brush's radius on the screen, px; `over`: the brush's radius over the finest edge of its triangles (more is finer). */
 export interface BrushChoice { brush: Tool; size: number; strength: number; over: number; mirror: [boolean, boolean, boolean]; wire: boolean; /** the Fit brush's own settings */ fit: FitChoice }
 
@@ -15,6 +15,7 @@ const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "add", icon: "brushAdd", label: "Add material" }, { id: "sub", icon: "brushSub", label: "Remove material" },
   { id: "smooth", icon: "brushSmooth", label: "Smooth" }, { id: "flat", icon: "brushFlat", label: "Flatten" },
   { id: "fit", icon: "brushFit", label: "Smooth curve" },
+  { id: "form", icon: "brushForm", label: "Smooth form" },
   { id: "grab", icon: "brushGrab", label: "Grab" }, { id: "inflate", icon: "brushInflate", label: "Inflate" },
   { id: "crease", icon: "brushCrease", label: "Crease" }, { id: "pinch", icon: "brushPinch", label: "Pinch" },
   { id: "line", icon: "brushLine", label: "Add line" },
@@ -44,8 +45,8 @@ export function createClayButton(press: () => void) {
   };
 }
 
-export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
-  const choice: BrushChoice = { brush: "add", size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, fit: { shape: "auto", keep: false, round: 0 } };
+export function createSculptBar(host: HTMLElement, say: { changed(): void; /** Smooth form over the whole body */ smoothAll(): void }) {
+  const choice: BrushChoice = { brush: "add", size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, fit: { shape: "auto", keep: false, round: 0, broad: 5 } };
 
   const panel = (): HTMLDivElement => {
     const el = document.createElement("div");
@@ -132,6 +133,23 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
     const names = [["auto", "Auto"], ["flat", "Flat"], ["cylinder", "Cylinder"], ["ball", "Ball"], ["sheet", "Curved sheet"], ["ridge", "Ridge"]] as const;
     choiceRow(shapes, names.map(([id, text]) => ({ id, text, title: "", on: choice.fit.shape === id })), (id) => { choice.fit.shape = id as FitChoice["shape"]; refresh(); });
   };
+  // Smooth form's own: how broad the patches are, and the whole body at once
+  const formRows = document.createElement("div");
+  formRows.style.cssText = `display:none;flex-direction:column;gap:${SPACE.close}`;
+  const wide = document.createElement("label");
+  wide.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:${SPACE.loose};min-height:${BAR_BTN}px`;
+  const wideName = document.createElement("span");
+  wideName.textContent = "Breadth";
+  const breadth = document.createElement("input");
+  breadth.type = "range"; breadth.min = "2"; breadth.max = "15"; breadth.step = "1"; breadth.value = "5"; // (mm)
+  breadth.style.cssText = `width:170px;accent-color:${C.teal}`;
+  breadth.addEventListener("input", () => { choice.fit.broad = Number(breadth.value); });
+  breadth.addEventListener("pointerup", () => breadth.blur());
+  wide.append(wideName, breadth);
+  const all = textButton("Smooth whole body", {});
+  all.addEventListener("click", () => say.smoothAll());
+  formRows.append(wide, all);
+  set.append(formRows);
   const mirror = document.createElement("div");
   mirror.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};min-height:${BAR_BTN}px`;
   const mirrorName = document.createElement("span");
@@ -156,6 +174,7 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
     axes.forEach((b, k) => lit(b, choice.mirror[k]! && !b.disabled));
     for (const p of picks) lit(p.b, p.id === choice.brush);
     fitRows.style.display = choice.brush === "fit" ? "flex" : "none";
+    formRows.style.display = choice.brush === "form" ? "flex" : "none";
     drawShapes();
     lit(keep, choice.fit.keep);
     const ridge = choice.fit.shape === "ridge";

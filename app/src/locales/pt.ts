@@ -7451,4 +7451,10 @@ export const PT: Record<string, string> = {
   "Roundness": "Arredondamento",
   "Ridge: drag further along it": "Crista: arraste mais ao longo dela",
   "Ridge: no two sides meet under the drag": "Crista: não há dois lados se encontrando aqui",
+  "Smooth form": "Forma suave",
+  "Breadth": "Amplitude",
+  "Smooth whole body": "Suavizar o corpo todo",
+  "Smoothing the whole body…": "Suavizando o corpo todo…",
+  "Smooth form: brush the body first, then press again": "Forma suave: passe o pincel no corpo e pressione de novo",
+  "The whole body is smoothed once: press again for more": "Corpo suavizado uma vez: pressione de novo para mais",
 };

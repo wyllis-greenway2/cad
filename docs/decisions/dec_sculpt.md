@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669, in_3674, in_3676, in_3677, in_3680, in_3682, in_3719, in_3725, in_3729, in_3730, in_3995, in_4009, in_4012
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669, in_3674, in_3676, in_3677, in_3680, in_3682, in_3719, in_3725, in_3729, in_3730, in_3995, in_4009, in_4012, in_4015
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -118,6 +118,8 @@ In either brush tool, the first body the brush touches is the only one until Don
 **Ridge (`in_4009`):** a surface choice of Fit surface. One drag along a ridge or groove, worked on release: each side is fitted as its own sheet with the crest left out, the spine is where they cross, and Roundness softens the meeting (0 to 6 mm). The numbers are the AI's (`math/ridge.ts`).
 
 **Now named Smooth curve (`in_4012`).** A sharp edge under the brush is found from the ways the triangles face, and each side is smoothed by itself so the edge is not rounded over. Ridge goes the whole way from 40 % strength up.
+
+**Smooth form (`in_4015`):** a sixth brush. Each point is drawn onto a cubic patch fitted to the points round it, so bumps go and the shape keeps its size; a sharp edge is left alone. It splits and joins no triangle. Its settings: Breadth (how far a patch looks, 2 to 15 mm) and **Smooth whole body**, one pass an undo step. The numbers are the AI's.
 
 ## Rationale
 

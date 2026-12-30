@@ -7451,4 +7451,10 @@ export const KO: Record<string, string> = {
   "Roundness": "둥글기",
   "Ridge: drag further along it": "능선: 더 길게 끌어 주세요",
   "Ridge: no two sides meet under the drag": "능선: 끈 자리에 만나는 두 면이 없습니다",
+  "Smooth form": "매끄러운 형태",
+  "Breadth": "범위",
+  "Smooth whole body": "바디 전체 다듬기",
+  "Smoothing the whole body…": "바디 전체를 다듬는 중…",
+  "Smooth form: brush the body first, then press again": "매끄러운 형태: 먼저 바디에 브러시한 뒤 다시 누르세요",
+  "The whole body is smoothed once: press again for more": "바디 전체를 한 번 다듬었습니다. 더 하려면 다시 누르세요",
 };
