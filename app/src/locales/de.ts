@@ -7461,4 +7461,12 @@ export const DE: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "Glatte Form: erst den Körper bepinseln, dann erneut drücken",
   "The whole body is smoothed once: press again for more": "Ganzer Körper einmal geglättet: für mehr erneut drücken",
   "Surface tension": "Oberflächenspannung",
+  "Polish": "Polieren",
+  "Rebuild blend": "Übergang neu aufbauen",
+  "Wave length": "Wellenlänge",
+  "Polish whole body": "Ganzen Körper polieren",
+  "Polishing the whole body…": "Ganzer Körper wird poliert…",
+  "Polish: brush the body first, then press again": "Polieren: erst den Körper bepinseln, dann erneut drücken",
+  "The whole body is polished: press again for more": "Ganzer Körper poliert: für mehr erneut drücken",
+  "Rebuild blend: paint a smaller area": "Übergang neu aufbauen: einen kleineren Bereich bemalen",
 };

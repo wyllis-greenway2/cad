@@ -7461,4 +7461,12 @@ export const NL: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "Vloeiende vorm: borstel eerst het lichaam en druk opnieuw",
   "The whole body is smoothed once: press again for more": "Heel lichaam eenmaal gladgemaakt: druk opnieuw voor meer",
   "Surface tension": "Oppervlaktespanning",
+  "Polish": "Polijsten",
+  "Rebuild blend": "Overgang herbouwen",
+  "Wave length": "Golflengte",
+  "Polish whole body": "Heel lichaam polijsten",
+  "Polishing the whole body…": "Heel lichaam wordt gepolijst…",
+  "Polish: brush the body first, then press again": "Polijsten: borstel eerst het lichaam en druk opnieuw",
+  "The whole body is polished: press again for more": "Heel lichaam gepolijst: druk opnieuw voor meer",
+  "Rebuild blend: paint a smaller area": "Overgang herbouwen: verf een kleiner gebied",
 };

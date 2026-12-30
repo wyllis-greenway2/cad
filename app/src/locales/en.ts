@@ -7461,4 +7461,12 @@ export const EN: readonly string[] = [
   "Smooth form: brush the body first, then press again",
   "The whole body is smoothed once: press again for more",
   "Surface tension",
+  "Polish",
+  "Rebuild blend",
+  "Wave length",
+  "Polish whole body",
+  "Polishing the whole body…",
+  "Polish: brush the body first, then press again",
+  "The whole body is polished: press again for more",
+  "Rebuild blend: paint a smaller area",
 ];

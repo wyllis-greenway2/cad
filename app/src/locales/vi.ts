@@ -7461,4 +7461,12 @@ export const VI: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "Hình mượt: quét lên khối trước rồi nhấn lại",
   "The whole body is smoothed once: press again for more": "Đã làm mượt cả khối một lần: nhấn lại để thêm",
   "Surface tension": "Sức căng bề mặt",
+  "Polish": "Đánh bóng",
+  "Rebuild blend": "Dựng lại chỗ nối",
+  "Wave length": "Độ dài sóng",
+  "Polish whole body": "Đánh bóng cả khối",
+  "Polishing the whole body…": "Đang đánh bóng cả khối…",
+  "Polish: brush the body first, then press again": "Đánh bóng: quét lên khối trước rồi nhấn lại",
+  "The whole body is polished: press again for more": "Đã đánh bóng cả khối: nhấn lại để thêm",
+  "Rebuild blend: paint a smaller area": "Dựng lại chỗ nối: tô một vùng nhỏ hơn",
 };

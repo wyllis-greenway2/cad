@@ -7461,4 +7461,12 @@ export const ES: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "Forma suave: primero pinta el cuerpo y pulsa otra vez",
   "The whole body is smoothed once: press again for more": "Cuerpo suavizado una vez: pulsa otra vez para más",
   "Surface tension": "Tensión superficial",
+  "Polish": "Pulir",
+  "Rebuild blend": "Rehacer transición",
+  "Wave length": "Longitud de onda",
+  "Polish whole body": "Pulir todo el cuerpo",
+  "Polishing the whole body…": "Puliendo todo el cuerpo…",
+  "Polish: brush the body first, then press again": "Pulir: primero pinta el cuerpo y pulsa otra vez",
+  "The whole body is polished: press again for more": "Cuerpo pulido: pulsa otra vez para más",
+  "Rebuild blend: paint a smaller area": "Rehacer transición: pinta una zona más pequeña",
 };

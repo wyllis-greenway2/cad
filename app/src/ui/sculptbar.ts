@@ -7,7 +7,7 @@ import { C, LAYER, SHADOW, SPACE, fontOf } from "../shared/style.ts";
 import { settings } from "../shared/settings.ts";
 import { t } from "../shared/i18n.ts";
 
-type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "fit" | "form" | "tension" | "line";
+type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "fit" | "form" | "tension" | "polish" | "rebuild" | "line";
 /** `size`: the brush's radius on the screen, px; `over`: the brush's radius over the finest edge of its triangles (more is finer). */
 export interface BrushChoice { /** no brush in hand: the pointer only looks */ empty: boolean; brush: Tool; size: number; strength: number; over: number; mirror: [boolean, boolean, boolean]; wire: boolean; /** the Fit brush's own settings */ fit: FitChoice }
 
@@ -17,6 +17,8 @@ const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "fit", icon: "brushFit", label: "Smooth curve" },
   { id: "form", icon: "brushForm", label: "Smooth form" },
   { id: "tension", icon: "brushTension", label: "Surface tension" },
+  { id: "polish", icon: "brushPolish", label: "Polish" },
+  { id: "rebuild", icon: "brushRebuild", label: "Rebuild blend" },
   { id: "grab", icon: "brushGrab", label: "Grab" }, { id: "inflate", icon: "brushInflate", label: "Inflate" },
   { id: "crease", icon: "brushCrease", label: "Crease" }, { id: "pinch", icon: "brushPinch", label: "Pinch" },
   { id: "line", icon: "brushLine", label: "Add line" },
@@ -46,9 +48,9 @@ export function createClayButton(press: () => void) {
   };
 }
 
-export function createSculptBar(host: HTMLElement, say: { changed(): void; /** Smooth form over the whole body */ smoothAll(): void; /** out of the mode, keeping what was made */ exit(): void }) {
+export function createSculptBar(host: HTMLElement, say: { changed(): void; /** Smooth form or Polish over the whole body */ wholeBody(brush: "form" | "polish"): void; /** out of the mode, keeping what was made */ exit(): void }) {
   let picked: Tool = "add";
-  const choice: BrushChoice = { empty: false, get brush() { return picked; }, set brush(v) { picked = v; this.empty = false; }, size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, fit: { shape: "auto", keep: false, round: 0, broad: 5 } };
+  const choice: BrushChoice = { empty: false, get brush() { return picked; }, set brush(v) { picked = v; this.empty = false; }, size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, fit: { shape: "auto", keep: false, round: 0, broad: 5, wave: 20 } };
 
   const panel = (): HTMLDivElement => {
     const el = document.createElement("div");
@@ -153,9 +155,26 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
   breadth.addEventListener("pointerup", () => breadth.blur());
   wide.append(wideName, breadth);
   const all = textButton("Smooth whole body", {});
-  all.addEventListener("click", () => say.smoothAll());
+  all.addEventListener("click", () => say.wholeBody("form"));
   formRows.append(wide, all);
   set.append(formRows);
+  // Polish's own: the longest waves it takes out, and the whole body at once
+  const polishRows = document.createElement("div");
+  polishRows.style.cssText = `display:none;flex-direction:column;gap:${SPACE.close}`;
+  const waves = document.createElement("label");
+  waves.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:${SPACE.loose};min-height:${BAR_BTN}px`;
+  const wavesName = document.createElement("span");
+  wavesName.textContent = "Wave length";
+  const wave = document.createElement("input");
+  wave.type = "range"; wave.min = "5"; wave.max = "40"; wave.step = "1"; wave.value = "20"; // (mm)
+  wave.style.cssText = `width:170px;accent-color:${C.teal}`;
+  wave.addEventListener("input", () => { choice.fit.wave = Number(wave.value); });
+  wave.addEventListener("pointerup", () => wave.blur());
+  waves.append(wavesName, wave);
+  const shine = textButton("Polish whole body", {});
+  shine.addEventListener("click", () => say.wholeBody("polish"));
+  polishRows.append(waves, shine);
+  set.append(polishRows);
   const mirror = document.createElement("div");
   mirror.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};min-height:${BAR_BTN}px`;
   const mirrorName = document.createElement("span");
@@ -181,6 +200,7 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     for (const p of picks) lit(p.b, !choice.empty && p.id === choice.brush);
     fitRows.style.display = choice.brush === "fit" ? "flex" : "none";
     formRows.style.display = choice.brush === "form" ? "flex" : "none";
+    polishRows.style.display = choice.brush === "polish" ? "flex" : "none";
     drawShapes();
     lit(keep, choice.fit.keep);
     const ridge = choice.fit.shape === "ridge";
@@ -188,7 +208,7 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     soft.style.display = ridge ? "flex" : "none";
     if (drawnTool === choice.brush) return;
     drawnTool = choice.brush;
-    strength.parentElement!.style.display = choice.brush === "grab" ? "none" : "flex"; // (a grab follows the pointer all the way)
+    strength.parentElement!.style.display = choice.brush === "grab" || choice.brush === "rebuild" ? "none" : "flex"; // (a grab follows the pointer all the way)
     const tool = TOOLS.find((x) => x.id === choice.brush)!;
     toolButton.innerHTML = iconSvg(tool.icon);
     toolButton.title = tool.label;

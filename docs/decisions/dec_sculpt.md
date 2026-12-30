@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669, in_3674, in_3676, in_3677, in_3680, in_3682, in_3719, in_3725, in_3729, in_3730, in_3995, in_4009, in_4012, in_4015, in_4020
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669, in_3674, in_3676, in_3677, in_3680, in_3682, in_3719, in_3725, in_3729, in_3730, in_3995, in_4009, in_4012, in_4015, in_4020, in_4029
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -122,6 +122,8 @@ In either brush tool, the first body the brush touches is the only one until Don
 **Smooth form (`in_4015`):** a sixth brush. Each point is drawn onto a cubic patch fitted to the points round it, so bumps go and the shape keeps its size; a sharp edge is left alone. It splits and joins no triangle. Its settings: Breadth (how far a patch looks, 2 to 15 mm) and **Smooth whole body**, one pass an undo step. The numbers are the AI's.
 
 **Surface tension (`in_4020`):** a brush. The facings of the triangles under it are run into one another and the points moved to suit, the volume held. It spares no edge, and thin or oval sections turn rounder the longer it is held. It splits and joins no triangle. The numbers are the AI's.
+
+**Polish and Rebuild blend (`in_4029`):** two brushes. **Polish** evens out how the surface bends (waves in the curvature shorter than Wave length, 5 to 40 mm, go), moves a point at most 0.6 mm a stroke, leaves sharp edges, and has **Polish whole body**. **Rebuild blend** is painted over a lumpy join: on release the triangles there are made even and the surface is solved for again from what is round it, so what was in the area, sharp edges too, is replaced. The numbers are the AI's.
 
 ## Rationale
 

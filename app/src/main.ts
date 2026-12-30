@@ -2610,20 +2610,20 @@ async function carveFlow() {
 // Sculpting (`dec_sculpt`): the view itself is brushed, with a bar for the brushes; Done makes one History step. While it is on, the model is only looked at.
 let sculptJob: Sculpting | null = null;
 let slashing: { from: number; trim?: boolean } | null = null; // (`trim`: the same hand on the model, drawing a traced trim, `dec_traced_trim`)
-let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number; aim: [number, number]; radius?: number; /** a grab: the point taken hold of and the way the eye looked */ hold?: { at: Vec3; n: Vec3 } } | null = null;
+let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number; aim: [number, number]; radius?: number; /** a rebuild: where it has painted, shown until the pointer is lifted */ trail?: [number, number, number][]; /** a grab: the point taken hold of and the way the eye looked */ hold?: { at: Vec3; n: Vec3 } } | null = null;
 let sculptSizing: { x: number; from: number } | null = null; // (F pressed: the pointer's way across sets the brush's size until a press or F again)
 let sculptPress: Extract<RawInput, { id: number }> | null = null; // (a press beside the mesh, or under the other finger: the view's)
-const sculptBar = createSculptBar(document.body, { changed: () => sculptDraw(), smoothAll: () => sculptSmoothAll(), exit: () => { sculptDone(); } });
-/** Smooth form over the whole body: said first, since a large one takes some seconds, in which the page does not answer. */
-function sculptSmoothAll(): void {
+const sculptBar = createSculptBar(document.body, { changed: () => sculptDraw(), wholeBody: (brush) => sculptWholeBody(brush), exit: () => { sculptDone(); } });
+/** Smooth form or Polish over the whole body: said first, since a large one takes some seconds, in which the page does not answer. */
+function sculptWholeBody(brush: "form" | "polish"): void {
   if (!sculptJob || sculptStroke) return;
-  say("Smoothing the whole body…");
+  say(brush === "form" ? "Smoothing the whole body…" : "Polishing the whole body…");
   setTimeout(() => {
     if (!sculptJob || sculptStroke) return;
     const c = sculptBar.choice;
-    if (!sculptJob.smoothAll?.(c.fit.broad, c.strength)) return say("Smooth form: brush the body first, then press again");
+    if (!sculptJob.wholeBody?.(brush, c.strength, c.fit)) return say(brush === "form" ? "Smooth form: brush the body first, then press again" : "Polish: brush the body first, then press again");
     sculptDraw(); keepDraft(); dirty = true;
-    say("The whole body is smoothed once: press again for more");
+    say(brush === "form" ? "The whole body is smoothed once: press again for more" : "The whole body is polished: press again for more");
   }, 50);
 }
 /** Where the pointer last was over the view (for the brush's disc, which follows a zoom too), and the radius on the model of the stroke being made. */
@@ -3158,7 +3158,11 @@ function sculptRing(x: number, y: number): void {
   if (!at) return sculptRingOff();
   const radius = sculptStroke?.radius ?? brushRadius(at);
   const others = sculptJob!.mirrored(at as [number, number, number], radius, sculptBar.choice.mirror);
-  view.setBrush([{ at, radius }, ...others.map((o) => ({ at: o, radius }))]);
+  const painted = sculptStroke?.brush === "rebuild" ? (sculptStroke.trail ??= []) : null;
+  if (painted && (!painted.length || Math.hypot(...painted[painted.length - 1]!.map((x, k) => x - at[k]!)) > radius * 0.5)) painted.push([...at] as [number, number, number]);
+  // (there are discs for eight places: along a longer painted way, ones spread over it are shown)
+  const shown = painted ? painted.filter((_, i) => i % Math.max(1, Math.ceil(painted.length / 7)) === 0) : [];
+  view.setBrush([{ at, radius }, ...others.map((o) => ({ at: o, radius })), ...shown.map((o) => ({ at: o, radius }))]);
   dirty = true;
 }
 function sculptRingOff(): void { view.setBrush([]); dirty = true; }
@@ -3261,7 +3265,7 @@ function sculptInput(raw: RawInput): boolean {
   if (sculptStroke.hold && sculptStroke.moved < 3) sculptJob.abort(); else sculptJob.end(); // (a grab not drawn anywhere is nothing done)
   sculptStroke = null; sculptPress = null; sculptDraw(); keepDraft();
   const unridged = sculptJob.why?.(); // (a ridge is worked only now, so only now can it be said that there was none)
-  if (unridged) say(unridged === "short" ? "Ridge: drag further along it" : "Ridge: no two sides meet under the drag");
+  if (unridged) say(unridged === "wide" ? "Rebuild blend: paint a smaller area" : unridged === "short" ? "Ridge: drag further along it" : "Ridge: no two sides meet under the drag");
   if (raw.device === "touch") { sculptPointer = null; sculptRingOff(); }
   return true;
 }

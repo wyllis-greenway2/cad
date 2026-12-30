@@ -7461,4 +7461,12 @@ export const ZH: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "平滑形体：请先在实体上刷一下，再按一次",
   "The whole body is smoothed once: press again for more": "整个实体已平滑一次：再按可继续",
   "Surface tension": "表面张力",
+  "Polish": "抛光",
+  "Rebuild blend": "重建过渡面",
+  "Wave length": "波长",
+  "Polish whole body": "抛光整个实体",
+  "Polishing the whole body…": "正在抛光整个实体…",
+  "Polish: brush the body first, then press again": "抛光：请先在实体上刷一下，再按一次",
+  "The whole body is polished: press again for more": "整个实体已抛光：再按可继续",
+  "Rebuild blend: paint a smaller area": "重建过渡面：请涂抹更小的区域",
 };

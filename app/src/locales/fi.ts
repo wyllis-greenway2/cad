@@ -7461,4 +7461,12 @@ export const FI: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "Tasainen muoto: sivele ensin kappaletta ja paina uudelleen",
   "The whole body is smoothed once: press again for more": "Koko kappale tasoitettu kerran: paina uudelleen lisää",
   "Surface tension": "Pintajännitys",
+  "Polish": "Kiillotus",
+  "Rebuild blend": "Rakenna liitos uudelleen",
+  "Wave length": "Aallonpituus",
+  "Polish whole body": "Kiillota koko kappale",
+  "Polishing the whole body…": "Kiillotetaan koko kappaletta…",
+  "Polish: brush the body first, then press again": "Kiillotus: sivele ensin kappaletta ja paina uudelleen",
+  "The whole body is polished: press again for more": "Koko kappale kiillotettu: paina uudelleen lisää",
+  "Rebuild blend: paint a smaller area": "Rakenna liitos uudelleen: maalaa pienempi alue",
 };

@@ -7461,4 +7461,12 @@ export const ID: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "Bentuk halus: sapu bodi dulu, lalu tekan lagi",
   "The whole body is smoothed once: press again for more": "Seluruh bodi dihaluskan sekali: tekan lagi untuk lebih",
   "Surface tension": "Tegangan permukaan",
+  "Polish": "Poles",
+  "Rebuild blend": "Bangun ulang peralihan",
+  "Wave length": "Panjang gelombang",
+  "Polish whole body": "Poles seluruh bodi",
+  "Polishing the whole body…": "Memoles seluruh bodi…",
+  "Polish: brush the body first, then press again": "Poles: sapu bodi dulu, lalu tekan lagi",
+  "The whole body is polished: press again for more": "Seluruh bodi sudah dipoles: tekan lagi untuk lebih",
+  "Rebuild blend: paint a smaller area": "Bangun ulang peralihan: cat area yang lebih kecil",
 };

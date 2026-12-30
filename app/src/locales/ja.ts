@@ -7461,4 +7461,12 @@ export const JA: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "なめらかな形：先にボディをなぞってから、もう一度押してください",
   "The whole body is smoothed once: press again for more": "全体を1回なめらかにしました。もう一度押すと続けます",
   "Surface tension": "表面張力",
+  "Polish": "磨き",
+  "Rebuild blend": "つなぎ目を作り直す",
+  "Wave length": "波の長さ",
+  "Polish whole body": "全体を磨く",
+  "Polishing the whole body…": "全体を磨いています…",
+  "Polish: brush the body first, then press again": "磨き：先にボディをなぞってから、もう一度押してください",
+  "The whole body is polished: press again for more": "全体を磨きました。もう一度押すと続けます",
+  "Rebuild blend: paint a smaller area": "つなぎ目を作り直す：もっと狭い範囲を塗ってください",
 };

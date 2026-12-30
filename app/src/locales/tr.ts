@@ -7461,4 +7461,12 @@ export const TR: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "Düzgün biçim: önce gövdeye fırça sürün, sonra yine basın",
   "The whole body is smoothed once: press again for more": "Tüm gövde bir kez düzeltildi: daha fazlası için yine basın",
   "Surface tension": "Yüzey gerilimi",
+  "Polish": "Cila",
+  "Rebuild blend": "Geçişi yeniden kur",
+  "Wave length": "Dalga boyu",
+  "Polish whole body": "Tüm gövdeyi cilala",
+  "Polishing the whole body…": "Tüm gövde cilalanıyor…",
+  "Polish: brush the body first, then press again": "Cila: önce gövdeye fırça sürün, sonra yine basın",
+  "The whole body is polished: press again for more": "Tüm gövde cilalandı: daha fazlası için yine basın",
+  "Rebuild blend: paint a smaller area": "Geçişi yeniden kur: daha küçük bir alan boyayın",
 };

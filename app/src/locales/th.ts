@@ -7461,4 +7461,12 @@ export const TH: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "รูปทรงเรียบ: ใช้แปรงบนชิ้นงานก่อน แล้วกดอีกครั้ง",
   "The whole body is smoothed once: press again for more": "ทำทั้งชิ้นให้เรียบแล้วหนึ่งรอบ กดอีกครั้งเพื่อเพิ่ม",
   "Surface tension": "แรงตึงผิว",
+  "Polish": "ขัดเงา",
+  "Rebuild blend": "สร้างรอยต่อใหม่",
+  "Wave length": "ความยาวคลื่น",
+  "Polish whole body": "ขัดเงาทั้งชิ้น",
+  "Polishing the whole body…": "กำลังขัดเงาทั้งชิ้น…",
+  "Polish: brush the body first, then press again": "ขัดเงา: ใช้แปรงบนชิ้นงานก่อน แล้วกดอีกครั้ง",
+  "The whole body is polished: press again for more": "ขัดเงาทั้งชิ้นแล้ว กดอีกครั้งเพื่อเพิ่ม",
+  "Rebuild blend: paint a smaller area": "สร้างรอยต่อใหม่: ทาบริเวณที่เล็กลง",
 };

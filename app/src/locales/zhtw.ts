@@ -7461,4 +7461,12 @@ export const ZHTW: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "平滑形體：請先在實體上刷一下，再按一次",
   "The whole body is smoothed once: press again for more": "整個實體已平滑一次：再按可繼續",
   "Surface tension": "表面張力",
+  "Polish": "拋光",
+  "Rebuild blend": "重建過渡面",
+  "Wave length": "波長",
+  "Polish whole body": "拋光整個實體",
+  "Polishing the whole body…": "正在拋光整個實體…",
+  "Polish: brush the body first, then press again": "拋光：請先在實體上刷一下，再按一次",
+  "The whole body is polished: press again for more": "整個實體已拋光：再按可繼續",
+  "Rebuild blend: paint a smaller area": "重建過渡面：請塗抹更小的區域",
 };

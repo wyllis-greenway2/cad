@@ -7461,4 +7461,12 @@ export const KO: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "매끄러운 형태: 먼저 바디에 브러시한 뒤 다시 누르세요",
   "The whole body is smoothed once: press again for more": "바디 전체를 한 번 다듬었습니다. 더 하려면 다시 누르세요",
   "Surface tension": "표면 장력",
+  "Polish": "광내기",
+  "Rebuild blend": "이음부 다시 만들기",
+  "Wave length": "파장",
+  "Polish whole body": "바디 전체 광내기",
+  "Polishing the whole body…": "바디 전체를 광내는 중…",
+  "Polish: brush the body first, then press again": "광내기: 먼저 바디에 브러시한 뒤 다시 누르세요",
+  "The whole body is polished: press again for more": "바디 전체를 광냈습니다. 더 하려면 다시 누르세요",
+  "Rebuild blend: paint a smaller area": "이음부 다시 만들기: 더 작은 영역을 칠하세요",
 };

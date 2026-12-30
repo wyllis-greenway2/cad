@@ -7461,4 +7461,12 @@ export const DA: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "Glat form: pensl først på emnet, og tryk igen",
   "The whole body is smoothed once: press again for more": "Hele emnet er udglattet én gang: tryk igen for mere",
   "Surface tension": "Overfladespænding",
+  "Polish": "Polering",
+  "Rebuild blend": "Genopbyg overgang",
+  "Wave length": "Bølgelængde",
+  "Polish whole body": "Poler hele emnet",
+  "Polishing the whole body…": "Polerer hele emnet…",
+  "Polish: brush the body first, then press again": "Polering: pensl først på emnet, og tryk igen",
+  "The whole body is polished: press again for more": "Hele emnet er poleret: tryk igen for mere",
+  "Rebuild blend: paint a smaller area": "Genopbyg overgang: mal et mindre område",
 };

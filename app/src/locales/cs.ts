@@ -7461,4 +7461,12 @@ export const CS: Record<string, string> = {
   "Smooth form: brush the body first, then press again": "Hladký tvar: nejdřív přejeďte štětcem po tělese a stiskněte znovu",
   "The whole body is smoothed once: press again for more": "Celé těleso jednou vyhlazeno: pro víc stiskněte znovu",
   "Surface tension": "Povrchové napětí",
+  "Polish": "Leštění",
+  "Rebuild blend": "Obnovit přechod",
+  "Wave length": "Délka vln",
+  "Polish whole body": "Vyleštit celé těleso",
+  "Polishing the whole body…": "Leštím celé těleso…",
+  "Polish: brush the body first, then press again": "Leštění: nejdřív přejeďte štětcem po tělese a stiskněte znovu",
+  "The whole body is polished: press again for more": "Celé těleso vyleštěno: pro víc stiskněte znovu",
+  "Rebuild blend: paint a smaller area": "Obnovit přechod: natřete menší plochu",
 };
