@@ -13127,3 +13127,8 @@ The mug in headless Chromium (`in_4031`), the lighter copy forced to stay drawn:
 ## Handoff 3563 — 2026-12-30
 
 `in_4032`: the Zebra stripes switch is in Sculpt (`ui/view.ts`, `ui/sculptbar.ts`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** in a browser, so the shader has never been compiled or seen.
+
+## Handoff 3564 — 2026-12-30
+
+Brainstorm in chat on gaps in the carving research: Celtic, Norse, Baroque, Islamic geometric and Asian styles are thin or missing, and no
+design has yet gone from a plate into the app or onto a machine. Nothing decided. **Run:** check_docs. **Not run:** no tests.
