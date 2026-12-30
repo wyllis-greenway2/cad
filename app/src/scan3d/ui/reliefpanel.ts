@@ -147,11 +147,16 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   const reselect = textButton("Adjust photo", { click: () => say.select() });
   const make = textButton("Make 3D", { tone: "primary", click: () => say.make() });
   // the rows of the part, by what they change; they stay below the photo's own while the part's photo is adjusted
+  // the rows used less, folded away until asked for
+  const rest = document.createElement("div");
+  rest.style.display = "none";
+  let unfolded = false;
+  const more = textButton("More", { click: () => { unfolded = !unfolded; more.textContent = unfolded ? t("Less") : t("More"); rest.style.display = unfolded ? "" : "none"; } });
+  rest.append(sharper.row.el, lines.row.el, even.row.el, ground.row.el, crisp.row.el, edges.row.el, find, drawing, list, rebuildRow.el);
   const ofPanel = [
     sectionTitle(t("Size")), ...sizes.map((r) => r.el),
-    sectionTitle(t("Shape")), deep.row.el, sharper.row.el, lines.row.el, edit, ...editRows, deeper.row.el, even.row.el, ground.row.el, crisp.row.el, fine.row.el,
-    sectionTitle(t("Smooth")), smooth.row.el, edges.row.el,
-    find, drawing, list, rebuildRow.el, coarse.row.el, triangles,
+    sectionTitle(t("Shape")), deep.row.el, deeper.row.el, fine.row.el, smooth.row.el, edit, ...editRows, coarse.row.el, triangles,
+    more, rest,
     sectionTitle(t("View")), colourRow.el, ...looking.els,
   ];
   card.append(panelTitle(t("Scan to Impression")), note, ask, choose, cutRow.el, make, reselect, ...ofPanel, save, buttons);
@@ -222,6 +227,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
       if (!part) triangles.textContent = "";
       ask.style.display = stage === "none" ? "flex" : "none";
       for (const el of ofPanel) el.style.display = part ? "" : "none";
+      rest.style.display = part && unfolded ? "" : "none";
       edit.style.display = part && stage === "made" ? "" : "none";
       if (!(editing && stage === "made")) for (const el of editRows) el.style.display = "none";
       make.style.display = cutRow.el.style.display = stage === "marking" ? "" : "none";

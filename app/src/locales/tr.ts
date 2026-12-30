@@ -7366,6 +7366,8 @@ export const TR: Record<string, string> = {
   "Hexagon": "Altıgen",
   "Across flats": "Anahtar ağzı",
   "Sharp detail": "Keskin ayrıntı",
+  "More": "Diğer",
+  "Less": "Daha az",
   "Carved lines": "Oyma çizgileri",
   "Edit lines": "Çizgileri düzenle",
   "Hide lines": "Çizgileri gizle",

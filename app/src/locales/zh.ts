@@ -7366,6 +7366,8 @@ export const ZH: Record<string, string> = {
   "Hexagon": "六边形",
   "Across flats": "对边宽度",
   "Sharp detail": "清晰细节",
+  "More": "更多",
+  "Less": "收起",
   "Carved lines": "刻线",
   "Edit lines": "编辑线条",
   "Hide lines": "隐藏线条",

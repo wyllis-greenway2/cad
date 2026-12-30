@@ -7366,6 +7366,8 @@ export const FR: Record<string, string> = {
   "Hexagon": "Hexagone",
   "Across flats": "Sur plats",
   "Sharp detail": "Détails nets",
+  "More": "Plus",
+  "Less": "Moins",
   "Carved lines": "Lignes gravées",
   "Edit lines": "Modifier les lignes",
   "Hide lines": "Masquer les lignes",

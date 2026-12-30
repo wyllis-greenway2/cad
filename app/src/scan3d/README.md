@@ -17,7 +17,7 @@ A border whose unit is carved takes its carving from the photo (`compiler/orname
 - A background that is not plain is kept as part of the panel. Holes right through the panel are not cut.
 - A mesh body in the model has no colour.
 
-It all happens in the world view. Scan 3's window asks for a picture: **Upload image**, or a picture dragged and dropped onto the page. The photo lies flat in the view and is only shown: four marks (`ui/cropmarks.ts`) are dragged around the part wanted (laid flat by them), **Remove background** (off by itself) shades
+It all happens in the world view. Scan 3's window asks for a picture: **Upload image**, or a picture dragged and dropped onto the page. The photo stands in the view, upright on the ZX plane and facing the front, and is only shown: four marks (`ui/cropmarks.ts`) are dragged around the part wanted (laid flat by them), **Remove background** (off by itself) shades
 what it would take away, and nothing is made until **Make 3D**. **Fine detail** (starts at
 nothing) adds the light's finer part to the model's shape, cleaned
 (`compiler/detail.ts`: no spikes, smoothed along each ridge, tops levelled), up to 200%, and only in and beside the photo's
@@ -97,3 +97,7 @@ empty answer from the card sends the same picture to the processor. The note und
 The depth is asked first of the server the app came from (`app/scandepthserver.ts`, `/__depth`: a picture's numbers in, the depth's out), which runs
 the model natively with `onnxruntime-node`; where that is not there or fails, the browser reads it as above. A real server takes the same exchange.
 **To remove the folder**, take out this file, its two lines in `vite.config.ts`, `app/.npmrc` and the package too.
+
+The panel is made lying flat and stood upright at the end (`cornered`, `start.ts`): back face towards +y, carving towards the front, lower left
+corner at the origin; the saved GLB stands y-up as glTF has it. The less used rows (Sharp detail, Carved lines, Even depth, Flat background, Crisp
+cuts, Smooth features, Repair) are folded under **More**.

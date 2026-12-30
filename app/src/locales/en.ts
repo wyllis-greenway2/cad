@@ -7366,6 +7366,8 @@ export const EN: readonly string[] = [
   "Hexagon",
   "Across flats",
   "Sharp detail",
+  "More",
+  "Less",
   "Carved lines",
   "Edit lines",
   "Hide lines",

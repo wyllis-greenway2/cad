@@ -7366,6 +7366,8 @@ export const KO: Record<string, string> = {
   "Hexagon": "육각형",
   "Across flats": "맞변 거리",
   "Sharp detail": "선명한 세부",
+  "More": "더보기",
+  "Less": "접기",
   "Carved lines": "새김선",
   "Edit lines": "선 편집",
   "Hide lines": "선 숨기기",

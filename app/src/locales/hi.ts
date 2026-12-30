@@ -7366,6 +7366,8 @@ export const HI: Record<string, string> = {
   "Hexagon": "षट्भुज",
   "Across flats": "फलकों के आर-पार",
   "Sharp detail": "तीखी बारीकी",
+  "More": "अधिक",
+  "Less": "कम",
   "Carved lines": "नक्काशी की रेखाएँ",
   "Edit lines": "रेखाएँ संपादित करें",
   "Hide lines": "रेखाएँ छिपाएँ",

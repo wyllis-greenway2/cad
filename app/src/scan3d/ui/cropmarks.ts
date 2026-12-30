@@ -5,10 +5,10 @@ type Point = [number, number];
 /** Four places in the photo, in its pixels: top left, top right, bottom right, bottom left. */
 type Corners = [Point, Point, Point, Point];
 /** How the view and the page meet. */
-export interface Seen { /** where on the page a point of the world is */ project(p: [number, number, number]): Point; /** the point of the level plane at height `z` under a place on the page */ onPlane(x: number, y: number, z: number): Point | null }
+export interface Seen { /** where on the page a point of the world is */ project(p: [number, number, number]): Point; /** the x and z of the point of the upright plane at `at` along y under a place on the page */ onWall(x: number, y: number, at: number): Point | null }
 export interface Lying {
-  /** the photo's size in its pixels, and in the world: it lies from the origin, flat at height `z` */
-  photo: Point; size: Point; z: number;
+  /** the photo's size in its pixels, and in the world: it stands from the origin, upright at `y` */
+  photo: Point; size: Point; y: number;
   corners: Corners;
   /** what would be taken away, as four-cornered patches in the photo's pixels */
   patches: Point[][];
@@ -42,7 +42,7 @@ export function createCropMarks(host: HTMLElement, seen: Seen) {
     g.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); dragged = n; lying?.grabbed(); g.setPointerCapture(e.pointerId); });
     g.addEventListener("pointermove", (e) => {
       if (dragged !== n || !lying) return;
-      const at = seen.onPlane(e.clientX, e.clientY, lying.z);
+      const at = seen.onWall(e.clientX, e.clientY, lying.y);
       if (!at) return;
       const { photo: [pw, ph], size: [w, h] } = lying;
       lying.corners[n] = [Math.min(pw - 1, Math.max(0, (at[0] / w) * (pw - 1))), Math.min(ph - 1, Math.max(0, (1 - at[1] / h) * (ph - 1)))];
@@ -55,8 +55,8 @@ export function createCropMarks(host: HTMLElement, seen: Seen) {
   function draw(): void {
     if (!lying) return;
     frame = requestAnimationFrame(draw);
-    const { photo: [pw, ph], size: [w, h], z, corners, patches } = lying;
-    const at = ([x, y]: Point): Point => seen.project([(x / (pw - 1)) * w, (1 - y / (ph - 1)) * h, z]);
+    const { photo: [pw, ph], size: [w, h], y: wall, corners, patches } = lying;
+    const at = ([x, y]: Point): Point => seen.project([(x / (pw - 1)) * w, wall, (1 - y / (ph - 1)) * h]);
     const four = corners.map(at), key = `${four.join(" ")}|${patches.length}`;
     if (key === drawn) return;
     drawn = key;

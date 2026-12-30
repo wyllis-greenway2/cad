@@ -7366,6 +7366,8 @@ export const SV: Record<string, string> = {
   "Hexagon": "Sexkant",
   "Across flats": "Nyckelvidd",
   "Sharp detail": "Skarpa detaljer",
+  "More": "Mer",
+  "Less": "Mindre",
   "Carved lines": "Skurna linjer",
   "Edit lines": "Redigera linjer",
   "Hide lines": "Dölj linjer",

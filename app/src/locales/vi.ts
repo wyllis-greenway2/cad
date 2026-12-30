@@ -7366,6 +7366,8 @@ export const VI: Record<string, string> = {
   "Hexagon": "Lục giác",
   "Across flats": "Khoảng cách hai mặt",
   "Sharp detail": "Chi tiết sắc nét",
+  "More": "Thêm",
+  "Less": "Thu gọn",
   "Carved lines": "Đường khắc",
   "Edit lines": "Sửa đường nét",
   "Hide lines": "Ẩn đường nét",

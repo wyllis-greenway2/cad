@@ -36,7 +36,8 @@ export function createLineMarks(host: HTMLElement, project: (p: Place) => Point)
 
   function path(stroke: number): string {
     const s = drawn!.strokes[stroke]!, lift = drag?.stroke === stroke ? drawn!.mm(drag.by) : 0;
-    return `M${s.places.map(([x, y, z]) => project([x, y, z + lift]).join(",")).join("L")}`;
+    // (the panel faces the front: out of it is towards -y)
+    return `M${s.places.map(([x, y, z]) => project([x, y - lift, z]).join(",")).join("L")}`;
   }
   function trace(stroke: number): void {
     const p = paths[stroke];

@@ -8,9 +8,11 @@ export function stlOf({ positions, triangles }: PanelMesh): Uint8Array {
   return out;
 }
 
-/** A binary glTF with the picture (PNG or JPEG bytes) on the panel. glTF is in metres with y up, the panel standing facing the viewer. */
+/** A binary glTF with the picture (PNG or JPEG bytes) on the panel. The panel comes standing with z up; glTF is in metres with y up, the viewer
+ *  towards +z, so it stands there too, facing the viewer. */
 export function glbOf({ positions, uvs, triangles }: PanelMesh, picture: Uint8Array, type: string): Uint8Array {
-  const points = positions.map((v) => v / 1000);
+  const points = new Float32Array(positions.length);
+  for (let i = 0; i < positions.length; i += 3) { points[i] = positions[i]! / 1000; points[i + 1] = positions[i + 2]! / 1000; points[i + 2] = -positions[i + 1]! / 1000; }
   const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
   points.forEach((v, i) => { low[i % 3] = Math.min(low[i % 3]!, v); high[i % 3] = Math.max(high[i % 3]!, v); });
   const parts = [new Uint8Array(points.buffer), new Uint8Array(uvs.buffer, uvs.byteOffset, uvs.byteLength), new Uint8Array(triangles.buffer, triangles.byteOffset, triangles.byteLength), picture];

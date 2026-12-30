@@ -7366,6 +7366,8 @@ export const TH: Record<string, string> = {
   "Hexagon": "หกเหลี่ยม",
   "Across flats": "ระยะระหว่างด้านแบน",
   "Sharp detail": "รายละเอียดคมชัด",
+  "More": "เพิ่มเติม",
+  "Less": "น้อยลง",
   "Carved lines": "เส้นแกะสลัก",
   "Edit lines": "แก้ไขเส้น",
   "Hide lines": "ซ่อนเส้น",

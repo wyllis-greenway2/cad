@@ -7366,6 +7366,8 @@ export const FI: Record<string, string> = {
   "Hexagon": "Kuusikulmio",
   "Across flats": "Avainväli",
   "Sharp detail": "Terävät yksityiskohdat",
+  "More": "Lisää",
+  "Less": "Vähemmän",
   "Carved lines": "Kaiverretut viivat",
   "Edit lines": "Muokkaa viivoja",
   "Hide lines": "Piilota viivat",

@@ -996,11 +996,11 @@ const scan3d = createScan3d({
   light: () => { const { lightTurnDeg, lightUpDeg, lightBright, lightSoft } = settings.view; return { lightTurnDeg, lightUpDeg, lightBright, lightSoft }; },
   setLight: (light) => { Object.assign(settings.view, light); lookChanged(); },
   project: (p) => { const r = host.getBoundingClientRect(), q = projector(state.cam, view.size().w, view.size().h).project(p); return [q[0] + r.left, q[1] + r.top]; },
-  onPlane: (x, y, z) => {
-    const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top), k = (z - o[2]) / d[2];
-    return Number.isFinite(k) && k > 0 ? [o[0] + k * d[0], o[1] + k * d[1]] : null;
+  onWall: (x, y, at) => {
+    const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top), k = (at - o[1]) / d[1];
+    return Number.isFinite(k) && k > 0 ? [o[0] + k * d[0], o[2] + k * d[2]] : null;
   },
-  lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "top"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
+  lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "front"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
 });
 // Video to 3D model: the camera page and what it brings in, all of it in `scanvideo/` (`dec_scan_fresh_link`)
 const scanVideo = createScanVideo({

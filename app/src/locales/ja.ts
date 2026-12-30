@@ -7366,6 +7366,8 @@ export const JA: Record<string, string> = {
   "Hexagon": "六角形",
   "Across flats": "二面幅",
   "Sharp detail": "くっきりした細部",
+  "More": "その他",
+  "Less": "閉じる",
   "Carved lines": "彫り線",
   "Edit lines": "線を編集",
   "Hide lines": "線を隠す",

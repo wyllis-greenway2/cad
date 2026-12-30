@@ -7366,6 +7366,8 @@ export const DA: Record<string, string> = {
   "Hexagon": "Sekskant",
   "Across flats": "Nøglevidde",
   "Sharp detail": "Skarpe detaljer",
+  "More": "Mere",
+  "Less": "Mindre",
   "Carved lines": "Udskårne linjer",
   "Edit lines": "Rediger linjer",
   "Hide lines": "Skjul linjer",

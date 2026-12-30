@@ -226,7 +226,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     // (the panel stands with its lower left corner at the origin: a panel cut to an outline begins further in)
     let left = nx, foot = 0;
     for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) if (inside[j * w + i]) { left = Math.min(left, i); foot = Math.max(foot, j); }
-    const place = ([u, v]: [number, number]): [number, number, number] => [(u * nx - left) * step, (foot - v * ny) * step, thickness + depth * height[Math.round(v * ny) * w + Math.round(u * nx)]!];
+    const place = ([u, v]: [number, number]): [number, number, number] => [(u * nx - left) * step, -(thickness + depth * height[Math.round(v * ny) * w + Math.round(u * nx)]!), (foot - v * ny) * step];
     strokes.show({
       strokes: all.map((l) => (l.gone ? null : { places: l.points.map(place), changed: l.push !== 0 })),
       chosen,
@@ -240,19 +240,19 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       },
     });
   }
-  /** The photo as it lies flat in the world view, its lower left corner at the origin. */
+  /** The photo as it stands in the world view, at the panel's back plate's face, its lower left corner at the origin. */
   function flatPhoto(): { part: TrialPart; size: [number, number] } {
     const { photo, sizes: [width, , z] } = kept, size: [number, number] = [width, (width * photo!.h) / photo!.w];
-    const positions = Float32Array.of(0, size[1], z, 0, 0, z, size[0], 0, z, size[0], size[1], z);
+    const positions = Float32Array.of(0, -z, size[1], 0, -z, 0, size[0], -z, 0, size[0], -z, size[1]);
     if (!lying || lying.picture !== photo!.picture || lying.positions.some((v, i) => v !== positions[i])) lying = { positions, uvs: Float32Array.of(0, 0, 0, 1, 1, 1, 1, 0), triangles: Uint32Array.of(0, 1, 2, 0, 2, 3), picture: photo!.picture };
     return { part: lying, size };
   }
   const frame = (): void => {
     const mesh = kept.marking ? flatPhoto().part : kept.loading ?? kept.mesh;
     if (!mesh) return;
-    let right = 0, far = 0;
-    for (let i = 0; i < mesh.positions.length; i += 3) { right = Math.max(right, mesh.positions[i]!); far = Math.max(far, mesh.positions[i + 1]!); }
-    host.lookAt([right / 2, far / 2, kept.sizes[2]], Math.max(right, far) * 0.7);
+    let right = 0, top = 0;
+    for (let i = 0; i < mesh.positions.length; i += 3) { right = Math.max(right, mesh.positions[i]!); top = Math.max(top, mesh.positions[i + 2]!); }
+    host.lookAt([right / 2, -kept.sizes[2], top / 2], Math.max(right, top) * 0.7);
   };
   // the depth as measured points, and the depth with the shapes put to use: each worked out once
   const plates = new WeakMap<Depth, Plate>();
@@ -396,12 +396,12 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     return edited.relief;
   }
   const built = (long: number, limit = Math.round((TRIANGLES * kept.share) / 100)): PanelMesh => cornered(panelMesh(reliefNow(long), ...kept.sizes, limit));
-  /** The panel with its lower left corner at the origin. */
+  /** The panel standing upright on the ZX plane, facing the front, its lower left corner at the origin. (It is made lying flat: x right, y up, z out.) */
   function cornered(mesh: PanelMesh): PanelMesh {
     const at = mesh.positions;
     let left = Infinity, near = Infinity;
     for (let i = 0; i < at.length; i += 3) { left = Math.min(left, at[i]!); near = Math.min(near, at[i + 1]!); }
-    for (let i = 0; i < at.length; i += 3) { at[i] = at[i]! - left; at[i + 1] = at[i + 1]! - near; }
+    for (let i = 0; i < at.length; i += 3) { const up = at[i + 1]! - near, out = at[i + 2]!; at[i] = at[i]! - left; at[i + 1] = -out; at[i + 2] = up; }
     return mesh;
   }
   /** Whether the depth model's answer is still to come. */
@@ -551,7 +551,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     show(MARK_HELP);
     const { size } = flatPhoto();
     marks.show({
-      photo: [photo.w, photo.h], size, z: kept.sizes[2], corners, patches: kept.cut ? removed(corners) : [],
+      photo: [photo.w, photo.h], size, y: -kept.sizes[2], corners, patches: kept.cut ? removed(corners) : [],
       grabbed: () => remember(),
       moved: (now) => { kept.marking = now; },
       set: () => { if (kept.cut && kept.marking) marks.patches(removed(kept.marking)); },

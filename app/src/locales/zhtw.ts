@@ -7366,6 +7366,8 @@ export const ZHTW: Record<string, string> = {
   "Hexagon": "六邊形",
   "Across flats": "對邊寬度",
   "Sharp detail": "清晰細節",
+  "More": "更多",
+  "Less": "收合",
   "Carved lines": "刻線",
   "Edit lines": "編輯線條",
   "Hide lines": "隱藏線條",

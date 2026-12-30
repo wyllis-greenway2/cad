@@ -12974,3 +12974,8 @@ Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on
 ## Handoff 3527 — 2026-12-30
 
 `in_3994`: profiled on the statue (headless): first entry to a painted frame 3.7 s, now 2.4 s. Refining asks a written-out square root (deform too), the ray lookup sorts triangles along a curve once, the card is made ready after the tool is up and its self-test reads single dots. Painting, undo and depth slider screenshots as expected.
+
+## Handoff 3528 — 2026-12-30
+
+`in_3995`: the panel and photo stand on the ZX plane (crop marks, strokes, view, STL, GLB with them); **More** folds the less used rows. typecheck,
+check_docs, check_i18n, check_words pass; check_layers fails as pinned. Not run.
