@@ -12893,4 +12893,9 @@ check_layers fails as pinned. Not run: whether the sealed frame reaches the card
 
 ## Handoff 3509 — 2026-12-30
 
-`in_3977`: spray, blend and the brush circle run on the graphics card (`paint/ui/gpu.ts`, the material in `ui/view.ts`). The processor path remains for software drawing, too-large meshes or a failed self-test; `?paintgpu=off|on` in the address forces one. The card brush takes every same-facing corner in reach, not only those joined along the surface. Typecheck only: the shaders have never run in a browser.
+`in_3977`: the human's browser read on the processor, 110 s, why not known; `depthframe.ts` now logs why the card is not used and each reading's size and
+time (console lines beginning `Scan 3 depth model`). Waiting for those lines.
+
+## Handoff 3510 — 2026-12-30
+
+`in_3978`: spray, blend and the brush circle run on the graphics card (`paint/ui/gpu.ts`, the material in `ui/view.ts`). The processor path remains for software drawing, too-large meshes or a failed self-test; `?paintgpu=off|on` in the address forces one. The card brush takes every same-facing corner in reach, not only those joined along the surface. Typecheck only: the shaders have never run in a browser.
