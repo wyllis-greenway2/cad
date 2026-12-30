@@ -13024,3 +13024,7 @@ check_words pass; check_layers fails on other files. Not run.
 
 `in_4007`: V chisel and round gouge in Scan to Impression's brush. Background textures and accent creases not built. typecheck, check_docs,
 check_i18n, check_words pass. Not run.
+
+## Handoff 3539 — 2026-12-30
+
+The Normal to button is in the bottom bar all the while the model is shown; it, N and the ring’s item are `squareUp` (`interaction/control/modal.ts`) (`in_4008`). Not run in a browser, no test written or run; tests that expect the old “select a plane or a face first” message are out of date.

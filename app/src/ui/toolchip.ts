@@ -79,9 +79,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   offsetB.style.display = "none";
   offsetB.dataset.guidePart = "offsetPlane"; // (the guide points at it)
   const ON_ICON = C.tealStrong;
-  // Normal to (`in_2183`): the one operation that turns the view square to a plane, the same as the circle menu's
-  const normalB = round("normalTo", "Normal to: turn the view square to the sketch plane (pressed again: the back)", normalTo);
-  normalB.style.display = "none";
+  // Normal to (`in_2183`): the same as the N key and the circle menu's; it is in the row all the while the model is shown
+  const normalB = round("normalTo", "Normal to: face the selected surface, or the nearest side", normalTo);
   normalB.dataset.guidePart = "normalTo";
   host.appendChild(chip);
   // the name of the sketch or body that is selected: at the lower left of the bar, where the buttons stand, and typed over when pressed (`in_2770`)
@@ -282,6 +281,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     },
     /** A button of the page's that stands in the bar's one row, shown and hidden by its own maker. */
     add(el: HTMLElement): void { extras.push(el); items.push({ id: `extra${extras.length}`, el, base: 90 }); el.remove(); fit(); },
+    /** A sheet of drawings has no view to turn. */
+    normal(on: boolean): void { const d = on ? "flex" : "none"; if (normalB.style.display !== d) { normalB.style.display = d; fitSig = ""; fit(); } },
     /** The keypad is up: the bar is gone, but for words that still have to be read. */
     away(on: boolean): void { awayNow = on; },
     /** A message folded away stands in the row as a round button (`dot`: other words came meanwhile); pressing it calls `open`. */
@@ -308,7 +309,6 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       openSketch = null; // (no name box while a sketch is open: it is named by choosing it after Exit sketch, `in_2968`)
       refresh();
       cutB.style.display = sketching ? "flex" : "none";
-      normalB.style.display = sketching ? "flex" : "none";
       offsetB.style.display = sketching && confirm?.kind !== "offsetplane" ? "flex" : "none"; // (while the offset is open its apply button carries the same icon: one of the two is enough, `in_3145`)
       cutB.style.color = cutOn ? ON_ICON : "";
       cutB.title = cutOn ? "Cross section along the sketch plane: on (click to see the whole part)" : "Cross section along the sketch plane: off (click to cut the view along it)";

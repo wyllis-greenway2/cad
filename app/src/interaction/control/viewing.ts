@@ -1,6 +1,6 @@
 // The camera intents: orbit, pan, zoom, look at a plane (X Y Z N), home, the animation, and which plane's grid to show.
 import { refusedNow } from "../operations.ts";
-import { turnToPlane, sectionNow } from "./section.ts";
+import { sectionNow } from "./section.ts";
 import type { Intent } from "../../shared/input.ts";
 import type { Vec3 } from "../../math/vec.ts";
 import { sub, add, scale, dot } from "../../math/vec.ts";
@@ -17,7 +17,7 @@ import { scene as sceneOf, selection as selectionOf } from "../session.ts";
 import type { Session } from "../session.ts";
 import { initialClick } from "../selection.ts";
 import { candidatesAt } from "../picking.ts";
-import { homeCamera, position, basis, orbit, pan, zoomAt, frame, blend, easeInOut, projector, sideOf, lookStraight, nearestStraight, standardView } from "../camera.ts";
+import { homeCamera, position, basis, orbit, pan, zoomAt, frame, blend, easeInOut, projector, sideOf, lookStraight, standardView } from "../camera.ts";
 import { pivotOf, planeOf } from "../objects.ts";
 import type { AppState, Env } from "./state.ts";
 import { resetTarget, fitBounds } from "../lastseen.ts";
@@ -101,16 +101,9 @@ export function doZoom(s: AppState, i: Extract<Intent, { type: "zoom" }>, env: E
   return { ...stop(s), cam };
 }
 
-/** X, Y, Z select that axis's plane and look along it; N looks at the plane of the selection; while a move or rotate is being set up they choose its axis. */
-/** Look at a world plane (X, Y, Z) or normal to what is selected (N). Looking along an axis leaves sketch mode; going normal to a plane or a sketch takes it (`in_1376`, `in_1375`). */
+/** Look at a world plane (X, Y, Z): the view alone turns, sketch mode and its cut stay (`in_1385`); while a move or rotate is being set up they choose its axis. N is `squareUp` (`modal.ts`). */
 export function doLook(s: AppState, i: Extract<Intent, { type: "look" }>, env: Env): AppState {
-  if (i.plane === "N" && !(s.op && (s.op.kind === "move" || s.op.kind === "rotate"))) {
-    const pl = selectionOf(s.session).map((q) => planeOf(lookup(sceneOf(s.session)), q)).find((p) => p) ?? (s.sketchOn ? (lookup(sceneOf(s.session))(s.sketchOn.ref) as Plane | undefined) : undefined); // (nothing selected while sketching: the sketch plane, as the Normal to action does, `in_2183`)
-    return pl ? turnToPlane(s, pl, true, env.now) : doLook0(s, i, env);
-  }
-  const r = doLook0(s, i, env);
-  if (s.op && (s.op.kind === "move" || s.op.kind === "rotate") && i.plane !== "N") return r; // (those buttons pick the axis of the move or turn)
-  return r; // (X, Y, Z only turn the view: sketch mode and its cut stay, `in_1385`, which took back `in_1376`)
+  return doLook0(s, i, env);
 }
 /**
  * A standard view (front, back, left, right, top, bottom, isometric; Ctrl or Shift with 1 to 7 at first, `in_2705`): the view turns to it about what it looks at, and that is all. Nothing is selected, no world
@@ -124,18 +117,14 @@ export const doStandardView = (s: AppState, i: Extract<Intent, { type: "standard
  */
 const worldView = (cam: AppState["cam"], pl: Plane): AppState["cam"] => (sideOf(cam, normalOfPlane(pl)) === 0 ? lookStraight(cam, normalOfPlane(pl), pl.u, 1) : planeView(cam, pl, true));
 function doLook0(s: AppState, i: Extract<Intent, { type: "look" }>, env: Env): AppState {
-  const get = lookup(sceneOf(s.session));
-  if (s.op && (s.op.kind === "move" || s.op.kind === "rotate") && i.plane !== "N" && !i.view) return { ...s, op: { ...s.op, axis: ({ X: 0, Y: 1, Z: 2 } as const)[i.plane] } };
-  if (i.plane === "N") {
-    const pl = selectionOf(s.session).map((r) => planeOf(get, r)).find((p) => p);
-    return animateTo(s, pl ? planeView(s.cam, pl, true) : nearestStraight(s.cam), env.now);
-  }
-  const ref = worldRef(WORLD_PLANE[i.plane]);
+  const get = lookup(sceneOf(s.session)), plane = i.plane as "X" | "Y" | "Z";
+  if (s.op && (s.op.kind === "move" || s.op.kind === "rotate") && !i.view) return { ...s, op: { ...s.op, axis: ({ X: 0, Y: 1, Z: 2 } as const)[plane] } };
+  const ref = worldRef(WORLD_PLANE[plane]);
   // (sketching or a cross section in hand: the buttons only turn the view: nothing is selected, the world plane that is on stays, `in_1385`. From the side the eye is on, not the plane's front (`worldView`): a sketch on a
   // face that looks to +Y, squared up again with Y, went to the far side of its body and was seen mirrored)
   if (s.sketchOn || s.tool || s.op || sectionNow(s)) return animateTo(s, planeView(s.cam, get(ref) as Plane, true), env.now);
   const selected: Session = { ...s.session, click: { ...initialClick(), selection: [ref] }, message: null };
-  return animateTo({ ...withSession(s, selected), world: WORLD_PLANE[i.plane] }, worldView(s.cam, get(ref) as Plane), env.now); // (the plane that is on changes with it, `in_190`)
+  return animateTo({ ...withSession(s, selected), world: WORLD_PLANE[plane] }, worldView(s.cam, get(ref) as Plane), env.now); // (the plane that is on changes with it, `in_190`)
 }
 
 /**
