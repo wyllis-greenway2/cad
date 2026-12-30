@@ -17095,3 +17095,8 @@ The speed of Scan to Impression after the graphics card was tried.
 Move the paint work to the graphics card and make sure it works on any hardware.
 
 > Do we need to think about compatibility depending on what hardware the user has to make sure it always works? please move over to the graphics card
+
+## in_3979 — 2026-12-30 — directive
+About the video scan (the message ends where it was cut off).
+
+> Okay that looks a lot better, but it feels like we are leaving the app to get there, can we have it fully inside the app like the drawing tool. So it should still have the world view with the history button and the ... menu and the full screen thing and the zyx thing etc. Can we have it so it operates in there and reuses the menu that we reuse for everything else like the gear tool etc, the history menu. We can have our historical

@@ -9,12 +9,15 @@ import { scanSheet } from "./compiler/sheet.ts";
 import { advise, bandOf, left, noCoverage, sectorOf, BANDS, BARE_NEEDS, SECTORS, DARK, MOVING, type Advice, type Coverage } from "./compiler/coverage.ts";
 import { openCamera, newScanId, sendFile, startScan, startLive, sendPiece, cancelScan, listScans, scanModel, pictureUrl, type Camera, type ScanRecord } from "./platform/capture.ts";
 import { createCapturePage, type Dome, type Filming, type Row } from "./ui/capturepage.ts";
-import { createPreview } from "./ui/preview.ts";
+import { readStl } from "./compiler/stl.ts";
+import type { TrialPart } from "../ui/view/trial.ts";
 
 /** What the video scan needs of the app. */
 export interface ScanVideoHost {
   session(): Session; made(session: Session): void;
   /** the part just added is brought into view */ frame(): void;
+  /** a model drawn in the world view in place of the work's; null gives the work back */ show(part: TrialPart | null): void;
+  /** the view comes to a part of this radius round this point */ lookAt(at: [number, number, number], radius: number): void;
   say(message: string): void;
   /** a fault, kept for a help request */ fault(message: string): void;
 }
@@ -33,7 +36,7 @@ const HEIGHTS = ["Low", "Middle", "High"];
 
 type Stage = "aim" | "bare" | "placing" | "object";
 
-export function createScanVideo(host: ScanVideoHost): { open(): void; close(): void; readonly active: boolean } {
+export function createScanVideo(host: ScanVideoHost): { open(): void; close(): void; /** Escape: a step back */ escape(): void; /** the view brought back to the scan shown */ frame(): void; readonly active: boolean } {
   let active = false, screen: "home" | "prepare" | "camera" = "home";
   // getting ready
   let custom = false, long = "";
@@ -46,8 +49,9 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   let log: unknown[] = [];
   // what is sent while filming
   let unsent: string | null = null, bareSent: Promise<boolean> = Promise.resolve(false), live: { pieces: Promise<void>; broken: boolean; missed: number } | null = null;
-  /** the rough models fetched, each drawn on its own canvas */
-  const previews = new Map<string, HTMLCanvasElement | null>();
+  /** the scan shown in the world view, and the rough ones that were shown by themselves already */
+  let shown: { id: string; rough: boolean; at: [number, number, number]; radius: number } | null = null;
+  const offered = new Set<string>();
   // the scans
   let scans: ScanRecord[] | null = null, sending = new Map<string, number>(), // (the share sent of each scan on its way)
     asked: ReturnType<typeof setTimeout> | null = null;
@@ -55,7 +59,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   const page = createCapturePage(document.body, {
     close: () => close(),
     home: () => home(),
-    fresh: () => { screen = "prepare"; show(); },
+    fresh: () => { unshow(); screen = "prepare"; show(); },
     sheet: () => webFiles.saveBytes("scan-sheet.pdf", scanSheet(), "application/pdf"),
     custom: (on) => { custom = on; show(); },
     long: (text) => { long = text; },
@@ -65,6 +69,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     help: () => { coach = stage === "aim" || stage === "bare" ? "board" : "object"; show(); },
     gotIt: () => { if (coach) webStore.set(SEEN + coach, "1"); coach = null; show(); },
     row: (scan) => { void act(scan); },
+    look: (scan) => { void look(scan); },
     keepOn: () => { asking = false; tick(); },
     anyway: () => { asking = false; void finish(); },
   });
@@ -76,14 +81,14 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
 
   function rows(): Row[] {
     const list: Row[] = (scans ?? []).filter((s) => !sending.has(s.id)).map((s) => {
-      const base = { id: s.id, when: when(s.id), picture: s.picture ? pictureUrl(s.id) : null, bar: null as number | null, preview: null as HTMLCanvasElement | null };
+      const base = { id: s.id, when: when(s.id), picture: s.picture ? pictureUrl(s.id) : null, bar: null as number | null, look: s.state === "done" || s.preview, shown: shown?.id === s.id };
       if (s.state === "done") return { ...base, status: t("Ready to add"), tone: "green", action: "Add to model" };
-      if (s.state === "working") return { ...base, status: t("Making the model: step {0} of {1}", s.step, s.steps), tone: "teal", action: null, bar: s.step / Math.max(1, s.steps), preview: previews.get(s.id) ?? null };
+      if (s.state === "working") return { ...base, status: t("Making the model: step {0} of {1}", s.step, s.steps), tone: "teal", action: null, bar: s.step / Math.max(1, s.steps) };
       if (s.state === "waiting") return { ...base, status: t("Waiting"), tone: "teal", action: null };
       if (s.state === "failed") return { ...base, status: t("The scan failed: {0}", s.why), tone: "red", action: "Try again" };
       return { ...base, status: t("Not finished"), tone: "amber", action: "Try again" };
     });
-    for (const [scan, share] of sending) list.unshift({ id: scan, when: when(scan), picture: null, preview: null, status: t("Sending the video: {0}%", Math.round(100 * share)), tone: "teal", action: null, bar: share });
+    for (const [scan, share] of sending) list.unshift({ id: scan, when: when(scan), picture: null, look: false, shown: false, status: t("Sending the video: {0}%", Math.round(100 * share)), tone: "teal", action: null, bar: share });
     return list;
   }
 
@@ -98,7 +103,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
 
   function show(): void {
     if (!active) return;
-    if (screen === "home") return page.show({ screen, rows: rows(), note: scans ? t("No scans yet.") : "…" });
+    if (screen === "home") return page.show({ screen, rows: rows(), note: scans ? t("No scans yet.") : "…", rough: !!shown?.rough });
     if (screen === "prepare") return page.show({ screen, custom, long, unit: unitName("mm") });
     const first = stage === "aim" || stage === "bare";
     const v: Filming = {
@@ -111,6 +116,27 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     else if (stage === "placing") { v.main = t("Ready"); v.urge = true; }
     else { v.main = t("Finish"); v.urge = !left(cover); v.dome = dome(); v.quality = quality; v.helper = helper; v.height = camera?.tilt().down == null ? t(HEIGHTS[chosen]!) : null; }
     page.show({ screen, ...v });
+  }
+
+  function unshow(): void {
+    if (!shown) return;
+    shown = null;
+    host.show(null);
+  }
+
+  /** A scan's model is put in the world view: the finished one, or the rough one while it is being made. */
+  async function look(scan: string): Promise<void> {
+    const record = scans?.find((s) => s.id === scan);
+    if (!record) return;
+    const rough = record.state !== "done";
+    try {
+      const seen = readStl(await scanModel(scan, rough), rough ? 1 : record.scale);
+      if (!active || screen !== "home") return;
+      host.show({ positions: seen.positions, uvs: seen.uvs, triangles: seen.triangles, picture: null });
+      shown = { id: scan, rough, at: seen.at, radius: seen.radius };
+      host.lookAt(seen.at, seen.radius);
+      show();
+    } catch (e) { host.fault(`video scan: ${(e as Error).message}`); } // i18n:ok kept for a help request, not shown
   }
 
   function dropCamera(): void {
@@ -134,6 +160,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   async function openTheCamera(): Promise<void> {
     if (opening) return;
     opening = true;
+    unshow();
     screen = "camera"; stage = "aim"; line = t("Starting the camera…"); coach = null; show();
     const opened = await openCamera(page.video);
     opening = false;
@@ -272,10 +299,9 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       asked = null;
       const got = await listScans(); // (null: the phone slept or the network blinked: asked again)
       if (got) scans = got;
-      for (const s of scans ?? []) if (s.preview && !previews.has(s.id)) {
-        previews.set(s.id, null); // (asked for once)
-        void scanModel(s.id, true).then((stl) => { previews.set(s.id, createPreview(stl)); if (screen === "home") show(); }, () => previews.delete(s.id));
-      }
+      // the rough model of the scan being waited for is shown as soon as there is one
+      const rough = scans?.find((s) => s.preview && s.id === webStore.get(PENDING));
+      if (rough && active && screen === "home" && !offered.has(rough.id)) { offered.add(rough.id); void look(rough.id); }
       const mine = webStore.get(PENDING), record = scans?.find((s) => s.id === mine);
       if (got && record && record.state !== "working" && record.state !== "waiting") {
         webStore.set(PENDING, "");
@@ -301,8 +327,8 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     try {
       const r = await importAny(host.session(), "scan.stl", await scanModel(scan), { ...IMPORT_DEFAULTS, as: "mesh", place: "floor", scale: scans?.find((s) => s.id === scan)?.scale ?? 1 });
       if (!r.ok) return fail(r.error);
+      close(); // (the model shown for looking goes first, so the work is back)
       host.made(r.session);
-      close();
       host.frame();
       host.say(t("The scan was added to your work."));
     } catch (e) { fail((e as Error).message); }
@@ -311,6 +337,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   function close(): void {
     if (!active) return;
     dropCamera(); // (a scan half filmed is dropped; one being sent or made goes on)
+    unshow();
     screen = "home";
     active = false;
     page.close();
@@ -325,6 +352,8 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       watch();
     },
     close,
+    escape(): void { if (screen === "home") close(); else home(); },
+    frame(): void { if (shown) host.lookAt(shown.at, shown.radius); },
     get active() { return active; },
   };
 }

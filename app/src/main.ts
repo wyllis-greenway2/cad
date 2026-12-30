@@ -618,6 +618,7 @@ function menuPick(id: string): void {
   if (inHand()?.covers && !["fullscreen", "import", "projects", "fabricate", "scan", "mouldings"].includes(id) && !putDown()) return;
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
+  if (scanVideo.active && !["fullscreen", "settingspage", "settings", "scan", "scan:fresh"].includes(id)) scanVideo.close(); // (the same for the video scan)
   if (scan3d.active && !["fullscreen", "settingspage", "settings", "scan", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
   if (id === "fullscreen") { toggleFullscreen(); return; }
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
@@ -1003,6 +1004,8 @@ const scan3d = createScan3d({
 const scanVideo = createScanVideo({
   session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
   frame: () => dispatch({ type: "fitAll" }),
+  show: (part) => { view.setTrial(part); dirty = true; },
+  lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(state.cam, at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
   say: (message) => say(message),
   fault: (message) => { lastErrors.push(clean(message, 160)); if (lastErrors.length > 10) lastErrors.shift(); },
 });
@@ -3903,6 +3906,11 @@ function dispatch(i: Intent, again = false) {
     if (i.type === "undo" || i.type === "redo") return scan3d.step(i.type);
     if (!looking(i)) return;
   }
+  if (scanVideo.active) { // (while the video scan is up, looking goes on and nothing of the model is picked or changed, `dec_scan_fresh_link`)
+    if (i.type === "escape" && !menu.open && !ring.open) return scanVideo.escape();
+    if (i.type === "fit" || i.type === "fitAll") return scanVideo.frame();
+    if (!looking(i)) return;
+  }
   if (doctor.open) { // (the preview of the file doctor: a click keeps a surface as it was, Esc puts it away, nothing under it is lit, `dec_mesh_restore`)
     if (i.type === "click") return void doctor.tap(i.x, i.y);
     if (i.type === "escape") return doctor.close();
@@ -4393,7 +4401,7 @@ function drawFrame(now: number) {
       }
     }
     moldingBar.update(dctx.open || covered || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null, trimPick);
-    lookCard.update(dctx.open || scan3d.active || covered ? null : lookShown());
+    lookCard.update(dctx.open || scan3d.active || scanVideo.active || covered ? null : lookShown());
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     selectBar.update(!dctx.open && !inHand() && (state.dragSelect || (ctrlHeld && !state.tool && !state.op)) ? { set: pickOf(state) } : null); // (before the bar is laid out below: a lone Ctrl press draws one frame)
     toolChip.name(dctx.open ? null : f.selectedName);

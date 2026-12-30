@@ -4,7 +4,7 @@ The camera page of the app: it films an empty marked page, then the object on it
 
 - `compiler/turn.ts`: how far the card turned between two pictures. `compiler/coverage.ts`: the dome's cells and what to tell the person. `compiler/sheet.ts`: the printable sheet.
 - `platform/capture.ts`: camera, tilt, recording, and the talk with the server.
-- `ui/capturepage.ts`: the page, made of the app's own controls. `ui/coach.ts`: its moving pictures.
+- `compiler/stl.ts`: a made model, for looking at. `ui/capturepage.ts`: the left window and the camera view, made as the app's other tools are. `ui/coach.ts`: its moving pictures.
 - The server's side is `app/scanserver.ts`; it runs the processing of `prototypes/scan-fresh/fit` as a program of its own (nothing of it is imported).
 
 To take it out: delete this folder and `app/scanserver.ts`, the lines of `main.ts` and `vite.config.ts` that name them, and `scanvideo` in `tools/check_layers.py`.

@@ -1,16 +1,17 @@
-// The video scan's page (`dec_scan_fresh_link`), made of the app's own controls. Three things to see: the list of scans, what to get ready
-// for a new one, and the camera with its helpers. It shows what it is told and says what the person did.
-import { textButton, pillShape, pillCss, pulsePill, badgeCss, cardCss, ruledRowCss, choiceRow, guardOpenClicks, windowScroll, BAR_BTN } from "../../ui/look.ts";
-import { dressBox } from "../../ui/panelkit.ts";
+// The video scan's parts of the page (`dec_scan_fresh_link`), made as the app's other tools are. The list of scans and what to get ready for
+// a new one stand in the left window, beside the world view, where a scan is shown before it is added. While filming, the camera's picture lies
+// where a drawing's sheet does: over the model, under every button and window of the page. It shows what it is told and says what the person did.
+import { textButton, pillShape, pillCss, pulsePill, badgeCss, cardCss, ruledRowCss, choiceRow, guardOpenClicks, ICON_AT, BAR_BTN } from "../../ui/look.ts";
+import { dressBox, panelShell, panelTitle } from "../../ui/panelkit.ts";
 import { C, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
 import { boardPicture, objectPicture, turnPicture, heightPicture } from "./coach.ts";
 
 export interface PageSays {
   close(): void; home(): void; fresh(): void; sheet(): void; custom(on: boolean): void; long(text: string): void; camera(): void;
-  main(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; keepOn(): void; anyway(): void;
+  main(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; look(id: string): void; keepOn(): void; anyway(): void;
 }
-export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; action: string | null; /** 0 to 1; null: none */ bar: number | null; /** the rough model, drawn; null: none yet */ preview: HTMLCanvasElement | null }
+export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; action: string | null; /** 0 to 1; null: none */ bar: number | null; /** there is a model to look at in the world view */ look: boolean; /** it is the one shown now */ shown: boolean }
 export interface Dome { cells: { row: number; sector: number; count: number }[]; turned: number; now: { row: number; sector: number } | null; words: string }
 export interface Filming {
   /** which of the two steps */ step: string;
@@ -24,7 +25,7 @@ export interface Filming {
   /** a question before going on */ ask: string | null;
 }
 export type Screen =
-  | { screen: "home"; rows: Row[]; note: string }
+  | { screen: "home"; rows: Row[]; note: string; /** the model shown is the rough one */ rough: boolean }
   | { screen: "prepare"; custom: boolean; long: string; unit: string }
   | ({ screen: "camera" } & Filming);
 
@@ -38,31 +39,27 @@ const ROW_OF = `display:flex;align-items:center;gap:${SPACE.row};flex-wrap:wrap`
 const primary = (label: string, click: () => void): HTMLButtonElement => { const b = textButton(label, { click }); pulsePill(b); return b; };
 
 export function createCapturePage(host: HTMLElement, say: PageSays) {
-  const page = make("div", `position:fixed;inset:0;display:none;background:${C.page};z-index:${LAYER.page};font:${fontOf("page")};color:${C.ink};touch-action:manipulation`);
-  host.appendChild(page);
-  const armed = guardOpenClicks(page);
-  for (const type of ["pointerdown", "pointerup", "wheel", "contextmenu", "click"]) page.addEventListener(type, (e) => { e.stopPropagation(); if (type === "contextmenu") e.preventDefault(); });
+  // the list and the preparing: the app's left window
+  const panel = panelShell(host, "scanvideo", () => say.close());
+  const armed = guardOpenClicks(panel);
+  const column = make("div", `display:flex;flex-direction:column;gap:${SPACE.loose}`);
+  panel.append(panelTitle(t("Video to 3D model")), column);
 
-  // the list and the preparing: a column of cards that scrolls
-  const sheet = make("div", `position:absolute;inset:0;overflow-y:auto;padding:max(${SPACE.wide}, env(safe-area-inset-top)) ${SPACE.wide} 40px`);
-  windowScroll(sheet);
-  const column = make("div", `max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:${SPACE.loose}`);
-  sheet.appendChild(column);
-
-  // the camera and what lies over it
-  const cam = make("div", "position:absolute;inset:0;display:none");
+  // the camera, where a drawing's sheet would be: the page's own buttons and windows stay over it
+  const cam = make("div", `position:fixed;inset:0;display:none;background:${C.pale};z-index:${LAYER.drawings};touch-action:none;user-select:none;-webkit-user-select:none`);
   const video = make("video", "position:absolute;inset:0;width:100%;height:100%;object-fit:contain");
   video.playsInline = true; video.muted = true;
-  const centred = (extra: string): HTMLDivElement => make("div", `position:absolute;left:50%;transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);${extra}`);
-  const top = centred(`top:max(${SPACE.loose}, env(safe-area-inset-top));${ROW_OF};justify-content:center`);
+  const centred = (layer: string, extra: string): HTMLDivElement => make("div", `position:fixed;left:50%;transform:translateX(-50%);display:none;box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);z-index:${layer};font:${fontOf("page")};color:${C.ink};${extra}`);
+  const under = ICON_AT.top + BAR_BTN + 8; // (below the icons of the corners)
+  const top = centred(LAYER.control, `top:${under}px;flex-wrap:wrap;gap:${SPACE.row};justify-content:center;pointer-events:none`);
   const step = make("span", pillShape({ size: "small", shadow: true, min: 0 }));
   const chips = make("span", `${ROW_OF};justify-content:center`);
   top.append(step, chips);
-  const frame = make("div", `position:absolute;inset:18% 8% 24%;border:3px dashed ${C.teal};border-radius:${RADIUS.card};pointer-events:none`);
+  const frame = make("div", `position:absolute;inset:22% 8% 30%;border:3px dashed ${C.teal};border-radius:${RADIUS.card};pointer-events:none`);
   const helper = make("div", "position:absolute;pointer-events:none");
-  const dome = make("div", `position:absolute;right:${SPACE.close};top:60px;width:min(36vw, 36vh);pointer-events:none`);
-  // the message stands low, over the buttons, as the app's messages do
-  const low = centred(`bottom:max(${SPACE.loose}, env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:${SPACE.row}`);
+  const dome = make("div", `position:absolute;left:${SPACE.close};top:${under + 40}px;width:min(34vw, 30vh);pointer-events:none`);
+  // the message stands low, over the buttons and above the bottom bar, as the app's floating bars do
+  const low = centred(LAYER.control, `bottom:calc(var(--row-h, calc(60px + var(--bar-h, 0px))) + ${SPACE.loose});flex-direction:column;align-items:center;gap:${SPACE.row}`);
   const line = make("div", pillShape({ shadow: true, min: 0 }, `height:auto;min-height:${BAR_BTN}px;white-space:normal;text-align:center;padding-top:6px;padding-bottom:6px`));
   line.setAttribute("role", "status");
   const bar = make("div", `width:min(70vw, 420px);height:8px;border-radius:${RADIUS.small};background:${C.paper};box-shadow:${SHADOW.control};overflow:hidden`);
@@ -75,27 +72,25 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   const main = textButton("Start", { click: () => say.main() });
   foot.append(back, help, height, main);
   low.append(line, bar, foot);
-  const over = centred(`top:50%;transform:translate(-50%,-50%);width:min(92vw, 380px);${cardCss(`box-shadow:${SHADOW.frame};text-align:center;max-height:80%;overflow-y:auto`)}`);
-  cam.append(video, frame, helper, dome, top, low, over);
-  page.append(sheet, cam);
+  const over = centred(LAYER.window, `top:50%;transform:translate(-50%,-50%);width:min(92vw, 380px);${cardCss(`box-shadow:${SHADOW.frame};text-align:center;max-height:70vh;overflow-y:auto`)}`);
+  cam.append(video, frame, helper, dome);
+  host.append(cam, top, low, over);
+  // a press on any of it is not the model's
+  for (const el of [cam, low, over]) for (const type of ["pointerdown", "pointerup", "wheel", "contextmenu", "click"]) el.addEventListener(type, (e) => { e.stopPropagation(); if (type === "contextmenu") e.preventDefault(); });
 
-  // while the page is up the keys are its own: Escape leaves, and none reaches the model behind it
-  const keys = (e: KeyboardEvent): void => { e.stopPropagation(); if (e.key === "Escape") say.close(); };
   const set = (el: HTMLElement, text: string | null): void => { el.style.display = text ? "" : "none"; if (text && el.textContent !== text) el.textContent = text; };
   const drawn = new Map<HTMLElement, string>();
   /** fills `el` again only when what it shows is new (the moving pictures would start over, and a press be lost) */
   const redraw = (el: HTMLElement, what: unknown, draw: () => void): void => { const key = JSON.stringify(what) ?? ""; if (drawn.get(el) !== key) { drawn.set(el, key); draw(); } };
 
   function list(v: Extract<Screen, { screen: "home" }>): void {
-    const head = make("div", `${ROW_OF};justify-content:space-between`);
-    head.append(make("div", `font:${fontOf("title", "heavy")}`, t("Video to 3D model")), textButton("Close", { click: () => say.close() }));
     const start = make("div", `${ROW_OF};justify-content:center`);
     start.append(primary("New scan", () => say.fresh()));
-    const card = make("div", cardCss());
-    if (!v.rows.length) card.append(make("div", `color:${C.faded}`, v.note));
-    for (const [i, r] of v.rows.entries()) {
-      const row = make("div", `${i ? ruledRowCss() : `padding:${SPACE.row} 0`};${ROW_OF};flex-wrap:nowrap`);
-      const picture = make(r.picture ? "img" : "div", `width:64px;height:48px;flex:none;object-fit:cover;border-radius:${RADIUS.small};background:${C.pale}`);
+    const rows = make("div");
+    if (!v.rows.length) rows.append(make("div", `color:${C.faded}`, v.note));
+    for (const r of v.rows) {
+      const row = make("div", `${ruledRowCss()};${ROW_OF};flex-wrap:nowrap${r.shown ? `;background:${C.tealSelected}` : ""}`);
+      const picture = make(r.picture ? "img" : "div", `width:56px;height:42px;flex:none;object-fit:cover;border-radius:${RADIUS.small};background:${C.pale}`);
       if (r.picture) (picture as HTMLImageElement).src = r.picture;
       const words = make("div", `flex:1;min-width:0;display:flex;flex-direction:column;gap:${SPACE.tight};align-items:flex-start`);
       words.append(make("div", `font-weight:${WEIGHT.strong}`, r.when), make("span", badgeCss(r.tone, "white-space:normal;height:auto;min-height:16px"), r.status));
@@ -105,18 +100,19 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
         words.appendChild(track);
       }
       row.append(picture, words);
-      if (r.action) row.appendChild(textButton(r.action, { click: () => say.row(r.id) }));
-      card.appendChild(row);
-      if (r.preview) card.append(make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded}`, t("Rough preview")), r.preview);
+      const does = make("div", `display:flex;flex-direction:column;gap:${SPACE.tight};flex:none`);
+      if (r.look) does.appendChild(textButton("Show", { click: () => say.look(r.id) }));
+      if (r.action) does.appendChild(textButton(r.action, { click: () => say.row(r.id) }));
+      row.appendChild(does);
+      rows.appendChild(row);
     }
-    column.replaceChildren(head, start, card);
+    column.replaceChildren(start, rows);
+    if (v.rough) column.appendChild(make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded}`, t("Rough preview")));
   }
 
   function prepare(v: Extract<Screen, { screen: "prepare" }>): void {
-    const head = make("div", `${ROW_OF};justify-content:space-between`);
-    head.append(make("div", `font:${fontOf("title", "heavy")}`, t("New scan")), textButton("Back", { click: () => say.home() }));
-    const card = make("div", cardCss(`display:flex;flex-direction:column;gap:${SPACE.row}`));
-    const picture = make("div", "max-width:320px;width:100%;margin:0 auto");
+    const card = make("div", `display:flex;flex-direction:column;gap:${SPACE.row}`);
+    const picture = make("div", "max-width:240px;width:100%;margin:0 auto");
     picture.innerHTML = boardPicture();
     card.append(picture);
     for (const [i, words] of ["Print the scan sheet, or use any printed page.", "Tape it flat to stiff card or a board.", "Show nothing private on the page."].entries()) {
@@ -140,9 +136,9 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
       row.append(make("span", `font-weight:${WEIGHT.strong}`, t("Long side of the page")), input, make("span", "opacity:.65", v.unit));
       card.append(row, make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded}`, t("Only the real size depends on this.")));
     }
-    const go = make("div", `${ROW_OF};justify-content:center`);
-    go.append(primary("Start camera", () => say.camera()));
-    column.replaceChildren(head, card, go);
+    const go = make("div", `${ROW_OF};justify-content:space-between`);
+    go.append(textButton("Back", { click: () => say.home() }), primary("Start camera", () => say.camera()));
+    column.replaceChildren(card, go);
   }
 
   function filming(v: Filming): void {
@@ -155,7 +151,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
     redraw(dome, v.dome, () => { dome.innerHTML = v.dome ? domeSvg(v.dome) : ""; });
     redraw(helper, v.coach || v.ask ? null : v.helper, () => {
       const kind = v.coach || v.ask ? null : v.helper;
-      helper.style.cssText = `position:absolute;pointer-events:none;${kind === "turn" ? "left:15%;right:15%;bottom:150px" : "left:16px;top:40%;width:56px"}`;
+      helper.style.cssText = `position:absolute;pointer-events:none;${kind === "turn" ? "left:15%;right:15%;bottom:220px" : "right:16px;top:40%;width:56px"}`;
       helper.innerHTML = kind === "turn" ? turnPicture() : kind ? heightPicture(kind === "up") : "";
     });
     over.style.display = v.coach || v.ask ? "" : "none";
@@ -177,14 +173,20 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
     });
   }
 
+  const camera = (on: boolean): void => {
+    cam.style.display = on ? "block" : "none";
+    top.style.display = low.style.display = on ? "flex" : "none";
+    if (!on) over.style.display = "none";
+  };
   return {
     video,
-    open(): void { armed(); page.style.display = "block"; addEventListener("keydown", keys, true); },
-    close(): void { page.style.display = "none"; removeEventListener("keydown", keys, true); },
+    open(): void { armed(); },
+    close(): void { panel.style.display = "none"; camera(false); },
     show(v: Screen): void {
-      cam.style.display = v.screen === "camera" ? "" : "none";
-      sheet.style.display = v.screen === "camera" ? "none" : "";
+      camera(v.screen === "camera");
+      panel.style.display = v.screen === "camera" ? "none" : "block";
       if (v.screen === "camera") { drawn.delete(column); filming(v); return; }
+      drawn.delete(over);
       redraw(column, v.screen === "prepare" ? [v.screen, v.custom, v.unit] : v, () => (v.screen === "home" ? list(v) : prepare(v)));
     },
   };

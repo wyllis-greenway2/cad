@@ -12903,3 +12903,9 @@ time (console lines beginning `Scan 3 depth model`). Waiting for those lines.
 ## Handoff 3511 — 2026-12-30
 
 Compared three plates from each of six book PDFs sent in chat (`docs/catalog/renaissance_sources.md`). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3512 — 2026-12-30
+
+`in_3979`: the video scan is a tool of the app: left window (`panelShell`) for the scans and preparing, rough and finished scans shown in the world view (`view.setTrial`), camera on the drawings' layer, the model held still as under Scan to Impression. Read as "past scans listed in that window"; the message was cut off at "We can have our historical".
+
+**Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** anything in a browser or on a phone; how the window, corner buttons, bottom bar and camera sit together on a narrow screen is unseen. No tests.

@@ -3,7 +3,7 @@ id: dec_scan_fresh_link
 kind: decision
 status: accepted
 origin: human
-human_input: in_3762, in_3963, in_3971, in_3975
+human_input: in_3762, in_3963, in_3971, in_3975, in_3979
 date: 2026-12-27
 depends_on:
 alternative_to:
@@ -13,6 +13,8 @@ alternative_to:
 The ⋯ list (Scan Part, Video to 3D model) opens a camera page inside the app (`app/src/scanvideo/`), drawn with the app's own look. It films the empty page and then the object, sends both to the server that serves the app, and the model made there is added to the work as a mesh body (`in_3963`). The server's side (`app/scanserver.ts`) exists on the dev server and in the built copy that `BUILD=1` previews, and in no other build; it runs the processing of `prototypes/scan-fresh/fit` as a program of its own, and the app imports nothing from the prototype. It opens on the list of the scans the server keeps: how each is being made, add it, try it again, or start a new one (`in_3971`). A new one has two named steps, the board and the object; a short tutorial with moving pictures stands before each until it is dismissed, and "?" brings it back; small helpers (turn, up, down, light, steady, sharp) stay. The controls are the app's own. A sheet with markings can be saved to print. The person is not asked for the paper size unless the page is neither A4 nor Letter, and then only for its long side, which sets the real size: the sheet's shape is measured from the empty page. The camera page has no report button of its own: faults go into what the app's Support window attaches.
 
 The object's video is sent while it is filmed and the page is found in it as it arrives, and the rough model made on the way is shown turning in the list before the final one is ready (`in_3975`).
+
+It is a tool of the app, not a page over it (`in_3979`): the list and the preparing stand in the left window beside the world view, where a rough or finished scan is shown before it is added; the camera's picture lies where a drawing's sheet does, under every button and window. This replaces the small turning picture in the list.
 
 ## Rationale
 
