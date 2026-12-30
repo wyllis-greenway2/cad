@@ -25,10 +25,14 @@ import { createToolPass } from "./view/toolpass.ts";
 import type { ToolFrame } from "../interaction/toolpreview.ts";
 import { HEX } from "../shared/style.ts";
 import { createTrial } from "./view/trial.ts";
+import { drawLight } from "./view/lighten.ts";
 import { qualityNow, effectsNow, USUAL_LIGHT } from "../shared/settings.ts";
 
 export type { Highlight };
 type Preview = { segments: [Vec3, Vec3][]; faint?: number[]; construction?: true; guides?: [Vec3, Vec3][]; points?: Vec3[]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body"; /** the surface that stays while `tris` moves (a hollow, `in_2816`): drawn in the same look, so the stable and the moving surface show together */ stable?: ArrayLike<number> } };
+
+/** How long the view must be still before a large mesh is drawn in full again, ms. */
+const SETTLE_MS = 180;
 
 export function createView(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
@@ -956,8 +960,19 @@ export function createView(host: HTMLElement) {
     renderer.setClearColor(settings.theme.background);
     resize();
   }
+  // While the view moves a large mesh is drawn lighter (`view/lighten.ts`), and in full again a moment after it stops. Not under a cross section or a pending pull, whose passes count the full body.
+  let viewWas = "", settle = 0;
   /** Draw the frame. */
   function render(cam: Camera, grid: Grid | null) {
+    const view = `${cam.target.join(",")}|${cam.distance}|${cam.azimuth}|${cam.elevation}|${cam.straight}|${cam.mix}`;
+    const moving = viewWas !== "" && view !== viewWas && !clips.length && !toolPass.through();
+    viewWas = view;
+    window.clearTimeout(settle);
+    if (!moving) return draw(cam, grid);
+    drawLight([content, overlay], () => draw(cam, grid));
+    settle = window.setTimeout(() => draw(cam, grid), SETTLE_MS);
+  }
+  function draw(cam: Camera, grid: Grid | null) {
     world.setGrid(grid);
     occluders ??= content.children.length ? collectMeshes(content) : [];
     world.update(cam, size, occluders, `${sceneStamp}|${bodyMatrix?.join(",") ?? ""}|${hiddenNow ? 1 : 0}|${sectionKey}`);

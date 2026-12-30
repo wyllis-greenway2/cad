@@ -12841,3 +12841,7 @@ run in the app's page.
 
 Asked in chat whether the other books' PDFs lose detail too: compared one page each (`docs/catalog/renaissance_sources.md`). Four Internet
 Archive hosts added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3499 — 2026-12-30
+
+Large mesh speed (`in_3967`, `dec_speed_large_mesh`): the highlight borrows the body’s buffers (`ui/view/shared.ts`), and large meshes are drawn lighter while the view moves (`ui/view/lighten.ts`; the user’s model 466,800 to 49,772 triangles, made in about 80 ms at the first move). Typecheck clean; not run in a browser, no test written or run. To watch there: the highlight after several hovers (borrowed buffers), and how rough the light copy looks.

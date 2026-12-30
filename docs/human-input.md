@@ -17027,3 +17027,15 @@ Sent with a zip of 57 photos of carvings (not kept in the repository).
 Sent with a screenshot of one of the trial pictures (a frieze of scrolls and grapes).
 
 > Okay that is pretty good, but can we do better? Some detail is still lost, and sometimes there are these blurry spots? What can we do to make it more like the original?
+
+## in_3966 — 2026-12-30 — question
+
+With a model that is one mesh body of about 467,000 triangles.
+
+> The world view can get very very slow with large models like this one, is there anything we can do to speed it up?
+
+## in_3967 — 2026-12-30 — directive
+
+To the AI's two proposals: a highlight that uses the loaded triangles instead of a copy, and a lighter copy drawn while the view moves.
+
+> Build both fixes

@@ -10,6 +10,7 @@ import { centreDots } from "../../interaction/centredots.ts";
 import { reachAt } from "../../interaction/camera.ts";
 import { hoverOrb, selectOrb, fullOrb, orbMaterial, selectedLook } from "../orb.ts";
 import type { Pen } from "./pen.ts";
+import { borrowedMesh, keptMesh, rangesOf, type Borrowed } from "./shared.ts";
 import { clearGroup, trisMesh, ringOf, sphereAt, spheresAt, rgb } from "./pen.ts";
 import { UNIT } from "../../shared/style.ts";
 
@@ -52,32 +53,45 @@ const ringRgb = selectedLook(teal, settings.orb.selectOpacity, [...UNIT.ringGrey
 const tealHex = rgb(teal).getHex();
 export const TEAL = tealHex;
 
+/** The triangles of a fill: a list of their corners, or (the large ones) those already loaded, or a face's own list that stays the same. */
+type Fill = number[] | Borrowed | { kept: readonly number[] };
+/** More numbers than this in a face's list and it is not copied at each drawing. */
+const LARGE = 30_000;
+const fillMesh = (f: Fill, mat: THREE.Material): THREE.Mesh => (Array.isArray(f) ? trisMesh(f, mat) : "kept" in f ? keptMesh(f.kept, mat) : borrowedMesh(f, mat));
+const emptyFill = (f: Fill): boolean => (Array.isArray(f) ? !f.length : "kept" in f ? !f.kept.length : !f.index.length);
+/** How far the farthest corner of a fill is from a point. */
+function farthest(f: Fill, p: readonly number[]): number {
+  let reach = 0;
+  const [v, n, at] = Array.isArray(f) ? [f, f.length / 3, (i: number) => 3 * i] : "kept" in f ? [f.kept, f.kept.length / 3, (i: number) => 3 * i] : [f.vertices, f.index.length, (i: number) => 3 * f.index[i]!];
+  for (let i = 0; i < n; i++) { const a = at(i); reach = Math.max(reach, Math.hypot(v[a]! - p[0]!, v[a + 1]! - p[1]!, v[a + 2]! - p[2]!)); }
+  return reach;
+}
+/** Whether a face's list is the whole mesh, triangle for triangle (a mesh body is one face). */
+const isWhole = (mesh: readonly number[], b: { vertices: Float32Array; triangles: Uint32Array }): boolean =>
+  mesh.length === b.triangles.length * 3 && [0, 1, 2, 3].every((q) => { const i = Math.floor((q * (b.triangles.length - 1)) / 3); return [0, 1, 2].every((c) => Math.abs(mesh[3 * i + c]! - b.vertices[3 * b.triangles[i]! + c]!) < 1e-3); });
+
 /** The triangles a part is made of for a fill (a surface, or the whole body), or null for a line or a corner. */
-function fillTriangles(s: Scene, ref: Ref, kind: Kind, body: { vertices: Float32Array; triangles: Uint32Array } | null, ranges?: [number, number][]): number[] | null {
+function fillTriangles(s: Scene, ref: Ref, kind: Kind, body: { vertices: Float32Array; triangles: Uint32Array } | null, ranges?: [number, number][]): Fill | null {
   const p = s.parts[ref];
   if (!p) return null;
   if (p.origin === "world" && kind === "select") return null; // a world plane is never filled teal when picked (`in_116`); the hover ring still shows
   if (p.kind === "plane" && p.section && p.extent !== undefined) return null; // a cross section plane is only its frame, never filled (`in_2179`)
   if (p.kind === "body" && body && ranges) { // one body of several: all its triangles, from the kernel's faces of it
-    const tris: number[] = [];
-    for (const [start, count] of ranges) for (let k = start; k < start + count; k++) { const ix = body.triangles[k]!; tris.push(body.vertices[ix * 3]!, body.vertices[ix * 3 + 1]!, body.vertices[ix * 3 + 2]!); }
-    if (tris.length) return tris;
+    const index = rangesOf(body.triangles, ranges);
+    if (index.length) return { vertices: body.vertices, index };
   }
   if (p.kind === "body") {
     // one body of several: its own faces (`dec_independent_bodies`)
     const own = Object.values(s.parts).filter((q) => q.kind === "plane" && q.of === ref && q.mesh);
     if (own.length) return own.flatMap((q) => (q.kind === "plane" && q.mesh ? [...q.mesh] : []));
   }
-  if (p.kind === "body" && body) {
-    const tris: number[] = [];
-    for (const ix of body.triangles) tris.push(body.vertices[ix * 3]!, body.vertices[ix * 3 + 1]!, body.vertices[ix * 3 + 2]!);
-    return tris;
-  }
+  if (p.kind === "body" && body) return { vertices: body.vertices, index: body.triangles };
+  if (p.kind === "plane" && p.mesh && p.mesh.length > LARGE) return body && isWhole(p.mesh, body) ? { vertices: body.vertices, index: body.triangles } : { kept: p.mesh };
   return surfaceTriangles(lookup(s), p);
 }
 
 /** The orb on a surface: a ring that follows the pointer, a fill that spreads from the click, or a fill all over. */
-function surfaceOrb(kind: Kind, ref: Ref, tris: number[], h: Highlight, nowMs: number): THREE.Mesh {
+function surfaceOrb(kind: Kind, ref: Ref, tris: Fill, h: Highlight, nowMs: number): THREE.Mesh {
   const spread = h.spread?.ref === ref && kind === "select";
   const orb = kind === "hover" ? hoverOrb : spread ? selectOrb : fullOrb;
   if (kind === "hover") {
@@ -89,8 +103,7 @@ function surfaceOrb(kind: Kind, ref: Ref, tris: number[], h: Highlight, nowMs: n
     hoverOrb.uRingPx.value = settings.orb.ringPx;
   } else if (spread && h.spread) {
     const k = Math.min(1, (nowMs - h.spread.startMs) / settings.orb.fillMs);
-    let reach = 0;
-    for (let i = 0; i < tris.length; i += 3) reach = Math.max(reach, Math.hypot(tris[i]! - h.spread.point[0], tris[i + 1]! - h.spread.point[1], tris[i + 2]! - h.spread.point[2]));
+    const reach = farthest(tris, h.spread.point);
     selectOrb.uOrbC.value.set(...h.spread.point);
     selectOrb.uOrbR.value = Math.max(1e-6, k * reach * settings.orb.reachFactor);
     selectOrb.uOrbA.value = settings.orb.selectOpacity;
@@ -103,7 +116,7 @@ function surfaceOrb(kind: Kind, ref: Ref, tris: number[], h: Highlight, nowMs: n
     fullOrb.uOrbRingA.value = 0;
     fullOrb.uOrbFill.value = 1;
   }
-  return trisMesh(tris, orbMaterial(teal, ringRgb, orb, { offset: -2 }));
+  return fillMesh(tris, orbMaterial(teal, ringRgb, orb, { offset: -2 }));
 }
 
 /** A flat run of xyz as points. */
@@ -239,9 +252,9 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
     if ((kind === "red" || kind === "green") && (p.kind === "face" || p.kind === "body" || (p.kind === "plane" && p.origin !== "world"))) {
       // a surface a refused change would have broken flashes red all over, as an edge does, with its constraint's bubble (`in_434`)
       const ft = fillTriangles(s, ref, "select", body, h.bodyTris?.[ref]);
-      if (ft && ft.length) {
+      if (ft && !emptyFill(ft)) {
         const a = (kind === "green" ? h.green?.alpha : h.red?.alpha) ?? 1;
-        overlay.add(trisMesh(ft, new THREE.MeshBasicMaterial({ color: kind === "green" ? GREEN : RED, transparent: true, opacity: 0.5 * a, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+        overlay.add(fillMesh(ft, new THREE.MeshBasicMaterial({ color: kind === "green" ? GREEN : RED, transparent: true, opacity: 0.5 * a, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
         return;
       }
     }
@@ -249,14 +262,14 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
     if (!tris && p.origin === "world" && p.kind === "plane") return; // nothing to draw for a picked world plane (its tint is the pulse below)
     if (tris && kind === "hover" && p.kind === "face" && p.origin === "drawn") {
       // a closed sketch under the pointer fills with teal all over: it is closed and can be extruded (`in_194`); the ring still follows the pointer on it
-      const fill = trisMesh(tris, new THREE.MeshBasicMaterial({ color: tealHex, transparent: true, opacity: settings.theme.sketchHoverOpacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+      const fill = fillMesh(tris, new THREE.MeshBasicMaterial({ color: tealHex, transparent: true, opacity: settings.theme.sketchHoverOpacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
       overlay.add(fill, surfaceOrb(kind, ref, tris, h, nowMs));
       return;
     }
     if (tris && kind === "select" && (p.kind === "face" || (p.kind === "plane" && p.origin !== "world"))) {
       // a selected face has its edges in the selected teal too
       // (a body's face: its own edges, since the triangles of a curved face can be split unevenly and their sides would show all over it)
-      const edge = p.kind === "plane" && p.origin === "body" ? faceEdges(s, p).flatMap((r) => { const l = get(r); const o = l ? outlineOf(get, l) : null; return o?.shape === "polyline" ? o.pts.slice(1).flatMap((q, i) => [...o.pts[i]!, ...q]) : o?.shape === "segment" ? [...o.a, ...o.b] : o?.shape === "circle" ? ringPairs(o) : []; }) : outlineOfTriangles(tris);
+      const edge = p.kind === "plane" && p.origin === "body" ? faceEdges(s, p).flatMap((r) => { const l = get(r); const o = l ? outlineOf(get, l) : null; return o?.shape === "polyline" ? o.pts.slice(1).flatMap((q, i) => [...o.pts[i]!, ...q]) : o?.shape === "segment" ? [...o.a, ...o.b] : o?.shape === "circle" ? ringPairs(o) : []; }) : Array.isArray(tris) ? outlineOfTriangles(tris) : [];
       if (edge.length) { const line = pen.raise(pen.segments(edge, tealHex, settings.pick.edgeWidthPx, true)); line.renderOrder = 5; overlay.add(line); }
     }
     if (tris) { const lit = surfaceOrb(kind, ref, tris, h, nowMs); const by = h.shifts?.[ref]; if (by) lit.position.set(...(by as [number, number, number])); return void overlay.add(lit); }

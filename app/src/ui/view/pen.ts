@@ -1,3 +1,4 @@
+import { giveBack } from "./shared.ts";
 import { settings } from "../../shared/settings.ts";
 // Small helpers that make the pieces the view is built from: thick lines (they need the screen size), dots, triangle meshes, rings.
 import * as THREE from "three";
@@ -15,7 +16,7 @@ export const rgb = (c: readonly [number, number, number]): THREE.Color => new TH
 export function clearGroup(g: THREE.Group) {
   for (const o of [...g.children]) {
     g.remove(o);
-    o.traverse((c) => (c as THREE.Mesh).geometry?.dispose?.());
+    o.traverse((c) => { const geo = (c as THREE.Mesh).geometry; if (geo) { giveBack(geo); geo.dispose?.(); } });
   }
 }
 
