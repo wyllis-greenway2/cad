@@ -1,26 +1,35 @@
 // The paint itself (`dec_spray_paint`): each triangle of the skin holds its own small lattice of colour dots, n steps along each side, so a picture's detail does not depend on how far the
-// mesh's corners stand apart. The skin's corners still give the shape: a dot's place, on the body or on a patch laid flat, is found between those of its triangle's three corners, so dots that two
+// mesh's corners stand apart. n is each triangle's own: it starts the same everywhere (the body's `Detail`), and a triangle is cut finer where something finer lands on it (`sharpen`). The skin's corners still give the shape: a dot's place, on the body or on a patch laid flat, is found between those of its triangle's three corners, so dots that two
 // triangles share along an edge come out alike in both. Pure data; nothing is drawn here.
 import { around, falloff, type Hit, type Patch, type Rgb, type Skin, type Stamp, type V3, type Warp } from "./skin.ts";
 
 /** the colours are laid out in a picture this many dots across, cut into layers (`ui/view.ts` reads them the same way) */
 export const WIDE = 2048;
-/** about how many dots a body is given: three quarters of this much memory in MB, four times over, is the colours */
-const BUDGET = 8_000_000;
+/** the height of a layer of that picture */
+export const ROWS = 128;
+const LAYER_DOTS = WIDE * ROWS;
+/** the most dots a body may hold (four bytes each, here and on the graphics card) */
+const MOST = 190 * LAYER_DOTS;
+/** the most steps along a triangle's side */
+const FINEST = 64;
+/** the choices of `Detail`: about how many dots the whole body is given, and the most steps a side */
+const DETAIL: readonly [dots: number, steps: number][] = [[8_000_000, 8], [16_000_000, 12], [32_000_000, 16]];
 
 export interface Texels {
   skin: Skin;
-  /** steps along a triangle's side, and the dots a triangle holds */
-  n: number;
-  per: number;
   /** triangles */
   count: number;
-  /** sRGB and an unused fourth byte, dot after dot: the triangle's dots together, a row of the lattice after another */
+  /** for each triangle: where its dots begin in `C` (in dots), and its steps along a side */
+  at: Uint32Array;
+  /** the longest side of each triangle, mm */
+  edge: Float32Array;
+  /** sRGB and an unused fourth byte, dot after dot: the triangle's dots together, a row of the lattice after another. A longer array takes its place when more room is wanted */
   C: Uint8Array;
-  /** the height of a layer of the picture the colours are laid out in */
-  rows: number;
-  /** for each dot of a triangle, how much of its second and third corner it is (the rest is of the first) */
-  uv: Float32Array;
+  /** dots given out so far, and the places given back, by steps */
+  used: number;
+  free: Map<number, number[]>;
+  /** the triangles given another place or other steps since the screen was last told */
+  moved: Set<number>;
   /** the triangles at corner i: `tris[first[i]] .. tris[first[i + 1]]` */
   first: Int32Array;
   tris: Int32Array;
@@ -32,35 +41,113 @@ export interface Texels {
   mark: number;
 }
 
+/** how many dots a triangle of n steps holds, and back */
+const per = (n: number): number => ((n + 1) * (n + 2)) / 2;
+const stepsFor = (dots: number): number => Math.round((Math.sqrt(8 * dots + 1) - 3) / 2);
+/** for each dot of a triangle of n steps, how much of its second and third corner it is (the rest is of the first) */
+const lattices: Float32Array[] = [];
+function lattice(n: number): Float32Array {
+  let uv = lattices[n];
+  if (uv) return uv;
+  lattices[n] = uv = new Float32Array(2 * per(n));
+  for (let j = 0, k = 0; j <= n; j++) for (let i = 0; i <= n - j; i++, k++) { uv[2 * k] = i / n; uv[2 * k + 1] = j / n; }
+  return uv;
+}
+/** The dot at `i` steps towards the second corner and `j` towards the third, within its triangle. */
+const dot = (n: number, i: number, j: number): number => j * (n + 1) - (j * (j - 1)) / 2 + i;
+
+/** A place for a triangle of n steps (in dots); -1 when the body holds as much as it may. */
+function room(x: Texels, n: number): number {
+  const back = x.free.get(n)?.pop();
+  if (back !== undefined) return back;
+  const at = x.used, end = at + per(n);
+  if (end > MOST) return -1;
+  if (4 * end > x.C.length) {
+    const more = new Uint8Array(4 * LAYER_DOTS * Math.min(MOST / LAYER_DOTS, Math.ceil((1.25 * end) / LAYER_DOTS)));
+    more.set(x.C);
+    x.C = more;
+  }
+  x.used = end;
+  return at;
+}
+/** Give triangle `t` a lattice of `n` steps, its dots not yet written; false when there is no room. */
+export function setSteps(x: Texels, t: number, n: number): boolean {
+  const had = x.at[2 * t + 1]!;
+  if (had === n) return true;
+  const at = room(x, n);
+  if (at < 0) return false;
+  let spare = x.free.get(had);
+  if (!spare) x.free.set(had, (spare = []));
+  spare.push(x.at[2 * t]!);
+  x.at[2 * t] = at; x.at[2 * t + 1] = n;
+  x.moved.add(t);
+  return true;
+}
+/** Cut triangle `t` into `n` steps a side, keeping its picture (exactly so when `n` is a whole number of times what it was). */
+export function refine(x: Texels, t: number, n: number): void {
+  if (x.at[2 * t + 1]! >= n) return;
+  const uv = lattice(n), made = new Uint8Array(4 * per(n)), colour = [0, 0, 0];
+  for (let k = 0; k < per(n); k++) {
+    colourAt(x, t, uv[2 * k]!, uv[2 * k + 1]!, colour);
+    made[4 * k] = colour[0]! + 0.5; made[4 * k + 1] = colour[1]! + 0.5; made[4 * k + 2] = colour[2]! + 0.5; made[4 * k + 3] = 255;
+  }
+  if (setSteps(x, t, n)) x.C.set(made, 4 * x.at[2 * t]!);
+}
+/** The steps triangle `t` needs for its dots to stand `spacing` mm apart: a whole number of times what it has. */
+function wanted(x: Texels, t: number, spacing: number): number {
+  const has = x.at[2 * t + 1]!, need = x.edge[t]! / Math.max(spacing, 1e-6);
+  return need <= has ? has : Math.min(Math.max(has, Math.floor(FINEST / has) * has), Math.ceil(need / has) * has);
+}
+/** Cut triangle `t` fine enough for dots `spacing` mm apart, keeping in `kept` how it was. */
+export function sharpen(x: Texels, kept: Kept, t: number, spacing: number): void {
+  const n = wanted(x, t, spacing);
+  if (n <= x.at[2 * t + 1]!) return;
+  remember(x, kept, t);
+  refine(x, t, n);
+}
+/** The steps the body's triangles start with, for a choice of `Detail`. */
+function base(count: number, detail: number): number {
+  const [dots, most] = DETAIL[detail] ?? DETAIL[0]!;
+  let n = 1;
+  while (n < most && count * per(n + 1) <= dots) n++;
+  return n;
+}
+/** The whole body at least as fine as a choice of `Detail` asks (never coarser than it is); the triangles that were cut. */
+export function detailed(x: Texels, detail: number): number[] {
+  const n = base(x.count, detail), out: number[] = [];
+  for (let t = 0; t < x.count; t++) {
+    const has = x.at[2 * t + 1]!;
+    if (has >= n) continue;
+    refine(x, t, Math.ceil(n / has) * has);
+    out.push(t);
+  }
+  return out;
+}
+
 /** The colours of the triangles about to be changed, as they were: for Undo, and for putting back what is only being tried. */
 export type Kept = Map<number, Uint8Array>;
 
 export function texelsOf(skin: Skin, colour: Rgb): Texels {
   const { T, P } = skin, count = T.length / 3, corners = P.length / 3;
-  let n = 1;
-  while (n < 8 && (count * (n + 2) * (n + 3)) / 2 <= BUDGET) n++;
-  const per = ((n + 1) * (n + 2)) / 2, total = count * per;
-  const rows = Math.max(32, Math.ceil(total / WIDE / 250)), layers = Math.max(1, Math.ceil(total / (WIDE * rows)));
-  const C = new Uint8Array(4 * WIDE * rows * layers);
+  const n = base(count, 0), total = count * per(n);
+  const C = new Uint8Array(4 * LAYER_DOTS * Math.ceil((total + LAYER_DOTS) / LAYER_DOTS));
   new Uint32Array(C.buffer).fill((255 << 24) | (colour[2] << 16) | (colour[1] << 8) | colour[0]);
-  const uv = new Float32Array(2 * per);
-  for (let j = 0, k = 0; j <= n; j++) for (let i = 0; i <= n - j; i++, k++) { uv[2 * k] = i / n; uv[2 * k + 1] = j / n; }
+  const at = new Uint32Array(2 * count), edge = new Float32Array(count);
+  for (let t = 0; t < count; t++) { at[2 * t] = t * per(n); at[2 * t + 1] = n; }
   const first = new Int32Array(corners + 1);
   for (let i = 0; i < T.length; i++) first[T[i]! + 1]!++;
   for (let i = 0; i < corners; i++) first[i + 1]! += first[i]!;
-  const tris = new Int32Array(T.length), at = Int32Array.from(first);
+  const tris = new Int32Array(T.length), next = Int32Array.from(first);
   let long = 0;
   for (let t = 0; t < count; t++) for (let k = 0; k < 3; k++) {
     const a = T[3 * t + k]!, b = T[3 * t + ((k + 1) % 3)]!;
-    tris[at[a]!++] = t;
-    const x = P[3 * a]! - P[3 * b]!, y = P[3 * a + 1]! - P[3 * b + 1]!, z = P[3 * a + 2]! - P[3 * b + 2]!;
-    long = Math.max(long, x * x + y * y + z * z);
+    tris[next[a]!++] = t;
+    const x = P[3 * a]! - P[3 * b]!, y = P[3 * a + 1]! - P[3 * b + 1]!, z = P[3 * a + 2]! - P[3 * b + 2]!, d = Math.sqrt(x * x + y * y + z * z);
+    edge[t] = Math.max(edge[t]!, d);
+    long = Math.max(long, d);
   }
-  return { skin, n, per, count, C, rows, uv, first, tris, long: Math.sqrt(long), seen: new Uint32Array(count), slot: new Int32Array(corners), mark: 0 };
+  return { skin, count, at, edge, C, used: total, free: new Map(), moved: new Set(), first, tris, long, seen: new Uint32Array(count), slot: new Int32Array(corners), mark: 0 };
 }
-
-/** The dot at `i` steps towards the second corner and `j` towards the third, within its triangle. */
-const dot = (n: number, i: number, j: number): number => j * (n + 1) - (j * (j - 1)) / 2 + i;
 
 /** The triangles that touch any of these corners. */
 export function touching(x: Texels, ids: Int32Array): number[] {
@@ -78,25 +165,40 @@ export function within(x: Texels, p: Patch): number[] {
 }
 
 export function remember(x: Texels, into: Kept, t: number): void {
-  if (!into.has(t)) into.set(t, x.C.slice(4 * x.per * t, 4 * x.per * (t + 1)));
+  if (!into.has(t)) into.set(t, x.C.slice(4 * x.at[2 * t]!, 4 * (x.at[2 * t]! + per(x.at[2 * t + 1]!))));
+}
+/** A triangle put as a copy of it was, its steps too. */
+export function put(x: Texels, t: number, block: Uint8Array): void {
+  if (setSteps(x, t, stepsFor(block.length / 4))) x.C.set(block, 4 * x.at[2 * t]!);
+}
+/** Whether a triangle looks as a copy of it does (it may be cut finer, with the same picture). */
+export function same(x: Texels, t: number, block: Uint8Array): boolean {
+  const had = stepsFor(block.length / 4), n = x.at[2 * t + 1]!, from = 4 * x.at[2 * t]!, uv = lattice(n), colour = [0, 0, 0];
+  for (let k = 0; k < per(n); k++) {
+    if (had === n) { for (let c = 0; c < 3; c++) if (x.C[from + 4 * k + c] !== block[4 * k + c]) return false; continue; }
+    colourIn(block, 0, had, uv[2 * k]!, uv[2 * k + 1]!, colour);
+    for (let c = 0; c < 3; c++) if (x.C[from + 4 * k + c] !== Math.floor(colour[c]! + 0.5)) return false;
+  }
+  return true;
 }
 /** Put the kept colours back; the triangles they belong to. */
 export function restore(x: Texels, from: Kept): number[] {
   const out: number[] = [];
-  for (const [t, colours] of from) { x.C.set(colours, 4 * x.per * t); out.push(t); }
+  for (const [t, block] of from) { put(x, t, block); out.push(t); }
   return out;
 }
 
 /** A dot's place on a flat patch, call after `within`: each dot of triangle `t`, its colours' offset in `C`, and its place. */
 function flat(x: Texels, p: Patch, t: number, each: (at: number, k: number, px: number, py: number) => void): void {
-  const T = x.skin.T, a = x.slot[T[3 * t]!]! - 1, b = x.slot[T[3 * t + 1]!]! - 1, c = x.slot[T[3 * t + 2]!]! - 1, uv = x.uv;
+  const T = x.skin.T, a = x.slot[T[3 * t]!]! - 1, b = x.slot[T[3 * t + 1]!]! - 1, c = x.slot[T[3 * t + 2]!]! - 1;
   const ax = p.x[a]!, ay = p.y[a]!, bx = p.x[b]! - ax, by = p.y[b]! - ay, cx = p.x[c]! - ax, cy = p.y[c]! - ay;
-  for (let k = 0, at = 4 * x.per * t; k < x.per; k++, at += 4) each(at, k, ax + uv[2 * k]! * bx + uv[2 * k + 1]! * cx, ay + uv[2 * k]! * by + uv[2 * k + 1]! * cy);
+  const n = x.at[2 * t + 1]!, uv = lattice(n);
+  for (let k = 0, at = 4 * x.at[2 * t]!, end = per(n); k < end; k++, at += 4) each(at, k, ax + uv[2 * k]! * bx + uv[2 * k + 1]! * cx, ay + uv[2 * k]! * by + uv[2 * k + 1]! * cy);
 }
 
 /** A value kept at the skin's corners (how raised, how much it may take), at dot `k` of triangle `t`. */
 function between(x: Texels, of: ArrayLike<number>, t: number, k: number): number {
-  const T = x.skin.T, a = of[T[3 * t]!]!, u = x.uv[2 * k]!, v = x.uv[2 * k + 1]!;
+  const T = x.skin.T, a = of[T[3 * t]!]!, uv = lattice(x.at[2 * t + 1]!), u = uv[2 * k]!, v = uv[2 * k + 1]!;
   return a + u * (of[T[3 * t + 1]!]! - a) + v * (of[T[3 * t + 2]!]! - a);
 }
 
@@ -105,8 +207,8 @@ const towards = (C: Uint8Array, at: number, r: number, g: number, b: number, a: 
 };
 
 /** The dots within `radius` of a spot in space, on the side of the surface the spot is on: each one's distance as a share of the radius. */
-function round(x: Texels, hit: Hit, radius: number, each: (t: number, at: number, k: number, far: number) => void): number[] {
-  const { P, N, T } = x.skin, [hx, hy, hz] = hit.at, f = 3 * hit.corner, nx = N[f]!, ny = N[f + 1]!, nz = N[f + 2]!, uv = x.uv;
+function round(x: Texels, hit: Hit, radius: number, each: (t: number, at: number, k: number, far: number, u: number, v: number) => void, before?: (t: number) => void): number[] {
+  const { P, N, T } = x.skin, [hx, hy, hz] = hit.at, f = 3 * hit.corner, nx = N[f]!, ny = N[f + 1]!, nz = N[f + 2]!;
   const list = touching(x, around(x.skin, hit, radius + x.long).ids);
   const r2 = radius * radius;
   for (const t of list) {
@@ -114,34 +216,57 @@ function round(x: Texels, hit: Hit, radius: number, each: (t: number, at: number
     if ((N[a]! + N[b]! + N[c]!) * nx + (N[a + 1]! + N[b + 1]! + N[c + 1]!) * ny + (N[a + 2]! + N[b + 2]! + N[c + 2]!) * nz < -0.9) continue; // (a face turned right away: a thin wall is not painted through)
     const ax = P[a]! - hx, ay = P[a + 1]! - hy, az = P[a + 2]! - hz;
     const bx = P[b]! - P[a]!, by = P[b + 1]! - P[a + 1]!, bz = P[b + 2]! - P[a + 2]!, cx = P[c]! - P[a]!, cy = P[c + 1]! - P[a + 1]!, cz = P[c + 2]! - P[a + 2]!;
-    for (let k = 0, at = 4 * x.per * t; k < x.per; k++, at += 4) {
+    before?.(t);
+    const n = x.at[2 * t + 1]!, uv = lattice(n);
+    for (let k = 0, at = 4 * x.at[2 * t]!, end = per(n); k < end; k++, at += 4) {
       const u = uv[2 * k]!, v = uv[2 * k + 1]!, dx = ax + u * bx + v * cx, dy = ay + u * by + v * cy, dz = az + u * bz + v * cz, d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 < r2) each(t, at, k, Math.sqrt(d2) / radius);
+      if (d2 < r2) each(t, at, k, Math.sqrt(d2) / radius, u, v);
     }
   }
   return list;
 }
 
 /** A stroke of spray as it goes: what was there, and how much the stroke has covered each dot of the triangles it has been on. */
-export interface Stroke { kept: Kept; cover: Map<number, Float32Array> }
+export interface Stroke { kept: Kept; cover: Map<number, Float32Array>; /** what was there, spread to the finer lattice a triangle was given */ was?: Map<number, Uint8Array> }
 
 /**
  * A dab of a stroke: each dot goes towards `colour` by the opacity times how much the stroke has covered it. `build` adds up, as an airbrush does; else passing again adds nothing.
  * The triangles changed.
  */
 export function lay(x: Texels, s: Stroke, hit: Hit, radius: number, colour: Rgb, opacity: number, soft: number, build: boolean, mask: Float32Array | null): number[] {
-  const changed = new Set<number>(), C = x.C;
+  const changed = new Set<number>();
+  // (a fine brush cuts the triangles it comes to finer, so that its edge is drawn)
+  const before = (t: number): void => { if (!s.cover.has(t)) sharpen(x, s.kept, t, radius / 16); };
   round(x, hit, radius, (t, at, k, far) => {
     let cover = s.cover.get(t);
-    if (!cover) { s.cover.set(t, (cover = new Float32Array(x.per))); remember(x, s.kept, t); }
+    if (!cover) { s.cover.set(t, (cover = new Float32Array(per(x.at[2 * t + 1]!)))); remember(x, s.kept, t); }
+    const C = x.C;
     const f = falloff(far, soft), had = cover[k]!, now = build ? 1 - (1 - had) * (1 - 0.25 * f) : Math.max(had, f);
     if (now <= had) return;
     cover[k] = now;
-    const was = s.kept.get(t)!, a = opacity * now * (mask ? between(x, mask, t, k) : 1), j = 4 * k;
+    // (what was there may have been coarser than the triangle is now)
+    let was = s.kept.get(t)!;
+    if (was.length !== 4 * cover.length) {
+      s.was ??= new Map();
+      let spread = s.was.get(t);
+      if (!spread) s.was.set(t, (spread = finer(was, x.at[2 * t + 1]!)));
+      was = spread;
+    }
+    const a = opacity * now * (mask ? between(x, mask, t, k) : 1), j = 4 * k;
     C[at] = was[j]! + (colour[0] - was[j]!) * a + 0.5; C[at + 1] = was[j + 1]! + (colour[1] - was[j + 1]!) * a + 0.5; C[at + 2] = was[j + 2]! + (colour[2] - was[j + 2]!) * a + 0.5;
     changed.add(t);
-  });
+  }, before);
   return [...changed];
+}
+
+/** A copy of a triangle's dots, spread to a lattice of `n` steps. */
+function finer(block: Uint8Array, n: number): Uint8Array {
+  const had = stepsFor(block.length / 4), uv = lattice(n), out = new Uint8Array(4 * per(n)), colour = [0, 0, 0];
+  for (let k = 0; k < per(n); k++) {
+    colourIn(block, 0, had, uv[2 * k]!, uv[2 * k + 1]!, colour);
+    out[4 * k] = colour[0]! + 0.5; out[4 * k + 1] = colour[1]! + 0.5; out[4 * k + 2] = colour[2]! + 0.5; out[4 * k + 3] = 255;
+  }
+  return out;
 }
 
 /**
@@ -149,14 +274,14 @@ export function lay(x: Texels, s: Stroke, hit: Hit, radius: number, colour: Rgb,
  * The triangles changed.
  */
 export function blend(x: Texels, kept: Kept, hit: Hit, radius: number, strength: number, soft: number, passes: number): number[] {
-  const { skin } = x, { T, start, near } = skin, C = x.C;
+  const { skin } = x, { T, start, near } = skin;
   const ids = around(skin, hit, radius + 2 * x.long).ids, count = ids.length;
   x.slot.fill(0);
   for (let n = 0; n < count; n++) x.slot[ids[n]!] = n + 1;
   // a corner's colour is that of the corner dot of any triangle at it
-  const corner = (i: number): number => { const t = x.tris[x.first[i]!]!, k = T[3 * t] === i ? 0 : T[3 * t + 1] === i ? x.n : x.per - 1; return 4 * (x.per * t + k); };
+  const corner = (i: number): number => { const t = x.tris[x.first[i]!]!, n = x.at[2 * t + 1]!, k = T[3 * t] === i ? 0 : T[3 * t + 1] === i ? n : per(n) - 1; return 4 * (x.at[2 * t]! + k); };
   let was = new Float32Array(3 * count), next = new Float32Array(3 * count);
-  for (let n = 0; n < count; n++) { const at = corner(ids[n]!); for (let k = 0; k < 3; k++) was[3 * n + k] = C[at + k]!; }
+  for (let n = 0; n < count; n++) { const at = corner(ids[n]!); for (let k = 0; k < 3; k++) was[3 * n + k] = x.C[at + k]!; }
   for (let pass = 0; pass < passes; pass++) {
     for (let n = 0; n < count; n++) {
       const i = ids[n]!, from = start[i]!, to = start[i + 1]!;
@@ -169,26 +294,29 @@ export function blend(x: Texels, kept: Kept, hit: Hit, radius: number, strength:
   }
   const changed = new Set<number>();
   const number = x.slot; // (`round` marks triangles, not these)
-  round(x, hit, radius, (t, at, k, far) => {
+  round(x, hit, radius, (t, at, _k, far, u, v) => {
     const a = number[T[3 * t]!]! - 1, b = number[T[3 * t + 1]!]! - 1, c = number[T[3 * t + 2]!]! - 1;
     if (a < 0 || b < 0 || c < 0) return;
     remember(x, kept, t);
-    const u = x.uv[2 * k]!, v = x.uv[2 * k + 1]!, w = 1 - u - v;
-    towards(C, at, w * was[3 * a]! + u * was[3 * b]! + v * was[3 * c]!, w * was[3 * a + 1]! + u * was[3 * b + 1]! + v * was[3 * c + 1]!, w * was[3 * a + 2]! + u * was[3 * b + 2]! + v * was[3 * c + 2]!, strength * falloff(far, soft));
+    const w = 1 - u - v;
+    towards(x.C, at, w * was[3 * a]! + u * was[3 * b]! + v * was[3 * c]!, w * was[3 * a + 1]! + u * was[3 * b + 1]! + v * was[3 * c + 1]!, w * was[3 * a + 2]! + u * was[3 * b + 2]! + v * was[3 * c + 2]!, strength * falloff(far, soft));
     changed.add(t);
   });
   return [...changed];
 }
 
 /** The sticker laid on the patch, `radius` mm from its middle to its rim, turned by `angle`. The triangles it reached. */
-export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number, radius: number, warp?: Warp): number[] {
-  const c = Math.cos(angle), s = Math.sin(angle), { size, data } = stamp, C = x.C, out: number[] = [], reach = (1.5 * radius) ** 2;
+export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number, radius: number, warp?: Warp, finest = 0): number[] {
+  const c = Math.cos(angle), s = Math.sin(angle), { size, data } = stamp, out: number[] = [], reach = (1.5 * radius) ** 2;
+  const spacing = Math.max(finest, (2 * radius) / size); // (the dots as close as the picture's own pixels: no finer is wanted, and no coarser loses any; while it is only shown, no finer than the screen)
   for (const t of within(x, p)) {
     const i = x.slot[x.skin.T[3 * t]!]! - 1;
     if (!warp && p.x[i]! ** 2 + p.y[i]! ** 2 > (radius + x.long) ** 2) continue;
     if (warp && p.x[i]! ** 2 + p.y[i]! ** 2 > reach + x.long ** 2) continue;
     remember(x, kept, t);
+    sharpen(x, kept, t, spacing);
     out.push(t);
+    const C = x.C;
     flat(x, p, t, (at, _k, px, py) => {
       let fx = px / radius, fy = py / radius;
       if (warp) [fx, fy] = warp(fx, fy);
@@ -208,15 +336,18 @@ export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: numb
 
 /** The colour at `u` of the way to the second corner and `v` to the third, between the three dots round it (as the screen draws it). */
 export function colourAt(x: Texels, t: number, u: number, v: number, out: number[]): void {
-  const n = x.n;
+  colourIn(x.C, x.at[2 * t]!, x.at[2 * t + 1]!, u, v, out);
+}
+/** The same in the dots of one triangle of `n` steps, which begin at `base`. */
+function colourIn(C: Uint8Array, base: number, n: number, u: number, v: number, out: number[]): void {
   const a = Math.max(0, u * n), b = Math.max(0, v * n);
   let i = Math.min(n - 1, a | 0), j = Math.min(n - 1, b | 0);
   if (i + j > n - 1) { if (i > j) i = n - 1 - j; else j = n - 1 - i; }
-  const fa = Math.min(1, a - i), fb = Math.min(1, b - j), base = x.per * t;
+  const fa = Math.min(1, a - i), fb = Math.min(1, b - j);
   const upper = fa + fb > 1 && i + j < n - 1;
   const p = 4 * (base + (upper ? dot(n, i + 1, j + 1) : dot(n, i, j))), q = 4 * (base + dot(n, i + 1, j)), r = 4 * (base + dot(n, i, j + 1));
   const wp = upper ? fa + fb - 1 : 1 - fa - fb, wq = upper ? 1 - fb : fa, wr = upper ? 1 - fa : fb;
-  for (let k = 0; k < 3; k++) out[k] = x.C[p + k]! * wp + x.C[q + k]! * wq + x.C[r + k]! * wr;
+  for (let k = 0; k < 3; k++) out[k] = C[p + k]! * wp + C[q + k]! * wq + C[r + k]! * wr;
 }
 
 /** The colour of the paint where the pointer is. */
@@ -235,12 +366,14 @@ export function pickAt(x: Texels, hit: Hit): Rgb {
 const GRID = 768;
 
 /** What a stretch holds: the patch round the spot taken hold of, and its colours as a flat picture. */
-export interface Grab { patch: Patch; picture: Uint8Array; brush: number }
+export interface Grab { patch: Patch; picture: Uint8Array; brush: number; /** how close the dots stand where the paint is finest, mm */ spacing: number }
 
 export function grab(x: Texels, patch: Patch, brush: number): Grab {
   const picture = new Uint8Array(GRID * GRID * 4), R = patch.radius, T = x.skin.T, colour = [0, 0, 0];
   const on = (v: number): number => ((v / R + 1) / 2) * (GRID - 1);
+  let spacing = Infinity;
   for (const t of within(x, patch)) {
+    spacing = Math.min(spacing, x.edge[t]! / x.at[2 * t + 1]!);
     const i = x.slot[T[3 * t]!]! - 1, j = x.slot[T[3 * t + 1]!]! - 1, k = x.slot[T[3 * t + 2]!]! - 1;
     const ax = on(patch.x[i]!), ay = on(patch.y[i]!), bx = on(patch.x[j]!) - ax, by = on(patch.y[j]!) - ay, cx = on(patch.x[k]!) - ax, cy = on(patch.y[k]!) - ay;
     const den = bx * cy - cx * by;
@@ -255,7 +388,7 @@ export function grab(x: Texels, patch: Patch, brush: number): Grab {
       }
     }
   }
-  return { patch, picture, brush };
+  return { patch, picture, brush, spacing: Math.max(spacing, (2 * R) / GRID) }; // (finer than the picture taken of it would gain nothing)
 }
 
 /** The held picture's colour at a place of the patch (mm) put at `at` of the colours; where the picture has none, nothing changes. */
@@ -275,6 +408,8 @@ export function reshape(x: Texels, kept: Kept, g: Grab, radius: number, warp: Wa
   const out: number[] = [];
   for (const t of within(x, g.patch)) {
     let changed = false;
+    const corners = [0, 1, 2].map((k) => x.slot[x.skin.T[3 * t + k]!]! - 1);
+    if (corners.some((i) => Math.abs(g.patch.x[i]!) < radius + x.long && Math.abs(g.patch.y[i]!) < radius + x.long)) sharpen(x, kept, t, g.spacing);
     flat(x, g.patch, t, (at, _k, px, py) => {
       const fx = px / radius, fy = py / radius;
       if (Math.abs(fx) >= 1 || Math.abs(fy) >= 1) return;
@@ -293,6 +428,7 @@ export function drawOut(x: Texels, kept: Kept, g: Grab, dx: number, dy: number):
   restore(x, kept); // (each pull is from the paint as it was taken hold of)
   for (const t of within(x, patch)) {
     let changed = false;
+    if ([0, 1, 2].some((k) => { const i = x.slot[x.skin.T[3 * t + k]!]! - 1; return patch.x[i]! ** 2 + patch.y[i]! ** 2 < (brush + x.long) ** 2; })) sharpen(x, kept, t, g.spacing);
     flat(x, patch, t, (at, _d, px, py) => {
       const q = (px * px + py * py) / (brush * brush);
       if (q >= 1) return;
@@ -312,8 +448,8 @@ const smooth = (t: number): number => { const k = Math.max(0, Math.min(1, t)); r
 function every(x: Texels, kept: Kept, each: (at: number, t: number, k: number) => void): number[] {
   const out: number[] = [], C = x.C;
   for (let t = 0; t < x.count; t++) {
-    const from = 4 * x.per * t, was = C.slice(from, from + 4 * x.per);
-    for (let k = 0; k < x.per; k++) each(from + 4 * k, t, k);
+    const from = 4 * x.at[2 * t]!, dots = per(x.at[2 * t + 1]!), was = C.slice(from, from + 4 * dots);
+    for (let k = 0; k < dots; k++) each(from + 4 * k, t, k);
     for (let j = 0; j < was.length; j++) if (was[j] !== C[from + j]) { kept.set(t, was); out.push(t); break; }
   }
   return out;

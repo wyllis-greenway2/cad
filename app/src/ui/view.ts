@@ -715,11 +715,11 @@ export function createView(host: HTMLElement) {
   }
   // The paint tool's surface (`dec_spray_paint`): one body drawn in place of the model, as a sculpted one is. Each triangle carries its own lattice of colour dots (`paint/compiler/texels.ts`),
   // laid out in the layers of one picture 2048 dots across, which the material reads between.
-  type Painted = { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array; n: number; rows: number };
+  type Painted = { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array; at: Uint32Array; rows: number };
   const DOTS_WIDE = 2048;
   const paintedGroup = new THREE.Group();
   scene3.add(paintedGroup);
-  let paintedDots: { texture: THREE.DataArrayTexture; per: number; rows: number } | null = null;
+  let paintedDots: { texture: THREE.DataArrayTexture; rows: number; at: Uint32Array; where: THREE.BufferAttribute } | null = null;
   const toLight = (v: number): number => (v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
   function setPainted(p: Painted | null): void {
     sculpting = !!p;
@@ -731,7 +731,7 @@ export function createView(host: HTMLElement) {
     if (!p) return;
     const made = paintedMesh(p);
     renderer.initTexture(made.texture); // (all of it sent now: a later change sends only the layers it touched, and must not be the first)
-    paintedDots = { texture: made.texture, per: ((p.n + 1) * (p.n + 2)) / 2, rows: p.rows };
+    paintedDots = { texture: made.texture, rows: p.rows, at: p.at, where: made.where };
     paintedGroup.add(made.mesh);
   }
   function dropPainted(mesh: THREE.Mesh): void {
@@ -740,7 +740,7 @@ export function createView(host: HTMLElement) {
     mesh.geometry.dispose();
     m.dispose();
   }
-  function paintedMesh(p: Painted): { mesh: THREE.Mesh; texture: THREE.DataArrayTexture } {
+  function paintedMesh(p: Painted): { mesh: THREE.Mesh; texture: THREE.DataArrayTexture; where: THREE.BufferAttribute } {
     // (each triangle has corners of its own, so that the material knows which triangle it is drawing, and where on it)
     const T = p.triangles, positions = new Float32Array(3 * T.length), normals = new Float32Array(3 * T.length);
     for (let i = 0; i < T.length; i++) {
@@ -750,23 +750,28 @@ export function createView(host: HTMLElement) {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(positions, 3));
     g.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
-    const texture = new THREE.DataArrayTexture(p.colors, DOTS_WIDE, p.rows, p.colors.length / (4 * DOTS_WIDE * p.rows));
-    Object.assign(texture, { colorSpace: THREE.SRGBColorSpace, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, needsUpdate: true });
+    // (where each corner's triangle keeps its dots, and in how many steps)
+    const dots = new Uint32Array(2 * T.length);
+    for (let i = 0; i < T.length; i++) { const t = (i / 3) | 0; dots[2 * i] = p.at[2 * t]!; dots[2 * i + 1] = p.at[2 * t + 1]!; }
+    const where = new THREE.BufferAttribute(dots, 2);
+    g.setAttribute("dotsAt", where);
+    const texture = dotsTexture(p.colors, p.rows);
     // (not the body's glossy, reflecting material, which washed the colours out: a face that looks at the eye shows the very colour painted, one turned away is a little darker)
     const material = new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
-      defines: { STEPS: p.n, ROWS: p.rows },
+      defines: { ROWS: p.rows },
       uniforms: {
         dots: { value: texture }, picked: { value: 0 }, coat: { value: 0 }, see: { value: 0 }, bare: { value: new THREE.Vector3() },
         ringAt: { value: new THREE.Vector3() }, ringNormal: { value: new THREE.Vector3(0, 0, 1) }, ringRadius: { value: 0 }, ringWidth: { value: 0 }, ringFill: { value: new THREE.Vector3() }, ringFilled: { value: 0 }, ringSoft: { value: 0 }, wireAt: { value: new THREE.Vector3() }, wireRadius: { value: 0 },
       },
       vertexShader: `
-varying vec3 n; varying vec3 place; varying vec3 faces; varying vec2 on; flat varying int tri;
+attribute uvec2 dotsAt;
+varying vec3 n; varying vec3 place; varying vec3 faces; varying vec2 on; flat varying uvec2 mine;
 #include <common>
 #include <logdepthbuf_pars_vertex>
 void main() {
-  tri = gl_VertexID / 3;
-  int corner = gl_VertexID - 3 * tri;
+  mine = dotsAt;
+  int corner = gl_VertexID % 3;
   on = vec2(corner == 1 ? 1.0 : 0.0, corner == 2 ? 1.0 : 0.0);
   n = normalMatrix * normal; place = position; faces = normal;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
@@ -777,20 +782,21 @@ precision highp sampler2DArray;
 uniform sampler2DArray dots;
 uniform float picked, ringRadius, ringWidth, ringFilled, ringSoft, coat, see, wireRadius;
 uniform vec3 ringAt, ringNormal, ringFill, bare, wireAt;
-varying vec3 n; varying vec3 place; varying vec3 faces; varying vec2 on; flat varying int tri;
+varying vec3 n; varying vec3 place; varying vec3 faces; varying vec2 on; flat varying uvec2 mine;
 #include <logdepthbuf_pars_fragment>
 // the dot \`i\` steps to the second corner and \`j\` to the third
 vec3 dotAt(int i, int j) {
-  int k = tri * ((STEPS + 1) * (STEPS + 2) / 2) + j * (STEPS + 1) - j * (j - 1) / 2 + i;
+  int steps = int(mine.y), k = int(mine.x) + j * (steps + 1) - j * (j - 1) / 2 + i;
   return texelFetch(dots, ivec3(k % 2048, (k / 2048) % ROWS, k / (2048 * ROWS)), 0).rgb;
 }
 void main() {
   #include <logdepthbuf_fragment>
-  vec2 at = max(on, 0.0) * float(STEPS);
-  int i = min(STEPS - 1, int(at.x)), j = min(STEPS - 1, int(at.y));
-  if (i + j > STEPS - 1) { if (i > j) i = STEPS - 1 - j; else j = STEPS - 1 - i; }
+  int steps = int(mine.y);
+  vec2 at = max(on, 0.0) * float(steps);
+  int i = min(steps - 1, int(at.x)), j = min(steps - 1, int(at.y));
+  if (i + j > steps - 1) { if (i > j) i = steps - 1 - j; else j = steps - 1 - i; }
   float a = min(1.0, at.x - float(i)), b = min(1.0, at.y - float(j));
-  vec3 c = a + b > 1.0 && i + j < STEPS - 1
+  vec3 c = a + b > 1.0 && i + j < steps - 1
     ? dotAt(i + 1, j + 1) * (a + b - 1.0) + dotAt(i + 1, j) * (1.0 - b) + dotAt(i, j + 1) * (1.0 - a)
     : dotAt(i, j) * (1.0 - a - b) + dotAt(i + 1, j) * a + dotAt(i, j + 1) * b;
   // (to see the shape through the paint: the paint is faded towards the unpainted colour, and a light from the side shows every rise and hollow)
@@ -826,7 +832,12 @@ void main() {
     });
     const mesh = new THREE.Mesh(g, material);
     mesh.frustumCulled = false;
-    return { mesh, texture };
+    return { mesh, texture, where };
+  }
+  function dotsTexture(colors: Uint8Array, rows: number): THREE.DataArrayTexture {
+    const texture = new THREE.DataArrayTexture(colors, DOTS_WIDE, rows, colors.length / (4 * DOTS_WIDE * rows));
+    Object.assign(texture, { colorSpace: THREE.SRGBColorSpace, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, needsUpdate: true });
+    return texture;
   }
   // the coats: painted bodies as they are seen when the paint tool is not in hand, each drawn over its body
   const coatGroup = new THREE.Group();
@@ -848,15 +859,28 @@ void main() {
       (mesh.material as THREE.ShaderMaterial).uniforms.picked!.value = c.picked ? 0.35 : 0;
     }
   }
-  /** These triangles' dots have changed: the layers that hold them are sent to the graphics card again. */
-  function recolourPainted(triangles: Iterable<number>): void {
+  /** These triangles' dots have changed: the layers that hold them are sent to the graphics card again. `colors` is another, longer array when more room was wanted. */
+  function recolourPainted(triangles: Iterable<number>, colors: Uint8Array): void {
     if (!paintedDots) return;
-    const { texture, per, rows } = paintedDots, layer = DOTS_WIDE * rows;
-    let any = false;
+    const { rows, at, where } = paintedDots, layer = DOTS_WIDE * rows, dots = where.array as Uint32Array;
+    const grown = paintedDots.texture.image.data !== colors;
+    let any = false, moved = false;
     for (const t of triangles) {
-      for (let l = Math.floor((t * per) / layer), last = Math.floor((t * per + per - 1) / layer); l <= last; l++) { texture.addLayerUpdate(l); any = true; }
+      const from = at[2 * t]!, n = at[2 * t + 1]!;
+      if (dots[6 * t] !== from || dots[6 * t + 1] !== n) {
+        for (let k = 0; k < 3; k++) { dots[6 * t + 2 * k] = from; dots[6 * t + 2 * k + 1] = n; }
+        moved = true;
+      }
+      if (grown) continue;
+      for (let l = Math.floor(from / layer), last = Math.floor((from + ((n + 1) * (n + 2)) / 2 - 1) / layer); l <= last; l++) { paintedDots.texture.addLayerUpdate(l); any = true; }
     }
-    if (any) texture.needsUpdate = true;
+    if (moved) where.needsUpdate = true;
+    if (grown) {
+      const u = paintedUniforms()!;
+      paintedDots.texture.dispose();
+      paintedDots.texture = u.dots!.value = dotsTexture(colors, rows);
+      renderer.initTexture(paintedDots.texture);
+    } else if (any) paintedDots.texture.needsUpdate = true;
   }
   const paintedUniforms = (): Record<string, THREE.IUniform> | null => {
     const mesh = paintedGroup.children[0] as THREE.Mesh | undefined;

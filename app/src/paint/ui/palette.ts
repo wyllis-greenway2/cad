@@ -9,6 +9,8 @@ export type PaintTool = "spray" | "sticker" | "cage" | "stretch" | "blend" | "pi
 export type Effect = "fill" | "age" | "light" | "fade";
 type Sticker = { size: number; data: Uint8ClampedArray };
 export interface Choice {
+  /** how finely the whole body holds its paint: 0 standard, 1 fine, 2 finest */
+  detail: number;
   /** no tool in hand: the pointer only looks */
   empty: boolean;
   /** which places the paint favours, -1 the hollows .. 0 all alike .. 1 the raised ones */
@@ -49,12 +51,12 @@ const BRUSHES: [name: string, size: number, soft: number, opacity: number, build
 
 export const SIZE = { least: 1, most: 220, start: 40 };
 
-export function createPalette(host: HTMLElement, say: { effect(which: Effect): void; changed(): void; open(): void; exit(): void; copied(stamp: Sticker): void }) {
+export function createPalette(host: HTMLElement, say: { effect(which: Effect): void; changed(): void; open(): void; exit(): void; /** the choice of Detail was changed */ detail(): void; copied(stamp: Sticker): void }) {
   // (each tool keeps its own strength and edge: a sticker goes on in full colour with a clean rim)
   const worked: Record<PaintTool, [strength: number, soft: number]> = { spray: [0.8, 0.4], sticker: [1, 0.06], cage: [1, 0], stretch: [1, 0], blend: [0.6, 0.5], pick: [1, 0] };
   let inHand: PaintTool = "spray";
   const choice: Choice = {
-    empty: false, get tool() { return inHand; }, set tool(v) { inHand = v; this.empty = false; }, colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, depth: 0, spread: 0.35, see: false,
+    empty: false, get tool() { return inHand; }, set tool(v) { inHand = v; this.empty = false; }, colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, depth: 0, spread: 0.35, see: false, detail: 0,
     get strength() { return worked[this.tool][0]; }, set strength(v) { worked[this.tool][0] = v; },
     get soft() { return worked[this.tool][1]; }, set soft(v) { worked[this.tool][1] = v; },
   };
@@ -121,7 +123,12 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     onPress(b, () => { choice.tool = "spray"; choice.size = size; choice.soft = soft; choice.strength = opacity; choice.build = build; refresh(); say.changed(); });
     return b;
   });
-  const brushPanel = panel(row(...brushes), ...sliders.map(([box]) => box), spreadBox);
+  const details = ["Standard", "Fine", "Finest"].map((name, level) => { // i18n:ok experimental paint tool
+    const b = textButton(name, {});
+    onPress(b, () => { choice.detail = level; refresh(); say.detail(); });
+    return b;
+  });
+  const brushPanel = panel(row(...brushes), ...sliders.map(([box]) => box), spreadBox, el("div", `margin-top:${SPACE.loose}`, "Detail of the whole model"), row(...details)); // i18n:ok experimental paint tool
 
   // ---------- the colour ----------
   const disc = (css: string): HTMLElement => el("div", `width:26px;height:26px;border-radius:6px;border:1px solid ${C.line};cursor:pointer;box-sizing:border-box;${css}`);
@@ -171,8 +178,8 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
       choice.colour = [d[0]!, d[1]!, d[2]!]; remember(choice.colour); choice.tool = "spray"; refresh(); say.changed();
       return;
     }
-    // (at the picture's own fineness, 512 across at most)
-    const size = Math.max(8, Math.min(512, Math.round(2 * r)));
+    // (at the picture's own fineness, 1024 across at most)
+    const size = Math.max(8, Math.min(1024, Math.round(2 * r)));
     const cut = document.createElement("canvas");
     cut.width = cut.height = size;
     const g = cut.getContext("2d", { willReadFrequently: true })!;
@@ -203,6 +210,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     if (toolButton.dataset.tool !== tool.id) { toolButton.dataset.tool = tool.id; toolButton.innerHTML = iconSvg(tool.icon); toolButton.title = tool.name; }
     for (const x of tools) lit(x.b, !choice.empty && x.id === choice.tool);
     lit(toolButton, opened(toolPanel)); lit(brushButton, opened(brushPanel)); lit(colourButton, opened(colourPanel)); lit(seeButton, choice.see);
+    details.forEach((b, level) => lit(b, level === choice.detail));
     colourNow.style.background = hex(choice.colour);
     own.value = hex(choice.colour);
     for (const [, set] of sliders) set();

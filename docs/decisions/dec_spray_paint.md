@@ -25,6 +25,8 @@ translated while it is on trial.
 
 **Paint is a texture** (the owner: "Rebuild paint as texture"). Each triangle of the finely cut body holds its own lattice of colour dots, so detail does not depend on the mesh's corners; only the dots of painted triangles are kept with the project.
 
+**Fineness is each triangle's own** (the owner: finer where stickers land, and a setting for the whole model). A triangle is cut finer by what lands on it: a sticker to the fineness of its picture, a fine brush to a share of its size; never coarsened. **Detail of the whole model** (Standard, Fine, Finest) sets the least. No resolution brush: the AI's recommendation, not yet answered.
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).

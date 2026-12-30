@@ -17316,3 +17316,8 @@ A mode's tool is put down (applying it) by right click or a click in free space;
 After a list of further tools (zebra stripes, Make round, Make symmetric, Level, Edit the profile, Draw an edge, Even tube).
 
 > These are all good ideas lets pin them, but I want to stay on the smooth form tool for a minute, can we make it so that it can make the coffee handle perfect? almost like liquid with surface tension, it smooths and pulls into spline shapes in all directions?
+
+## in_4020 — 2026-12-30 — directive
+Paint is to be finer where a sticker lands, with a model-wide setting; asks whether a resolution brush makes sense.
+
+> Can we do finer stickers where pixels land so they never lose resolution? but can we also have it so that the user can set finer pixels model wide if they need to? or would it make sense for them to specify regions of finer pixels with a resolution brush?

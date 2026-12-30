@@ -2758,7 +2758,7 @@ const paint = createPaint({
   coats: (list, unpainted) => { view.setCoats(list, unpainted); },
   ghost: (amount, unpainted) => { view.ghostPainted(amount, unpainted); },
   show: (mesh) => { view.setPainted(mesh); dirty = true; },
-  recolour: (triangles) => { view.recolourPainted(triangles); },
+  recolour: (triangles, colors) => { view.recolourPainted(triangles, colors); },
   ring: (ring) => { view.ringPainted(ring); },
   wire: (at, radius) => { view.wirePainted(at, radius); },
   wait: (label) => spinner.begin(label, { delayMs: 0 }),
