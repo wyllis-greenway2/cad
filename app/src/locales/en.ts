@@ -7424,4 +7424,6 @@ export const EN: readonly string[] = [
   "Use it anyway",
   "Steady",
   "Sharp",
+  "Rough preview",
+  "The page is not being found: show more of it.",
 ];

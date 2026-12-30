@@ -7424,4 +7424,6 @@ export const SV: Record<string, string> = {
   "Use it anyway": "Använd ändå",
   "Steady": "Stadigt",
   "Sharp": "Skarpt",
+  "Rough preview": "Grov förhandsvisning",
+  "The page is not being found: show more of it.": "Bladet hittas inte: visa mer av det.",
 };

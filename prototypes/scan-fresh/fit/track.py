@@ -4,7 +4,9 @@ usage: track.py WORKDIR VIDEO_NUMBER
 Each frame: predict where the page went (optical flow), draw the bare page there, and measure what is left over.
 This keeps working nearly edge-on, where matching against the flat page fails. Writes poses_tracked.npz.
 """
+import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 import numpy as np
@@ -114,12 +116,12 @@ def align(grey, H):
 
 anchors = {int(f): (r, t * 1000) for v, f, r, t in zip(p["video"], p["frame"], p["rvec"], p["tvec"]) if v == V}
 best = {}
-for direction in (1, -1):
-    H = None
-    lost = 0
-    order = range(len(greys)) if direction == 1 else range(len(greys) - 1, -1, -1)
-    prev = None
-    for i in order:
+
+
+def stretch(frames, H, prev):
+    """Follows the page through `frames`, the first of which is a recognised one (or nothing is known until one is)."""
+    got_here, lost = {}, 0
+    for i in frames:
         if i in best:  # the first pass found it: take the page from there
             H, lost, prev = best[i][4], 0, greys[i]
             continue
@@ -139,8 +141,24 @@ for direction in (1, -1):
                 continue
             lost = 0
             H = got[4]
-            best[i] = got
-    print("pass", direction, "positions so far", len(best), flush=True)
+            got_here[i] = got
+    return got_here
+
+
+# Each recognised frame starts afresh, so the stretches between them do not depend on one another and are followed side
+# by side on all the processor's cores, with the same result as one after another.
+cv2.setNumThreads(1)
+with ThreadPoolExecutor(os.cpu_count()) as pool:
+    for direction in (1, -1):
+        stretches = [[]]
+        for i in range(len(greys))[::direction]:
+            if i in anchors:
+                stretches.append([])
+            stretches[-1].append(i)
+        for got in list(pool.map(lambda frames: stretch(frames, None, None), [f for f in stretches if f])):
+            best.update(got)
+        print("pass", direction, "positions so far", len(best), flush=True)
+cv2.setNumThreads(-1)
 
 keep = sorted(best)
 old = p["video"] != V

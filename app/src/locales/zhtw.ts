@@ -7424,4 +7424,6 @@ export const ZHTW: Record<string, string> = {
   "Use it anyway": "仍然使用",
   "Steady": "平穩",
   "Sharp": "清晰",
+  "Rough preview": "粗略預覽",
+  "The page is not being found: show more of it.": "找不到頁面：請多拍進一些。",
 };

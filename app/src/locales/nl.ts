@@ -7424,4 +7424,6 @@ export const NL: Record<string, string> = {
   "Use it anyway": "Toch gebruiken",
   "Steady": "Stil",
   "Sharp": "Scherp",
+  "Rough preview": "Ruwe voorvertoning",
+  "The page is not being found: show more of it.": "Vel niet gevonden: toon er meer van.",
 };

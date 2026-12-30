@@ -7424,4 +7424,6 @@ export const CS: Record<string, string> = {
   "Use it anyway": "Přesto použít",
   "Steady": "Stabilní",
   "Sharp": "Ostré",
+  "Rough preview": "Hrubý náhled",
+  "The page is not being found: show more of it.": "Stránka se nedaří najít: ukažte jí víc.",
 };

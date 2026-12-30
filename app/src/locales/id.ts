@@ -7424,4 +7424,6 @@ export const ID: Record<string, string> = {
   "Use it anyway": "Tetap pakai",
   "Steady": "Stabil",
   "Sharp": "Tajam",
+  "Rough preview": "Pratinjau kasar",
+  "The page is not being found: show more of it.": "Halaman tidak ditemukan: tampilkan lebih banyak.",
 };

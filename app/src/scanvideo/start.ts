@@ -7,8 +7,9 @@ import { typedLength, unitName } from "../shared/units.ts";
 import { turnBetween } from "./compiler/turn.ts";
 import { scanSheet } from "./compiler/sheet.ts";
 import { advise, bandOf, left, noCoverage, sectorOf, BANDS, BARE_NEEDS, SECTORS, DARK, MOVING, type Advice, type Coverage } from "./compiler/coverage.ts";
-import { openCamera, newScanId, sendFile, startScan, listScans, scanModel, pictureUrl, type Camera, type ScanRecord } from "./platform/capture.ts";
+import { openCamera, newScanId, sendFile, startScan, startLive, sendPiece, cancelScan, listScans, scanModel, pictureUrl, type Camera, type ScanRecord } from "./platform/capture.ts";
 import { createCapturePage, type Dome, type Filming, type Row } from "./ui/capturepage.ts";
+import { createPreview } from "./ui/preview.ts";
 
 /** What the video scan needs of the app. */
 export interface ScanVideoHost {
@@ -43,6 +44,10 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   let line = "", coach: "board" | "object" | null = null, asking = false, helper: Filming["helper"] = null, quality: Filming["quality"] = [], opening = false;
   /** what happened, sent along with the videos: for finding out why a scan came out badly */
   let log: unknown[] = [];
+  // what is sent while filming
+  let unsent: string | null = null, bareSent: Promise<boolean> = Promise.resolve(false), live: { pieces: Promise<void>; broken: boolean; missed: number } | null = null;
+  /** the rough models fetched, each drawn on its own canvas */
+  const previews = new Map<string, HTMLCanvasElement | null>();
   // the scans
   let scans: ScanRecord[] | null = null, sending = new Map<string, number>(), // (the share sent of each scan on its way)
     asked: ReturnType<typeof setTimeout> | null = null;
@@ -71,14 +76,14 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
 
   function rows(): Row[] {
     const list: Row[] = (scans ?? []).filter((s) => !sending.has(s.id)).map((s) => {
-      const base = { id: s.id, when: when(s.id), picture: s.picture ? pictureUrl(s.id) : null, bar: null as number | null };
+      const base = { id: s.id, when: when(s.id), picture: s.picture ? pictureUrl(s.id) : null, bar: null as number | null, preview: null as HTMLCanvasElement | null };
       if (s.state === "done") return { ...base, status: t("Ready to add"), tone: "green", action: "Add to model" };
-      if (s.state === "working") return { ...base, status: t("Making the model: step {0} of {1}", s.step, s.steps), tone: "teal", action: null, bar: s.step / Math.max(1, s.steps) };
+      if (s.state === "working") return { ...base, status: t("Making the model: step {0} of {1}", s.step, s.steps), tone: "teal", action: null, bar: s.step / Math.max(1, s.steps), preview: previews.get(s.id) ?? null };
       if (s.state === "waiting") return { ...base, status: t("Waiting"), tone: "teal", action: null };
       if (s.state === "failed") return { ...base, status: t("The scan failed: {0}", s.why), tone: "red", action: "Try again" };
       return { ...base, status: t("Not finished"), tone: "amber", action: "Try again" };
     });
-    for (const [scan, share] of sending) list.unshift({ id: scan, when: when(scan), picture: null, status: t("Sending the video: {0}%", Math.round(100 * share)), tone: "teal", action: null, bar: share });
+    for (const [scan, share] of sending) list.unshift({ id: scan, when: when(scan), picture: null, preview: null, status: t("Sending the video: {0}%", Math.round(100 * share)), tone: "teal", action: null, bar: share });
     return list;
   }
 
@@ -109,6 +114,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   }
 
   function dropCamera(): void {
+    if (unsent) { cancelScan(unsent); unsent = null; live = null; }
     camera?.off(); camera = null; coach = null; asking = false;
   }
 
@@ -178,8 +184,10 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       else cover.sides[a.keep]![sectorOf(turned)]!++;
       if (cover.bare === 3 && stage === "bare") void camera.picture().then((p) => { thumb = p; });
     }
+    // (looked at from high enough, a page that is not found for some seconds is out of the picture or hidden)
+    const unfound = stage === "object" && (live?.missed ?? 0) >= 3 && (down == null || down > 32);
     const lost = stage === "object" && now - turnSeen > 6000 && left(cover) > 0 && a.say !== "dark" && a.say !== "slower";
-    line = t(lost ? "Turn the card: no turn is seen." : ADVICE[a.say]);
+    line = t(unfound ? "The page is not being found: show more of it." : lost ? "Turn the card: no turn is seen." : ADVICE[a.say]);
     helper = a.say === "higher" || a.say === "raise" ? "up" : a.say === "lowerNow" || a.say === "lower" ? "down" : lost || a.say === "turn" ? "turn" : null;
     quality = [{ words: t("Light"), good: light / grey.length >= DARK }, { words: t("Steady"), good: motion <= MOVING }, { words: t("Sharp"), good: a.say !== "blurry" }];
     log.push({ at: Math.round(now - startedAt), stage, say: a.say, down: down && Math.round(down), roll: Math.round(roll), turned: Math.round(turned), motion: +motion.toFixed(1), sharp: Math.round(sharp) });
@@ -187,8 +195,24 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   }
 
   async function film(what: "bare" | "object"): Promise<void> {
+    let piece: ((part: Blob) => void) | undefined;
+    if (what === "object") {
+      // the page is looked for on the server while this is filmed, when the empty page's video got there
+      line = t("Starting the camera…"); show();
+      const scan = id;
+      if (await bareSent && await startLive(scan, camera!.kind())) {
+        const sent = { pieces: Promise.resolve(), broken: false, missed: 0 };
+        let n = 0;
+        live = sent;
+        piece = (part) => {
+          const k = n++;
+          sent.pieces = sent.pieces.then(() => (sent.broken ? undefined : sendPiece(scan, k, part).then((a) => { sent.missed = a.missed; }, () => { sent.broken = true; })));
+        };
+      }
+      if (!camera) return;
+    }
     stage = what; previous = kept = before = null; sharps = []; turned = 0; helper = null; quality = []; startedAt = turnSeen = performance.now();
-    await camera!.record();
+    await camera!.record(piece);
     tick();
     show();
   }
@@ -200,10 +224,18 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       else if (stage === "bare") {
         stage = "placing"; quality = [];
         bare = await camera.stop();
+        // sent at once, so the page can be looked for while the object is filmed
+        const scan = id, video = bare;
+        unsent = scan;
+        bareSent = sendFile(scan, `bare.${video.type}`, video.data).then(() => true, () => false);
         line = t("Put the object on the page, and leave it there.");
         coach = webStore.get(`${SEEN}object`) ? null : "object";
         show();
-      } else if (stage === "placing") await film("object");
+      } else if (stage === "placing") {
+        if (opening) return; // (a second tap while the first is still getting ready)
+        opening = true;
+        try { await film("object"); } finally { opening = false; }
+      }
       else if (left(cover) > 0 && cover.sides.flat().some((c) => c > 0)) { asking = true; show(); }
       else await finish();
     } catch (e) { fail((e as Error).message); }
@@ -214,14 +246,18 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     const scan = id, first = bare!, picture = thumb, seen = { device: navigator.userAgent, coverage: cover, log }, size = longSide();
     try {
       stage = "aim";
-      const object = await camera!.stop();
+      const object = await camera!.stop(), sent = live;
+      unsent = null; live = null;
       sending.set(scan, 0);
       home(); // (the camera goes off while the video is sent)
       await sendFile(scan, "report.json", JSON.stringify(seen));
       if (picture) await sendFile(scan, "thumb.jpg", picture);
-      await sendFile(scan, `bare.${first.type}`, first.data);
-      await sendFile(scan, `object.${object.type}`, object.data, (share) => { sending.set(scan, share); if (screen === "home") show(); });
-      await startScan(scan, size);
+      if (!(await bareSent)) await sendFile(scan, `bare.${first.type}`, first.data);
+      await sent?.pieces;
+      if (!sent || sent.broken || !(await startScan(scan, size, object.data.size))) {
+        await sendFile(scan, `object.${object.type}`, object.data, (share) => { sending.set(scan, share); if (screen === "home") show(); });
+        await startScan(scan, size);
+      }
       webStore.set(PENDING, scan);
       sending.delete(scan);
       watch();
@@ -236,6 +272,10 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       asked = null;
       const got = await listScans(); // (null: the phone slept or the network blinked: asked again)
       if (got) scans = got;
+      for (const s of scans ?? []) if (s.preview && !previews.has(s.id)) {
+        previews.set(s.id, null); // (asked for once)
+        void scanModel(s.id, true).then((stl) => { previews.set(s.id, createPreview(stl)); if (screen === "home") show(); }, () => previews.delete(s.id));
+      }
       const mine = webStore.get(PENDING), record = scans?.find((s) => s.id === mine);
       if (got && record && record.state !== "working" && record.state !== "waiting") {
         webStore.set(PENDING, "");

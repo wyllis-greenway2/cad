@@ -7424,4 +7424,6 @@ export const FI: Record<string, string> = {
   "Use it anyway": "Käytä silti",
   "Steady": "Vakaa",
   "Sharp": "Terävä",
+  "Rough preview": "Karkea esikatselu",
+  "The page is not being found: show more of it.": "Sivua ei löydy: näytä siitä enemmän.",
 };

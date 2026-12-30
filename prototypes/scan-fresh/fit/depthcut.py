@@ -2,7 +2,7 @@
 
 usage: depthcut.py MODEL WORKDIR BOX_MESH COUNT OUT
 """
-import sys, time, cv2, numpy as np
+import os, sys, time, cv2, numpy as np
 
 model, W, box, count, OUT = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5]
 
@@ -24,9 +24,19 @@ def engine(path):
     core = openvino.Core()
     net = core.read_model(path)
     net.reshape([1, 3, N, N])
-    net = core.compile_model(net, "CPU", {"INFERENCE_PRECISION_HINT": "f32"})
-    print("depth engine: OpenVINO", flush=True)
-    return lambda a: net(a)[0]
+    # the graphics chip when OpenVINO finds one (Intel's needs the package intel-opencl-icd); SCAN_DEPTH_DEVICE=CPU: not
+    devices = [os.environ.get("SCAN_DEPTH_DEVICE")] if os.environ.get("SCAN_DEPTH_DEVICE") else (["GPU"] if any(d.startswith("GPU") for d in core.available_devices) else []) + ["CPU"]
+    for device in devices:
+        try:
+            run = core.compile_model(net, device, {"INFERENCE_PRECISION_HINT": "f32"})
+            if device != "CPU" and not np.isfinite(run(np.zeros((1, 3, N, N), np.float32))[0]).all():
+                raise RuntimeError("answers that are not numbers")
+            print("depth engine: OpenVINO on", device, flush=True)
+            return lambda a: run(a)[0]
+        except Exception as e:
+            if device == devices[-1]:
+                raise
+            print(f"depth engine: not on {device} ({str(e).splitlines()[0][:100]})", flush=True)
 
 
 N = 518

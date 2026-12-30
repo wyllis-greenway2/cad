@@ -7424,4 +7424,6 @@ export const JA: Record<string, string> = {
   "Use it anyway": "このまま使う",
   "Steady": "安定",
   "Sharp": "鮮明",
+  "Rough preview": "粗いプレビュー",
+  "The page is not being found: show more of it.": "紙が見つかりません。もっと映してください。",
 };

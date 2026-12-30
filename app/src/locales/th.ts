@@ -7424,4 +7424,6 @@ export const TH: Record<string, string> = {
   "Use it anyway": "ใช้เลย",
   "Steady": "นิ่ง",
   "Sharp": "คมชัด",
+  "Rough preview": "ตัวอย่างคร่าวๆ",
+  "The page is not being found: show more of it.": "หากระดาษไม่พบ ให้เห็นกระดาษมากขึ้น",
 };

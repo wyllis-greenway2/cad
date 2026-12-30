@@ -7424,4 +7424,6 @@ export const DA: Record<string, string> = {
   "Use it anyway": "Brug den alligevel",
   "Steady": "Rolig",
   "Sharp": "Skarpt",
+  "Rough preview": "Groft eksempel",
+  "The page is not being found: show more of it.": "Siden findes ikke: vis mere af den.",
 };

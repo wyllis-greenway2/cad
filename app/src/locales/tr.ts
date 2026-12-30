@@ -7424,4 +7424,6 @@ export const TR: Record<string, string> = {
   "Use it anyway": "Yine de kullan",
   "Steady": "Sabit",
   "Sharp": "Net",
+  "Rough preview": "Kaba önizleme",
+  "The page is not being found: show more of it.": "Sayfa bulunamıyor: daha fazlasını gösterin.",
 };

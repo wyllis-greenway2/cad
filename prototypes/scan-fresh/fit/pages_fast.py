@@ -4,7 +4,9 @@ The first video shows the bare page. One frame of it, flattened, is the referenc
 located by matching the page's own marks. Writes WORKDIR/v<N>.mp4 (frames padded to 1440 square, which the
 later steps expect) and WORKDIR/poses.npz. The object may be turned together with the page.
 """
+import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 import numpy as np
@@ -49,8 +51,8 @@ def page_corners(im):
 def features(sift, page):
     """Marks on the page as seen flat and from low angles, all placed back on the flat page."""
     grey = cv2.cvtColor(page, cv2.COLOR_BGR2GRAY)
-    pts, desc = [], []
-    for tilt, turn in [(1.0, 0)] + [(t, a) for t in (0.5, 0.28) for a in range(0, 360, 45)]:
+    def seen(tilt_turn):
+        tilt, turn = tilt_turn
         h, w = grey.shape
         R = cv2.getRotationMatrix2D((w / 2, h / 2), turn, 1)
         c, s = abs(R[0, 0]), abs(R[0, 1])
@@ -61,10 +63,13 @@ def features(sift, page):
                           None, fx=1, fy=tilt)
         kp, d = sift.detectAndCompute(view, None)
         if d is None:
-            continue
+            return None
         back = np.array([k.pt for k in kp]) / [1, tilt]
-        pts.append(cv2.transform(back[None], cv2.invertAffineTransform(R))[0])
-        desc.append(d)
+        return cv2.transform(back[None], cv2.invertAffineTransform(R))[0], d
+
+    with ThreadPoolExecutor(os.cpu_count()) as pool:  # the views do not depend on one another
+        found = [f for f in pool.map(seen, [(1.0, 0)] + [(t, a) for t in (0.5, 0.28) for a in range(0, 360, 45)]) if f]
+    pts, desc = [f[0] for f in found], [f[1] for f in found]
     return np.float32(np.concatenate(pts)), np.concatenate(desc)
 
 
@@ -183,7 +188,7 @@ def main(work, videos):
     reference = best_reference(videos[0])
     cv2.imwrite(f"{work}/reference.png", reference)
     ref_pts, ref_d = features(sift, reference)
-    found = []
+    found, sizes = [], []
     for v, path in enumerate(videos):
         cap = cv2.VideoCapture(path)
         out = cv2.VideoWriter(f"{work}/v{v}.mp4", cv2.VideoWriter_fourcc(*"mp4v"), 30, (1440, 1440))
@@ -193,10 +198,14 @@ def main(work, videos):
             if not ok:
                 break
             i += 1
+            if not i:
+                sizes.append((im.shape[1], im.shape[0]))  # (a video arriving down a pipe cannot be opened again)
             im = square(im)
             out.write(im)
             if i % (STEP if v == 0 else 3 * STEP):
                 continue
+            if v:
+                print(f"seen {i + 1} {len(located)}", flush=True)  # (for the phone, while it films: frames read, frames with the page)
             kp, desc = sift.detectAndCompute(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY), None)
             pairs = cv2.FlannBasedMatcher({"algorithm": 1, "trees": 5}, {"checks": 64}).knnMatch(desc, ref_d, k=2)
             good = [a for a, b in pairs if a.distance < 0.8 * b.distance]
@@ -216,11 +225,7 @@ def main(work, videos):
                 found.append((v, i, np.c_[obj, np.zeros(len(obj))].astype(np.float32), img.astype(np.float32)))
         print(f"video {v}: {sum(f[0] == v for f in found)} frames located")
 
-    centres = []
-    for path in videos:
-        cap = cv2.VideoCapture(path)
-        w, h = cap.get(cv2.CAP_PROP_FRAME_WIDTH), cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
-        centres.append(np.float32([w, h]) * 720 / max(w, h))
+    centres = [np.float32([w, h]) * 720 / max(w, h) for w, h in sizes]
     # One phone, one lens: fit it over all videos, each measured from its own picture centre.
     views = [f for f in found if len(f[2]) >= 50]
     views = views[:: max(1, len(views) // 90)]

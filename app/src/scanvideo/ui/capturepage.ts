@@ -10,7 +10,7 @@ export interface PageSays {
   close(): void; home(): void; fresh(): void; sheet(): void; custom(on: boolean): void; long(text: string): void; camera(): void;
   main(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; keepOn(): void; anyway(): void;
 }
-export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; action: string | null; /** 0 to 1; null: none */ bar: number | null }
+export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; action: string | null; /** 0 to 1; null: none */ bar: number | null; /** the rough model, drawn; null: none yet */ preview: HTMLCanvasElement | null }
 export interface Dome { cells: { row: number; sector: number; count: number }[]; turned: number; now: { row: number; sector: number } | null; words: string }
 export interface Filming {
   /** which of the two steps */ step: string;
@@ -107,6 +107,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
       row.append(picture, words);
       if (r.action) row.appendChild(textButton(r.action, { click: () => say.row(r.id) }));
       card.appendChild(row);
+      if (r.preview) card.append(make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded}`, t("Rough preview")), r.preview);
     }
     column.replaceChildren(head, start, card);
   }

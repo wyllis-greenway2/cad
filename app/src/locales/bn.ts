@@ -7424,4 +7424,6 @@ export const BN: Record<string, string> = {
   "Use it anyway": "তবু ব্যবহার করুন",
   "Steady": "স্থির",
   "Sharp": "স্পষ্ট",
+  "Rough preview": "খসড়া প্রাকদর্শন",
+  "The page is not being found: show more of it.": "পাতাটি পাওয়া যাচ্ছে না: আরও বেশি অংশ দেখান।",
 };

@@ -7424,4 +7424,6 @@ export const PT: Record<string, string> = {
   "Use it anyway": "Usar assim mesmo",
   "Steady": "Estável",
   "Sharp": "Nítido",
+  "Rough preview": "Prévia aproximada",
+  "The page is not being found: show more of it.": "A página não está sendo achada: mostre mais dela.",
 };

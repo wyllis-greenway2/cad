@@ -7424,4 +7424,6 @@ export const VI: Record<string, string> = {
   "Use it anyway": "Vẫn dùng",
   "Steady": "Vững",
   "Sharp": "Nét",
+  "Rough preview": "Xem trước thô",
+  "The page is not being found: show more of it.": "Không tìm thấy trang: cho thấy nhiều hơn.",
 };

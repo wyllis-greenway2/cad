@@ -17075,3 +17075,8 @@ The editable lines of Scan to Impression.
 On mobile, with the ring of operations open.
 
 > Okay a few other small fixes, on mobile when the circle menu is open, a tap in free space should close it, but it doesn't it seems like only a double finger tap in free space does, but a single finger tap should too.
+
+## in_3975 — 2026-12-30 — approval
+About the four speed-ups offered for the video scan: a rough preview, processing while filming, more processor cores, the graphics chip.
+
+> that sounds great, please implement all those changes

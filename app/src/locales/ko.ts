@@ -7424,4 +7424,6 @@ export const KO: Record<string, string> = {
   "Use it anyway": "그대로 사용",
   "Steady": "안정적",
   "Sharp": "선명",
+  "Rough preview": "대략적인 미리보기",
+  "The page is not being found: show more of it.": "종이를 찾지 못합니다. 더 많이 비추세요.",
 };

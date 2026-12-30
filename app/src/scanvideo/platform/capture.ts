@@ -12,7 +12,10 @@ export interface Camera {
   tilt(): Tilt;
   /** A small grey copy of what the camera sees, its longer side `size`; null before the first picture. */
   grab(size: number): Small | null;
-  record(): Promise<void>;
+  /** `piece`: given each second's part of the video as it is recorded. */
+  record(piece?: (part: Blob) => void): Promise<void>;
+  /** What kind of video `record` makes here. */
+  kind(): "webm" | "mp4";
   /** The video recorded since `record`. */
   stop(): Promise<{ type: "webm" | "mp4"; data: Blob }>;
   /** A small picture of what the camera sees, for the list of scans. */
@@ -61,13 +64,14 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
       for (let i = 0; i < grey.length; i++) grey[i] = (rgba[4 * i]! + rgba[4 * i + 1]! + rgba[4 * i + 2]!) / 3;
       return { grey, w, h };
     },
-    async record() {
+    kind: () => (MediaRecorder.isTypeSupported("video/webm") ? "webm" : "mp4"),
+    async record(piece) {
       const type = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((x) => MediaRecorder.isTypeSupported(x));
       const film = stream.getVideoTracks()[0]!.clone();
       await film.applyConstraints({ frameRate: { max: FILM_FPS } }).catch(() => {});
       chunks = [];
       recorder = new MediaRecorder(new MediaStream([film]), { ...(type ? { mimeType: type } : {}), videoBitsPerSecond: FILM_BITS });
-      recorder.ondataavailable = (e) => chunks.push(e.data);
+      recorder.ondataavailable = (e) => { chunks.push(e.data); if (e.data.size) piece?.(e.data); };
       recorder.start(1000);
     },
     stop() {
@@ -94,7 +98,7 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
   return { camera };
 }
 
-export interface ScanRecord { id: string; state: "waiting" | "working" | "done" | "failed" | "stopped" | "unknown"; step: number; steps: number; why: string; scale: number; picture: boolean }
+export interface ScanRecord { id: string; state: "waiting" | "working" | "done" | "failed" | "stopped" | "unknown"; step: number; steps: number; why: string; scale: number; picture: boolean; /** a rough model is there to be looked at */ preview: boolean }
 
 export const newScanId = (): string => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
 
@@ -109,18 +113,35 @@ export function sendFile(id: string, name: string, data: Blob | string, progress
     ask.send(data);
   });
 }
-/** Makes the model of a scan whose videos have arrived; `long`: the long side of its page in mm, when it is not A4 or Letter. */
-export async function startScan(id: string, long: number | null = null): Promise<void> {
-  const r = await fetch(`/__scan/run?session=${id}${long ? `&long=${long}` : ""}`, { method: "POST" });
+/**
+ * Makes the model of a scan whose videos have arrived. `long`: the long side of its page in mm, when it is not A4 or Letter. `bytes`: the
+ * object's video was sent while filming, and this is its size; false is answered when it did not all arrive and has to be sent whole.
+ */
+export async function startScan(id: string, long: number | null = null, bytes: number | null = null): Promise<boolean> {
+  const r = await fetch(`/__scan/run?session=${id}${long ? `&long=${long}` : ""}${bytes == null ? "" : `&bytes=${bytes}`}`, { method: "POST" });
+  if (r.status === 409) return false;
   if (!r.ok) throw new Error(await r.text());
+  return true;
 }
+/** Has the server find the page while the object is filmed; false: it cannot, and the video is sent afterwards. */
+export async function startLive(id: string, ext: "webm" | "mp4"): Promise<boolean> {
+  try { return (await fetch(`/__scan/live?session=${id}&ext=${ext}`, { method: "POST" })).ok; } catch { return false; }
+}
+/** The `n`th part of the object's video; answered with how often of late the page was not found. */
+export async function sendPiece(id: string, n: number, part: Blob): Promise<{ missed: number }> {
+  const r = await fetch(`/__scan/chunk?session=${id}&n=${n}`, { method: "POST", body: part });
+  if (!r.ok) throw new Error(await r.text());
+  return (await r.json()) as { missed: number };
+}
+/** A scan dropped before it was finished: the server forgets it. */
+export function cancelScan(id: string): void { void fetch(`/__scan/cancel?session=${id}`, { method: "POST" }).catch(() => {}); }
 /** The scans the server keeps, newest first, whichever device filmed them; null: the server did not answer. */
 export async function listScans(): Promise<ScanRecord[] | null> {
   try { return (await (await fetch("/__scan/list")).json()) as ScanRecord[]; } catch { return null; }
 }
 export const pictureUrl = (id: string): string => `/__scan/thumb?session=${id}`;
-export async function scanModel(id: string): Promise<Uint8Array> {
-  const r = await fetch(`/__scan/model?session=${id}`);
+export async function scanModel(id: string, rough = false): Promise<Uint8Array> {
+  const r = await fetch(`/__scan/model?session=${id}${rough ? "&rough=1" : ""}`);
   if (!r.ok) throw new Error(await r.text());
   return new Uint8Array(await r.arrayBuffer());
 }

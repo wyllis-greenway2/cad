@@ -7424,4 +7424,6 @@ export const ZH: Record<string, string> = {
   "Use it anyway": "仍然使用",
   "Steady": "平稳",
   "Sharp": "清晰",
+  "Rough preview": "粗略预览",
+  "The page is not being found: show more of it.": "找不到页面：请多拍进一些。",
 };

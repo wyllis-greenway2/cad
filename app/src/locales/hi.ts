@@ -7424,4 +7424,6 @@ export const HI: Record<string, string> = {
   "Use it anyway": "फिर भी इस्तेमाल करें",
   "Steady": "स्थिर",
   "Sharp": "साफ़",
+  "Rough preview": "कच्ची झलक",
+  "The page is not being found: show more of it.": "पन्ना नहीं मिल रहा: उसका और हिस्सा दिखाएँ।",
 };

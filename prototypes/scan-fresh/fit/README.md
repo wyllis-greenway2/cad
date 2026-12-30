@@ -237,3 +237,9 @@ when it is not installed), an unread difference picture removed from `hybrid.py`
 about 250 at most, `locate.py` builds a box only, fill half the triangles, carve views on all cores. GrabCut run four at
 once was five times slower, so it stays single. Old and new model: median 0.51 mm apart, 95% 0.87. First video against
 the 180-frame network model: 0.68 / 1.62 / 1.79 mm (was 0.60 / 1.72 / 1.85), 376 s.
+
+## Sooner and on more cores (`in_3975`)
+- `track.py` follows the stretches between recognised frames side by side: 61 to 32 s on the second mug scan's frames (4 cores), positions identical.
+- `pages_fast.py` takes the object's video down a pipe (`pipe:0`), so the server runs it while the phone films; positions identical to reading the file (74 s either way, sheet shape read as 1.414). `calibrate.py` onwards follow as before (`START=calibrate.py`).
+- Its SIFT views are made on all cores (not timed by itself).
+- `depthcut.py` uses the graphics chip when OpenVINO lists one (Intel: `intel-opencl-icd`), else the processor; `SCAN_DEPTH_DEVICE=CPU` forces that. **Not tried: no graphics chip here.**
