@@ -73,7 +73,7 @@ void main() { colour = texelFetch(now, ivec2(gl_FragCoord.xy), 0); }`;
 export interface GpuBrush {
   /** how much the stroke has covered each corner (in the red), for the body's material to show while it goes */
   readonly cover: THREE.Texture;
-  /** what each corner may take (in the red): the Raised or Hollows choice */
+  /** what each corner may take (in the red): the Low / High choice */
   readonly mask: THREE.Texture;
   setMask(mask: Float32Array): void;
   beginSpray(): void;

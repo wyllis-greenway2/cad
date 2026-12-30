@@ -189,6 +189,8 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     own.value = hex(choice.colour);
     for (const [, set] of sliders) set();
     setDepth();
+    setSpread();
+    spreadBox.style.display = choice.tool === "blend" ? "flex" : "none";
   }
   function raise(up: boolean): void {
     card.style.display = up ? "block" : "none"; // (the window takes its place or leaves it by this, `panelShell`)
