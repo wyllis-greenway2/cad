@@ -728,3 +728,10 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
 | iStock Content License Agreement, last updated July 2026 (https://www.istockphoto.com/legal/license-agreement) | read (restricted uses, extended licence, AI clause) | copyright | whether bought photos can go into the catalog: no standalone file use; goods for resale whose value is the content, and templates, need the extended licence; no AI training; AI allowed for permitted editing | `docs/catalog/renaissance_sources.md` |
+
+## Ornament handbooks (`q_carving_catalog`, 2026-12-30)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| F. S. Meyer, *A Handbook of Ornament*, 1892 (https://archive.org/details/handbookoforname00meyerich), sample pages | read | NOT_IN_COPYRIGHT (Internet Archive) | line drawings for the carving catalog | `docs/catalog/renaissance_sources.md` |
+| A. Speltz, *Styles of Ornament*, 1906 (https://archive.org/details/stylesofornament00speluoft), sample pages | read | NOT_IN_COPYRIGHT (Internet Archive) | line drawings for the carving catalog | `docs/catalog/renaissance_sources.md` |
