@@ -5,6 +5,7 @@ import { readStl, writeStl, normals, dab } from "./mesh.js";
 import { NAMES } from "./fit.js";
 import { ridge } from "./ridge.js";
 import { pass } from "./form.js";
+import { adaptive } from "./adaptive.js";
 
 const $ = (id) => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -106,6 +107,17 @@ $("whole").addEventListener("click", () => {
     undone.push(new Map(done.moved));
     draw(mesh.points);
     $("say").textContent = `one pass; moved up to ${done.most.toFixed(2)} mm. Press again for smoother.`;
+  }, 30);
+});
+$("keep").addEventListener("input", () => { $("keepSays").textContent = `${$("keep").value} mm`; });
+$("adaptive").addEventListener("click", () => {
+  if (!mesh) return;
+  $("say").textContent = "smoothing, this takes a while...";
+  setTimeout(() => {
+    const done = adaptive(mesh, { keep: Number($("keep").value) });
+    undone.push(new Map(done.moved));
+    draw(mesh.points);
+    $("say").textContent = "adaptive smooth done";
   }, 30);
 });
 function touch(hit) {

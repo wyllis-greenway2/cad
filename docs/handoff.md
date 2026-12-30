@@ -13053,3 +13053,7 @@ Asked about, nothing decided: a re-editable scan part with an edit icon, and one
 ## Handoff 3545 — 2026-12-30
 
 `in_4015`: Smooth form is in Sculpt, brush and whole body. **Run:** a throwaway Node script on the mug with the app's code (48,088 triangles: a whole pass 5 s, 14 s at breadth 12; volume 555.9 to 556.1 cm3; a dab 34 ms), typecheck, check_i18n, check_words, check_docs. **Not run:** in a browser. No project tests. The whole-body pass holds the page while it runs; moving it to a worker is the obvious next step.
+
+## Handoff 3546 — 2026-12-30
+
+`in_4016`: adaptive smoothing in `prototypes/fit-brush/` (README there), tried on the person's mug in Node with renders. **The page was not opened.** No tests. Nothing in `app/`.

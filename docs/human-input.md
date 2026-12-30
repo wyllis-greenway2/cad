@@ -17296,3 +17296,8 @@ Sent with a sheet of four views of a lion statue.
 Asked whether Smooth form (tried on the test page) should go into the Sculpt tool, offered as a brush and a whole-body button with a smoothness slider.
 
 > Add it to Sculpt
+
+## in_4016 — 2026-12-30 — directive
+With a project file of the scanned mug, about a smoothing range that adapts itself to each place.
+
+> Hey that looks promising, prototype with adaptive range please. Try on this coffee cup and see if as a user you feel like you can easily arrive at a perfect coffee mug

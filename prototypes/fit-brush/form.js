@@ -6,12 +6,12 @@ import { add, cross, dot, sub, unit } from "./fit.js";
 const OWN = Math.cos((30 * Math.PI) / 180);
 
 /** The triangles each point is a corner of. */
-function around({ points, tris }) {
+export function around({ points, tris }) {
   const out = points.map(() => []);
   for (let t = 0; t < tris.length / 3; t++) for (let k = 0; k < 3; k++) out[tris[3 * t + k]].push(t);
   return out;
 }
-function faces({ points, tris }) {
+export function faces({ points, tris }) {
   const facing = [], area = [];
   for (let t = 0; t < tris.length / 3; t++) {
     const [a, b, c] = [points[tris[3 * t]], points[tris[3 * t + 1]], points[tris[3 * t + 2]]], n = cross(sub(b, a), sub(c, a)), l = Math.hypot(...n);
@@ -45,7 +45,7 @@ export function edge(list, facing, area) {
 }
 
 /** The value at the middle of the cubic fitted to heights `h` at places (x, y), weights `w`; null when it cannot be told. */
-function middle(x, y, h, w) {
+export function middle(x, y, h, w, whole = false) {
   const n = 10, m = Array.from({ length: n }, () => Array(n + 1).fill(0));
   for (let i = 0; i < h.length; i++) {
     const a = x[i], b = y[i], t = [1, a, b, a * a, a * b, b * b, a * a * a, a * a * b, a * b * b, b * b * b];
@@ -59,7 +59,7 @@ function middle(x, y, h, w) {
     [m[c], m[p]] = [m[p], m[c]];
     for (let i = 0; i < n; i++) if (i !== c) { const k = m[i][c] / m[c][c]; for (let j = c; j <= n; j++) m[i][j] -= k * m[c][j]; }
   }
-  return m[0][n] / m[0][0];
+  return whole ? m.map((row, i) => row[n] / row[i]) : m[0][n] / m[0][0];
 }
 
 /**
