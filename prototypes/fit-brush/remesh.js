@@ -19,6 +19,7 @@ export function remesh(mesh, verts, { rounds = 6 } = {}) {
   // the size to aim at: the usual edge of what surrounds the area
   const round = [];
   for (const a of area) for (const b of nbrs(a)) if (!area.has(b)) for (const c of nbrs(b)) if (!area.has(c)) round.push(dist(P[b], P[c]));
+  if (!round.length) for (const a of area) for (const b of nbrs(a)) round.push(dist(P[a], P[b])); // (the whole model: its own usual size)
   if (!round.length) return [...area];
   const L = round.sort((x, y) => x - y)[round.length >> 1];
 

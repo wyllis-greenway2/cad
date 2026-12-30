@@ -17399,4 +17399,16 @@ Approved building sticker placement by matched points.
 > I think we should probably just have different paths in order to set expectations properly and also have different methods to guide the user properly, can you just make a new path for this method? and what should we call it?
 
 ## in_4036 — 2026-12-30 — directive
+A browser run on the statue of point matching and the see-through sticker.
+
+> Test on the statue
+
+## in_4037 — 2026-12-30 — directive
+After the join rebuild, Polish and zebra stripes went into Sculpt, asked for one tool in their place; then, offered a prototype of it (sharp lines found by itself, even thickness, evenly bending skin), the go-ahead.
+
+> Okay now, can we have like a magic tool? So is there some unifying principle about surfaces that can be used to just make things smooth continuous and even thickness etc? I thought the spline lines would be that but then we kept running into edge cases where we needed join tools triangle tools etc. So what can we do to make a magic tool that is just designed to make smooth evenly curved things where parts become uniform (mug handle naturally maintains uniform thickness with smooth even join to mug body) and mug surface is described by clean smooth curves but doesn't destroy rims or ridges but also makes those smooth clean curves?
+
+> Prototype magic tool
+
+## in_4038 — 2026-12-30 — directive
 > Shouldn't it have the option of up to 6 sides? front and side should be required, and other side, back bottom top could be optional

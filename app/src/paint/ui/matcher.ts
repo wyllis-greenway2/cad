@@ -85,11 +85,13 @@ export function createMatcher(host: HTMLElement, say: { picked(on: Pt): void; se
     update(on: readonly Pt[], next: Pt | null): void { marks = [...on]; waiting = next; draw(); },
     /** the numbers on the model, at these places of the page */
     spots(list: readonly Pt[]): void {
-      dots.replaceChildren(...list.map(([x, y], i) => {
-        const d = document.createElement("div");
-        d.textContent = String(i + 1);
-        d.style.cssText = `position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:${C.teal};color:#fff;border:2px solid #fff;box-shadow:0 0 0 1px #0006;display:flex;align-items:center;justify-content:center;font:bold 12px sans-serif`;
-        return d;
+      // (a small ring at the very spot, the number off to one side: the feature stays to be seen)
+      dots.replaceChildren(...list.flatMap(([x, y], i) => {
+        const ring = document.createElement("div"), tag = document.createElement("div");
+        ring.style.cssText = `position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);width:8px;height:8px;box-sizing:border-box;border-radius:50%;border:2px solid ${C.teal};box-shadow:0 0 0 1px #fff`;
+        tag.textContent = String(i + 1);
+        tag.style.cssText = `position:absolute;left:${x + 9}px;top:${y - 25}px;min-width:16px;height:16px;border-radius:8px;background:${C.teal};color:#fff;box-shadow:0 0 0 1px #fff;display:flex;align-items:center;justify-content:center;font:bold 11px sans-serif`;
+        return [ring, tag];
       }));
     },
     close(): void { card.style.display = "none"; dots.replaceChildren(); },
