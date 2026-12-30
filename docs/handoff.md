@@ -12792,3 +12792,8 @@ pinned. Not run in the app's page.
 Asked in chat for more line drawings like a sent engraving: Meyer and Speltz (`docs/catalog/renaissance_sources.md`). Four Internet Archive
 hosts added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
 >>>>>>> 8488b3932b8613e4bafc42d0ed480ce03c643c97
+
+## Handoff 3488 — 2026-12-30
+
+`in_3957`: the scan build is about twice as fast here; not yet timed on the laptop (needs `pip install openvino`).
+**Run:** check_docs; the build on two scans. **Not run:** no tests.
