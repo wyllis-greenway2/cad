@@ -12782,3 +12782,8 @@ Read iStock's licence (asked in chat): bought photos cannot go into a catalog th
 ## Handoff 3486 — 2026-12-30
 
 `in_3955`: tried ways on the six photos (`prototypes/scan3d-repeat/`, README there). Proposed, not built: Sharp detail with gentle carved-line cuts. No app code changed; the edge mesh came out closed on all six outside the app's page.
+
+## Handoff 3487 — 2026-12-30
+
+Asked in chat for more line drawings like a sent engraving: Meyer and Speltz (`docs/catalog/renaissance_sources.md`). Four Internet Archive
+hosts added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
