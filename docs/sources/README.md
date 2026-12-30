@@ -735,3 +735,10 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 |---|---|---|---|---|
 | F. S. Meyer, *A Handbook of Ornament*, 1892 (https://archive.org/details/handbookoforname00meyerich), sample pages | read | NOT_IN_COPYRIGHT (Internet Archive) | line drawings for the carving catalog | `docs/catalog/renaissance_sources.md` |
 | A. Speltz, *Styles of Ornament*, 1906 (https://archive.org/details/stylesofornament00speluoft), sample pages | read | NOT_IN_COPYRIGHT (Internet Archive) | line drawings for the carving catalog | `docs/catalog/renaissance_sources.md` |
+
+## More ornament books (`q_carving_catalog`, 2026-12-30)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Internet Archive: Vulliamy 1823, Raguenet, Dolmetsch 1887, Sanders 1883, sample pages (https://archive.org/details/gri_33125010877245) | read | NOT_IN_COPYRIGHT for Vulliamy and Dolmetsch; none stated for the others | line drawings for the carving catalog | `docs/catalog/renaissance_sources.md` |
+| Internet Archive records: Owen Jones, G. Jack, J. Ward, R. Glazier (https://archive.org/details/gri_33125008700086) | record read | NOT_IN_COPYRIGHT | further books | `docs/catalog/renaissance_sources.md` |

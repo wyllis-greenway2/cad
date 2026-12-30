@@ -12801,3 +12801,8 @@ pinned. Not run in the app's page.
 ## Handoff 3490 — 2026-12-30
 
 `in_3959`: in paint mode a pointer move now redraws the picture only, not the whole page; the cursor once a frame; rays through a tree of boxes; the surface walk on typed arrays; only changed stretches of colour sent to the card; the kept draft 5 s after the last stroke. Found by reading, not measured; typecheck only, never run in a browser.
+
+## Handoff 3491 — 2026-12-30
+
+More ornament books found (`docs/catalog/renaissance_sources.md`); six Internet Archive hosts added to the `cad` environment (approved on
+the card). **Run:** check_docs. **Not run:** no tests.

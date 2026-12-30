@@ -16997,3 +16997,8 @@ The answer to whether to build the gentle line cuts into Scan to Impression.
 Spray paint is slow on a large mesh; speed it up.
 
 > Also it seems like it gets even slower with a large mesh when it is in paint mode, what can we do to speed it up?
+
+## in_3960 — 2026-12-30 — directive
+After seeing sample pages of Meyer and Speltz.
+
+> Wow the books look great, can you find me more like that?
