@@ -12826,3 +12826,8 @@ Checked: typecheck, check_i18n, check_words, check_docs. **Not run at all:** the
 `in_3964`: stress test on 57 photos (`prototypes/scan3d-repeat/stress*`, README there). **Sharp detail** is one larger reading, on by default (`largeSide`,
 `fineShape`); close-ups removed. `findPanel` no longer cuts a dark photo's carving off. typecheck, check_docs, check_i18n, check_words pass; check_layers
 fails as pinned. Not run in the app's page: the larger reading's time and memory in a browser are unmeasured.
+
+## Handoff 3496 — 2026-12-30
+
+A faded plate sent in chat was PDF compression; the page image is sharp (`docs/catalog/renaissance_sources.md`). **Run:** check_docs.
+**Not run:** no tests.

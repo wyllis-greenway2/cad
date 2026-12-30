@@ -40,3 +40,6 @@ A faithful scan of such a plate gets no new copyright in the US; a stock seller'
 | Owen Jones, *The Grammar of Ornament*, 1856 (https://archive.org/details/gri_33125008700086) | colour plates, mostly flat pattern | NOT_IN_COPYRIGHT | record only |
 | G. Jack, *Wood Carving: Design and Workmanship*, 1903 (https://archive.org/details/woodcarvingdesi00jackgoog) | a carver's handbook | NOT_IN_COPYRIGHT | record only |
 | J. Ward, *Historic Ornament*, 1897-1909 (https://archive.org/details/historicornament01ward); R. Glazier, *A Manual of Historic Ornament* (https://archive.org/details/manualhistoric00glazuoft) | illustrated surveys | NOT_IN_COPYRIGHT | record only |
+
+**Take plates from the page images, not the PDF** (2026-12-30): the Internet Archive PDF of Vulliamy drops the fine lines and shading
+(seen on leaf n80). A full page image is `https://archive.org/download/gri_33125010877245/page/n80_w2000.jpg`.
