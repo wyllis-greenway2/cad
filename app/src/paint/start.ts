@@ -10,10 +10,13 @@ import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
 import { age, blend, cageWarp, drawOut, fill, grab, heightFade, hitSkin, lay, paste, patchAt, reachOf, reliefOf, reshape, skinOf, spray, topLight, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
 import { createHandles } from "./ui/handles.ts";
+import { packPaint, paintOnto } from "./compiler/keep.ts";
+import type { Command } from "../operation/commands.ts";
 import { onPress, textButton } from "../ui/look.ts";
 import { SIZE, createPalette, type Effect } from "./ui/palette.ts";
 
 export const PAINT_ID = "tool:paint";
+export interface Coat { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array }
 const NAME = "Spray paint"; // i18n:ok experimental paint tool, translated if it is kept
 const LEAVE = "Leave painting and lose what was painted now?"; // i18n:ok experimental paint tool, translated if it is kept
 
@@ -23,6 +26,16 @@ export interface PaintHost {
   selection(): readonly Ref[];
   camera(): Camera;
   size(): { w: number; h: number };
+  /** the model takes a step; false when it was refused */
+  apply(command: Command): boolean;
+  /** something was painted: the kept project takes it (`dec_tool_drafts`) */
+  painted(): void;
+  /** the tool is put down: no draft of it is kept */
+  ended(): void;
+  /** the painted bodies are not to be drawn now: something else has the view (a preview, another tool, the section, the exploded view) */
+  bare(): boolean;
+  /** draw these painted bodies over the model */
+  coats(list: (Coat & { picked: boolean })[]): void;
   /** where the view stands on the page */
   origin(): [number, number];
   /** draw this in place of the model (`null`: the model again) */
@@ -66,13 +79,13 @@ export function createPaint(host: PaintHost) {
   let under: number[] = []; // (the corners the cursor has coloured on the screen, not on the skin)
   let ctrl = false, turning = false;
   let seen: Camera | null = null;
-  /** what was painted on each body, for as long as the page is open: the tool taken up again goes on from it (no History step holds it yet) */
-  const kept = new Map<string, Skin>();
+  /** the painted bodies as drawn, cut once for each shape and paint */
+  const coated = new Map<string, { shape: unknown; data: string; coat: Coat | null }>();
 
   const palette = createPalette(document.body, {
     effect: (which) => effect(which),
     changed: () => follow(),
-    exit: () => close(),
+    exit: () => { done(); },
     open: () => void openPicture(),
     copied: (s) => { commit(); stamp = s; cursor(); },
   });
@@ -90,23 +103,59 @@ export function createPaint(host: PaintHost) {
     } catch { host.say(t("This picture cannot be read.")); }
   }
 
+  const keyOf = (body: string): Ref => `b/${body}/o` as Ref;
+  /** The corners of a body's triangles in the kernel's mesh, or null when it has none. */
+  function trianglesOf(body: string): number[] | null {
+    const answer = host.session().outcome.kernel;
+    const index = answer?.bodies?.findIndex((b) => b.id === body) ?? -1;
+    if (!answer?.mesh || index < 0) return null;
+    const mine = (answer.faces ?? []).filter((f) => answer.bodies!.length === 1 || (f.body ?? 0) === index);
+    const all = answer.mesh, list: number[] = [];
+    for (const f of mine) for (const g of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) for (let i = g.start; i < g.start + g.count; i++) list.push(all.triangles[i]!);
+    return list.length ? list : null;
+  }
+  /** The painted bodies, as they are to be drawn while the tool is not in hand. */
+  function coats(): void {
+    const answer = host.session().outcome.kernel, scene = host.scene(), paint = scene.bodyPaint ?? {};
+    const list: (Coat & { picked: boolean })[] = [];
+    if (!job && !host.bare() && answer?.mesh && !answer.stale) {
+      const hidden = new Set<string>(scene.hiddenBodies ?? []);
+      const picked = new Set(host.selection().map((r) => { const p = scene.parts[r]; return p?.kind === "body" ? p.ref : p?.origin === "body" ? p.of : undefined; }));
+      for (const [key, data] of Object.entries(paint)) {
+        const id = /^b\/(.+)\/o$/.exec(key)?.[1];
+        if (!id || hidden.has(key)) continue;
+        let had = coated.get(key);
+        if (!had || had.shape !== answer.mesh.vertices || had.data !== data) {
+          const corners = trianglesOf(id);
+          let coat: Coat | null = null;
+          if (corners) { const s = skinOf(answer.mesh.vertices, corners, BASE); if (paintOnto(s, data)) coat = { vertices: s.P, normals: s.N, triangles: s.T, colors: s.C }; }
+          coated.set(key, (had = { shape: answer.mesh.vertices, data, coat }));
+        }
+        if (had.coat) list.push({ ...had.coat, picked: picked.has(key as Ref) });
+      }
+    }
+    host.coats(list);
+  }
+  /** The step that keeps what is painted now, or null when nothing differs from what the tool was opened with. */
+  function made(): Command | null {
+    if (!job || job.skin.C.every((v, i) => v === job!.opened[i])) return null;
+    return { type: "paintBody", ref: keyOf(job.body), data: packPaint(job.skin) };
+  }
+
   function open(): void {
     const answer = host.session().outcome.kernel;
     if (!answer?.mesh || answer.stale) return host.say("Paint: wait for the model to be worked out, then try again"); // i18n:ok experimental paint tool
     const target = sculptTarget(host.scene(), host.selection());
     if (!target.ok) return host.say(t(target.why));
-    const index = answer.bodies?.findIndex((b) => b.id === target.body) ?? -1;
-    const mine = (answer.faces ?? []).filter((f) => answer.bodies!.length === 1 || (f.body ?? 0) === index);
-    const all = answer.mesh, list: number[] = [];
-    for (const f of mine) for (const g of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) for (let i = g.start; i < g.start + g.count; i++) list.push(all.triangles[i]!);
-    if (index < 0 || !list.length) return host.say("Paint: this body has no surface to paint"); // i18n:ok experimental paint tool
-    let skin = skinOf(all.vertices, list, BASE);
-    // (painted before, and the body as it was then: the paint goes on)
-    const was = kept.get(target.body);
-    if (was && was.P.length === skin.P.length && was.P.every((v, i) => Math.abs(v - skin.P[i]!) < 1e-3)) skin = was;
+    const list = trianglesOf(target.body);
+    if (!list) return host.say("Paint: this body has no surface to paint"); // i18n:ok experimental paint tool
+    const skin = skinOf(answer.mesh.vertices, list, BASE);
+    const data = host.scene().bodyPaint?.[keyOf(target.body)];
+    if (data && !paintOnto(skin, data)) host.say("The body has changed shape since it was painted: the paint starts afresh"); // i18n:ok experimental paint tool
     let long = 0;
     for (let t = 0; t < skin.T.length; t += 3) long += Math.hypot(skin.P[3 * skin.T[t]!]! - skin.P[3 * skin.T[t + 1]!]!, skin.P[3 * skin.T[t]! + 1]! - skin.P[3 * skin.T[t + 1]! + 1]!, skin.P[3 * skin.T[t]! + 2]! - skin.P[3 * skin.T[t + 1]! + 2]!);
     job = { body: target.body, skin, opened: skin.C.slice(), done: [], undone: [], fine: long / Math.max(1, skin.T.length / 3) };
+    host.coats([]);
     host.show({ vertices: skin.P, normals: skin.N, triangles: skin.T, colors: skin.C });
     under = []; seen = null;
     palette.show();
@@ -317,7 +366,7 @@ export function createPaint(host: PaintHost) {
     job!.done.push(change);
     if (job!.done.length > 100) job!.done.shift();
     job!.undone = [];
-    kept.set(job!.body, job!.skin);
+    host.painted();
   }
   function dab(s: Stroke, x: number, y: number): void {
     const hit = rayAt(x, y), c = palette.choice;
@@ -349,6 +398,7 @@ export function createPaint(host: PaintHost) {
     if (!change) return;
     (which === "undo" ? job.undone : job.done).push(change);
     write(change.ids, which === "undo" ? change.before : change.after);
+    host.painted();
     cursor();
   }
 
@@ -468,18 +518,25 @@ export function createPaint(host: PaintHost) {
   }
   const wrapped = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
-  function close(): void {
+  /** Done: what was painted is a step of the model, and the tool is put down. */
+  function done(): boolean {
     commit();
+    const command = made();
+    if (command && !host.apply(command)) return false;
+    close();
+    return true;
+  }
+  function close(): void {
     job = null; stroke = null; press = null; pointer = null; under = []; turning = false;
     palette.hide();
     host.show(null);
+    host.ended();
     host.redraw();
   }
   function cancel(): void {
     if (!job) return;
     commit();
     if (job.done.length && !confirm(LEAVE)) return;
-    job.skin.C.set(job.opened);
     close();
   }
 
@@ -488,9 +545,10 @@ export function createPaint(host: PaintHost) {
     covers: true,
     stays: true,
     escape: () => palette.raise(false), // (Esc lowers the palette; painting is left by its own button)
-    done: () => { close(); return true; },
+    done,
     cancel,
-    drop: () => { kept.clear(); close(); },
+    drop: () => { live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); close(); },
+    draft: () => made(),
     changed: () => !!job?.done.length || !!live,
     step,
     canStep: () => ({ undo: !!job?.done.length || !!live, redo: !!job?.undone.length }),
@@ -504,6 +562,6 @@ export function createPaint(host: PaintHost) {
     hand,
     get active(): boolean { return !!job; },
     /** each frame: the view turned or zoomed, and the circle keeps its size on the screen */
-    sync(): void { if (job && host.camera() !== seen) { seen = host.camera(); cursor(); net(); } },
+    sync(): void { if (job && host.camera() !== seen) { seen = host.camera(); cursor(); net(); } coats(); },
   };
 }

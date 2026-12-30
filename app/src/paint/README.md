@@ -5,12 +5,15 @@ wiring, `compiler/skin.ts` the surface and what is done to its colours (by hand,
 `ui/picture.ts` the picture over the whole window,
 `ui/handles.ts` the points of the cage.
 
-The paint is kept only while the page is open: it is in no History step, no saved file and no export, and it shows only
-while the tool is in hand.
+Leaving the tool makes a History step (`paintBody`) that keeps the colours with the project (`compiler/keep.ts`); the
+painted body is drawn over the model with them. A body whose shape a later step changes shows no paint. No export
+carries it.
 
 ## Taking it out
 1. Delete this folder.
 2. `main.ts`: the lines that name `paint` or `PAINT_ID`.
-3. `ui/view.ts`: `setPainted` and `recolourPainted`.
+3. `ui/view.ts`: `setPainted`, `recolourPainted` and `setCoats`.
+   `operation/scene.ts` `bodyPaint`, `operation/commands.ts` `paintBody`, `interaction/changewords.ts` (a project saved
+   with paint then opens without it).
 4. `interaction/inhand.ts`: `stays` (if no other tool uses it). `interaction/control/pointer.ts` (the menu row, its place in Sculpt, its condition) and `modal.ts` (`tool:paint`).
 5. `ui/icons.ts`: `spray`. `tools/check_layers.py`: `"paint"` in `FEATURES`.

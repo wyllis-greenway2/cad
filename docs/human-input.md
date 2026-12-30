@@ -16967,3 +16967,8 @@ Spray paint: chosen with no body it waits for one; brush edge and opacity settin
 To the AI's offered tools that paint from the surface (high and low brush, age, light from above, height fade).
 
 > Build surface tools
+
+## in_3954 — 2026-12-30 — approval
+To the AI's offer to make spray paint save with the project.
+
+> Save paint with project

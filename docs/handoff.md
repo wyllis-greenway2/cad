@@ -12771,3 +12771,7 @@ Second phone scan after the fixes works (numbers in `prototypes/scan-fresh/fit/R
 ## Handoff 3484 — 2026-12-30
 
 `in_3953`: Spray paint paints from the shape: Raised or Hollows only for the brush and Fill, and whole-model Fill, Age, Top light, Height fade. Saving the paint with the project was offered too and is not built. Read checks only; not run in a browser.
+
+## Handoff 3485 — 2026-12-30
+
+`in_3954`: paint is a History step (`paintBody`, `scene.bodyPaint`, packed in `paint/compiler/keep.ts`), drafted after each stroke, drawn over the body by `view.setCoats`. Copies and mirrors do not carry it; exports do not either. Read checks only; saving and reopening has not been tried.

@@ -139,6 +139,7 @@ import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
 import { keyOf, readOutcome, sayToConsole, sealOutcome, differenceFrom, sessionToDraw, settledOutcome, gaveUp } from "./interaction/kept.ts";
 import { openOpenedStore, type OpenedStore } from "./platform/opened-store.ts";
 import { CARVE_DEFAULTS, CARVE_ID, carveCommand, carveDialog, carveFaces, greyPicture, type CarveOptions } from "./interaction/carving.ts";
+import { sectionNow } from "./interaction/control/section.ts";
 import { PAINT_ID, createPaint } from "./paint/start.ts";
 import { DAB_SPACING, SCULPT_ID, clayChoice, sculpting, sculptAnywhere, sculptTarget, type Sculpting, type Brush } from "./interaction/sculpt.ts";
 import { createClayButton, createSculptBar } from "./ui/sculptbar.ts";
@@ -2718,6 +2719,9 @@ function inHand(): Hand | null {
 const paint = createPaint({
   session: () => state.session, scene: () => scene(state.session), selection: () => selection(state.session), camera: () => state.cam, size: () => view.size(),
   origin: () => { const r = host.getBoundingClientRect(); return [r.left, r.top]; },
+  apply: (command) => applied(command), painted: () => keepDraft(), ended: () => dropDraft(),
+  bare: () => !!(state.op || state.exploded !== null || state.motion || state.preview || state.wireframe || dctx.open || inHand() || sectionNow(state)),
+  coats: (list) => { view.setCoats(list); },
   show: (mesh) => { view.setPainted(mesh); dirty = true; },
   recolour: (ids, colors) => { view.recolourPainted(ids, colors); },
   listOpen: () => menu.open || ring.open,

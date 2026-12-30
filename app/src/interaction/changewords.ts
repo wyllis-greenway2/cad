@@ -30,6 +30,7 @@ export function changeWords(scene: Scene, c: Command): string {
     case "placePlane": return "that move of the plane";
     case "hideBodies": return "that hiding of a body";
     case "colorBodies": return "that colouring of a body";
+    case "paintBody": return "that painting of a body"; // i18n:ok experimental paint tool
     case "glassBodies": return "that glass of a body";
     case "glossBodies": return "that finish of a body";
     case "addSplit": return "that new split";

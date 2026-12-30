@@ -19,8 +19,8 @@ along the surface), blend, and a colour picker for the model and the palette.
 
 As built, never run (the AI's own, not reviewed): `app/src/paint`. Shape, Sculpt, Spray paint. A colour at each corner
 of the body's triangles, cut finer; the sticker lies along the surface by the discrete exponential map and stands
-upright on the screen until turned. The paint is kept only while the page is open: no History step, not saved, not
-exported, seen only with the tool in hand. Detail is limited by the fineness of the triangles. Its texts are not
+upright on the screen until turned. Leaving the tool makes a History step that saves the colours with the project (`in_3954`),
+and a painted body is drawn with them; a later change of its shape hides them, and no export carries them. Detail is limited by the fineness of the triangles. Its texts are not
 translated while it is on trial.
 
 ## Rationale
