@@ -17281,3 +17281,8 @@ Sent with two shaded pictures of the sphinx as a wooden carving, front and side.
 After trying Ridge in Sculpt's Fit surface brush.
 
 > Okay I think it was better before, not it mistakenly rounds over the top edge of the cup a lot and the ridge setting doesn't really clean up the ridges well. Also can we rename the tool Smooth curve, What about something just like a smooth form tool that takes a shape as it already is but juts finds the smoothest lines that fit its points along all directions and then smooths more and more to those lines, so that a cross section in any direction would have smooth profiles?
+
+## in_4013 — 2026-12-30 — directive
+About the smooth form tool they had described: keep the shape, smooth it so that a section in any direction has smooth lines.
+
+> Prototype smooth form

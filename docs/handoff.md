@@ -13041,3 +13041,7 @@ Asked about, nothing decided: a re-editable scan part with an edit icon, and one
 ## Handoff 3542 — 2026-12-30
 
 `in_4012`: Fit surface renamed Smooth curve; edge protection (`edgeUnder` in `math/sculptmesh.ts`) and full-strength Ridge. **Run:** a throwaway Node script driving the app's brush along the mug's rim (before: Auto rounded it, Ridge at 40 % left it ragged; after: both as wanted), typecheck, check_i18n, check_words, check_docs. **Not run:** in a browser; the handle. No project tests. The smooth-form brush asked about is not built.
+
+## Handoff 3543 — 2026-12-30
+
+`in_4013`: Smooth form in `prototypes/fit-brush/` (README there). Run in Node on a noisy ball and the mug; **the page was not opened.** No tests. Nothing in `app/`.
