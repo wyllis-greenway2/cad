@@ -13,7 +13,7 @@ alternative_to:
 
 The human's: a spray painting tool in the app, in a folder of its own so that it can be removed or worked on apart,
 reusing the sculpt tool's ways: the teal circle that follows the pointer over the surface, Ctrl and the wheel for its
-size. A palette that rises and lowers: colours, recent colours, a picture from which the circle copies a sticker at
+size. Buttons in the operation bar, laid out as Sculpt's, each opening a card: colours, recent colours, a picture from which the circle copies a sticker at
 the size it is then; in hand it is sized with the circle and turned with R and the wheel. Also stretch (drag the paint
 along the surface), blend, and a colour picker for the model and the palette.
 

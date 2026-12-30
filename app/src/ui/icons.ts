@@ -90,6 +90,13 @@ Object.assign(ICONS, {
   cage: svg('<path d="M2 4.5Q8 8.5 14 4.5Q11.5 8.5 14 13Q8 9 2 13Q4.5 8.5 2 4.5z"/><path d="M8 6.6v4.6M3.4 8.7Q8 9.8 12.6 8.7"/>'),
   brushLine: svg('<path d="M2 13.5Q5 3 14 2.5"/><path d="M2 8.5Q4 2.5 8 2M7 14q1-7 7.5-7.5"/>'),
   spray: svg('<rect x="6.5" y="6.5" width="5" height="8" rx="1.5"/><path d="M7.5 6.5v-2h3v2M7.5 4H6"/><path d="M3.8 3.8h.01M2 2.6h.01M2 5h.01M3.6 6h.01" stroke-width="1.8"/>'), // (a spray can)
+  // the paint tool's (`dec_spray_paint`): a sticker with its corner up, a net, paint drawn out, two drops run together, a dropper, an eye
+  paintSticker: svg('<path d="M9.500 14H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5.500zM9.500 14v-2.500a2 2 0 0 1 2-2H14"/>'),
+  paintCage: svg('<path d="M2.500 2.500h11v11h-11zM2.500 8c4-2 7 2 11 0M8 2.500c-2 4 2 7 0 11"/>'),
+  paintStretch: svg('<path d="M2 11c3 0 4-6 8-6h3M10.500 2.500L13.500 5l-3 2.500M2 14h4"/>'),
+  paintBlend: svg('<circle cx="6" cy="8" r="4"/><circle cx="10" cy="8" r="4"/>'),
+  paintPick: svg('<path d="M10 3.500l2.500 2.500M9 4.500l-6 6V13h2.500l6-6M9.500 3l1.500-1.500a1.800 1.800 0 0 1 2.500 2.500L12 5.500"/>'),
+  paintSee: svg('<path d="M1.500 8S4 3.500 8 3.500 14.500 8 14.500 8 12 12.500 8 12.500 1.500 8 1.500 8z"/><circle cx="8" cy="8" r="2"/>'),
   sculpt: svg('<path d="M2.5 13c2-6 4-8 6-6s3 1 5-2"/><circle cx="6" cy="5" r="2.5"/>'), // (a brush circle over a shaped surface)
   connect: svg('<path d="M2.5 2.5h11v4h-4v2h-3v-2h-4z"/><path d="M2.5 9h2.5v2h6v-2h2.5v4.5h-11z"/>'), // (two halves, a tongue of one in the other)
   carve: svg('<path d="M2.5 2.5h11v11h-11z"/><path d="M5 4.5v7M8 4.5v7M11 4.5v7"/>'), // (a face with flutes cut into it)

@@ -12974,3 +12974,7 @@ Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on
 ## Handoff 3527 — 2026-12-30
 
 `in_3994`: profiled on the statue (headless): first entry to a painted frame 3.7 s, now 2.4 s. Refining asks a written-out square root (deform too), the ray lookup sorts triangles along a curve once, the card is made ready after the tool is up and its self-test reads single dots. Painting, undo and depth slider screenshots as expected.
+
+## Handoff 3528 — 2026-12-30
+
+`in_3995`: the palette window is gone; bar buttons as Sculpt's (tool, brush, colour with 16 recent colours and stickers, picture, see-shape, exit). A live sticker or cage fades to show the shape, and a toggle does it any time. Stickers are averaged down to what the mesh can hold (little visible difference in the test). A 5x finer mesh was only slightly sharper and took 7 s to enter against 2.6 s. Proposed, not decided: keep paint as a texture instead of a colour per mesh point. Run headless on the statue; the last fade value (0.4) not re-run.

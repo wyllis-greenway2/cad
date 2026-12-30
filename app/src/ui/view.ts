@@ -746,7 +746,7 @@ export function createView(host: HTMLElement) {
       uniforms: {
         picked: { value: 0 },
         ringAt: { value: new THREE.Vector3() }, ringNormal: { value: new THREE.Vector3(0, 0, 1) }, ringRadius: { value: 0 }, ringWidth: { value: 0 }, ringFill: { value: new THREE.Vector3() }, ringFilled: { value: 0 }, ringSoft: { value: 0 },
-        coat: { value: 0 }, bare: { value: new THREE.Vector3() }, stroke: { value: 0 }, coverMap: { value: null }, maskMap: { value: null }, colourMap: { value: null }, strokeColour: { value: new THREE.Vector3() }, strokeOpacity: { value: 1 },
+        see: { value: 0 }, coat: { value: 0 }, bare: { value: new THREE.Vector3() }, stroke: { value: 0 }, coverMap: { value: null }, maskMap: { value: null }, colourMap: { value: null }, strokeColour: { value: new THREE.Vector3() }, strokeOpacity: { value: 1 },
       },
       vertexShader: `
 attribute vec3 paint;
@@ -771,13 +771,16 @@ void main() {
   #include <logdepthbuf_vertex>
 }`,
       fragmentShader: `
-uniform float picked, ringRadius, ringWidth, ringFilled, ringSoft, coat;
+uniform float picked, ringRadius, ringWidth, ringFilled, ringSoft, coat, see;
 uniform vec3 ringAt, ringNormal, ringFill, bare;
 varying vec3 c; varying vec3 n; varying vec3 place; varying vec3 faces;
 #include <logdepthbuf_pars_fragment>
 void main() {
   #include <logdepthbuf_fragment>
-  vec3 colour = c * (0.45 + 0.55 * abs(normalize(n).z));
+  // (to see the shape through the paint: the paint is faded towards the unpainted colour, and a light from the side shows every rise and hollow)
+  vec3 facing = normalize(n) * (gl_FrontFacing ? 1.0 : -1.0);
+  float flatly = 0.45 + 0.55 * abs(facing.z), sideways = 0.2 + 0.85 * max(0.0, dot(facing, normalize(vec3(-0.6, 0.55, 0.58))));
+  vec3 colour = mix(c, bare, see) * mix(flatly, sideways, min(1.0, 2.0 * see));
   if (ringRadius > 0.0) {
     vec3 from = place - ringAt;
     float d = length(from);
@@ -801,6 +804,14 @@ void main() {
     const mesh = new THREE.Mesh(g, material);
     mesh.frustumCulled = false;
     return { mesh, colours: attribute };
+  }
+  /** How far the paint is faded so the body's shape shows (0: not at all); `unpainted` is the colour it fades towards. */
+  function ghostPainted(amount: number, unpainted: readonly number[]): void {
+    const mesh = paintedGroup.children[0] as THREE.Mesh | undefined;
+    if (!mesh) return;
+    const u = (mesh.material as THREE.ShaderMaterial).uniforms;
+    u.see!.value = amount;
+    u.bare!.value.set(...unpainted.map((v) => linear[v]! / 65535));
   }
   /** The renderer and the painted surface's material, for the brush on the graphics card; null when nothing is being painted. */
   function paintParts(): { renderer: THREE.WebGLRenderer; material: THREE.ShaderMaterial } | null {
@@ -1135,5 +1146,5 @@ void main() {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, paintParts, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, ghostPainted, paintParts, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

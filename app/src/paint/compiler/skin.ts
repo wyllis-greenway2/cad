@@ -302,6 +302,28 @@ export function lay(into: Uint8Array, p: Patch, before: Uint8Array, cover: Float
   }
 }
 
+const halved = new WeakMap<Stamp, Stamp>();
+/**
+ * The sticker made as coarse as the surface can carry: a colour a corner holds nothing finer than the corners stand apart (`apart`, in the sticker's own pixels), and finer detail
+ * than that lands on them by chance, as a speckle of triangles. Each step averages four pixels into one.
+ */
+export function suited(stamp: Stamp, apart: number): Stamp {
+  let now = stamp;
+  for (let left = apart; left > 1.5 && now.size > 16; left /= 2) {
+    let next = halved.get(now);
+    if (!next) {
+      const size = now.size >> 1, data = new Uint8ClampedArray(4 * size * size);
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) for (let k = 0; k < 4; k++) {
+        const a = 4 * (2 * y * now.size + 2 * x) + k;
+        data[4 * (y * size + x) + k] = (now.data[a]! + now.data[a + 4]! + now.data[a + 4 * now.size]! + now.data[a + 4 * now.size + 4]!) / 4;
+      }
+      halved.set(now, (next = { size, data }));
+    }
+    now = next;
+  }
+  return now;
+}
+
 /** The sticker laid on the patch, `radius` mm from its middle to its rim, turned by `angle`. */
 export function paste(into: Uint8Array, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number, radius: number = p.radius, warp?: Warp): void {
   const c = Math.cos(angle), s = Math.sin(angle), { size, data } = stamp;

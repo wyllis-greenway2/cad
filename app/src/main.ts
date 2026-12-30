@@ -2738,6 +2738,7 @@ const paint = createPaint({
   apply: (command) => applied(command), painted: () => keepDraft(), ended: () => dropDraft(),
   bare: () => !!(state.op || state.exploded !== null || state.motion || state.preview || state.wireframe || dctx.open || inHand() || sectionNow(state)),
   coats: (list, unpainted) => { view.setCoats(list, unpainted); },
+  ghost: (amount, unpainted) => { view.ghostPainted(amount, unpainted); },
   show: (mesh) => { view.setPainted(mesh); dirty = true; },
   recolour: (ids, colors) => { view.recolourPainted(ids, colors); },
   listOpen: () => menu.open || ring.open,
