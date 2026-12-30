@@ -87,3 +87,15 @@ The page's **Rebuild a join** now does this and then rebuilds.
 **Learned (Node only, the page not opened):** both joins, under 1 s, the mesh still closed, volume the same. Stretched triangles there (longest
 side over 2.5 times the shortest) 23 to 0. Even then rebuilt gives the cleanest joins so far, seen from the side and the front. The stripes are
 still a little jagged, the body stripes above the top join (outside the area) still zigzag, and the two hollows stay.
+
+## Magic tool (`in_4037`)
+
+`magic.js`, on the page **Magic: whole model**: triangles made even, thin parts run out as by surface tension, long sharp lines found (none on
+thin parts) and drawn smooth, thickness of thin parts evened, the skin solved for, then Polish.
+
+**Meant to learn:** whether one press with no choosing can match the five tools.
+
+**Learned (Node only, the page not opened), on the raw scan of the mug, about 10 s:** the body's stripes are close to the five-tool result and
+the handle nearly clean; the mesh stays closed. Worse than five tools at the rim near the handle, which is torn, and a few specks are left.
+The even-thickness step has **not** been shown to help: the jitter measured did not fall. Dead ends: a solver for the change of bending stopped
+long before finishing; sharp lines held on the handle pinned the scan's nicks in place.

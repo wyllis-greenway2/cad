@@ -10,6 +10,7 @@ import { tension } from "./tension.js";
 import { polish } from "./polish.js";
 import { rebuild } from "./join.js";
 import { remesh } from "./remesh.js";
+import { magic } from "./magic.js";
 
 const $ = (id) => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -163,6 +164,17 @@ $("polishAll").addEventListener("click", () => {
     undone.push(new Map(done.moved));
     draw(mesh.points);
     $("say").textContent = `polished; moved up to ${done.most.toFixed(2)} mm`;
+  }, 30);
+});
+$("magic").addEventListener("click", () => {
+  if (!mesh) return;
+  $("say").textContent = "working, this takes a while...";
+  setTimeout(() => {
+    const was = whole();
+    magic(mesh, { clean: Number($("clean").value) });
+    undone.push({ whole: was });
+    draw(mesh.points);
+    $("say").textContent = "done; Undo puts it back";
   }, 30);
 });
 // zebra stripes: the reflection of lamps standing in a ring round the eye
