@@ -8,7 +8,7 @@ import { sculptTarget } from "../interaction/sculpt.ts";
 import { basis, projector, type Camera } from "../interaction/camera.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
-import { age, blend, cageWarp, drawOut, fill, grab, heightFade, hitSkin, lay, paste, patchAt, reachOf, reliefOf, reshape, skinOf, spray, topLight, treeOf, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
+import { age, around, blend, cageWarp, drawOut, fill, grab, heightFade, hitSkin, lay, paste, patchAt, reachOf, reliefOf, reshape, skinOf, spray, topLight, treeOf, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
 import { createHandles } from "./ui/handles.ts";
 import { packPaint, paintOnto } from "./compiler/keep.ts";
 import type { Command } from "../operation/commands.ts";
@@ -56,7 +56,13 @@ const TEAL = [0, 190, 180];
 
 interface Change { ids: Int32Array; before: Uint8Array; after: Uint8Array }
 interface Job { body: string; skin: Skin; opened: Uint8Array; done: Change[]; undone: Change[]; /** the mean length of a triangle's side, mm: no brush is finer */ fine: number }
-type Stroke = { id: number; x: number; y: number; touched: Map<number, Colour>; cover: Map<number, number>; grab?: Grab; hit?: Hit };
+type Stroke = {
+  id: number; x: number; y: number; grab?: Grab; hit?: Hit;
+  /** the colours as the stroke found them, the corners it has been over, and how much it has covered each */
+  before: Uint8Array; over: Uint8Array; ids: number[]; cover: Float32Array;
+  /** where the pointer has been since the last frame: painted together at the next */
+  path: [number, number][];
+};
 /** A sticker just put down, or a piece of the paint held in a cage: it can still be moved, sized, turned and pulled, until it is set. */
 interface Live {
   hit: Hit; right: V3; radius: number; angle: number; size: number; n: number; pull: Float32Array;
@@ -171,7 +177,7 @@ export function createPaint(host: PaintHost) {
   }
 
   /** The cursor, at the next frame. */
-  function cursorSoon(): void { asked ||= requestAnimationFrame(() => { asked = 0; cursor(); }); }
+  function cursorSoon(): void { asked ||= requestAnimationFrame(() => { asked = 0; flush(); cursor(); }); }
 
   // ---------- painting from the shape ----------
 
@@ -219,6 +225,8 @@ export function createPaint(host: PaintHost) {
     return Math.max(0.9 * job!.fine, palette.choice.size / Math.max(1e-6, Math.hypot(b[0] - a[0], b[1] - a[1]))); // (finer than the triangles it would miss every corner)
   }
   const patchUnder = (hit: Hit, scale = 1): Patch => patchAt(job!.skin, hit, basis(host.camera()).right as V3, radiusAt(hit.at) * scale);
+  /** What the brush in hand is over: laid flat for a picture, only the distances for a round brush. */
+  const reached = (hit: Hit): Patch => (palette.choice.tool === "sticker" ? patchUnder(hit) : around(job!.skin, hit, radiusAt(hit.at)));
 
   /** The circle on the surface under the pointer, with the sticker or the colour inside it, shown and not painted. */
   function cursor(): void {
@@ -230,7 +238,7 @@ export function createPaint(host: PaintHost) {
     const shown = look, from = (i: number): void => { shown[3 * i] = skin.C[3 * i]!; shown[3 * i + 1] = skin.C[3 * i + 1]!; shown[3 * i + 2] = skin.C[3 * i + 2]!; };
     for (const i of touched) from(i);
     if (hit) {
-      const c = palette.choice, p = patchUnder(hit);
+      const c = palette.choice, p = reached(hit);
       for (const i of p.ids) from(i);
       if (!stroke && !live) {
         if (c.tool === "sticker" && stamp) paste(shown, p, stamp, c.angle, c.strength, c.soft);
@@ -374,10 +382,8 @@ export function createPaint(host: PaintHost) {
 
   // ---------- strokes ----------
 
-  /** Remember what these corners were before the stroke first touched them. */
   function note(s: Stroke, ids: Int32Array): void {
-    const C = job!.skin.C;
-    for (const i of ids) if (!s.touched.has(i)) s.touched.set(i, [C[3 * i]!, C[3 * i + 1]!, C[3 * i + 2]!]);
+    for (const i of ids) if (!s.over[i]) { s.over[i] = 1; s.ids.push(i); }
   }
   /** The kept copy of an unfinished painting is written in a pause, not after each stroke: on a large mesh writing it holds the page. */
   function later(): void {
@@ -394,18 +400,19 @@ export function createPaint(host: PaintHost) {
   function dab(s: Stroke, x: number, y: number): void {
     const hit = rayAt(x, y), c = palette.choice;
     if (!hit) return;
-    const p = patchUnder(hit);
+    const p = around(job!.skin, hit, radiusAt(hit.at));
     note(s, p.ids);
-    if (c.tool === "spray") lay(job!.skin.C, p, s.touched, s.cover, c.colour, c.strength, c.soft, c.build, reach());
+    if (c.tool === "spray") lay(job!.skin.C, p, s.before, s.cover, c.colour, c.strength, c.soft, c.build, reach());
     else if (c.tool === "blend") blend(job!.skin, p, c.strength, c.soft);
     host.recolour(p.ids, job!.skin.C);
   }
   function finish(keep: boolean): void {
     const s = stroke;
+    if (s && keep) flush(); // (what the pointer passed since the last frame is painted too)
     stroke = null; press = null;
-    if (!s || !job || !s.touched.size) return;
-    const C = job.skin.C, ids = Int32Array.from(s.touched.keys()), before = new Uint8Array(3 * ids.length), after = new Uint8Array(3 * ids.length);
-    ids.forEach((i, n) => { before.set(s.touched.get(i)!, 3 * n); after.set(C.subarray(3 * i, 3 * i + 3), 3 * n); });
+    if (!s || !job || !s.ids.length) return;
+    const C = job.skin.C, ids = Int32Array.from(s.ids), before = new Uint8Array(3 * ids.length), after = new Uint8Array(3 * ids.length);
+    ids.forEach((i, n) => { before.set(s.before.subarray(3 * i, 3 * i + 3), 3 * n); after.set(C.subarray(3 * i, 3 * i + 3), 3 * n); });
     if (!keep) { write(ids, before); return; }
     push({ ids, before, after });
   }
@@ -446,7 +453,8 @@ export function createPaint(host: PaintHost) {
     host.recolour(under, job!.skin.C); under = [];
     if (c.tool === "sticker" || c.tool === "cage") { place(hit, c.tool === "sticker" ? stamp : null); return true; }
     press = raw;
-    stroke = { id: raw.id, x: raw.x, y: raw.y, touched: new Map(), cover: new Map() };
+    const count = job!.skin.P.length / 3;
+    stroke = { id: raw.id, x: raw.x, y: raw.y, before: job!.skin.C.slice(), over: new Uint8Array(count), ids: [], cover: new Float32Array(count), path: [] };
     if (c.tool === "stretch") {
       const p = patchUnder(hit, 2);
       note(stroke, p.ids);
@@ -471,8 +479,15 @@ export function createPaint(host: PaintHost) {
       if (best < 0) return;
       drawOut(job!.skin, s.grab, p.x[best]!, p.y[best]!);
       host.recolour(p.ids, job!.skin.C);
-    } else if (c.tool === "spray" || c.tool === "blend") {
-      const gap = Math.max(1.5, c.size * 0.3), far = Math.hypot(x - s.x, y - s.y), steps = Math.min(30, Math.floor(far / gap));
+    } else if (c.tool === "spray" || c.tool === "blend") s.path.push([x, y]);
+  }
+  /** The dabs along the way the pointer came since the last frame: once a frame, however often the pointer says it moved. */
+  function flush(): void {
+    const s = stroke;
+    if (!s || !s.path.length) return;
+    const gap = Math.max(1.5, palette.choice.size * 0.3);
+    for (const [x, y] of s.path.splice(0)) {
+      const far = Math.hypot(x - s.x, y - s.y), steps = Math.min(30, Math.floor(far / gap));
       for (let i = 1; i <= steps; i++) dab(s, s.x + ((x - s.x) * i) / steps, s.y + ((y - s.y) * i) / steps);
       if (steps) { s.x = x; s.y = y; }
     }
