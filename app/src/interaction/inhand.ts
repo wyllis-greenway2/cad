@@ -8,6 +8,8 @@ export interface Hand {
   bar(): { kind: string; label: string };
   /** it draws the model its own way: the model is not picked or lit, and the model's other buttons are put away */
   readonly covers: boolean;
+  /** a mode, as a sketch is: a right click, a long press, Esc and Enter do not leave it; its own button does */
+  readonly stays?: boolean;
   /** Done: what was made is kept and the tool put down. False when it was refused: the tool stays in hand with all of it. */
   done(): boolean;
   /** the cross: the model is as it was (it may ask first) */
@@ -49,7 +51,7 @@ export function handIntent(hand: Hand, i: Intent, listOpen: boolean): boolean {
     return true;
   }
   if (i.type === "escape" && !listOpen) { escape(hand); return true; }
-  if (i.type === "menu" && !i.button && !listOpen) { hand.done(); return true; } // (a right click, or a long press beside the model: the tool is put down and what was made is kept)
+  if (i.type === "menu" && !i.button && !listOpen) { if (!hand.stays) hand.done(); return true; } // (a right click, or a long press beside the model: the tool is put down and what was made is kept)
   if (HELD.has(i.type)) return hand.covers;
   // (the ⋯ list opens with the tool still in hand, and looking goes on; anything else chosen puts the tool down, keeping what was made, and is then done)
   if (!looking(i)) return !hand.done();
@@ -61,7 +63,7 @@ export function handIntent(hand: Hand, i: Intent, listOpen: boolean): boolean {
 export function handRaw(hand: Hand, raw: RawInput, listOpen: boolean): boolean {
   if (raw.kind === "key" && raw.down && !listOpen) { // (an open list takes its own keys)
     if (raw.key === "Escape") { escape(hand); return true; }
-    if (raw.key === "Enter") { hand.done(); return true; }
+    if (raw.key === "Enter") { if (!hand.stays) hand.done(); return true; }
   }
   return hand.input?.(raw) ?? false;
 }

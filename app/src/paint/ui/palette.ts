@@ -1,6 +1,8 @@
-// The paint tool's palette (`dec_spray_paint`): tools, colours, the recent ones, a picture to cut stickers from, and two sliders. A card that stands over the foot of the view and lowers out of the way.
-import { BAR_BTN, cardCss, textButton, onPress } from "../../ui/look.ts";
-import { C, LAYER, SHADOW, SPACE, fontOf } from "../../shared/style.ts";
+// The paint tool's palette (`dec_spray_paint`): tools, colours, the recent ones, a picture to cut stickers from, and sliders. A window of the left, where the History list stands; its button and the one that
+// leaves painting stand in the bar.
+import { BAR_BTN, textButton, onPress } from "../../ui/look.ts";
+import { panelShell, panelTitle } from "../../ui/panelkit.ts";
+import { C, SPACE } from "../../shared/style.ts";
 import { createViewer } from "./picture.ts";
 
 export type PaintTool = "spray" | "sticker" | "stretch" | "blend" | "pick";
@@ -23,23 +25,29 @@ const rgb = (h: string): [number, number, number] => [1, 3, 5].map((i) => parseI
 
 export const SIZE = { least: 6, most: 220, start: 40 };
 
-export function createPalette(host: HTMLElement, say: { changed(): void; open(): void; copied(stamp: { size: number; data: Uint8ClampedArray }): void }) {
-  const choice: Choice = { tool: "spray", colour: rgb("#c0392b"), size: SIZE.start, strength: 0.8, soft: 0.4, angle: 0 };
+export function createPalette(host: HTMLElement, say: { changed(): void; open(): void; exit(): void; copied(stamp: { size: number; data: Uint8ClampedArray }): void }) {
+  // (each tool keeps its own strength and edge: a sticker goes on in full colour with a clean rim)
+  const worked: Record<PaintTool, [strength: number, soft: number]> = { spray: [0.8, 0.4], sticker: [1, 0.06], stretch: [1, 0], blend: [0.6, 0.5], pick: [1, 0] };
+  const choice: Choice = {
+    tool: "spray", colour: rgb("#c0392b"), size: SIZE.start, angle: 0,
+    get strength() { return worked[this.tool][0]; }, set strength(v) { worked[this.tool][0] = v; },
+    get soft() { return worked[this.tool][1]; }, set soft(v) { worked[this.tool][1] = v; },
+  };
   let recent: string[] = [];
   let picture: HTMLCanvasElement | null = null;
 
   const el = (tag: string, css: string, ...kids: (Node | string)[]): HTMLElement => { const e = document.createElement(tag); e.style.cssText = css; e.append(...kids); return e; };
   const row = (...kids: Node[]): HTMLElement => el("div", `display:flex;flex-wrap:wrap;align-items:center;gap:${SPACE.close};margin-top:${SPACE.close}`, ...kids);
 
-  const card = el("div", cardCss(`position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bar-h, 56px) + ${SPACE.loose});display:none;z-index:${LAYER.window};box-shadow:${SHADOW.frame};font:${fontOf("body")};width:min(440px, calc(100vw - 16px));max-height:calc(100vh - var(--bar-h, 56px) - 80px);overflow:auto;user-select:none;-webkit-user-select:none`));
+  const card = panelShell(host, "paint", () => raise(false)); // (the corner's cross lowers it; painting goes on)
   card.setAttribute("data-paint-palette", "");
-  for (const ev of ["pointerdown", "pointerup", "pointermove", "wheel", "click", "contextmenu"]) card.addEventListener(ev, (e) => e.stopPropagation()); // (the view behind does not take them)
+  card.addEventListener("pointermove", (e) => e.stopPropagation());
 
-  // the button that raises and lowers the card, standing by itself when the card is down
-  const lift = textButton("Palette ▴", {}); // i18n:ok experimental paint tool
-  lift.style.cssText += `;position:fixed;right:12px;bottom:calc(var(--bar-h, 56px) + 12px);display:none;z-index:${LAYER.window}`;
+  // in the bar: the palette up or down, and the way out of painting
+  const lift = textButton("Palette", {}), exit = textButton("Exit paint", {}); // i18n:ok experimental paint tool
+  for (const b of [lift, exit]) { b.style.display = "none"; b.style.flex = "none"; b.style.whiteSpace = "nowrap"; }
   onPress(lift, () => raise(card.style.display === "none"));
-  host.append(card, lift);
+  onPress(exit, () => say.exit());
 
   const toolButtons = TOOLS.map(([tool, name]) => { const b = textButton(name, {}); onPress(b, () => { choice.tool = tool; refresh(); say.changed(); }); return [tool, b] as const; });
   const now = el("div", `width:${BAR_BTN}px;height:${BAR_BTN}px;border-radius:50%;border:2px solid ${C.teal};flex:none`);
@@ -58,7 +66,7 @@ export function createPalette(host: HTMLElement, say: { changed(): void; open():
     const input = document.createElement("input");
     input.type = "range"; input.min = String(least); input.max = String(most); input.style.flex = "1";
     input.addEventListener("input", () => { set(Number(input.value)); say.changed(); });
-    const box = el("label", `display:flex;align-items:center;gap:${SPACE.close};flex:1 1 45%`, el("span", "min-width:56px", label), input);
+    const box = el("label", `display:flex;align-items:center;gap:${SPACE.close};flex:1 1 100%`, el("span", "min-width:56px", label), input);
     return [box, () => { input.value = String(Math.round(get())); }];
   };
   const sliders = [
@@ -129,6 +137,7 @@ export function createPalette(host: HTMLElement, say: { changed(): void; open():
   onPress(full, () => { if (picture) viewer.open(picture, choice.tool === "pick" ? "pick" : "sticker"); });
 
   card.append(
+    panelTitle("Spray paint"), // i18n:ok experimental paint tool
     row(...toolButtons.map(([, b]) => b)),
     row(now, ...SWATCHES.map(swatch), own),
     recentRow,
@@ -150,14 +159,14 @@ export function createPalette(host: HTMLElement, say: { changed(): void; open():
     for (const [, set] of sliders) set();
   }
   function raise(up: boolean): void {
-    card.style.display = up ? "block" : "none";
-    lift.textContent = up ? "Palette ▾" : "Palette ▴"; // i18n:ok experimental paint tool
-    lift.style.bottom = "calc(var(--bar-h, 56px) + 12px)";
+    card.style.display = up ? "block" : "none"; // (the window takes its place or leaves it by this, `panelShell`)
+    lift.setAttribute("aria-pressed", String(up));
     refresh();
   }
   remember(choice.colour);
 
   return {
+    els: [lift, exit],
     choice,
     refresh,
     raise,
@@ -166,7 +175,7 @@ export function createPalette(host: HTMLElement, say: { changed(): void; open():
     setPicture(canvas: HTMLCanvasElement): void { picture = canvas; shown.width = canvas.width; shown.height = canvas.height; shown.getContext("2d")!.drawImage(canvas, 0, 0); board.style.display = "block"; full.style.display = ""; viewer.open(canvas, choice.tool === "pick" ? "pick" : "sticker"); },
     viewing: (): boolean => viewer.up,
     shutViewer(): void { viewer.shut(); },
-    show(): void { lift.style.display = "inline-flex"; raise(true); },
-    hide(): void { viewer.shut(); card.style.display = "none"; lift.style.display = "none"; },
+    show(): void { lift.style.display = exit.style.display = "inline-flex"; raise(true); },
+    hide(): void { viewer.shut(); card.style.display = "none"; lift.style.display = exit.style.display = "none"; },
   };
 }

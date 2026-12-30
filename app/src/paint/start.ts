@@ -53,6 +53,7 @@ export function createPaint(host: PaintHost) {
 
   const palette = createPalette(document.body, {
     changed: () => cursor(),
+    exit: () => close(),
     open: () => void openPicture(),
     copied: (s) => { stamp = s; cursor(); },
   });
@@ -293,6 +294,8 @@ export function createPaint(host: PaintHost) {
   const hand: Hand = {
     bar: () => ({ kind: "spray", label: NAME }),
     covers: true,
+    stays: true,
+    escape: () => palette.raise(false), // (Esc lowers the palette; painting is left by its own button)
     done: () => { close(); return true; },
     cancel,
     drop: () => { kept.clear(); close(); },
@@ -304,6 +307,7 @@ export function createPaint(host: PaintHost) {
   };
 
   return {
+    els: palette.els,
     open,
     hand,
     get active(): boolean { return !!job; },

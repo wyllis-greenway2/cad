@@ -12757,3 +12757,7 @@ Second phone scan after the fixes works (numbers in `prototypes/scan-fresh/fit/R
 ## Handoff 3481 — 2026-12-30
 
 `in_3950`: answered (the reading is kept, so quality can be raised without it; a mesh with vertices placed along edges is proposed, not built). No app code changed.
+
+## Handoff 3482 — 2026-12-30
+
+`in_3951` done: painted surface drawn with a plain shader (true colour facing the eye), stickers at full strength with a thin soft rim, each tool its own strength; `Palette` and `Exit paint` in the bar; the palette in the left slot (`panelShell`); a `Hand` may say `stays` (right click, long press, Esc, Enter do not leave it). Read checks only; not run in a browser.

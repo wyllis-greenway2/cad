@@ -728,11 +728,14 @@ export function createView(host: HTMLElement) {
     const colours = new Uint16Array(p.colors.length);
     for (let i = 0; i < colours.length; i++) colours[i] = linear[p.colors[i]!]!;
     paintedColours = new THREE.BufferAttribute(colours, 3, true);
-    g.setAttribute("color", paintedColours);
+    g.setAttribute("paint", paintedColours);
     g.setIndex(new THREE.BufferAttribute(p.triangles, 1));
-    const material = bodyMaterial(envMap);
-    material.color.set(0xffffff);
-    material.vertexColors = true;
+    // (not the body's glossy, reflecting material, which washed the colours out: a face that looks at the eye shows the very colour painted, one turned away is a little darker so the shape is read)
+    const material = new THREE.ShaderMaterial({
+      side: THREE.DoubleSide,
+      vertexShader: "attribute vec3 paint; varying vec3 c; varying vec3 n;\n#include <common>\n#include <logdepthbuf_pars_vertex>\nvoid main() { c = paint; n = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}",
+      fragmentShader: "varying vec3 c; varying vec3 n;\n#include <logdepthbuf_pars_fragment>\nvoid main() {\n#include <logdepthbuf_fragment>\ngl_FragColor = vec4(c * (0.45 + 0.55 * abs(normalize(n).z)), 1.0);\n#include <colorspace_fragment>\n}",
+    });
     const mesh = new THREE.Mesh(g, material);
     mesh.frustumCulled = false;
     paintedGroup.add(mesh);

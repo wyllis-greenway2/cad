@@ -16948,3 +16948,8 @@ The speed of Scan to Impression.
 The mesh of Scan to Impression.
 
 > would it be possible to just load a cleaner smaller triangle mesh first, and then let the user increase the quality if they want? or would that require us to recalculate everything? Also could we solve a lot of our issues with appearance by using coarser mesh instead of finer mesh to fill in the details and instead try to position the vertices more along the edges or lines of the details so that the faces describe the surfaces better even if they are coarser so they don't just flatten stuff out?
+
+## in_3951 — 2026-12-30 — directive
+Spray paint: full colour stickers; its palette button in the bar; a mode left only by its own button; the palette a window as the History list is.
+
+> The sculpt paint tool is quite difficult to use it seems like the sticker itself is not fuller color? it looks kind of washed out after it is applied to the surface. Also the pallet button is not living with the rest of the normal operation buttons, it is off to the right of the screen. Also right clicking to let go of something constantly loses your tool, I think that paint mode would probably want to stay in paint mode and have an exit paint mode button to get out of it similar to sketching. Also I think the menu of the pallet should just use the regular menu like the history menu

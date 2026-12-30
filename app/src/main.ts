@@ -2723,6 +2723,7 @@ const paint = createPaint({
   gesture: (raw) => { for (const i of recognizer.feed(raw)) dispatch(i); },
   say: (message) => say(message), redraw: () => { dirty = true; },
 });
+for (const el of paint.els) toolChip.add(el); // (in the bar's one row, beside its cross and its apply button)
 function paintOpen(): void {
   if (!putDown()) return;
   if (state.op) { state = doApply(state); dirty = true; }
