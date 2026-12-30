@@ -13019,3 +13019,8 @@ check_words pass; check_layers fails on other files. Not run.
 ## Handoff 3537 — 2026-12-30
 
 `in_4006`: ridge mode in `prototypes/fit-brush/` (README there). Run in Node on made-up spikes and the mug's rim; **the page was not opened.** No tests. Nothing in `app/`.
+
+## Handoff 3538 — 2026-12-30
+
+`in_4007`: V chisel and round gouge in Scan to Impression's brush. Background textures and accent creases not built. typecheck, check_docs,
+check_i18n, check_words pass. Not run.

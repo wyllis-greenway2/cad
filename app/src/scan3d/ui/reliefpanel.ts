@@ -10,9 +10,10 @@ import { unitName, typedLength, lengthTypedText } from "../../shared/units.ts";
 export interface ReliefTyped { width: string; depth: string; thickness: string }
 /** How far each filter is applied, 0 to 1. */
 export interface Filters { edges: number; ground: number; crisp: number; even: number }
+export type Brushing = "push" | "pull" | "smooth" | "vee" | "gouge";
 export interface ReliefSays {
   carved(amount: number): void;
-  /** the brush taken out or put away, or its doing, size or strength changed; its strokes all taken off */ brush(change: { on?: boolean; kind?: "push" | "pull" | "smooth"; size?: number; strength?: number }): void; brushClear(): void;
+  /** the brush taken out or put away, or its doing, size or strength changed; its strokes all taken off */ brush(change: { on?: boolean; kind?: Brushing; size?: number; strength?: number; /** the chisels', in mm */ width?: number; deep?: number; taper?: boolean; along?: boolean }): void; brushClear(): void;
   /** the strokes shown to be edited, or put away; the width of the chosen one (or all); the chosen one taken away, or put back flat */ lines(on: boolean): void; lineWidth(width: number): void; lineGone(): void; lineFlat(): void;
   /** look for shapes; one ticked or unticked; how far to rebuild them, 0 to 1 */ find(): void; shape(index: number, on: boolean): void; pick(index: number, choice: number): void; much(share: number): void; /** how strongly the close-ups' fine shape is used, 0 to 2 */ sharp(amount: number): void;
   choose(): void; /** a size, the smoothing, the fine detail the detail depth, the mesh detail or a filter changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, filters: Filters): void;
@@ -98,14 +99,14 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   brushHelp.textContent = t("Drag on the carving to brush, beside it to turn.");
   brushHelp.style.color = C.faded;
   const kinds = document.createElement("div");
-  kinds.style.cssText = `display:flex;gap:${SPACE.close}`;
-  const picks = ([["push", "brushSub", "Push in"], ["pull", "brushAdd", "Pull out"], ["smooth", "brushSmooth", "Smooth"]] as const).map(([id, icon, label]) => {
+  kinds.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.close}`;
+  const picks = ([["push", "brushSub", "Push in"], ["pull", "brushAdd", "Pull out"], ["smooth", "brushSmooth", "Smooth"], ["vee", "brushCrease", "V chisel"], ["gouge", "brushFlat", "Round gouge"]] as const).map(([id, icon, label]) => {
     const b = textButton("", { click: () => say.brush({ kind: id }) });
     b.innerHTML = iconSvg(icon); // i18n:ok markup
     const name = document.createElement("span");
     name.textContent = t(label);
     b.append(name);
-    b.style.cssText += `;display:flex;flex:1;flex-direction:column;align-items:center`;
+    b.style.cssText += `;display:flex;flex:1 1 30%;flex-direction:column;align-items:center`;
     kinds.append(b);
     return { id, b };
   });
@@ -115,7 +116,20 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   strength.input.addEventListener("input", () => say.brush({ strength: strength.now() / 100 }));
   size.set(40); strength.set(50);
   const clear = textButton("Clear brush strokes", { click: () => say.brushClear() });
-  const brushRows = [brushHelp, kinds, size.row.el, strength.row.el, clear];
+  const mm = (v: number): string => `${lengthTypedText(v)} ${unitName("mm")}`;
+  const cutWide = slider(t("Cut width"), 0.5, 15, 0.5, mm, () => {});
+  cutWide.input.addEventListener("input", () => say.brush({ width: cutWide.now() }));
+  const cutDeep = slider(t("Cut depth"), 0.2, 8, 0.2, mm, () => {});
+  cutDeep.input.addEventListener("input", () => say.brush({ deep: cutDeep.now() }));
+  cutWide.set(3); cutDeep.set(1.4);
+  const tick = (label: string, on: boolean, say_: (on: boolean) => void): HTMLElement => {
+    const el = document.createElement("input");
+    el.type = "checkbox"; el.checked = on;
+    el.addEventListener("change", () => say_(el.checked));
+    return panelRow(label, el).el;
+  };
+  const taper = tick(t("Tapered ends"), true, (on) => say.brush({ taper: on })), along = tick(t("Only along the photo's lines"), false, (on) => say.brush({ along: on }));
+  const brushRows = [brushHelp, kinds, cutWide.row.el, cutDeep.row.el, taper, along, size.row.el, strength.row.el, clear];
   const filtersNow = (): Filters => ({ edges: edges.now() / 100, ground: ground.now() / 100, crisp: crisp.now() / 100, even: even.now() / 100 });
   /** The depth's slider goes to this, further than usual if it has to. */
   const setDepth = (typed: string): void => { const mm = typedLength(typed) ?? 20; deep.input.max = String(Math.max(100, Math.ceil(mm))); deep.set(mm); };
@@ -214,12 +228,19 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
       flatLine.style.display = goneLine.style.display = on && one ? "" : "none";
     },
     /** The brush's rows: whether it is out, what it does, and whether there are strokes to clear. */
-    brushing(on: boolean, kind: "push" | "pull" | "smooth", strokes: boolean): void {
+    brushing(on: boolean, kind: Brushing, alongLines: boolean, strokes: boolean): void {
       brushOut = on;
       brush.textContent = on ? t("Put the brush away") : t("Brush");
       for (const el of brushRows) el.style.display = on && brush.style.display !== "none" ? "" : "none";
       kinds.style.display = on && brush.style.display !== "none" ? "flex" : "none";
       for (const p of picks) { p.b.setAttribute("aria-pressed", String(p.id === kind)); p.b.style.outline = p.id === kind ? `2px solid ${C.teal}` : "none"; }
+      const cutting = kind === "vee" || kind === "gouge";
+      if (on) {
+        if (!cutting) for (const el of [cutWide.row.el, cutDeep.row.el, taper, along]) el.style.display = "none";
+        else strength.row.el.style.display = "none";
+        // (a chisel is as wide as its cut; the brush's size says only where the lines are taken from)
+        if (cutting && !alongLines) size.row.el.style.display = "none";
+      }
       if (!strokes) clear.style.display = "none";
     },
     /** The Sharp detail slider shows this. */

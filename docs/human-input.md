@@ -17250,3 +17250,8 @@ The person's idea for the fit brush, then the go-ahead to try it.
 > What if it took surfaces facing mostly normal to it and made it a splined surface like it does now which is pretty nice, but then ridges facing toward it also get treated as a splined ridge basically with a spine right in the ridge to define it [...] And how about handling where it transitions smoothly between the two? for example where the coffee handle meets and smoothly forms into the body?
 
 > Prototype ridge mode
+
+## in_4007 — 2026-12-30 — approval
+Asked which to build next, chisel cuts or background textures.
+
+> Build chisel cuts

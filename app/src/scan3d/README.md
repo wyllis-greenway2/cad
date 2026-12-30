@@ -107,3 +107,7 @@ cuts, Smooth features, Repair) are folded under **More**.
 **Brush** (`compiler/paint.ts`, `ui/paintbrush.ts`): push in, pull out or smooth where painted, on the panel's height grid, after every slider and the
 strokes of Edit lines; strokes are kept as places in shares of the panel, so they hold as sliders move. Push and pull show while painted, smooth when let
 go. **Reset camera** appears here too when the panel is out of sight.
+
+**Chisels** (`carve`, `compiler/paint.ts`): **V chisel** and **Round gouge** are two more of the brush's doings. A stroke is the way gone, cut with a
+sharp or a hollow cross-section, **Cut width** and **Cut depth** in mm, ends thinning out unless unticked. With **Only along the photo's lines** the
+brush paints an area and the found lines under it are cut instead.

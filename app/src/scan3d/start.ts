@@ -19,7 +19,7 @@ import { createReliefPanel, type ReliefTyped, type ShapeSeen } from "./ui/relief
 import { createCropMarks, type Seen } from "./ui/cropmarks.ts";
 import { createLineMarks } from "./ui/linemarks.ts";
 import { createPaintBrush } from "./ui/paintbrush.ts";
-import { STEP, felt, type Stroke, type Brushing } from "./compiler/paint.ts";
+import { STEP, felt, type Stroke, type Brushing, type Chisel } from "./compiler/paint.ts";
 import type { LookSlider } from "../ui/lookmenu.ts";
 import type { TrialPart } from "../ui/view/trial.ts";
 
@@ -57,6 +57,28 @@ const FIRST = 518;
 // (a half's larger reading has the size `largeSide`, `compiler/depth.ts`)
 const MARK_HELP = "Drag the four round marks around the part you want, then press Make 3D.";
 
+/** The stretches of `lines` under the places touched, each place a middle in shares and a radius as a share of the longer side. */
+function within(lines: [number, number][][], dabs: [number, number, number][], nx: number, ny: number): [number, number][][] {
+  const side = Math.max(nx, ny), out: [number, number][][] = [];
+  const under = (u: number, v: number): boolean => dabs.some(([a, b, r]) => Math.hypot((u - a) * nx, (v - b) * ny) <= r * side);
+  for (const line of lines) {
+    let run_: [number, number][] = [];
+    const ends = (): void => { if (run_.length > 2) out.push(run_); run_ = []; };
+    // (a line's points are far apart where it runs straight: it is walked a few cells at a time)
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [a, b] = line[i]!, [c, d] = line[i + 1]!, steps = Math.max(1, Math.ceil(Math.hypot((c - a) * nx, (d - b) * ny) / 3));
+      for (let k = 0; k < steps; k++) {
+        const u = a + ((c - a) * k) / steps, v = b + ((d - b) * k) / steps;
+        if (under(u, v)) run_.push([u, v]); else ends();
+      }
+    }
+    const last = line.at(-1)!;
+    if (under(last[0], last[1])) run_.push(last);
+    ends();
+  }
+  return out;
+}
+
 export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** closed, and the part being made dropped */ cancel(): void; /** a picture dropped on the page */ drop(file: File): void; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; /** the box round what is shown; null: nothing is */ box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
   // a panel not yet begun
   const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0, boost: 1, carved: 0, share: 20, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 1, lines: null, paint: null });
@@ -87,7 +109,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   /** whether the strokes are shown to be edited, the one chosen (-1: none), and the width given to new changes */
   let editing = false, chosen = -1, lineWidth = USUAL_WIDTH;
   /** the brush: whether it is out, what it does, its radius on the screen (px) and its strength */
-  const tool: { on: boolean; kind: Brushing; size: number; strength: number } = { on: false, kind: "push", size: 40, strength: 0.5 };
+  const tool: { on: boolean; kind: Brushing; size: number; strength: number; /** the chisels': width and depth in mm, thinning ends, and only along the photo's lines */ width: number; deep: number; taper: boolean; along: boolean } = { on: false, kind: "push", size: 40, strength: 0.5, width: 3, deep: 1.4, taper: true, along: false };
+  const chisel = (): Chisel | null => (tool.kind === "vee" || tool.kind === "gouge" ? tool.kind : null);
   /** the finish chosen here for the part with its photo (matte to start with) and without (null: the usual) */
   const finish: { photo: number; plain: number | null } = { photo: 0, plain: null };
   /** how much of the photo is seen now; it goes towards 1 or 0 by `fade` */
@@ -263,7 +286,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   /** A place on the carving: across and down it in shares, the point of it in the world, and the brush's radius there in millimetres. */
   interface Spot { u: number; v: number; at: [number, number, number]; r: number }
-  let stroke: { made: Stroke; from: Float32Array | null } | null = null;
+  /** the stroke being made: the places touched, the mesh as it was (for push and pull), and the way gone in the world (for a chisel) */
+  let stroke: { dabs: [number, number, number][]; from: Float32Array | null; way: [number, number, number][] } | null = null;
   function spotAt(x: number, y: number): Spot | null {
     if (!shown || !kept.mesh) return null;
     const { nx, ny, height, inside } = shown, [, depth, thickness] = kept.sizes, { left, foot, step } = lies();
@@ -281,7 +305,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (!found) return null;
     const [px, py] = host.project(found.at), long = (d: [number, number, number]): number => { const q = host.project(d); return Math.hypot(q[0] - px, q[1] - py); };
     const [a, b, c] = found.at, pixels = Math.max(long([a + 1, b, c]), long([a, b, c + 1]), 1e-3);
-    return { ...found, r: tool.size / pixels };
+    return { ...found, r: chisel() && !tool.along ? tool.width / 2 : tool.size / pixels };
   }
   /** The stroke shown on the mesh as it is while it is made (smoothing shows when it is let go). */
   function preview(spot: Spot): void {
@@ -300,29 +324,57 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   const brush = createPaintBrush<Spot>(document.body, (el) => host.inView(el), {
     at: spotAt,
     rim: ({ at: [a, b, c], r }) => Array.from({ length: 32 }, (_, k) => host.project([a + r * Math.cos((k * Math.PI) / 16), b, c + r * Math.sin((k * Math.PI) / 16)])),
-    begin: () => { stroke = { made: { kind: tool.kind, strength: tool.strength, dabs: [] }, from: tool.kind === "smooth" || !kept.mesh ? null : kept.mesh.positions.slice() }; },
+    trail: () => (stroke && chisel() ? stroke.way.map((p) => host.project(p)) : []),
+    begin: () => { stroke = { dabs: [], from: (tool.kind === "push" || tool.kind === "pull") && kept.mesh ? kept.mesh.positions.slice() : null, way: [] }; },
     dab: (spot) => {
       if (!stroke || !shown) return;
-      const { nx, ny } = shown, share = spot.r / (lies().step * Math.max(nx, ny)), last = stroke.made.dabs.at(-1);
+      const { nx, ny } = shown, share = spot.r / (lies().step * Math.max(nx, ny)), last = stroke.dabs.at(-1);
       // (places closer than a quarter of the brush say nothing new)
-      if (last && Math.hypot((spot.u - last[0]) * nx, (spot.v - last[1]) * ny) < 0.25 * share * Math.max(nx, ny)) return;
-      stroke.made.dabs.push([spot.u, spot.v, share]);
+      if (last && Math.hypot((spot.u - last[0]) * nx, (spot.v - last[1]) * ny) < Math.max(1, 0.25 * share * Math.max(nx, ny))) return;
+      stroke.dabs.push([spot.u, spot.v, share]);
+      stroke.way.push(spot.at);
       preview(spot);
     },
     end: () => {
-      const made = stroke?.made;
+      const made = stroke;
       stroke = null;
-      if (!made?.dabs.length) return;
-      remember();
-      kept.paint = [...(kept.paint ?? []), made];
-      make();
+      if (made?.dabs.length) void put(made.dabs);
     },
   });
+  /** the photo's strokes, found once for a panel, for the chisels to go along */
+  const found_ = new WeakMap<Pixels, Line[]>();
+  /** The stroke made from these places is kept, and the panel made with it. */
+  async function put(dabs: [number, number, number][]): Promise<void> {
+    const { source } = kept, kind = chisel(), mine = job;
+    if (!source || !shown) return;
+    let made: Stroke;
+    if (!kind) made = { kind: tool.kind as "push" | "pull" | "smooth", strength: tool.strength, dabs };
+    else {
+      const { nx, ny } = shown, long = lies().step * Math.max(nx, ny);
+      const cut = { kind, width: tool.width / long, depth: tool.deep / kept.sizes[1], taper: tool.taper };
+      let paths: [number, number][][] = [dabs.map(([u, v]) => [u, v])];
+      if (tool.along) {
+        let lines = kept.lines ?? found_.get(source);
+        if (!lines) {
+          const done = host.wait("Finding the lines");
+          const got = await thread.ask("lines", workNow()).finally(done);
+          if (!got || mine !== job || kept.source !== source) return;
+          found_.set(source, (lines = got));
+        }
+        paths = within(lines.filter((l) => !l.gone).map((l) => l.points), dabs, nx, ny);
+        if (!paths.length) return show("No lines were found here.");
+      }
+      made = { ...cut, paths };
+    }
+    remember();
+    kept.paint = [...(kept.paint ?? []), made];
+    make();
+  }
   /** The brush's rows and ring as things stand. */
   function drawBrush(): void {
     const out = tool.on && active && !kept.marking && !kept.loading && !!kept.mesh && !!shown;
     brush.set(out);
-    panel.brushing(tool.on, tool.kind, !!kept.paint?.length);
+    panel.brushing(tool.on, tool.kind, tool.along, !!kept.paint?.length);
   }
   /** The photo as it stands in the world view, at the panel's back plate's face, its lower left corner at the origin. */
   function flatPhoto(): { part: TrialPart; size: [number, number] } {

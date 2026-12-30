@@ -121,6 +121,8 @@ removed. Which rows are the less used is the AI's.
 **Brush** (`in_4004`, `in_4005`): push in, pull out or smooth where painted, with size and strength as the Sculpt tool has them; kept as strokes
 over the panel, so sliders can still be moved. **Crisp cuts** is now **Steep cuts**. **Reset camera** covers the panel too.
 
+**Chisels** (`in_4007`): the brush also cuts, as a V chisel or a round gouge, along the way drawn or along the photo's lines where painted.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

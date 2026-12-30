@@ -6,6 +6,7 @@ type Point = [number, number];
 export interface Painting<Spot> {
   /** the place on the carving under a point of the page; null: not on it */ at(x: number, y: number): Spot | null;
   /** the brush's rim round a place, on the page */ rim(spot: Spot): Point[];
+  /** the way the tool has gone, on the page, to be drawn while it is used */ trail(): Point[];
   begin(): void; dab(spot: Spot): void; end(): void;
 }
 
@@ -19,6 +20,10 @@ export function createPaintBrush<Spot>(host: HTMLElement, inView: (el: EventTarg
     svg.appendChild(p);
     return p;
   });
+  const way = document.createElementNS(NS, "path");
+  way.setAttribute("style", `fill:none;stroke:${C.teal};stroke-width:2;stroke-linecap:round;stroke-linejoin:round`);
+  svg.appendChild(way);
+  const trail = (): void => { const points = say.trail(); way.setAttribute("d", points.length ? `M${points.map((p) => p.join(",")).join("L")}` : ""); };
   host.appendChild(svg);
   let on = false, painting: number | null = null;
   const ring = (spot: Spot | null): void => {
@@ -31,6 +36,7 @@ export function createPaintBrush<Spot>(host: HTMLElement, inView: (el: EventTarg
     take(e);
     painting = null;
     say.end();
+    trail();
   }
   // (heard before the view, which must not turn under a stroke)
   window.addEventListener("pointerdown", (e) => {
@@ -42,6 +48,7 @@ export function createPaintBrush<Spot>(host: HTMLElement, inView: (el: EventTarg
     say.begin();
     say.dab(spot);
     ring(spot);
+    trail();
   }, true);
   window.addEventListener("pointermove", (e) => {
     if (!on) return;
@@ -51,6 +58,7 @@ export function createPaintBrush<Spot>(host: HTMLElement, inView: (el: EventTarg
     if (painting === null) return;
     take(e);
     if (spot) say.dab(spot);
+    trail();
   }, true);
   window.addEventListener("pointerup", done, true);
   window.addEventListener("pointercancel", done, true);
@@ -61,6 +69,7 @@ export function createPaintBrush<Spot>(host: HTMLElement, inView: (el: EventTarg
       painting = null;
       svg.style.display = to ? "block" : "none";
       ring(null);
+      way.setAttribute("d", "");
     },
     get painting(): boolean { return painting !== null; },
   };
