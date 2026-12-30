@@ -7483,9 +7483,12 @@ export const HI: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "सादी पृष्ठभूमि नहीं मिली। तस्वीर के नीचे का स्लाइडर आज़माएँ।",
   "Add a front and a side picture.": "सामने और बगल की एक-एक तस्वीर जोड़ें।",
   "Front and back do not match. Are they straight on?": "सामने और पीछे मेल नहीं खाते। क्या वे सीधी हैं?",
-  "The top does not match. Are all pictures straight on?": "ऊपरी दृश्य मेल नहीं खाता। क्या सभी तस्वीरें सीधी हैं?",
   "Making the model": "मॉडल बन रहा है",
   "The model could not be added.": "मॉडल जोड़ा नहीं जा सका।",
   "Model added": "मॉडल जोड़ा गया",
   "The model could not be made.": "मॉडल बन नहीं सका।",
+  "Other side (optional)": "दूसरी बगल (वैकल्पिक)",
+  "Bottom (optional)": "नीचे (वैकल्पिक)",
+  "The two sides do not match. Are they straight on?": "दोनों बगल मेल नहीं खातीं। क्या वे सीधी हैं?",
+  "The top or bottom does not match. Are they straight on?": "ऊपर या नीचे का दृश्य मेल नहीं खाता। क्या वे सीधी हैं?",
 };

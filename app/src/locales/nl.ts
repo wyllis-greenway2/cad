@@ -7483,9 +7483,12 @@ export const NL: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "Geen effen achtergrond gevonden. Probeer de schuif onder de foto.",
   "Add a front and a side picture.": "Voeg een voor- en een zijfoto toe.",
   "Front and back do not match. Are they straight on?": "Voor en achter komen niet overeen. Zijn ze recht genomen?",
-  "The top does not match. Are all pictures straight on?": "De bovenkant komt niet overeen. Zijn alle foto’s recht?",
   "Making the model": "Model wordt gemaakt",
   "The model could not be added.": "Het model kon niet worden toegevoegd.",
   "Model added": "Model toegevoegd",
   "The model could not be made.": "Het model kon niet worden gemaakt.",
+  "Other side (optional)": "Andere zijkant (optioneel)",
+  "Bottom (optional)": "Onderkant (optioneel)",
+  "The two sides do not match. Are they straight on?": "De twee zijkanten komen niet overeen. Zijn ze recht genomen?",
+  "The top or bottom does not match. Are they straight on?": "Boven- of onderkant komt niet overeen. Zijn ze recht genomen?",
 };

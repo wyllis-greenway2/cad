@@ -7483,9 +7483,12 @@ export const TR: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "Düz arka plan bulunamadı. Resmin altındaki kaydırıcıyı deneyin.",
   "Add a front and a side picture.": "Bir ön ve bir yan resim ekleyin.",
   "Front and back do not match. Are they straight on?": "Ön ve arka uyuşmuyor. Tam karşıdan mı çekildiler?",
-  "The top does not match. Are all pictures straight on?": "Üst görünüş uyuşmuyor. Tüm resimler tam karşıdan mı?",
   "Making the model": "Model yapılıyor",
   "The model could not be added.": "Model eklenemedi.",
   "Model added": "Model eklendi",
   "The model could not be made.": "Model yapılamadı.",
+  "Other side (optional)": "Diğer yan (isteğe bağlı)",
+  "Bottom (optional)": "Alt (isteğe bağlı)",
+  "The two sides do not match. Are they straight on?": "İki yan uyuşmuyor. Tam karşıdan mı çekildiler?",
+  "The top or bottom does not match. Are they straight on?": "Üst veya alt uyuşmuyor. Tam karşıdan mı çekildiler?",
 };

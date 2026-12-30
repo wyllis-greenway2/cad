@@ -11,7 +11,7 @@ date: 2026-12-30
 **⋯ → Scan Part → Views to 3D model**, in its own folder `app/src/scanviews/`. It is a path of its own beside the picture and video scans, not
 one door that guesses from what it is given, so that each can set expectations and guide its own way.
 
-The AI's choices, not reviewed: the name (the pattern of the other rows); front and side asked for, back and top optional; the cut-out by
+The AI's choices, not reviewed: the name (the pattern of the other rows); front and side asked for, the rest optional (all six since the person asked); the cut-out by
 background colour with a slider under each picture; views matched by height, with no matching points; the cross-section rounded by a dial;
 surface detail from Scan to Impression's depth model; 200 mm high to start; "Done" adds a mesh body of up to 200,000 triangles.
 

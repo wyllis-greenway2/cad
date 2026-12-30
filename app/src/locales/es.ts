@@ -7483,9 +7483,12 @@ export const ES: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "No se encontró un fondo liso. Prueba el control bajo la foto.",
   "Add a front and a side picture.": "Añade una foto de frente y otra de lado.",
   "Front and back do not match. Are they straight on?": "El frente y la parte trasera no coinciden. ¿Están rectas?",
-  "The top does not match. Are all pictures straight on?": "La vista de arriba no coincide. ¿Están rectas todas las fotos?",
   "Making the model": "Creando el modelo",
   "The model could not be added.": "No se pudo añadir el modelo.",
   "Model added": "Modelo añadido",
   "The model could not be made.": "No se pudo crear el modelo.",
+  "Other side (optional)": "Otro lado (opcional)",
+  "Bottom (optional)": "Abajo (opcional)",
+  "The two sides do not match. Are they straight on?": "Los dos lados no coinciden. ¿Están rectos?",
+  "The top or bottom does not match. Are they straight on?": "La vista de arriba o de abajo no coincide. ¿Están rectas?",
 };

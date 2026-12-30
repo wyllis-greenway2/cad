@@ -7483,9 +7483,12 @@ export const DA: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "Ingen ensfarvet baggrund fundet. Prøv skyderen under billedet.",
   "Add a front and a side picture.": "Tilføj et billede forfra og et fra siden.",
   "Front and back do not match. Are they straight on?": "For- og bagside passer ikke. Er de taget lige?",
-  "The top does not match. Are all pictures straight on?": "Toppen passer ikke. Er alle billeder taget lige?",
   "Making the model": "Laver modellen",
   "The model could not be added.": "Modellen kunne ikke tilføjes.",
   "Model added": "Model tilføjet",
   "The model could not be made.": "Modellen kunne ikke laves.",
+  "Other side (optional)": "Anden side (valgfri)",
+  "Bottom (optional)": "Bund (valgfri)",
+  "The two sides do not match. Are they straight on?": "De to sider passer ikke. Er de taget lige?",
+  "The top or bottom does not match. Are they straight on?": "Top eller bund passer ikke. Er de taget lige?",
 };

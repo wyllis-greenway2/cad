@@ -7483,9 +7483,12 @@ export const VI: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "Không thấy nền trơn. Thử thanh trượt dưới ảnh.",
   "Add a front and a side picture.": "Thêm một ảnh mặt trước và một ảnh mặt bên.",
   "Front and back do not match. Are they straight on?": "Mặt trước và sau không khớp. Ảnh có thẳng không?",
-  "The top does not match. Are all pictures straight on?": "Mặt trên không khớp. Mọi ảnh có chụp thẳng không?",
   "Making the model": "Đang tạo mô hình",
   "The model could not be added.": "Không thêm được mô hình.",
   "Model added": "Đã thêm mô hình",
   "The model could not be made.": "Không tạo được mô hình.",
+  "Other side (optional)": "Cạnh bên kia (tùy chọn)",
+  "Bottom (optional)": "Mặt dưới (tùy chọn)",
+  "The two sides do not match. Are they straight on?": "Hai cạnh bên không khớp. Ảnh có thẳng không?",
+  "The top or bottom does not match. Are they straight on?": "Mặt trên hoặc dưới không khớp. Ảnh có thẳng không?",
 };

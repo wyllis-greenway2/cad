@@ -7483,9 +7483,12 @@ export const ID: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "Latar polos tidak ditemukan. Coba penggeser di bawah gambar.",
   "Add a front and a side picture.": "Tambahkan gambar depan dan samping.",
   "Front and back do not match. Are they straight on?": "Depan dan belakang tidak cocok. Apakah lurus?",
-  "The top does not match. Are all pictures straight on?": "Tampak atas tidak cocok. Apakah semua gambar lurus?",
   "Making the model": "Membuat model",
   "The model could not be added.": "Model tidak bisa ditambahkan.",
   "Model added": "Model ditambahkan",
   "The model could not be made.": "Model tidak bisa dibuat.",
+  "Other side (optional)": "Sisi lain (opsional)",
+  "Bottom (optional)": "Bawah (opsional)",
+  "The two sides do not match. Are they straight on?": "Kedua sisi tidak cocok. Apakah lurus?",
+  "The top or bottom does not match. Are they straight on?": "Tampak atas atau bawah tidak cocok. Apakah lurus?",
 };

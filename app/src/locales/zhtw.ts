@@ -7483,9 +7483,12 @@ export const ZHTW: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "找不到單純的背景。請試試圖片下方的滑桿。",
   "Add a front and a side picture.": "請加入一張正面圖和一張側面圖。",
   "Front and back do not match. Are they straight on?": "正面與背面不一致。是否正對拍攝？",
-  "The top does not match. Are all pictures straight on?": "頂面不一致。所有圖片都是正對拍攝的嗎？",
   "Making the model": "正在產生模型",
   "The model could not be added.": "無法加入模型。",
   "Model added": "已加入模型",
   "The model could not be made.": "無法產生模型。",
+  "Other side (optional)": "另一側（選填）",
+  "Bottom (optional)": "底面（選填）",
+  "The two sides do not match. Are they straight on?": "兩個側面不一致。是否正對拍攝？",
+  "The top or bottom does not match. Are they straight on?": "頂面或底面不一致。是否正對拍攝？",
 };

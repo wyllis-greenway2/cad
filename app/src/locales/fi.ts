@@ -7483,9 +7483,12 @@ export const FI: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "Tasaista taustaa ei löytynyt. Kokeile kuvan alla olevaa liukua.",
   "Add a front and a side picture.": "Lisää kuva edestä ja sivulta.",
   "Front and back do not match. Are they straight on?": "Etu ja taka eivät täsmää. Onko kuvat otettu suoraan?",
-  "The top does not match. Are all pictures straight on?": "Yläkuva ei täsmää. Onko kaikki kuvat otettu suoraan?",
   "Making the model": "Mallia tehdään",
   "The model could not be added.": "Mallia ei voitu lisätä.",
   "Model added": "Malli lisätty",
   "The model could not be made.": "Mallia ei voitu tehdä.",
+  "Other side (optional)": "Toinen sivu (valinnainen)",
+  "Bottom (optional)": "Ala (valinnainen)",
+  "The two sides do not match. Are they straight on?": "Sivut eivät täsmää. Onko kuvat otettu suoraan?",
+  "The top or bottom does not match. Are they straight on?": "Ylä- tai alakuva ei täsmää. Onko kuvat otettu suoraan?",
 };

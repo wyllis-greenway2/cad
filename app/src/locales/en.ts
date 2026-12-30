@@ -7483,9 +7483,12 @@ export const EN: readonly string[] = [
   "No plain background was found. Try the slider under the picture.",
   "Add a front and a side picture.",
   "Front and back do not match. Are they straight on?",
-  "The top does not match. Are all pictures straight on?",
   "Making the model",
   "The model could not be added.",
   "Model added",
   "The model could not be made.",
+  "Other side (optional)",
+  "Bottom (optional)",
+  "The two sides do not match. Are they straight on?",
+  "The top or bottom does not match. Are they straight on?",
 ];

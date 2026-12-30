@@ -7483,9 +7483,12 @@ export const BN: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "সাদামাটা পটভূমি পাওয়া যায়নি। ছবির নিচের স্লাইডার দিয়ে দেখুন।",
   "Add a front and a side picture.": "সামনের ও পাশের একটি করে ছবি যোগ করুন।",
   "Front and back do not match. Are they straight on?": "সামনে ও পিছন মিলছে না। ছবিগুলো কি সোজা তোলা?",
-  "The top does not match. Are all pictures straight on?": "উপরের দৃশ্য মিলছে না। সব ছবি কি সোজা তোলা?",
   "Making the model": "মডেল তৈরি হচ্ছে",
   "The model could not be added.": "মডেলটি যোগ করা যায়নি।",
   "Model added": "মডেল যোগ হয়েছে",
   "The model could not be made.": "মডেলটি তৈরি করা যায়নি।",
+  "Other side (optional)": "অন্য পাশ (ঐচ্ছিক)",
+  "Bottom (optional)": "নিচ (ঐচ্ছিক)",
+  "The two sides do not match. Are they straight on?": "দুই পাশ মিলছে না। ছবিগুলো কি সোজা তোলা?",
+  "The top or bottom does not match. Are they straight on?": "উপর বা নিচের দৃশ্য মিলছে না। ছবিগুলো কি সোজা তোলা?",
 };

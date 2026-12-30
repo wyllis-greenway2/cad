@@ -7483,9 +7483,12 @@ export const KO: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "단순한 배경을 찾지 못했습니다. 사진 아래 슬라이더를 써 보세요.",
   "Add a front and a side picture.": "앞면과 옆면 사진을 추가하세요.",
   "Front and back do not match. Are they straight on?": "앞면과 뒷면이 맞지 않습니다. 정면으로 찍었나요?",
-  "The top does not match. Are all pictures straight on?": "윗면이 맞지 않습니다. 모든 사진을 정면으로 찍었나요?",
   "Making the model": "모델 만드는 중",
   "The model could not be added.": "모델을 추가하지 못했습니다.",
   "Model added": "모델을 추가했습니다",
   "The model could not be made.": "모델을 만들지 못했습니다.",
+  "Other side (optional)": "반대쪽 옆면(선택)",
+  "Bottom (optional)": "아랫면(선택)",
+  "The two sides do not match. Are they straight on?": "양쪽 옆면이 맞지 않습니다. 정면으로 찍었나요?",
+  "The top or bottom does not match. Are they straight on?": "윗면이나 아랫면이 맞지 않습니다. 정면으로 찍었나요?",
 };

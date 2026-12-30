@@ -7483,9 +7483,12 @@ export const JA: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "無地の背景が見つかりません。画像の下のスライダーを試してください。",
   "Add a front and a side picture.": "正面と側面の画像を追加してください。",
   "Front and back do not match. Are they straight on?": "正面と背面が合いません。まっすぐ撮れていますか？",
-  "The top does not match. Are all pictures straight on?": "上面が合いません。すべてまっすぐ撮れていますか？",
   "Making the model": "モデルを作成中",
   "The model could not be added.": "モデルを追加できませんでした。",
   "Model added": "モデルを追加しました",
   "The model could not be made.": "モデルを作成できませんでした。",
+  "Other side (optional)": "反対側の側面（任意）",
+  "Bottom (optional)": "底面（任意）",
+  "The two sides do not match. Are they straight on?": "両側面が合いません。まっすぐ撮れていますか？",
+  "The top or bottom does not match. Are they straight on?": "上面か底面が合いません。まっすぐ撮れていますか？",
 };

@@ -7483,9 +7483,12 @@ export const CS: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "Jednolité pozadí nenalezeno. Zkuste posuvník pod snímkem.",
   "Add a front and a side picture.": "Přidejte snímek zepředu a z boku.",
   "Front and back do not match. Are they straight on?": "Předek a zadek nesedí. Jsou snímky přímé?",
-  "The top does not match. Are all pictures straight on?": "Vršek nesedí. Jsou všechny snímky přímé?",
   "Making the model": "Vytváří se model",
   "The model could not be added.": "Model se nepodařilo přidat.",
   "Model added": "Model přidán",
   "The model could not be made.": "Model se nepodařilo vytvořit.",
+  "Other side (optional)": "Druhý bok (nepovinné)",
+  "Bottom (optional)": "Spodek (nepovinné)",
+  "The two sides do not match. Are they straight on?": "Oba boky nesedí. Jsou snímky přímé?",
+  "The top or bottom does not match. Are they straight on?": "Vršek nebo spodek nesedí. Jsou snímky přímé?",
 };

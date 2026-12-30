@@ -7483,9 +7483,12 @@ export const SV: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "Ingen enfärgad bakgrund hittades. Prova reglaget under bilden.",
   "Add a front and a side picture.": "Lägg till en bild framifrån och en från sidan.",
   "Front and back do not match. Are they straight on?": "Fram och bak stämmer inte. Är de raka?",
-  "The top does not match. Are all pictures straight on?": "Ovansidan stämmer inte. Är alla bilder raka?",
   "Making the model": "Skapar modellen",
   "The model could not be added.": "Modellen kunde inte läggas till.",
   "Model added": "Modellen tillagd",
   "The model could not be made.": "Modellen kunde inte skapas.",
+  "Other side (optional)": "Andra sidan (valfritt)",
+  "Bottom (optional)": "Undersida (valfritt)",
+  "The two sides do not match. Are they straight on?": "De två sidorna stämmer inte. Är de raka?",
+  "The top or bottom does not match. Are they straight on?": "Ovan- eller undersidan stämmer inte. Är de raka?",
 };

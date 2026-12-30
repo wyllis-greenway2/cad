@@ -7483,9 +7483,12 @@ export const TH: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "ไม่พบพื้นหลังเรียบ ลองแถบเลื่อนใต้ภาพ",
   "Add a front and a side picture.": "เพิ่มภาพด้านหน้าและด้านข้าง",
   "Front and back do not match. Are they straight on?": "ด้านหน้าและหลังไม่ตรงกัน ถ่ายตรงหรือไม่",
-  "The top does not match. Are all pictures straight on?": "ด้านบนไม่ตรงกัน ทุกภาพถ่ายตรงหรือไม่",
   "Making the model": "กำลังสร้างโมเดล",
   "The model could not be added.": "เพิ่มโมเดลไม่ได้",
   "Model added": "เพิ่มโมเดลแล้ว",
   "The model could not be made.": "สร้างโมเดลไม่ได้",
+  "Other side (optional)": "อีกด้าน (ไม่บังคับ)",
+  "Bottom (optional)": "ด้านล่าง (ไม่บังคับ)",
+  "The two sides do not match. Are they straight on?": "สองด้านข้างไม่ตรงกัน ถ่ายตรงหรือไม่",
+  "The top or bottom does not match. Are they straight on?": "ด้านบนหรือล่างไม่ตรงกัน ถ่ายตรงหรือไม่",
 };

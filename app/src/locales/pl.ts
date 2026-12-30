@@ -7483,9 +7483,12 @@ export const PL: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "Nie znaleziono gładkiego tła. Spróbuj suwaka pod zdjęciem.",
   "Add a front and a side picture.": "Dodaj zdjęcie z przodu i z boku.",
   "Front and back do not match. Are they straight on?": "Przód i tył nie pasują. Czy są na wprost?",
-  "The top does not match. Are all pictures straight on?": "Góra nie pasuje. Czy wszystkie zdjęcia są na wprost?",
   "Making the model": "Tworzenie modelu",
   "The model could not be added.": "Nie udało się dodać modelu.",
   "Model added": "Dodano model",
   "The model could not be made.": "Nie udało się utworzyć modelu.",
+  "Other side (optional)": "Drugi bok (opcjonalnie)",
+  "Bottom (optional)": "Spód (opcjonalnie)",
+  "The two sides do not match. Are they straight on?": "Oba boki nie pasują. Czy są na wprost?",
+  "The top or bottom does not match. Are they straight on?": "Góra lub spód nie pasuje. Czy są na wprost?",
 };

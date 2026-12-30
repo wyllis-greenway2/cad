@@ -7483,9 +7483,12 @@ export const ZH: Record<string, string> = {
   "No plain background was found. Try the slider under the picture.": "未找到纯色背景。请试试图片下方的滑块。",
   "Add a front and a side picture.": "请添加一张正面图和一张侧面图。",
   "Front and back do not match. Are they straight on?": "正面与背面不一致。是否正对拍摄？",
-  "The top does not match. Are all pictures straight on?": "顶面不一致。所有图片都是正对拍摄的吗？",
   "Making the model": "正在生成模型",
   "The model could not be added.": "无法添加模型。",
   "Model added": "已添加模型",
   "The model could not be made.": "无法生成模型。",
+  "Other side (optional)": "另一侧（可选）",
+  "Bottom (optional)": "底面（可选）",
+  "The two sides do not match. Are they straight on?": "两个侧面不一致。是否正对拍摄？",
+  "The top or bottom does not match. Are they straight on?": "顶面或底面不一致。是否正对拍摄？",
 };
