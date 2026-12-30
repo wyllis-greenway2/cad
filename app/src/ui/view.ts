@@ -746,7 +746,7 @@ export function createView(host: HTMLElement) {
       uniforms: {
         picked: { value: 0 },
         ringAt: { value: new THREE.Vector3() }, ringNormal: { value: new THREE.Vector3(0, 0, 1) }, ringRadius: { value: 0 }, ringWidth: { value: 0 }, ringFill: { value: new THREE.Vector3() }, ringFilled: { value: 0 }, ringSoft: { value: 0 },
-        stroke: { value: 0 }, coverMap: { value: null }, maskMap: { value: null }, colourMap: { value: null }, strokeColour: { value: new THREE.Vector3() }, strokeOpacity: { value: 1 },
+        coat: { value: 0 }, bare: { value: new THREE.Vector3() }, stroke: { value: 0 }, coverMap: { value: null }, maskMap: { value: null }, colourMap: { value: null }, strokeColour: { value: new THREE.Vector3() }, strokeOpacity: { value: 1 },
       },
       vertexShader: `
 attribute vec3 paint;
@@ -771,8 +771,8 @@ void main() {
   #include <logdepthbuf_vertex>
 }`,
       fragmentShader: `
-uniform float picked, ringRadius, ringWidth, ringFilled, ringSoft;
-uniform vec3 ringAt, ringNormal, ringFill;
+uniform float picked, ringRadius, ringWidth, ringFilled, ringSoft, coat;
+uniform vec3 ringAt, ringNormal, ringFill, bare;
 varying vec3 c; varying vec3 n; varying vec3 place; varying vec3 faces;
 #include <logdepthbuf_pars_fragment>
 void main() {
@@ -786,7 +786,15 @@ void main() {
       else colour = mix(colour, ringFill, ringFilled * (1.0 - smoothstep(1.0 - max(0.02, ringSoft), 1.0, d / ringRadius)));
     }
   }
-  gl_FragColor = vec4(mix(colour, vec3(0.0, 0.5, 0.45), picked), 1.0);
+  // (a coat shows the paint alone: where nothing was painted the body itself is seen, in its own look)
+  float shown = 1.0;
+  if (coat > 0.0) {
+    vec3 off = abs(c - bare);
+    shown = smoothstep(0.004, 0.06, max(off.r, max(off.g, off.b)));
+    if (shown <= 0.0 && picked <= 0.0) discard;
+    shown = max(shown, picked);
+  }
+  gl_FragColor = vec4(mix(colour, vec3(0.0, 0.5, 0.45), picked), shown);
   #include <colorspace_fragment>
 }`,
     });
@@ -803,12 +811,19 @@ void main() {
   const coatGroup = new THREE.Group();
   scene3.add(coatGroup);
   const coats = new Map<Uint8Array, THREE.Mesh>();
-  function setCoats(list: readonly { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array; picked: boolean }[]): void {
+  function setCoats(list: readonly { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array; picked: boolean }[], unpainted: readonly number[]): void {
     const wanted = new Set(list.map((c) => c.colors));
     for (const [key, mesh] of coats) if (!wanted.has(key)) { coatGroup.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); coats.delete(key); }
     for (const c of list) {
       let mesh = coats.get(c.colors);
-      if (!mesh) { mesh = paintedMesh(c).mesh; coats.set(c.colors, mesh); coatGroup.add(mesh); }
+      if (!mesh) {
+        mesh = paintedMesh(c).mesh;
+        const m = mesh.material as THREE.ShaderMaterial;
+        Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // (on the body's own faces, and in front of them)
+        m.uniforms.coat!.value = 1;
+        m.uniforms.bare!.value.set(...unpainted.map((v) => linear[v]! / 65535));
+        coats.set(c.colors, mesh); coatGroup.add(mesh);
+      }
       (mesh.material as THREE.ShaderMaterial).uniforms.picked!.value = c.picked ? 0.35 : 0;
     }
   }

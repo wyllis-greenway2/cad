@@ -243,10 +243,10 @@ export function refined(mesh: Soup, long: number): { vertices: number[]; triangl
   let T = Array.from(mesh.triangles);
   const length = (a: number, b: number): number => Math.hypot(V[3 * a]! - V[3 * b]!, V[3 * a + 1]! - V[3 * b + 1]!, V[3 * a + 2]! - V[3 * b + 2]!);
   for (let pass = 0; pass < 12; pass++) {
-    const halves = new Map<string, number>();
+    const halves = new Map<number, number>();
     const half = (a: number, b: number): number | null => {
       if (!(length(a, b) > long)) return null;
-      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      const key = a < b ? a * 67108864 + b : b * 67108864 + a; // (a number for the pair, far quicker than a text on a large mesh)
       let m = halves.get(key);
       if (m === undefined) { m = V.length / 3; V.push((V[3 * a]! + V[3 * b]!) / 2, (V[3 * a + 1]! + V[3 * b + 1]!) / 2, (V[3 * a + 2]! + V[3 * b + 2]!) / 2); halves.set(key, m); }
       return m;

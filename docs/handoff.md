@@ -12958,3 +12958,7 @@ restarted to install and serve it.
 ## Handoff 3523 — 2026-12-30
 
 Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on, forced off, by default and with a broken self-test (falls back, logs it), the same picture each time; a scan depth reading on the processor, with the reason shown (52 s, software browser). `runJob`’s fallback on an empty card answer and on a stopped job tried in node. Not tried: a real graphics card, and the depth model on one. No code changed.
+
+## Handoff 3524 — 2026-12-30
+
+`in_3991`: by reading, the coat of a painted body was an opaque pale copy over the model; it now draws only where paint is. Entering says "Preparing paint…" before the work, and the mesh is welded and refined with fewer text keys (also used by deform). Typecheck passes for these files; not run or timed.

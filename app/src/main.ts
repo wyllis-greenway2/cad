@@ -2737,7 +2737,7 @@ const paint = createPaint({
   graphics: () => (cardAllowed("paint", drawsInSoftware(view.graphicsName())) ? view.paintParts() : null),
   apply: (command) => applied(command), painted: () => keepDraft(), ended: () => dropDraft(),
   bare: () => !!(state.op || state.exploded !== null || state.motion || state.preview || state.wireframe || dctx.open || inHand() || sectionNow(state)),
-  coats: (list) => { view.setCoats(list); },
+  coats: (list, unpainted) => { view.setCoats(list, unpainted); },
   show: (mesh) => { view.setPainted(mesh); dirty = true; },
   recolour: (ids, colors) => { view.recolourPainted(ids, colors); },
   listOpen: () => menu.open || ring.open,
@@ -2749,8 +2749,7 @@ function paintOpen(): void {
   if (!putDown()) return;
   if (state.op) { state = doApply(state); dirty = true; }
   if (busyNow(state)) return say("Paint: finish what is open first"); // i18n:ok experimental paint tool
-  paint.open();
-  if (paint.active) state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
+  paint.open(() => { state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } }; dirty = true; });
   dirty = true;
 }
 /** The tool in hand is put down, keeping what it made; false when that was refused, and it stays. */

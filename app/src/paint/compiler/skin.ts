@@ -29,12 +29,14 @@ export interface Stamp { size: number; data: Uint8ClampedArray }
 /** The body's triangles (corners at one place joined), cut until a colour at each corner is fine enough to carry a picture. */
 export function skinOf(vertices: ArrayLike<number>, triangles: ArrayLike<number>, colour: Rgb): Skin {
   const V: number[] = [], F: number[] = [], ids = new Map<string, number>();
+  const seen = new Int32Array(vertices.length / 3).fill(-1); // (a corner of the kernel's mesh is looked up once, however many triangles it is in)
   const id = (i: number): number => {
+    if (seen[i]! >= 0) return seen[i]!;
     const x = vertices[3 * i]!, y = vertices[3 * i + 1]!, z = vertices[3 * i + 2]!;
     const key = `${Math.round(x * 1e4)},${Math.round(y * 1e4)},${Math.round(z * 1e4)}`;
     let n = ids.get(key);
     if (n === undefined) { n = V.length / 3; V.push(x, y, z); ids.set(key, n); }
-    return n;
+    return (seen[i] = n);
   };
   let area = 0;
   for (let t = 0; t + 2 < triangles.length; t += 3) {

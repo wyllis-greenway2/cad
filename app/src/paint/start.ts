@@ -38,7 +38,7 @@ export interface PaintHost {
   /** the painted bodies are not to be drawn now: something else has the view (a preview, another tool, the section, the exploded view) */
   bare(): boolean;
   /** draw these painted bodies over the model */
-  coats(list: (Coat & { picked: boolean })[]): void;
+  coats(list: (Coat & { picked: boolean })[], unpainted: readonly number[]): void;
   /** what the brush on the graphics card needs, or null where the card is not to be used (software drawing) */
   graphics(): { renderer: THREE.WebGLRenderer; material: THREE.ShaderMaterial } | null;
   /** where the view stands on the page */
@@ -154,7 +154,7 @@ export function createPaint(host: PaintHost) {
         if (had.coat) list.push({ ...had.coat, picked: picked.has(key as Ref) });
       }
     }
-    host.coats(list);
+    host.coats(list, BASE);
   }
   /** The step that keeps what is painted now, or null when nothing differs from what the tool was opened with. */
   function made(): Command | null {
@@ -162,7 +162,15 @@ export function createPaint(host: PaintHost) {
     return { type: "paintBody", ref: keyOf(job.body), data: packPaint(job.skin) };
   }
 
-  function open(): void {
+  let opening = false;
+  /** Take the tool up. A large mesh takes a while to make ready: that is said first, and the work starts once the words are on the screen. `then` runs when the tool is in hand. */
+  function open(then: () => void): void {
+    if (opening) return;
+    opening = true;
+    host.say("Preparing paint…"); // i18n:ok experimental paint tool
+    requestAnimationFrame(() => setTimeout(() => { opening = false; enter(); if (job) then(); }, 0));
+  }
+  function enter(): void {
     const answer = host.session().outcome.kernel;
     if (!answer?.mesh || answer.stale) return host.say("Paint: wait for the model to be worked out, then try again"); // i18n:ok experimental paint tool
     const target = sculptTarget(host.scene(), host.selection());
@@ -177,7 +185,7 @@ export function createPaint(host: PaintHost) {
     let long = 0;
     for (let t = 0; t < skin.T.length; t += 3) long += Math.hypot(skin.P[3 * skin.T[t]!]! - skin.P[3 * skin.T[t + 1]!]!, skin.P[3 * skin.T[t]! + 1]! - skin.P[3 * skin.T[t + 1]! + 1]!, skin.P[3 * skin.T[t]! + 2]! - skin.P[3 * skin.T[t + 1]! + 2]!);
     job = { body: target.body, skin, opened: skin.C.slice(), done: [], undone: [], fine: long / Math.max(1, skin.T.length / 3) };
-    host.coats([]);
+    host.coats([], BASE);
     host.show({ vertices: skin.P, normals: skin.N, triangles: skin.T, colors: skin.C });
     under = []; seen = null;
     treeOf(skin); // (made on the way in, with the rest of the entering, not at the first move of the pointer)
