@@ -7432,4 +7432,7 @@ export const KO: Record<string, string> = {
   "Sharp": "선명",
   "Rough preview": "대략적인 미리보기",
   "The page is not being found: show more of it.": "종이를 찾지 못합니다. 더 많이 비추세요.",
+  "Fit surface": "곡면 맞춤",
+  "Keep one surface per stroke": "획마다 한 곡면 유지",
+  "Curved sheet": "휘어진 면",
 };

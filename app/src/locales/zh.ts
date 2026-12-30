@@ -7432,4 +7432,7 @@ export const ZH: Record<string, string> = {
   "Sharp": "清晰",
   "Rough preview": "粗略预览",
   "The page is not being found: show more of it.": "找不到页面：请多拍进一些。",
+  "Fit surface": "贴合曲面",
+  "Keep one surface per stroke": "每一笔保持同一曲面",
+  "Curved sheet": "弯曲面片",
 };

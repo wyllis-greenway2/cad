@@ -5,12 +5,12 @@ import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
+import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type FitChoice, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
 import { sharpEdged } from "../math/rounded.ts";
 import { packShells, unpackShells } from "./enginefiles.ts";
 
 export const SCULPT_ID = "tool:sculpt";
-export type { Brush, Detail, Point };
+export type { Brush, Detail, FitChoice, Point };
 export { DAB_SPACING };
 
 /**
@@ -71,7 +71,7 @@ export interface Sculpting {
   buffers(): Shape;
   pick(eye: Point, dir: Point): Point | null;
   stroke(): void;
-  dab(brush: Brush, at: Point, radius: number, strength: number, detail: Detail, mirror: MirrorAxes): void;
+  dab(brush: Brush, at: Point, radius: number, strength: number, detail: Detail, mirror: MirrorAxes, fit?: FitChoice): void;
   /** takes hold of the surface at `at`, to be drawn by `drag` */
   grab(at: Point, radius: number, detail: Detail, mirror: MirrorAxes): void;
   /** draws what is held this far from where it was taken */
@@ -126,9 +126,9 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
     buffers: () => { const b = buffers(mesh); return sharpEdged(b.vertices, b.triangles); },
     pick: (eye, dir) => pick(mesh, eye, dir),
     stroke: () => { end(); beginStroke(mesh); },
-    dab(brush, p, radius, strength, detail, mirror) {
-      dab(mesh, brush, p, radius, strength, detail);
-      for (const other of mirrored(p, radius, mirror)) dab(mesh, brush, other, radius, strength, detail);
+    dab(brush, p, radius, strength, detail, mirror, fit) {
+      dab(mesh, brush, p, radius, strength, detail, MAX_SCULPT_TRIANGLES, fit);
+      for (const other of mirrored(p, radius, mirror)) dab(mesh, brush, other, radius, strength, detail, MAX_SCULPT_TRIANGLES, fit);
     },
     mirrored,
     grab(p, radius, detail, mirror) {
@@ -262,11 +262,11 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined, open
       return [eye[0] + dir[0] * best, eye[1] + dir[1] * best, eye[2] + dir[2] * best];
     },
     stroke() { end(); stroke = new Set(); },
-    dab(brush, at, radius, strength, detail, mirror) {
+    dab(brush, at, radius, strength, detail, mirror, fit) {
       if (!current) return;
       locked = current;
       if (stroke && !stroke.has(current)) { current.stroke(); stroke.add(current); }
-      current.dab(brush, at, radius, strength, detail, mirror);
+      current.dab(brush, at, radius, strength, detail, mirror, fit);
     },
     grab(at, radius, detail, mirror) {
       if (!current) return;

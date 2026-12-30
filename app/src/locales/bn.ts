@@ -7432,4 +7432,7 @@ export const BN: Record<string, string> = {
   "Sharp": "স্পষ্ট",
   "Rough preview": "খসড়া প্রাকদর্শন",
   "The page is not being found: show more of it.": "পাতাটি পাওয়া যাচ্ছে না: আরও বেশি অংশ দেখান।",
+  "Fit surface": "পৃষ্ঠ মেলান",
+  "Keep one surface per stroke": "প্রতি টানে একটিই পৃষ্ঠ রাখুন",
+  "Curved sheet": "বাঁকা পাত",
 };

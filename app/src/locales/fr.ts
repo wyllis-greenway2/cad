@@ -7432,4 +7432,7 @@ export const FR: Record<string, string> = {
   "Sharp": "Net",
   "Rough preview": "Aperçu grossier",
   "The page is not being found: show more of it.": "Page introuvable : montrez-en davantage.",
+  "Fit surface": "Ajuster la surface",
+  "Keep one surface per stroke": "Une surface par trait",
+  "Curved sheet": "Nappe courbe",
 };

@@ -7432,4 +7432,7 @@ export const ZHTW: Record<string, string> = {
   "Sharp": "清晰",
   "Rough preview": "粗略預覽",
   "The page is not being found: show more of it.": "找不到頁面：請多拍進一些。",
+  "Fit surface": "貼合曲面",
+  "Keep one surface per stroke": "每一筆保持同一曲面",
+  "Curved sheet": "彎曲面片",
 };

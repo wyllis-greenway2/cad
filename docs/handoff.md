@@ -12977,5 +12977,9 @@ Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on
 
 ## Handoff 3528 — 2026-12-30
 
-`in_3995`: the panel and photo stand on the ZX plane (crop marks, strokes, view, STL, GLB with them); **More** folds the less used rows. typecheck,
+`in_3995`: the Fit surface brush is in Sculpt (rewritten from `prototypes/fit-brush/`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** the brush itself, in a browser or in Node. No tests. (Typecheck here reports only `scandepthserver.ts` not finding `onnxruntime-node`, not installed in this container; not from this change.)
+
+## Handoff 3529 — 2026-12-30
+
+`in_3996`: the panel and photo stand on the ZX plane (crop marks, strokes, view, STL, GLB with them); **More** folds the less used rows. typecheck,
 check_docs, check_i18n, check_words pass; check_layers fails as pinned. Not run.

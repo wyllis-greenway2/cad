@@ -17187,7 +17187,12 @@ Make entering paint mode faster.
 
 > Speed up loading
 
-## in_3995 — 2026-12-30 — directive
+## in_3995 — 2026-12-30 — approval
+Asked whether to add the fit brush (tried as a separate page) to the Sculpt tool.
+
+> Add it to Sculpt
+
+## in_3996 — 2026-12-30 — directive
 The controls of Scan to Impression, after the offer to remove three sliders or only fold them away; and which plane it is built on.
 
 > Just organize it, don't delete anything, also can we change it so that the image and the part gets built on the zx plane not the xy plane?

@@ -7432,4 +7432,7 @@ export const VI: Record<string, string> = {
   "Sharp": "Nét",
   "Rough preview": "Xem trước thô",
   "The page is not being found: show more of it.": "Không tìm thấy trang: cho thấy nhiều hơn.",
+  "Fit surface": "Khớp bề mặt",
+  "Keep one surface per stroke": "Một bề mặt mỗi nét",
+  "Curved sheet": "Tấm cong",
 };

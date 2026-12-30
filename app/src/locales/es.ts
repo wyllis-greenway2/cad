@@ -7432,4 +7432,7 @@ export const ES: Record<string, string> = {
   "Sharp": "Nítido",
   "Rough preview": "Vista previa aproximada",
   "The page is not being found: show more of it.": "No se encuentra la hoja: muestra más de ella.",
+  "Fit surface": "Ajustar superficie",
+  "Keep one surface per stroke": "Una superficie por trazo",
+  "Curved sheet": "Lámina curva",
 };

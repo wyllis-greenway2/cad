@@ -7432,4 +7432,7 @@ export const ID: Record<string, string> = {
   "Sharp": "Tajam",
   "Rough preview": "Pratinjau kasar",
   "The page is not being found: show more of it.": "Halaman tidak ditemukan: tampilkan lebih banyak.",
+  "Fit surface": "Paskan permukaan",
+  "Keep one surface per stroke": "Satu permukaan per sapuan",
+  "Curved sheet": "Lembar lengkung",
 };

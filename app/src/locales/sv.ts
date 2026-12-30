@@ -7432,4 +7432,7 @@ export const SV: Record<string, string> = {
   "Sharp": "Skarpt",
   "Rough preview": "Grov förhandsvisning",
   "The page is not being found: show more of it.": "Bladet hittas inte: visa mer av det.",
+  "Fit surface": "Passa in yta",
+  "Keep one surface per stroke": "En yta per drag",
+  "Curved sheet": "Krökt yta",
 };

@@ -2,9 +2,13 @@
 //
 // How fine it gets (`dec_sculpt`): the finest edge follows the brush size and has a floor; flat areas stay much coarser than bent ones; the count is capped.
 
+import { fitSurface, type FitShape, type Fitted } from "./fitsurface.ts";
+
 export type Point = [number, number, number];
 /** What one touch does. The second of each pair is what Ctrl gives (`sub`, `deflate`, `ridge`, `spread`). Grab is not a touch but a drag (`grabStart`, `grabTo`). */
-export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
+export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
+/** What the Fit brush is to fit, and whether one stroke keeps the surface it began with. */
+export interface FitChoice { shape: FitShape; keep: boolean }
 /** The brush's radius over the finest edge of the triangles it makes: more is finer. */
 export type Detail = number;
 
@@ -28,6 +32,8 @@ export interface SculptMesh {
   laying?: Laying;
   /** the corners the smooth stroke being made has been over, and the edge length it is to leave them with */
   smoothed?: { of: Set<number>; size: number };
+  /** the surfaces the fit stroke being made began with, one a side, and where each touched last */
+  fitted?: { at: Point; surface: Fitted }[];
   /** where each side of the pinch stroke being made touched last */
   pinched?: Point[];
   /** for the sheet of a face: the way out of the face */
@@ -97,6 +103,7 @@ export function beginStroke(m: SculptMesh): void {
   m.laying = undefined;
   m.smoothed = undefined;
   m.pinched = undefined;
+  m.fitted = undefined;
   m.journal = { P: new Map(), V: new Map(), T: new Map(), nV: m.vt.length, nT: m.T.length / 3, freeV: m.freeV.slice(), freeT: m.freeT.slice(), live: m.live };
 }
 export function endStroke(m: SculptMesh): Journal | null { const j = m.journal; m.journal = null; m.laying = undefined; m.smoothed = undefined; return j; }
@@ -630,11 +637,12 @@ export function polish(m: SculptMesh): void {
 export const DAB_SPACING = 0.2;
 
 /** One touch of a brush at `c`: `radius` in mm, `strength` 0 to 1. */
-export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, strength: number, detail: Detail, cap = MAX_SCULPT_TRIANGLES): void {
+export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, strength: number, detail: Detail, cap = MAX_SCULPT_TRIANGLES, choice: FitChoice = { shape: "auto", keep: false }): void {
   const line = brush === "crease" || brush === "ridge"; // (a sharp line wants triangles finer than a soft form does)
   const fine = Math.max(FINEST, radius / (line ? Math.min(24, detail * 2.5) : detail));
   const pushing = brush === "add" || brush === "sub" || line, sign = brush === "sub" || brush === "crease" ? -1 : 1;
   const near = fit(m, c, radius, fine, cap, pushing || brush === "inflate" || brush === "deflate" || brush === "pinch" || brush === "spread");
+  if (brush === "fit") return settle(m, c, radius, strength, near, choice);
   const set = new Set<number>();
   for (const t of near) for (const v of corners(m, t)) if (length(sub(pos(m, v), c)) < radius * (pushing ? 1.3 : 1)) set.add(v);
   const verts = [...set].filter((v) => !rim(m, v));
@@ -671,6 +679,54 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
     put(m, v, p[0] + way[0] * by, p[1] + way[1] * by, p[2] + way[2] * by);
   });
   relax(m, verts, 0.5);
+}
+
+/** How far the surface may turn from the touched place and still be fitted with it. */
+const ROUND_BEND = Math.cos((50 * Math.PI) / 180), ALONG = Math.cos((37 * Math.PI) / 180);
+
+/**
+ * One touch of the Fit brush: the surface under it is fitted, a little wider than the brush so that it runs on into what is round it, and the corners are drawn onto it. Only what is joined to the touched place without
+ * a sharp edge between counts, so an edge stays an edge.
+ */
+function settle(m: SculptMesh, c: Point, radius: number, strength: number, near: ReadonlySet<number>, choice: FitChoice): void {
+  const reach = radius * 1.3, facing = new Map<number, Point>();
+  // (the way the surface faces, evened over the neighbours, so that bumps do not count as edges)
+  const own = new Map<number, Point>();
+  const ownWay = (v: number): Point => { let n = own.get(v); if (!n) own.set(v, (n = vertNormal(m, v))); return n; };
+  const way = (v: number): Point => {
+    let n = facing.get(v);
+    if (!n) {
+      const sum: Point = [...ownWay(v)];
+      for (const u of neighbours(m, v)) { const q = ownWay(u); sum[0] += q[0]; sum[1] += q[1]; sum[2] += q[2]; }
+      facing.set(v, (n = unit(sum)));
+    }
+    return n;
+  };
+  let seed = -1, closest = Infinity;
+  for (const t of near) for (const v of corners(m, t)) { const d = length(sub(pos(m, v), c)); if (d < closest) { closest = d; seed = v; } }
+  if (seed < 0) return;
+  const patch = [seed], seen = new Set(patch);
+  for (let k = 0; k < patch.length; k++) {
+    for (const u of neighbours(m, patch[k]!)) {
+      if (seen.has(u) || length(sub(pos(m, u), c)) > reach) continue;
+      seen.add(u);
+      if (dot(way(u), way(patch[k]!)) > ALONG && dot(way(u), way(seed)) > ROUND_BEND) patch.push(u);
+    }
+  }
+  const far = (v: number): number => length(sub(pos(m, v), c)) / radius;
+  const kept = choice.keep ? m.fitted?.find((f) => length(sub(f.at, c)) < radius * 0.6) : undefined;
+  const surface = kept?.surface ?? fitSurface(patch.map((v) => pos(m, v)), patch.map(way), patch.map((v) => 0.25 + Math.max(0, 1 - far(v) ** 2) ** 2), choice.shape);
+  if (!surface) return;
+  if (kept) kept.at = c; else if (choice.keep) (m.fitted ??= []).push({ at: c, surface });
+  for (const v of patch) {
+    // full over the middle, dying away over the outer half
+    const t = Math.min(1, Math.max(0, (1 - far(v)) * 2)), share = strength * t * t * (3 - 2 * t);
+    if (share <= 0 || rim(m, v)) continue;
+    const p = pos(m, v), q = surface.near(p), d = sub(q, p);
+    if (length(d) > radius * 0.5) continue; // (another part of the body, which the surface says nothing about)
+    if (m.up) { const by = dot(d, m.up) * share; put(m, v, p[0] + m.up[0] * by, p[1] + m.up[1] * by, p[2] + m.up[2] * by); }
+    else put(m, v, p[0] + d[0] * share, p[1] + d[1] * share, p[2] + d[2] * share);
+  }
 }
 
 /** One touch of add or remove: the corners under it are raised (or sunk) along the brush's way from the touch before. */
