@@ -2,7 +2,7 @@
 // The depth is a guess from light and shade (bright stands out, dark is cut in): one picture holds no measure of depth.
 
 import { filtered, NO_FILTERS, type Filters } from "./filters.ts";
-import { cleaned, shadows } from "./detail.ts";
+import { cleaned, shadows, carvedLines } from "./detail.ts";
 import { netOf } from "./tin.ts";
 
 export interface Pixels { data: Uint8ClampedArray; w: number; h: number }
@@ -117,7 +117,7 @@ function sampled({ data, w, h }: Depth, nx: number, ny: number, inside: Uint8Arr
   return out.map((d, k) => d - (a * ((k % (nx + 1)) / nx - 0.5) + b * (((k / (nx + 1)) | 0) / ny - 0.5) + c));
 }
 
-export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0, boost = 1, filters: Filters = NO_FILTERS): Relief {
+export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0, boost = 1, filters: Filters = NO_FILTERS, carved = 0): Relief {
   const [bx, by, bw, bh] = found.box;
   const k = Math.min(1, long / Math.max(bw, bh));
   const nx = Math.max(2, Math.round(bw * k)), ny = Math.max(2, Math.round(bh * k)), w = nx + 1, n = w * (ny + 1);
@@ -157,7 +157,22 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
     const r = Math.round(smoothing * side / 200), sum = blur(blur(height.map((v, i) => (inside[i] ? v : 0)), w, ny + 1, r), w, ny + 1, r), count = blur(blur(Float32Array.from(inside), w, ny + 1, r), w, ny + 1, r);
     height = height.map((v, i) => (inside[i] ? sum[i]! / Math.max(1e-6, count[i]!) : v));
   }
+  if (depth && carved > 0) height = incised(height, linesOf(picture, `${found.box.join()} ${nx} ${ny}`, light, w, ny + 1), inside, carved);
   return { nx, ny, height, inside };
+}
+
+const grooves = new WeakMap<Pixels, { key: string; lines: Float32Array }>();
+function linesOf(picture: Pixels, key: string, light: Float32Array, w: number, h: number): Float32Array {
+  let made = grooves.get(picture);
+  if (made?.key !== key) grooves.set(picture, (made = { key, lines: carvedLines(light, w, h) }));
+  return made.lines;
+}
+// how deep a line is cut at 100%, as a share of the depth; and how far over the ground the carving begins
+const INCISED = 0.045, OVER = 0.03, WHOLLY = 0.1;
+/** The lines cut into the carving. The flat ground (the lowest third or so) is left alone, or the wood's grain would be cut into it. */
+function incised(height: Float32Array, lines: Float32Array, inside: Uint8Array, amount: number): Float32Array {
+  const sorted = height.filter((_, i) => inside[i]).sort(), ground = sorted[Math.floor(sorted.length * 0.3)] ?? 0;
+  return height.map((v, i) => (inside[i] ? v - amount * INCISED * lines[i]! * Math.min(1, Math.max(0, (v - ground - OVER) / WHOLLY)) : v));
 }
 
 /** How far the surface may leave the heights where cells are joined, as a share of the depth asked for; and the longest side of a joined stretch. */

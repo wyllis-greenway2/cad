@@ -17,8 +17,6 @@ S = 720
 p = np.load(W + "/poses_tracked.npz")
 index = np.load(LIST)["index"]
 index = np.array([n for n in index if p["video"][n] == 1])
-ref = cv2.imread(W + "/reference.png")
-PX = 5.0
 start = time.time()
 
 wanted = {int(p["frame"][n]): n for n in index}
@@ -33,38 +31,12 @@ while True:
 print(f"read frames {time.time() - start:.0f} s", flush=True)
 
 dist = p["dist"]
-yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
-pixels = np.stack([xx.ravel(), yy.ravel()], 1).reshape(-1, 1, 2)
 
 
 def camera(n):
     K = p["K"][n].copy()
     K[:2] *= S / 1440
     return K, cv2.Rodrigues(p["rvec"][n])[0], p["tvec"][n] * 1000
-
-
-def differs(n):
-    """Pixels on the page that do not look like the empty page, and where the page is."""
-    K, R, t = camera(n)
-    H = K @ np.c_[R[:, 0], R[:, 1], t] @ np.diag([1 / PX, 1 / PX, 1])
-    # for each pixel of the real (bent) picture, where it falls in a straight one
-    straight = cv2.undistortPoints(pixels, K, dist, P=K).reshape(S, S, 2)
-    to_ref = cv2.perspectiveTransform(straight.reshape(1, -1, 2), np.linalg.inv(H)).reshape(S, S, 2)
-    flat = cv2.remap(ref, to_ref[..., 0], to_ref[..., 1], cv2.INTER_LINEAR)
-    page = cv2.remap(np.full(ref.shape[:2], 255, np.uint8), to_ref[..., 0], to_ref[..., 1], cv2.INTER_NEAREST) > 0
-    page = cv2.erode(page.astype(np.uint8), np.ones((5, 5), np.uint8)) > 0
-    # how the light differs between the two shots: a smooth surface over the page, fitted ignoring what stands on it
-    r = np.log(cv2.GaussianBlur(frames[n], (0, 0), 2) + 8.0) - np.log(cv2.GaussianBlur(flat, (0, 0), 2) + 8.0)
-    u, v = xx / S - 0.5, yy / S - 0.5
-    basis = np.stack([np.ones_like(u), u, v, u * u, u * v, v * v, u ** 3, v ** 3, u * u * v, u * v * v], -1)
-    A, y = basis[page][::11], r[page][::11]
-    weight = np.ones(len(A))
-    for _ in range(8):
-        coef = np.linalg.lstsq(A * weight[:, None], y * weight[:, None], rcond=None)[0]
-        err = np.linalg.norm(A @ coef - y, axis=1)
-        weight = 1 / (1 + (err / 0.12) ** 4)
-    d = cv2.GaussianBlur(np.linalg.norm(r - basis @ coef, axis=2).astype(np.float32), (0, 0), 3)
-    return (d > 0.22) & page, page, -R.T @ t
 
 
 def largest(mask):
@@ -82,7 +54,6 @@ K0 = camera(index[0])[0]
 # 2. In every view, settle the edge near the rough model's outline by colour.
 def settle(n, verts, tris):
     K, R, t = camera(n)
-    diff, page, _ = differs(n)
     model = carve.silhouette(verts, tris, (R, t, None, K), K, dist)
     ys, xs = np.nonzero(model)
     r = max(4, int(0.035 * max(np.ptp(xs), np.ptp(ys))))
@@ -110,6 +81,7 @@ def settle(n, verts, tris):
 
 
 t = time.time()
+cv2.setNumThreads(1)  # GrabCut is fastest left alone; running several at once made it five times slower
 masks = np.array([settle(n, verts, tris) for n in index])
 print(f"{len(index)} outlines in {time.time() - t:.0f} s ({(time.time() - t) / len(index):.2f} s each)", flush=True)
 np.savez_compressed(OUT + "/masks.npz", masks=masks, index=index)

@@ -92,3 +92,19 @@ export function shadows(light: Float32Array, w: number, h: number): Float32Array
   const soft = Math.max(1, Math.round(side / 320));
   return blur(blur(highest(dark, w, h, Math.max(1, Math.round(side / 213))), w, h, soft), w, h, soft);
 }
+
+/** How much each point is on a thin line darker than what is round it (a carved vein, the edge of a feather or a scale), 0 to 1; specks taken out. */
+export function carvedLines(light: Float32Array, w: number, h: number): Float32Array {
+  const r = Math.max(2, Math.round(Math.max(w, h) / 130));
+  const near = blur(light, w, h, 1), round = blur(blur(light, w, h, r), w, h, r);
+  const dark = near.map((v, i) => Math.max(0, (round[i]! - v) / (round[i]! + 0.08)));
+  const high = Float32Array.from(dark).sort()[Math.floor(dark.length * 0.97)]! || 1;
+  const lines = dark.map((v) => Math.min(1, Math.max(0, (v / high - 0.3) / 0.7)));
+  // (the middle of the nine round each point: a speck goes, a line stays)
+  const clean = lines.slice(), nine = new Float32Array(9);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    for (let k = 0; k < 9; k++) nine[k] = lines[(y + ((k / 3) | 0) - 1) * w + x + (k % 3) - 1]!;
+    clean[y * w + x] = nine.sort()[4]!;
+  }
+  return blur(clean, w, h, 1);
+}

@@ -7362,6 +7362,7 @@ export const HI: Record<string, string> = {
   "Hexagon": "षट्भुज",
   "Across flats": "फलकों के आर-पार",
   "Sharp detail": "तीखी बारीकी",
+  "Carved lines": "नक्काशी की रेखाएँ",
   "Sharpening the detail": "बारीकी निखारी जा रही है",
   "Sharpening the detail: close-up {0} of {1}.": "बारीकी निखारी जा रही है: क्लोज़-अप {0}/{1}।",
 };

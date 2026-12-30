@@ -2,14 +2,35 @@
 
 usage: depthcut.py MODEL WORKDIR BOX_MESH COUNT OUT
 """
-import sys, time, cv2, numpy as np, onnxruntime
+import sys, time, cv2, numpy as np
 
 model, W, box, count, OUT = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), sys.argv[5]
-opts = onnxruntime.SessionOptions(); opts.log_severity_level = 3
-# onnxruntime 1.23 (the newest for Python 3.10) crashes on this model in one of its further rewrites; basic is as fast
-opts.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_BASIC
-net = onnxruntime.InferenceSession(model, opts)
-inp = net.get_inputs()[0]
+
+
+def engine(path):
+    """The depth model as a function: OpenVINO when installed (five times faster here), else onnxruntime."""
+    try:
+        sys.modules["openvino_telemetry"] = None  # it reports use to Google Analytics; unimportable, it is skipped
+        import openvino
+    except ImportError:
+        import onnxruntime
+        opts = onnxruntime.SessionOptions(); opts.log_severity_level = 3
+        # onnxruntime 1.23 (the newest for Python 3.10) crashes on this model in one of its further rewrites
+        opts.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_BASIC
+        net = onnxruntime.InferenceSession(path, opts)
+        name = net.get_inputs()[0].name
+        print("depth engine: onnxruntime (pip install openvino for a much faster one)", flush=True)
+        return lambda a: net.run(None, {name: a})[0]
+    core = openvino.Core()
+    net = core.read_model(path)
+    net.reshape([1, 3, N, N])
+    net = core.compile_model(net, "CPU", {"INFERENCE_PRECISION_HINT": "f32"})
+    print("depth engine: OpenVINO", flush=True)
+    return lambda a: net(a)[0]
+
+
+N = 518
+depth = engine(model)
 p = np.load(W + "/poses_tracked.npz"); dist = p["dist"]
 index = np.load(W + "/frames.npz")["index"]
 index = index[np.linspace(0, len(index) - 1, count).astype(int)]
@@ -24,7 +45,6 @@ while True:
     if not ok: break
     i += 1
     if i in want: frames[want[i]] = im
-N = 518
 start, masks, heights = time.time(), [], []
 for n in index:
     K = p["K"][n]; R = cv2.Rodrigues(p["rvec"][n])[0]; t = p["tvec"][n] * 1000; C = -R.T @ t
@@ -34,7 +54,7 @@ for n in index:
     crop = cv2.warpAffine(frames[n], np.float32([[1, 0, -x], [0, 1, -y]]), (side, side), borderMode=cv2.BORDER_REPLICATE)
     a = cv2.resize(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB), (N, N), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     a = ((a - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]).transpose(2, 0, 1)[None]
-    inv = net.run(None, {inp.name: a.astype(np.float16 if "16" in inp.type else np.float32)})[0].squeeze().astype(np.float32)
+    inv = depth(a.astype(np.float32)).squeeze().astype(np.float32)
     inv = cv2.resize(inv, (N, N))
     gy, gx = np.mgrid[0:N, 0:N].astype(np.float64)
     pix = np.stack([x + (gx + 0.5) * side / N, y + (gy + 0.5) * side / N], -1).reshape(-1, 1, 2)

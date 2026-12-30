@@ -230,3 +230,10 @@ high): before 50 / 62 / 90% and 0 / 32 / 74%; after about 82 / 80 / 94% and 3 / 
 10 frames a second (15 MB, 117 s), 388 of 388 positions, handle whole. Turn counted on screen: low (27 to 30 degrees)
 90%, middle 78%, high 91%. Laptop: 1109 s. Height over body width: 1.04 (first video), 1.09, 1.10 (this one); not
 measured on the mug, so which is right is not known.
+
+## Speed (`in_3957`)
+Latest phone scan on 4 cores: 650 s before, 280 s after. Depth model under OpenVINO (207 to 44 s; onnxruntime is used
+when it is not installed), an unread difference picture removed from `hybrid.py`, no camera position computed twice and
+about 250 at most, `locate.py` builds a box only, fill half the triangles, carve views on all cores. GrabCut run four at
+once was five times slower, so it stays single. Old and new model: median 0.51 mm apart, 95% 0.87. First video against
+the 180-frame network model: 0.68 / 1.62 / 1.79 mm (was 0.60 / 1.72 / 1.85), 376 s.

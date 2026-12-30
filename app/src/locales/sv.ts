@@ -7362,6 +7362,7 @@ export const SV: Record<string, string> = {
   "Hexagon": "Sexkant",
   "Across flats": "Nyckelvidd",
   "Sharp detail": "Skarpa detaljer",
+  "Carved lines": "Skurna linjer",
   "Sharpening the detail": "Skärper detaljerna",
   "Sharpening the detail: close-up {0} of {1}.": "Skärper detaljerna: närbild {0} av {1}.",
 };

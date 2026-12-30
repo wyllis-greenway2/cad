@@ -7362,6 +7362,7 @@ export const BN: Record<string, string> = {
   "Hexagon": "ষড়ভুজ",
   "Across flats": "সমতল থেকে সমতল",
   "Sharp detail": "তীক্ষ্ণ খুঁটিনাটি",
+  "Carved lines": "খোদাই রেখা",
   "Sharpening the detail": "খুঁটিনাটি তীক্ষ্ণ করা হচ্ছে",
   "Sharpening the detail: close-up {0} of {1}.": "খুঁটিনাটি তীক্ষ্ণ করা হচ্ছে: কাছের ছবি {0}/{1}।",
 };

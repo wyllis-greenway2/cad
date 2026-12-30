@@ -7362,6 +7362,7 @@ export const NL: Record<string, string> = {
   "Hexagon": "Zeshoek",
   "Across flats": "Sleutelwijdte",
   "Sharp detail": "Scherp detail",
+  "Carved lines": "Gesneden lijnen",
   "Sharpening the detail": "Detail wordt verscherpt",
   "Sharpening the detail: close-up {0} of {1}.": "Detail wordt verscherpt: close-up {0} van {1}.",
 };
