@@ -10,6 +10,8 @@ import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
 import { age, around, blend, cageWarp, drawOut, fill, grab, heightFade, hitSkin, lay, paste, patchAt, reachOf, reliefOf, reshape, skinOf, spray, topLight, treeOf, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
 import { createHandles } from "./ui/handles.ts";
+import { createGpuBrush, type Dab, type GpuBrush } from "./ui/gpu.ts";
+import type * as THREE from "three";
 import { packPaint, paintOnto } from "./compiler/keep.ts";
 import type { Command } from "../operation/commands.ts";
 import { onPress, textButton } from "../ui/look.ts";
@@ -36,6 +38,8 @@ export interface PaintHost {
   bare(): boolean;
   /** draw these painted bodies over the model */
   coats(list: (Coat & { picked: boolean })[]): void;
+  /** what the brush on the graphics card needs, or null where the card is not to be used (software drawing) */
+  graphics(): { renderer: THREE.WebGLRenderer; material: THREE.ShaderMaterial } | null;
   /** where the view stands on the page */
   origin(): [number, number];
   /** draw this in place of the model (`null`: the model again) */
@@ -62,6 +66,8 @@ type Stroke = {
   before: Uint8Array; over: Uint8Array; ids: number[]; cover: Float32Array;
   /** where the pointer has been since the last frame: painted together at the next */
   path: [number, number][];
+  /** the stroke is being made on the graphics card (`ui/gpu.ts`) */
+  card?: "spray" | "blend";
 };
 /** A sticker just put down, or a piece of the paint held in a cage: it can still be moved, sized, turned and pulled, until it is set. */
 interface Live {
@@ -85,6 +91,7 @@ export function createPaint(host: PaintHost) {
   onPress(setButton, () => { commit(); cursor(); });
   let pointer: [number, number] | null = null;
   let under: number[] = []; // (the corners the cursor has coloured on the screen, not on the skin)
+  let card: { brush: GpuBrush; material: THREE.ShaderMaterial; masked: Float32Array | null } | null = null;
   let look = new Uint8Array(0); // (the colours as shown: the skin's, with the cursor over them)
   let asked = 0; // (the cursor is worked out once a frame, however often the pointer says it moved)
   let resting: ReturnType<typeof setTimeout> | null = null;
@@ -173,11 +180,55 @@ export function createPaint(host: PaintHost) {
     host.show({ vertices: skin.P, normals: skin.N, triangles: skin.T, colors: skin.C });
     under = []; seen = null;
     treeOf(skin); // (made on the way in, with the rest of the entering, not at the first move of the pointer)
+    const graphics = host.graphics(), brush = graphics && createGpuBrush(graphics.renderer, skin);
+    card = brush ? { brush, material: graphics!.material, masked: null } : null;
     palette.show();
   }
 
   /** The cursor, at the next frame. */
   function cursorSoon(): void { asked ||= requestAnimationFrame(() => { asked = 0; flush(); cursor(); }); }
+
+  // ---------- the stroke on the graphics card ----------
+
+  /** A colour of the palette as the material works with it (light, not screen numbers). */
+  const linear = (c: readonly number[]): [number, number, number] => c.map((v) => (v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number];
+  const everywhere = (): Float32Array => new Float32Array(job!.skin.P.length / 3).fill(1);
+  function beginOnCard(s: Stroke, kind: "spray" | "blend"): void {
+    const u = card!.material.uniforms, c = palette.choice;
+    s.card = kind;
+    u.ringFilled!.value = 0;
+    if (kind === "spray") {
+      const mask = reach();
+      if (mask !== card!.masked || !u.maskMap!.value) { card!.brush.setMask(mask ?? everywhere()); card!.masked = mask; }
+      card!.brush.beginSpray();
+      u.coverMap!.value = card!.brush.cover; u.maskMap!.value = card!.brush.mask;
+      u.strokeColour!.value.set(c.colour[0] / 255, c.colour[1] / 255, c.colour[2] / 255); u.strokeOpacity!.value = c.strength;
+      u.stroke!.value = 1;
+    } else {
+      u.colourMap!.value = card!.brush.beginBlend(job!.skin.C);
+      u.stroke!.value = 2;
+    }
+  }
+  /** What the card painted is taken back into the skin's own colours, which Undo, saving and the other tools work on. */
+  function endOnCard(s: Stroke, keep: boolean): void {
+    if (!card) return;
+    card.material.uniforms.stroke!.value = 0;
+    host.redraw();
+    if (!keep) return;
+    const out = card.brush.read(s.card === "spray" ? "cover" : "colours");
+    if (!out) return host.say("Paint: the graphics card stopped, and the last stroke is lost"); // i18n:ok experimental paint tool
+    const C = job!.skin.C, c = palette.choice, mask = card.masked;
+    for (let i = 0; i < s.before.length / 3; i++) {
+      let changed = false;
+      const a = s.card === "spray" ? (c.strength * out[4 * i]! * (mask ? mask[i]! : 1)) / 255 : 0;
+      for (let k = 0; k < 3; k++) {
+        const was = s.before[3 * i + k]!, v = s.card === "spray" ? Math.round(was + (c.colour[k]! - was) * a) : out[4 * i + k]!;
+        if (v !== was) { C[3 * i + k] = v; changed = true; }
+      }
+      if (changed) s.ids.push(i);
+    }
+    host.recolour(s.ids, C);
+  }
 
   // ---------- painting from the shape ----------
 
@@ -234,6 +285,23 @@ export function createPaint(host: PaintHost) {
     const skin = job.skin, touched = new Set<number>(under);
     under = [];
     const hit = pointer && !host.listOpen() ? rayAt(...pointer) : null;
+    // (on the graphics card the circle is drawn by the material itself: nothing of the surface is worked out here. A sticker still to be put down is shown on the processor, which lays it flat)
+    const flat = palette.choice.tool === "sticker" && !!stamp && !stroke && !live;
+    if (card) {
+      const u = card.material.uniforms, c = palette.choice;
+      u.ringRadius!.value = 0;
+      if (!flat) {
+        if (hit) {
+          const radius = radiusAt(hit.at), n = 3 * hit.corner;
+          u.ringAt!.value.set(...hit.at); u.ringNormal!.value.set(skin.N[n]!, skin.N[n + 1]!, skin.N[n + 2]!);
+          u.ringRadius!.value = radius; u.ringWidth!.value = radius * Math.max(0.03, Math.min(0.2, 2.5 / c.size));
+          u.ringFill!.value.set(...linear(c.colour)); u.ringFilled!.value = !stroke && !live && c.tool === "spray" && c.reach === "all" ? Math.min(0.45, c.strength) : 0;
+        }
+        if (touched.size) host.recolour(touched, skin.C); // (what the processor's circle had coloured is taken back)
+        host.redraw();
+        return;
+      }
+    }
     if (look.length !== skin.C.length) look = skin.C.slice();
     const shown = look, from = (i: number): void => { shown[3 * i] = skin.C[3 * i]!; shown[3 * i + 1] = skin.C[3 * i + 1]!; shown[3 * i + 2] = skin.C[3 * i + 2]!; };
     for (const i of touched) from(i);
@@ -400,6 +468,14 @@ export function createPaint(host: PaintHost) {
   function dab(s: Stroke, x: number, y: number): void {
     const hit = rayAt(x, y), c = palette.choice;
     if (!hit) return;
+    if (s.card && card) {
+      const n = 3 * hit.corner, N = job!.skin.N;
+      const d: Dab = { at: hit.at, normal: [N[n]!, N[n + 1]!, N[n + 2]!], radius: radiusAt(hit.at), soft: c.soft };
+      if (s.card === "spray") card.brush.spray(d, c.build);
+      else card.material.uniforms.colourMap!.value = card.brush.blend(d, c.strength);
+      host.redraw();
+      return;
+    }
     const p = around(job!.skin, hit, radiusAt(hit.at));
     note(s, p.ids);
     if (c.tool === "spray") lay(job!.skin.C, p, s.before, s.cover, c.colour, c.strength, c.soft, c.build, reach());
@@ -409,6 +485,7 @@ export function createPaint(host: PaintHost) {
   function finish(keep: boolean): void {
     const s = stroke;
     if (s && keep) flush(); // (what the pointer passed since the last frame is painted too)
+    if (s?.card) endOnCard(s, keep);
     stroke = null; press = null;
     if (!s || !job || !s.ids.length) return;
     const C = job.skin.C, ids = Int32Array.from(s.ids), before = new Uint8Array(3 * ids.length), after = new Uint8Array(3 * ids.length);
@@ -462,6 +539,7 @@ export function createPaint(host: PaintHost) {
       stroke.hit = hit;
     } else {
       if (c.tool === "spray") palette.remember(c.colour);
+      if (card) beginOnCard(stroke, c.tool === "spray" ? "spray" : "blend");
       dab(stroke, raw.x, raw.y);
     }
     host.redraw();
@@ -570,6 +648,7 @@ export function createPaint(host: PaintHost) {
     return true;
   }
   function close(): void {
+    card?.brush.dispose(); card = null;
     if (resting !== null) clearTimeout(resting);
     resting = null; cancelAnimationFrame(asked); asked = 0; look = new Uint8Array(0);
     job = null; stroke = null; press = null; pointer = null; under = []; turning = false;

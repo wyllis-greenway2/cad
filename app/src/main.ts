@@ -2728,6 +2728,8 @@ function inHand(): Hand | null {
 const paint = createPaint({
   session: () => state.session, scene: () => scene(state.session), selection: () => selection(state.session), camera: () => state.cam, size: () => view.size(),
   origin: () => { const r = host.getBoundingClientRect(); return [r.left, r.top]; },
+  // (the card does the round brush unless the picture is drawn in software, where it would only be slower; `?paintgpu=off` or `=on` in the address says it outright, to try one against the other)
+  graphics: () => { const asked = new URLSearchParams(location.search).get("paintgpu"); return asked === "off" || (asked !== "on" && drawsInSoftware(view.graphicsName())) ? null : view.paintParts(); },
   apply: (command) => applied(command), painted: () => keepDraft(), ended: () => dropDraft(),
   bare: () => !!(state.op || state.exploded !== null || state.motion || state.preview || state.wireframe || dctx.open || inHand() || sectionNow(state)),
   coats: (list) => { view.setCoats(list); },

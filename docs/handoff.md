@@ -12890,3 +12890,7 @@ Ring on touch (`in_3974`): a one-finger tap on the view now closes the ring as s
 
 `in_3976`: WebGPU for the depth model (`scan3d/platform/depthframe.ts`), processor as the fall back. typecheck, check_docs, check_i18n, check_words pass;
 check_layers fails as pinned. Not run: whether the sealed frame reaches the card, how fast it is, and whether the card's answer is as good are not known.
+
+## Handoff 3509 — 2026-12-30
+
+`in_3977`: spray, blend and the brush circle run on the graphics card (`paint/ui/gpu.ts`, the material in `ui/view.ts`). The processor path remains for software drawing, too-large meshes or a failed self-test; `?paintgpu=off|on` in the address forces one. The card brush takes every same-facing corner in reach, not only those joined along the surface. Typecheck only: the shaders have never run in a browser.

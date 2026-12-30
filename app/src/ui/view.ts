@@ -740,15 +740,64 @@ export function createView(host: HTMLElement) {
     g.setAttribute("paint", attribute);
     g.setIndex(new THREE.BufferAttribute(p.triangles, 1));
     // (not the body's glossy, reflecting material, which washed the colours out: a face that looks at the eye shows the very colour painted, one turned away is a little darker so the shape is read)
+    // (the paint tool's brush on the graphics card, `paint/ui/gpu.ts`, speaks through these: the circle at `ringAt`, and a stroke that goes on, shown from the card's own pictures)
     const material = new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
-      uniforms: { picked: { value: 0 } },
-      vertexShader: "attribute vec3 paint; varying vec3 c; varying vec3 n;\n#include <common>\n#include <logdepthbuf_pars_vertex>\nvoid main() { c = paint; n = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}",
-      fragmentShader: "uniform float picked; varying vec3 c; varying vec3 n;\n#include <logdepthbuf_pars_fragment>\nvoid main() {\n#include <logdepthbuf_fragment>\ngl_FragColor = vec4(mix(c * (0.45 + 0.55 * abs(normalize(n).z)), vec3(0.0, 0.5, 0.45), picked), 1.0);\n#include <colorspace_fragment>\n}",
+      uniforms: {
+        picked: { value: 0 },
+        ringAt: { value: new THREE.Vector3() }, ringNormal: { value: new THREE.Vector3(0, 0, 1) }, ringRadius: { value: 0 }, ringWidth: { value: 0 }, ringFill: { value: new THREE.Vector3() }, ringFilled: { value: 0 },
+        stroke: { value: 0 }, coverMap: { value: null }, maskMap: { value: null }, colourMap: { value: null }, strokeColour: { value: new THREE.Vector3() }, strokeOpacity: { value: 1 },
+      },
+      vertexShader: `
+attribute vec3 paint;
+uniform int stroke;
+uniform highp sampler2D coverMap, maskMap, colourMap;
+uniform vec3 strokeColour;
+uniform float strokeOpacity;
+varying vec3 c; varying vec3 n; varying vec3 place; varying vec3 faces;
+vec3 toLinear(vec3 v) { return mix(v / 12.92, pow((v + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), v)); }
+vec3 toScreen(vec3 v) { return mix(v * 12.92, 1.055 * pow(v, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), v)); }
+#include <common>
+#include <logdepthbuf_pars_vertex>
+void main() {
+  c = paint;
+  if (stroke > 0) {
+    ivec2 dot_ = ivec2(gl_VertexID % 1024, gl_VertexID / 1024);
+    if (stroke == 1) c = toLinear(mix(toScreen(paint), strokeColour, strokeOpacity * texelFetch(coverMap, dot_, 0).r * texelFetch(maskMap, dot_, 0).r));
+    else c = toLinear(texelFetch(colourMap, dot_, 0).rgb);
+  }
+  n = normalMatrix * normal; place = position; faces = normal;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  #include <logdepthbuf_vertex>
+}`,
+      fragmentShader: `
+uniform float picked, ringRadius, ringWidth, ringFilled;
+uniform vec3 ringAt, ringNormal, ringFill;
+varying vec3 c; varying vec3 n; varying vec3 place; varying vec3 faces;
+#include <logdepthbuf_pars_fragment>
+void main() {
+  #include <logdepthbuf_fragment>
+  vec3 colour = c * (0.45 + 0.55 * abs(normalize(n).z));
+  if (ringRadius > 0.0) {
+    vec3 from = place - ringAt;
+    float d = length(from);
+    if (d < ringRadius && dot(faces, ringNormal) > -0.3 && abs(dot(from, ringNormal)) < 0.75 * ringRadius) {
+      if (d > ringRadius - ringWidth) colour = vec3(0.0, 0.52, 0.46);
+      else colour = mix(colour, ringFill, ringFilled);
+    }
+  }
+  gl_FragColor = vec4(mix(colour, vec3(0.0, 0.5, 0.45), picked), 1.0);
+  #include <colorspace_fragment>
+}`,
     });
     const mesh = new THREE.Mesh(g, material);
     mesh.frustumCulled = false;
     return { mesh, colours: attribute };
+  }
+  /** The renderer and the painted surface's material, for the brush on the graphics card; null when nothing is being painted. */
+  function paintParts(): { renderer: THREE.WebGLRenderer; material: THREE.ShaderMaterial } | null {
+    const mesh = paintedGroup.children[0] as THREE.Mesh | undefined;
+    return mesh ? { renderer, material: mesh.material as THREE.ShaderMaterial } : null;
   }
   // the coats: painted bodies as they are seen when the paint tool is not in hand, each drawn over its body
   const coatGroup = new THREE.Group();
@@ -1071,5 +1120,5 @@ export function createView(host: HTMLElement) {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, paintParts, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

@@ -17085,3 +17085,8 @@ About the four speed-ups offered for the video scan: a rough preview, processing
 To the offer to run the depth model of Scan to Impression on the graphics card.
 
 > Try the graphics card
+
+## in_3977 — 2026-12-30 — directive
+Move the paint work to the graphics card and make sure it works on any hardware.
+
+> Do we need to think about compatibility depending on what hardware the user has to make sure it always works? please move over to the graphics card
