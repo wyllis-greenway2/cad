@@ -13015,3 +13015,7 @@ the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** 
 `in_4005`: brush in Scan to Impression (push, pull, smooth), Reset camera for its panel, Steep cuts. Not yet built: painting a slider's setting
 into areas, a Line detection slider, tool-shaped cuts and background textures (asked about, `in_4005`). typecheck, check_docs, check_i18n,
 check_words pass; check_layers fails on other files. Not run.
+
+## Handoff 3537 — 2026-12-30
+
+`in_4006`: ridge mode in `prototypes/fit-brush/` (README there). Run in Node on made-up spikes and the mug's rim; **the page was not opened.** No tests. Nothing in `app/`.

@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { readStl, writeStl, normals, dab } from "./mesh.js";
 import { NAMES } from "./fit.js";
+import { ridge } from "./ridge.js";
 
 const $ = (id) => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -67,6 +68,24 @@ function place(hit) {
   ring.scale.setScalar(Number($("size").value));
   ring.lookAt(hit.point.clone().add(hit.face.normal));
 }
+// the drag of the ridge mode, drawn as it goes and worked when it ends
+const trail = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffc040, depthTest: false }));
+trail.frustumCulled = false;
+scene.add(trail);
+const ridging = () => $("want").value === "ridge";
+function follow(hit) {
+  const last = stroke.path.at(-1);
+  if (!last || hit.point.distanceTo(last) > 0.5) stroke.path.push(hit.point.clone());
+  trail.geometry.dispose();
+  trail.geometry = new THREE.BufferGeometry().setFromPoints(stroke.path);
+}
+function workRidge() {
+  const done = ridge(mesh, facing, stroke.path.map((p) => p.toArray()), { radius: Number($("size").value), strength: Number($("strength").value), round: Number($("round").value) });
+  if (done.why) { $("say").textContent = done.why; return; }
+  for (const [i, from] of done.moved) stroke.before.set(i, from);
+  draw(mesh.points);
+  $("say").textContent = `${done.convex ? "ridge" : "groove"}; points moved up to ${done.most.toFixed(1)} mm`;
+}
 function touch(hit) {
   const centre = hit.point.toArray();
   const seed = [hit.face.a, hit.face.b, hit.face.c].sort((a, b) => Math.hypot(...mesh.points[a].map((x, i) => x - centre[i])) - Math.hypot(...mesh.points[b].map((x, i) => x - centre[i])))[0];
@@ -86,21 +105,23 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
   if (!hit) return;
   renderer.domElement.setPointerCapture(e.pointerId);
   facing = normals(mesh);
-  stroke = { before: new Map(), held: null, last: null };
+  stroke = { before: new Map(), held: null, last: null, path: [] };
   place(hit);
-  touch(hit);
+  if (ridging()) follow(hit); else touch(hit);
 }, { capture: true });
 renderer.domElement.addEventListener("pointermove", (e) => {
   const hit = under(e);
   place(hit);
-  if (stroke && hit && (!stroke.last || hit.point.distanceTo(stroke.last) > Number($("size").value) * 0.25)) touch(hit);
+  if (stroke && hit && ridging()) follow(hit);
+  else if (stroke && hit && (!stroke.last || hit.point.distanceTo(stroke.last) > Number($("size").value) * 0.25)) touch(hit);
 });
-const lift = () => { if (stroke?.before.size) undone.push(stroke.before); stroke = null; controls.enabled = true; };
+const lift = () => { if (stroke?.path.length && ridging()) workRidge(); trail.geometry.dispose(); trail.geometry = new THREE.BufferGeometry(); if (stroke?.before.size) undone.push(stroke.before); stroke = null; controls.enabled = true; };
 renderer.domElement.addEventListener("pointerup", lift);
 renderer.domElement.addEventListener("pointercancel", lift);
 
 $("size").addEventListener("input", () => { $("sizeSays").textContent = `${$("size").value} mm`; });
 $("size").dispatchEvent(new Event("input"));
+$("round").addEventListener("input", () => { $("roundSays").textContent = Number($("round").value) ? `${$("round").value} mm` : "crisp"; });
 $("undo").addEventListener("click", () => {
   const before = undone.pop();
   if (!before) return;

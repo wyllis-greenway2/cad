@@ -17243,3 +17243,10 @@ Scan to Impression: the way to the view when it is lost, the edge tool, and pain
 Approval of the brush and the button, a new name, and tool ideas asked about.
 
 > build both, also lets rename Crisp Cuts into something more descriptive like Steep cuts, the carved cuts is good as a tool but I wonder if it needs some work or some associated tools? like for example sometimes you would want to cut detail with a V chisel, sometimes you would want to cut detail with a round gouge, sometimes you want the background to have a shoveled adze scooped pattern, or sometimes carvings have  a hammered pin pattern in the background. Also sometimes you may want to cuts to eccentuate the actual 3d part either described by the existing 3d shape or maybe the image shadows. Details that are fine might be better if cut with image edge detector lines, I am not sure. What do you think about all this?
+
+## in_4006 — 2026-12-30 — directive
+The person's idea for the fit brush, then the go-ahead to try it.
+
+> What if it took surfaces facing mostly normal to it and made it a splined surface like it does now which is pretty nice, but then ridges facing toward it also get treated as a splined ridge basically with a spine right in the ridge to define it [...] And how about handling where it transitions smoothly between the two? for example where the coffee handle meets and smoothly forms into the body?
+
+> Prototype ridge mode
