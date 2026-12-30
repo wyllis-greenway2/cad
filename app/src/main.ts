@@ -131,6 +131,7 @@ import { placeText, flatten } from "./interaction/engine.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScan2d } from "./scan2d/start.ts";
 import { createScan3d } from "./scan3d/start.ts";
+import { createScanVideo } from "./scanvideo/start.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { doctorData, REPAIR_ID, repairTarget } from "./interaction/doctormesh.ts";
 import { deflateSync, inflateSync } from "fflate";
@@ -627,7 +628,7 @@ function menuPick(id: string): void {
   else if (id === "export") void exportDialogFlow();
   else if (id === "scan:part") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan2d.open(); } // (`dec_scan_part`)
   else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scan3d.open(); } } // (`dec_scan3d`)
-  else if (id === "scan:fresh") { if (!window.open("/__fresh/", "_blank")) location.assign("/__fresh/"); } // (a new tab, so the model stays open; a browser that refuses one goes there instead; `dec_scan_fresh_link`)
+  else if (id === "scan:fresh") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanVideo.open(); } } // (`dec_scan_fresh_link`)
   else if (id === "scan") menu.again([], videoScan());
   else if (id === "mouldings") { closeMenus(); showMouldings(false); } // (`dec_moulding_catalog`)
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
@@ -997,6 +998,13 @@ const scan3d = createScan3d({
     return Number.isFinite(k) && k > 0 ? [o[0] + k * d[0], o[1] + k * d[1]] : null;
   },
   lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "top"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
+});
+// Video to 3D model: the camera page and what it brings in, all of it in `scanvideo/` (`dec_scan_fresh_link`)
+const scanVideo = createScanVideo({
+  session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
+  frame: () => dispatch({ type: "fitAll" }),
+  say: (message) => say(message),
+  fault: (message) => { lastErrors.push(clean(message, 160)); if (lastErrors.length > 10) lastErrors.shift(); },
 });
 const cutMark = createCutMark(document.body);
 const connectPanel = createConnectPanel(document.body, (v) => { if (connectHeld()) connectMake(v); else connectEnd(true); }, () => connectEnd(true), () => connectEnd(false),

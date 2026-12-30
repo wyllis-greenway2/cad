@@ -1,13 +1,13 @@
 // The page shows which build it is (in the menu), so you can tell at a glance whether the browser has the latest.
 import { defineConfig } from "vite";
-import type { Connect as ViteConnect, Plugin } from "vite";
-import type { IncomingMessage } from "node:http";
+import type { Plugin } from "vite";
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { basename, resolve } from "node:path";
 import { cssVariables } from "./src/shared/style.ts";
+import { scanServer } from "./scanserver.ts";
 
 const git = (cmd: string): string => {
   try { return execSync(cmd, { encoding: "utf8" }).trim(); } catch { return "unknown"; }
@@ -88,46 +88,15 @@ const compressedKernel = (): Plugin => ({
   },
 });
 /**
- * A trial (`dec_scan_fresh_link`): the guided phone capture of `prototypes/scan-fresh/capture`, served at `/__fresh/` by the dev server, and by the built copy that `BUILD=1` of `tools/preview.sh` serves (`FRESH_SCAN`); no other build. It is opened from the ⋯ list. Its files are read, not imported; what the phone sends is saved in its `captures/`
- * folder (not kept in git), under these names only and from this page only.
+ * The video scan (`dec_scan_fresh_link`): its server's side (`scanserver.ts`) is on the dev server, and on the built copy that `BUILD=1` of `tools/preview.sh` serves (`FRESH_SCAN`); no other build. The row of the ⋯ list that opens the camera page is live only there.
  */
 const FRESH_SCAN = !!process.env.FRESH_SCAN;
-const scanFresh = (): Plugin => {
-  const serve = (server: { config: { root: string }; middlewares: ViteConnect.Server }): void => {
-    const dir = resolve(server.config.root, "..", "prototypes", "scan-fresh", "capture");
-    server.middlewares.use("/__fresh", (req, res) => {
-      const answer = (status: number, body = "", type = "text/plain"): void => { res.writeHead(status, { "Content-Type": `${type}; charset=utf-8`, "Cache-Control": "no-store" }); res.end(body); };
-      const url = new URL(req.url ?? "/", "http://x");
-      if (req.method === "GET" && url.pathname === "/") {
-        if ((req as IncomingMessage & { originalUrl?: string }).originalUrl?.split("?")[0] === "/__fresh") { res.writeHead(301, { Location: "/__fresh/" }); res.end(); return; }
-        return answer(200, readFileSync(resolve(dir, "index.html"), "utf8"), "text/html");
-      }
-      if (req.method === "GET" && url.pathname === "/turn.js") return answer(200, readFileSync(resolve(dir, "turn.js"), "utf8"), "text/javascript");
-      const session = url.searchParams.get("session") ?? "", name = url.searchParams.get("name") ?? "";
-      const sameSite = !req.headers.origin || new URL(req.headers.origin).host === req.headers.host;
-      if (req.method !== "POST" || url.pathname !== "/save" || !sameSite || !/^[0-9-]{1,30}$/.test(session) || !/^(bare|object)\.(webm|mp4)$|^report\.json$/.test(name)) return answer(400, "refused");
-      const parts: Buffer[] = [];
-      let size = 0;
-      req.on("data", (part: Buffer) => { size += part.length; if (size <= 3e8) parts.push(part); });
-      req.on("end", () => {
-        if (size > 3e8) return answer(413, "too large");
-        try {
-          const folder = resolve(dir, "captures", session);
-          mkdirSync(folder, { recursive: true });
-          writeFileSync(resolve(folder, name), Buffer.concat(parts));
-          console.log(`saved ${folder}/${name} (${(size / 1e6).toFixed(1)} MB)`);
-          answer(200, "ok");
-        } catch (e) { console.error(e); answer(500, "could not save"); }
-      });
-    });
-  };
-  return {
-    name: "scan-fresh",
-    apply: "serve",
-    configureServer: serve,
-    configurePreviewServer(server) { if (FRESH_SCAN) serve(server); },
-  };
-};
+const scanFresh = (): Plugin => ({
+  name: "scan-fresh",
+  apply: "serve",
+  configureServer(server) { server.middlewares.use("/__scan", scanServer(server.config.root)); },
+  configurePreviewServer(server) { if (FRESH_SCAN) server.middlewares.use("/__scan", scanServer(server.config.root)); },
+});
 export default defineConfig({
   optimizeDeps: { exclude: ["harfbuzzjs"] }, // (it finds its WebAssembly beside its own file, which the bundler's packing of a dependency would move)
   plugins: [earlyKernel(), styleVariables(), compressedKernel(), scanFresh()],

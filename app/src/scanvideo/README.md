@@ -1,0 +1,10 @@
+# Video to 3D model (`dec_scan_fresh_link`)
+
+The camera page of the app: it films an empty marked page, then the object on it, sends the two videos to the server that serves the app and brings the model made there into the work. All of it is in this folder; `main.ts` calls `createScanVideo` and nothing else.
+
+- `compiler/turn.ts`: how far the card turned between two pictures. `compiler/coverage.ts`: the dome's cells and what to tell the person.
+- `platform/capture.ts`: camera, tilt, recording, and the talk with the server.
+- `ui/capturepage.ts`: the page, drawn with the app's own look.
+- The server's side is `app/scanserver.ts`; it runs the processing of `prototypes/scan-fresh/fit` as a program of its own (nothing of it is imported).
+
+To take it out: delete this folder and `app/scanserver.ts`, the lines of `main.ts` and `vite.config.ts` that name them, and `scanvideo` in `tools/check_layers.py`.

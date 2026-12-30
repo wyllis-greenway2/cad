@@ -11,7 +11,7 @@ import numpy as np
 
 from poses import solve
 
-PAGE_W, PAGE_H = 210.0, 297.0  # A4, mm
+PAGE_W, PAGE_H = 210.0, 297.0  # mm; the height is set from the sheet's shape, measured from the empty video (sheet_shape)
 PX = 5.0  # reference picture pixels per mm
 STEP = 6
 
@@ -66,6 +66,31 @@ def features(sift, page):
         pts.append(cv2.transform(back[None], cv2.invertAffineTransform(R))[0])
         desc.append(d)
     return np.float32(np.concatenate(pts)), np.concatenate(desc)
+
+
+def sheet_shape(path):
+    """Long side over short side of the sheet, so that nobody has to say what paper it is. The usual two are taken exactly."""
+    cap, ratios, n = cv2.VideoCapture(path), [], 0
+    while len(ratios) < 60:
+        ok, im = cap.read()
+        if not ok:
+            break
+        n += 1
+        if n % 3:
+            continue
+        quad = page_corners(square(im))
+        if quad is None:
+            continue
+        centre = np.array([im.shape[1], im.shape[0]]) * 720 / max(im.shape[:2])
+        K = np.float64([[700, 0, centre[0]], [0, 700, centre[1]], [0, 0, 1]])  # a phone's usual lens
+        M = np.linalg.inv(K) @ cv2.getPerspectiveTransform(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), quad)
+        a, b = np.linalg.norm(M[:, 0]), np.linalg.norm(M[:, 1])
+        ratios.append(max(a, b) / min(a, b))
+    ratio = float(np.median(ratios)) if ratios else 297 / 210
+    for usual in (297 / 210, 11 / 8.5):
+        if abs(ratio - usual) < 0.05:
+            return usual
+    return ratio
 
 
 def best_reference(path):
@@ -152,6 +177,9 @@ def follow(video, reference, located):
 
 def main(work, videos):
     sift = cv2.SIFT_create(6000, contrastThreshold=0.02)
+    global PAGE_H
+    PAGE_H = PAGE_W * sheet_shape(videos[0])
+    print("sheet shape", round(PAGE_H / PAGE_W, 3))
     reference = best_reference(videos[0])
     cv2.imwrite(f"{work}/reference.png", reference)
     ref_pts, ref_d = features(sift, reference)

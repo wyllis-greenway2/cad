@@ -17007,3 +17007,9 @@ After seeing sample pages of Meyer and Speltz.
 Time paint mode on the statue in the headless browser.
 
 > Time it on the statue
+
+## in_3962 — 2026-12-30 — directive
+
+About the video scan.
+
+> okay should we wire it up so that the phone can scan and then it directly build the part in the app? Can we also make the link to the scanning page now just actually use a real page in the app and not open a new tab. Can we reuse some of our css we already have in the app to integrate it into normal syling as much as possible. Also do we need to ask the paper size? Also we already have a report sending tool in the app so we should probably get rid of the one in the scanning app page.

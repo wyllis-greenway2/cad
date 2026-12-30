@@ -12810,3 +12810,9 @@ the card). **Run:** check_docs. **Not run:** no tests.
 ## Handoff 3492 — 2026-12-30
 
 `in_3961`: timed in headless Chromium with software drawing, on the 149k-triangle statue. A redraw alone is about 260 ms there, so drawing swamps the rest: hover about 340 ms both before and after the speed-up (which it therefore did not show), turning the view outside paint mode about 400 ms; exit 3.0 s before, 0.8 s after; Fill 0.8 to 0.5 s; Age 1.3 to 1.0 s; entering about 3 s. The first hover stalled about 1.4 s building the ray tree: now built from the leaves up, on entering. Paint, Fill, Age, exit and the colours afterwards worked, no page errors. Not timed on a real graphics card. No project tests run.
+
+## Handoff 3493 — 2026-12-30
+
+Video to 3D model is now a page inside the app (`app/src/scanvideo/`, `app/scanserver.ts`, `in_3962`): the phone films, the server processes (`fit/run.py`, Python from `SCAN_PYTHON` or `~/scan-env`), and the model is added as a mesh body. The sheet's shape is measured (no paper choice). The trial's own page and its report button are removed; 29 new texts are translated (machine translation, unread).
+
+Checked: typecheck, check_i18n, check_words, check_docs. **Not run at all:** the page on a phone or in a browser, the server's side, and `pages_fast.py` with the measured sheet shape. No tests written. `check_layers` not run (a new feature folder, `scanvideo`, was added to it). Licences: no new dependency; Depth Anything's training-data question and the missing Licenses screen still stand.
