@@ -17160,3 +17160,9 @@ Two questions before it, then the go-ahead to have the app's own local server re
 After the depth was read by the local server.
 
 > Wow that is way better! it ran in 18 seconds now! Although it looks like the image doesn't fade out anymore, it just clips off?
+
+## in_3990 — 2026-12-30 — directive
+
+To checking painting and the scan depth reading in the browser after `dec_compute_offload`.
+
+> Check both in browser

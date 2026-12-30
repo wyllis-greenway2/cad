@@ -12954,3 +12954,7 @@ restarted to install and serve it.
 
 `in_3989`: the local server reading takes 18 s for the human (98 s in the browser). The photo's fade now begins once the panel's surface is built
 (`fadeDue`, `scan3d/start.ts`). typecheck and check_docs pass. Not run.
+
+## Handoff 3523 — 2026-12-30
+
+Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on, forced off, by default and with a broken self-test (falls back, logs it), the same picture each time; a scan depth reading on the processor, with the reason shown (52 s, software browser). `runJob`’s fallback on an empty card answer and on a stopped job tried in node. Not tried: a real graphics card, and the depth model on one. No code changed.
