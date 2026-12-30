@@ -12785,4 +12785,7 @@ Read iStock's licence (asked in chat): bought photos cannot go into a catalog th
 
 ## Handoff 3487 — 2026-12-30
 
+Asked in chat for more line drawings like a sent engraving: Meyer and Speltz (`docs/catalog/renaissance_sources.md`). Four Internet Archive
+hosts added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
+
 `in_3956`: in paint mode a pointer move now redraws the picture only, not the whole page; the cursor once a frame; rays through a tree of boxes; the surface walk on typed arrays; only changed stretches of colour sent to the card; the kept draft 5 s after the last stroke. Found by reading, not measured; typecheck only, never run in a browser.

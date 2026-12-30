@@ -19,3 +19,12 @@ patterns to model or redraw from (not tried with the depth model).
 
 **Bought stock photos (iStock, licence of July 2026): not for the catalog.** No use that lets others download or extract the content on its
 own; the extended licence, needed for goods and templates for resale, does not lift that. A catalog would need a custom agreement.
+
+## Line drawings in the engraved handbook manner (2026-12-30)
+
+| Book | What it holds | Rights | Seen |
+|---|---|---|---|
+| F. S. Meyer, *A Handbook of Ornament*, 1892 printing (https://archive.org/details/handbookoforname00meyerich) | 300 plates: leaves, flowers, figures, mouldings, friezes, panels, supports, vessels | Internet Archive: NOT_IN_COPYRIGHT | sample pages |
+| A. Speltz, *Styles of Ornament*, 1906 (https://archive.org/details/stylesofornament00speluoft) | some 400 plates by period and country, many small objects per plate | Internet Archive: NOT_IN_COPYRIGHT | sample pages |
+
+A faithful scan of such a plate gets no new copyright in the US; a stock seller's licence still binds whoever downloads from them.
