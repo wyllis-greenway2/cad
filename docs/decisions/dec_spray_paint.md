@@ -27,6 +27,8 @@ translated while it is on trial.
 
 **Fineness is each triangle's own** (the owner: finer where stickers land, and a setting for the whole model). A triangle is cut finer by what lands on it: a sticker to the fineness of its picture, a fine brush to a share of its size; never coarsened. **Detail of the whole model** (Standard, Fine, Finest) sets the least. No resolution brush: the AI's recommendation, not yet answered.
 
+**Matching points** (the owner, approving the AI's proposal: "Build point matching"). A sticker can be placed by pairs: a feature on the picture, then its spot on the body. Two give place, size and turn; more also stretch it so each lands. An automatic snap was proposed and is not built.
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).

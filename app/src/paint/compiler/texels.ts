@@ -306,9 +306,10 @@ export function blend(x: Texels, kept: Kept, hit: Hit, radius: number, strength:
 }
 
 /** The sticker laid on the patch, `radius` mm from its middle to its rim, turned by `angle`. The triangles it reached. */
-export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number, radius: number, warp?: Warp, finest = 0): number[] {
+export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number, radius: number, warp?: Warp, finest = 0, zoom = 1): number[] {
   const c = Math.cos(angle), s = Math.sin(angle), { size, data } = stamp, out: number[] = [], reach = (1.5 * radius) ** 2;
-  const spacing = Math.max(finest, (2 * radius) / size); // (the dots as close as the picture's own pixels: no finer is wanted, and no coarser loses any; while it is only shown, no finer than the screen)
+  const spacing = Math.max(finest, (2 * radius) / (size * zoom)); // (`zoom`: how many times smaller than the circle the picture lands)
+  // // (the dots as close as the picture's own pixels: no finer is wanted, and no coarser loses any; while it is only shown, no finer than the screen)
   for (const t of within(x, p)) {
     const i = x.slot[x.skin.T[3 * t]!]! - 1;
     if (!warp && p.x[i]! ** 2 + p.y[i]! ** 2 > (radius + x.long) ** 2) continue;

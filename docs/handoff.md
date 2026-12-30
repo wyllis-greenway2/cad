@@ -13123,3 +13123,7 @@ the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** 
 ## Handoff 3562 — 2026-12-30
 
 The mug in headless Chromium (`in_4031`), the lighter copy forced to stay drawn: the splinters show with the old copy and are gone with the new one. The new copy is still visibly rougher than the full mesh (rim notched, fine carving faceted). No code changed.
+
+## Handoff 3563 — 2026-12-30
+
+`in_4032`: **Match points** places a sticker by pairs (`paint/compiler/match.ts`, `paint/ui/matcher.ts`): feature on the picture card, then its spot on the body; 2 pairs a turn and size, 3 or more a stretch too. **Not run: typecheck and read checks only.** To check: that points land where pressed, both on a turned view and on a curved part; a drag still turns the view; Set, Undo point, right click. Next, not built: automatic snap.

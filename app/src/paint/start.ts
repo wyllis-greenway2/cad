@@ -11,6 +11,8 @@ import { t } from "../shared/i18n.ts";
 import { cageWarp, hitSkin, passesOf, patchAt, reachOf, reliefOf, skinOf, suited, treeOf, type Hit, type Patch, type Rgb as Colour, type Stamp, type V3 } from "./compiler/skin.ts";
 import { ROWS, age, blend, detailed, drawOut, fill, grab, heightFade, lay, paste, pickAt, put, reshape, remember, restore, same, texelsOf, topLight, type Grab, type Kept, type Stroke as Sprayed, type Texels } from "./compiler/texels.ts";
 import { createHandles } from "./ui/handles.ts";
+import { createMatcher } from "./ui/matcher.ts";
+import { fitPoints, type Fit, type Pt } from "./compiler/match.ts";
 import { packPaint, paintOnto } from "./compiler/keep.ts";
 import type { Command } from "../operation/commands.ts";
 import { onPress, textButton } from "../ui/look.ts";
@@ -80,6 +82,8 @@ interface Live {
   patch: Patch; kept: Kept;
   /** the sticker; without one it is the paint under the cage */
   stamp: Stamp | null; held?: Grab; opacity: number; soft: number;
+  /** the sticker fitted to matched points, in place of the net */
+  fit?: Fit;
 }
 type Drag = { id: number; point: number } | { id: number; point: null; off: [number, number] };
 
@@ -95,6 +99,28 @@ export function createPaint(host: PaintHost) {
   setButton.style.display = "none"; setButton.style.flex = "none"; setButton.style.whiteSpace = "nowrap";
   onPress(setButton, () => { commit(); cursor(); });
   let pointer: [number, number] | null = null;
+  /** points being matched: the pairs made, the picture's point waiting for its spot, and the way of the patch */
+  let matching: { pairs: { on: Pt; hit: Hit }[]; next: Pt | null; right: V3 } | null = null;
+  /** a press on the model while matching: a spot if let go where it was, else the view turned */
+  let mark: { id: number; x: number; y: number } | null = null;
+  const matcher = createMatcher(document.body, {
+    picked: (on) => { if (matching) { matching.next = on; matcher.update(matching.pairs.map((p) => p.on), on); } },
+    set: () => { commit(); cursor(); },
+    back: () => unmatch(),
+    cancel: () => discard(),
+  });
+  const matchButton = textButton("Match points", {}); // i18n:ok experimental paint tool
+  matchButton.style.display = "none"; matchButton.style.flex = "none"; matchButton.style.whiteSpace = "nowrap";
+  onPress(matchButton, () => {
+    if (!job || !stamp) return;
+    commit(); untry();
+    palette.raise(false);
+    matching = { pairs: [], next: null, right: across() };
+    matcher.open(stamp);
+    host.wire(null, 0);
+    host.stale();
+    cursor();
+  });
   /** the sticker not yet set is all but hidden: by its button, or while the wheel is held down */
   let hidden = false, peeking = false;
   const photoButton = textButton("Hide photo", {});
@@ -186,7 +212,10 @@ export function createPaint(host: PaintHost) {
   function made(): Command | null {
     if (!job || (!job.done.length && !job.dropped && !live)) return null;
     untry();
-    return { type: "paintBody", ref: keyOf(job.body), data: packPaint(job.tex, BASE) };
+    if (live) shown(restore(job.tex, live.kept)); // (what is not yet set is not kept)
+    const data = packPaint(job.tex, BASE);
+    if (live) render(live);
+    return { type: "paintBody", ref: keyOf(job.body), data };
   }
 
   let opening = false;
@@ -277,14 +306,15 @@ export function createPaint(host: PaintHost) {
     untry();
     const c = palette.choice, placing = !c.empty && c.tool === "sticker" && !!stamp;
     photoButton.style.display = placing ? "inline-flex" : "none";
+    matchButton.style.display = placing && !matching ? "inline-flex" : "none";
     const hit = !c.empty && pointer && !host.listOpen() ? rayAt(...pointer) : null;
-    if (live?.stamp) host.wire(live.hit.at, 1.3 * live.radius);
+    if (live?.stamp) { if (!live.fit) host.wire(live.hit.at, 1.3 * live.radius); }
     else if (!hit || !placing || stroke) host.wire(null, 0);
     if (!hit) { host.ring(null); host.redraw(); return; }
     const radius = radiusAt(hit.at), skin = job.tex.skin, n = 3 * hit.corner;
     host.ring({ at: hit.at, normal: [skin.N[n]!, skin.N[n + 1]!, skin.N[n + 2]!], radius, width: radius * Math.max(0.03, Math.min(0.2, 2.5 / c.size)),
       fill: c.colour, filled: !stroke && !live && c.tool === "spray" && !c.depth ? Math.min(0.45, c.strength) : 0, soft: c.soft });
-    if (placing && !stroke && !live) {
+    if (placing && !stroke && !live && !matching) {
       host.wire(hit.at, 1.3 * radius);
       shown(paste(job.tex, tried, laid(hit, across(), radius), onScreen(stamp!), c.angle, c.strength * faint(), c.soft, radius, undefined, radius / c.size));
     }
@@ -300,6 +330,13 @@ export function createPaint(host: PaintHost) {
 
   function render(l: Live, solid = false): void {
     const back = restore(job!.tex, l.kept), warp = cageWarp(l.n, l.pull);
+    if (l.stamp && l.fit) {
+      const changed = paste(job!.tex, l.kept, l.patch, solid ? l.stamp : onScreen(l.stamp), 0, l.opacity * (solid ? 1 : faint()), l.soft, l.radius, l.fit.warp, solid ? 0 : radiusAt(l.hit.at) / palette.choice.size, l.fit.zoom);
+      shown(new Set([...back, ...changed]));
+      if (!solid) host.wire(l.hit.at, 1.3 * l.radius * Math.max(1, Math.hypot(...l.fit.middle) + 1 / l.fit.zoom));
+      handles.hide(); host.redraw();
+      return;
+    }
     const changed = l.stamp ? paste(job!.tex, l.kept, l.patch, solid ? l.stamp : onScreen(l.stamp), l.angle, l.opacity * (solid ? 1 : faint()), l.soft, l.radius, warp, solid ? 0 : l.radius / palette.choice.size) : reshape(job!.tex, l.kept, l.held!, l.radius, warp);
     shown(new Set([...back, ...changed]));
     if (l.stamp && !solid) host.wire(l.hit.at, 1.3 * l.radius);
@@ -323,6 +360,7 @@ export function createPaint(host: PaintHost) {
   }
   /** Set: it is paint from now on, one step of Undo. */
   function commit(): void {
+    endMatching();
     const l = live;
     if (l?.stamp && job) { render(l, true); host.wire(null, 0); } // (full strength from now)
     live = null; drag = null;
@@ -333,6 +371,7 @@ export function createPaint(host: PaintHost) {
   }
   function discard(): void {
     const l = live;
+    endMatching();
     if (!l || !job) return;
     shown(restore(job.tex, l.kept));
     host.wire(null, 0);
@@ -344,8 +383,10 @@ export function createPaint(host: PaintHost) {
   /** The palette was changed: what is still live follows its size, turn, opacity and edge; another tool sets it. */
   function follow(): void {
     const c = palette.choice, l = live;
+    if (matching && (c.tool !== "sticker" || c.empty)) endMatching();
     if (l) {
       if (c.tool !== (l.stamp ? "sticker" : "cage")) commit();
+      else if (l.fit) { l.opacity = c.strength; l.soft = c.soft; render(l); }
       else if (l.stamp) {
         l.angle = c.angle; l.opacity = c.strength; l.soft = c.soft;
         const size = c.size / l.size;
@@ -369,7 +410,7 @@ export function createPaint(host: PaintHost) {
   }
   function net(): void {
     const l = live;
-    if (!l) return handles.hide();
+    if (!l || l.fit) return handles.hide();
     handles.show(Array.from({ length: l.n * l.n }, (_, k) => onPage(l, k)), l.n, (i, j) => movable(l, i, j));
   }
   /** The patch's flat place under a point of the view, in radii; null off the patch. */
@@ -413,6 +454,71 @@ export function createPaint(host: PaintHost) {
     const base = rest(l, d.point);
     for (let k = 0; k < 2; k++) l.pull[2 * d.point + k] = Math.max(-0.7, Math.min(0.7, flat[k]! - base[k]!));
     render(l);
+  }
+
+  // ---------- matched points ----------
+
+  /** Where a spot of the body stands on a patch laid flat, mm; null off the patch. */
+  function flatOf(p: Patch, hit: Hit): Pt | null {
+    const { P, T } = job!.tex.skin, a = T[hit.triangle]!, b = T[hit.triangle + 1]!, c = T[hit.triangle + 2]!;
+    const i = p.ids.indexOf(a), j = p.ids.indexOf(b), k = p.ids.indexOf(c);
+    if (i < 0 || j < 0 || k < 0) return null;
+    // (by how much of each corner the spot is)
+    const d = (m: number): V3 => [P[3 * m]! - P[3 * a]!, P[3 * m + 1]! - P[3 * a + 1]!, P[3 * m + 2]! - P[3 * a + 2]!];
+    const e1 = d(b), e2 = d(c), w: V3 = [hit.at[0] - P[3 * a]!, hit.at[1] - P[3 * a + 1]!, hit.at[2] - P[3 * a + 2]!];
+    const by = (m: V3, n: V3): number => m[0] * n[0] + m[1] * n[1] + m[2] * n[2];
+    const d11 = by(e1, e1), d12 = by(e1, e2), d22 = by(e2, e2), r1 = by(w, e1), r2 = by(w, e2), den = d11 * d22 - d12 * d12 || 1;
+    const u = (d22 * r1 - d12 * r2) / den, v = (d11 * r2 - d12 * r1) / den;
+    return [p.x[i]! + u * (p.x[j]! - p.x[i]!) + v * (p.x[k]! - p.x[i]!), p.y[i]! + u * (p.y[j]! - p.y[i]!) + v * (p.y[k]! - p.y[i]!)];
+  }
+  /** The sticker as the pairs say it lies; nothing with fewer than two. */
+  function matched(): void {
+    if (!job || !matching || !stamp) return;
+    if (live) { shown(restore(job.tex, live.kept)); live = null; host.wire(null, 0); }
+    const { pairs, right } = matching, c = palette.choice;
+    matcher.update(pairs.map((p) => p.on), matching.next);
+    spots();
+    setButton.style.display = "none";
+    host.stale();
+    if (pairs.length < 2) return host.redraw();
+    // (the patch is laid round the pair nearest the middle of the picture, as wide as the sticker is judged to come out)
+    const anchor = pairs.reduce((best, p) => (Math.hypot(...p.on) < Math.hypot(...best.on) ? p : best)).hit;
+    const gap = (a: readonly number[], b: readonly number[]): number => Math.hypot(...a.map((v, k) => v - b[k]!));
+    const sizes = pairs.flatMap((a, i) => pairs.slice(0, i).map((b) => gap(a.hit.at, b.hit.at) / Math.max(0.02, gap(a.on, b.on)))).sort((a, b) => a - b);
+    let radius = Math.max(job.fine, sizes[sizes.length >> 1]!);
+    const far = Math.max(...pairs.map((p) => gap(p.hit.at, anchor.at)));
+    let wide = Math.max(2 * radius, 1.4 * far), patch = laid(anchor, right, wide);
+    const fitted = (): Fit | null => {
+      const at = pairs.map((p) => flatOf(patch, p.hit));
+      return at.some((q) => !q) ? null : fitPoints(at.map((q) => [q![0] / radius, q![1] / radius]), pairs.map((p) => p.on));
+    };
+    let fit = fitted();
+    if (fit) {
+      const extent = Math.hypot(...fit.middle) + 1 / fit.zoom; // (how far out the picture's rim comes, in radii)
+      if (extent > 1.2) {
+        radius *= extent / 1.2;
+        if (1.6 * radius > wide) { wide = 1.6 * radius; patch = laid(anchor, right, wide); }
+        fit = fitted();
+      }
+    }
+    if (!fit) { host.say("Paint: these points do not fit; try them further apart"); return host.redraw(); } // i18n:ok experimental paint tool
+    live = { hit: anchor, right, radius, angle: 0, size: c.size, n: 4, pull: new Float32Array(32), patch, kept: new Map(), stamp, opacity: c.strength, soft: c.soft, fit };
+    setButton.style.display = "inline-flex";
+    render(live);
+  }
+  function spots(): void {
+    if (!matching) return;
+    const view = projector(host.camera(), host.size().w, host.size().h), o = host.origin();
+    matcher.spots(matching.pairs.map((p) => { const at = view.project(p.hit.at); return [at[0] + o[0], at[1] + o[1]]; }));
+  }
+  function unmatch(): void {
+    if (!matching) return;
+    if (matching.next) matching.next = null; else matching.pairs.pop();
+    matched();
+  }
+  function endMatching(): void {
+    matching = null; mark = null;
+    matcher.close();
   }
 
   // ---------- strokes ----------
@@ -462,6 +568,7 @@ export function createPaint(host: PaintHost) {
   }
   function step(which: "undo" | "redo"): void {
     if (!job || stroke || drag) return;
+    if (matching) { if (which === "undo") unmatch(); return; }
     if (live) { if (which === "undo") return discard(); commit(); } // (Undo takes away what is still live)
     untry();
     const change = (which === "undo" ? job.done : job.undone).pop();
@@ -577,6 +684,14 @@ export function createPaint(host: PaintHost) {
     // (the wheel pressed down hides the sticker not yet set, and the view still has it, to move by)
     const peek = raw.kind === "down" && raw.button === 1 ? true : raw.kind === "up" || raw.kind === "cancel" ? false : peeking;
     if (peek !== peeking) { peeking = peek; again(); }
+    if (matching && raw.kind === "down" && raw.button === 0) { mark = { id: raw.id, x: raw.x, y: raw.y }; return false; } // (the view has the press too: a drag turns it)
+    if (matching && raw.kind === "up" && mark?.id === raw.id) {
+      const still = Math.hypot(raw.x - mark.x, raw.y - mark.y) <= 5, hit = still ? rayAt(raw.x, raw.y) : null;
+      mark = null;
+      if (hit && matching.next) { matching.pairs.push({ on: matching.next, hit }); matching.next = null; matched(); }
+      else if (hit) host.say("Paint: first click the feature on the picture"); // i18n:ok experimental paint tool
+      return false;
+    }
     if (raw.kind === "down") {
       if (listOpen || raw.button !== 0) return false;
       pointer = [raw.x, raw.y];
@@ -614,6 +729,7 @@ export function createPaint(host: PaintHost) {
     if (resting !== null) clearTimeout(resting);
     resting = null; cancelAnimationFrame(asked); asked = 0; tried = new Map();
     job = null; stroke = null; press = null; pointer = null; turning = peeking = hidden = false;
+    endMatching(); matchButton.style.display = "none";
     photoButton.style.display = "none"; photoButton.textContent = t("Hide photo");
     palette.hide();
     host.show(null);
@@ -635,30 +751,30 @@ export function createPaint(host: PaintHost) {
     held: {
       holding: () => !!job && !palette.choice.empty,
       icon: () => palette.icon(),
-      over: (x, y) => !!stroke || !!drag || palette.busy() || !!rayAt(x, y) || (!!live && nearNet(x, y)),
+      over: (x, y) => !!matching || !!stroke || !!drag || palette.busy() || !!rayAt(x, y) || (!!live && nearNet(x, y)),
       putDown: () => { commit(); palette.choice.empty = true; palette.refresh(); cursor(); host.stale(); },
     },
     // (Esc puts an open card away, then the tool; painting is left by its own button)
-    escape: () => { if (!palette.raise(false) && hand.held!.holding()) hand.held!.putDown(); },
+    escape: () => { if (palette.raise(false)) return; if (matching) { discard(); return; } if (hand.held!.holding()) hand.held!.putDown(); },
     done,
     cancel,
-    drop: () => { live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); cut = null; close(); },
+    drop: () => { endMatching(); live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); cut = null; close(); },
     draft: () => made(),
     changed: () => !!job?.done.length || !!live,
     step,
-    canStep: () => ({ undo: !!job?.done.length || !!live, redo: !!job?.undone.length }),
+    canStep: () => ({ undo: !!job?.done.length || !!live || !!matching?.pairs.length || !!matching?.next, redo: !!job?.undone.length }),
     busy: () => !!stroke || !!drag,
     input,
   };
 
   return {
-    els: [...palette.els, setButton, photoButton],
+    els: [...palette.els, setButton, matchButton, photoButton],
     open,
     hand,
     get active(): boolean { return !!job; },
     /** each frame: the view turned or zoomed, and the circle keeps its size on the screen */
     sync(): void {
-      if (job && host.camera() !== seen) { seen = host.camera(); cursor(); net(); }
+      if (job && host.camera() !== seen) { seen = host.camera(); cursor(); net(); spots(); }
       const fade = job && palette.choice.see ? 0.6 : 0;
       if (job && fade !== ghosted) { ghosted = fade; host.ghost(fade, BASE); host.redraw(); }
       coats();

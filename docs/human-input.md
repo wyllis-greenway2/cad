@@ -17379,3 +17379,8 @@ Asked whether the join rebuild and Polish (tried on the test page's code) should
 To checking the splinter fix on `mug.stl` in the browser.
 
 > Check mug in browser
+
+## in_4032 — 2026-12-30 — approval
+Approved building sticker placement by matched points.
+
+> Build point matching
