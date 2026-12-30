@@ -17256,12 +17256,23 @@ Asked which to build next, chisel cuts or background textures.
 
 > Build chisel cuts
 
-## in_4008 — 2026-12-30 — question
+## in_4008 — 2026-12-30 — directive
+
+To N turning to the nearest straight view: a button for it in the bar, doing the same as N.
+
+> Okay now can we make it so that we have a singular icon bottom in the center middle of the screen that goes normally in the operation button flow that is for normal ling? And can we have it special, the N and that button are basically tied they do the same thing. And they either normal to whatever surface you have selected if applicable, or then normal to the nearest world plane you are normal to if nothing is selected.
+
+## in_4009 — 2026-12-30 — approval
+Asked whether ridge mode (tried on the test page) should go into the Sculpt tool.
+
+> Add it to Sculpt
+
+## in_4010 — 2026-12-30 — question
 Sent with a line drawing of a sphinx, profile and front.
 
 > Okay but before we build it make we should think about how to standardize and maybe extend this to our other scanning methods? So right now we have scan to sketch, scan to impression, and scan to 3D. I am also wondering how much it makes sense to enforce these distinctions? Like for example could we use our impression to to take two images of a part, one from straight on and one from the side and use that to make a mostly 3d part instead of a flat impression panel? Like this for example
 
-## in_4009 — 2026-12-30 — directive
+## in_4011 — 2026-12-30 — directive
 Sent with two shaded pictures of the sphinx as a wooden carving, front and side.
 
 > Well maybe trying from line drawing is too much, how about something more like this?

@@ -33,7 +33,7 @@ import { solveContact } from "./contact.ts";
 import { doStepGo, doStepInsert, doStepSet, doStepLink, doParamSet, doParamRemove } from "./control/history.ts";
 import { sketchLabel } from "./panels.ts";
 import { turnToPlane } from "./control/section.ts";
-import { doFit, doFitPull, formulaTyping, formulaValue, numberTyping, doStepPencil, doStepNumber, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
+import { doFit, doFitPull, formulaTyping, formulaValue, numberTyping, doStepPencil, doStepNumber, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, squareUp, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { dropRedo, goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { whileExploded, doExplodeAt, doExplodeReset, doExplodeApply } from "./control/assembly.ts";
@@ -507,7 +507,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "turn": return doTurn(s, i);
     // (while the round brush is down the wheel sizes it, and the view stays)
     case "zoom": return s.box?.shape === "round" ? { ...s, box: { ...s.box, radius: brushSized(s.box.radius, i.factor) }, pick: { ...pickOf(s), radius: brushSized(s.box.radius, i.factor) } } : doZoom(s, i, env);
-    case "look": return doLook(s, i, env);
+    case "look": return i.plane === "N" ? squareUp(s, env.now) : doLook(s, i, env);
     case "standardView": return doStandardView(s, i, env);
     case "home": return doHome(s, env);
     case "fitAll": return doFitAll(s, env);

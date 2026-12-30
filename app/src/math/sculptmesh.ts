@@ -3,12 +3,13 @@
 // How fine it gets (`dec_sculpt`): the finest edge follows the brush size and has a floor; flat areas stay much coarser than bent ones; the count is capped.
 
 import { fitSurface, type FitShape, type Fitted } from "./fitsurface.ts";
+import { ridgeMoves, type RidgePoint } from "./ridge.ts";
 
 export type Point = [number, number, number];
 /** What one touch does. The second of each pair is what Ctrl gives (`sub`, `deflate`, `ridge`, `spread`). Grab is not a touch but a drag (`grabStart`, `grabTo`). */
 export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
 /** What the Fit brush is to fit, and whether one stroke keeps the surface it began with. */
-export interface FitChoice { shape: FitShape; keep: boolean }
+export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number }
 /** The brush's radius over the finest edge of the triangles it makes: more is finer. */
 export type Detail = number;
 
@@ -34,6 +35,10 @@ export interface SculptMesh {
   smoothed?: { of: Set<number>; size: number };
   /** the surfaces the fit stroke being made began with, one a side, and where each touched last */
   fitted?: { at: Point; surface: Fitted }[];
+  /** the drags of the ridge stroke being made, one a side */
+  ridged?: { paths: Point[][]; radius: number; strength: number; round: number };
+  /** why the last ridge stroke did nothing */
+  unridged?: "short" | "nosides";
   /** where each side of the pinch stroke being made touched last */
   pinched?: Point[];
   /** for the sheet of a face: the way out of the face */
@@ -104,6 +109,8 @@ export function beginStroke(m: SculptMesh): void {
   m.smoothed = undefined;
   m.pinched = undefined;
   m.fitted = undefined;
+  m.ridged = undefined;
+  m.unridged = undefined;
   m.journal = { P: new Map(), V: new Map(), T: new Map(), nV: m.vt.length, nT: m.T.length / 3, freeV: m.freeV.slice(), freeT: m.freeT.slice(), live: m.live };
 }
 export function endStroke(m: SculptMesh): Journal | null { const j = m.journal; m.journal = null; m.laying = undefined; m.smoothed = undefined; return j; }
@@ -607,6 +614,7 @@ function lineUp(m: SculptMesh, lay: Laying, edges: () => [number, number][], ins
 
 /** The end of a stroke: each corner it reached is laid again by the whole way the brush went, and the triangles there are made even. Nothing is averaged with its neighbours' heights: on uneven triangles that itself makes lumps. */
 export function polish(m: SculptMesh): void {
+  if (m.ridged) return layRidge(m);
   let lay = m.laying;
   const over = m.smoothed;
   m.laying = m.smoothed = undefined;
@@ -633,15 +641,54 @@ export function polish(m: SculptMesh): void {
   unfold(m, lay.of.keys());
 }
 
+/** The end of a ridge stroke: the corners near each drag are laid on the two sides it was read to have. */
+function layRidge(m: SculptMesh): void {
+  const { paths, radius, strength, round } = m.ridged!;
+  m.ridged = undefined;
+  for (const path of paths) {
+    const lo = [0, 1, 2].map((k) => Math.min(...path.map((p) => p[k]!)) - radius), hi = [0, 1, 2].map((k) => Math.max(...path.map((p) => p[k]!)) + radius);
+    const list: number[] = [], place = new Map<number, number>();
+    for (let v = 0; v < m.vt.length; v++) {
+      if (!m.vt[v]!.length || [0, 1, 2].some((k) => m.P[3 * v + k]! < lo[k]! || m.P[3 * v + k]! > hi[k]!)) continue;
+      const p = pos(m, v);
+      let close = length(sub(p, path[0]!));
+      for (let i = 1; i < path.length; i++) {
+        const d = sub(path[i]!, path[i - 1]!), t = Math.max(0, Math.min(1, dot(sub(p, path[i - 1]!), d) / (dot(d, d) || 1)));
+        close = Math.min(close, length(sub(p, [path[i - 1]![0] + t * d[0], path[i - 1]![1] + t * d[1], path[i - 1]![2] + t * d[2]])));
+      }
+      if (close < radius * 1.1) { place.set(v, list.length); list.push(v); }
+    }
+    const points: RidgePoint[] = list.map((v) => ({ at: pos(m, v), facing: vertNormal(m, v), next: neighbours(m, v).flatMap((u) => place.get(u) ?? []) }));
+    const found = ridgeMoves(points, path, radius, round);
+    if ("why" in found) { m.unridged = found.why; continue; }
+    const moved: number[] = [];
+    found.to.forEach((to, i) => {
+      const v = list[i]!;
+      if (!to || rim(m, v)) return;
+      const p = pos(m, v), share = to.share * Math.min(1, strength), d = sub(to.at, p);
+      if (m.up) { const by = dot(d, m.up) * share; put(m, v, p[0] + m.up[0] * by, p[1] + m.up[1] * by, p[2] + m.up[2] * by); }
+      else put(m, v, p[0] + d[0] * share, p[1] + d[1] * share, p[2] + d[2] * share);
+      moved.push(v);
+    });
+    unfold(m, moved);
+  }
+}
+
 /** How far apart the touches of a stroke are, as a share of the brush's radius: by the way gone and not by the speed, so a slow drag piles up no higher than a quick one. */
 export const DAB_SPACING = 0.2;
 
 /** One touch of a brush at `c`: `radius` in mm, `strength` 0 to 1. */
-export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, strength: number, detail: Detail, cap = MAX_SCULPT_TRIANGLES, choice: FitChoice = { shape: "auto", keep: false }): void {
+export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, strength: number, detail: Detail, cap = MAX_SCULPT_TRIANGLES, choice: FitChoice = { shape: "auto", keep: false, round: 0 }): void {
   const line = brush === "crease" || brush === "ridge"; // (a sharp line wants triangles finer than a soft form does)
   const fine = Math.max(FINEST, radius / (line ? Math.min(24, detail * 2.5) : detail));
   const pushing = brush === "add" || brush === "sub" || line, sign = brush === "sub" || brush === "crease" ? -1 : 1;
   const near = fit(m, c, radius, fine, cap, pushing || brush === "inflate" || brush === "deflate" || brush === "pinch" || brush === "spread");
+  if (brush === "fit" && choice.shape === "ridge") { // (only the way is taken down: the two sides are read from all of it when the stroke ends)
+    const r = (m.ridged ??= { paths: [], radius, strength, round: choice.round });
+    const path = r.paths.find((x) => length(sub(x[x.length - 1]!, c)) < radius * 0.9);
+    if (path) path.push(c); else r.paths.push([c]);
+    return;
+  }
   if (brush === "fit") return settle(m, c, radius, strength, near, choice);
   const set = new Set<number>();
   for (const t of near) for (const v of corners(m, t)) if (length(sub(pos(m, v), c)) < radius * (pushing ? 1.3 : 1)) set.add(v);
@@ -715,6 +762,7 @@ function settle(m: SculptMesh, c: Point, radius: number, strength: number, near:
   }
   const far = (v: number): number => length(sub(pos(m, v), c)) / radius;
   const kept = choice.keep ? m.fitted?.find((f) => length(sub(f.at, c)) < radius * 0.6) : undefined;
+  if (choice.shape === "ridge") return;
   const surface = kept?.surface ?? fitSurface(patch.map((v) => pos(m, v)), patch.map(way), patch.map((v) => 0.25 + Math.max(0, 1 - far(v) ** 2) ** 2), choice.shape);
   if (!surface) return;
   if (kept) kept.at = c; else if (choice.keep) (m.fitted ??= []).push({ at: c, surface });

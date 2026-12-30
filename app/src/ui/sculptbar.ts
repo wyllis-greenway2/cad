@@ -45,7 +45,7 @@ export function createClayButton(press: () => void) {
 }
 
 export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
-  const choice: BrushChoice = { brush: "add", size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, fit: { shape: "auto", keep: false } };
+  const choice: BrushChoice = { brush: "add", size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, fit: { shape: "auto", keep: false, round: 0 } };
 
   const panel = (): HTMLDivElement => {
     const el = document.createElement("div");
@@ -117,8 +117,19 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
   keep.addEventListener("click", () => { choice.fit.keep = !choice.fit.keep; refresh(); });
   fitRows.append(shapes, keep);
   set.append(fitRows);
+  const soft = document.createElement("label");
+  soft.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:${SPACE.loose};min-height:${BAR_BTN}px`;
+  const softName = document.createElement("span");
+  softName.textContent = "Roundness";
+  const softness = document.createElement("input");
+  softness.type = "range"; softness.min = "0"; softness.max = "24"; softness.step = "1"; softness.value = "0"; // (quarters of a millimetre)
+  softness.style.cssText = `width:170px;accent-color:${C.teal}`;
+  softness.addEventListener("input", () => { choice.fit.round = Number(softness.value) / 4; });
+  softness.addEventListener("pointerup", () => softness.blur());
+  soft.append(softName, softness);
+  fitRows.append(soft);
   const drawShapes = (): void => {
-    const names = [["auto", "Auto"], ["flat", "Flat"], ["cylinder", "Cylinder"], ["ball", "Ball"], ["sheet", "Curved sheet"]] as const;
+    const names = [["auto", "Auto"], ["flat", "Flat"], ["cylinder", "Cylinder"], ["ball", "Ball"], ["sheet", "Curved sheet"], ["ridge", "Ridge"]] as const;
     choiceRow(shapes, names.map(([id, text]) => ({ id, text, title: "", on: choice.fit.shape === id })), (id) => { choice.fit.shape = id as FitChoice["shape"]; refresh(); });
   };
   const mirror = document.createElement("div");
@@ -147,6 +158,9 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
     fitRows.style.display = choice.brush === "fit" ? "flex" : "none";
     drawShapes();
     lit(keep, choice.fit.keep);
+    const ridge = choice.fit.shape === "ridge";
+    keep.style.display = ridge ? "none" : "";
+    soft.style.display = ridge ? "flex" : "none";
     if (drawnTool === choice.brush) return;
     drawnTool = choice.brush;
     strength.parentElement!.style.display = choice.brush === "grab" ? "none" : "flex"; // (a grab follows the pointer all the way)

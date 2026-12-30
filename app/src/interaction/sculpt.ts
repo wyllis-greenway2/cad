@@ -76,6 +76,8 @@ export interface Sculpting {
   grab(at: Point, radius: number, detail: Detail, mirror: MirrorAxes): void;
   /** draws what is held this far from where it was taken */
   drag(by: Point): void;
+  /** why the stroke just over did nothing, when it can be said */
+  why?(): "short" | "nosides" | undefined;
   /** the stroke is over; whether it changed anything */
   end(): boolean;
   /** the stroke being made is given up */
@@ -137,6 +139,7 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
       grabStart(mesh, [p, ...to.map((i) => i.at)], radius, detail);
     },
     drag(by) { grabTo(mesh, held(by)); },
+    why: () => mesh.unridged,
     end: () => end(),
     abort() { const again = undone.slice(); if (end()) { undoStroke(mesh, strokes.pop()!); changed--; } undone.splice(0, undone.length, ...again); }, // (a touch given up, as for a zoom with two fingers, leaves Redo as it was)
     undo() {
@@ -275,6 +278,7 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined, open
       current.grab(at, radius, detail, mirror);
     },
     drag(by) { current?.drag(by); },
+    why: () => current?.why?.(),
     end,
     net: () => current?.net?.() ?? null,
     abort() { if (stroke) for (const j of stroke) j.abort(); stroke = null; if (!strokes.length && !undone.length) locked = null; }, // (a touch given up before anything was done holds no body)

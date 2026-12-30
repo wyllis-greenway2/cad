@@ -98,6 +98,7 @@ import type { Op } from "../operations.ts";
 import { GEAR_ADRIFT, BODY_OBJECT } from "../engine.ts";
 import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
+import { nearestStraight } from "../camera.ts";
 import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
 import { BOOLEAN_LABEL } from "../cut.ts";
 import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, openBoolean, advanceSubtract, startAlign, applyCut, reopenBoolean, startProject, projectChoice, whyNotGroup } from "./select.ts";
@@ -1072,6 +1073,24 @@ export function doApply(s: AppState): AppState {
   return s;
 }
 
+/**
+ * The view turns square (N, the bar's button and the ring's Normal to are this one thing, `in_2183`): to the plane of what is selected (pressed again: the back), else to the sketch plane,
+ * else to the nearest of the six straight views. A plane being pulled off a face is accepted first and turned to (`in_2199`).
+ */
+export function squareUp(s0: AppState, now: number): AppState {
+  let s = s0;
+  if (s.op?.kind === "offsetplane") { const t = acceptOffsetPlane(s, now); if (!t.op) return { ...t, menu: null }; s = t; }
+  const get = lookup(sceneOf(s.session));
+  const planes = [...new Map(selectionOf(s.session).flatMap((r) => { const p = planeOf(get, r); return p ? [[p.ref, p] as const] : []; })).values()];
+  const under = s.menu?.plane ? planeOf(get, s.menu.plane) : undefined; // (the ring opened on a surface)
+  const sketchPlane = s.sketchOn ? (get(s.sketchOn.ref) as Plane | undefined) : undefined;
+  const pl = planes.length === 1 ? planes[0] : under ?? planes[0] ?? (sketchPlane?.kind === "plane" ? sketchPlane : undefined);
+  const closed = { ...s, menu: null };
+  if (!pl) return animateTo(closed, nearestStraight(closed.cam), now);
+  // (a move or a turn that is open is left as it is: the view alone turns)
+  return s.op?.kind === "move" || s.op?.kind === "rotate" ? animateTo(closed, planeView(closed.cam, pl, true), now) : turnToPlane(closed, pl, true, now);
+}
+
 export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   // Delete in the ring: what is selected, or, with nothing selected, the thing the right click was on (`in_1281`)
   if (id === "delete" && s0.menu?.over && !selectionOf(s0.session).length) return doDelete({ ...s0, session: { ...s0.session, click: { ...s0.session.click, selection: [s0.menu.over] } } });
@@ -1158,15 +1177,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     return doPlaneNew({ ...s, menu: null }, true);
   }
   const closed = { ...s, menu: null };
-  if (id === "normalTo" && s.op?.kind === "offsetplane") { const t = acceptOffsetPlane(s, now); if (!t.op) return { ...t, menu: null }; } // (the plane pulled off the face is accepted and the view turned to it, `in_2199`)
-  if (id === "normalTo") { // the one operation that turns the view square to a plane: the ring's and the sketch bar's button (`in_2183`)
-    const get = lookup(sceneOf(s.session));
-    const planes = [...new Map(selectionOf(s.session).flatMap((r) => { const p = planeOf(get, r); return p ? [[p.ref, p] as const] : []; })).values()];
-    const sketchPlane = s.sketchOn ? (get(s.sketchOn.ref) as Plane | undefined) : undefined;
-    const pl = planes.length === 1 ? planes[0]! : s.menu?.plane ? planeOf(get, s.menu.plane) : sketchPlane?.kind === "plane" ? sketchPlane : null; // (nothing chosen while sketching: the plane being sketched on)
-    if (!pl) return { ...closed, session: { ...closed.session, message: "select a plane or a face first" } };
-    return turnToPlane(closed, pl, true, now); // (pressed again: the back; the view is cut along it, `in_1378`)
-  }
+  if (id === "normalTo") return squareUp(s, now);
   if (id === "select:similar") return doSimilar(closed);
   if (id === "select:surface") return doSameSurface(closed);
   if (id === "select:group") return doGroup(closed);
