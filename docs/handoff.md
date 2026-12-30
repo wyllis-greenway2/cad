@@ -12850,3 +12850,8 @@ Large mesh speed (`in_3967`, `dec_speed_large_mesh`): the highlight borrows the 
 
 `in_3968`: smaller readings (`FIRST`, `POINTS`), the light's guess skipped once the depth is in, the surface kept while only the mesh changes. Asked about
 removing **Fine detail**; not answered. typecheck and check_docs pass; check_layers fails as pinned. Not run in the app's page.
+
+## Handoff 3501 — 2026-12-30
+
+`in_3969`: **Fine detail** has a narrow brush (`reliefOf`, `fineOf`). Offered: lines shown on the surface to push or pull one at a time; not answered.
+typecheck and check_docs pass. Not run in the app's page.

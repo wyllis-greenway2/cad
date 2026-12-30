@@ -102,6 +102,9 @@ merge, which was making a glow round tall shapes.
 **Smaller readings** (`in_3968`; the AI's): the first reading is 518 when halves follow, and a half has at most 610k points. No new sliders: the
 methods' own values stay fixed.
 
+**Narrow Fine detail** (`in_3969`): with a model's depth, Fine detail takes only what of the light is a few points wide, where it had blurred it
+first and taken a wide band. Lines drawn on the surface to push or pull by hand were asked about and are not built.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

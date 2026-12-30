@@ -17044,3 +17044,8 @@ To the AI's two proposals: a highlight that uses the loaded triangles instead of
 The speed and the sliders of Scan to Impression.
 
 > this looks pretty good, but what can we do to make it faster? Are we doing operations we no longer really need to do because you found better ways to do it and maybe that is wasting time? Also for all the methods you found to make the quality better, do we need to surface those as knobs so humans can adjust those values too?
+
+## in_3969 — 2026-12-30 — directive
+The Fine detail slider of Scan to Impression, after the offer to remove it.
+
+> Are you sure fine detail just doesn't help because we have it messed up? I think it has way too wide of a brush stroke maybe? Also do we have a method that basically overlays lines from the edge detector on the surface and lets you draw those fine lines into the surface via pulling and pushing them?

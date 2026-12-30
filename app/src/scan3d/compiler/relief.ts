@@ -91,7 +91,7 @@ const fines = new WeakMap<Pixels, { key: string; fine: Float32Array }>();
 function fineOf(picture: Pixels, key: string, form: Float32Array, light: Float32Array, inside: Uint8Array, w: number, h: number): Float32Array {
   const held = fines.get(picture);
   if (held?.key === key) return held.fine;
-  const broad = blur(form, w, h, Math.max(1, Math.round(Math.max(w, h) / 100))), dark = shadows(light, w, h);
+  const broad = blur(form, w, h, Math.max(1, Math.round(Math.max(w, h) / 400))), dark = shadows(light, w, h);
   // (only in and beside the photo's shadows: on an open face there is nothing to add but grain)
   const fine = cleaned(form.map((v, i) => v - broad[i]!), inside, w, h).map((v, i) => v * dark[i]!);
   fines.set(picture, { key, fine });
@@ -163,10 +163,11 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
   // (the light's own guess at the shape: not needed once the model's depth is in, but for Fine detail)
   if (!depth || detail > 0) {
     // form is the light over a few pixels, less half of the light over a wide patch (so a side lit more than the other does not stand higher); grain is what is finer than the form
-    const near = blur(light, w, ny + 1, Math.max(1, Math.round(side / 160))), wide = blur(light, w, ny + 1, Math.round(side / 12));
+    // (with a model's depth this is only for Fine detail, which wants a narrow brush: the light as sharp as it is)
+    const near = blur(light, w, ny + 1, depth ? 1 : Math.max(1, Math.round(side / 160))), wide = blur(light, w, ny + 1, Math.round(side / 12));
     const grain = 0.5 * (1 - smoothing);
     for (let i = 0; i < n; i++) height[i] = near[i]! - 0.5 * wide[i]! + grain * (light[i]! - near[i]!);
-    height = blur(height, w, ny + 1, Math.round(smoothing * side / 200));
+    if (!depth) height = blur(height, w, ny + 1, Math.round(smoothing * side / 200));
     height = levelled(height, inside);
   }
   if (depth) {
