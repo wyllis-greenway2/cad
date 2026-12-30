@@ -713,70 +713,86 @@ export function createView(host: HTMLElement) {
       const net = new THREE.LineSegments(g, seeThroughLine()); net.frustumCulled = false; sculptGroup.add(net);
     }
   }
-  // The paint tool's surface (`dec_spray_paint`): one body with a colour at each corner, drawn in place of the model, as a sculpted one is.
+  // The paint tool's surface (`dec_spray_paint`): one body drawn in place of the model, as a sculpted one is. Each triangle carries its own lattice of colour dots (`paint/compiler/texels.ts`),
+  // laid out in the layers of one picture 2048 dots across, which the material reads between.
+  type Painted = { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array; n: number; rows: number };
+  const DOTS_WIDE = 2048;
   const paintedGroup = new THREE.Group();
   scene3.add(paintedGroup);
-  let paintedColours: THREE.BufferAttribute | null = null;
-  const linear = Uint16Array.from({ length: 256 }, (_, v) => Math.round(65535 * (v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)));
-  function setPainted(p: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array } | null): void {
+  let paintedDots: { texture: THREE.DataArrayTexture; per: number; rows: number } | null = null;
+  const toLight = (v: number): number => (v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  function setPainted(p: Painted | null): void {
     sculpting = !!p;
     triangleGroup.visible = !p;
     content.visible = overlay.visible = marks.visible = !p;
-    for (const o of paintedGroup.children) { const mesh = o as THREE.Mesh; mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
+    for (const o of paintedGroup.children) dropPainted(o as THREE.Mesh);
     paintedGroup.clear();
-    paintedColours = null;
+    paintedDots = null;
     if (!p) return;
     const made = paintedMesh(p);
-    paintedColours = made.colours;
+    renderer.initTexture(made.texture); // (all of it sent now: a later change sends only the layers it touched, and must not be the first)
+    paintedDots = { texture: made.texture, per: ((p.n + 1) * (p.n + 2)) / 2, rows: p.rows };
     paintedGroup.add(made.mesh);
   }
-  function paintedMesh(p: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array }): { mesh: THREE.Mesh; colours: THREE.BufferAttribute } {
+  function dropPainted(mesh: THREE.Mesh): void {
+    const m = mesh.material as THREE.ShaderMaterial;
+    (m.uniforms.dots!.value as THREE.Texture).dispose();
+    mesh.geometry.dispose();
+    m.dispose();
+  }
+  function paintedMesh(p: Painted): { mesh: THREE.Mesh; texture: THREE.DataArrayTexture } {
+    // (each triangle has corners of its own, so that the material knows which triangle it is drawing, and where on it)
+    const T = p.triangles, positions = new Float32Array(3 * T.length), normals = new Float32Array(3 * T.length);
+    for (let i = 0; i < T.length; i++) {
+      positions.set(p.vertices.subarray(3 * T[i]!, 3 * T[i]! + 3), 3 * i);
+      normals.set(p.normals.subarray(3 * T[i]!, 3 * T[i]! + 3), 3 * i);
+    }
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(p.vertices, 3));
-    g.setAttribute("normal", new THREE.BufferAttribute(p.normals, 3));
-    const colours = new Uint16Array(p.colors.length);
-    for (let i = 0; i < colours.length; i++) colours[i] = linear[p.colors[i]!]!;
-    const attribute = new THREE.BufferAttribute(colours, 3, true);
-    g.setAttribute("paint", attribute);
-    g.setIndex(new THREE.BufferAttribute(p.triangles, 1));
-    // (not the body's glossy, reflecting material, which washed the colours out: a face that looks at the eye shows the very colour painted, one turned away is a little darker so the shape is read)
-    // (the paint tool's brush on the graphics card, `paint/ui/gpu.ts`, speaks through these: the circle at `ringAt`, and a stroke that goes on, shown from the card's own pictures)
+    g.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+    const texture = new THREE.DataArrayTexture(p.colors, DOTS_WIDE, p.rows, p.colors.length / (4 * DOTS_WIDE * p.rows));
+    Object.assign(texture, { colorSpace: THREE.SRGBColorSpace, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false, needsUpdate: true });
+    // (not the body's glossy, reflecting material, which washed the colours out: a face that looks at the eye shows the very colour painted, one turned away is a little darker)
     const material = new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
+      defines: { STEPS: p.n, ROWS: p.rows },
       uniforms: {
-        picked: { value: 0 },
+        dots: { value: texture }, picked: { value: 0 }, coat: { value: 0 }, see: { value: 0 }, bare: { value: new THREE.Vector3() },
         ringAt: { value: new THREE.Vector3() }, ringNormal: { value: new THREE.Vector3(0, 0, 1) }, ringRadius: { value: 0 }, ringWidth: { value: 0 }, ringFill: { value: new THREE.Vector3() }, ringFilled: { value: 0 }, ringSoft: { value: 0 },
-        see: { value: 0 }, coat: { value: 0 }, bare: { value: new THREE.Vector3() }, stroke: { value: 0 }, coverMap: { value: null }, maskMap: { value: null }, colourMap: { value: null }, strokeColour: { value: new THREE.Vector3() }, strokeOpacity: { value: 1 },
       },
       vertexShader: `
-attribute vec3 paint;
-uniform int stroke;
-uniform highp sampler2D coverMap, maskMap, colourMap;
-uniform vec3 strokeColour;
-uniform float strokeOpacity;
-varying vec3 c; varying vec3 n; varying vec3 place; varying vec3 faces;
-vec3 toLinear(vec3 v) { return mix(v / 12.92, pow((v + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), v)); }
-vec3 toScreen(vec3 v) { return mix(v * 12.92, 1.055 * pow(v, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), v)); }
+varying vec3 n; varying vec3 place; varying vec3 faces; varying vec2 on; flat varying int tri;
 #include <common>
 #include <logdepthbuf_pars_vertex>
 void main() {
-  c = paint;
-  if (stroke > 0) {
-    ivec2 dot_ = ivec2(gl_VertexID % 1024, gl_VertexID / 1024);
-    if (stroke == 1) c = toLinear(mix(toScreen(paint), strokeColour, strokeOpacity * texelFetch(coverMap, dot_, 0).r * texelFetch(maskMap, dot_, 0).r));
-    else c = toLinear(texelFetch(colourMap, dot_, 0).rgb);
-  }
+  tri = gl_VertexID / 3;
+  int corner = gl_VertexID - 3 * tri;
+  on = vec2(corner == 1 ? 1.0 : 0.0, corner == 2 ? 1.0 : 0.0);
   n = normalMatrix * normal; place = position; faces = normal;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   #include <logdepthbuf_vertex>
 }`,
       fragmentShader: `
+precision highp sampler2DArray;
+uniform sampler2DArray dots;
 uniform float picked, ringRadius, ringWidth, ringFilled, ringSoft, coat, see;
 uniform vec3 ringAt, ringNormal, ringFill, bare;
-varying vec3 c; varying vec3 n; varying vec3 place; varying vec3 faces;
+varying vec3 n; varying vec3 place; varying vec3 faces; varying vec2 on; flat varying int tri;
 #include <logdepthbuf_pars_fragment>
+// the dot \`i\` steps to the second corner and \`j\` to the third
+vec3 dotAt(int i, int j) {
+  int k = tri * ((STEPS + 1) * (STEPS + 2) / 2) + j * (STEPS + 1) - j * (j - 1) / 2 + i;
+  return texelFetch(dots, ivec3(k % 2048, (k / 2048) % ROWS, k / (2048 * ROWS)), 0).rgb;
+}
 void main() {
   #include <logdepthbuf_fragment>
+  vec2 at = max(on, 0.0) * float(STEPS);
+  int i = min(STEPS - 1, int(at.x)), j = min(STEPS - 1, int(at.y));
+  if (i + j > STEPS - 1) { if (i > j) i = STEPS - 1 - j; else j = STEPS - 1 - i; }
+  float a = min(1.0, at.x - float(i)), b = min(1.0, at.y - float(j));
+  vec3 c = a + b > 1.0 && i + j < STEPS - 1
+    ? dotAt(i + 1, j + 1) * (a + b - 1.0) + dotAt(i + 1, j) * (1.0 - b) + dotAt(i, j + 1) * (1.0 - a)
+    : dotAt(i, j) * (1.0 - a - b) + dotAt(i + 1, j) * a + dotAt(i, j + 1) * b;
   // (to see the shape through the paint: the paint is faded towards the unpainted colour, and a light from the side shows every rise and hollow)
   vec3 facing = normalize(n) * (gl_FrontFacing ? 1.0 : -1.0);
   float flatly = 0.45 + 0.55 * abs(facing.z), sideways = 0.2 + 0.85 * max(0.0, dot(facing, normalize(vec3(-0.6, 0.55, 0.58))));
@@ -803,28 +819,15 @@ void main() {
     });
     const mesh = new THREE.Mesh(g, material);
     mesh.frustumCulled = false;
-    return { mesh, colours: attribute };
-  }
-  /** How far the paint is faded so the body's shape shows (0: not at all); `unpainted` is the colour it fades towards. */
-  function ghostPainted(amount: number, unpainted: readonly number[]): void {
-    const mesh = paintedGroup.children[0] as THREE.Mesh | undefined;
-    if (!mesh) return;
-    const u = (mesh.material as THREE.ShaderMaterial).uniforms;
-    u.see!.value = amount;
-    u.bare!.value.set(...unpainted.map((v) => linear[v]! / 65535));
-  }
-  /** The renderer and the painted surface's material, for the brush on the graphics card; null when nothing is being painted. */
-  function paintParts(): { renderer: THREE.WebGLRenderer; material: THREE.ShaderMaterial } | null {
-    const mesh = paintedGroup.children[0] as THREE.Mesh | undefined;
-    return mesh ? { renderer, material: mesh.material as THREE.ShaderMaterial } : null;
+    return { mesh, texture };
   }
   // the coats: painted bodies as they are seen when the paint tool is not in hand, each drawn over its body
   const coatGroup = new THREE.Group();
   scene3.add(coatGroup);
   const coats = new Map<Uint8Array, THREE.Mesh>();
-  function setCoats(list: readonly { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array; picked: boolean }[], unpainted: readonly number[]): void {
+  function setCoats(list: readonly (Painted & { picked: boolean })[], unpainted: readonly number[]): void {
     const wanted = new Set(list.map((c) => c.colors));
-    for (const [key, mesh] of coats) if (!wanted.has(key)) { coatGroup.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); coats.delete(key); }
+    for (const [key, mesh] of coats) if (!wanted.has(key)) { coatGroup.remove(mesh); dropPainted(mesh); coats.delete(key); }
     for (const c of list) {
       let mesh = coats.get(c.colors);
       if (!mesh) {
@@ -832,20 +835,41 @@ void main() {
         const m = mesh.material as THREE.ShaderMaterial;
         Object.assign(m, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); // (on the body's own faces, and in front of them)
         m.uniforms.coat!.value = 1;
-        m.uniforms.bare!.value.set(...unpainted.map((v) => linear[v]! / 65535));
+        m.uniforms.bare!.value.set(...unpainted.map(toLight));
         coats.set(c.colors, mesh); coatGroup.add(mesh);
       }
       (mesh.material as THREE.ShaderMaterial).uniforms.picked!.value = c.picked ? 0.35 : 0;
     }
   }
-  function recolourPainted(ids: Iterable<number>, colors: Uint8Array): void {
-    if (!paintedColours) return;
-    const out = paintedColours.array as Uint16Array;
-    const blocks = new Set<number>(); // (only the stretches of the buffer that changed are sent to the graphics card, not all from the first changed to the last)
-    for (const i of ids) { for (let k = 3 * i; k < 3 * i + 3; k++) out[k] = linear[colors[k]!]!; blocks.add(i >> 9); }
-    if (!blocks.size) return;
-    for (const b of blocks) paintedColours.addUpdateRange(3 * 512 * b, Math.min(3 * 512, out.length - 3 * 512 * b));
-    paintedColours.needsUpdate = true;
+  /** These triangles' dots have changed: the layers that hold them are sent to the graphics card again. */
+  function recolourPainted(triangles: Iterable<number>): void {
+    if (!paintedDots) return;
+    const { texture, per, rows } = paintedDots, layer = DOTS_WIDE * rows;
+    let any = false;
+    for (const t of triangles) {
+      for (let l = Math.floor((t * per) / layer), last = Math.floor((t * per + per - 1) / layer); l <= last; l++) { texture.addLayerUpdate(l); any = true; }
+    }
+    if (any) texture.needsUpdate = true;
+  }
+  const paintedUniforms = (): Record<string, THREE.IUniform> | null => {
+    const mesh = paintedGroup.children[0] as THREE.Mesh | undefined;
+    return mesh ? (mesh.material as THREE.ShaderMaterial).uniforms : null;
+  };
+  /** How far the paint is faded so the body's shape shows (0: not at all); `unpainted` is the colour it fades towards. */
+  function ghostPainted(amount: number, unpainted: readonly number[]): void {
+    const u = paintedUniforms();
+    if (!u) return;
+    u.see!.value = amount;
+    u.bare!.value.set(...unpainted.map(toLight));
+  }
+  /** The brush's circle, drawn by the material itself. */
+  function ringPainted(ring: { at: readonly number[]; normal: readonly number[]; radius: number; width: number; fill: readonly number[]; filled: number; soft: number } | null): void {
+    const u = paintedUniforms();
+    if (!u) return;
+    u.ringRadius!.value = ring?.radius ?? 0;
+    if (!ring) return;
+    u.ringAt!.value.set(...ring.at); u.ringNormal!.value.set(...ring.normal); u.ringWidth!.value = ring.width;
+    u.ringFill!.value.set(...ring.fill.map(toLight)); u.ringFilled!.value = ring.filled; u.ringSoft!.value = ring.soft;
   }
   function setOpening(p: { vertices: Float32Array; triangles: Uint32Array; lines: Float32Array } | null): void {
     content.visible = overlay.visible = marks.visible = !p && !sculpting;
@@ -1146,5 +1170,5 @@ void main() {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, ghostPainted, paintParts, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, ghostPainted, ringPainted, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

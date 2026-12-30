@@ -1,16 +1,17 @@
 // The one place that decides whether a job goes to the graphics card (`dec_compute_offload`). Each feature keeps its own card and processor code; what is here is what they share: whether the card may be tried, which
 // jobs have failed on it this visit, the switch that keeps to the processor, and the running of a job with the processor to fall back on. A new job adds its name to `CardJob`.
 
-export type CardJob = "paint" | "depth";
+export type CardJob = "depth";
 
 const said = new Map<CardJob | "all", "off" | "on">();
 const failed = new Map<CardJob, string>(); // (why, for the job to tell the person)
 
-/** The choice made in the address: `?gpu=off` keeps everything to the processor, `?gpu=on` tries the card even where the picture is drawn in software; `?paintgpu=` the same for the brush alone. */
+/** The choice made in the address: `?gpu=off` keeps everything to the processor, `?gpu=on` tries the card even where the picture is drawn in software. */
 export function chooseCard(address: string): void {
   const asked = new URLSearchParams(address);
   said.clear();
-  for (const [key, job] of [["gpu", "all"], ["paintgpu", "paint"]] as const) { const v = asked.get(key); if (v === "off" || v === "on") said.set(job, v); }
+  const v = asked.get("gpu");
+  if (v === "off" || v === "on") said.set("all", v);
 }
 
 /** Whether to try the card for this job. `software`: the job shares the view's card, and the view is drawn by the processor, where the card's way would only be slower. */

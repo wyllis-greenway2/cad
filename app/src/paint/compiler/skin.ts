@@ -1,4 +1,4 @@
-// The painted surface (`dec_spray_paint`): a body's triangles cut fine, a colour at each corner, and the things done to those colours. Pure data; nothing is drawn here.
+// The painted surface's shape (`dec_spray_paint`): a body's triangles cut fine, found under the pointer, walked and laid flat. The colours and what is done to them are `texels.ts`. Pure data; nothing is drawn here.
 import { refined } from "../../math/deform.ts";
 
 export type V3 = [number, number, number];
@@ -8,8 +8,6 @@ export interface Skin {
   P: Float32Array;
   N: Float32Array;
   T: Uint32Array;
-  /** sRGB, three bytes a corner */
-  C: Uint8Array;
   /** neighbours of corner i: `near[start[i]] .. near[start[i + 1]]` */
   start: Int32Array;
   near: Int32Array;
@@ -27,7 +25,7 @@ export interface Patch {
 export interface Stamp { size: number; data: Uint8ClampedArray }
 
 /** The body's triangles (corners at one place joined), cut until a colour at each corner is fine enough to carry a picture. */
-export function skinOf(vertices: ArrayLike<number>, triangles: ArrayLike<number>, colour: Rgb): Skin {
+export function skinOf(vertices: ArrayLike<number>, triangles: ArrayLike<number>): Skin {
   const V: number[] = [], F: number[] = [], ids = new Map<string, number>();
   const seen = new Int32Array(vertices.length / 3).fill(-1); // (a corner of the kernel's mesh is looked up once, however many triangles it is in)
   const id = (i: number): number => {
@@ -62,9 +60,7 @@ export function skinOf(vertices: ArrayLike<number>, triangles: ArrayLike<number>
     near[at[a]!++] = T[t + ((k + 1) % 3)]!;
     near[at[a]!++] = T[t + ((k + 2) % 3)]!;
   }
-  const C = new Uint8Array(P.length);
-  for (let i = 0; i < count; i++) C.set(colour, 3 * i);
-  return { P, N, T, C, start, near };
+  return { P, N, T, start, near };
 }
 
 const sub = (V: ArrayLike<number>, a: number, b: number): V3 => [V[3 * a]! - V[3 * b]!, V[3 * a + 1]! - V[3 * b + 1]!, V[3 * a + 2]! - V[3 * b + 2]!];
@@ -280,27 +276,8 @@ export function falloff(t: number, soft: number): number {
   return k * k * (3 - 2 * k);
 }
 
-/** Colour sprayed on: `into` is `skin.C` or a copy of it to look at. */
-export function spray(into: Uint8Array, p: Patch, colour: Rgb, strength: number, soft: number, mask?: Float32Array | null): void {
-  for (let n = 0; n < p.ids.length; n++) {
-    const a = strength * falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft) * (mask ? mask[p.ids[n]!]! : 1), i = 3 * p.ids[n]!;
-    for (let k = 0; k < 3; k++) into[i + k] = Math.round(into[i + k]! + (colour[k]! - into[i + k]!) * a);
-  }
-}
-
 /** Where a corner's colour is taken from, in radii of the picture (its own place, unless the picture is pulled out of shape). */
 export type Warp = (x: number, y: number) => [number, number];
-
-/** A stroke's paint: each corner goes towards `colour` by the opacity times how much the stroke has covered it. `build` adds up, as an airbrush does; else passing again adds nothing. */
-export function lay(into: Uint8Array, p: Patch, before: Uint8Array, cover: Float32Array, colour: Rgb, opacity: number, soft: number, build: boolean, mask?: Float32Array | null): void {
-  for (let n = 0; n < p.ids.length; n++) {
-    const i = p.ids[n]!, f = falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft), c = cover[i]!;
-    const now = build ? 1 - (1 - c) * (1 - 0.25 * f) : Math.max(c, f);
-    cover[i] = now;
-    const a = opacity * now * (mask ? mask[i]! : 1);
-    for (let k = 3 * i, j = 0; j < 3; k++, j++) into[k] = Math.round(before[k]! + (colour[j]! - before[k]!) * a);
-  }
-}
 
 const halved = new WeakMap<Stamp, Stamp>();
 /**
@@ -324,23 +301,6 @@ export function suited(stamp: Stamp, apart: number): Stamp {
   return now;
 }
 
-/** The sticker laid on the patch, `radius` mm from its middle to its rim, turned by `angle`. */
-export function paste(into: Uint8Array, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number, radius: number = p.radius, warp?: Warp): void {
-  const c = Math.cos(angle), s = Math.sin(angle), { size, data } = stamp;
-  for (let n = 0; n < p.ids.length; n++) {
-    let x = p.x[n]! / radius, y = p.y[n]! / radius;
-    if (warp) [x, y] = warp(x, y);
-    if (x * x + y * y >= 1) continue;
-    // (the picture turns by `angle` anticlockwise: the place is turned back to find what lands on it)
-    const u = Math.min(size - 1, Math.max(0, ((c * x + s * y) / 2 + 0.5) * (size - 1))), v = Math.min(size - 1, Math.max(0, (0.5 - (c * y - s * x) / 2) * (size - 1)));
-    const u0 = Math.floor(u), v0 = Math.floor(v), u1 = Math.min(size - 1, u0 + 1), v1 = Math.min(size - 1, v0 + 1), fu = u - u0, fv = v - v0;
-    const at = (a: number, b: number, k: number): number => data[4 * (b * size + a) + k]!;
-    const mix = (k: number): number => (at(u0, v0, k) * (1 - fu) + at(u1, v0, k) * fu) * (1 - fv) + (at(u0, v1, k) * (1 - fu) + at(u1, v1, k) * fu) * fv;
-    const a = strength * falloff(Math.hypot(x, y), soft) * (mix(3) / 255), i = 3 * p.ids[n]!;
-    for (let k = 0; k < 3; k++) into[i + k] = Math.round(into[i + k]! + (mix(k) - into[i + k]!) * a);
-  }
-}
-
 // ---------- the cage: a net of points over a picture, pulled to reshape it ----------
 
 /** `pull` holds `n * n` moves (x, y, in radii) of a net laid evenly over -1..1; between them the move runs smoothly (Catmull-Rom). */
@@ -357,104 +317,8 @@ export function cageWarp(n: number, pull: Float32Array): Warp {
   return (x, y) => { let [dx, dy] = move(x, y); [dx, dy] = move(x - dx, y - dy); return [x - dx, y - dy]; };
 }
 
-/** Paint already there, reshaped by the cage: `g` holds it as it was. Beyond `radius` nothing moves. */
-export function reshape(s: Skin, g: Grab, radius: number, warp: Warp): void {
-  const p = g.patch;
-  for (let n = 0; n < p.ids.length; n++) {
-    const x = p.x[n]! / radius, y = p.y[n]! / radius;
-    if (Math.abs(x) >= 1 || Math.abs(y) >= 1) continue;
-    const [u, v] = warp(x, y), colour = sample(g, u * radius, v * radius);
-    if (colour) s.C.set(colour.map(Math.round), 3 * p.ids[n]!);
-  }
-}
-
-/** Each corner under the brush takes some of the mean of its neighbours. */
-export function blend(s: Skin, p: Patch, strength: number, soft: number, passes: number): void {
-  const { C, start, near } = s, { ids } = p, count = ids.length;
-  // where each corner stands in the patch, one more than its number there (none: it is outside, and keeps its colour)
-  const place = new Int32Array(C.length / 3), much = new Float32Array(count);
-  let was = new Float32Array(3 * count), next = new Float32Array(3 * count);
-  for (let n = 0; n < count; n++) {
-    const i = ids[n]!;
-    place[i] = n + 1;
-    much[n] = strength * falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft);
-    for (let k = 0; k < 3; k++) was[3 * n + k] = C[3 * i + k]!;
-  }
-  for (let pass = 0; pass < passes; pass++) {
-    for (let n = 0; n < count; n++) {
-      const i = ids[n]!, from = start[i]!, to = start[i + 1]!;
-      let r = 0, g = 0, b = 0;
-      for (let k = from; k < to; k++) {
-        const j = near[k]!, m = place[j]! - 1;
-        if (m < 0) { r += C[3 * j]!; g += C[3 * j + 1]!; b += C[3 * j + 2]!; }
-        else { r += was[3 * m]!; g += was[3 * m + 1]!; b += was[3 * m + 2]!; }
-      }
-      const a = to > from ? much[n]! : 0, q = 3 * n;
-      next[q] = was[q]! + (r / (to - from || 1) - was[q]!) * a;
-      next[q + 1] = was[q + 1]! + (g / (to - from || 1) - was[q + 1]!) * a;
-      next[q + 2] = was[q + 2]! + (b / (to - from || 1) - was[q + 2]!) * a;
-    }
-    [was, next] = [next, was];
-  }
-  for (let n = 0; n < count; n++) for (let k = 0; k < 3; k++) C[3 * ids[n]! + k] = Math.round(was[3 * n + k]!);
-}
-
 /** How many passes of averaging a dab of the blend makes, at this much spread (0 to 1). */
 export const passesOf = (spread: number): number => 1 + Math.round(47 * spread * spread);
-
-// ---------- stretch: the paint is taken hold of and drawn along the surface ----------
-
-const GRID = 384;
-
-/** What a stretch holds: the patch round the spot taken hold of, and its colours as a flat picture. */
-export interface Grab { patch: Patch; picture: Float32Array; brush: number }
-
-export function grab(s: Skin, patch: Patch, brush: number): Grab {
-  const picture = new Float32Array(GRID * GRID * 3).fill(-1), R = patch.radius;
-  const place = new Map<number, [number, number]>();
-  for (let n = 0; n < patch.ids.length; n++) place.set(patch.ids[n]!, [((patch.x[n]! / R + 1) / 2) * (GRID - 1), ((patch.y[n]! / R + 1) / 2) * (GRID - 1)]);
-  for (let t = 0; t < s.T.length; t += 3) {
-    const i = [s.T[t]!, s.T[t + 1]!, s.T[t + 2]!], p = i.map((v) => place.get(v));
-    if (!p[0] || !p[1] || !p[2]) continue;
-    const [a, b, c] = p as [[number, number], [number, number], [number, number]];
-    const den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
-    if (Math.abs(den) < 1e-9) continue;
-    for (let y = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))); y <= Math.min(GRID - 1, Math.ceil(Math.max(a[1], b[1], c[1]))); y++) {
-      for (let x = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))); x <= Math.min(GRID - 1, Math.ceil(Math.max(a[0], b[0], c[0]))); x++) {
-        const u = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / den, v = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / den, w = 1 - u - v;
-        if (u < -0.02 || v < -0.02 || w < -0.02) continue;
-        for (let k = 0; k < 3; k++) picture[3 * (y * GRID + x) + k] = u * s.C[3 * i[0]! + k]! + v * s.C[3 * i[1]! + k]! + w * s.C[3 * i[2]! + k]!;
-      }
-    }
-  }
-  return { patch, picture, brush };
-}
-
-/** The held picture's colour at a place of the patch (mm), or nothing where it has none. */
-function sample({ patch, picture }: Grab, x: number, y: number): Rgb | null {
-  const R = patch.radius, gx = ((x / R + 1) / 2) * (GRID - 1), gy = ((y / R + 1) / 2) * (GRID - 1), x0 = Math.floor(gx), y0 = Math.floor(gy);
-  const out: Rgb = [0, 0, 0];
-  let sum = 0;
-  for (const [i, j] of [[x0, y0], [x0 + 1, y0], [x0, y0 + 1], [x0 + 1, y0 + 1]] as const) {
-    if (i < 0 || j < 0 || i >= GRID || j >= GRID || picture[3 * (j * GRID + i)]! < 0) continue;
-    const w = (1 - Math.abs(gx - i)) * (1 - Math.abs(gy - j)) + 1e-6;
-    for (let c = 0; c < 3; c++) out[c]! += w * picture[3 * (j * GRID + i) + c]!;
-    sum += w;
-  }
-  return sum ? [out[0] / sum, out[1] / sum, out[2] / sum] : null;
-}
-
-/** The held paint drawn `dx, dy` (mm, in the patch's ways): most at the spot, nothing at the brush's rim, and never so far that it folds over itself. */
-export function drawOut(s: Skin, g: Grab, dx: number, dy: number): void {
-  const { patch, brush } = g;
-  const far = Math.hypot(dx, dy), most = 0.6 * brush, k = far > most ? most / far : 1;
-  for (let n = 0; n < patch.ids.length; n++) {
-    const x = patch.x[n]!, y = patch.y[n]!, t = Math.hypot(x, y) / brush;
-    if (t >= 1) continue;
-    const w = (1 - t * t) ** 2, colour = sample(g, x - dx * k * w, y - dy * k * w);
-    if (colour) s.C.set(colour.map(Math.round), 3 * patch.ids[n]!);
-  }
-}
 
 // ---------- painting from the shape: what stands out, what lies in, which way it faces, how high it is ----------
 
@@ -493,31 +357,4 @@ export function reachOf(relief: Float32Array, bias: number, soft: number): Float
   const far = Math.abs(bias), k = Math.min(1, 1.6 * far), middle = 0.35 + 0.35 * far, wide = 0.03 + 0.47 * soft;
   // (most of a body is nearly flat: its small rises and dips are opened out, so that they are told apart)
   return relief.map((v) => 1 - k * (1 - smooth((0.5 + 0.5 * Math.sign(bias * v) * Math.sqrt(Math.abs(v)) - (middle - wide)) / (2 * wide))));
-}
-
-const towards = (C: Uint8Array, i: number, colour: Rgb, a: number): void => { for (let k = 0; k < 3; k++) C[3 * i + k] = Math.round(C[3 * i + k]! + (colour[k]! - C[3 * i + k]!) * a); };
-
-/** The whole body in one colour (where the mask lets it). */
-export function fill(s: Skin, colour: Rgb, opacity: number, mask: Float32Array | null): void {
-  for (let i = 0; i < s.P.length / 3; i++) towards(s.C, i, colour, opacity * (mask ? mask[i]! : 1));
-}
-
-/** Old stone or bronze: dirt in the hollows, wear on what stands out. */
-export function age(s: Skin, relief: Float32Array, amount: number): void {
-  relief.forEach((v, i) => towards(s.C, i, v < 0 ? [38, 28, 16] : [255, 248, 228], amount * smooth(Math.abs(v)) * (v < 0 ? 0.85 : 0.6)));
-}
-
-/** A light from straight above, painted on: what faces up is lighter, what faces down darker. */
-export function topLight(s: Skin, amount: number): void {
-  for (let i = 0; i < s.P.length / 3; i++) { const up = s.N[3 * i + 2]!; towards(s.C, i, up > 0 ? [255, 250, 235] : [10, 12, 30], amount * Math.abs(up) * 0.6); }
-}
-
-/** One colour at the foot running into another at the top. */
-export function heightFade(s: Skin, foot: Rgb, top: Rgb, amount: number): void {
-  let lo = Infinity, hi = -Infinity;
-  for (let i = 2; i < s.P.length; i += 3) { lo = Math.min(lo, s.P[i]!); hi = Math.max(hi, s.P[i]!); }
-  for (let i = 0; i < s.P.length / 3; i++) {
-    const t = (s.P[3 * i + 2]! - lo) / (hi - lo || 1);
-    towards(s.C, i, foot.map((v, k) => v + (top[k]! - v) * t) as Rgb, amount);
-  }
 }

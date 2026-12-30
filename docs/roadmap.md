@@ -495,3 +495,5 @@ In `prototypes/scan-fresh/`; judged on the mug by eye and against real measureme
 ## Scan in the app (`in_3866`)
 Streamline and build scanning into `app/`: the capture interface and processing speed first. Exact scale later.
 Open: where the processing runs.
+
+- `python3 tools/check_layers.py` (2026-12-30) reports `ui/sculptbar.ts` importing `math/sculptmesh.ts`; seen while working on paint, not touched.

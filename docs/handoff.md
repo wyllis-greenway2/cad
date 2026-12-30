@@ -13000,3 +13000,7 @@ N with nothing to look at turns to the nearest straight view (`in_3999`, `in_400
 
 `in_4001`: a scroll during the perspective's coming-in after a straight view threw the view far off (`doZoom` now finishes it first). Found from the
 saved file's camera and intents and by reading; not reproduced, not run. typecheck and check_docs only.
+
+## Handoff 3534 — 2026-12-30
+
+`in_4002`: paint is a lattice of colour dots on each triangle (`paint/compiler/texels.ts`, up to 8 steps a side, about 8M dots a body), read between in the material (`ui/view.ts`). The card brush (`paint/ui/gpu.ts`) is gone and paint left `shared/compute.ts`: brushes run on the processor. Paint kept the old way is still read. **Never run in a browser: typecheck only.** To check: entry time, speed of spray, blend and effects on the statue, sticker sharpness, undo, save and reload. `check_layers` also reports `ui/sculptbar.ts` importing math, not from this work.

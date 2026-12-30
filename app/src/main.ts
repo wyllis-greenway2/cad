@@ -1,6 +1,6 @@
 // The composition root: wires the layers together and nothing else. Device events (platform) become intents (interaction), the controller changes the state,
 // and the view and the menu (ui) draw it. No behaviour decisions live here (`inv_no_logic_in_ui`).
-import { cardAllowed, chooseCard } from "./shared/compute.ts";
+import { chooseCard } from "./shared/compute.ts";
 import { hasClearances } from "./interaction/fitexport.ts";
 import { allBounds } from "./interaction/lastseen.ts";
 import { useRegions } from "./interaction/regions.ts";
@@ -2733,14 +2733,13 @@ function inHand(): Hand | null {
 const paint = createPaint({
   session: () => state.session, scene: () => scene(state.session), selection: () => selection(state.session), camera: () => state.cam, size: () => view.size(),
   origin: () => { const r = host.getBoundingClientRect(); return [r.left, r.top]; },
-  // (the card does the round brush unless the picture is drawn in software, where it would only be slower; `shared/compute.ts` decides)
-  graphics: () => (cardAllowed("paint", drawsInSoftware(view.graphicsName())) ? view.paintParts() : null),
   apply: (command) => applied(command), painted: () => keepDraft(), ended: () => dropDraft(),
   bare: () => !!(state.op || state.exploded !== null || state.motion || state.preview || state.wireframe || dctx.open || inHand() || sectionNow(state)),
   coats: (list, unpainted) => { view.setCoats(list, unpainted); },
   ghost: (amount, unpainted) => { view.ghostPainted(amount, unpainted); },
   show: (mesh) => { view.setPainted(mesh); dirty = true; },
-  recolour: (ids, colors) => { view.recolourPainted(ids, colors); },
+  recolour: (triangles) => { view.recolourPainted(triangles); },
+  ring: (ring) => { view.ringPainted(ring); },
   listOpen: () => menu.open || ring.open,
   gesture: (raw) => { for (const i of recognizer.feed(raw)) dispatch(i); },
   say: (message) => say(message), redraw: () => { repaint = true; }, stale: () => { dirty = true; },

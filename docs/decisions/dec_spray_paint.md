@@ -23,6 +23,8 @@ upright on the screen until turned. Leaving the tool makes a History step that s
 and a painted body is drawn with them; a later change of its shape hides them, and no export carries them. Detail is limited by the fineness of the triangles. Its texts are not
 translated while it is on trial.
 
+**Paint is a texture** (the owner: "Rebuild paint as texture"). Each triangle of the finely cut body holds its own lattice of colour dots, so detail does not depend on the mesh's corners; only the dots of painted triangles are kept with the project.
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).
