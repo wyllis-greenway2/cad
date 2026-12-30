@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scan screens mock</title>
+<style>
+:root{--paper:#fff;--ink:#2b2b2d;--teal:#1ab8b3;--strong:#21807d;--amber:#f2c14e;--red:#a85f58;--green:#84a97a;--pale:#f3f3f3;--line:#d1d1d1;--faded:#77777a;--sel:#d6f2f1}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,sans-serif;color:var(--ink);background:var(--paper);height:100vh;overflow:hidden}
+button{font:inherit;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--teal)} button.main{background:var(--teal);border-color:var(--teal);color:#fff;font-weight:600} button:disabled{opacity:.4;cursor:default}
+button.on{background:var(--sel);border-color:var(--teal)}
+svg{display:block}
+.screen{position:absolute;inset:0;overflow:auto;display:none} .screen.show{display:block}
+.head{display:flex;gap:12px;align-items:center;padding:14px 22px;border-bottom:1px solid var(--line)}
+.head h1{font-size:20px;margin:0;flex:1}
+.wrap{max-width:1100px;margin:0 auto;padding:22px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{text-align:left;padding:18px;border-radius:14px;display:flex;flex-direction:column;gap:10px}
+.card svg{width:100%;height:110px;color:var(--ink);background:var(--pale);border-radius:10px;padding:14px}
+.card b{font-size:17px}.card small{color:var(--faded)}
+.row{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0}
+.row span{flex:1}.row i{font-style:normal;color:var(--faded)}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:16px 0}
+.slot{border:2px dashed var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.slot.full{border-style:solid;border-color:var(--teal)}
+.slot .pic{height:150px;background:var(--pale);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--faded);overflow:hidden}
+.slot .pic img,.slot .pic video{max-width:100%;max-height:100%}
+.checks div::before{content:"✓ ";color:var(--green);font-weight:700}.checks div.warn::before{content:"! ";color:var(--amber)}.checks div.bad::before{content:"✕ ";color:var(--red)}
+.work{display:none;position:absolute;inset:0} .work.show{display:flex}
+.panel{width:290px;flex:none;border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--paper);z-index:3}
+.panel h2{font-size:15px;margin:0;padding:12px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+.panel h2 span{flex:1}
+.panel .body{flex:1;overflow:auto;padding:12px 14px}
+.panel .foot{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--line)}
+.panel label{display:block;margin:10px 0 2px;font-weight:600}.panel input[type=range]{width:100%;accent-color:var(--teal)}
+.panel p{color:var(--faded);margin:6px 0}
+.tools{display:flex;flex-wrap:wrap;gap:6px}
+.world{flex:1;position:relative;overflow:hidden;background:#fafafa;touch-action:none;perspective:1600px}
+.views{position:absolute;top:10px;right:10px;display:flex;gap:6px;z-index:2}
+.scene,.plane,.box div{position:absolute;transform-style:preserve-3d}
+.scene{left:50%;top:55%}
+.plane{width:420px;height:420px;left:-210px;top:-210px;border:1px solid var(--line);background:repeating-linear-gradient(#0000 0 41px,#0000000d 41px 42px),repeating-linear-gradient(90deg,#0000 0 41px,#0000000d 41px 42px)}
+.plane>b{position:absolute;left:6px;top:4px;color:var(--faded);font-size:12px}
+.plane img{position:absolute;left:50%;top:50%;height:300px;user-select:none;-webkit-user-drag:none;opacity:.92}
+.plane.sel img{outline:2px solid var(--teal);cursor:move}
+.guide{position:absolute;left:0;right:0;height:9px;margin-top:-4px;cursor:ns-resize;background:linear-gradient(#0000 4px,var(--strong) 4px 5px,#0000 5px)}
+.hint{position:absolute;left:12px;bottom:10px;color:var(--faded);pointer-events:none}
+.badge{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:var(--amber);padding:3px 10px;border-radius:20px;font-size:12px;z-index:2}
+.hist button{display:flex;width:100%;align-items:center;gap:8px;text-align:left;margin:6px 0}
+@media(max-width:700px){.work.show{flex-direction:column-reverse}.panel{width:100%;height:45%;border-right:0;border-top:1px solid var(--line)}}
+</style>
+
+<div class="screen show" id="start"></div>
+<div class="screen" id="add"></div>
+<div class="work" id="work">
+  <div class="panel" id="panel"></div>
+  <div class="world" id="world">
+    <div class="views" id="views"></div><div class="badge" id="badge"></div>
+    <div class="scene" id="scene"></div><div class="hint" id="hint"></div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter(Boolean)); return e; };
+const btn = (text, onclick, cls = "") => el("button", { textContent: text, onclick, className: cls });
+const art = (body) => `<svg viewBox="0 0 76 40" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`;
+const PHOTO = '<rect x="2" y="9" width="24" height="22" rx="3"/><circle cx="9.5" cy="16.5" r="2.5"/><path d="M4 29l7.5-7.5 5 5 3.5-3.5 5 5"/>';
+const ARROW = '<path d="M31 20h9M36.5 16.5 40 20l-3.5 3.5"/>';
+const teal = (b) => `<g stroke="#21807d">${b}</g>`;
+
+const METHODS = {
+  sketch: { name: "Image to sketch", say: "A flat part, shot from above, becomes a sketch you can extrude.", need: "1 picture",
+    art: art(PHOTO + ARROW + teal('<path d="M46 31V13l5-5h14v9h8v14z"/><circle cx="54" cy="21" r="3.5"/>')),
+    slots: [["Picture", true]], planes: { Picture: "XY" }, sliders: ["Cleanup", "Detail"] },
+  relief: { name: "Image to 3D impression", say: "A carving, taken straight on, becomes a raised panel.", need: "1 picture",
+    art: art(PHOTO + ARROW + teal('<path d="M44 27l9-10h21l-9 10z"/><path d="M44 27v5h21v-5M65 32l9-10v-5"/><path d="M52 23c2-9 12-9 15-1"/>')),
+    slots: [["Picture", true]], planes: { Picture: "ZX" }, sliders: ["Depth", "Fine detail", "Smooth"] },
+  views: { name: "Views to 3D model", say: "Straight-on drawings or photos of one object become a solid.", need: "Front and side, up to 6",
+    art: art('<rect x="2" y="3" width="15" height="15" rx="2"/><rect x="2" y="22" width="15" height="15" rx="2"/><circle cx="9.5" cy="10.5" r="4"/><path d="M6 33l3.5-8 3.5 8z"/>' + ARROW + teal('<path d="M59 8l12 6.5v12L59 33l-12-6.5v-12z"/><path d="M47 14.5 59 21l12-6.5M59 21v12"/>')),
+    slots: [["Front", true], ["Side", true], ["Back"], ["Other side"], ["Top"], ["Bottom"]],
+    planes: { Front: "ZX", Back: "ZX", Side: "ZY", "Other side": "ZY", Top: "XY", Bottom: "XY" }, sliders: ["Height", "Rounding", "Surface detail"] },
+  video: { name: "Video to 3D model", say: "Film a real object on the printed page, going all the way round.", need: "A video of the empty page and one of the object",
+    art: art('<rect x="2" y="12" width="17" height="16" rx="3"/><path d="M19 18l7-4v12l-7-4"/>' + ARROW + teal('<path d="M59 8l12 6.5v12L59 33l-12-6.5v-12z"/><path d="M47 14.5 59 21l12-6.5M59 21v12"/>')),
+    slots: [["Empty page", true], ["Object", true]], planes: {}, sliders: ["Smoothness", "Size"], video: true },
+};
+
+let scans = [
+  { method: "video", name: "Mug", state: "Making the model: step 3 of 8", pics: {} },
+  { method: "relief", name: "Door panel", state: "Unfinished", pics: {} },
+];
+let scan = null, sel = null, view = "3d", orbit = [-18, -32], camera = null;
+
+function show(screen) {
+  for (const id of ["start", "add"]) $(id).classList.toggle("show", id === screen);
+  $("work").classList.toggle("show", screen === "work");
+}
+const header = (title, back) => el("div", { className: "head" }, back && btn("← Back", back), el("h1", { textContent: title }), btn("Close", model));
+
+function start() {
+  const cards = Object.entries(METHODS).map(([id, m]) => {
+    const c = el("button", { className: "card", onclick: () => { scan = { method: id, name: m.name, state: "Unfinished", pics: {}, guides: [], values: {} }; add(); } });
+    c.innerHTML = m.art;
+    c.append(el("b", { textContent: m.name }), el("span", { textContent: m.say }), el("small", { textContent: m.need }));
+    return c;
+  });
+  const recent = scans.map((s) => el("div", { className: "row" }, el("span", {}, el("b", { textContent: s.name + " " }), el("i", { textContent: METHODS[s.method].name + " · " + s.state })),
+    btn("Open", () => { scan = s; s.guides ||= []; s.values ||= {}; Object.keys(s.pics).length ? (s.made ? adjust() : setup()) : add(); }),
+    btn("Remove", () => { scans = scans.filter((x) => x !== s); start(); })));
+  $("start").replaceChildren(header("Scan"), el("div", { className: "wrap" }, el("div", { className: "cards" }, ...cards), el("h3", { textContent: "Recent and unfinished" }), ...recent));
+  show("start");
+}
+
+/* ---- add ---- */
+function add() {
+  const m = METHODS[scan.method];
+  const need = m.slots.filter(([n, must]) => must && !scan.pics[n]).length;
+  const slots = m.slots.map(([name, must]) => {
+    const p = scan.pics[name];
+    const pic = el("div", { className: "pic" }, p ? el(p.video ? "video" : "img", { src: p.url, controls: !!p.video }) : el("span", { textContent: must ? "Needed" : "Optional" }));
+    const file = el("input", { type: "file", accept: m.video ? "video/*" : "image/*", hidden: true, onchange: () => file.files[0] && take(name, file.files[0]) });
+    const checks = el("div", { className: "checks" }, ...(p?.checks || []).map(([how, text]) => el("div", { className: how, textContent: text })));
+    return el("div", { className: "slot" + (p ? " full" : "") }, el("b", { textContent: name }), pic, checks, file,
+      el("div", { className: "tools" }, btn(p ? "Change" : "Choose file", () => file.click()), btn("Use camera", () => useCamera(name)),
+        !m.video && !p && btn("Example", () => example(name)), p && btn("Remove", () => { delete scan.pics[name]; add(); })));
+  });
+  const go = btn(m.video ? "Make model" : "Set up →", () => (m.video ? made() : setup()), "main");
+  go.disabled = need > 0 || Object.values(scan.pics).some((p) => p.checks?.some(([how]) => how === "bad"));
+  $("add").replaceChildren(header(m.name, () => { keep(); start(); }), el("div", { className: "wrap" }, el("p", { textContent: m.say }), el("div", { className: "slots" }, ...slots), go));
+  show("add");
+}
+
+async function take(name, file) {
+  const url = URL.createObjectURL(file), video = file.type.startsWith("video");
+  scan.pics[name] = { url, video, checks: [["warn", "Checking…"]], ...place() };
+  add();
+  const checks = await (video ? checkVideo(url) : checkImage(url)).catch(() => [["bad", "This file cannot be read."]]);
+  if (scan.pics[name]?.url === url) { scan.pics[name].checks = checks; add(); }
+}
+const place = () => ({ x: 0, y: 0, size: 100, turn: 0, flip: false, crop: [0, 0, 0, 0] });
+
+/* light and sharpness of a picture or a frame, and how plain its border is */
+function measure(source, w, h) {
+  const c = el("canvas", { width: 200, height: Math.max(1, Math.round((200 * h) / w)) }), g = c.getContext("2d");
+  g.drawImage(source, 0, 0, c.width, c.height);
+  const { data } = g.getImageData(0, 0, c.width, c.height), W = c.width, H = c.height;
+  const grey = (i) => (data[4 * i] + data[4 * i + 1] + data[4 * i + 2]) / 3;
+  let light = 0, edges = [], border = [];
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+    const i = y * W + x, v = grey(i);
+    light += v; edges.push(Math.abs(4 * v - grey(i - 1) - grey(i + 1) - grey(i - W) - grey(i + W)));
+    if (x < 6 || y < 6 || x > W - 7 || y > H - 7) border.push(v);
+  }
+  edges.sort((a, b) => b - a);
+  const mean = border.reduce((a, b) => a + b, 0) / border.length;
+  return { light: light / edges.length, sharp: edges[Math.floor(edges.length / 50)], spread: Math.sqrt(border.reduce((a, b) => a + (b - mean) ** 2, 0) / border.length) };
+}
+async function checkImage(url) {
+  const img = el("img", { src: url });
+  await img.decode();
+  const m = measure(img, img.naturalWidth, img.naturalHeight), long = Math.max(img.naturalWidth, img.naturalHeight);
+  return [
+    long >= 800 ? ["", "Big enough"] : ["warn", "Small picture: detail will be lost"],
+    m.light > 45 ? ["", "Light enough"] : ["warn", "Dark"],
+    m.sharp > 25 ? ["", "Sharp"] : ["warn", "Looks blurred"],
+    ...(scan.method === "relief" ? [] : [m.spread < 18 ? ["", "Plain background"] : ["warn", "Busy background: you will cut it out by hand"]]),
+  ];
+}
+async function checkVideo(url) {
+  const v = el("video", { src: url, muted: true, preload: "auto" });
+  await new Promise((done, bad) => { v.onloadeddata = done; v.onerror = bad; });
+  let long = v.duration;
+  if (!isFinite(long)) { v.currentTime = 1e7; await new Promise((done) => (v.onseeked = done)); long = v.duration; }
+  const seen = [];
+  for (let i = 0; i < 12; i++) {
+    await new Promise((done) => { v.onseeked = done; v.currentTime = (long * (i + 0.5)) / 12; });
+    seen.push(measure(v, v.videoWidth, v.videoHeight));
+  }
+  const sharp = seen.filter((m) => m.sharp > 20).length, light = seen.reduce((a, m) => a + m.light, 0) / seen.length;
+  return [
+    long >= 8 ? ["", `${Math.round(long)} seconds long`] : ["bad", "Too short to go round the object"],
+    Math.max(v.videoWidth, v.videoHeight) >= 1000 ? ["", "Fine enough"] : ["warn", "Low resolution"],
+    light > 45 ? ["", "Light enough"] : ["bad", "Too dark"],
+    sharp >= 9 ? ["", `${sharp} of 12 frames sharp`] : ["warn", `Only ${sharp} of 12 frames sharp`],
+    ["warn", "Printed page and way round: not checked in this mock"],
+  ];
+}
+function useCamera(name) {
+  const m = METHODS[scan.method], video = el("video", { autoplay: true, muted: true, playsInline: true, style: "width:100%;max-height:65vh;background:#000" });
+  const stop = () => { camera?.getTracks().forEach((t) => t.stop()); camera = null; add(); };
+  let rec = null, parts = [];
+  const go = btn(m.video ? "Start recording" : "Take picture", () => {
+    if (!camera) return;
+    if (!m.video) {
+      const c = el("canvas", { width: video.videoWidth, height: video.videoHeight });
+      c.getContext("2d").drawImage(video, 0, 0);
+      c.toBlob((b) => { stop(); take(name, b); });
+    } else if (!rec) {
+      rec = new MediaRecorder(camera); rec.ondataavailable = (e) => parts.push(e.data);
+      rec.onstop = () => { const b = new Blob(parts, { type: rec.mimeType }); stop(); take(name, b); };
+      rec.start(); go.textContent = "Stop recording";
+    } else rec.stop();
+  }, "main");
+  const say = el("p", { textContent: "Waiting for the camera…" });
+  $("add").replaceChildren(header("Camera: " + name, stop), el("div", { className: "wrap" }, video, say, go));
+  navigator.mediaDevices?.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 } } })
+    .then((s) => { camera = s; video.srcObject = s; say.textContent = ""; })
+    .catch(() => (say.textContent = "No camera here. Go back and choose a file."));
+  if (!navigator.mediaDevices) say.textContent = "No camera here. Go back and choose a file.";
+}
+function example(name) {
+  const shape = name === "Side" || name === "Other side" ? '<path d="M20 260v-40h60l20-60 10-60 40-30 40 30-5 45 120 15 45 70v30z"/><rect x="10" y="262" width="360" height="30"/>'
+    : name === "Top" || name === "Bottom" ? '<rect x="90" y="10" width="110" height="280" rx="30"/>'
+    : '<path d="M95 70q50-60 100 0l20 80-30 10 20 100H85l20-100-30-10z"/><rect x="70" y="262" width="150" height="30"/>';
+  const wide = name === "Side" || name === "Other side" ? 380 : 290;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${wide}" height="300" fill="#8a5a3b">${shape}</svg>`;
+  scan.pics[name] = { url: "data:image/svg+xml," + encodeURIComponent(svg), checks: [["", "Example picture"]], ...place() };
+  add();
+}
+
+/* ---- the world ---- */
+const VIEWS = { "3d": null, Front: [0, 0], Side: [0, -90], Top: [-90, 0] };
+const FACE = { ZX: "Front", ZY: "Side", XY: "Top" };
+function turnScene() {
+  const [a, b] = VIEWS[view] || orbit;
+  $("scene").style.transform = `rotateX(${a}deg) rotateY(${b}deg)`;
+}
+function picture(p) {
+  const i = el("img", { src: p.url, draggable: false });
+  i.style.transform = `translate(calc(-50% + ${p.x}px), calc(-50% + ${p.y}px)) rotate(${p.turn}deg) scale(${(p.flip ? -1 : 1) * p.size / 100}, ${p.size / 100})`;
+  i.style.clipPath = `inset(${p.crop.map((c) => c + "%").join(" ")})`;
+  return i;
+}
+const PLANE = { ZX: "translateZ(-150px)", ZY: "translateX(-210px) rotateY(90deg)", XY: "translateY(160px) rotateX(90deg)" };
+function drawWorld(stage) {
+  const m = METHODS[scan.method], scene = $("scene");
+  scene.replaceChildren();
+  if (stage === "setup") for (const axis of ["ZX", "ZY", "XY"]) {
+    const names = Object.keys(scan.pics).filter((n) => m.planes[n] === axis);
+    if (!names.length) continue;
+    const name = names.includes(sel) ? sel : names[0];
+    const plane = el("div", { className: "plane" + (name === sel ? " sel" : "") }, el("b", { textContent: `${name} (${axis})` }), picture(scan.pics[name]));
+    // (seen face on, the plane stands in the middle)
+    plane.style.transform = view === "3d" ? PLANE[axis] : axis === "ZY" ? "rotateY(90deg)" : axis === "XY" ? "rotateX(90deg)" : "";
+    if (view !== "3d" && FACE[axis] !== view) plane.style.display = "none";
+    plane.dataset.name = name;
+    if (axis !== "XY") scan.guides.forEach((y, k) => { const g = el("div", { className: "guide" }); g.style.top = y + "px"; g.dataset.guide = k; plane.append(g); });
+    scene.append(plane);
+  } else {
+    // a stand-in for the made part: a block with the pictures on its faces
+    const [w, h, d] = scan.method === "relief" ? [220, 260, 30] : scan.method === "sketch" ? [220, 20, 220] : [170, 250, 240];
+    const front = scan.pics.Front || scan.pics.Picture, side = scan.pics.Side;
+    const face = (wd, ht, t, pic, tone) => { const f = el("div"); f.style.cssText = `width:${wd}px;height:${ht}px;left:${-wd / 2}px;top:${-ht / 2}px;transform:${t};background:${pic ? `url("${pic.url}") center/100% 100% ` : ""}${tone};border:1px solid #0003`; return f; };
+    const box = el("div", { className: "box" },
+      face(w, h, `translateZ(${d / 2}px)`, front, "#c9c9cd"), face(w, h, `rotateY(180deg) translateZ(${d / 2}px)`, null, "#b4b4b8"),
+      face(d, h, `rotateY(90deg) translateZ(${w / 2}px)`, side, "#bcbcc0"), face(d, h, `rotateY(-90deg) translateZ(${w / 2}px)`, side, "#bcbcc0"),
+      face(w, d, `rotateX(90deg) translateZ(${h / 2}px)`, null, "#dcdce0"), face(w, d, `rotateX(-90deg) translateZ(${h / 2}px)`, null, "#aaaaae"));
+    box.style.cssText = "position:absolute;transform-style:preserve-3d";
+    scene.append(box);
+  }
+  turnScene();
+}
+function viewButtons(stage) {
+  $("views").replaceChildren(...Object.keys(VIEWS).map((v) => btn(v === "3d" ? "3D" : v, () => {
+    view = v;
+    // (face on, the picture on the facing plane is the one in hand)
+    const planes = METHODS[scan.method].planes, facing = Object.keys(scan.pics).filter((n) => FACE[planes[n]] === v);
+    if (stage === "setup" && facing.length && !facing.includes(sel)) { sel = facing[0]; return setup(); }
+    viewButtons(stage); drawWorld(stage);
+  }, v === view ? "on" : "")));
+}
+let drag = null, stageNow = "setup";
+$("world").addEventListener("pointerdown", (e) => {
+  if (e.target.closest(".views")) return;
+  const guide = e.target.dataset.guide, plane = e.target.closest(".plane.sel");
+  drag = guide !== undefined ? { guide: +guide } : e.target.tagName === "IMG" && plane && view !== "3d" ? { pic: scan.pics[plane.dataset.name] } : { orbit: true };
+  if (e.target.tagName === "IMG" && view === "3d") { const p = e.target.closest(".plane"); if (p && p.dataset.name !== sel) { sel = p.dataset.name; setup(); } }
+  drag.x = e.clientX; drag.y = e.clientY;
+  $("world").setPointerCapture(e.pointerId);
+});
+$("world").addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (drag.guide !== undefined) { scan.guides[drag.guide] += dy; drawWorld("setup"); }
+  else if (drag.pic) { drag.pic.x += dx; drag.pic.y += dy; drawWorld("setup"); }
+  else { if (view !== "3d") { orbit = [...VIEWS[view]]; view = "3d"; viewButtons(stageNow); drawWorld(stageNow); } orbit = [Math.max(-89, Math.min(30, orbit[0] - dy * 0.4)), orbit[1] + dx * 0.4]; turnScene(); }
+});
+$("world").addEventListener("pointerup", () => (drag = null));
+
+/* ---- the panel ---- */
+function panel(title, body, foot) {
+  $("panel").replaceChildren(el("h2", {}, el("span", { textContent: title }), btn("✕", () => { keep(); model(); })), el("div", { className: "body" }, ...body), el("div", { className: "foot" }, ...foot));
+}
+const slider = (label, value, min, max, change) => [el("label", { textContent: label }), el("input", { type: "range", min, max, value, oninput: (e) => change(+e.target.value) })];
+function keep() { if (scan && !scans.includes(scan) && Object.keys(scan.pics).length) scans.unshift(scan); }
+function drop() { if (!scan.made) scans = scans.filter((s) => s !== scan); model(); }
+
+function setup() {
+  stageNow = "setup";
+  const m = METHODS[scan.method], names = Object.keys(scan.pics);
+  if (!names.includes(sel)) sel = names[0];
+  const p = scan.pics[sel], redraw = () => drawWorld("setup");
+  const sides = ["Top crop", "Right crop", "Bottom crop", "Left crop"].flatMap((label, i) => slider(label, p.crop[i], 0, 45, (v) => { p.crop[i] = v; redraw(); }));
+  panel(m.name + " · set up", [
+    el("div", { className: "tools" }, ...names.map((n) => btn(n, () => { sel = n; if (view !== "3d") view = FACE[m.planes[n]]; setup(); }, n === sel ? "on" : ""))),
+    el("p", { textContent: "Choose a picture, then face its plane to drag it." }),
+    ...slider("Size", p.size, 20, 250, (v) => { p.size = v; redraw(); }),
+    ...slider("Turn", p.turn, -45, 45, (v) => { p.turn = v; redraw(); }),
+    ...sides,
+    el("div", { className: "tools" }, btn("Mirror", () => { p.flip = !p.flip; redraw(); }), btn("Reset picture", () => { Object.assign(p, place()); setup(); }),
+      m.slots.length > 1 && btn("Add height line", () => { scan.guides.push(0); redraw(); }), m.slots.length > 1 && btn("Clear lines", () => { scan.guides = []; redraw(); })),
+  ], [btn("Change pictures", add), btn("Cancel", drop), btn("Make", made, "main")]);
+  $("badge").textContent = "Mock: pictures are only placed, nothing is computed";
+  $("hint").textContent = "Drag empty space to turn. Face on, drag the picture or a line.";
+  viewButtons("setup"); show("work"); drawWorld("setup");
+}
+function made() {
+  const m = METHODS[scan.method];
+  keep();
+  if (m.video) { scan.state = "Making the model: step 1 of 8"; scan.made = true; return start(); }
+  scan.made = true; scan.state = "Not applied"; view = "3d"; adjust();
+}
+function adjust() {
+  stageNow = "made";
+  const m = METHODS[scan.method];
+  panel(m.name + " · adjust", [
+    ...m.sliders.flatMap((s) => slider(s, scan.values[s] ?? 50, 0, 100, (v) => (scan.values[s] = v))),
+    el("label", { textContent: "Tools that need the photo" }),
+    el("div", { className: "tools" }, ...(scan.method === "relief" ? ["Edit lines", "Repair shapes"] : ["Edit cut-out"]).map((t) => btn(t, (e) => e.target.classList.toggle("on")))),
+    el("p", { textContent: "Brush and chisels are the app's Sculpt tool, after Apply." }),
+    el("p", { textContent: "Closing with ✕ keeps this scan under Recent." }),
+  ], [btn(m.video ? "Change video" : "Set up", m.video ? add : setup), btn("Cancel", drop), btn("Apply", () => { scan.state = "In the model"; scan.inModel = true; model(); }, "main")]);
+  $("badge").textContent = "Stand-in part: not a real result";
+  $("hint").textContent = "Drag to turn.";
+  viewButtons("made"); show("work"); drawWorld("made");
+}
+/* ---- the model, with History on the left ---- */
+function model() {
+  camera?.getTracks().forEach((t) => t.stop()); camera = null;
+  stageNow = "made";
+  const parts = scans.filter((s) => s.inModel);
+  const history = el("div", { className: "hist" }, ...parts.map((s) => btn(`⛶  ${s.name}: edit`, () => { scan = s; adjust(); })));
+  panel("History", [parts.length ? history : el("p", { textContent: "Nothing yet. Make a scan and press Apply." })], [btn("Sculpt", () => {}), btn("Scan…", start, "main")]);
+  $("panel").querySelector("h2 button").remove();
+  $("badge").textContent = "Your model"; $("hint").textContent = "A scan in History opens again with its pictures and settings.";
+  scan = parts[0] || { method: "relief", pics: {}, guides: [] };
+  view = "3d"; viewButtons("made"); show("work");
+  if (parts.length) drawWorld("made"); else $("scene").replaceChildren();
+}
+start();
+</script>
+</html>

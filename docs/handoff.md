@@ -13164,3 +13164,7 @@ design has yet gone from a plate into the app or onto a machine. Nothing decided
 ## Handoff 3572 — 2026-12-30
 
 The lighter copy drawn while the view moves is finer (`in_4041`): the mug’s 401,254 triangles become 168,516 (were 123,994); meshes up to 200,000 are drawn in full. Counted in node; not run in a browser.
+
+## Handoff 3573 — 2026-12-30
+
+`in_4042`: `prototypes/scan-shell/index.html`, a clickable mock of `q_scan_unified`. Its script was syntax-checked only; not run in a browser. The app is unchanged.

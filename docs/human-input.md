@@ -17428,3 +17428,8 @@ Sent with the two sphinx pictures and an empty project file.
 To "Should the view be smoother while rotating, even if it turns a bit slower?": a finer copy of a large mesh while the view moves.
 
 > Make rotating smoother
+
+## in_4042 — 2026-12-30 — directive
+Answering whether to build a clickable mock of the new scan screens.
+
+> Build the mock
