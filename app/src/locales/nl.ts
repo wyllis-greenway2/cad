@@ -7430,4 +7430,7 @@ export const NL: Record<string, string> = {
   "Sharp": "Scherp",
   "Rough preview": "Ruwe voorvertoning",
   "The page is not being found: show more of it.": "Vel niet gevonden: toon er meer van.",
+  "Fit surface": "Vlak passend maken",
+  "Keep one surface per stroke": "Eén vlak per streek",
+  "Curved sheet": "Gebogen vlak",
 };

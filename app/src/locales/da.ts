@@ -7430,4 +7430,7 @@ export const DA: Record<string, string> = {
   "Sharp": "Skarpt",
   "Rough preview": "Groft eksempel",
   "The page is not being found: show more of it.": "Siden findes ikke: vis mere af den.",
+  "Fit surface": "Tilpas flade",
+  "Keep one surface per stroke": "Én flade pr. strøg",
+  "Curved sheet": "Buet flade",
 };

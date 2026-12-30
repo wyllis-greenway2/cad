@@ -12977,4 +12977,8 @@ Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on
 
 ## Handoff 3528 — 2026-12-30
 
-`in_3995`: the palette window is gone; bar buttons as Sculpt's (tool, brush, colour with 16 recent colours and stickers, picture, see-shape, exit). A live sticker or cage fades to show the shape, and a toggle does it any time. Stickers are averaged down to what the mesh can hold (little visible difference in the test). A 5x finer mesh was only slightly sharper and took 7 s to enter against 2.6 s. Proposed, not decided: keep paint as a texture instead of a colour per mesh point. Run headless on the statue; the last fade value (0.4) not re-run.
+`in_3995`: the Fit surface brush is in Sculpt (rewritten from `prototypes/fit-brush/`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** the brush itself, in a browser or in Node. No tests. (Typecheck here reports only `scandepthserver.ts` not finding `onnxruntime-node`, not installed in this container; not from this change.)
+
+## Handoff 3529 — 2026-12-30
+
+`in_3996`: the palette window is gone; bar buttons as Sculpt's (tool, brush, colour with 16 recent colours and stickers, picture, see-shape, exit). A live sticker or cage fades to show the shape, and a toggle does it any time. Stickers are averaged down to what the mesh can hold (little visible difference in the test). A 5x finer mesh was only slightly sharper and took 7 s to enter against 2.6 s. Proposed, not decided: keep paint as a texture instead of a colour per mesh point. Run headless on the statue; the last fade value (0.4) not re-run.

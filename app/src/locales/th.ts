@@ -7430,4 +7430,7 @@ export const TH: Record<string, string> = {
   "Sharp": "คมชัด",
   "Rough preview": "ตัวอย่างคร่าวๆ",
   "The page is not being found: show more of it.": "หากระดาษไม่พบ ให้เห็นกระดาษมากขึ้น",
+  "Fit surface": "ปรับเข้าผิว",
+  "Keep one surface per stroke": "หนึ่งผิวต่อหนึ่งการลาก",
+  "Curved sheet": "แผ่นโค้ง",
 };

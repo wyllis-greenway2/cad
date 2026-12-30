@@ -7430,4 +7430,7 @@ export const DE: Record<string, string> = {
   "Sharp": "Scharf",
   "Rough preview": "Grobe Vorschau",
   "The page is not being found: show more of it.": "Blatt wird nicht gefunden: mehr davon zeigen.",
+  "Fit surface": "Fläche anpassen",
+  "Keep one surface per stroke": "Eine Fläche je Strich",
+  "Curved sheet": "Gewölbte Fläche",
 };
