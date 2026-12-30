@@ -12774,4 +12774,7 @@ Second phone scan after the fixes works (numbers in `prototypes/scan-fresh/fit/R
 
 ## Handoff 3485 — 2026-12-30
 
+Read iStock's licence (asked in chat): bought photos cannot go into a catalog that hands them on (`docs/catalog/renaissance_sources.md`).
+`www.istockphoto.com` added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
+
 `in_3954`: paint is a History step (`paintBody`, `scene.bodyPaint`, packed in `paint/compiler/keep.ts`), drafted after each stroke, drawn over the body by `view.setCoats`. Copies and mirrors do not carry it; exports do not either. Read checks only; saving and reopening has not been tried.
