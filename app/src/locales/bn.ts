@@ -7447,4 +7447,8 @@ export const BN: Record<string, string> = {
   "Fit surface": "পৃষ্ঠ মেলান",
   "Keep one surface per stroke": "প্রতি টানে একটিই পৃষ্ঠ রাখুন",
   "Curved sheet": "বাঁকা পাত",
+  "Ridge": "শৈলশিরা",
+  "Roundness": "গোলভাব",
+  "Ridge: drag further along it": "শৈলশিরা: এর বরাবর আরও টানুন",
+  "Ridge: no two sides meet under the drag": "শৈলশিরা: টানের নিচে দুটি পাশ মেলেনি",
 };

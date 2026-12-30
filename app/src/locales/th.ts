@@ -7447,4 +7447,8 @@ export const TH: Record<string, string> = {
   "Fit surface": "ปรับเข้าผิว",
   "Keep one surface per stroke": "หนึ่งผิวต่อหนึ่งการลาก",
   "Curved sheet": "แผ่นโค้ง",
+  "Ridge": "สัน",
+  "Roundness": "ความมน",
+  "Ridge: drag further along it": "สัน: ลากตามให้ยาวขึ้น",
+  "Ridge: no two sides meet under the drag": "สัน: ไม่มีสองด้านมาบรรจบใต้เส้นลาก",
 };

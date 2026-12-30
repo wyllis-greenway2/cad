@@ -7447,4 +7447,8 @@ export const ID: Record<string, string> = {
   "Fit surface": "Paskan permukaan",
   "Keep one surface per stroke": "Satu permukaan per sapuan",
   "Curved sheet": "Lembar lengkung",
+  "Ridge": "Punggung",
+  "Roundness": "Kebulatan",
+  "Ridge: drag further along it": "Punggung: seret lebih jauh sepanjangnya",
+  "Ridge: no two sides meet under the drag": "Punggung: tak ada dua sisi yang bertemu di sini",
 };

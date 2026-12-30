@@ -7447,4 +7447,8 @@ export const NL: Record<string, string> = {
   "Fit surface": "Vlak passend maken",
   "Keep one surface per stroke": "Eén vlak per streek",
   "Curved sheet": "Gebogen vlak",
+  "Ridge": "Richel",
+  "Roundness": "Rondheid",
+  "Ridge: drag further along it": "Richel: sleep er verder langs",
+  "Ridge: no two sides meet under the drag": "Richel: hier komen geen twee kanten samen",
 };

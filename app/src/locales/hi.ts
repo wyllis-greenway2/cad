@@ -7447,4 +7447,8 @@ export const HI: Record<string, string> = {
   "Fit surface": "सतह फ़िट करें",
   "Keep one surface per stroke": "हर स्ट्रोक में एक ही सतह",
   "Curved sheet": "घुमावदार चादर",
+  "Ridge": "उभरी धार",
+  "Roundness": "गोलाई",
+  "Ridge: drag further along it": "धार: इसके साथ और आगे खींचें",
+  "Ridge: no two sides meet under the drag": "धार: खींचने के नीचे दो पहलू नहीं मिलते",
 };

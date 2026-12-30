@@ -7447,4 +7447,8 @@ export const ZHTW: Record<string, string> = {
   "Fit surface": "貼合曲面",
   "Keep one surface per stroke": "每一筆保持同一曲面",
   "Curved sheet": "彎曲面片",
+  "Ridge": "脊線",
+  "Roundness": "圓度",
+  "Ridge: drag further along it": "脊線：請沿著它拖得更長",
+  "Ridge: no two sides meet under the drag": "脊線：拖動處沒有兩個相交的面",
 };

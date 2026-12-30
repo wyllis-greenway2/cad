@@ -7447,4 +7447,8 @@ export const CS: Record<string, string> = {
   "Fit surface": "Přilnout k ploše",
   "Keep one surface per stroke": "Jedna plocha na tah",
   "Curved sheet": "Zakřivený list",
+  "Ridge": "Hřeben",
+  "Roundness": "Zaoblení",
+  "Ridge: drag further along it": "Hřeben: táhněte po něm dál",
+  "Ridge: no two sides meet under the drag": "Hřeben: pod tahem se nestýkají dvě strany",
 };

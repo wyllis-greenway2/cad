@@ -7447,4 +7447,8 @@ export const SV: Record<string, string> = {
   "Fit surface": "Passa in yta",
   "Keep one surface per stroke": "En yta per drag",
   "Curved sheet": "Krökt yta",
+  "Ridge": "Ås",
+  "Roundness": "Rundning",
+  "Ridge: drag further along it": "Ås: dra längre längs den",
+  "Ridge: no two sides meet under the drag": "Ås: inga två sidor möts under draget",
 };

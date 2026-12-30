@@ -3238,6 +3238,8 @@ function sculptInput(raw: RawInput): boolean {
   }
   if (sculptStroke.hold && sculptStroke.moved < 3) sculptJob.abort(); else sculptJob.end(); // (a grab not drawn anywhere is nothing done)
   sculptStroke = null; sculptPress = null; sculptDraw(); keepDraft();
+  const unridged = sculptJob.why?.(); // (a ridge is worked only now, so only now can it be said that there was none)
+  if (unridged) say(unridged === "short" ? "Ridge: drag further along it" : "Ridge: no two sides meet under the drag");
   if (raw.device === "touch") { sculptPointer = null; sculptRingOff(); }
   return true;
 }

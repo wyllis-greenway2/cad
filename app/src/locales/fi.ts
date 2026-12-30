@@ -7447,4 +7447,8 @@ export const FI: Record<string, string> = {
   "Fit surface": "Sovita pinta",
   "Keep one surface per stroke": "Yksi pinta per veto",
   "Curved sheet": "Kaareva pinta",
+  "Ridge": "Harjanne",
+  "Roundness": "Pyöreys",
+  "Ridge: drag further along it": "Harjanne: vedä pidemmälle sitä pitkin",
+  "Ridge: no two sides meet under the drag": "Harjanne: vedon alla ei kohtaa kaksi sivua",
 };

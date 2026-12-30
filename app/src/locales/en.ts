@@ -7447,4 +7447,8 @@ export const EN: readonly string[] = [
   "Fit surface",
   "Keep one surface per stroke",
   "Curved sheet",
+  "Ridge",
+  "Roundness",
+  "Ridge: drag further along it",
+  "Ridge: no two sides meet under the drag",
 ];

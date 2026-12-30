@@ -7447,4 +7447,8 @@ export const TR: Record<string, string> = {
   "Fit surface": "Yüzeye oturt",
   "Keep one surface per stroke": "Her darbede tek yüzey",
   "Curved sheet": "Eğri yüzey",
+  "Ridge": "Sırt",
+  "Roundness": "Yuvarlaklık",
+  "Ridge: drag further along it": "Sırt: boyunca daha uzun sürükleyin",
+  "Ridge: no two sides meet under the drag": "Sırt: sürüklenen yerde iki yüz birleşmiyor",
 };

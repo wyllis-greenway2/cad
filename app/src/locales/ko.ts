@@ -7447,4 +7447,8 @@ export const KO: Record<string, string> = {
   "Fit surface": "곡면 맞춤",
   "Keep one surface per stroke": "획마다 한 곡면 유지",
   "Curved sheet": "휘어진 면",
+  "Ridge": "능선",
+  "Roundness": "둥글기",
+  "Ridge: drag further along it": "능선: 더 길게 끌어 주세요",
+  "Ridge: no two sides meet under the drag": "능선: 끈 자리에 만나는 두 면이 없습니다",
 };

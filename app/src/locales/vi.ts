@@ -7447,4 +7447,8 @@ export const VI: Record<string, string> = {
   "Fit surface": "Khớp bề mặt",
   "Keep one surface per stroke": "Một bề mặt mỗi nét",
   "Curved sheet": "Tấm cong",
+  "Ridge": "Gờ",
+  "Roundness": "Độ tròn",
+  "Ridge: drag further along it": "Gờ: kéo dài hơn dọc theo nó",
+  "Ridge: no two sides meet under the drag": "Gờ: không có hai mặt giao nhau dưới nét kéo",
 };

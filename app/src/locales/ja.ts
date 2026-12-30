@@ -7447,4 +7447,8 @@ export const JA: Record<string, string> = {
   "Fit surface": "面をフィット",
   "Keep one surface per stroke": "1ストロークで1つの面",
   "Curved sheet": "曲面シート",
+  "Ridge": "稜線",
+  "Roundness": "丸み",
+  "Ridge: drag further along it": "稜線：もっと長くなぞってください",
+  "Ridge: no two sides meet under the drag": "稜線：なぞった所で2面が交わっていません",
 };

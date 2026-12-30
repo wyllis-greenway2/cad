@@ -17261,3 +17261,8 @@ Asked which to build next, chisel cuts or background textures.
 To N turning to the nearest straight view: a button for it in the bar, doing the same as N.
 
 > Okay now can we make it so that we have a singular icon bottom in the center middle of the screen that goes normally in the operation button flow that is for normal ling? And can we have it special, the N and that button are basically tied they do the same thing. And they either normal to whatever surface you have selected if applicable, or then normal to the nearest world plane you are normal to if nothing is selected.
+
+## in_4009 — 2026-12-30 — approval
+Asked whether ridge mode (tried on the test page) should go into the Sculpt tool.
+
+> Add it to Sculpt

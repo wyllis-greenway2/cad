@@ -7447,4 +7447,8 @@ export const DA: Record<string, string> = {
   "Fit surface": "Tilpas flade",
   "Keep one surface per stroke": "Én flade pr. strøg",
   "Curved sheet": "Buet flade",
+  "Ridge": "Ryg",
+  "Roundness": "Rundhed",
+  "Ridge: drag further along it": "Ryg: træk længere langs den",
+  "Ridge: no two sides meet under the drag": "Ryg: ingen to sider mødes under trækket",
 };

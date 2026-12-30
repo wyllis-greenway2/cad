@@ -13028,3 +13028,7 @@ check_i18n, check_words pass. Not run.
 ## Handoff 3539 — 2026-12-30
 
 The Normal to button is in the bottom bar all the while the model is shown; it, N and the ring’s item are `squareUp` (`interaction/control/modal.ts`) (`in_4008`). Not run in a browser, no test written or run; tests that expect the old “select a plane or a face first” message are out of date.
+
+## Handoff 3540 — 2026-12-30
+
+`in_4009`: Ridge is in Sculpt's Fit surface brush (rewritten from `prototypes/fit-brush/ridge.js`, with one row snapped to the spine and folded triangles undone). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** the app's ridge code, in a browser or Node. No tests.

@@ -7447,4 +7447,8 @@ export const PL: Record<string, string> = {
   "Fit surface": "Dopasuj powierzchnię",
   "Keep one surface per stroke": "Jedna powierzchnia na pociągnięcie",
   "Curved sheet": "Zakrzywiony płat",
+  "Ridge": "Grzbiet",
+  "Roundness": "Zaokrąglenie",
+  "Ridge: drag further along it": "Grzbiet: przeciągnij dalej wzdłuż",
+  "Ridge: no two sides meet under the drag": "Grzbiet: pod ruchem nie stykają się dwie strony",
 };

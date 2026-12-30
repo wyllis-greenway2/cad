@@ -7447,4 +7447,8 @@ export const ZH: Record<string, string> = {
   "Fit surface": "贴合曲面",
   "Keep one surface per stroke": "每一笔保持同一曲面",
   "Curved sheet": "弯曲面片",
+  "Ridge": "脊线",
+  "Roundness": "圆度",
+  "Ridge: drag further along it": "脊线：请沿着它拖得更长",
+  "Ridge: no two sides meet under the drag": "脊线：拖动处没有两个相交的面",
 };
