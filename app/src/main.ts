@@ -2717,6 +2717,7 @@ function inHand(): Hand | null {
 // Spray paint (`dec_spray_paint`), all of it in `paint/` (its README says how to take it out)
 const paint = createPaint({
   session: () => state.session, scene: () => scene(state.session), selection: () => selection(state.session), camera: () => state.cam, size: () => view.size(),
+  origin: () => { const r = host.getBoundingClientRect(); return [r.left, r.top]; },
   show: (mesh) => { view.setPainted(mesh); dirty = true; },
   recolour: (ids, colors) => { view.recolourPainted(ids, colors); },
   listOpen: () => menu.open || ring.open,

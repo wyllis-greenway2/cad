@@ -176,11 +176,26 @@ export function spray(into: Uint8Array, p: Patch, colour: Rgb, strength: number,
   }
 }
 
-/** The sticker laid on the patch, turned by `angle`. */
-export function paste(into: Uint8Array, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number): void {
+/** Where a corner's colour is taken from, in radii of the picture (its own place, unless the picture is pulled out of shape). */
+export type Warp = (x: number, y: number) => [number, number];
+
+/** A stroke's paint: each corner goes towards `colour` by the opacity times how much the stroke has covered it. `build` adds up, as an airbrush does; else passing again adds nothing. */
+export function lay(into: Uint8Array, p: Patch, before: ReadonlyMap<number, Rgb>, cover: Map<number, number>, colour: Rgb, opacity: number, soft: number, build: boolean): void {
+  for (let n = 0; n < p.ids.length; n++) {
+    const i = p.ids[n]!, f = falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft), c = cover.get(i) ?? 0;
+    const now = build ? 1 - (1 - c) * (1 - 0.25 * f) : Math.max(c, f), was = before.get(i)!;
+    cover.set(i, now);
+    for (let k = 0; k < 3; k++) into[3 * i + k] = Math.round(was[k]! + (colour[k]! - was[k]!) * opacity * now);
+  }
+}
+
+/** The sticker laid on the patch, `radius` mm from its middle to its rim, turned by `angle`. */
+export function paste(into: Uint8Array, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number, radius: number = p.radius, warp?: Warp): void {
   const c = Math.cos(angle), s = Math.sin(angle), { size, data } = stamp;
   for (let n = 0; n < p.ids.length; n++) {
-    const x = p.x[n]! / p.radius, y = p.y[n]! / p.radius;
+    let x = p.x[n]! / radius, y = p.y[n]! / radius;
+    if (warp) [x, y] = warp(x, y);
+    if (x * x + y * y >= 1) continue;
     // (the picture turns by `angle` anticlockwise: the place is turned back to find what lands on it)
     const u = Math.min(size - 1, Math.max(0, ((c * x + s * y) / 2 + 0.5) * (size - 1))), v = Math.min(size - 1, Math.max(0, (0.5 - (c * y - s * x) / 2) * (size - 1)));
     const u0 = Math.floor(u), v0 = Math.floor(v), u1 = Math.min(size - 1, u0 + 1), v1 = Math.min(size - 1, v0 + 1), fu = u - u0, fv = v - v0;
@@ -188,6 +203,33 @@ export function paste(into: Uint8Array, p: Patch, stamp: Stamp, angle: number, s
     const mix = (k: number): number => (at(u0, v0, k) * (1 - fu) + at(u1, v0, k) * fu) * (1 - fv) + (at(u0, v1, k) * (1 - fu) + at(u1, v1, k) * fu) * fv;
     const a = strength * falloff(Math.hypot(x, y), soft) * (mix(3) / 255), i = 3 * p.ids[n]!;
     for (let k = 0; k < 3; k++) into[i + k] = Math.round(into[i + k]! + (mix(k) - into[i + k]!) * a);
+  }
+}
+
+// ---------- the cage: a net of points over a picture, pulled to reshape it ----------
+
+/** `pull` holds `n * n` moves (x, y, in radii) of a net laid evenly over -1..1; between them the move runs smoothly (Catmull-Rom). */
+export function cageWarp(n: number, pull: Float32Array): Warp {
+  const at = (i: number, j: number, k: number): number => pull[2 * (Math.max(0, Math.min(n - 1, j)) * n + Math.max(0, Math.min(n - 1, i))) + k]!;
+  const curve = (a: number, b: number, c: number, d: number, t: number): number => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+  const move = (x: number, y: number): [number, number] => {
+    const gx = ((Math.max(-1, Math.min(1, x)) + 1) / 2) * (n - 1), gy = ((Math.max(-1, Math.min(1, y)) + 1) / 2) * (n - 1);
+    const i = Math.min(n - 2, Math.floor(gx)), j = Math.min(n - 2, Math.floor(gy)), u = gx - i, v = gy - j;
+    const one = (k: number): number => { const row = (r: number): number => curve(at(i - 1, r, k), at(i, r, k), at(i + 1, r, k), at(i + 2, r, k), u); return curve(row(j - 1), row(j), row(j + 1), row(j + 2), v); };
+    return [one(0), one(1)];
+  };
+  // (the colour that lands here comes from the place the net carried here: found by stepping back twice)
+  return (x, y) => { let [dx, dy] = move(x, y); [dx, dy] = move(x - dx, y - dy); return [x - dx, y - dy]; };
+}
+
+/** Paint already there, reshaped by the cage: `g` holds it as it was. Beyond `radius` nothing moves. */
+export function reshape(s: Skin, g: Grab, radius: number, warp: Warp): void {
+  const p = g.patch;
+  for (let n = 0; n < p.ids.length; n++) {
+    const x = p.x[n]! / radius, y = p.y[n]! / radius;
+    if (Math.abs(x) >= 1 || Math.abs(y) >= 1) continue;
+    const [u, v] = warp(x, y), colour = sample(g, u * radius, v * radius);
+    if (colour) s.C.set(colour.map(Math.round), 3 * p.ids[n]!);
   }
 }
 
@@ -236,26 +278,28 @@ export function grab(s: Skin, patch: Patch, brush: number): Grab {
   return { patch, picture, brush };
 }
 
+/** The held picture's colour at a place of the patch (mm), or nothing where it has none. */
+function sample({ patch, picture }: Grab, x: number, y: number): Rgb | null {
+  const R = patch.radius, gx = ((x / R + 1) / 2) * (GRID - 1), gy = ((y / R + 1) / 2) * (GRID - 1), x0 = Math.floor(gx), y0 = Math.floor(gy);
+  const out: Rgb = [0, 0, 0];
+  let sum = 0;
+  for (const [i, j] of [[x0, y0], [x0 + 1, y0], [x0, y0 + 1], [x0 + 1, y0 + 1]] as const) {
+    if (i < 0 || j < 0 || i >= GRID || j >= GRID || picture[3 * (j * GRID + i)]! < 0) continue;
+    const w = (1 - Math.abs(gx - i)) * (1 - Math.abs(gy - j)) + 1e-6;
+    for (let c = 0; c < 3; c++) out[c]! += w * picture[3 * (j * GRID + i) + c]!;
+    sum += w;
+  }
+  return sum ? [out[0] / sum, out[1] / sum, out[2] / sum] : null;
+}
+
 /** The held paint drawn `dx, dy` (mm, in the patch's ways): most at the spot, nothing at the brush's rim, and never so far that it folds over itself. */
 export function drawOut(s: Skin, g: Grab, dx: number, dy: number): void {
-  const { patch, picture, brush } = g, R = patch.radius;
+  const { patch, brush } = g;
   const far = Math.hypot(dx, dy), most = 0.6 * brush, k = far > most ? most / far : 1;
-  const sample = (x: number, y: number): Rgb | null => {
-    const gx = ((x / R + 1) / 2) * (GRID - 1), gy = ((y / R + 1) / 2) * (GRID - 1), x0 = Math.floor(gx), y0 = Math.floor(gy);
-    const out: Rgb = [0, 0, 0];
-    let sum = 0;
-    for (const [i, j] of [[x0, y0], [x0 + 1, y0], [x0, y0 + 1], [x0 + 1, y0 + 1]] as const) {
-      if (i < 0 || j < 0 || i >= GRID || j >= GRID || picture[3 * (j * GRID + i)]! < 0) continue;
-      const w = (1 - Math.abs(gx - i)) * (1 - Math.abs(gy - j)) + 1e-6;
-      for (let c = 0; c < 3; c++) out[c]! += w * picture[3 * (j * GRID + i) + c]!;
-      sum += w;
-    }
-    return sum ? [out[0] / sum, out[1] / sum, out[2] / sum] : null;
-  };
   for (let n = 0; n < patch.ids.length; n++) {
     const x = patch.x[n]!, y = patch.y[n]!, t = Math.hypot(x, y) / brush;
     if (t >= 1) continue;
-    const w = (1 - t * t) ** 2, colour = sample(x - dx * k * w, y - dy * k * w);
+    const w = (1 - t * t) ** 2, colour = sample(g, x - dx * k * w, y - dy * k * w);
     if (colour) s.C.set(colour.map(Math.round), 3 * patch.ids[n]!);
   }
 }

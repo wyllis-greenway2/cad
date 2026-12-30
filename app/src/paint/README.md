@@ -2,7 +2,8 @@
 
 A tool in hand (`interaction/inhand.ts`) that paints colours and pieces of pictures onto one body. `start.ts` is the
 wiring, `compiler/skin.ts` the surface and what is done to its colours, `ui/palette.ts` the window of the palette,
-`ui/picture.ts` the picture over the whole window.
+`ui/picture.ts` the picture over the whole window,
+`ui/handles.ts` the points of the cage.
 
 The paint is kept only while the page is open: it is in no History step, no saved file and no export, and it shows only
 while the tool is in hand.

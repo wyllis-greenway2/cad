@@ -8,7 +8,9 @@ import { sculptTarget } from "../interaction/sculpt.ts";
 import { basis, projector, type Camera } from "../interaction/camera.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
-import { blend, drawOut, grab, hitSkin, paste, patchAt, skinOf, spray, type Grab, type Hit, type Patch, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
+import { blend, cageWarp, drawOut, grab, hitSkin, lay, paste, patchAt, reshape, skinOf, spray, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
+import { createHandles } from "./ui/handles.ts";
+import { onPress, textButton } from "../ui/look.ts";
 import { SIZE, createPalette } from "./ui/palette.ts";
 
 export const PAINT_ID = "tool:paint";
@@ -21,6 +23,8 @@ export interface PaintHost {
   selection(): readonly Ref[];
   camera(): Camera;
   size(): { w: number; h: number };
+  /** where the view stands on the page */
+  origin(): [number, number];
   /** draw this in place of the model (`null`: the model again) */
   show(mesh: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array } | null): void;
   /** these corners have these colours now */
@@ -36,14 +40,28 @@ const BASE: [number, number, number] = [205, 204, 200];
 const TEAL = [0, 190, 180];
 
 interface Change { ids: Int32Array; before: Uint8Array; after: Uint8Array }
-interface Job { body: string; skin: Skin; opened: Uint8Array; done: Change[]; undone: Change[] }
-type Stroke = { id: number; x: number; y: number; touched: Map<number, [number, number, number]>; grab?: Grab; hit?: Hit };
+interface Job { body: string; skin: Skin; opened: Uint8Array; done: Change[]; undone: Change[]; /** the mean length of a triangle's side, mm: no brush is finer */ fine: number }
+type Stroke = { id: number; x: number; y: number; touched: Map<number, Colour>; cover: Map<number, number>; grab?: Grab; hit?: Hit };
+/** A sticker just put down, or a piece of the paint held in a cage: it can still be moved, sized, turned and pulled, until it is set. */
+interface Live {
+  hit: Hit; right: V3; radius: number; angle: number; size: number; n: number; pull: Float32Array;
+  patch: Patch; before: Uint8Array;
+  /** the sticker; without one it is the paint under the cage */
+  stamp: Stamp | null; held?: Grab; opacity: number; soft: number;
+}
+type Drag = { id: number; point: number } | { id: number; point: null; off: [number, number] };
 
 export function createPaint(host: PaintHost) {
   let job: Job | null = null;
   let stroke: Stroke | null = null;
   let press: RawInput | null = null;
   let stamp: Stamp | null = null;
+  let live: Live | null = null;
+  let drag: Drag | null = null;
+  const handles = createHandles(document.body);
+  const setButton = textButton("Set sticker", {}); // i18n:ok experimental paint tool
+  setButton.style.display = "none"; setButton.style.flex = "none"; setButton.style.whiteSpace = "nowrap";
+  onPress(setButton, () => { commit(); cursor(); });
   let pointer: [number, number] | null = null;
   let under: number[] = []; // (the corners the cursor has coloured on the screen, not on the skin)
   let ctrl = false, turning = false;
@@ -52,10 +70,10 @@ export function createPaint(host: PaintHost) {
   const kept = new Map<string, Skin>();
 
   const palette = createPalette(document.body, {
-    changed: () => cursor(),
+    changed: () => follow(),
     exit: () => close(),
     open: () => void openPicture(),
-    copied: (s) => { stamp = s; cursor(); },
+    copied: (s) => { commit(); stamp = s; cursor(); },
   });
   addEventListener("blur", () => { ctrl = turning = false; });
 
@@ -85,7 +103,9 @@ export function createPaint(host: PaintHost) {
     // (painted before, and the body as it was then: the paint goes on)
     const was = kept.get(target.body);
     if (was && was.P.length === skin.P.length && was.P.every((v, i) => Math.abs(v - skin.P[i]!) < 1e-3)) skin = was;
-    job = { body: target.body, skin, opened: skin.C.slice(), done: [], undone: [] };
+    let long = 0;
+    for (let t = 0; t < skin.T.length; t += 3) long += Math.hypot(skin.P[3 * skin.T[t]!]! - skin.P[3 * skin.T[t + 1]!]!, skin.P[3 * skin.T[t]! + 1]! - skin.P[3 * skin.T[t + 1]! + 1]!, skin.P[3 * skin.T[t]! + 2]! - skin.P[3 * skin.T[t + 1]! + 2]!);
+    job = { body: target.body, skin, opened: skin.C.slice(), done: [], undone: [], fine: long / Math.max(1, skin.T.length / 3) };
     host.show({ vertices: skin.P, normals: skin.N, triangles: skin.T, colors: skin.C });
     under = []; seen = null;
     palette.show();
@@ -101,7 +121,7 @@ export function createPaint(host: PaintHost) {
   function radiusAt(at: V3): number {
     const pj = projector(host.camera(), host.size().w, host.size().h), side = basis(host.camera()).right;
     const a = pj.project(at), b = pj.project([at[0] + side[0], at[1] + side[1], at[2] + side[2]]);
-    return palette.choice.size / Math.max(1e-6, Math.hypot(b[0] - a[0], b[1] - a[1]));
+    return Math.max(0.9 * job!.fine, palette.choice.size / Math.max(1e-6, Math.hypot(b[0] - a[0], b[1] - a[1]))); // (finer than the triangles it would miss every corner)
   }
   const patchUnder = (hit: Hit, scale = 1): Patch => patchAt(job!.skin, hit, basis(host.camera()).right as V3, radiusAt(hit.at) * scale);
 
@@ -115,9 +135,9 @@ export function createPaint(host: PaintHost) {
     if (hit) {
       const c = palette.choice, p = patchUnder(hit);
       shown = skin.C.slice();
-      if (!stroke) {
+      if (!stroke && !live) {
         if (c.tool === "sticker" && stamp) paste(shown, p, stamp, c.angle, c.strength, c.soft);
-        else if (c.tool === "spray") spray(shown, p, c.colour, 0.45, c.soft);
+        else if (c.tool === "spray") spray(shown, p, c.colour, Math.min(0.45, c.strength), c.soft);
       }
       const rim = p.radius * Math.max(0.03, Math.min(0.2, 2.5 / c.size));
       for (let n = 0; n < p.ids.length; n++) {
@@ -130,6 +150,128 @@ export function createPaint(host: PaintHost) {
     host.redraw();
   }
 
+  // ---------- what was just put down: moved, pulled, then set ----------
+
+  const colourAt = (i: number): Colour => { const C = job!.skin.C; return [C[3 * i]!, C[3 * i + 1]!, C[3 * i + 2]!]; };
+  const restore = (l: Live): void => { l.patch.ids.forEach((i, n) => job!.skin.C.set(l.before.subarray(3 * n, 3 * n + 3), 3 * i)); };
+  const keep = (patch: Patch): Uint8Array => { const b = new Uint8Array(3 * patch.ids.length); patch.ids.forEach((i, n) => b.set(job!.skin.C.subarray(3 * i, 3 * i + 3), 3 * n)); return b; };
+  /** The patch round the live one's spot, wide enough for a pull beyond its rim. */
+  const spread = (hit: Hit, right: V3, radius: number): Patch => patchAt(job!.skin, hit, right, radius * 1.7);
+
+  function render(l: Live): void {
+    restore(l);
+    const warp = cageWarp(l.n, l.pull);
+    if (l.stamp) paste(job!.skin.C, l.patch, l.stamp, l.angle, l.opacity, l.soft, l.radius, warp);
+    else reshape(job!.skin, l.held!, l.radius, warp);
+    host.recolour(l.patch.ids, job!.skin.C);
+    net();
+    host.redraw();
+  }
+  function place(hit: Hit, sticker: Stamp | null): void {
+    const c = palette.choice, right = basis(host.camera()).right as V3, radius = radiusAt(hit.at), patch = spread(hit, right, radius);
+    const n = sticker ? 4 : 5;
+    live = { hit, right, radius, angle: c.angle, size: c.size, n, pull: new Float32Array(2 * n * n), patch, before: keep(patch), stamp: sticker, opacity: c.strength, soft: c.soft };
+    if (!sticker) live.held = grab(job!.skin, patch, radius);
+    setButton.style.display = "inline-flex";
+    render(live);
+  }
+  function rehome(l: Live, hit: Hit, radius: number): void {
+    restore(l);
+    host.recolour(l.patch.ids, job!.skin.C);
+    l.hit = hit; l.radius = radius; l.patch = spread(hit, l.right, radius); l.before = keep(l.patch);
+    if (!l.stamp) l.held = grab(job!.skin, l.patch, radius);
+    render(l);
+  }
+  /** Set: it is paint from now on, one step of Undo. */
+  function commit(): void {
+    const l = live;
+    live = null; drag = null;
+    setButton.style.display = "none"; handles.hide();
+    if (!l || !job) return;
+    const changed: number[] = [];
+    l.patch.ids.forEach((i, n) => { const c = colourAt(i); if (c.some((v, k) => v !== l.before[3 * n + k])) changed.push(n); });
+    if (!changed.length) return;
+    const ids = Int32Array.from(changed, (n) => l.patch.ids[n]!), before = new Uint8Array(3 * ids.length), after = new Uint8Array(3 * ids.length);
+    changed.forEach((n, m) => { before.set(l.before.subarray(3 * n, 3 * n + 3), 3 * m); after.set(colourAt(l.patch.ids[n]!), 3 * m); });
+    push({ ids, before, after });
+  }
+  function discard(): void {
+    const l = live;
+    if (!l || !job) return;
+    restore(l);
+    host.recolour(l.patch.ids, job.skin.C);
+    live = null; drag = null;
+    setButton.style.display = "none"; handles.hide();
+    cursor();
+  }
+  /** The palette was changed: what is still live follows its size, turn, opacity and edge; another tool sets it. */
+  function follow(): void {
+    const c = palette.choice, l = live;
+    if (l) {
+      if (c.tool !== (l.stamp ? "sticker" : "cage")) commit();
+      else if (l.stamp) {
+        l.angle = c.angle; l.opacity = c.strength; l.soft = c.soft;
+        const size = c.size / l.size;
+        l.size = c.size;
+        if (size !== 1) rehome(l, l.hit, l.radius * size); else render(l);
+      }
+    }
+    cursor();
+  }
+
+  // the net's points: where each stands (mm from the live one's middle), on the surface, on the page
+  const rest = (l: Live, k: number): [number, number] => [-1 + (2 * (k % l.n)) / (l.n - 1), -1 + (2 * Math.floor(k / l.n)) / (l.n - 1)];
+  const movable = (l: Live, i: number, j: number): boolean => !!l.stamp || (i > 0 && j > 0 && i < l.n - 1 && j < l.n - 1); // (the paint's cage keeps its rim, so it joins what is round it)
+  function onPage(l: Live, k: number): [number, number] | null {
+    const [bx, by] = rest(l, k), x = (bx + l.pull[2 * k]!) * l.radius, y = (by + l.pull[2 * k + 1]!) * l.radius, p = l.patch;
+    let best = -1, near = (0.35 * l.radius) ** 2;
+    for (let n = 0; n < p.ids.length; n++) { const d = (p.x[n]! - x) ** 2 + (p.y[n]! - y) ** 2; if (d < near) { near = d; best = n; } }
+    if (best < 0) return null;
+    const i = 3 * p.ids[best]!, P = job!.skin.P, at = projector(host.camera(), host.size().w, host.size().h).project([P[i]!, P[i + 1]!, P[i + 2]!]), o = host.origin();
+    return [at[0] + o[0], at[1] + o[1]];
+  }
+  function net(): void {
+    const l = live;
+    if (!l) return handles.hide();
+    handles.show(Array.from({ length: l.n * l.n }, (_, k) => onPage(l, k)), l.n, (i, j) => movable(l, i, j));
+  }
+  /** The patch's flat place under a point of the view, in radii; null off the patch. */
+  function flatAt(l: Live, x: number, y: number): [number, number] | null {
+    const hit = rayAt(x, y);
+    if (!hit) return null;
+    const P = job!.skin.P, p = l.patch;
+    let best = -1, near = (4 * job!.fine) ** 2;
+    for (let n = 0; n < p.ids.length; n++) { const i = 3 * p.ids[n]!, d = (P[i]! - hit.at[0]) ** 2 + (P[i + 1]! - hit.at[1]) ** 2 + (P[i + 2]! - hit.at[2]) ** 2; if (d < near) { near = d; best = n; } }
+    return best < 0 ? null : [p.x[best]! / l.radius, p.y[best]! / l.radius];
+  }
+  /** A press while something is live: on a point of the net, or on it; false when it is neither. */
+  function takeHold(id: number, x: number, y: number): boolean {
+    const l = live!, o = host.origin();
+    for (let k = 0; k < l.n * l.n; k++) {
+      if (!movable(l, k % l.n, Math.floor(k / l.n))) continue;
+      const at = onPage(l, k);
+      if (at && Math.hypot(at[0] - o[0] - x, at[1] - o[1] - y) < 14) { drag = { id, point: k }; return true; }
+    }
+    const flat = flatAt(l, x, y);
+    if (!flat || Math.hypot(...flat) > 1) return false;
+    const middle = projector(host.camera(), host.size().w, host.size().h).project(l.hit.at);
+    drag = { id, point: null, off: [middle[0] - x, middle[1] - y] };
+    return true;
+  }
+  function pullTo(x: number, y: number): void {
+    const l = live!, d = drag!;
+    if (d.point === null) { // (the whole of it, moved)
+      const hit = rayAt(x + d.off[0], y + d.off[1]);
+      if (hit) rehome(l, hit, l.radius);
+      return;
+    }
+    const flat = flatAt(l, x, y);
+    if (!flat) return;
+    const base = rest(l, d.point);
+    for (let k = 0; k < 2; k++) l.pull[2 * d.point + k] = Math.max(-0.7, Math.min(0.7, flat[k]! - base[k]!));
+    render(l);
+  }
+
   // ---------- strokes ----------
 
   /** Remember what these corners were before the stroke first touched them. */
@@ -137,12 +279,18 @@ export function createPaint(host: PaintHost) {
     const C = job!.skin.C;
     for (const i of ids) if (!s.touched.has(i)) s.touched.set(i, [C[3 * i]!, C[3 * i + 1]!, C[3 * i + 2]!]);
   }
+  function push(change: Change): void {
+    job!.done.push(change);
+    if (job!.done.length > 100) job!.done.shift();
+    job!.undone = [];
+    kept.set(job!.body, job!.skin);
+  }
   function dab(s: Stroke, x: number, y: number): void {
     const hit = rayAt(x, y), c = palette.choice;
     if (!hit) return;
     const p = patchUnder(hit);
     note(s, p.ids);
-    if (c.tool === "spray") spray(job!.skin.C, p, c.colour, 0.35 * c.strength, c.soft);
+    if (c.tool === "spray") lay(job!.skin.C, p, s.touched, s.cover, c.colour, c.strength, c.soft, c.build);
     else if (c.tool === "blend") blend(job!.skin, p, c.strength, c.soft);
     host.recolour(p.ids, job!.skin.C);
   }
@@ -153,10 +301,7 @@ export function createPaint(host: PaintHost) {
     const C = job.skin.C, ids = Int32Array.from(s.touched.keys()), before = new Uint8Array(3 * ids.length), after = new Uint8Array(3 * ids.length);
     ids.forEach((i, n) => { before.set(s.touched.get(i)!, 3 * n); after.set(C.subarray(3 * i, 3 * i + 3), 3 * n); });
     if (!keep) { write(ids, before); return; }
-    job.done.push({ ids, before, after });
-    if (job.done.length > 100) job.done.shift();
-    job.undone = [];
-    kept.set(job.body, job.skin);
+    push({ ids, before, after });
   }
   function write(ids: Int32Array, from: Uint8Array): void {
     ids.forEach((i, n) => job!.skin.C.set(from.subarray(3 * n, 3 * n + 3), 3 * i));
@@ -164,7 +309,8 @@ export function createPaint(host: PaintHost) {
     host.redraw();
   }
   function step(which: "undo" | "redo"): void {
-    if (!job || stroke) return;
+    if (!job || stroke || drag) return;
+    if (live) { if (which === "undo") return discard(); commit(); } // (Undo takes away what is still live)
     const change = (which === "undo" ? job.done : job.undone).pop();
     if (!change) return;
     (which === "undo" ? job.undone : job.done).push(change);
@@ -174,6 +320,12 @@ export function createPaint(host: PaintHost) {
 
   function begin(raw: Extract<RawInput, { id: number }>): boolean {
     const hit = rayAt(raw.x, raw.y), c = palette.choice;
+    if (live) {
+      if (takeHold(raw.id, raw.x, raw.y)) { press = raw; return true; }
+      if (!hit) return false; // (beside the model: the view turns, and it stays live)
+      commit(); // (a press elsewhere sets it, and does what a press does)
+      cursor();
+    }
     if (!hit) return false; // (beside the model: the view turns)
     if (c.tool === "pick" || raw.mods.alt) {
       const i = 3 * hit.corner, C = job!.skin.C;
@@ -183,15 +335,11 @@ export function createPaint(host: PaintHost) {
       return true;
     }
     if (c.tool === "sticker" && !stamp) { host.say("Paint: first press on the picture to copy a sticker"); palette.raise(true); return true; } // i18n:ok experimental paint tool
-    press = raw;
-    stroke = { id: raw.id, x: raw.x, y: raw.y, touched: new Map() };
     host.recolour(under, job!.skin.C); under = [];
-    if (c.tool === "sticker") {
-      const p = patchUnder(hit);
-      note(stroke, p.ids);
-      paste(job!.skin.C, p, stamp!, c.angle, c.strength, c.soft);
-      host.recolour(p.ids, job!.skin.C);
-    } else if (c.tool === "stretch") {
+    if (c.tool === "sticker" || c.tool === "cage") { place(hit, c.tool === "sticker" ? stamp : null); return true; }
+    press = raw;
+    stroke = { id: raw.id, x: raw.x, y: raw.y, touched: new Map(), cover: new Map() };
+    if (c.tool === "stretch") {
       const p = patchUnder(hit, 2);
       note(stroke, p.ids);
       stroke.grab = grab(job!.skin, p, p.radius / 2);
@@ -216,7 +364,7 @@ export function createPaint(host: PaintHost) {
       drawOut(job!.skin, s.grab, p.x[best]!, p.y[best]!);
       host.recolour(p.ids, job!.skin.C);
     } else if (c.tool === "spray" || c.tool === "blend") {
-      const gap = Math.max(3, c.size * 0.25), far = Math.hypot(x - s.x, y - s.y), steps = Math.min(12, Math.floor(far / gap));
+      const gap = Math.max(1.5, c.size * 0.3), far = Math.hypot(x - s.x, y - s.y), steps = Math.min(30, Math.floor(far / gap));
       for (let i = 1; i <= steps; i++) dab(s, s.x + ((x - s.x) * i) / steps, s.y + ((y - s.y) * i) / steps);
       if (steps) { s.x = x; s.y = y; }
     }
@@ -235,6 +383,10 @@ export function createPaint(host: PaintHost) {
       const px = raw.dy * [1, 33, 300][raw.unit]!;
       if (turning) {
         if (px) palette.choice.angle = wrapped(palette.choice.angle + (Math.sign(px) * Math.PI) / 36);
+        pointer = [raw.x, raw.y];
+        palette.refresh();
+        follow();
+        return true;
       } else {
         if (!raw.mods.ctrl) ctrl = false;
         if (!ctrl) return false;
@@ -242,16 +394,18 @@ export function createPaint(host: PaintHost) {
       }
       pointer = [raw.x, raw.y];
       palette.refresh();
-      cursor();
+      follow();
       return true;
     }
     if (raw.kind === "key") {
       if (!raw.down || listOpen) return false;
       if (raw.mods.ctrl && (raw.key.toLowerCase() === "z" || raw.key.toLowerCase() === "y")) { step(raw.key.toLowerCase() === "y" || raw.mods.shift ? "redo" : "undo"); return true; }
-      return raw.key === "Delete" || raw.key === "Backspace";
+      if (raw.key === "Delete" || raw.key === "Backspace") { discard(); return true; }
+      return false;
     }
     if (raw.kind === "leave") { pointer = null; cursor(); return false; }
     if (raw.kind !== "down" && raw.kind !== "move" && raw.kind !== "up" && raw.kind !== "cancel") return false;
+    if (drag && raw.id !== drag.id) { drag = null; if (press) host.gesture(press); press = null; return false; }
     if (stroke && raw.id !== stroke.id) { // (a second finger: it was not a stroke, and the two are the view's)
       finish(false);
       pointer = null; cursor();
@@ -266,10 +420,12 @@ export function createPaint(host: PaintHost) {
     }
     if (raw.kind === "move") {
       pointer = [raw.x, raw.y];
-      if (stroke) move(stroke, raw.x, raw.y);
+      if (drag) pullTo(raw.x, raw.y);
+      else if (stroke) move(stroke, raw.x, raw.y);
       cursor();
-      return !!stroke;
+      return !!(stroke || drag);
     }
+    if (drag) { drag = null; press = null; cursor(); return true; }
     if (!stroke) return false;
     finish(true);
     if (raw.device === "touch") pointer = null;
@@ -279,6 +435,7 @@ export function createPaint(host: PaintHost) {
   const wrapped = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
 
   function close(): void {
+    commit();
     job = null; stroke = null; press = null; pointer = null; under = []; turning = false;
     palette.hide();
     host.show(null);
@@ -286,6 +443,7 @@ export function createPaint(host: PaintHost) {
   }
   function cancel(): void {
     if (!job) return;
+    commit();
     if (job.done.length && !confirm(LEAVE)) return;
     job.skin.C.set(job.opened);
     close();
@@ -299,19 +457,19 @@ export function createPaint(host: PaintHost) {
     done: () => { close(); return true; },
     cancel,
     drop: () => { kept.clear(); close(); },
-    changed: () => !!job?.done.length,
+    changed: () => !!job?.done.length || !!live,
     step,
-    canStep: () => ({ undo: !!job?.done.length, redo: !!job?.undone.length }),
-    busy: () => !!stroke,
+    canStep: () => ({ undo: !!job?.done.length || !!live, redo: !!job?.undone.length }),
+    busy: () => !!stroke || !!drag,
     input,
   };
 
   return {
-    els: palette.els,
+    els: [...palette.els, setButton],
     open,
     hand,
     get active(): boolean { return !!job; },
     /** each frame: the view turned or zoomed, and the circle keeps its size on the screen */
-    sync(): void { if (job && host.camera() !== seen) { seen = host.camera(); cursor(); } },
+    sync(): void { if (job && host.camera() !== seen) { seen = host.camera(); cursor(); net(); } },
   };
 }
