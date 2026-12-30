@@ -115,7 +115,7 @@ removes it. How they are found and shaped is the AI's.
 **Local server** (`in_3988`): the depth is read by the server the app is served from, with the browser to fall back on, over an exchange a real
 server can take over later. The sealed frame is left as it is.
 
-**Upright, and tidied** (`in_3996`): the photo and the panel stand on the ZX plane facing the front; the less used rows are under **More**, none
+**Upright, and tidied** (`in_3997`): the photo and the panel stand on the ZX plane facing the front; the less used rows are under **More**, none
 removed. Which rows are the less used is the AI's.
 
 ## Rationale

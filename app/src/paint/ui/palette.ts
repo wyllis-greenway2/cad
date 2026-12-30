@@ -1,12 +1,13 @@
-// The paint tool's palette (`dec_spray_paint`): tools, colours, the recent ones, a picture to cut stickers from, and sliders. A window of the left, where the History list stands; its button and the one that
-// leaves painting stand in the bar.
-import { BAR_BTN, textButton, onPress } from "../../ui/look.ts";
-import { panelShell, panelTitle } from "../../ui/panelkit.ts";
-import { C, SPACE } from "../../shared/style.ts";
+// The paint tool's controls (`dec_spray_paint`), laid out as Sculpt's are (`ui/sculptbar.ts`): round buttons in the operation bar, each opening a card above it. The tool, the brush's settings,
+// the colour (with the ones used before, stickers among them), the picture to copy from, and a switch that lets the shape show through the paint.
+import { BAR_BTN, cardCss, onPress, roundButton, textButton } from "../../ui/look.ts";
+import { iconSvg } from "../../ui/icons.ts";
+import { C, LAYER, SHADOW, SPACE, fontOf } from "../../shared/style.ts";
 import { createViewer } from "./picture.ts";
 
 export type PaintTool = "spray" | "sticker" | "cage" | "stretch" | "blend" | "pick";
 export type Effect = "fill" | "age" | "light" | "fade";
+type Sticker = { size: number; data: Uint8ClampedArray };
 export interface Choice {
   /** which places the paint favours, -1 the hollows .. 0 all alike .. 1 the raised ones */
   depth: number;
@@ -22,10 +23,21 @@ export interface Choice {
   spread: number;
   /** how far the sticker is turned, radians anticlockwise */
   angle: number;
+  /** the paint is faded and the body lit from the side, so that its shape is what is seen */
+  see: boolean;
 }
 
-const TOOLS: [PaintTool, string][] = [["spray", "Spray"], ["sticker", "Sticker"], ["cage", "Cage"], ["stretch", "Stretch"], ["blend", "Blend"], ["pick", "Pick"]]; // i18n:ok experimental paint tool, translated if it is kept
+const TOOLS: [id: PaintTool, icon: string, name: string, what: string][] = [
+  ["spray", "spray", "Spray", "Paint in the colour in hand"], // i18n:ok experimental paint tool
+  ["sticker", "paintSticker", "Sticker", "Lay a piece of a picture on"], // i18n:ok experimental paint tool
+  ["cage", "paintCage", "Cage", "Pull a net to stretch paint"], // i18n:ok experimental paint tool
+  ["stretch", "paintStretch", "Stretch", "Drag paint along the surface"], // i18n:ok experimental paint tool
+  ["blend", "paintBlend", "Blend", "Smear colours together"], // i18n:ok experimental paint tool
+  ["pick", "paintPick", "Pick", "Take a colour off the model"], // i18n:ok experimental paint tool
+];
 const SWATCHES = ["#000000", "#ffffff", "#7f7f7f", "#c0392b", "#e67e22", "#f1c40f", "#27ae60", "#16a085", "#2980b9", "#8e44ad", "#d98c8c", "#f3d3b5", "#e0ac7e", "#b9825a", "#7a4a2b", "#d4af37"];
+/** how many colours and stickers used before are kept */
+const KEPT = 16;
 
 const hex = (c: readonly number[]): string => "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
 const rgb = (h: string): [number, number, number] => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)) as [number, number, number];
@@ -35,48 +47,61 @@ const BRUSHES: [name: string, size: number, soft: number, opacity: number, build
 
 export const SIZE = { least: 1, most: 220, start: 40 };
 
-export function createPalette(host: HTMLElement, say: { effect(which: Effect): void; changed(): void; open(): void; exit(): void; copied(stamp: { size: number; data: Uint8ClampedArray }): void }) {
+export function createPalette(host: HTMLElement, say: { effect(which: Effect): void; changed(): void; open(): void; exit(): void; copied(stamp: Sticker): void }) {
   // (each tool keeps its own strength and edge: a sticker goes on in full colour with a clean rim)
   const worked: Record<PaintTool, [strength: number, soft: number]> = { spray: [0.8, 0.4], sticker: [1, 0.06], cage: [1, 0], stretch: [1, 0], blend: [0.6, 0.5], pick: [1, 0] };
   const choice: Choice = {
-    tool: "spray", colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, depth: 0, spread: 0.35,
+    tool: "spray", colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, depth: 0, spread: 0.35, see: false,
     get strength() { return worked[this.tool][0]; }, set strength(v) { worked[this.tool][0] = v; },
     get soft() { return worked[this.tool][1]; }, set soft(v) { worked[this.tool][1] = v; },
   };
-  let recent: string[] = [];
+  /** used before, the latest first: a colour, or a sticker with its small picture */
+  let recent: { key: string; sticker?: Sticker }[] = [];
   let picture: HTMLCanvasElement | null = null;
 
   const el = (tag: string, css: string, ...kids: (Node | string)[]): HTMLElement => { const e = document.createElement(tag); e.style.cssText = css; e.append(...kids); return e; };
   const row = (...kids: Node[]): HTMLElement => el("div", `display:flex;flex-wrap:wrap;align-items:center;gap:${SPACE.close};margin-top:${SPACE.close}`, ...kids);
+  const lit = (e: HTMLElement, on: boolean): void => { e.setAttribute("aria-pressed", String(on)); e.style.outline = on ? `2px solid ${C.teal}` : "none"; };
 
-  const card = panelShell(host, "paint", () => raise(false)); // (the corner's cross lowers it; painting goes on)
-  card.setAttribute("data-paint-palette", "");
-  card.addEventListener("pointermove", (e) => e.stopPropagation());
-
-  // in the bar: the palette up or down, and the way out of painting
-  const lift = textButton("Palette", {}), exit = textButton("Exit paint", {}); // i18n:ok experimental paint tool
-  for (const b of [lift, exit]) { b.style.display = "none"; b.style.flex = "none"; b.style.whiteSpace = "nowrap"; }
-  onPress(lift, () => raise(card.style.display === "none"));
-  onPress(exit, () => say.exit());
-
-  const toolButtons = TOOLS.map(([tool, name]) => { const b = textButton(name, {}); onPress(b, () => { choice.tool = tool; refresh(); say.changed(); }); return [tool, b] as const; });
-  const now = el("div", `width:${BAR_BTN}px;height:${BAR_BTN}px;border-radius:50%;border:2px solid ${C.teal};flex:none`);
-  const swatch = (colour: string): HTMLElement => {
-    const b = el("div", `width:24px;height:24px;border-radius:6px;background:${colour};border:1px solid ${C.line};cursor:pointer`);
-    onPress(b, () => { setColour(rgb(colour)); if (choice.tool !== "spray") choice.tool = "spray"; refresh(); say.changed(); });
+  const panel = (...kids: Node[]): HTMLDivElement => {
+    const p = document.createElement("div");
+    p.style.cssText = cardCss(`position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bar-h, 56px) + ${SPACE.loose});display:none;z-index:${LAYER.window};box-shadow:${SHADOW.frame};font:${fontOf("body")};width:320px;max-width:calc(100vw - 16px);max-height:70vh;overflow-y:auto;box-sizing:border-box;user-select:none;-webkit-user-select:none`);
+    for (const ev of ["pointerdown", "pointerup", "pointermove", "wheel", "click", "contextmenu"]) p.addEventListener(ev, (e) => e.stopPropagation()); // (the view behind does not take them)
+    p.append(...kids);
+    host.append(p);
+    return p;
+  };
+  const button = (icon: string, title: string, press: () => void): HTMLDivElement => {
+    const b = roundButton({ ...(icon ? { icon } : {}), size: BAR_BTN, tone: "light", title });
+    b.setAttribute("aria-label", title);
+    b.style.display = "none"; b.style.flex = "none";
+    onPress(b, press);
     return b;
   };
-  const own = document.createElement("input");
-  own.type = "color"; own.style.cssText = `width:40px;height:28px;padding:0;border:0;background:none`;
-  own.addEventListener("input", () => { setColour(rgb(own.value)); refresh(); say.changed(); });
-  own.addEventListener("change", () => remember(rgb(own.value)));
-  const recentRow = row();
 
+  // ---------- the tool ----------
+  const tools = TOOLS.map(([id, icon, name, what]) => {
+    const b = textButton("", {});
+    b.innerHTML = iconSvg(icon); // i18n:ok markup
+    b.append(el("span", "display:flex;flex-direction:column;align-items:flex-start;text-align:left", el("span", "", name), el("span", `color:${C.faded};font-size:12px`, what)));
+    b.style.cssText += `;display:flex;align-items:center;gap:${SPACE.row};justify-content:flex-start;width:100%;height:auto;margin-top:${SPACE.close}`;
+    onPress(b, () => { choice.tool = id; open(null); say.changed(); });
+    return { id, icon, name, b };
+  });
+  const effects = ([["fill", "Fill"], ["age", "Age"], ["light", "Top light"], ["fade", "Height fade"]] as [Effect, string][]).map(([which, name]) => { // i18n:ok experimental paint tool
+    const b = textButton(name, {});
+    onPress(b, () => { open(null); say.effect(which); });
+    return b;
+  });
+  const toolPanel = panel(...tools.map((x) => x.b), el("div", `margin-top:${SPACE.loose}`, "Whole model, at this opacity"), row(...effects)); // i18n:ok experimental paint tool
+
+  // ---------- the brush ----------
   const slider = (label: string, least: number, most: number, get: () => number, set: (v: number) => void): [HTMLElement, () => void] => {
     const input = document.createElement("input");
-    input.type = "range"; input.min = String(least); input.max = String(most); input.style.flex = "1";
+    input.type = "range"; input.min = String(least); input.max = String(most); input.style.cssText = `flex:1;accent-color:${C.teal}`;
     input.addEventListener("input", () => { set(Number(input.value)); say.changed(); });
-    const box = el("label", `display:flex;align-items:center;gap:${SPACE.close};flex:1 1 100%`, el("span", "min-width:56px", label), input);
+    input.addEventListener("pointerup", () => input.blur());
+    const box = el("label", `display:flex;align-items:center;gap:${SPACE.close};min-height:${BAR_BTN}px`, el("span", "min-width:72px", label), input);
     return [box, () => { input.value = String(Math.round(get())); }];
   };
   const sliders = [
@@ -84,57 +109,63 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     slider("Opacity", 1, 100, () => choice.strength * 100, (v) => { choice.strength = v / 100; }), // i18n:ok experimental paint tool
     slider("Soft edge", 0, 100, () => choice.soft * 100, (v) => { choice.soft = v / 100; }), // i18n:ok experimental paint tool
     slider("Turn", -180, 180, () => (choice.angle * 180) / Math.PI, (v) => { choice.angle = (v * Math.PI) / 180; }), // i18n:ok experimental paint tool
+    // (near the middle it rests on the middle: every place alike)
+    slider("Low / High", -100, 100, () => choice.depth * 100, (v) => { choice.depth = Math.abs(v) < 6 ? 0 : v / 100; }), // i18n:ok experimental paint tool
   ];
-
+  const [spreadBox, setSpread] = slider("Spread", 0, 100, () => choice.spread * 100, (v) => { choice.spread = v / 100; }); // i18n:ok experimental paint tool
   const brushes = BRUSHES.map(([name, size, soft, opacity, build]) => {
     const b = textButton(name, {});
     onPress(b, () => { choice.tool = "spray"; choice.size = size; choice.soft = soft; choice.strength = opacity; choice.build = build; refresh(); say.changed(); });
     return b;
   });
+  const brushPanel = panel(row(...brushes), ...sliders.map(([box]) => box), spreadBox);
 
-  // (near the middle it rests on the middle: every place alike)
-  const [depthBox, setDepth] = slider("Low / High", -100, 100, () => choice.depth * 100, (v) => { choice.depth = Math.abs(v) < 6 ? 0 : v / 100; }); // i18n:ok experimental paint tool
-  const [spreadBox, setSpread] = slider("Spread", 0, 100, () => choice.spread * 100, (v) => { choice.spread = v / 100; }); // i18n:ok experimental paint tool
-  const effects = ([["fill", "Fill"], ["age", "Age"], ["light", "Top light"], ["fade", "Height fade"]] as [Effect, string][]).map(([which, name]) => { // i18n:ok experimental paint tool
-    const b = textButton(name, {});
-    onPress(b, () => say.effect(which));
+  // ---------- the colour ----------
+  const disc = (css: string): HTMLElement => el("div", `width:26px;height:26px;border-radius:6px;border:1px solid ${C.line};cursor:pointer;box-sizing:border-box;${css}`);
+  const swatch = (colour: string): HTMLElement => {
+    const b = disc(`background:${colour}`);
+    onPress(b, () => { choice.colour = rgb(colour); if (choice.tool !== "spray") choice.tool = "spray"; refresh(); say.changed(); });
     return b;
-  });
-  const heading = (text: string): HTMLElement => el("div", `margin-top:${SPACE.loose}`, text);
-
+  };
+  const stickerSwatch = (key: string, sticker: Sticker): HTMLElement => {
+    const b = disc(`background:center / cover url(${key})`);
+    onPress(b, () => hold(sticker));
+    return b;
+  };
+  const own = document.createElement("input");
+  own.type = "color"; own.style.cssText = "width:40px;height:28px;padding:0;border:0;background:none";
+  own.addEventListener("input", () => { choice.colour = rgb(own.value); refresh(); say.changed(); });
+  own.addEventListener("change", () => remember(rgb(own.value)));
+  const recentRow = row();
   const openButton = textButton("Open picture…", {}); // i18n:ok experimental paint tool
   openButton.addEventListener("click", () => say.open()); // (on the click itself: a file window opens only from one)
-  const inHand = document.createElement("canvas");
-  inHand.width = inHand.height = 64;
-  inHand.style.cssText = `width:48px;height:48px;border-radius:50%;border:1px solid ${C.line};display:none`;
+  const colourPanel = panel(row(...SWATCHES.map(swatch), own), el("div", `margin-top:${SPACE.loose}`, "Recent"), recentRow, row(openButton)); // i18n:ok experimental paint tool
 
-  // the picture, with the brush's circle on it: a press cuts out what the circle holds
-  const board = el("div", `position:relative;margin-top:${SPACE.close};display:none;line-height:0;text-align:center`);
-  const shown = document.createElement("canvas");
-  shown.style.cssText = "max-width:100%;max-height:48vh;touch-action:none;cursor:crosshair";
-  const ring = el("div", `position:absolute;border:2px solid ${C.teal};border-radius:50%;pointer-events:none;display:none;box-sizing:border-box;box-shadow:0 0 0 1px #0008`);
-  board.append(shown, ring);
-  let over: [number, number] | null = null;
-  const drawRing = (): void => {
-    ring.style.display = over ? "block" : "none";
-    if (!over) return;
-    const a = shown.getBoundingClientRect(), b = board.getBoundingClientRect(), r = choice.size;
-    ring.style.left = `${over[0] - b.left - r}px`; ring.style.top = `${over[1] - b.top - r}px`; ring.style.width = ring.style.height = `${2 * r}px`;
-    void a;
-  };
-  shown.addEventListener("pointermove", (e) => { over = [e.clientX, e.clientY]; drawRing(); });
-  shown.addEventListener("pointerleave", () => { over = null; drawRing(); });
-  shown.addEventListener("wheel", (e) => {
-    if (!e.ctrlKey && !e.metaKey) return;
-    e.preventDefault();
-    choice.size = Math.max(SIZE.least, Math.min(SIZE.most, choice.size * Math.exp(-Math.max(-150, Math.min(150, e.deltaY)) * 0.0015)));
-    refresh(); drawRing();
-  }, { passive: false });
+  // ---------- the bar ----------
+  const panels = [toolPanel, brushPanel, colourPanel];
+  const opened = (p: HTMLDivElement): boolean => p.style.display !== "none";
+  const open = (which: HTMLDivElement | null): void => { for (const p of panels) p.style.display = p === which ? "block" : "none"; refresh(); };
+  const toggle = (p: HTMLDivElement) => (): void => open(opened(p) ? null : p);
+  const toolButton = button("spray", "Tools", toggle(toolPanel)); // i18n:ok experimental paint tool
+  const brushButton = button("paintbrush", "Brush settings", toggle(brushPanel)); // i18n:ok experimental paint tool
+  const colourButton = button("", "Colour", toggle(colourPanel)); // i18n:ok experimental paint tool
+  const colourNow = el("div", "width:60%;height:60%;border-radius:50%;box-shadow:0 0 0 1px #0004");
+  colourButton.append(colourNow);
+  const pictureButton = button("", "Picture, full screen", () => { open(null); if (picture) viewer.open(picture, choice.tool === "pick" ? "pick" : "sticker"); }); // i18n:ok experimental paint tool
+  const thumb = document.createElement("canvas");
+  thumb.width = thumb.height = 48; thumb.style.cssText = "width:70%;height:70%;border-radius:4px";
+  pictureButton.append(thumb);
+  const seeButton = button("paintSee", "Show the shape through the paint", () => { choice.see = !choice.see; refresh(); say.changed(); }); // i18n:ok experimental paint tool
+  const exit = textButton("Exit paint", {}); // i18n:ok experimental paint tool
+  exit.style.display = "none"; exit.style.flex = "none"; exit.style.whiteSpace = "nowrap";
+  onPress(exit, () => say.exit());
+  const buttons = [toolButton, brushButton, colourButton, seeButton];
+
   /** What the circle holds, `r` of the picture's own pixels round `x, y`: a sticker in hand, or the colour there. */
   function take(from: HTMLCanvasElement, x: number, y: number, r: number, as: "sticker" | "pick"): void {
     if (as === "pick") {
       const d = from.getContext("2d", { willReadFrequently: true })!.getImageData(Math.max(0, Math.min(from.width - 1, x)), Math.max(0, Math.min(from.height - 1, y)), 1, 1).data;
-      setColour([d[0]!, d[1]!, d[2]!]); remember(choice.colour); choice.tool = "spray"; refresh(); say.changed();
+      choice.colour = [d[0]!, d[1]!, d[2]!]; remember(choice.colour); choice.tool = "spray"; refresh(); say.changed();
       return;
     }
     // (at the picture's own fineness, 512 across at most)
@@ -143,75 +174,61 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     cut.width = cut.height = size;
     const g = cut.getContext("2d", { willReadFrequently: true })!;
     g.drawImage(from, x - r, y - r, 2 * r, 2 * r, 0, 0, size, size);
-    const h = inHand.getContext("2d")!;
-    h.clearRect(0, 0, 64, 64); h.drawImage(cut, 0, 0, 64, 64);
-    inHand.style.display = "block";
-    choice.tool = "sticker"; choice.angle = 0;
-    say.copied({ size, data: g.getImageData(0, 0, size, size).data });
-    refresh();
-    raise(false); // (out of the way, to paste it)
+    const small = document.createElement("canvas");
+    small.width = small.height = 52;
+    small.getContext("2d")!.drawImage(cut, 0, 0, 52, 52);
+    const sticker = { size, data: g.getImageData(0, 0, size, size).data };
+    keep({ key: small.toDataURL(), sticker });
+    hold(sticker);
   }
-  shown.addEventListener("pointerup", (e) => {
-    if (!picture) return;
-    const box = shown.getBoundingClientRect(), k = picture.width / box.width;
-    take(picture, (e.clientX - box.left) * k, (e.clientY - box.top) * k, Math.max(1, choice.size * k), choice.tool === "pick" ? "pick" : "sticker");
-  });
+  function hold(sticker: Sticker): void {
+    choice.tool = "sticker"; choice.angle = 0;
+    say.copied(sticker);
+    open(null); // (out of the way, to paste it)
+    say.changed();
+  }
   const resize = (factor: number): void => { choice.size = Math.max(SIZE.least, Math.min(SIZE.most, choice.size * factor)); refresh(); say.changed(); };
   const viewer = createViewer(host, { size: () => choice.size, resize, take });
-  const full = textButton("Full screen", {}); // i18n:ok experimental paint tool
-  full.style.display = "none";
-  onPress(full, () => { if (picture) viewer.open(picture, choice.tool === "pick" ? "pick" : "sticker"); });
 
-  card.append(
-    panelTitle("Spray paint"), // i18n:ok experimental paint tool
-    row(...toolButtons.map(([, b]) => b)),
-    row(...brushes),
-    row(now, ...SWATCHES.map(swatch), own),
-    recentRow,
-    row(...sliders.map(([box]) => box), spreadBox),
-    heading("Depth"), // i18n:ok experimental paint tool
-    row(depthBox),
-    heading("Whole model, at this opacity"), // i18n:ok experimental paint tool
-    row(...effects),
-    row(openButton, full, inHand),
-    board,
-  );
-
-  function setColour(c: [number, number, number]): void { choice.colour = c; }
-  function remember(c: readonly number[]): void {
-    const h = hex(c);
-    recent = [h, ...recent.filter((r) => r !== h)].slice(0, 12);
-    recentRow.replaceChildren(el("span", "min-width:56px", "Recent"), ...recent.map(swatch)); // i18n:ok experimental paint tool
+  function keep(one: { key: string; sticker?: Sticker }): void {
+    recent = [one, ...recent.filter((r) => r.key !== one.key)].slice(0, KEPT);
+    recentRow.replaceChildren(...recent.map((r) => (r.sticker ? stickerSwatch(r.key, r.sticker) : swatch(r.key))));
   }
+  function remember(c: readonly number[]): void { keep({ key: hex(c) }); }
   function refresh(): void {
-    for (const [tool, b] of toolButtons) { const on = tool === choice.tool; b.setAttribute("aria-pressed", String(on)); b.style.outline = on ? `2px solid ${C.teal}` : "none"; }
-    now.style.background = hex(choice.colour);
+    const tool = tools.find((x) => x.id === choice.tool)!;
+    if (toolButton.dataset.tool !== tool.id) { toolButton.dataset.tool = tool.id; toolButton.innerHTML = iconSvg(tool.icon); toolButton.title = tool.name; }
+    for (const x of tools) lit(x.b, x.id === choice.tool);
+    lit(toolButton, opened(toolPanel)); lit(brushButton, opened(brushPanel)); lit(colourButton, opened(colourPanel)); lit(seeButton, choice.see);
+    colourNow.style.background = hex(choice.colour);
     own.value = hex(choice.colour);
     for (const [, set] of sliders) set();
-    setDepth();
     setSpread();
     spreadBox.style.display = choice.tool === "blend" ? "flex" : "none";
-  }
-  function raise(up: boolean): void {
-    card.style.display = up ? "block" : "none"; // (the window takes its place or leaves it by this, `panelShell`)
-    lift.setAttribute("aria-pressed", String(up));
-    refresh();
   }
   remember(choice.colour);
 
   return {
-    els: [lift, exit],
+    els: [...buttons.slice(0, 3), pictureButton, seeButton, exit] as HTMLElement[],
     /** the colour used before this one: the far end of a fade */
-    other(): [number, number, number] { const h = recent.find((r) => r !== hex(choice.colour)); return h ? rgb(h) : [255, 255, 255]; },
+    other(): [number, number, number] { const h = recent.find((r) => !r.sticker && r.key !== hex(choice.colour)); return h ? rgb(h.key) : [255, 255, 255]; },
     choice,
     refresh,
-    raise,
+    /** `true`: the card of colours and the picture is opened; `false`: any open card is put away, and the answer is whether one was */
+    raise(up: boolean): boolean { const was = panels.some(opened); if (up) open(colourPanel); else if (was) open(null); return was; },
     remember,
-    pickColour(c: [number, number, number]): void { setColour(c); remember(c); refresh(); },
-    setPicture(canvas: HTMLCanvasElement): void { picture = canvas; shown.width = canvas.width; shown.height = canvas.height; shown.getContext("2d")!.drawImage(canvas, 0, 0); board.style.display = "block"; full.style.display = ""; viewer.open(canvas, choice.tool === "pick" ? "pick" : "sticker"); },
+    pickColour(c: [number, number, number]): void { choice.colour = c; remember(c); refresh(); },
+    setPicture(canvas: HTMLCanvasElement): void {
+      picture = canvas;
+      const g = thumb.getContext("2d")!, k = 48 / Math.min(canvas.width, canvas.height);
+      g.drawImage(canvas, (48 - canvas.width * k) / 2, (48 - canvas.height * k) / 2, canvas.width * k, canvas.height * k);
+      pictureButton.style.display = "flex";
+      open(null);
+      viewer.open(canvas, choice.tool === "pick" ? "pick" : "sticker");
+    },
     viewing: (): boolean => viewer.up,
     shutViewer(): void { viewer.shut(); },
-    show(): void { lift.style.display = exit.style.display = "inline-flex"; raise(true); },
-    hide(): void { viewer.shut(); card.style.display = "none"; lift.style.display = exit.style.display = "none"; },
+    show(): void { for (const b of buttons) b.style.display = "flex"; pictureButton.style.display = picture ? "flex" : "none"; exit.style.display = "inline-flex"; open(null); },
+    hide(): void { viewer.shut(); open(null); for (const b of [...buttons, pictureButton, exit]) b.style.display = "none"; },
   };
 }
