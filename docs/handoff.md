@@ -12899,3 +12899,7 @@ time (console lines beginning `Scan 3 depth model`). Waiting for those lines.
 ## Handoff 3510 — 2026-12-30
 
 `in_3978`: spray, blend and the brush circle run on the graphics card (`paint/ui/gpu.ts`, the material in `ui/view.ts`). The processor path remains for software drawing, too-large meshes or a failed self-test; `?paintgpu=off|on` in the address forces one. The card brush takes every same-facing corner in reach, not only those joined along the surface. Typecheck only: the shaders have never run in a browser.
+
+## Handoff 3511 — 2026-12-30
+
+Compared three plates from each of six book PDFs sent in chat (`docs/catalog/renaissance_sources.md`). **Run:** check_docs. **Not run:** no tests.

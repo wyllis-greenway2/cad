@@ -51,3 +51,6 @@ A faithful scan of such a plate gets no new copyright in the US; a stock seller'
 | good | Raguenet (148 MB), Sanders; Jack (black and white; one text page compared, drawings look clean) |
 | a little degraded | Meyer, Blakeslee (lines paler and broken), Speltz (blotchy) |
 | bad: use page images | Vulliamy, Nicolai, Dolmetsch, Owen Jones |
+
+**Three plates per book** (2026-12-30) revise the table above: Blakeslee's PDF loses whole lines on some plates, and Meyer's blots the shading
+(rebuild both from page images); Speltz and Sanders are softer than their page images but readable; Jack and Raguenet match their page images.
