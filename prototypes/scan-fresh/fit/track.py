@@ -10,7 +10,6 @@ import cv2
 import numpy as np
 
 W, V = sys.argv[1], int(sys.argv[2])
-EVERY = 3           # frames between positions kept
 HALF = 0.5          # tracking is done at 720 px
 PAGE_PX = 2.5       # reference pixels per mm while tracking
 LK = dict(winSize=(21, 21), maxLevel=3, criteria=(3, 30, 0.01))
@@ -42,7 +41,15 @@ def local(g):
     return np.clip(128 + 45 * (f - mean) / (sd + 8), 0, 255).astype(np.uint8)
 
 
-even = [local(g) for g in greys]
+class Even(dict):
+    """The evened-out picture of a frame, made when first asked for."""
+    def __missing__(self, i):
+        self[i] = local(greys[i])
+        return self[i]
+
+
+even = Even()
+EVERY = max(3, len(greys) // 250)  # about 250 positions are enough, however long the video
 
 
 def homography(rv, tv_mm):
@@ -113,6 +120,9 @@ for direction in (1, -1):
     order = range(len(greys)) if direction == 1 else range(len(greys) - 1, -1, -1)
     prev = None
     for i in order:
+        if i in best:  # the first pass found it: take the page from there
+            H, lost, prev = best[i][4], 0, greys[i]
+            continue
         if i in anchors:
             H, lost = homography(*anchors[i]), 0
         elif H is not None:
@@ -129,8 +139,7 @@ for direction in (1, -1):
                 continue
             lost = 0
             H = got[4]
-            if i not in best or got[3] > best[i][3]:
-                best[i] = got
+            best[i] = got
     print("pass", direction, "positions so far", len(best), flush=True)
 
 keep = sorted(best)

@@ -16,6 +16,7 @@ S = 720
 p = np.load(W + "/poses_tracked.npz")
 index = np.load(LIST)["index"]
 index = np.array([n for n in index if p["video"][n] == 1])
+index = index[::max(1, len(index) // 60)]
 ref = cv2.imread(W + "/reference.png")
 PX = 5.0
 start = time.time()
@@ -89,8 +90,7 @@ assert len(rough_views) >= 12, "too few views of the whole object against the pa
 fit.SIZE = S
 K0 = rough_views[0][3]
 _, pts0 = None, None
-axes, pts = carve.around(rough_views, K0, dist, 0.25)
-verts, tris = carve.build(pts, axes, rough_views, K0, dist, 0.25)
+verts, tris = carve.coarse(rough_views, K0, dist, 0.25)
 print(f"rough model {np.ptp(verts, axis=0).round()} mm ({time.time() - start:.0f} s)", flush=True)
 
 

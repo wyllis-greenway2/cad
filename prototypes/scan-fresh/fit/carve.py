@@ -8,6 +8,7 @@ Height on the mat is -z (see fit.py). Silhouettes cannot show hollows that no ou
 """
 import os
 import sys
+from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 import numpy as np
@@ -22,6 +23,7 @@ ALLOWED = 0.003  # share of cutout area that trimming the top may lose
 BEHIND = float(os.environ.get("BEHIND", 0.15))
 REACH = float(os.environ.get("REACH", 0.3))
 MARGIN, TALLEST = 0.0, 200.0
+POOL = ThreadPoolExecutor(os.cpu_count())
 
 
 def grid():
@@ -34,7 +36,8 @@ def grid():
 def carve(pts, views, K, dist, quantile, body=None):
     """Signed distance-like value per point, in mm; positive is inside."""
     values = np.full((len(views), len(pts)), np.nan, np.float16)
-    for k, view in enumerate(views):
+    def one(k):
+        view = views[k]
         R, t, mask = view[:3]
         m = mask.astype(np.uint8)
         signed = cv2.distanceTransform(m, cv2.DIST_L2, 3) - cv2.distanceTransform(1 - m, cv2.DIST_L2, 3)
@@ -53,26 +56,37 @@ def carve(pts, views, K, dist, quantile, body=None):
             hidden = ((pts[seen, :2] - middle[:2]) @ away > BEHIND * width) & (value < 0) & (value > -REACH * width)
             value[hidden] = np.nan
         values[k, seen] = value
+
+    list(POOL.map(one, range(len(views))))
     out = np.full(len(pts), -5.0, np.float32)
     enough = np.isfinite(values).sum(0) >= max(4, len(views) // 3)
     idx = np.nonzero(enough)[0]
-    for part in np.array_split(idx, 40):
+
+    def vote(part):
         v = np.sort(values[:, part], axis=0)  # NaN (not seen) sorts last
         at = (quantile * (np.isfinite(v).sum(0) - 1)).round().astype(int)
         out[part] = v[at, np.arange(len(part))]
+
+    list(POOL.map(vote, np.array_split(idx, 40)))
     return out
 
 
-def around(views, K, dist, quantile, margin=12.0):
-    """The fine grid, only where a quick coarse carve finds something above the page."""
+def coarse(views, K, dist, quantile):
+    """A quick blocky model of what stands on the page."""
     global VOXEL
     fine, VOXEL = VOXEL, 6.0
     axes, pts = grid()
     above = pts[:, 2] < -8  # leave the sheet itself out
     field = np.full(len(pts), -5.0, np.float32)
-    field[above] = carve(pts[above], views[::3], K, dist, max(quantile, 0.15))
-    verts, _ = largest_part(*surface(field.reshape([len(a) for a in axes]), axes))
+    field[above] = carve(pts[above], views, K, dist, quantile)
+    verts, tris = largest_part(*surface(field.reshape([len(a) for a in axes]), axes))
     VOXEL = fine
+    return verts, tris
+
+
+def around(views, K, dist, quantile, margin=12.0):
+    """The fine grid, only where a quick coarse carve finds something above the page."""
+    verts, _ = coarse(views[::3], K, dist, max(quantile, 0.15))
     low, high = verts.min(0) - margin, verts.max(0) + margin
     high[2] = VOXEL
     axes = [np.arange(low[i], high[i], VOXEL) for i in range(3)]
@@ -159,7 +173,10 @@ def build(pts, axes, views, K, dist, quantile, body=None):
 def silhouette(verts, tris, view, K, dist):
     canvas = np.zeros((fit.SIZE, fit.SIZE), np.uint8)
     xy = fit.project(verts, view, K, dist).astype(np.int32)
-    for t in xy[tris]:
+    faces = xy[tris]
+    a, b = faces[:, 1] - faces[:, 0], faces[:, 2] - faces[:, 0]
+    # a closed surface covers the same ground with the half that faces one way (a flat sliver counts for both)
+    for t in faces[a[:, 0] * b[:, 1] - a[:, 1] * b[:, 0] >= 0]:
         cv2.fillConvexPoly(canvas, t, 1)
     return canvas
 

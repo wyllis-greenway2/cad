@@ -16983,7 +16983,12 @@ Sent with an engraving of an ornamental corner (scrolling leaves and a winged fi
 
 > Okay can you see if you can help me find a supply of drawings of ornamental work kind of like the one I showed you here but where it is free to use because it is in public domain or no longer has license issues? also I am pretty sure all of these photos on istock photo of these old ornamental carvings are scans of drawings that are hundreds of years old, how can they still have copyright?
 
-## in_3957 — 2026-12-30 — directive
+## in_3957 — 2026-12-30 — approval
+Answering "Should I work on making it faster on your laptop next?".
+
+> Make it faster
+
+## in_3958 — 2026-12-30 — directive
 The answer to whether to build the gentle line cuts into Scan to Impression.
 
 > Build line cuts

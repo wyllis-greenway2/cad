@@ -12790,5 +12790,10 @@ hosts added to the `cad` environment (approved on the card). **Run:** check_docs
 
 ## Handoff 3488 — 2026-12-30
 
-`in_3957`: built **Carved lines** (`compiler/detail.ts` `carvedLines`, `relief.ts`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as
+`in_3957`: the scan build is about twice as fast here; not yet timed on the laptop (needs `pip install openvino`).
+**Run:** check_docs; the build on two scans. **Not run:** no tests.
+
+## Handoff 3489 — 2026-12-30
+
+`in_3958`: built **Carved lines** (`compiler/detail.ts` `carvedLines`, `relief.ts`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as
 pinned. Not run in the app's page.
