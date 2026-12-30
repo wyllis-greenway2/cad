@@ -12764,4 +12764,6 @@ Second phone scan after the fixes works (numbers in `prototypes/scan-fresh/fit/R
 
 ## Handoff 3483 — 2026-12-30
 
+`in_3952`: whole-rectangle panels are meshed by `compiler/tin.ts`; **Mesh detail** starts at 20%. typecheck and check_docs pass; check_layers fails as pinned. Checked by reading only; nothing run.
+
 `in_3952`: the ring item waits for a body; four brushes, opacity 1 to 100 as a cap per stroke (airbrush builds up), brushes down to the triangles' fineness; a sticker stays live until set (move, size, turn, 16 net points); a Cage tool does the same to paint already there. Auto paint and by-height tools only proposed in the reply, awaiting a choice. Read checks only; not run in a browser.

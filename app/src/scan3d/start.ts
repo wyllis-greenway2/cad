@@ -54,7 +54,7 @@ const MARK_HELP = "Drag the four round marks around the part you want, then pres
 
 export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** closed, and the part being made dropped */ cancel(): void; /** a picture dropped on the page */ drop(file: File): void; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
   // a panel not yet begun
-  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0, boost: 1, share: 100, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 0 });
+  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0, boost: 1, share: 20, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 0 });
   const kept: {
     photo: Photo | null;
     /** what the relief is made from: the photo, or the panel laid flat by its corners */
@@ -316,7 +316,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     panel.set({ width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
     panel.sharp(kept.sharp);
   }
-  const built = (long: number, joined = true): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters), ...kept.sizes, joined ? TRIANGLES : 0));
+  const built = (long: number, limit = Math.round((TRIANGLES * kept.share) / 100)): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters), ...kept.sizes, limit));
   /** The panel with its lower left corner at the origin. */
   function cornered(mesh: PanelMesh): PanelMesh {
     const at = mesh.positions;
@@ -358,7 +358,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   /** The depth has come (or cannot): the moving shape goes over into it, and then the fine panel takes its place. */
   function settle(): void {
-    const from = kept.loading!.positions.slice(), to = built(LOADING, false).positions;
+    const from = kept.loading!.positions.slice(), to = built(LOADING, 0).positions;
     if (to.length !== from.length) return make();
     moving(0, (ms) => {
       const k = Math.min(1, ms / 1400);
@@ -368,8 +368,6 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       return true;
     });
   }
-  /** The cells along the longer side for the share of triangles chosen, out of `most` (triangles go by the square of the cells). */
-  const cells = (most: number): number => Math.max(8, Math.round(most * Math.sqrt(kept.share / 100)));
   function make(): void {
     if (kept.marking) return listShapes();
     if (!kept.source) return;
@@ -380,7 +378,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       return show("Reading the depth. This can take a minute.");
     }
     kept.loading = null;
-    kept.mesh = built(cells(SHOWN));
+    kept.mesh = built(SHOWN);
     panel.count(kept.mesh.triangles.length / 3);
     if (sharpening() && close_[1]) show(t("Sharpening the detail: close-up {0} of {1}.", close_[0] + 1, close_[1]));
     else if (kept.depth) show("Drag to turn. The depth comes from the depth model.");
@@ -510,7 +508,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (!kept.picture || !kept.mesh) return;
     const blob = await new Promise<Blob | null>((done) => kept.picture!.toBlob(done, "image/jpeg", 0.92));
     if (!blob) return;
-    webFiles.saveBytes("panel.glb", glbOf(built(cells(SAVED)), new Uint8Array(await blob.arrayBuffer()), "image/jpeg"), "model/gltf-binary");
+    webFiles.saveBytes("panel.glb", glbOf(built(SAVED, TRIANGLES), new Uint8Array(await blob.arrayBuffer()), "image/jpeg"), "model/gltf-binary");
   }
   return {
     step,

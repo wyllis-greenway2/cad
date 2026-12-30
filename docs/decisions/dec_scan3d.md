@@ -86,6 +86,10 @@ not across, faint grain to nothing, tops levelled; the dial goes to 200%.
 
 **Cancel** (`in_3948`; Done and Esc treated alike by the AI): the part, its history and the model's reading are dropped, and the window opens empty.
 
+**Edge mesh** (`in_3951`, `in_3952`, the human's idea; the method the AI's, `compiler/tin.ts`): on a whole rectangle, points are added where the surface is
+furthest off, then edges are turned to lie along the shape. **Mesh detail** sets the triangle count, starting at 20%. A panel cut to its outline keeps
+square cells.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.
