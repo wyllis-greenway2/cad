@@ -28,3 +28,15 @@ own; the extended licence, needed for goods and templates for resale, does not l
 | A. Speltz, *Styles of Ornament*, 1906 (https://archive.org/details/stylesofornament00speluoft) | some 400 plates by period and country, many small objects per plate | Internet Archive: NOT_IN_COPYRIGHT | sample pages |
 
 A faithful scan of such a plate gets no new copyright in the US; a stock seller's licence still binds whoever downloads from them.
+
+## More books (2026-12-30)
+
+| Book | What it holds | Internet Archive rights | Seen |
+|---|---|---|---|
+| L. Vulliamy, *Examples of Ornamental Sculpture in Architecture*, 1823 (https://archive.org/details/gri_33125010877245) | large shaded engravings of Greek, Roman and Italian ornament | NOT_IN_COPYRIGHT | sample plates |
+| A. Raguenet, *Matériaux et documents d'architecture et de sculpture* (https://archive.org/details/in.gov.ignca.24141) | drawings by subject: balusters, stalls, lions, doors | none stated (19th century) | sample pages |
+| H. Dolmetsch, *Der Ornamentenschatz*, 1887 (https://archive.org/details/gri_33125011520588) | colour plates by style, mostly flat pattern | NOT_IN_COPYRIGHT | one plate |
+| W. B. Sanders, *Examples of Carved Oak Woodwork*, 1883 (https://archive.org/details/sanders-carved-oak) | measured drawings of English oak furniture and its carving | none stated | sample pages |
+| Owen Jones, *The Grammar of Ornament*, 1856 (https://archive.org/details/gri_33125008700086) | colour plates, mostly flat pattern | NOT_IN_COPYRIGHT | record only |
+| G. Jack, *Wood Carving: Design and Workmanship*, 1903 (https://archive.org/details/woodcarvingdesi00jackgoog) | a carver's handbook | NOT_IN_COPYRIGHT | record only |
+| J. Ward, *Historic Ornament*, 1897-1909 (https://archive.org/details/historicornament01ward); R. Glazier, *A Manual of Historic Ornament* (https://archive.org/details/manualhistoric00glazuoft) | illustrated surveys | NOT_IN_COPYRIGHT | record only |

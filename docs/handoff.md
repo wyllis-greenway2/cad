@@ -12804,4 +12804,9 @@ pinned. Not run in the app's page.
 
 ## Handoff 3491 — 2026-12-30
 
-`in_3960`: timed in headless Chromium with software drawing, on the 149k-triangle statue. A redraw alone is about 260 ms there, so drawing swamps the rest: hover about 340 ms both before and after the speed-up (which it therefore did not show), turning the view outside paint mode about 400 ms; exit 3.0 s before, 0.8 s after; Fill 0.8 to 0.5 s; Age 1.3 to 1.0 s; entering about 3 s. The first hover stalled about 1.4 s building the ray tree: now built from the leaves up, on entering. Paint, Fill, Age, exit and the colours afterwards worked, no page errors. Not timed on a real graphics card. No project tests run.
+More ornament books found (`docs/catalog/renaissance_sources.md`); six Internet Archive hosts added to the `cad` environment (approved on
+the card). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3492 — 2026-12-30
+
+`in_3961`: timed in headless Chromium with software drawing, on the 149k-triangle statue. A redraw alone is about 260 ms there, so drawing swamps the rest: hover about 340 ms both before and after the speed-up (which it therefore did not show), turning the view outside paint mode about 400 ms; exit 3.0 s before, 0.8 s after; Fill 0.8 to 0.5 s; Age 1.3 to 1.0 s; entering about 3 s. The first hover stalled about 1.4 s building the ray tree: now built from the leaves up, on entering. Paint, Fill, Age, exit and the colours afterwards worked, no page errors. Not timed on a real graphics card. No project tests run.

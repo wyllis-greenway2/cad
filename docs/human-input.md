@@ -16999,6 +16999,11 @@ Spray paint is slow on a large mesh; speed it up.
 > Also it seems like it gets even slower with a large mesh when it is in paint mode, what can we do to speed it up?
 
 ## in_3960 — 2026-12-30 — directive
+After seeing sample pages of Meyer and Speltz.
+
+> Wow the books look great, can you find me more like that?
+
+## in_3961 — 2026-12-30 — directive
 Time paint mode on the statue in the headless browser.
 
 > Time it on the statue
