@@ -13081,3 +13081,7 @@ Asked about, nothing decided: a re-editable scan part with an edit icon, and one
 ## Handoff 3552 — 2026-12-30
 
 The person sent seven photos of one mug (no words). `prototypes/scan3d-mug/` turns them into a solid; what was learned and what is guessed are in its README. The photos are not kept. The app is unchanged; no tests run.
+
+## Handoff 3553 — 2026-12-30
+
+`in_4022`: `prototypes/scan3d-object/` turns six photos of an object it assumes nothing about into a solid (README there). Photos not kept. The app is unchanged; no tests run.
