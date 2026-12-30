@@ -13114,3 +13114,8 @@ Splinters while turning a large mesh (`in_4025`): the lighter copy (`ui/view/lig
 ## Handoff 3560 — 2026-12-30
 
 `in_4029`: Polish and Rebuild blend are in Sculpt (`math/fairing.ts`, `math/sculptmesh.ts`). **Run:** a throwaway Node script on the mug with the app's code (polish whole body 4 s; a rebuild 0.15 s; a polish dab 24 ms; mesh stays closed; stripes as the prototype's), typecheck, check_i18n, check_words, check_docs. **Not run:** in a browser, `npm run layers`, any project test. Zebra stripes are still only on the test page.
+
+## Handoff 3561 — 2026-12-30
+
+Three books on columns made into sharp PDFs and sent in chat (`docs/catalog/renaissance_sources.md`); three Internet Archive hosts added to
+the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.

@@ -17369,3 +17369,7 @@ The body's shape is to show through a sticker being placed; asks whether it can 
 Asked whether the join rebuild and Polish (tried on the test page's code) should go into Sculpt.
 
 > Add both to Sculpt
+
+## in_4030 — 2026-12-30 — directive
+
+> can you find a book on columns and pillars too?

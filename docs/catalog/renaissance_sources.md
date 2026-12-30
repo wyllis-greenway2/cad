@@ -86,3 +86,11 @@ Sharp PDFs made from page images. Identifiers at `https://archive.org/details/<i
 | Macfarlane's Castings, 1885 (one section) | `macfarlanescasti00walt` | cast fountains and garden seats |
 | Reading Hardware catalogue, 1899 | `illustratedcatal00read` | door knobs, plates, locks, hinge plates |
 | Starr, Fellows & Co. lamps and gas fixtures, 1856 | `Illustratedcata00Star` | lamps, brackets, chandeliers |
+
+## Columns and the classical orders (2026-12-30)
+
+| Book | Id (`https://archive.org/details/<id>`) | Internet Archive rights |
+|---|---|---|
+| W. Ware, *The American Vignola* (record dated 1920; first published earlier) | `americanvignola01wareuoft` | NOT_IN_COPYRIGHT |
+| J. Gibbs, *Rules for Drawing the Several Parts of Architecture*, 1753 | `gri_33125011578867` | NOT_IN_COPYRIGHT |
+| W. Chambers, *A Treatise on the Decorative Part of Civil Architecture*, 1791 | `gri_33125008699452` | NOT_IN_COPYRIGHT |

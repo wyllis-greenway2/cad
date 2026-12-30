@@ -754,3 +754,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
 | Internet Archive: ten pattern books and trade catalogues, 1765-1899, page images (https://archive.org/details/PaineLumberCo.CCA39652) | downloaded, sampled | published before 1930; statements vary | reference for doors, furniture, fireplaces, ironwork, hardware, lamps | `docs/catalog/renaissance_sources.md` |
+
+## Books on the classical orders (`q_carving_catalog`, 2026-12-30)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Internet Archive: Ware, Gibbs 1753, Chambers 1791, page images (https://archive.org/details/gri_33125008699452) | downloaded, sampled | NOT_IN_COPYRIGHT | reference for columns and pillars | `docs/catalog/renaissance_sources.md` |
