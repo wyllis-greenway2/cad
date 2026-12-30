@@ -12995,3 +12995,8 @@ check_docs, check_i18n, check_words pass; check_layers fails as pinned. Not run.
 ## Handoff 3532 — 2026-12-30
 
 N with nothing to look at turns to the nearest straight view (`in_3999`, `in_4000`; `nearestStraight` in `interaction/camera.ts`). Not run in a browser, no test written or run.
+
+## Handoff 3533 — 2026-12-30
+
+`in_4001`: a scroll during the perspective's coming-in after a straight view threw the view far off (`doZoom` now finishes it first). Found from the
+saved file's camera and intents and by reading; not reproduced, not run. typecheck and check_docs only.

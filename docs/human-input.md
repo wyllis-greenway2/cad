@@ -17218,3 +17218,8 @@ Asking for a key that squares the view to the plane it is nearly square to.
 To the proposal: N, which with nothing selected turns to the nearest of the six straight views.
 
 > Use N
+
+## in_4001 — 2026-12-30 — report
+Sent with the saved project: the camera 50 m from the model, at its furthest zoom.
+
+> I am not sure what happened here in this model, but I was scanning the part to impression, then I tried to rotate in the world view, the part vanished and the system got stuck where I can only scroll forward but not back?

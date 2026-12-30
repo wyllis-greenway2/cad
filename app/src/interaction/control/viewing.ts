@@ -75,6 +75,9 @@ export function doTurn(s: AppState, i: Extract<Intent, { type: "turn" }>): AppSt
 export const doPan = (s: AppState, i: Extract<Intent, { type: "pan" }>, env: Env): AppState => ({ ...stop(s), cam: pan(s.cam, i.dx, i.dy, env.h), menu: null });
 
 export function doZoom(s: AppState, i: Extract<Intent, { type: "zoom" }>, env: Env): AppState {
+  // A scroll while the perspective is still coming in after a straight view (`in_4001`): the eye then stands many times the distance back, which the zoom below does not
+  // reckon with, and the view was thrown tens of metres off the model. The perspective is brought all the way in first; what is at the target keeps its size.
+  if (!s.cam.straight && s.cam.mix !== undefined) s = { ...s, mixT0: null, cam: withoutMix(s.cam) };
   let anchor: Vec3 | undefined;
   let from = s.cam; // (the camera the zoom is worked out from: the same eye, with its target put at the depth of the model when the pointer is over empty space, `in_415`)
   if (settings.input.zoomToCursor) {
