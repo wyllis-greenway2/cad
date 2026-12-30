@@ -13094,3 +13094,7 @@ added to the `cad` environment (approved on the card). **Run:** check_docs. **No
 ## Handoff 3555 — 2026-12-30
 
 `in_4024`: `prototypes/scan3d-object/` turns six photos of an object it assumes nothing about into a solid (README there). Photos not kept. The app is unchanged; no tests run.
+
+## Handoff 3556 — 2026-12-30
+
+Splinters while turning a large mesh (`in_4025`): the lighter copy (`ui/view/lighten.ts`) turned 3,172 of the mug’s triangles over; now 4 (the full mesh has 5 by the same count). Measured in node; not run in a browser, no test written.

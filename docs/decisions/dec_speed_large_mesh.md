@@ -16,5 +16,7 @@ alternative_to:
 
 **The AI's choices, not said by the owner.** The numbers above, no setting to turn it off, and how corners are joined (grid cells).
 
+**Mended (`in_4025`).** The lighter copy turned triangles over on a bumpy or thin-walled mesh, seen as splinters. A corner now stands only for corners facing the same way, and a triangle the joining turns over keeps its own corners. The copy is larger for it (the mug reported: 401,254 triangles drawn as 123,994, before 87,850).
+
 ## Rationale
 Pointing at a mesh of 467,000 triangles copied all of them (about 80 ms), and every frame of an orbit drew them and tested three axis labels against each.

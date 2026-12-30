@@ -17343,3 +17343,9 @@ First an idea after trying the brushes, then, offered a Polish brush with a zebr
 Sent with six photos of a guitar case on a wooden floor, taken from round it.
 
 > Lets try on another object?
+
+## in_4025 — 2026-12-30 — question
+
+With a screenshot and `mug.stl`: splinters of triangles on a large mesh while the view turns.
+
+> Can you see why this models shows splinters of triangles all over it only while I rotate the world view?
