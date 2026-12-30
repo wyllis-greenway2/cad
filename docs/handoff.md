@@ -13000,3 +13000,8 @@ N with nothing to look at turns to the nearest straight view (`in_3999`, `in_400
 
 `in_4001`: a scroll during the perspective's coming-in after a straight view threw the view far off (`doZoom` now finishes it first). Found from the
 saved file's camera and intents and by reading; not reproduced, not run. typecheck and check_docs only.
+
+## Handoff 3534 — 2026-12-30
+
+Five more ornament books made into sharp PDFs and sent in chat (`docs/catalog/renaissance_sources.md`); more Internet Archive hosts added to
+the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.

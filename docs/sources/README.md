@@ -742,3 +742,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 |---|---|---|---|---|
 | Internet Archive: Vulliamy 1823, Raguenet, Dolmetsch 1887, Sanders 1883, sample pages (https://archive.org/details/gri_33125010877245) | read | NOT_IN_COPYRIGHT for Vulliamy and Dolmetsch; none stated for the others | line drawings for the carving catalog | `docs/catalog/renaissance_sources.md` |
 | Internet Archive records: Owen Jones, G. Jack, J. Ward, R. Glazier (https://archive.org/details/gri_33125008700086) | record read | NOT_IN_COPYRIGHT | further books | `docs/catalog/renaissance_sources.md` |
+
+## Third set of ornament books (`q_carving_catalog`, 2026-12-30)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Internet Archive: Colling 1848 (2 vols), Pugin 1831, Tatham 1911, Chippendale 1762, page images (https://archive.org/details/gothicornamentsb01colluoft) | downloaded, sampled | NOT_IN_COPYRIGHT | plates for the carving catalog | `docs/catalog/renaissance_sources.md` |
