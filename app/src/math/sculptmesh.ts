@@ -2,14 +2,14 @@
 //
 // How fine it gets (`dec_sculpt`): the finest edge follows the brush size and has a floor; flat areas stay much coarser than bent ones; the count is capped.
 
-import { fitSurface, type FitShape, type Fitted } from "./fitsurface.ts";
+import { cubicAtMiddle, fitSurface, type FitShape, type Fitted } from "./fitsurface.ts";
 import { ridgeMoves, type RidgePoint } from "./ridge.ts";
 
 export type Point = [number, number, number];
 /** What one touch does. The second of each pair is what Ctrl gives (`sub`, `deflate`, `ridge`, `spread`). Grab is not a touch but a drag (`grabStart`, `grabTo`). */
-export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
+export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "form" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
 /** What the Fit brush is to fit, and whether one stroke keeps the surface it began with. */
-export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number }
+export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number; /** Smooth form: how far round a point its patch looks, mm */ broad: number }
 /** The brush's radius over the finest edge of the triangles it makes: more is finer. */
 export type Detail = number;
 
@@ -641,6 +641,61 @@ export function polish(m: SculptMesh): void {
   unfold(m, lay.of.keys());
 }
 
+/** The most points a patch of Smooth form is fitted to: a broad one takes every so many, so that its cost does not grow with it. */
+const PATCH = 140;
+
+/**
+ * Smooth form: each point of `share` is drawn that far (0 to 1) onto a cubic patch fitted to the points within `reach` of it, all read before any is moved. A cubic follows the shape's own curve, so bumps go without the
+ * shrinking that averaging brings. Where the patch holds a sharp edge only the point's own face is fitted, and a point on the edge stays.
+ */
+export function smoothForm(m: SculptMesh, share: ReadonlyMap<number, number>, reach: number): void {
+  const joined = new Map<number, number[]>(), ways = new Map<number, Point>();
+  const next = (v: number): number[] => { let n = joined.get(v); if (!n) joined.set(v, (n = neighbours(m, v))); return n; };
+  const way = (v: number): Point => { let n = ways.get(v); if (!n) ways.set(v, (n = vertNormal(m, v))); return n; };
+  const moves: [number, Point][] = [];
+  for (const [v, by] of share) {
+    if (by <= 0 || !m.vt[v]!.length || rim(m, v)) continue;
+    const at = pos(m, v), own = way(v), patch = [v], seen = new Set(patch);
+    for (let k = 0; k < patch.length; k++) for (const u of next(patch[k]!)) {
+      if (seen.has(u) || length(sub(pos(m, u), at)) > reach) continue;
+      seen.add(u);
+      if (dot(way(u), own) > 0.2) patch.push(u); // (not the far side of a thin wall)
+    }
+    const step = Math.max(1, Math.floor(patch.length / PATCH)), some = patch.filter((_, i) => i % step === 0);
+    const sides = edgeUnder(m, [...new Set(some.flatMap((u) => m.vt[u]!))]);
+    let mine = some, face: Point | null = null;
+    if (sides) {
+      const onSide = (u: number, s: Point): boolean => m.vt[u]!.every((t) => dot(triNormal(m, t), s) > OWN_SIDE);
+      face = sides.find((s) => onSide(v, s)) ?? null;
+      if (!face) continue; // (on the edge itself: left where it is)
+      const s = face;
+      mine = some.filter((u) => onSide(u, s));
+    }
+    if (mine.length < 14) continue;
+    const n = face ?? unit(mine.reduce((sum, u): Point => { const q = way(u); return [sum[0] + q[0], sum[1] + q[1], sum[2] + q[2]]; }, [0, 0, 0] as Point));
+    const a = unit(cross(n, Math.abs(n[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0])), b = cross(n, a);
+    const x: number[] = [], y: number[] = [], h: number[] = [], w: number[] = [];
+    for (const u of mine) {
+      const d = sub(pos(m, u), at), r = Math.min(1, length(d) / reach);
+      x.push(dot(d, a) / reach); y.push(dot(d, b) / reach); h.push(dot(d, n)); w.push((1 - r * r) ** 2 + 0.02);
+    }
+    const middle = cubicAtMiddle(x, y, h, w);
+    if (middle === null) continue;
+    const to = Math.max(-reach * 0.25, Math.min(reach * 0.25, middle)) * Math.min(1, by);
+    let move: Point = [n[0] * to, n[1] * to, n[2] * to];
+    if (m.up) { const along = dot(move, m.up); move = [m.up[0] * along, m.up[1] * along, m.up[2] * along]; }
+    moves.push([v, [at[0] + move[0], at[1] + move[1], at[2] + move[2]]]);
+  }
+  for (const [v, p] of moves) put(m, v, ...p);
+}
+
+/** One pass of Smooth form over everything, as part of the stroke begun. */
+export function smoothWhole(m: SculptMesh, reach: number, strength: number): void {
+  const share = new Map<number, number>();
+  for (let v = 0; v < m.vt.length; v++) if (m.vt[v]!.length) share.set(v, strength);
+  smoothForm(m, share, reach);
+}
+
 /** The end of a ridge stroke: the corners near each drag are laid on the two sides it was read to have. */
 function layRidge(m: SculptMesh): void {
   const { paths, radius, strength, round } = m.ridged!;
@@ -679,10 +734,18 @@ function layRidge(m: SculptMesh): void {
 export const DAB_SPACING = 0.2;
 
 /** One touch of a brush at `c`: `radius` in mm, `strength` 0 to 1. */
-export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, strength: number, detail: Detail, cap = MAX_SCULPT_TRIANGLES, choice: FitChoice = { shape: "auto", keep: false, round: 0 }): void {
+export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, strength: number, detail: Detail, cap = MAX_SCULPT_TRIANGLES, choice: FitChoice = { shape: "auto", keep: false, round: 0, broad: 5 }): void {
   const line = brush === "crease" || brush === "ridge"; // (a sharp line wants triangles finer than a soft form does)
   const fine = Math.max(FINEST, radius / (line ? Math.min(24, detail * 2.5) : detail));
   const pushing = brush === "add" || brush === "sub" || line, sign = brush === "sub" || brush === "crease" ? -1 : 1;
+  if (brush === "form") { // (no triangle is split or joined: the points that are there are drawn onto the form)
+    const share = new Map<number, number>();
+    for (const t of reached(m, c, radius)) for (const v of corners(m, t)) {
+      const k = Math.min(1, Math.max(0, (1 - length(sub(pos(m, v), c)) / radius) * 2));
+      if (k > 0) share.set(v, strength * k);
+    }
+    return smoothForm(m, share, choice.broad);
+  }
   const near = fit(m, c, radius, fine, cap, pushing || brush === "inflate" || brush === "deflate" || brush === "pinch" || brush === "spread");
   if (brush === "fit" && choice.shape === "ridge") { // (only the way is taken down: the two sides are read from all of it when the stroke ends)
     const r = (m.ridged ??= { paths: [], radius, strength, round: choice.round });

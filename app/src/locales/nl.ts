@@ -7451,4 +7451,10 @@ export const NL: Record<string, string> = {
   "Roundness": "Rondheid",
   "Ridge: drag further along it": "Richel: sleep er verder langs",
   "Ridge: no two sides meet under the drag": "Richel: hier komen geen twee kanten samen",
+  "Smooth form": "Vloeiende vorm",
+  "Breadth": "Breedte",
+  "Smooth whole body": "Heel lichaam gladmaken",
+  "Smoothing the whole body…": "Heel lichaam wordt gladgemaakt…",
+  "Smooth form: brush the body first, then press again": "Vloeiende vorm: borstel eerst het lichaam en druk opnieuw",
+  "The whole body is smoothed once: press again for more": "Heel lichaam eenmaal gladgemaakt: druk opnieuw voor meer",
 };

@@ -7451,4 +7451,10 @@ export const TH: Record<string, string> = {
   "Roundness": "ความมน",
   "Ridge: drag further along it": "สัน: ลากตามให้ยาวขึ้น",
   "Ridge: no two sides meet under the drag": "สัน: ไม่มีสองด้านมาบรรจบใต้เส้นลาก",
+  "Smooth form": "รูปทรงเรียบ",
+  "Breadth": "ความกว้าง",
+  "Smooth whole body": "ทำทั้งชิ้นให้เรียบ",
+  "Smoothing the whole body…": "กำลังทำทั้งชิ้นให้เรียบ…",
+  "Smooth form: brush the body first, then press again": "รูปทรงเรียบ: ใช้แปรงบนชิ้นงานก่อน แล้วกดอีกครั้ง",
+  "The whole body is smoothed once: press again for more": "ทำทั้งชิ้นให้เรียบแล้วหนึ่งรอบ กดอีกครั้งเพื่อเพิ่ม",
 };

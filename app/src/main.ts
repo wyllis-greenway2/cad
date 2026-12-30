@@ -2613,7 +2613,19 @@ let slashing: { from: number; trim?: boolean } | null = null; // (`trim`: the sa
 let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number; aim: [number, number]; radius?: number; /** a grab: the point taken hold of and the way the eye looked */ hold?: { at: Vec3; n: Vec3 } } | null = null;
 let sculptSizing: { x: number; from: number } | null = null; // (F pressed: the pointer's way across sets the brush's size until a press or F again)
 let sculptPress: Extract<RawInput, { id: number }> | null = null; // (a press beside the mesh, or under the other finger: the view's)
-const sculptBar = createSculptBar(document.body, { changed: () => sculptDraw() });
+const sculptBar = createSculptBar(document.body, { changed: () => sculptDraw(), smoothAll: () => sculptSmoothAll() });
+/** Smooth form over the whole body: said first, since a large one takes some seconds, in which the page does not answer. */
+function sculptSmoothAll(): void {
+  if (!sculptJob || sculptStroke) return;
+  say("Smoothing the whole body…");
+  setTimeout(() => {
+    if (!sculptJob || sculptStroke) return;
+    const c = sculptBar.choice;
+    if (!sculptJob.smoothAll?.(c.fit.broad, c.strength)) return say("Smooth form: brush the body first, then press again");
+    sculptDraw(); keepDraft(); dirty = true;
+    say("The whole body is smoothed once: press again for more");
+  }, 50);
+}
 /** Where the pointer last was over the view (for the brush's disc, which follows a zoom too), and the radius on the model of the stroke being made. */
 let sculptPointer: [number, number] | null = null, sculptSeen: unknown = null, sculptCtrl = false;
 for (const el of sculptBar.els) toolChip.add(el); // (in the bar's one row, beside its cross and its apply button)

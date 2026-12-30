@@ -17292,7 +17292,17 @@ Sent with a sheet of four views of a lion statue.
 
 > Okay lets see what we can do, do you want to continue experimenting with multi image views to 3D first? here is another one.
 
-## in_4015 — 2026-12-30 — directive
+## in_4015 — 2026-12-30 — approval
+Asked whether Smooth form (tried on the test page) should go into the Sculpt tool, offered as a brush and a whole-body button with a smoothness slider.
+
+> Add it to Sculpt
+
+## in_4016 — 2026-12-30 — directive
+With a project file of the scanned mug, about a smoothing range that adapts itself to each place.
+
+> Hey that looks promising, prototype with adaptive range please. Try on this coffee cup and see if as a user you feel like you can easily arrive at a perfect coffee mug
+
+## in_4017 — 2026-12-30 — directive
 Asked whether to try a method that solves all the views together.
 
 > Try solving together

@@ -7451,4 +7451,10 @@ export const VI: Record<string, string> = {
   "Roundness": "Độ tròn",
   "Ridge: drag further along it": "Gờ: kéo dài hơn dọc theo nó",
   "Ridge: no two sides meet under the drag": "Gờ: không có hai mặt giao nhau dưới nét kéo",
+  "Smooth form": "Hình mượt",
+  "Breadth": "Độ rộng",
+  "Smooth whole body": "Làm mượt cả khối",
+  "Smoothing the whole body…": "Đang làm mượt cả khối…",
+  "Smooth form: brush the body first, then press again": "Hình mượt: quét lên khối trước rồi nhấn lại",
+  "The whole body is smoothed once: press again for more": "Đã làm mượt cả khối một lần: nhấn lại để thêm",
 };

@@ -7451,4 +7451,10 @@ export const EN: readonly string[] = [
   "Roundness",
   "Ridge: drag further along it",
   "Ridge: no two sides meet under the drag",
+  "Smooth form",
+  "Breadth",
+  "Smooth whole body",
+  "Smoothing the whole body…",
+  "Smooth form: brush the body first, then press again",
+  "The whole body is smoothed once: press again for more",
 ];

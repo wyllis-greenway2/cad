@@ -33,3 +33,14 @@ the shape **Smooth form** (under the brush) and as a button for the whole model.
 **Learned so far (Node only, the page not opened):** a noisy ball of radius 30: bumps 0.233 mm to 0.093 after one pass, 0.041 after five, radius
 30.001; plain averaging (100 rounds) reached 0.062 but shrank it to 28.95. The mug scan, five passes over the whole (about 2.5 s each): the
 grain is gone, the rim stays sharp (and ragged, which is Ridge's), volume 560.0 to 560.2 cm3; broad lumps, wider than the 5 mm patch, stay.
+
+## Adaptive range (`in_4016`)
+
+`adaptive.js`: each point takes the widest patch (3 to 13 mm) that still lies close to the surface round it; nothing ends further than **Keep
+within** from the scan. On the page: **Adaptive smooth: whole model**.
+
+**Meant to learn:** whether one press gets a freeform scan clean, and whether a person can reach a perfect mug.
+
+**Learned so far (Node only, the page not opened), on the person's mug:** 40 s; median move 0.07 mm, volume 555.9 to 556.4 cm3. Grain and lumps
+on the body gone, then Ridge round the rim in six pieces gave a crisp edge. Not perfect: nicks stay along the handle's edges (they are read as
+sharp edges and left), a dent under the top join, dark flecks on the rim, and the mug is solid.

@@ -7451,4 +7451,10 @@ export const HI: Record<string, string> = {
   "Roundness": "गोलाई",
   "Ridge: drag further along it": "धार: इसके साथ और आगे खींचें",
   "Ridge: no two sides meet under the drag": "धार: खींचने के नीचे दो पहलू नहीं मिलते",
+  "Smooth form": "चिकना आकार",
+  "Breadth": "चौड़ाई",
+  "Smooth whole body": "पूरी बॉडी चिकनी करें",
+  "Smoothing the whole body…": "पूरी बॉडी चिकनी हो रही है…",
+  "Smooth form: brush the body first, then press again": "चिकना आकार: पहले बॉडी पर ब्रश करें, फिर दोबारा दबाएँ",
+  "The whole body is smoothed once: press again for more": "पूरी बॉडी एक बार चिकनी हुई: और के लिए फिर दबाएँ",
 };

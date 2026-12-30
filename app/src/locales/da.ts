@@ -7451,4 +7451,10 @@ export const DA: Record<string, string> = {
   "Roundness": "Rundhed",
   "Ridge: drag further along it": "Ryg: træk længere langs den",
   "Ridge: no two sides meet under the drag": "Ryg: ingen to sider mødes under trækket",
+  "Smooth form": "Glat form",
+  "Breadth": "Bredde",
+  "Smooth whole body": "Udglat hele emnet",
+  "Smoothing the whole body…": "Udglatter hele emnet…",
+  "Smooth form: brush the body first, then press again": "Glat form: pensl først på emnet, og tryk igen",
+  "The whole body is smoothed once: press again for more": "Hele emnet er udglattet én gang: tryk igen for mere",
 };
