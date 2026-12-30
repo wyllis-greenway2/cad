@@ -1,18 +1,20 @@
 // The controls of the Sculpt tool (`dec_sculpt`): three round buttons in the operation bar at the bottom, beside its cross and its apply button. The tool button opens the brushes to choose from, the paint brush opens the brush's
 // settings (sliders), and the triangle shows the triangles. The view itself is brushed (`main.ts`); how far the brush reaches is the teal disc on the surface (`view.ts`). Undo and Redo are the app's own.
-import { BAR_BTN, cardCss, onPress, roundButton, textButton } from "./look.ts";
+import type { FitChoice } from "../math/sculptmesh.ts";
+import { BAR_BTN, cardCss, choiceRow, onPress, roundButton, textButton } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { C, LAYER, SHADOW, SPACE, fontOf } from "../shared/style.ts";
 import { settings } from "../shared/settings.ts";
 import { t } from "../shared/i18n.ts";
 
-type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "line";
+type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "fit" | "line";
 /** `size`: the brush's radius on the screen, px; `over`: the brush's radius over the finest edge of its triangles (more is finer). */
-export interface BrushChoice { brush: Tool; size: number; strength: number; over: number; mirror: [boolean, boolean, boolean]; wire: boolean }
+export interface BrushChoice { brush: Tool; size: number; strength: number; over: number; mirror: [boolean, boolean, boolean]; wire: boolean; /** the Fit brush's own settings */ fit: FitChoice }
 
 const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "add", icon: "brushAdd", label: "Add material" }, { id: "sub", icon: "brushSub", label: "Remove material" },
   { id: "smooth", icon: "brushSmooth", label: "Smooth" }, { id: "flat", icon: "brushFlat", label: "Flatten" },
+  { id: "fit", icon: "brushFit", label: "Fit surface" },
   { id: "grab", icon: "brushGrab", label: "Grab" }, { id: "inflate", icon: "brushInflate", label: "Inflate" },
   { id: "crease", icon: "brushCrease", label: "Crease" }, { id: "pinch", icon: "brushPinch", label: "Pinch" },
   { id: "line", icon: "brushLine", label: "Add line" },
@@ -43,7 +45,7 @@ export function createClayButton(press: () => void) {
 }
 
 export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
-  const choice: BrushChoice = { brush: "add", size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false };
+  const choice: BrushChoice = { brush: "add", size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, fit: { shape: "auto", keep: false } };
 
   const panel = (): HTMLDivElement => {
     const el = document.createElement("div");
@@ -106,6 +108,19 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
   const size = slider("Brush size", SIZE.least, SIZE.most, (v) => { choice.size = v; });
   const strength = slider("Strength", 5, 100, (v) => { choice.strength = v / 100; });
   const detail = slider("Triangle size", 0, 100, (v) => { choice.over = overAt(v); });
+  // the Fit brush's own: what surface, and whether a stroke keeps its first one
+  const fitRows = document.createElement("div");
+  fitRows.style.cssText = `display:none;flex-direction:column;gap:${SPACE.close};max-width:300px`;
+  const shapes = document.createElement("div");
+  shapes.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.close}`;
+  const keep = textButton("Keep one surface per stroke", {});
+  keep.addEventListener("click", () => { choice.fit.keep = !choice.fit.keep; refresh(); });
+  fitRows.append(shapes, keep);
+  set.append(fitRows);
+  const drawShapes = (): void => {
+    const names = [["auto", "Auto"], ["flat", "Flat"], ["cylinder", "Cylinder"], ["ball", "Ball"], ["sheet", "Curved sheet"]] as const;
+    choiceRow(shapes, names.map(([id, text]) => ({ id, text, title: "", on: choice.fit.shape === id })), (id) => { choice.fit.shape = id as FitChoice["shape"]; refresh(); });
+  };
   const mirror = document.createElement("div");
   mirror.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};min-height:${BAR_BTN}px`;
   const mirrorName = document.createElement("span");
@@ -129,6 +144,9 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void }) {
     lit(toolButton, opened(tools)); lit(setButton, opened(set)); lit(wireButton, choice.wire);
     axes.forEach((b, k) => lit(b, choice.mirror[k]! && !b.disabled));
     for (const p of picks) lit(p.b, p.id === choice.brush);
+    fitRows.style.display = choice.brush === "fit" ? "flex" : "none";
+    drawShapes();
+    lit(keep, choice.fit.keep);
     if (drawnTool === choice.brush) return;
     drawnTool = choice.brush;
     strength.parentElement!.style.display = choice.brush === "grab" ? "none" : "flex"; // (a grab follows the pointer all the way)

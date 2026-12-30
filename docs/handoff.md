@@ -12974,3 +12974,7 @@ Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on
 ## Handoff 3527 — 2026-12-30
 
 `in_3994`: profiled on the statue (headless): first entry to a painted frame 3.7 s, now 2.4 s. Refining asks a written-out square root (deform too), the ray lookup sorts triangles along a curve once, the card is made ready after the tool is up and its self-test reads single dots. Painting, undo and depth slider screenshots as expected.
+
+## Handoff 3528 — 2026-12-30
+
+`in_3995`: the Fit surface brush is in Sculpt (rewritten from `prototypes/fit-brush/`). **Run:** typecheck, check_i18n, check_words, check_docs. **Not run:** the brush itself, in a browser or in Node. No tests. (Typecheck here reports only `scandepthserver.ts` not finding `onnxruntime-node`, not installed in this container; not from this change.)

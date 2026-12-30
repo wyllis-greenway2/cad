@@ -3144,7 +3144,7 @@ function sculptDab(x: number, y: number, brush: Brush): void {
   const at = sculptAt(x, y), c = sculptBar.choice;
   if (!at || !sculptStroke) return;
   sculptStroke.radius ??= brushRadius(at); // (one size for the whole of a stroke, however the depth changes along it)
-  sculptJob!.dab(brush, at as [number, number, number], sculptStroke.radius, c.strength, c.over, c.mirror);
+  sculptJob!.dab(brush, at as [number, number, number], sculptStroke.radius, c.strength, c.over, c.mirror, c.fit);
 }
 const OPPOSITE: Record<string, Brush> = { add: "sub", sub: "add", inflate: "deflate", crease: "ridge", pinch: "spread" };
 /** Grab: what was taken hold of follows the pointer across the plane that faces the eye there. */

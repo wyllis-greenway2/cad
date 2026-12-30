@@ -7430,4 +7430,7 @@ export const CS: Record<string, string> = {
   "Sharp": "Ostré",
   "Rough preview": "Hrubý náhled",
   "The page is not being found: show more of it.": "Stránka se nedaří najít: ukažte jí víc.",
+  "Fit surface": "Přilnout k ploše",
+  "Keep one surface per stroke": "Jedna plocha na tah",
+  "Curved sheet": "Zakřivený list",
 };

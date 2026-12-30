@@ -17186,3 +17186,8 @@ Slow loading is the main concern; depth painting becomes one balanced slider bet
 Make entering paint mode faster.
 
 > Speed up loading
+
+## in_3995 — 2026-12-30 — approval
+Asked whether to add the fit brush (tried as a separate page) to the Sculpt tool.
+
+> Add it to Sculpt
