@@ -12926,3 +12926,8 @@ reason. Waiting for it.
 ## Handoff 3516 — 2026-12-30
 
 `in_3983`: card and processor painting run side by side on the statue in headless Chromium (software GL, card path forced): spray, undo, redo, Raised, exit work, no shader errors, final pictures identical. Fixed: the card's hover preview had no soft edge. Blend barely shows on this dense mesh in both paths; not changed. Speed on a real card not measured.
+
+## Handoff 3517 — 2026-12-30
+
+Sharp PDFs of Meyer, Blakeslee, Speltz and Sanders made from the Internet Archive JP2 page images and sent in chat (not kept in the
+repository; blank pages left out; pages capped at 3200 pixels on the long side). **Run:** check_docs. **Not run:** no tests.
