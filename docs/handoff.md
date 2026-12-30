@@ -12855,3 +12855,8 @@ removing **Fine detail**; not answered. typecheck and check_docs pass; check_lay
 
 `in_3969`: **Fine detail** has a narrow brush (`reliefOf`, `fineOf`). Offered: lines shown on the surface to push or pull one at a time; not answered.
 typecheck and check_docs pass. Not run in the app's page.
+
+## Handoff 3502 — 2026-12-30
+
+`in_3970`: **Edit lines** (`scan3d/compiler/lines.ts`, `scan3d/ui/linemarks.ts`). typecheck, check_docs, check_i18n, check_words pass; check_layers fails as
+pinned. Not run at all, in the app or outside it: how good the found strokes are is not known. Not built: drawing a new stroke by hand.

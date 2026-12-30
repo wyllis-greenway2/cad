@@ -17049,3 +17049,8 @@ The speed and the sliders of Scan to Impression.
 The Fine detail slider of Scan to Impression, after the offer to remove it.
 
 > Are you sure fine detail just doesn't help because we have it messed up? I think it has way too wide of a brush stroke maybe? Also do we have a method that basically overlays lines from the edge detector on the surface and lets you draw those fine lines into the surface via pulling and pushing them?
+
+## in_3970 — 2026-12-30 — approval
+To the offer of lines drawn over the surface of Scan to Impression, each pushed in or pulled out by hand.
+
+> Build editable lines

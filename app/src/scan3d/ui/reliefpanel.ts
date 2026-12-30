@@ -11,6 +11,7 @@ export interface ReliefTyped { width: string; depth: string; thickness: string }
 export interface Filters { edges: number; ground: number; crisp: number; even: number }
 export interface ReliefSays {
   carved(amount: number): void;
+  /** the strokes shown to be edited, or put away; the width of the chosen one (or all); the chosen one taken away, or put back flat */ lines(on: boolean): void; lineWidth(width: number): void; lineGone(): void; lineFlat(): void;
   /** look for shapes; one ticked or unticked; how far to rebuild them, 0 to 1 */ find(): void; shape(index: number, on: boolean): void; pick(index: number, choice: number): void; much(share: number): void; /** how strongly the close-ups' fine shape is used, 0 to 2 */ sharp(amount: number): void;
   choose(): void; /** a size, the smoothing, the fine detail the detail depth, the mesh detail or a filter changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, filters: Filters): void;
   /** the person wants to choose the part of the photo again */ select(): void; /** the part marked is to be made */ make(): void;
@@ -77,6 +78,15 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   sharper.set(100);
   const lines = slider(t("Carved lines"), 0, 200, 10, percent, () => say.carved(lines.now() / 100));
   lines.set(0);
+  // the strokes drawn on the panel, edited one at a time
+  let editing = false;
+  const edit = textButton("Edit lines", { click: () => say.lines(!editing) });
+  const editHelp = document.createElement("div");
+  editHelp.textContent = t("Drag a line up to pull it out, down to push it in.");
+  editHelp.style.color = C.faded;
+  const wide = slider(t("Line width"), 2, 30, 1, (v) => `${v / 10}%`, () => say.lineWidth(wide.now() / 1000));
+  const flatLine = textButton("Reset line", { click: () => say.lineFlat() }), goneLine = textButton("Remove line", { click: () => say.lineGone() });
+  const editRows = [editHelp, wide.row.el, flatLine, goneLine];
   const filtersNow = (): Filters => ({ edges: edges.now() / 100, ground: ground.now() / 100, crisp: crisp.now() / 100, even: even.now() / 100 });
   /** The depth's slider goes to this, further than usual if it has to. */
   const setDepth = (typed: string): void => { const mm = typedLength(typed) ?? 20; deep.input.max = String(Math.max(100, Math.ceil(mm))); deep.set(mm); };
@@ -137,7 +147,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   // the rows of the part, by what they change; they stay below the photo's own while the part's photo is adjusted
   const ofPanel = [
     sectionTitle(t("Size")), ...sizes.map((r) => r.el),
-    sectionTitle(t("Shape")), deep.row.el, sharper.row.el, lines.row.el, deeper.row.el, even.row.el, ground.row.el, crisp.row.el, fine.row.el,
+    sectionTitle(t("Shape")), deep.row.el, sharper.row.el, lines.row.el, edit, ...editRows, deeper.row.el, even.row.el, ground.row.el, crisp.row.el, fine.row.el,
     sectionTitle(t("Smooth")), smooth.row.el, edges.row.el,
     find, drawing, list, rebuildRow.el, coarse.row.el, triangles,
     sectionTitle(t("View")), colourRow.el, ...looking.els,
@@ -161,6 +171,14 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
     },
     /** The Carved lines slider shows this. */
     carved(amount: number): void { lines.set(Math.round(amount * 100)); },
+    /** The rows of the strokes' editing: whether they are shown, the width beside the slider, and whether one is chosen. */
+    editing(on: boolean, width: number, one: boolean): void {
+      editing = on;
+      edit.textContent = on ? t("Hide lines") : t("Edit lines");
+      wide.set(Math.round(width * 1000));
+      for (const el of editRows) el.style.display = on ? "" : "none";
+      flatLine.style.display = goneLine.style.display = on && one ? "" : "none";
+    },
     /** The Sharp detail slider shows this. */
     sharp(amount: number): void { sharper.set(Math.round(amount * 100)); },
     /** The shapes found (null: not looked for, and the button offers to), over this photo, and how far they are rebuilt. `can`: there is a depth to look in. */
@@ -202,6 +220,8 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
       if (!part) triangles.textContent = "";
       ask.style.display = stage === "none" ? "flex" : "none";
       for (const el of ofPanel) el.style.display = part ? "" : "none";
+      edit.style.display = part && stage === "made" ? "" : "none";
+      if (!(editing && stage === "made")) for (const el of editRows) el.style.display = "none";
       make.style.display = cutRow.el.style.display = stage === "marking" ? "" : "none";
       reselect.style.display = part && stage !== "marking" ? "" : "none";
       // (nothing can be saved or added before there is a panel)

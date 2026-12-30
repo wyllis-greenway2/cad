@@ -86,3 +86,7 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "Repeated pattern, {0} times"
 - "Even border, {0} by {1}"
 - "No shapes were found."
+
+**Edit lines** (`compiler/lines.ts`, `ui/linemarks.ts`): the photo's thin dark lines, found as separate strokes and drawn over the panel. A stroke is dragged
+up to pull it out or down to push it in; **Line width** sets the chosen one (or all, with none chosen); **Reset line** and **Remove line** act on the
+chosen one. The surface is rebuilt when the stroke is let go. Undo takes each back.

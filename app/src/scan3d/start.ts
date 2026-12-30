@@ -1,5 +1,5 @@
 // Scan 3's wiring (`dec_scan3d`): the one thing the app calls. It may use every layer, as `main.ts` does.
-import { typedLength, lengthTypedText } from "../shared/units.ts";
+import { typedLength, lengthTypedText, unitName } from "../shared/units.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { readPhoto, cropPhoto, type Photo } from "../platform/photo.ts";
 import type { Session } from "../interaction/session.ts";
@@ -10,10 +10,12 @@ import { stlOf, glbOf } from "./compiler/files.ts";
 import { straighten, over, type Corners } from "./compiler/straighten.ts";
 import { inputOf, largeSide, halves, fineShape, resized } from "./compiler/depth.ts";
 import { plateOf, findShapes, rebuilt, type Plate, type Shapes, type Zone } from "./compiler/shapes.ts";
+import { findLines, raised, USUAL_WIDTH, type Line } from "./compiler/lines.ts";
 import { t } from "../shared/i18n.ts";
 import { createDepthFrame } from "./platform/depthframe.ts";
 import { createReliefPanel, type ReliefTyped, type ShapeSeen } from "./ui/reliefpanel.ts";
 import { createCropMarks, type Seen } from "./ui/cropmarks.ts";
+import { createLineMarks } from "./ui/linemarks.ts";
 import type { LookSlider } from "../ui/lookmenu.ts";
 import type { TrialPart } from "../ui/view/trial.ts";
 
@@ -55,7 +57,7 @@ const MARK_HELP = "Drag the four round marks around the part you want, then pres
 
 export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** closed, and the part being made dropped */ cancel(): void; /** a picture dropped on the page */ drop(file: File): void; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; readonly active: boolean } {
   // a panel not yet begun
-  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0, boost: 1, carved: 0, share: 20, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 1 });
+  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0, boost: 1, carved: 0, share: 20, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 1, lines: null });
   const kept: {
     photo: Photo | null;
     /** what the relief is made from: the photo, or the panel laid flat by its corners */
@@ -71,9 +73,13 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     /** the model's depth of this panel, once read */ depth: Depth | null; reading: boolean; failed: boolean;
     /** how deep the photo's thin dark lines are cut in, 1 the usual */ carved: number;
     /** what was found on the panel, and how far it is rebuilt, 0 to 1; null: not looked for */ shapes: Shapes | null; much: number; /** what the larger readings add to the depth, at the panel's own size; and how strongly it is used, 0 to 2 */ fine: Fine | null; sharp: number;
+    /** the photo's strokes as the person has edited them; null: never looked at. Changed by replacing, so Undo keeps the old ones */ lines: Line[] | null;
   } = fresh();
   const model = createDepthFrame();
   const marks = createCropMarks(document.body, host);
+  const strokes = createLineMarks(document.body, (p) => host.project(p));
+  /** whether the strokes are shown to be edited, the one chosen (-1: none), and the width given to new changes */
+  let editing = false, chosen = -1, lineWidth = USUAL_WIDTH;
   /** the finish chosen here for the part with its photo (matte to start with) and without (null: the usual) */
   const finish: { photo: number; plain: number | null } = { photo: 0, plain: null };
   /** how much of the photo is seen now; it goes towards 1 or 0 by `fade` */
@@ -118,6 +124,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (!active || !then) return;
     (which === "undo" ? future : past).push(now_(!!then.light));
     lastKey = "";
+    chosen = -1;
     run++; fading++;
     const { reading } = kept;
     Object.assign(kept, then.work, { marking: corneredCopy(then.work.marking), reading, mesh: null, loading: null });
@@ -125,6 +132,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     Object.assign(kept, { depth: read_ ?? null, failed: read_ === null, fine: (kept.source && fines.get(kept.source)) ?? null });
     colour = then.colour; seen = colour ? 1 : 0;
     Object.assign(finish, then.finish);
+    if (!kept.lines) editing = false;
     if (then.light) host.setLight(then.light);
     const [width, depth, thickness] = kept.sizes;
     panel.sharp(kept.sharp);
@@ -163,6 +171,28 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     much: (share) => { remember("much"); kept.much = share; make(); },
     carved: (amount) => { remember("carved"); kept.carved = amount; make(); },
     sharp: (amount) => { remember("sharp"); kept.sharp = amount; make(); void read(); },
+    lines: (on) => {
+      editing = on; chosen = -1;
+      if (!on || !kept.source || !kept.found) return make();
+      if (kept.lines) return make();
+      const done = host.wait("Finding the lines"), source = kept.source, found = kept.found;
+      // (the words are drawn before the work holds the page)
+      setTimeout(() => {
+        done();
+        if (!active || kept.source !== source || !editing) return;
+        kept.lines = findLines(source, found.box);
+        make();
+      }, 30);
+    },
+    lineWidth: (width) => {
+      if (!kept.lines) return;
+      remember("width");
+      lineWidth = width;
+      kept.lines = kept.lines.map((l, i) => (chosen < 0 || i === chosen ? { ...l, width } : l));
+      make();
+    },
+    lineGone: () => { if (changeLine(chosen, { gone: true })) { chosen = -1; make(); } },
+    lineFlat: () => { if (changeLine(chosen, { push: 0 })) make(); },
     add: () => void add(),
     save: () => void save(),
     select: () => { remember(); mark(); },
@@ -178,6 +208,35 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     () => { finish.photo = 0; finish.plain = null; if (!kept.marking) worn(seen); },
     (slider) => remember(slider, true),
   ));
+  function changeLine(at: number, change: Partial<Line>): boolean {
+    if (!kept.lines?.[at]) return false;
+    remember();
+    kept.lines = kept.lines.map((l, i) => (i === at ? { ...l, ...change } : l));
+    return true;
+  }
+  /** The strokes over the panel, each lying on its surface; put away when they are not being edited. */
+  function drawLines(): void {
+    const all = kept.lines;
+    panel.editing(editing, all?.[chosen]?.width ?? lineWidth, chosen >= 0);
+    if (!editing || !all || !active || kept.marking || kept.loading || !kept.mesh) return strokes.hide();
+    const { nx, ny, height, inside } = reliefNow(SHOWN), [width, depth, thickness] = kept.sizes, step = width / nx, w = nx + 1;
+    // (the panel stands with its lower left corner at the origin: a panel cut to an outline begins further in)
+    let left = nx, foot = 0;
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) if (inside[j * w + i]) { left = Math.min(left, i); foot = Math.max(foot, j); }
+    const place = ([u, v]: [number, number]): [number, number, number] => [(u * nx - left) * step, (foot - v * ny) * step, thickness + depth * height[Math.round(v * ny) * w + Math.round(u * nx)]!];
+    strokes.show({
+      strokes: all.map((l) => (l.gone ? null : { places: l.points.map(place), changed: l.push !== 0 })),
+      chosen,
+      mm: (by) => by * depth,
+      words: (mm) => `${mm > 0 ? "+" : ""}${lengthTypedText(Math.round(mm * 10) / 10)} ${unitName("mm")}`,
+      choose: (i) => { chosen = i; drawLines(); },
+      pulled: (i, by) => {
+        chosen = i;
+        const l = kept.lines?.[i];
+        if (l && changeLine(i, { push: Math.min(0.5, Math.max(-0.5, l.push + by)) })) make();
+      },
+    });
+  }
   /** The photo as it lies flat in the world view, its lower left corner at the origin. */
   function flatPhoto(): { part: TrialPart; size: [number, number] } {
     const { photo, sizes: [width, , z] } = kept, size: [number, number] = [width, (width * photo!.h) / photo!.w];
@@ -289,6 +348,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     waits(!kept.marking && (!!kept.loading || sharpening()));
     panel.show(note, kept.marking ? "marking" : kept.loading ? "waiting" : mesh ? "made" : "none", kept.cut, !!mesh);
     listShapes();
+    drawLines();
     if (kept.marking) { host.show(flatPhoto().part); return worn(1); }
     if (!mesh || !kept.picture) return host.show(null);
     host.show({ positions: mesh.positions, uvs: mesh.uvs, triangles: mesh.triangles, picture: kept.picture });
@@ -300,6 +360,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     run++;
     waits(false);
     marks.hide();
+    strokes.hide();
     panel.close();
     host.show(null);
   }
@@ -312,8 +373,9 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     Object.assign(kept, fresh());
     past.length = future.length = 0;
     lastKey = "";
+    editing = false; chosen = -1; lineWidth = USUAL_WIDTH;
     Object.assign(finish, { photo: 0, plain: null });
-    colour = true; seen = 1; framed = null; lying = null; shaped = null; surface = null;
+    colour = true; seen = 1; framed = null; lying = null; shaped = null; surface = null; edited = null;
     const [width, depth, thickness] = kept.sizes;
     panel.set({ width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
     panel.sharp(kept.sharp);
@@ -321,10 +383,14 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   /** the last surface made, kept while only the mesh or its size changes */
   let surface: { of: unknown[]; relief: ReturnType<typeof reliefOf> } | null = null;
+  /** the surface with the strokes' changes in it */
+  let edited: { base: ReturnType<typeof reliefOf>; lines: Line[]; relief: ReturnType<typeof reliefOf> } | null = null;
   function reliefNow(long: number): ReturnType<typeof reliefOf> {
     const depth = depthNow(), of = [kept.source, kept.found, long, kept.smoothing, depth, kept.detail, kept.boost, JSON.stringify(kept.filters), kept.carved];
     if (!surface || of.some((v, i) => v !== surface!.of[i])) surface = { of, relief: reliefOf(kept.source!, kept.found!, long, kept.smoothing, depth, kept.detail, kept.boost, kept.filters, kept.carved) };
-    return surface.relief;
+    if (!kept.lines) return surface.relief;
+    if (edited?.base !== surface.relief || edited.lines !== kept.lines) edited = { base: surface.relief, lines: kept.lines, relief: raised(surface.relief, kept.lines) };
+    return edited.relief;
   }
   const built = (long: number, limit = Math.round((TRIANGLES * kept.share) / 100)): PanelMesh => cornered(panelMesh(reliefNow(long), ...kept.sizes, limit));
   /** The panel with its lower left corner at the origin. */
@@ -489,7 +555,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const picture = document.createElement("canvas");
     picture.width = w; picture.height = h;
     picture.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(cropPhoto(source, found.box).data), w, h), 0, 0);
-    Object.assign(kept, { corners, source, found, picture, depth: null, fine: null, failed: false, loading: null, shapes: null });
+    Object.assign(kept, { corners, source, found, picture, depth: null, fine: null, failed: false, loading: null, shapes: null, lines: null });
+    editing = false; chosen = -1;
     make();
   }
   async function choose(): Promise<void> {
@@ -501,7 +568,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (!active) return;
     if (!photo) return show("This picture cannot be read.");
     remember();
-    Object.assign(kept, { photo, source: null, found: null, picture: null, mesh: null, loading: null, corners: null, marking: null, cut: false, depth: null, failed: false, shapes: null });
+    Object.assign(kept, { photo, source: null, found: null, picture: null, mesh: null, loading: null, corners: null, marking: null, cut: false, depth: null, failed: false, shapes: null, lines: null });
+    editing = false; chosen = -1;
     fading++; seen = 1; colour = true; panel.photo(true);
     mark();
   }

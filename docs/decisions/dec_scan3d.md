@@ -105,6 +105,9 @@ methods' own values stay fixed.
 **Narrow Fine detail** (`in_3969`): with a model's depth, Fine detail takes only what of the light is a few points wide, where it had blurred it
 first and taken a wide band. Lines drawn on the surface to push or pull by hand were asked about and are not built.
 
+**Editable lines** (`in_3970`): the photo's thin dark lines are shown as strokes over the panel; the person drags one out or in, sets its width, or
+removes it. How they are found and shaped is the AI's.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.
