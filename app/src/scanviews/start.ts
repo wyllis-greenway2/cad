@@ -1,0 +1,167 @@
+// The wiring of Views to 3D model (`dec_scan_views`): the one thing the app calls. It may use every layer, as `main.ts` does.
+import { typedLength, lengthTypedText } from "../shared/units.ts";
+import { t } from "../shared/i18n.ts";
+import { webFiles } from "../platform/web-files.ts";
+import { readPhoto, type Photo } from "../platform/photo.ts";
+import type { Session } from "../interaction/session.ts";
+import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
+import { stlBytes } from "../compiler/stl.ts";
+import { cutOut, reliefOf, type Shape, type Pixels } from "./compiler/cut.ts";
+import type { Job, Made, View } from "./compiler/solid.ts";
+import type { Reply } from "./worker.ts";
+import { createViewsPanel, WHICH, type Which, type Slot } from "./ui/viewspanel.ts";
+import type { TrialPart } from "../ui/view/trial.ts";
+
+/** What the tool needs of the app. */
+export interface ScanViewsHost {
+  session(): Session; made(session: Session): void;
+  /** the solid drawn in the world view in place of the model; null gives the model back */ show(part: TrialPart | null): void;
+  /** the view comes to a part of this radius round this point */ lookAt(at: [number, number, number], radius: number): void;
+  wait(label: string): () => void;
+  /** the depth model's reading of a whole picture (`main.ts` lends Scan to Impression's); null: it could not run */
+  depth(picture: Pixels): Promise<{ data: Float32Array; w: number; h: number } | null>;
+}
+
+interface Held { photo: Photo; tolerance: number; shape: Shape | null; /** undefined: not read yet; null: could not be */ relief?: Float32Array | null }
+
+export function createScanViews(host: ScanViewsHost): { open(): void; close(): void; drop(file: File): void; frame(): void; box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
+  let active = false;
+  const held: Record<Which, Held | null> = { front: null, side: null, back: null, top: null };
+  const set = { height: 200, round: 60, detail: 40, flip: false };
+  let part: (TrialPart & { made: Made }) | null = null, trouble: string | null = null;
+  /** counts up at each change: an answer for an older one is not taken */
+  let job = 0, sent = 0, worker: Worker | null = null, done: (() => void) | null = null, reading: Promise<unknown> = Promise.resolve();
+
+  const panel = createViewsPanel(document.body, {
+    choose: (which) => void webFiles.pick("image/*").then((file) => (file ? take(which, file.bytes) : undefined)),
+    remove: (which) => { held[which] = null; build(); },
+    tolerance: (which, value) => {
+      const h = held[which];
+      if (!h) return;
+      h.tolerance = value; h.shape = cutOut(h.photo, value); delete h.relief;
+      build();
+    },
+    height: (text) => {
+      const mm = typedLength(text);
+      if (mm === null || !(mm > 0)) { trouble = "Type a size above 0."; return show(); }
+      set.height = mm; build();
+    },
+    round: (value) => { set.round = value; build(); },
+    detail: (value) => { set.detail = value; build(); },
+    flip: (on) => { set.flip = on; build(); },
+    add: () => void add(),
+    close: () => close(),
+  });
+
+  function words(): string | null {
+    if (trouble) return trouble;
+    const uncut = WHICH.find((w) => held[w] && !held[w]!.shape);
+    if (uncut) return "No plain background was found. Try the slider under the picture.";
+    if (!held.front || !held.side) return "Add a front and a side picture.";
+    if (!part) return null;
+    if (part.made.apart.back > 0.1) return "Front and back do not match. Are they straight on?";
+    if (part.made.apart.top > 0.12) return "The top does not match. Are all pictures straight on?";
+    return null;
+  }
+  function show(): void {
+    if (!active) return;
+    const slot = (h: Held | null): Slot | null => h && { picture: h.photo.picture, box: h.shape?.box ?? null, mask: h.shape?.mask ?? null, tolerance: h.tolerance };
+    const note = words();
+    panel.show({ front: slot(held.front), side: slot(held.side), back: slot(held.back), top: slot(held.top) }, { ...set, height: lengthTypedText(set.height) }, note && t(note), !!part);
+    host.show(part);
+  }
+  const busy = (on: boolean): void => {
+    if (!on) { done?.(); done = null; }
+    else done ??= host.wait("Making the model");
+  };
+
+  async function take(which: Which, bytes: Uint8Array): Promise<void> {
+    const photo = await readPhoto(bytes);
+    if (!active) return;
+    if (!photo) { trouble = "This picture cannot be read."; return show(); }
+    held[which] = { photo, tolerance: 35, shape: cutOut(photo, 35) };
+    build();
+  }
+
+  /** The depth reading of a view's object, as relief; read once for each cut. */
+  async function read(h: Held): Promise<void> {
+    const shape = h.shape!, [bx, by, bw, bh] = shape.box, data = new Uint8ClampedArray(4 * bw * bh);
+    for (let y = 0; y < bh; y++) data.set(h.photo.data.subarray(4 * ((by + y) * h.photo.w + bx), 4 * ((by + y) * h.photo.w + bx + bw)), 4 * y * bw);
+    const depth = await host.depth({ data, w: bw, h: bh });
+    if (h.shape === shape) h.relief = depth ? reliefOf(shape, depth) : null;
+  }
+
+  /** The solid made again from what there is now. */
+  function build(): void {
+    const mine = ++job;
+    trouble = null;
+    const { front, side } = held;
+    if (!front?.shape || !side?.shape) { part = null; busy(false); return show(); }
+    show();
+    busy(true);
+    reading = reading.then(async () => {
+      if (set.detail > 0) for (const which of ["front", "side", "back"] as const) {
+        const h = held[which];
+        if (mine === job && h?.shape && h.relief === undefined) await read(h);
+      }
+      if (mine === job) send(mine);
+    }).catch((why) => { console.warn("Views to 3D model:", why); if (mine === job) { trouble = "The model could not be made."; busy(false); show(); } }); // i18n:ok only logged
+  }
+
+  function send(mine: number): void {
+    const view = (h: Held | null): View | null => (h?.shape ? { mask: h.shape.mask, w: h.shape.box[2], h: h.shape.box[3], relief: h.relief ?? null } : null);
+    const ask: Job = { front: view(held.front)!, side: view(held.side)!, back: view(held.back), top: view(held.top), height: set.height, flip: set.flip, round: set.round / 100, detail: set.detail / 100 };
+    const failed = (why: unknown): void => { console.warn("Views to 3D model:", why); part = null; trouble = "The model could not be made."; busy(false); show(); }; // i18n:ok only logged
+    worker?.terminate();
+    worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+    sent = mine;
+    worker.onerror = (e) => failed(e.message);
+    worker.onmessage = ({ data }: MessageEvent<Reply>) => {
+      if (data.id !== job || data.id !== sent) return;
+      if (!data.made) return failed(data.error);
+      const first = !part;
+      part = { positions: data.made.positions, triangles: data.made.triangles, uvs: new Float32Array((2 * data.made.positions.length) / 3), picture: null, made: data.made };
+      busy(false);
+      show();
+      if (first) frame();
+    };
+    worker.postMessage({ id: mine, job: ask });
+  }
+
+  function frame(): void {
+    if (part) host.lookAt([0, part.made.depth / 2, set.height / 2], Math.max(part.made.width, part.made.depth, set.height) * 0.75);
+  }
+  function close(): void {
+    if (!active) return;
+    active = false; job++;
+    worker?.terminate(); worker = null;
+    busy(false);
+    panel.close();
+    host.show(null);
+  }
+  async function add(): Promise<void> {
+    if (!part) return;
+    const bytes = stlBytes(part.positions, part.triangles, "views");
+    const got = await importAny(host.session(), "views.stl", bytes, { ...IMPORT_DEFAULTS, units: "mm", place: "file", repair: false, as: "mesh" });
+    if (!got.ok) { trouble = "The model could not be added."; return show(); }
+    close();
+    host.made({ ...got.session, message: "Model added" });
+  }
+
+  return {
+    open(): void { active = true; panel.open(); if (held.front && held.side) { build(); frame(); } else show(); },
+    close,
+    drop: (file) => {
+      // (a dropped picture takes the first empty place)
+      const which = WHICH.find((w) => !held[w]);
+      if (which) void file.arrayBuffer().then((b) => take(which, new Uint8Array(b)));
+    },
+    frame,
+    box() {
+      if (!part) return null;
+      const { width, depth } = part.made;
+      return { lo: [-width / 2, 0, 0], hi: [width / 2, depth, set.height] };
+    },
+    get active(): boolean { return active; },
+  };
+}

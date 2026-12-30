@@ -133,6 +133,9 @@ import { createCutMark } from "./ui/cutmark.ts";
 import { createScan2d } from "./scan2d/start.ts";
 import { createScan3d } from "./scan3d/start.ts";
 import { createScanVideo } from "./scanvideo/start.ts";
+import { createScanViews } from "./scanviews/start.ts";
+import { createDepthFrame } from "./scan3d/platform/depthframe.ts";
+import { inputOf } from "./scan3d/compiler/depth.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { doctorData, REPAIR_ID, repairTarget } from "./interaction/doctormesh.ts";
 import { deflateSync, inflateSync } from "fflate";
@@ -622,6 +625,7 @@ function menuPick(id: string): void {
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
   if (scanVideo.active && !["fullscreen", "settingspage", "settings", "scan", "scan:fresh"].includes(id)) scanVideo.close(); // (the same for the video scan)
   if (scan3d.active && !["fullscreen", "settingspage", "settings", "scan", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
+  if (scanViews.active && !["fullscreen", "settingspage", "settings", "scan", "scan:views"].includes(id)) scanViews.close();
   if (id === "fullscreen") { toggleFullscreen(); return; }
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
@@ -631,6 +635,7 @@ function menuPick(id: string): void {
   else if (id === "export") void exportDialogFlow();
   else if (id === "scan:part") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan2d.open(); } // (`dec_scan_part`)
   else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scan3d.open(); } } // (`dec_scan3d`)
+  else if (id === "scan:views") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanViews.open(); } } // (`dec_scan_views`)
   else if (id === "scan:fresh") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanVideo.open(); } } // (`dec_scan_fresh_link`)
   else if (id === "scan") menu.again([], videoScan());
   else if (id === "mouldings") { closeMenus(); showMouldings(false); } // (`dec_moulding_catalog`)
@@ -698,7 +703,7 @@ function ringPick(id: string): void {
 /** The list under Scan Part as this build has it. */
 function videoScan(): ReturnType<typeof scanRows> { return scanRows({ video: import.meta.env.DEV || __FRESH_SCAN__ }); }
 /** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
-const MENU_KEYS = new Set(["scan:part", "scan:three", "scan:fresh", "import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance", "split:screen"]);
+const MENU_KEYS = new Set(["scan:part", "scan:three", "scan:views", "scan:fresh", "import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance", "split:screen"]);
 /** one button for a thing and its undoing in the ring (`in_2110`), so one key: the one of the pair that the ring shows now is run */
 const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "motion:glue": "motion:unglue" };
 /**
@@ -1002,6 +1007,15 @@ const scan3d = createScan3d({
   },
   inView: (el) => el instanceof HTMLCanvasElement && host.contains(el),
   lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "front"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
+});
+// Views to 3D model, straight-on pictures into a solid, all of it in `scanviews/` (`dec_scan_views`)
+const viewsDepth = createDepthFrame(); // (Scan to Impression's depth model, lent to it)
+const scanViews = createScanViews({
+  session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
+  show: (part) => { view.setTrial(part); dirty = true; },
+  lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "front"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
+  wait: (label) => spinner.begin(label, { delayMs: 0 }),
+  depth: (picture) => viewsDepth.read(inputOf(picture, [0, 0, picture.w, picture.h], 770)),
 });
 // Video to 3D model: the camera page and what it brings in, all of it in `scanvideo/` (`dec_scan_fresh_link`)
 const scanVideo = createScanVideo({
@@ -3557,13 +3571,14 @@ dropHint.style.cssText = `position:fixed;inset:10px;border:${lineOf(C.teal, "hea
 document.body.appendChild(dropHint);
 let dropTimer: ReturnType<typeof setTimeout> | undefined;
 const hideDrop = () => { dropHint.style.display = "none"; clearTimeout(dropTimer); };
-window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; dropHint.textContent = scan3d.active ? "Drag and drop a picture here" : "Drop the file here to import it"; dropHint.style.display = "flex"; clearTimeout(dropTimer); dropTimer = setTimeout(hideDrop, 400); } }); // (dragover repeats while the file is held; a pause of it means it left)
+window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; dropHint.textContent = scan3d.active || scanViews.active ? "Drag and drop a picture here" : "Drop the file here to import it"; dropHint.style.display = "flex"; clearTimeout(dropTimer); dropTimer = setTimeout(hideDrop, 400); } }); // (dragover repeats while the file is held; a pause of it means it left)
 window.addEventListener("drop", (e) => {
   hideDrop();
   const files = Array.from(e.dataTransfer?.files ?? []);
   if (!files.length) return;
   e.preventDefault();
   if (scan3d.active) return scan3d.drop(files[0]!);
+  if (scanViews.active) return scanViews.drop(files[0]!);
   if (dropping) return say("a file is being imported: drop the next one when its dialog is done");
   dropping = true;
   void (async () => {
@@ -3934,6 +3949,12 @@ function dispatch(i: Intent, again = false) {
     if (i.type === "escape" && !menu.open && !ring.open) return scan3d.cancel();
     if (i.type === "fit" || i.type === "fitAll" || i.type === "resetView") return scan3d.frame();
     if (i.type === "undo" || i.type === "redo") return scan3d.step(i.type);
+    if (!looking(i)) return;
+  }
+  if (scanViews.active) { // (the model is out of sight while its window is up: looking goes on, nothing is picked or changed, `dec_scan_views`)
+    if (i.type === "escape" && !menu.open && !ring.open) return scanViews.close();
+    if (i.type === "fit" || i.type === "fitAll" || i.type === "resetView") return scanViews.frame();
+    if (i.type === "undo" || i.type === "redo") return;
     if (!looking(i)) return;
   }
   if (scanVideo.active) { // (while the video scan is up, looking goes on and nothing of the model is picked or changed, `dec_scan_fresh_link`)
@@ -4431,7 +4452,7 @@ function drawFrame(now: number) {
       }
     }
     moldingBar.update(dctx.open || covered || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null, trimPick);
-    lookCard.update(dctx.open || scan3d.active || scanVideo.active || covered ? null : lookShown());
+    lookCard.update(dctx.open || scan3d.active || scanViews.active || scanVideo.active || covered ? null : lookShown());
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     selectBar.update(!dctx.open && !inHand() && (state.dragSelect || (ctrlHeld && !state.tool && !state.op)) ? { set: pickOf(state) } : null); // (before the bar is laid out below: a lone Ctrl press draws one frame)
     toolChip.name(dctx.open ? null : f.selectedName);
@@ -4443,7 +4464,7 @@ function drawFrame(now: number) {
     previewBar.update(f.previewBar);
     motionBar.update(f.motionBar);
     explodeBar.update(f.explodeBar);
-    const scanned = scan3d.active ? scan3d.box() : null; // (Scan 3's panel is no body yet: it is looked for by itself)
+    const scanned = scan3d.active ? scan3d.box() : scanViews.active ? scanViews.box() : null; // (Scan 3's panel is no body yet: it is looked for by itself)
     resetView.update(scanned ? !state.anim && !inView(state.cam, view.size().w, view.size().h, { id: "scan", ...scanned }, projector(state.cam, view.size().w, view.size().h).project as (p: Vec3) => [number, number]) : !dctx.open && f.resetView); // (a sheet has no 3D view to bring back)
     // game mode and the straight (orthographic) view, in and out, cleanly (`in_467`, `in_469`, `in_471`): going in while a straight view is on or on its way puts it away smoothly (the animation is given up
     // properly, so no half-made view is left); a view that becomes straight or goes on its way to it while in game mode ends the game mode

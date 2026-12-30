@@ -1,0 +1,205 @@
+// Views to 3D model (`dec_scan_views`): straight-on views of one object into one solid. Pure: masks in, triangles out.
+// The object is what every view's outline allows. An outline says nothing about the cross-section, so it is rounded by a dial: each
+// stretch of the front outline against each stretch of the side outline, from a box to an ellipse. The depth readings add surface detail.
+// Axes: X right as seen from the front, Y from the front (0) to the back, Z up from 0. Millimetres.
+
+import { decimate } from "../../compiler/meshrepair.ts";
+
+/** One view, cut to the object's box: which pixels are object, and what stands out on it (shares of the picture's height), if read. */
+export interface View { mask: Uint8Array; w: number; h: number; relief: Float32Array | null }
+export interface Job {
+  front: View; side: View; back: View | null; top: View | null;
+  /** mm */ height: number;
+  /** the object's front is at the right of the side picture */ flip: boolean;
+  /** 0 a box's cross-section, 1 an ellipse's */ round: number;
+  /** how much of the surface detail, 0 to 1 */ detail: number;
+}
+export interface Made { positions: Float32Array; triangles: Uint32Array; width: number; depth: number; /** how far the back and top views' proportions are from the others', as a share */ apart: { back: number; top: number } }
+
+// cells along the longest side, and the most triangles kept
+const CELLS = 150, TRIANGLES = 200_000;
+
+/** The squared distance from each point to the nearest one where `is` (Felzenszwalb's two passes). */
+function squared(mask: Uint8Array, w: number, h: number, is: number): Float64Array {
+  const BIG = 1e12, out = new Float64Array(w * h).map((_, i) => (mask[i] === is ? 0 : BIG));
+  const n = Math.max(w, h), f = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1);
+  const line = (start: number, stride: number, length: number): void => {
+    for (let q = 0; q < length; q++) f[q] = out[start + q * stride]!;
+    let k = 0; v[0] = 0; z[0] = -BIG; z[1] = BIG;
+    for (let q = 1; q < length; q++) {
+      let s = (f[q]! + q * q - (f[v[k]!]! + v[k]! * v[k]!)) / (2 * q - 2 * v[k]!);
+      while (s <= z[k]!) { k--; s = (f[q]! + q * q - (f[v[k]!]! + v[k]! * v[k]!)) / (2 * q - 2 * v[k]!); }
+      v[++k] = q; z[k] = s; z[k + 1] = BIG;
+    }
+    k = 0;
+    for (let q = 0; q < length; q++) { while (z[k + 1]! < q) k++; out[start + q * stride] = (q - v[k]!) * (q - v[k]!) + f[v[k]!]!; }
+  };
+  for (let x = 0; x < w; x++) line(x, w, h);
+  for (let y = 0; y < h; y++) line(y * w, 1, w);
+  return out;
+}
+
+/** A view's signed distance (pixels, positive inside), read at any place; outside its box it goes on falling. */
+function distances({ mask, w, h }: View): (u: number, v: number) => number {
+  // (a ring of background round the box, so that the outline is an edge where it touches the box)
+  const pw = w + 2, ph = h + 2, padded = new Uint8Array(pw * ph);
+  for (let y = 0; y < h; y++) padded.set(mask.subarray(y * w, (y + 1) * w), (y + 1) * pw + 1);
+  const out = squared(padded, pw, ph, 0), ins = squared(padded, pw, ph, 1);
+  const d = Float32Array.from(padded, (m, i) => (m ? Math.sqrt(out[i]!) - 0.5 : 0.5 - Math.sqrt(ins[i]!)));
+  return (u, v) => {
+    const x = u + 1, y = v + 1, cx = Math.min(pw - 1.001, Math.max(0, x)), cy = Math.min(ph - 1.001, Math.max(0, y));
+    const x0 = Math.floor(cx), y0 = Math.floor(cy), fx = cx - x0, fy = cy - y0, at = y0 * pw + x0;
+    return (d[at]! * (1 - fx) + d[at + 1]! * fx) * (1 - fy) + (d[at + pw]! * (1 - fx) + d[at + pw + 1]! * fx) * fy - Math.hypot(x - cx, y - cy);
+  };
+}
+
+/** The unbroken stretches of each row of a view, as middle and half width in pixels. */
+function runs({ mask, w, h }: View): [number, number][][] {
+  return Array.from({ length: h }, (_, y) => {
+    const out: [number, number][] = [];
+    for (let x = 0, from = -1; x <= w; x++) {
+      const on = x < w && mask[y * w + x] === 1;
+      if (on && from < 0) from = x;
+      if (!on && from >= 0) { out.push([(from + x) / 2, (x - from) / 2]); from = -1; }
+    }
+    return out;
+  });
+}
+/** Where `u` lies in the nearest stretch: from its middle as a share of its half width, and that half width. */
+function within(row: [number, number][], u: number): [number, number] {
+  let best: [number, number] = [9, 1], near = Infinity;
+  for (const [c, r] of row) {
+    const off = Math.abs(u - c) - r;
+    if (off < near) { near = off; best = [Math.abs(u - c) / r, r]; }
+  }
+  return best;
+}
+
+export function solidOf(job: Job): Made {
+  const { front, side, back, top, height, flip, round, detail } = job;
+  const sf = height / front.h, ss = height / side.h; // mm per pixel
+  const width = front.w * sf, depth = side.w * ss;
+  const cell = Math.max(width, depth, height) / CELLS;
+  const nx = Math.ceil(width / cell) + 5, ny = Math.ceil(depth / cell) + 5, nz = Math.ceil(height / cell) + 5;
+  const X = (i: number): number => (i - (nx - 1) / 2) * cell, Y = (j: number): number => depth / 2 + (j - (ny - 1) / 2) * cell, Z = (k: number): number => height / 2 + (k - (nz - 1) / 2) * cell;
+  const inFront = distances(front), inSide = distances(side), inTop = top && distances(top);
+  const fr = runs(front), sr = runs(side);
+  const sideU = (y: number): number => (flip ? (depth - y) / ss : y / ss);
+  // how square the cross-section is: the power of its superellipse
+  const power = round > 0 ? Math.min(24, 2 / round) : 0;
+
+  const limit = 3 * cell;
+  let field = new Float32Array(nx * ny * nz);
+  for (let k = 0; k < nz; k++) {
+    const z = Z(k), vf = (height - z) / sf, vs = (height - z) / ss;
+    const rowF = fr[Math.min(front.h - 1, Math.max(0, Math.floor(vf)))]!, rowS = sr[Math.min(side.h - 1, Math.max(0, Math.floor(vs)))]!;
+    const sd = Array.from({ length: ny }, (_, j) => inSide(sideU(Y(j)) - 0.5, vs - 0.5) * ss);
+    const sw = Array.from({ length: ny }, (_, j) => within(rowS, sideU(Y(j))));
+    for (let i = 0; i < nx; i++) {
+      const x = X(i), uf = (x + width / 2) / sf, fd = inFront(uf - 0.5, vf - 0.5) * sf, [a, rx] = within(rowF, uf);
+      for (let j = 0; j < ny; j++) {
+        let f = Math.min(fd, sd[j]!);
+        if (power && f > -limit) {
+          const [b, ry] = sw[j]!, out = Math.max(a, b);
+          const norm = out > 0 ? out * Math.pow(Math.pow(a / out, power) + Math.pow(b / out, power), 1 / power) : 0;
+          f = Math.min(f, (1 - norm) * Math.min(rx * sf, ry * ss));
+        }
+        if (inTop) f = Math.min(f, inTop(((x + width / 2) / width) * top!.w - 0.5, ((depth - Y(j)) / depth) * top!.h - 0.5) * (width / top!.w));
+        field[(k * ny + j) * nx + i] = Math.max(-limit, Math.min(limit, f));
+      }
+    }
+  }
+  // one pass of smoothing takes the steps of the pictures' rows off
+  for (const [stride, n] of [[1, nx], [nx, ny], [nx * ny, nz]] as const) {
+    const next = field.slice();
+    for (let p = 0; p < field.length; p++) {
+      const along = Math.floor(p / stride) % n;
+      if (along > 0 && along < n - 1) next[p] = 0.25 * field[p - stride]! + 0.5 * field[p]! + 0.25 * field[p + stride]!;
+    }
+    field = next;
+  }
+
+  const { positions, triangles } = surface(field, nx, ny, nz, (i, j, k) => [X(i), Y(j), Z(k)]);
+  if (detail > 0) press(positions, triangles, job, width, depth);
+  const slim = decimate({ vertices: positions, triangles }, TRIANGLES);
+  const ratio = (v: View): number => v.w / v.h;
+  return {
+    positions: Float32Array.from(slim.vertices), triangles: Uint32Array.from(slim.triangles), width, depth,
+    apart: { back: back ? Math.abs(ratio(back) / ratio(front) - 1) : 0, top: top ? Math.abs(ratio(top) / (width / depth) - 1) : 0 },
+  };
+}
+
+// a cube as six tetrahedra round its long diagonal (corners numbered by their bits: x, y, z); neighbouring cubes cut their shared face alike
+const TETS = [[0, 1, 3, 7], [0, 3, 2, 7], [0, 2, 6, 7], [0, 6, 4, 7], [0, 4, 5, 7], [0, 5, 1, 7]];
+
+/** The closed surface where the field passes 0, positive inside. The field's outermost points must be outside. */
+function surface(field: Float32Array, nx: number, ny: number, nz: number, at: (i: number, j: number, k: number) => [number, number, number]): { positions: Float32Array; triangles: Uint32Array } {
+  const points: number[] = [], triangles: number[] = [], made = new Map<number, number>(), total = field.length;
+  const place = (p: number): [number, number, number] => at(p % nx, Math.floor(p / nx) % ny, Math.floor(p / (nx * ny)));
+  const corner = (inside: number, outside: number): number => {
+    const key = inside * total + outside;
+    let index = made.get(key);
+    if (index === undefined) {
+      const a = place(inside), b = place(outside), t = Math.min(0.98, Math.max(0.02, field[inside]! / (field[inside]! - field[outside]!)));
+      index = points.length / 3;
+      points.push(a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2]));
+      made.set(key, index);
+    }
+    return index;
+  };
+  /** A triangle, turned to face from the inside point to the outside one. */
+  const add = (a: number, b: number, c: number, inside: number, outside: number): void => {
+    const p = (i: number, k: number): number => points[3 * i + k]!;
+    const ux = p(b, 0) - p(a, 0), uy = p(b, 1) - p(a, 1), uz = p(b, 2) - p(a, 2), vx = p(c, 0) - p(a, 0), vy = p(c, 1) - p(a, 1), vz = p(c, 2) - p(a, 2);
+    const i = place(inside), o = place(outside);
+    const facing = (uy * vz - uz * vy) * (o[0] - i[0]) + (uz * vx - ux * vz) * (o[1] - i[1]) + (ux * vy - uy * vx) * (o[2] - i[2]);
+    if (facing >= 0) triangles.push(a, b, c); else triangles.push(a, c, b);
+  };
+  const cube = new Array<number>(8);
+  for (let k = 0; k + 1 < nz; k++) for (let j = 0; j + 1 < ny; j++) for (let i = 0; i + 1 < nx; i++) {
+    let some = false, all = true;
+    for (let c = 0; c < 8; c++) {
+      cube[c] = ((k + (c >> 2)) * ny + j + ((c >> 1) & 1)) * nx + i + (c & 1);
+      if (field[cube[c]!]! > 0) some = true; else all = false;
+    }
+    if (!some || all) continue;
+    for (const tet of TETS) {
+      const ins: number[] = [], outs: number[] = [];
+      for (const c of tet) (field[cube[c]!]! > 0 ? ins : outs).push(cube[c]!);
+      if (ins.length === 1) add(corner(ins[0]!, outs[0]!), corner(ins[0]!, outs[1]!), corner(ins[0]!, outs[2]!), ins[0]!, outs[0]!);
+      else if (outs.length === 1) add(corner(ins[0]!, outs[0]!), corner(ins[1]!, outs[0]!), corner(ins[2]!, outs[0]!), ins[0]!, outs[0]!);
+      else if (ins.length === 2) {
+        const a = corner(ins[0]!, outs[0]!), b = corner(ins[0]!, outs[1]!), c = corner(ins[1]!, outs[1]!), d = corner(ins[1]!, outs[0]!);
+        add(a, b, c, ins[0]!, outs[0]!);
+        add(a, c, d, ins[1]!, outs[0]!);
+      }
+    }
+  }
+  return { positions: Float32Array.from(points), triangles: Uint32Array.from(triangles) };
+}
+
+/** The views' surface detail pressed on: each point moves along its normal by what stands out where it is seen, by how squarely it is seen. */
+function press(positions: Float32Array, triangles: Uint32Array, { front, side, back, height, flip, detail }: Job, width: number, depth: number): void {
+  const normals = new Float32Array(positions.length);
+  for (let t = 0; t < triangles.length; t += 3) {
+    const [a, b, c] = [3 * triangles[t]!, 3 * triangles[t + 1]!, 3 * triangles[t + 2]!];
+    const u = [0, 1, 2].map((k) => positions[b + k]! - positions[a + k]!), v = [0, 1, 2].map((k) => positions[c + k]! - positions[a + k]!);
+    const n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
+    for (const p of [a, b, c]) for (let k = 0; k < 3; k++) normals[p + k]! += n[k]!;
+  }
+  const read = (view: View | null, u: number, v: number): number => {
+    if (!view?.relief) return 0;
+    const x = Math.min(view.w - 1, Math.max(0, Math.round(u * view.w - 0.5))), y = Math.min(view.h - 1, Math.max(0, Math.round(v * view.h - 0.5)));
+    return view.relief[y * view.w + x]!;
+  };
+  for (let p = 0; p < positions.length; p += 3) {
+    const long = Math.hypot(normals[p]!, normals[p + 1]!, normals[p + 2]!) || 1;
+    const n = [normals[p]! / long, normals[p + 1]! / long, normals[p + 2]! / long];
+    const [x, y, z] = [positions[p]!, positions[p + 1]!, positions[p + 2]!], v = (height - z) / height;
+    const u = (x + width / 2) / width, along = flip ? (depth - y) / depth : y / depth;
+    // (one side picture serves both sides: the far one is its mirror)
+    const by = detail * 0.25 * height * (
+      Math.max(0, -n[1]!) ** 2 * read(front, u, v) + Math.max(0, n[1]!) ** 2 * read(back, 1 - u, v) + n[0]! ** 2 * read(side, along, v));
+    for (let k = 0; k < 3; k++) positions[p + k]! += n[k]! * by;
+  }
+}

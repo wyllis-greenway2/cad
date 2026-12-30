@@ -25,6 +25,7 @@ export const appRows = (build = "", can: { export?: boolean; /** how the work st
 export const scanRows = (can: { video?: boolean } = {}): AppRow[] => [
   { id: "scan:part", label: "Image to sketch", enabled: true, why: null }, // (a photo of a flat part becomes a sketch, `dec_scan_part`)
   { id: "scan:three", label: "Image to 3D impression", enabled: true, why: null }, // (a photo of a carving becomes a 3D panel, `dec_scan3d`)
+  { id: "scan:views", label: "Views to 3D model", enabled: true, why: null }, // (straight-on pictures become a solid, `dec_scan_views`)
   { id: "scan:fresh", label: "Video to 3D model", enabled: !!can.video, why: "only in the preview build for now" },
 ];
 /** The list under Fabricate in the ⋯ list: what is made from a drawing with a laser, and the clearance of the whole model (`in_1083`, `in_1097`; the material and the fastener tool are in the ring, Shape, Fabricate). */

@@ -13136,3 +13136,7 @@ design has yet gone from a plate into the app or onto a machine. Nothing decided
 ## Handoff 3565 — 2026-12-30
 
 `in_4034`: **Match points** places a sticker by pairs (`paint/compiler/match.ts`, `paint/ui/matcher.ts`): feature on the picture card, then its spot on the body; 2 pairs a turn and size, 3 or more a stretch too. **Not run: typecheck and read checks only.** To check: that points land where pressed, both on a turned view and on a curved part; a drag still turns the view; Set, Undo point, right click. Next, not built: automatic snap.
+
+## Handoff 3566 — 2026-12-30
+
+`in_4035`, `dec_scan_views`: **⋯ → Scan Part → Views to 3D model**, new, in `app/src/scanviews/` (README there). Typecheck, i18n, words pass; **never run in a browser and the solid never computed**, no tests. `check_layers` reports two problems that are not this folder's (`shared/memory.ts`, `ui/sculptbar.ts`). Next: the owner tries it with a front and side picture.
