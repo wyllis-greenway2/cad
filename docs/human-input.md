@@ -17333,6 +17333,8 @@ After the third set of books.
 > Wow great job! That looks very nice, Now can you find more? maybe some more architecturally related or craftsmanship related? Like specifically for doors, windows, tables, chairs, staircases, beds, pillars, posts, fireplaces, lamps brackets, door knobs, decorative cast parts etc?
 
 ## in_4023 — 2026-12-30 — directive
-Asked: "what if we were looking for a tool that basically just produced good zebra lines just by the user polishing / brushing the part with it?" (their exact words: "Okay now what if we just extended this further, so basically what if we were looking for a tool that basically just produced good zebra lines just by the user polishing / brushing the part with it?"). Offered a Polish brush with a zebra view.
+First an idea after trying the brushes, then, offered a Polish brush with a zebra view, the go-ahead.
+
+> Okay now what if we just extended this further, so basically what if we were looking for a tool that basically just produced good zebra lines just by the user polishing / brushing the part with it?
 
 > Prototype Polish brush
