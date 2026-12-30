@@ -7279,6 +7279,7 @@ export const ID: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Membaca kedalaman. Ini bisa memakan semenit.",
   "Drag to turn. The depth comes from the depth model.": "Seret untuk memutar. Kedalaman berasal dari model kedalaman.",
   "Read on the graphics card in {0} seconds. Drag to turn.": "Dibaca di kartu grafis dalam {0} detik. Seret untuk memutar.",
+  "Read by the local server in {0} seconds. Drag to turn.": "Dibaca oleh server lokal dalam {0} detik. Seret untuk memutar.",
   "Read on the processor in {0} seconds. Drag to turn.": "Dibaca di prosesor dalam {0} detik. Seret untuk memutar.",
   "Read on the processor in {0} seconds. Graphics card not used: {1}": "Dibaca di prosesor dalam {0} detik. Kartu grafis tidak dipakai: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "Model kedalaman tidak dapat dijalankan. Kedalaman diperkirakan dari terang dan bayangan.",

@@ -93,3 +93,7 @@ chosen one. The surface is rebuilt when the stroke is let go. Undo takes each ba
 
 The depth model runs on the graphics card (WebGPU) where the sealed frame can reach one with half-size numbers, else on the processor; an error or an
 empty answer from the card sends the same picture to the processor. The note under the panel says which read it, and in how long.
+
+The depth is asked first of the server the app came from (`app/scandepthserver.ts`, `/__depth`: a picture's numbers in, the depth's out), which runs
+the model natively with `onnxruntime-node`; where that is not there or fails, the browser reads it as above. A real server takes the same exchange.
+**To remove the folder**, take out this file, its two lines in `vite.config.ts`, `app/.npmrc` and the package too.

@@ -1,4 +1,5 @@
-// The depth model run in a sealed frame (`dec_scan3d`). The runtime is other people's code, so it is kept away from the app: an iframe with an
+// The depth model (`dec_scan3d`). It is asked of the server the app came from first (`app/scandepthserver.ts`: the picture's numbers go there and
+// the depth's come back); where there is none, or it fails, the model is run here in a sealed frame. The runtime is other people's code, so it is kept away from the app: an iframe with an
 // origin of its own (no `allow-same-origin`: it cannot reach the projects or settings the browser keeps for the app) under a content policy
 // that lets it open no connection. It is handed the runtime, the model and the picture's numbers, and hands back numbers. The work is done in a
 // thread inside the frame, so the page is not held. It runs on the graphics card where the frame can reach one that can, else on the processor;
@@ -7,7 +8,7 @@
 import { failureOf, runJob } from "../../shared/compute.ts";
 
 export interface DepthAsk { data: Float32Array; w: number; h: number }
-export interface DepthAnswer { data: Float32Array; w: number; h: number; /** read on the graphics card */ gpu: boolean; /** why it was not, in the browser's or the runtime's own words; empty when it was */ why: string }
+export interface DepthAnswer { data: Float32Array; w: number; h: number; /** read on the graphics card */ gpu: boolean; /** why it was not, in the browser's or the runtime's own words; empty when it was */ why: string; /** read by the server */ local?: boolean }
 
 // the runtime's own text, exactly as published: asked for as an address the dev server would rewrite it
 const runtimeText = async (): Promise<string> => (await import("../../../node_modules/onnxruntime-web/dist/ort.wasm.bundle.min.mjs?raw")).default;
@@ -68,6 +69,22 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
   let stops = 0, giveUp: (() => void) | null = null;
   /** why this browser gives the frame no card (what a reading that failed on it says is in `shared/compute.ts`) */
   let reason = "";
+  /** set once the server has not answered; and ends the asking of it */
+  let noServer = false, hangUp: AbortController | null = null;
+  async function served({ data, w, h }: DepthAsk): Promise<DepthAnswer | null> {
+    const asking = (hangUp = new AbortController()), timer = setTimeout(() => asking.abort(), PATIENCE_MS);
+    try {
+      const got = await fetch(`/__depth?w=${w}&h=${h}`, { method: "POST", headers: { "x-depth": "1", "Content-Type": "application/octet-stream" }, body: data as Float32Array<ArrayBuffer>, signal: asking.signal });
+      const dw = Number(got.headers.get("x-depth-width")), dh = Number(got.headers.get("x-depth-height"));
+      if (!got.ok || !dw || !dh) return null;
+      const depth = new Float32Array(await got.arrayBuffer());
+      return depth.length === dw * dh ? { data: depth, w: dw, h: dh, gpu: false, why: "", local: true } : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   const drop = (): void => { void frame?.then(({ f }) => f.remove(), () => {}); frame = null; loaded = false; };
   /** The next message from the frame that `is` what is waited for. */
   const heard = <T>(from: () => Window | null, is: (m: Record<string, unknown>) => boolean): Promise<T> => new Promise((done, fail) => {
@@ -121,6 +138,12 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
   async function one(ask: DepthAsk, since: number): Promise<DepthAnswer | null> {
     const stopped = (): boolean => since !== stops;
     if (stopped()) return null;
+    if (!noServer) {
+      const got = await served(ask);
+      if (stopped()) return null;
+      if (got) return got;
+      noServer = true;
+    }
     let gpu = false;
     try { gpu = (await (frame ??= open())).gpu; }
     catch (e) { if (!stopped()) { console.warn("Scan 3 depth model:", e); drop(); } return null; }
@@ -135,6 +158,7 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
     },
     stop() {
       stops++;
+      hangUp?.abort();
       // (the thread cannot be interrupted: its frame is taken away, and made again for the next picture)
       drop();
       giveUp?.();

@@ -7279,6 +7279,7 @@ export const DA: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Læser dybden. Det kan tage et minut.",
   "Drag to turn. The depth comes from the depth model.": "Træk for at dreje. Dybden kommer fra dybdemodellen.",
   "Read on the graphics card in {0} seconds. Drag to turn.": "Læst på grafikkortet på {0} sekunder. Træk for at dreje.",
+  "Read by the local server in {0} seconds. Drag to turn.": "Læst af den lokale server på {0} sekunder. Træk for at dreje.",
   "Read on the processor in {0} seconds. Drag to turn.": "Læst på processoren på {0} sekunder. Træk for at dreje.",
   "Read on the processor in {0} seconds. Graphics card not used: {1}": "Læst på processoren på {0} sekunder. Grafikkortet blev ikke brugt: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "Dybdemodellen kunne ikke køre. Dybden gættes ud fra lys og skygge.",

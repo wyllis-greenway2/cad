@@ -7279,6 +7279,7 @@ export const ZHTW: Record<string, string> = {
   "Reading the depth. This can take a minute.": "正在讀取深度，可能需要一分鐘。",
   "Drag to turn. The depth comes from the depth model.": "拖曳可旋轉。深度來自深度模型。",
   "Read on the graphics card in {0} seconds. Drag to turn.": "已用顯示卡讀取，耗時 {0} 秒。拖曳可旋轉。",
+  "Read by the local server in {0} seconds. Drag to turn.": "本機伺服器已讀取，耗時 {0} 秒。拖曳可旋轉。",
   "Read on the processor in {0} seconds. Drag to turn.": "已用處理器讀取，耗時 {0} 秒。拖曳可旋轉。",
   "Read on the processor in {0} seconds. Graphics card not used: {1}": "已用處理器讀取，耗時 {0} 秒。未使用顯示卡：{1}",
   "The depth model could not run. The depth is guessed from light and shade.": "深度模型無法執行。深度是依明暗推測的。",

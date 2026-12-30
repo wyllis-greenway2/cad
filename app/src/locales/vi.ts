@@ -7279,6 +7279,7 @@ export const VI: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Đang đọc độ sâu. Việc này có thể mất một phút.",
   "Drag to turn. The depth comes from the depth model.": "Kéo để xoay. Độ sâu lấy từ mô hình độ sâu.",
   "Read on the graphics card in {0} seconds. Drag to turn.": "Đã đọc bằng card đồ họa trong {0} giây. Kéo để xoay.",
+  "Read by the local server in {0} seconds. Drag to turn.": "Máy chủ cục bộ đã đọc trong {0} giây. Kéo để xoay.",
   "Read on the processor in {0} seconds. Drag to turn.": "Đã đọc bằng bộ xử lý trong {0} giây. Kéo để xoay.",
   "Read on the processor in {0} seconds. Graphics card not used: {1}": "Đã đọc bằng bộ xử lý trong {0} giây. Không dùng card đồ họa: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "Không chạy được mô hình độ sâu. Độ sâu được đoán từ sáng và tối.",

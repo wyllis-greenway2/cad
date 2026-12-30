@@ -112,6 +112,9 @@ removes it. How they are found and shaped is the AI's.
 
 **Graphics card** (`in_3976`): the depth model runs on it where it can, with the processor to fall back on, and the panel says which and how long.
 
+**Local server** (`in_3988`): the depth is read by the server the app is served from, with the browser to fall back on, over an exchange a real
+server can take over later. The sealed frame is left as it is.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

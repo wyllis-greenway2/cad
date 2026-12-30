@@ -7279,6 +7279,7 @@ export const HI: Record<string, string> = {
   "Reading the depth. This can take a minute.": "गहराई पढ़ी जा रही है। इसमें एक मिनट लग सकता है।",
   "Drag to turn. The depth comes from the depth model.": "घुमाने के लिए खींचें। गहराई डेप्थ मॉडल से आती है।",
   "Read on the graphics card in {0} seconds. Drag to turn.": "ग्राफ़िक्स कार्ड पर {0} सेकंड में पढ़ा गया। घुमाने के लिए खींचें।",
+  "Read by the local server in {0} seconds. Drag to turn.": "लोकल सर्वर ने {0} सेकंड में पढ़ा। घुमाने के लिए खींचें।",
   "Read on the processor in {0} seconds. Drag to turn.": "प्रोसेसर पर {0} सेकंड में पढ़ा गया। घुमाने के लिए खींचें।",
   "Read on the processor in {0} seconds. Graphics card not used: {1}": "प्रोसेसर पर {0} सेकंड में पढ़ा गया। ग्राफ़िक्स कार्ड उपयोग नहीं हुआ: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "डेप्थ मॉडल नहीं चल सका। गहराई का अनुमान रोशनी और छाया से लगाया गया है।",

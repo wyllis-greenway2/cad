@@ -17146,3 +17146,12 @@ Make the blend tool adjustable.
 After the tool ideas for scanned models, of which the fit brush was offered first: a brush that pulls a patch onto the best flat, cylinder, ball or curved sheet.
 
 > Prototype the fit brush
+
+## in_3988 — 2026-12-30 — approval
+Two questions before it, then the go-ahead to have the app's own local server read the depth for Scan to Impression.
+
+> Okay in the long run this would just run on the server when we have a server though right? since the server will probably always have better hardware then the user anyway?
+
+> Okay with that in mind, should we code such that it is easy to move over to the server later but we just pretend like our local computer is the server? would that be smart or dumb?
+
+> Build local reading

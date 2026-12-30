@@ -448,6 +448,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   function readingWords(): string {
     const how = took.get(kept.source!);
     if (!how) return "Drag to turn. The depth comes from the depth model.";
+    if (how.local) return t("Read by the local server in {0} seconds. Drag to turn.", how.seconds);
     if (how.gpu) return t("Read on the graphics card in {0} seconds. Drag to turn.", how.seconds);
     return how.why ? t("Read on the processor in {0} seconds. Graphics card not used: {1}", how.seconds, how.why) : t("Read on the processor in {0} seconds. Drag to turn.", how.seconds);
   }
@@ -469,18 +470,19 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   /** Ask the model for this panel's depth, once: the whole of it, then, if Sharp detail is up, its two halves again, larger, to sharpen it. */
   /** how long this panel's readings took, and where they were made: said to the person */
-  const took = new WeakMap<Pixels, { seconds: number; gpu: boolean; why: string }>();
+  const took = new WeakMap<Pixels, { seconds: number; gpu: boolean; why: string; local: boolean }>();
   async function read(): Promise<void> {
     const { source, found } = kept;
     if (!source || !found || kept.reading || kept.failed || (kept.depth && (kept.fine || !kept.sharp))) return;
     kept.reading = true;
     const mine = job, began = performance.now();
-    let depth = kept.depth, gpu = false, why = "";
+    let depth = kept.depth, gpu = false, why = "", local = false;
     if (!depth) {
       depth = await model.read(inputOf(source, found.box, kept.sharp ? FIRST : MODEL));
       if (mine !== job) return; // (dropped meanwhile)
       gpu = !!depth && "gpu" in depth && depth.gpu === true;
       why = depth && "why" in depth ? String(depth.why) : "";
+      local = !!depth && "local" in depth && depth.local === true;
       depths.set(source, depth ?? null);
       if (kept.source === source) {
         Object.assign(kept, { depth, failed: !depth });
@@ -490,25 +492,25 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const first = !kept.depth || !took.has(source);
     if (depth && active && kept.source === source && kept.sharp) {
       const sharp = await sharpen(source, found, depth);
-      if (sharp) ({ gpu, why } = sharp);
+      if (sharp) ({ gpu, why, local } = sharp);
     }
     if (mine !== job) return;
-    if (first && depth && (kept.fine || !kept.sharp) && kept.source === source) took.set(source, { seconds: Math.max(1, Math.round((performance.now() - began) / 1000)), gpu, why });
+    if (first && depth && (kept.fine || !kept.sharp) && kept.source === source) took.set(source, { seconds: Math.max(1, Math.round((performance.now() - began) / 1000)), gpu, why, local });
     kept.reading = false;
     if (kept.source !== source) return void read(); // (another photo or other corners were chosen meanwhile)
     // (the wait sign and the words are put right)
     if (active && !kept.marking && kept.depth) { if (kept.loading) waits(true); else make(); }
   }
   /** The panel read again, in two larger halves, for the finer shape. */
-  async function sharpen(source: Pixels, found: Found, depth: Depth): Promise<{ gpu: boolean; why: string } | undefined> {
+  async function sharpen(source: Pixels, found: Found, depth: Depth): Promise<{ gpu: boolean; why: string; local: boolean } | undefined> {
     const mine = job, [bx, by, bw, bh] = found.box, whole = resized(depth, bw, bh), shape = fineShape(whole);
-    let used = { gpu: false, why: "" };
+    let used = { gpu: false, why: "", local: false };
     for (const box of halves(bw, bh)) {
       if (kept.source === source && !kept.marking && !kept.loading) show("Sharpening the detail");
       const got = await model.read(inputOf(source, [bx + box[0], by + box[1], box[2], box[3]], largeSide(box[2], box[3])));
       if (mine !== job || !got || kept.source !== source) return;
       shape.add(box, got);
-      used = { gpu: got.gpu, why: got.why };
+      used = { gpu: got.gpu, why: got.why, local: !!got.local };
     }
     const fine = { whole, add: shape.done() };
     fines.set(source, fine);

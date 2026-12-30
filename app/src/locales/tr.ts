@@ -7279,6 +7279,7 @@ export const TR: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Derinlik okunuyor. Bu bir dakika sürebilir.",
   "Drag to turn. The depth comes from the depth model.": "Döndürmek için sürükleyin. Derinlik, derinlik modelinden gelir.",
   "Read on the graphics card in {0} seconds. Drag to turn.": "Ekran kartında {0} saniyede okundu. Döndürmek için sürükleyin.",
+  "Read by the local server in {0} seconds. Drag to turn.": "Yerel sunucu {0} saniyede okudu. Döndürmek için sürükleyin.",
   "Read on the processor in {0} seconds. Drag to turn.": "İşlemcide {0} saniyede okundu. Döndürmek için sürükleyin.",
   "Read on the processor in {0} seconds. Graphics card not used: {1}": "İşlemcide {0} saniyede okundu. Ekran kartı kullanılmadı: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "Derinlik modeli çalıştırılamadı. Derinlik ışık ve gölgeden tahmin edildi.",

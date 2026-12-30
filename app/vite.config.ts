@@ -8,6 +8,7 @@ import { gzipSync } from "node:zlib";
 import { basename, resolve } from "node:path";
 import { cssVariables } from "./src/shared/style.ts";
 import { scanServer } from "./scanserver.ts";
+import { depthServer } from "./scandepthserver.ts";
 
 const git = (cmd: string): string => {
   try { return execSync(cmd, { encoding: "utf8" }).trim(); } catch { return "unknown"; }
@@ -97,8 +98,15 @@ const scanFresh = (): Plugin => ({
   configureServer(server) { server.middlewares.use("/__scan", scanServer(server.config.root)); },
   configurePreviewServer(server) { if (FRESH_SCAN) server.middlewares.use("/__scan", scanServer(server.config.root)); },
 });
+/** Scan to Impression's depth read by this machine, outside the browser (`dec_scan3d`, `scandepthserver.ts`). */
+const scanDepth = (): Plugin => ({
+  name: "scan-depth",
+  apply: "serve",
+  configureServer(server) { server.middlewares.use("/__depth", depthServer(server.config.root)); },
+  configurePreviewServer(server) { server.middlewares.use("/__depth", depthServer(server.config.root)); },
+});
 export default defineConfig({
   optimizeDeps: { exclude: ["harfbuzzjs"] }, // (it finds its WebAssembly beside its own file, which the bundler's packing of a dependency would move)
-  plugins: [earlyKernel(), styleVariables(), compressedKernel(), scanFresh()],
+  plugins: [earlyKernel(), styleVariables(), compressedKernel(), scanFresh(), scanDepth()],
   define: { __FRESH_SCAN__: JSON.stringify(FRESH_SCAN), __KERNEL__: JSON.stringify(kernelStamp()), __ENGINE__: JSON.stringify(engineStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },
 });

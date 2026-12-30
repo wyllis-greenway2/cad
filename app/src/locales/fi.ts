@@ -7279,6 +7279,7 @@ export const FI: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Syvyyttä luetaan. Tämä voi kestää minuutin.",
   "Drag to turn. The depth comes from the depth model.": "Käännä vetämällä. Syvyys tulee syvyysmallista.",
   "Read on the graphics card in {0} seconds. Drag to turn.": "Luettu näytönohjaimella {0} sekunnissa. Käännä vetämällä.",
+  "Read by the local server in {0} seconds. Drag to turn.": "Paikallinen palvelin luki {0} sekunnissa. Käännä vetämällä.",
   "Read on the processor in {0} seconds. Drag to turn.": "Luettu suorittimella {0} sekunnissa. Käännä vetämällä.",
   "Read on the processor in {0} seconds. Graphics card not used: {1}": "Luettu suorittimella {0} sekunnissa. Näytönohjainta ei käytetty: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "Syvyysmallia ei voitu ajaa. Syvyys arvataan valosta ja varjosta.",

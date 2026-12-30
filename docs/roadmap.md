@@ -477,6 +477,7 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 
 - **Pinned, 3271 handoff:** `check_i18n` reports «the face the cage was made on is gone» (the smooth cage, `dec_smooth_cage`) as not registered for translation; not mended here.
 - **`check_manufacturing_boundary` reports** the mesh kernel's imports of `vendor/manifold` ("outside src"; seen 2026-12-27, not touched by that session).
+- **`check_manufacturing_boundary` also reports** `scan3d/platform/depthframe.ts`'s two `onnxruntime-web/...?raw` imports ("outside src"; Scan to Impression's own, seen 2026-12-30, not fixed).
 
 ## Scan trial: improvements the owner asked for (`in_3810`)
 In `prototypes/scan-fresh/`; judged on the mug by eye and against real measurements once the owner gives them.

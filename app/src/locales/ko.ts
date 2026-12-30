@@ -7279,6 +7279,7 @@ export const KO: Record<string, string> = {
   "Reading the depth. This can take a minute.": "깊이를 읽는 중입니다. 1분 정도 걸릴 수 있습니다.",
   "Drag to turn. The depth comes from the depth model.": "끌어서 돌립니다. 깊이는 깊이 모델에서 나옵니다.",
   "Read on the graphics card in {0} seconds. Drag to turn.": "그래픽 카드에서 {0}초 만에 읽었습니다. 끌어서 돌리세요.",
+  "Read by the local server in {0} seconds. Drag to turn.": "로컬 서버가 {0}초 만에 읽었습니다. 끌어서 돌리세요.",
   "Read on the processor in {0} seconds. Drag to turn.": "프로세서에서 {0}초 만에 읽었습니다. 끌어서 돌리세요.",
   "Read on the processor in {0} seconds. Graphics card not used: {1}": "프로세서에서 {0}초 만에 읽었습니다. 그래픽 카드 미사용: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "깊이 모델을 실행하지 못했습니다. 깊이는 빛과 그림자로 추정합니다.",

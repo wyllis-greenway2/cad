@@ -7279,6 +7279,7 @@ export const ZH: Record<string, string> = {
   "Reading the depth. This can take a minute.": "正在读取深度，可能需要一分钟。",
   "Drag to turn. The depth comes from the depth model.": "拖动可旋转。深度来自深度模型。",
   "Read on the graphics card in {0} seconds. Drag to turn.": "已用显卡读取，耗时 {0} 秒。拖动可旋转。",
+  "Read by the local server in {0} seconds. Drag to turn.": "本地服务器已读取，耗时 {0} 秒。拖动可旋转。",
   "Read on the processor in {0} seconds. Drag to turn.": "已用处理器读取，耗时 {0} 秒。拖动可旋转。",
   "Read on the processor in {0} seconds. Graphics card not used: {1}": "已用处理器读取，耗时 {0} 秒。未使用显卡：{1}",
   "The depth model could not run. The depth is guessed from light and shade.": "深度模型无法运行。深度是根据明暗推测的。",

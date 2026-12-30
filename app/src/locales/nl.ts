@@ -7279,6 +7279,7 @@ export const NL: Record<string, string> = {
   "Reading the depth. This can take a minute.": "De diepte wordt gelezen. Dit kan een minuut duren.",
   "Drag to turn. The depth comes from the depth model.": "Sleep om te draaien. De diepte komt uit het dieptemodel.",
   "Read on the graphics card in {0} seconds. Drag to turn.": "In {0} seconden gelezen op de videokaart. Sleep om te draaien.",
+  "Read by the local server in {0} seconds. Drag to turn.": "In {0} seconden gelezen door de lokale server. Sleep om te draaien.",
   "Read on the processor in {0} seconds. Drag to turn.": "In {0} seconden gelezen op de processor. Sleep om te draaien.",
   "Read on the processor in {0} seconds. Graphics card not used: {1}": "In {0} seconden gelezen op de processor. Videokaart niet gebruikt: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "Het dieptemodel kon niet draaien. De diepte is geschat uit licht en schaduw.",

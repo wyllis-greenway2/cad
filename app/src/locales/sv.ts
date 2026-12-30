@@ -7279,6 +7279,7 @@ export const SV: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Läser djupet. Det kan ta en minut.",
   "Drag to turn. The depth comes from the depth model.": "Dra för att vrida. Djupet kommer från djupmodellen.",
   "Read on the graphics card in {0} seconds. Drag to turn.": "Läst på grafikkortet på {0} sekunder. Dra för att vrida.",
+  "Read by the local server in {0} seconds. Drag to turn.": "Läst av den lokala servern på {0} sekunder. Dra för att vrida.",
   "Read on the processor in {0} seconds. Drag to turn.": "Läst på processorn på {0} sekunder. Dra för att vrida.",
   "Read on the processor in {0} seconds. Graphics card not used: {1}": "Läst på processorn på {0} sekunder. Grafikkortet användes inte: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "Djupmodellen kunde inte köras. Djupet gissas utifrån ljus och skugga.",

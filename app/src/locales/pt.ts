@@ -7279,6 +7279,7 @@ export const PT: Record<string, string> = {
   "Reading the depth. This can take a minute.": "Lendo a profundidade. Pode levar um minuto.",
   "Drag to turn. The depth comes from the depth model.": "Arraste para girar. A profundidade vem do modelo de profundidade.",
   "Read on the graphics card in {0} seconds. Drag to turn.": "Lido na placa gráfica em {0} segundos. Arraste para rodar.",
+  "Read by the local server in {0} seconds. Drag to turn.": "Lido pelo servidor local em {0} segundos. Arraste para rodar.",
   "Read on the processor in {0} seconds. Drag to turn.": "Lido no processador em {0} segundos. Arraste para rodar.",
   "Read on the processor in {0} seconds. Graphics card not used: {1}": "Lido no processador em {0} segundos. Placa gráfica não usada: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "O modelo de profundidade não pôde ser executado. A profundidade é estimada pela luz e sombra.",
