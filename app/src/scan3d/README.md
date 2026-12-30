@@ -90,3 +90,6 @@ are non-commercial: never put one of those in its place. The training pictures' 
 **Edit lines** (`compiler/lines.ts`, `ui/linemarks.ts`): the photo's thin dark lines, found as separate strokes and drawn over the panel. A stroke is dragged
 up to pull it out or down to push it in; **Line width** sets the chosen one (or all, with none chosen); **Reset line** and **Remove line** act on the
 chosen one. The surface is rebuilt when the stroke is let go. Undo takes each back.
+
+The depth model runs on the graphics card (WebGPU) where the sealed frame can reach one with half-size numbers, else on the processor; an error or an
+empty answer from the card sends the same picture to the processor. The note under the panel says which read it, and in how long.

@@ -7278,6 +7278,8 @@ export const NL: Record<string, string> = {
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "De donkere lijnen op mesh-lichamen, waar de driehoeken scherp knikken. Verborgen wordt een mesh alleen met zijn schaduw getekend.",
   "Reading the depth. This can take a minute.": "De diepte wordt gelezen. Dit kan een minuut duren.",
   "Drag to turn. The depth comes from the depth model.": "Sleep om te draaien. De diepte komt uit het dieptemodel.",
+  "Read on the graphics card in {0} seconds. Drag to turn.": "In {0} seconden gelezen op de videokaart. Sleep om te draaien.",
+  "Read on the processor in {0} seconds. Drag to turn.": "In {0} seconden gelezen op de processor. Sleep om te draaien.",
   "The depth model could not run. The depth is guessed from light and shade.": "Het dieptemodel kon niet draaien. De diepte is geschat uit licht en schaduw.",
   "Fine detail": "Fijne details",
   "Remove background": "Achtergrond verwijderen",

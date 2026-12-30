@@ -12885,3 +12885,8 @@ Ring on touch (`in_3974`): a one-finger tap on the view now closes the ring as s
 `in_3975`: the video scan sends the object's video in one-second parts and finds the page while filming (falling back to the whole video), warns when the page is not found, shows the rough model turning in the list (`ui/preview.ts`), follows frames on all cores (61 to 32 s, identical) and uses a graphics chip for depth when there is one.
 
 **Run:** `track.py` and `pages_fast.py` (file and pipe) on the second mug scan, for timing and to compare positions; typecheck, check_i18n, check_words, check_docs. **Not run:** the server, the page in a browser or on a phone, live upload end to end, the graphics-chip path, a full `run.py` with `START=calibrate.py`. No project tests.
+
+## Handoff 3508 — 2026-12-30
+
+`in_3976`: WebGPU for the depth model (`scan3d/platform/depthframe.ts`), processor as the fall back. typecheck, check_docs, check_i18n, check_words pass;
+check_layers fails as pinned. Not run: whether the sealed frame reaches the card, how fast it is, and whether the card's answer is as good are not known.

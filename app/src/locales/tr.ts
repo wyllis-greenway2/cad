@@ -7278,6 +7278,8 @@ export const TR: Record<string, string> = {
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Ağ gövdelerinde üçgenlerin keskin döndüğü yerlerdeki koyu çizgiler. Gizliyken ağ yalnızca gölgelendirmesiyle çizilir.",
   "Reading the depth. This can take a minute.": "Derinlik okunuyor. Bu bir dakika sürebilir.",
   "Drag to turn. The depth comes from the depth model.": "Döndürmek için sürükleyin. Derinlik, derinlik modelinden gelir.",
+  "Read on the graphics card in {0} seconds. Drag to turn.": "Ekran kartında {0} saniyede okundu. Döndürmek için sürükleyin.",
+  "Read on the processor in {0} seconds. Drag to turn.": "İşlemcide {0} saniyede okundu. Döndürmek için sürükleyin.",
   "The depth model could not run. The depth is guessed from light and shade.": "Derinlik modeli çalıştırılamadı. Derinlik ışık ve gölgeden tahmin edildi.",
   "Fine detail": "İnce ayrıntı",
   "Remove background": "Arka planı kaldır",

@@ -7278,6 +7278,8 @@ export const ZHTW: Record<string, string> = {
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "網格實體上三角面急轉處的深色線條。隱藏後網格只靠明暗顯示。",
   "Reading the depth. This can take a minute.": "正在讀取深度，可能需要一分鐘。",
   "Drag to turn. The depth comes from the depth model.": "拖曳可旋轉。深度來自深度模型。",
+  "Read on the graphics card in {0} seconds. Drag to turn.": "已用顯示卡讀取，耗時 {0} 秒。拖曳可旋轉。",
+  "Read on the processor in {0} seconds. Drag to turn.": "已用處理器讀取，耗時 {0} 秒。拖曳可旋轉。",
   "The depth model could not run. The depth is guessed from light and shade.": "深度模型無法執行。深度是依明暗推測的。",
   "Fine detail": "精細細節",
   "Remove background": "移除背景",

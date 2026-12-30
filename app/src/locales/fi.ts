@@ -7278,6 +7278,8 @@ export const FI: Record<string, string> = {
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Verkkokappaleiden tummat viivat, joissa kolmiot taittuvat jyrkästi. Piilotettuina verkko piirretään pelkällä varjostuksella.",
   "Reading the depth. This can take a minute.": "Syvyyttä luetaan. Tämä voi kestää minuutin.",
   "Drag to turn. The depth comes from the depth model.": "Käännä vetämällä. Syvyys tulee syvyysmallista.",
+  "Read on the graphics card in {0} seconds. Drag to turn.": "Luettu näytönohjaimella {0} sekunnissa. Käännä vetämällä.",
+  "Read on the processor in {0} seconds. Drag to turn.": "Luettu suorittimella {0} sekunnissa. Käännä vetämällä.",
   "The depth model could not run. The depth is guessed from light and shade.": "Syvyysmallia ei voitu ajaa. Syvyys arvataan valosta ja varjosta.",
   "Fine detail": "Hienot yksityiskohdat",
   "Remove background": "Poista tausta",

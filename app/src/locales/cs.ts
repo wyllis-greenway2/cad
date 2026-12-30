@@ -7278,6 +7278,8 @@ export const CS: Record<string, string> = {
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Tmavé linky na tělesech ze sítě, kde se trojúhelníky ostře lámou. Skryté: síť se kreslí jen stínováním.",
   "Reading the depth. This can take a minute.": "Zjišťuje se hloubka. Může to trvat minutu.",
   "Drag to turn. The depth comes from the depth model.": "Tažením otáčíte. Hloubka pochází z modelu hloubky.",
+  "Read on the graphics card in {0} seconds. Drag to turn.": "Přečteno na grafické kartě za {0} s. Tažením otočíte.",
+  "Read on the processor in {0} seconds. Drag to turn.": "Přečteno na procesoru za {0} s. Tažením otočíte.",
   "The depth model could not run. The depth is guessed from light and shade.": "Model hloubky se nepodařilo spustit. Hloubka je odhadnuta ze světla a stínu.",
   "Fine detail": "Jemné detaily",
   "Remove background": "Odstranit pozadí",

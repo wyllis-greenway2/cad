@@ -445,6 +445,11 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       return true;
     });
   }
+  function readingWords(): string {
+    const how = took.get(kept.source!);
+    if (!how) return "Drag to turn. The depth comes from the depth model.";
+    return how.gpu ? t("Read on the graphics card in {0} seconds. Drag to turn.", how.seconds) : t("Read on the processor in {0} seconds. Drag to turn.", how.seconds);
+  }
   function make(): void {
     if (kept.marking) return listShapes();
     if (!kept.source) return;
@@ -458,44 +463,52 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     kept.mesh = built(SHOWN);
     panel.count(kept.mesh.triangles.length / 3);
     if (sharpening()) show("Sharpening the detail");
-    else if (kept.depth) show("Drag to turn. The depth comes from the depth model.");
+    else if (kept.depth) show(readingWords());
     else show("The depth model could not run. The depth is guessed from light and shade.");
   }
   /** Ask the model for this panel's depth, once: the whole of it, then, if Sharp detail is up, its two halves again, larger, to sharpen it. */
+  /** how long this panel's readings took, and where they were made: said to the person */
+  const took = new WeakMap<Pixels, { seconds: number; gpu: boolean }>();
   async function read(): Promise<void> {
     const { source, found } = kept;
     if (!source || !found || kept.reading || kept.failed || (kept.depth && (kept.fine || !kept.sharp))) return;
     kept.reading = true;
-    const mine = job;
-    let depth = kept.depth;
+    const mine = job, began = performance.now();
+    let depth = kept.depth, gpu = false;
     if (!depth) {
       depth = await model.read(inputOf(source, found.box, kept.sharp ? FIRST : MODEL));
       if (mine !== job) return; // (dropped meanwhile)
+      gpu = !!depth && "gpu" in depth && depth.gpu === true;
       depths.set(source, depth ?? null);
       if (kept.source === source) {
         Object.assign(kept, { depth, failed: !depth });
         if (!kept.marking) { if (active && kept.loading) settle(); else { kept.loading = null; make(); } }
       }
     }
-    if (depth && active && kept.source === source && kept.sharp) await sharpen(source, found, depth);
+    const first = !kept.depth || !took.has(source);
+    if (depth && active && kept.source === source && kept.sharp) gpu = (await sharpen(source, found, depth)) ?? gpu;
     if (mine !== job) return;
+    if (first && depth && (kept.fine || !kept.sharp) && kept.source === source) took.set(source, { seconds: Math.max(1, Math.round((performance.now() - began) / 1000)), gpu });
     kept.reading = false;
     if (kept.source !== source) return void read(); // (another photo or other corners were chosen meanwhile)
     // (the wait sign and the words are put right)
     if (active && !kept.marking && kept.depth) { if (kept.loading) waits(true); else make(); }
   }
   /** The panel read again, in two larger halves, for the finer shape. */
-  async function sharpen(source: Pixels, found: Found, depth: Depth): Promise<void> {
+  async function sharpen(source: Pixels, found: Found, depth: Depth): Promise<boolean | undefined> {
     const mine = job, [bx, by, bw, bh] = found.box, whole = resized(depth, bw, bh), shape = fineShape(whole);
+    let gpu = false;
     for (const box of halves(bw, bh)) {
       if (kept.source === source && !kept.marking && !kept.loading) show("Sharpening the detail");
       const got = await model.read(inputOf(source, [bx + box[0], by + box[1], box[2], box[3]], largeSide(box[2], box[3])));
       if (mine !== job || !got || kept.source !== source) return;
       shape.add(box, got);
+      gpu = got.gpu;
     }
     const fine = { whole, add: shape.done() };
     fines.set(source, fine);
     kept.fine = fine;
+    return gpu;
   }
   const wholePhoto = ({ w, h }: Photo): Corners => [[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]];
   /** The pixels the relief is made from, and which of them are panel. */

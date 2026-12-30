@@ -7278,6 +7278,8 @@ export const PL: Record<string, string> = {
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "Ciemne linie na bryłach siatkowych, tam gdzie trójkąty ostro się załamują. Ukryte: siatkę rysuje samo cieniowanie.",
   "Reading the depth. This can take a minute.": "Odczytywanie głębi. Może to potrwać minutę.",
   "Drag to turn. The depth comes from the depth model.": "Przeciągnij, aby obrócić. Głębia pochodzi z modelu głębi.",
+  "Read on the graphics card in {0} seconds. Drag to turn.": "Odczytano na karcie graficznej w {0} s. Przeciągnij, aby obrócić.",
+  "Read on the processor in {0} seconds. Drag to turn.": "Odczytano na procesorze w {0} s. Przeciągnij, aby obrócić.",
   "The depth model could not run. The depth is guessed from light and shade.": "Nie udało się uruchomić modelu głębi. Głębokość jest zgadywana ze światła i cienia.",
   "Fine detail": "Drobne szczegóły",
   "Remove background": "Usuń tło",

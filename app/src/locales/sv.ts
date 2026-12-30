@@ -7278,6 +7278,8 @@ export const SV: Record<string, string> = {
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "De mörka linjerna på mesh-kroppar, där trianglarna viker skarpt. Dolda ritas ett mesh bara med sin skuggning.",
   "Reading the depth. This can take a minute.": "Läser djupet. Det kan ta en minut.",
   "Drag to turn. The depth comes from the depth model.": "Dra för att vrida. Djupet kommer från djupmodellen.",
+  "Read on the graphics card in {0} seconds. Drag to turn.": "Läst på grafikkortet på {0} sekunder. Dra för att vrida.",
+  "Read on the processor in {0} seconds. Drag to turn.": "Läst på processorn på {0} sekunder. Dra för att vrida.",
   "The depth model could not run. The depth is guessed from light and shade.": "Djupmodellen kunde inte köras. Djupet gissas utifrån ljus och skugga.",
   "Fine detail": "Fina detaljer",
   "Remove background": "Ta bort bakgrunden",

@@ -7278,6 +7278,8 @@ export const TH: Record<string, string> = {
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "เส้นสีเข้มบนบอดี้เมช ตรงที่สามเหลี่ยมหักมุมแรง เมื่อซ่อน เมชจะวาดด้วยแสงเงาเท่านั้น",
   "Reading the depth. This can take a minute.": "กำลังอ่านความลึก อาจใช้เวลาหนึ่งนาที",
   "Drag to turn. The depth comes from the depth model.": "ลากเพื่อหมุน ความลึกมาจากโมเดลความลึก",
+  "Read on the graphics card in {0} seconds. Drag to turn.": "อ่านด้วยการ์ดจอใน {0} วินาที ลากเพื่อหมุน",
+  "Read on the processor in {0} seconds. Drag to turn.": "อ่านด้วยโปรเซสเซอร์ใน {0} วินาที ลากเพื่อหมุน",
   "The depth model could not run. The depth is guessed from light and shade.": "ไม่สามารถรันโมเดลความลึกได้ ความลึกคาดเดาจากแสงและเงา",
   "Fine detail": "รายละเอียดเล็ก",
   "Remove background": "ลบพื้นหลัง",

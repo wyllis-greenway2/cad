@@ -110,6 +110,8 @@ removes it. How they are found and shaped is the AI's.
 
 **Finer lines** (`in_3973`): **Line width** goes finer, starts at half what it did and reads in millimetres; the lines drawn on screen are thinner.
 
+**Graphics card** (`in_3976`): the depth model runs on it where it can, with the processor to fall back on, and the panel says which and how long.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

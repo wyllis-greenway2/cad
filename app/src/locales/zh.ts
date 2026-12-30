@@ -7278,6 +7278,8 @@ export const ZH: Record<string, string> = {
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "网格实体上三角面急转处的深色线条。隐藏后网格只靠明暗显示。",
   "Reading the depth. This can take a minute.": "正在读取深度，可能需要一分钟。",
   "Drag to turn. The depth comes from the depth model.": "拖动可旋转。深度来自深度模型。",
+  "Read on the graphics card in {0} seconds. Drag to turn.": "已用显卡读取，耗时 {0} 秒。拖动可旋转。",
+  "Read on the processor in {0} seconds. Drag to turn.": "已用处理器读取，耗时 {0} 秒。拖动可旋转。",
   "The depth model could not run. The depth is guessed from light and shade.": "深度模型无法运行。深度是根据明暗推测的。",
   "Fine detail": "精细细节",
   "Remove background": "去除背景",

@@ -7278,6 +7278,8 @@ export const DA: Record<string, string> = {
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "De mørke linjer på mesh-legemer, hvor trekanterne knækker skarpt. Skjult tegnes et mesh kun med skygger.",
   "Reading the depth. This can take a minute.": "Læser dybden. Det kan tage et minut.",
   "Drag to turn. The depth comes from the depth model.": "Træk for at dreje. Dybden kommer fra dybdemodellen.",
+  "Read on the graphics card in {0} seconds. Drag to turn.": "Læst på grafikkortet på {0} sekunder. Træk for at dreje.",
+  "Read on the processor in {0} seconds. Drag to turn.": "Læst på processoren på {0} sekunder. Træk for at dreje.",
   "The depth model could not run. The depth is guessed from light and shade.": "Dybdemodellen kunne ikke køre. Dybden gættes ud fra lys og skygge.",
   "Fine detail": "Fine detaljer",
   "Remove background": "Fjern baggrund",

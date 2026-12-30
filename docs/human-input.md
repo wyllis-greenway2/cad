@@ -17080,3 +17080,8 @@ On mobile, with the ring of operations open.
 About the four speed-ups offered for the video scan: a rough preview, processing while filming, more processor cores, the graphics chip.
 
 > that sounds great, please implement all those changes
+
+## in_3976 — 2026-12-30 — approval
+To the offer to run the depth model of Scan to Impression on the graphics card.
+
+> Try the graphics card

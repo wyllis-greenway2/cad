@@ -7278,6 +7278,8 @@ export const BN: Record<string, string> = {
   "The dark lines on mesh bodies, where their triangles turn sharply. Hidden, a mesh is drawn by its shading alone.": "মেশ বডিতে যেখানে ত্রিভুজগুলো তীব্রভাবে বাঁকে সেখানকার গাঢ় রেখা। লুকানো থাকলে মেশ শুধু শেডিং দিয়ে আঁকা হয়।",
   "Reading the depth. This can take a minute.": "গভীরতা পড়া হচ্ছে। এতে এক মিনিট লাগতে পারে।",
   "Drag to turn. The depth comes from the depth model.": "ঘোরাতে টানুন। গভীরতা ডেপথ মডেল থেকে আসে।",
+  "Read on the graphics card in {0} seconds. Drag to turn.": "গ্রাফিক্স কার্ডে {0} সেকেন্ডে পড়া হয়েছে। ঘোরাতে টানুন।",
+  "Read on the processor in {0} seconds. Drag to turn.": "প্রসেসরে {0} সেকেন্ডে পড়া হয়েছে। ঘোরাতে টানুন।",
   "The depth model could not run. The depth is guessed from light and shade.": "ডেপথ মডেল চালানো যায়নি। আলো-ছায়া থেকে গভীরতা অনুমান করা হয়েছে।",
   "Fine detail": "সূক্ষ্ম বিবরণ",
   "Remove background": "পটভূমি সরান",
