@@ -54,3 +54,17 @@ A faithful scan of such a plate gets no new copyright in the US; a stock seller'
 
 **Three plates per book** (2026-12-30) revise the table above: Blakeslee's PDF loses whole lines on some plates, and Meyer's blots the shading
 (rebuild both from page images); Speltz and Sanders are softer than their page images but readable; Jack and Raguenet match their page images.
+
+## Third set, made into sharp PDFs from page images (2026-12-30)
+
+All marked NOT_IN_COPYRIGHT by the Internet Archive. Identifiers at `https://archive.org/details/<id>`.
+
+| Book | Id | Good for |
+|---|---|---|
+| J. K. Colling, *Gothic Ornaments*, 1848, vols 1 and 2 | `gothicornamentsb01colluoft`, `gothicornamentsb02colluoft` | shaded Gothic leaf carving, capitals, spandrels, friezes |
+| A. Pugin, *Gothic Ornaments*, 1831 | `gri_33125013937236` | shaded Gothic foliage, capitals, barge boards |
+| C. H. Tatham, *Etchings of Ancient Ornamental Architecture*, 1911 printing | `gri_33125005941725` | line drawings of Roman friezes and scrolls |
+| T. Chippendale, *The Gentleman and Cabinet-Maker's Director*, 1762 | `gri_33125011695489` | carved furniture designs |
+
+Seen on samples and left out: Audsley, *Outlines of Ornament* (flat patterns, `gri_33125016374379`); Page, acanthus guide (mostly text,
+`guidefordrawinga00pagerich`).

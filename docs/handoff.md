@@ -13003,4 +13003,9 @@ saved file's camera and intents and by reading; not reproduced, not run. typeche
 
 ## Handoff 3534 — 2026-12-30
 
-`in_4002`: paint is a lattice of colour dots on each triangle (`paint/compiler/texels.ts`, up to 8 steps a side, about 8M dots a body), read between in the material (`ui/view.ts`). The card brush (`paint/ui/gpu.ts`) is gone and paint left `shared/compute.ts`: brushes run on the processor. Paint kept the old way is still read. **Never run in a browser: typecheck only.** To check: entry time, speed of spray, blend and effects on the statue, sticker sharpness, undo, save and reload. `check_layers` also reports `ui/sculptbar.ts` importing math, not from this work.
+Five more ornament books made into sharp PDFs and sent in chat (`docs/catalog/renaissance_sources.md`); more Internet Archive hosts added to
+the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3535 — 2026-12-30
+
+`in_4003`: paint is a lattice of colour dots on each triangle (`paint/compiler/texels.ts`, up to 8 steps a side, about 8M dots a body), read between in the material (`ui/view.ts`). The card brush (`paint/ui/gpu.ts`) is gone and paint left `shared/compute.ts`: brushes run on the processor. Paint kept the old way is still read. **Never run in a browser: typecheck only.** To check: entry time, speed of spray, blend and effects on the statue, sticker sharpness, undo, save and reload. `check_layers` also reports `ui/sculptbar.ts` importing math, not from this work.
