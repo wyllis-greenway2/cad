@@ -49,6 +49,10 @@ export interface PaintHost {
   /** these triangles have other colours now */
   recolour(triangles: Iterable<number>): void;
   ring(ring: Ring | null): void;
+  /** the triangles' edges show within `radius` of a spot (0: nowhere), so the surface is seen through what is about to go on it */
+  wire(at: V3 | null, radius: number): void;
+  /** the app's wait sign with these words; the answer ends it */
+  wait(label: string): () => void;
   listOpen(): boolean;
   /** a press that turned out to be the view's after all (a second finger came) */
   gesture(raw: RawInput): void;
@@ -91,6 +95,15 @@ export function createPaint(host: PaintHost) {
   setButton.style.display = "none"; setButton.style.flex = "none"; setButton.style.whiteSpace = "nowrap";
   onPress(setButton, () => { commit(); cursor(); });
   let pointer: [number, number] | null = null;
+  /** the sticker not yet set is all but hidden: by its button, or while the wheel is held down */
+  let hidden = false, peeking = false;
+  const photoButton = textButton("Hide photo", {});
+  photoButton.style.display = "none"; photoButton.style.flex = "none"; photoButton.style.whiteSpace = "nowrap";
+  onPress(photoButton, () => { hidden = !hidden; photoButton.textContent = t(hidden ? "Show photo" : "Hide photo"); again(); });
+  /** how strongly a sticker is shown before it is set, out of its own opacity */
+  const faint = (): number => (hidden || peeking ? 0.08 : 0.6);
+  /** What is not yet set is drawn afresh. */
+  function again(): void { if (live) render(live); cursor(); }
   let tried: Kept = new Map(); // (the dots a sticker not yet put down is shown on: put back before anything else is done)
   let ghosted = 0; // (how far the paint is faded now)
   let asked = 0; // (the cursor is worked out once a frame, however often the pointer says it moved)
@@ -103,12 +116,12 @@ export function createPaint(host: PaintHost) {
 
   const palette = createPalette(document.body, {
     effect: (which) => effect(which),
-    changed: () => follow(),
+    changed: () => { follow(); host.stale(); }, // (the icon by the pointer may be another)
     exit: () => { done(); },
     open: () => void openPicture(),
-    copied: (s) => { commit(); stamp = s; cursor(); },
+    copied: (s) => { commit(); stamp = s; cursor(); host.stale(); },
   });
-  addEventListener("blur", () => { ctrl = turning = false; });
+  addEventListener("blur", () => { ctrl = turning = peeking = false; });
 
   async function openPicture(): Promise<void> {
     const file = await webFiles.pick("image/*");
@@ -174,8 +187,8 @@ export function createPaint(host: PaintHost) {
   function open(then: () => void): void {
     if (opening) return;
     opening = true;
-    host.say("Preparing paint…"); // i18n:ok experimental paint tool
-    requestAnimationFrame(() => setTimeout(() => { opening = false; enter(); if (job) then(); }, 0));
+    const end = host.wait("Preparing paint"); // i18n:ok experimental paint tool
+    requestAnimationFrame(() => setTimeout(() => { try { enter(); if (job) then(); } finally { opening = false; end(); } }, 0));
   }
   function enter(): void {
     const answer = host.session().outcome.kernel;
@@ -253,12 +266,19 @@ export function createPaint(host: PaintHost) {
   function cursor(): void {
     if (!job) return;
     untry();
-    const c = palette.choice, hit = pointer && !host.listOpen() ? rayAt(...pointer) : null;
+    const c = palette.choice, placing = !c.empty && c.tool === "sticker" && !!stamp;
+    photoButton.style.display = placing ? "inline-flex" : "none";
+    const hit = !c.empty && pointer && !host.listOpen() ? rayAt(...pointer) : null;
+    if (live?.stamp) host.wire(live.hit.at, 1.3 * live.radius);
+    else if (!hit || !placing || stroke) host.wire(null, 0);
     if (!hit) { host.ring(null); host.redraw(); return; }
     const radius = radiusAt(hit.at), skin = job.tex.skin, n = 3 * hit.corner;
     host.ring({ at: hit.at, normal: [skin.N[n]!, skin.N[n + 1]!, skin.N[n + 2]!], radius, width: radius * Math.max(0.03, Math.min(0.2, 2.5 / c.size)),
       fill: c.colour, filled: !stroke && !live && c.tool === "spray" && !c.depth ? Math.min(0.45, c.strength) : 0, soft: c.soft });
-    if (c.tool === "sticker" && stamp && !stroke && !live) host.recolour(paste(job.tex, tried, laid(hit, across(), radius), suited(stamp, apart(stamp, radius)), c.angle, c.strength, c.soft, radius));
+    if (placing && !stroke && !live) {
+      host.wire(hit.at, 1.3 * radius);
+      host.recolour(paste(job.tex, tried, laid(hit, across(), radius), suited(stamp!, apart(stamp!, radius)), c.angle, c.strength * faint(), c.soft, radius));
+    }
     host.redraw();
   }
   /** How far apart the dots of colour stand, in the pixels of a sticker this wide. */
@@ -269,10 +289,11 @@ export function createPaint(host: PaintHost) {
   /** The patch round the live one's spot, wide enough for a pull beyond its rim. */
   const spread = (hit: Hit, right: V3, radius: number): Patch => laid(hit, right, radius * 1.7);
 
-  function render(l: Live): void {
+  function render(l: Live, solid = false): void {
     const back = restore(job!.tex, l.kept), warp = cageWarp(l.n, l.pull);
-    const changed = l.stamp ? paste(job!.tex, l.kept, l.patch, suited(l.stamp, apart(l.stamp, l.radius)), l.angle, l.opacity, l.soft, l.radius, warp) : reshape(job!.tex, l.kept, l.held!, l.radius, warp);
+    const changed = l.stamp ? paste(job!.tex, l.kept, l.patch, suited(l.stamp, apart(l.stamp, l.radius)), l.angle, l.opacity * (solid ? 1 : faint()), l.soft, l.radius, warp) : reshape(job!.tex, l.kept, l.held!, l.radius, warp);
     host.recolour(new Set([...back, ...changed]));
+    if (l.stamp && !solid) host.wire(l.hit.at, 1.3 * l.radius);
     net();
     host.redraw();
   }
@@ -294,6 +315,7 @@ export function createPaint(host: PaintHost) {
   /** Set: it is paint from now on, one step of Undo. */
   function commit(): void {
     const l = live;
+    if (l?.stamp && job) { render(l, true); host.wire(null, 0); } // (full strength from now)
     live = null; drag = null;
     setButton.style.display = "none"; handles.hide();
     if (!l || !job) return;
@@ -304,6 +326,7 @@ export function createPaint(host: PaintHost) {
     const l = live;
     if (!l || !job) return;
     host.recolour(restore(job.tex, l.kept));
+    host.wire(null, 0);
     live = null; drag = null;
     setButton.style.display = "none"; handles.hide();
     host.stale();
@@ -348,6 +371,12 @@ export function createPaint(host: PaintHost) {
     let best = -1, near = (4 * job!.fine) ** 2;
     for (let n = 0; n < p.ids.length; n++) { const i = 3 * p.ids[n]!, d = (P[i]! - hit.at[0]) ** 2 + (P[i + 1]! - hit.at[1]) ** 2 + (P[i + 2]! - hit.at[2]) ** 2; if (d < near) { near = d; best = n; } }
     return best < 0 ? null : [p.x[best]! / l.radius, p.y[best]! / l.radius];
+  }
+  /** the pointer is at a point of the live one's net, which may stand beside the model */
+  function nearNet(x: number, y: number): boolean {
+    const l = live!, o = host.origin();
+    for (let k = 0; k < l.n * l.n; k++) { const at = onPage(l, k); if (at && Math.hypot(at[0] - o[0] - x, at[1] - o[1] - y) < 14) return true; }
+    return false;
   }
   /** A press while something is live: on a point of the net, or on it; false when it is neither. */
   function takeHold(id: number, x: number, y: number): boolean {
@@ -433,6 +462,7 @@ export function createPaint(host: PaintHost) {
 
   function begin(raw: Extract<RawInput, { id: number }>): boolean {
     palette.raise(false); // (a press on the view puts an open card away)
+    if (palette.choice.empty) return false;
     const hit = rayAt(raw.x, raw.y), c = palette.choice;
     if (live) {
       if (takeHold(raw.id, raw.x, raw.y)) { press = raw; return true; }
@@ -497,7 +527,7 @@ export function createPaint(host: PaintHost) {
     if (raw.kind === "key" && (raw.key === "Control" || raw.key === "Meta")) { ctrl = raw.down; return false; }
     if (raw.kind === "key" && raw.key.toLowerCase() === "r" && !raw.mods.ctrl) { turning = raw.down; return true; }
     if (raw.kind === "wheel") {
-      if (listOpen || stroke) return false;
+      if (listOpen || stroke || palette.choice.empty) return false;
       const px = raw.dy * [1, 33, 300][raw.unit]!;
       if (turning) {
         if (px) palette.choice.angle = wrapped(palette.choice.angle + (Math.sign(px) * Math.PI) / 36);
@@ -531,6 +561,9 @@ export function createPaint(host: PaintHost) {
       press = null;
       return false;
     }
+    // (the wheel pressed down hides the sticker not yet set, and the view still has it, to move by)
+    const peek = raw.kind === "down" && raw.button === 1 ? true : raw.kind === "up" || raw.kind === "cancel" ? false : peeking;
+    if (peek !== peeking) { peeking = peek; again(); }
     if (raw.kind === "down") {
       if (listOpen || raw.button !== 0) return false;
       pointer = [raw.x, raw.y];
@@ -567,7 +600,8 @@ export function createPaint(host: PaintHost) {
   function close(): void {
     if (resting !== null) clearTimeout(resting);
     resting = null; cancelAnimationFrame(asked); asked = 0; tried = new Map();
-    job = null; stroke = null; press = null; pointer = null; turning = false;
+    job = null; stroke = null; press = null; pointer = null; turning = peeking = hidden = false;
+    photoButton.style.display = "none"; photoButton.textContent = t("Hide photo");
     palette.hide();
     host.show(null);
     host.ended();
@@ -585,7 +619,14 @@ export function createPaint(host: PaintHost) {
     bar: () => ({ kind: "spray", label: NAME }),
     covers: true,
     stays: true,
-    escape: () => palette.raise(false), // (Esc puts an open card away; painting is left by its own button)
+    held: {
+      holding: () => !!job && !palette.choice.empty,
+      icon: () => palette.icon(),
+      over: (x, y) => !!stroke || !!drag || palette.busy() || !!rayAt(x, y) || (!!live && nearNet(x, y)),
+      putDown: () => { commit(); palette.choice.empty = true; palette.refresh(); cursor(); host.stale(); },
+    },
+    // (Esc puts an open card away, then the tool; painting is left by its own button)
+    escape: () => { if (!palette.raise(false) && hand.held!.holding()) hand.held!.putDown(); },
     done,
     cancel,
     drop: () => { live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); cut = null; close(); },
@@ -598,15 +639,14 @@ export function createPaint(host: PaintHost) {
   };
 
   return {
-    els: [...palette.els, setButton],
+    els: [...palette.els, setButton, photoButton],
     open,
     hand,
     get active(): boolean { return !!job; },
     /** each frame: the view turned or zoomed, and the circle keeps its size on the screen */
     sync(): void {
       if (job && host.camera() !== seen) { seen = host.camera(); cursor(); net(); }
-      // (a sticker or a cage still to be set is seen through, to set it by the body's own shape and not the picture's)
-      const fade = !job ? 0 : live ? 0.4 : palette.choice.see ? 0.6 : 0;
+      const fade = job && palette.choice.see ? 0.6 : 0;
       if (job && fade !== ghosted) { ghosted = fade; host.ghost(fade, BASE); host.redraw(); }
       coats();
     },

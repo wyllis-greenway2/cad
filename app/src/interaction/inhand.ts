@@ -3,7 +3,20 @@
 import type { Intent, RawInput } from "../shared/input.ts";
 import type { Command } from "../operation/commands.ts";
 
+/** A MODE'S OWN TOOL (`dec_tools_in_hand`): a mode that stays (Sculpt, Spray paint) has tools of its own, taken up and put down inside it. A right click, a long press, Esc, Enter or a click beside
+ * what is worked on puts the tool down, keeping what it made, and the mode goes on with an empty hand, which only looks. The tool's icon goes with the pointer. */
+export interface Held {
+  holding(): boolean;
+  /** the icon beside the pointer */
+  icon(): string;
+  /** the pointer is on what is worked on (or a card of the mode's is open, which a press beside it only closes) */
+  over(x: number, y: number): boolean;
+  /** what is still being placed is made, and the hand is empty */
+  putDown(): void;
+}
+
 export interface Hand {
+  readonly held?: Held;
   /** its name and icon in the bar, which has its cross and its apply button */
   bar(): { kind: string; label: string };
   /** it draws the model its own way: the model is not picked or lit, and the model's other buttons are put away */
@@ -42,6 +55,12 @@ const HELD: ReadonlySet<Intent["type"]> = new Set<Intent["type"]>(["hover", "cli
 export const looking = (i: Intent): boolean => PASSES.has(i.type) || i.type === "escape" || i.type === "menu" || (i.type === "runAction" && /^(view:|world:|say:)/.test(i.id));
 
 const escape = (hand: Hand): void => (hand.escape ? hand.escape() : hand.cancel());
+/** The mode's tool is put down; false when the hand was empty. */
+const emptied = (hand: Hand): boolean => { if (!hand.held?.holding()) return false; hand.held.putDown(); return true; };
+/** a press beside what is worked on: a click if it is let go where it was (a drag turns the view) */
+let beside: { id: number; x: number; y: number } | null = null;
+/** how far the pointer may wander and still have clicked, px */
+const CLICK = 5;
 
 /** An intent while `hand` is in hand. True: it is used up; false: the page goes on with it. */
 export function handIntent(hand: Hand, i: Intent, listOpen: boolean): boolean {
@@ -51,7 +70,7 @@ export function handIntent(hand: Hand, i: Intent, listOpen: boolean): boolean {
     return true;
   }
   if (i.type === "escape" && !listOpen) { escape(hand); return true; }
-  if (i.type === "menu" && !i.button && !listOpen) { if (!hand.stays) hand.done(); return true; } // (a right click, or a long press beside the model: the tool is put down and what was made is kept)
+  if (i.type === "menu" && !i.button && !listOpen) { if (!emptied(hand) && !hand.stays) hand.done(); return true; } // (a right click, or a long press beside the model: the tool is put down and what was made is kept)
   if (HELD.has(i.type)) return hand.covers;
   // (the ⋯ list opens with the tool still in hand, and looking goes on; anything else chosen puts the tool down, keeping what was made, and is then done)
   if (!looking(i)) return !hand.done();
@@ -63,7 +82,12 @@ export function handIntent(hand: Hand, i: Intent, listOpen: boolean): boolean {
 export function handRaw(hand: Hand, raw: RawInput, listOpen: boolean): boolean {
   if (raw.kind === "key" && raw.down && !listOpen) { // (an open list takes its own keys)
     if (raw.key === "Escape") { escape(hand); return true; }
-    if (raw.key === "Enter") { if (!hand.stays) hand.done(); return true; }
+    if (raw.key === "Enter") { if (!emptied(hand) && !hand.stays) hand.done(); return true; }
   }
+  if (raw.kind === "down") beside = raw.button === 0 && !listOpen && hand.held?.holding() && !hand.held.over(raw.x, raw.y) ? { id: raw.id, x: raw.x, y: raw.y } : null;
+  else if ((raw.kind === "up" || raw.kind === "cancel") && beside?.id === raw.id) {
+    if (raw.kind === "up" && Math.hypot(raw.x - beside.x, raw.y - beside.y) <= CLICK) emptied(hand);
+    beside = null;
+  } else if (raw.kind === "move" && beside?.id === raw.id && Math.hypot(raw.x - beside.x, raw.y - beside.y) > CLICK) beside = null;
   return hand.input?.(raw) ?? false;
 }

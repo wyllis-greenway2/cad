@@ -2613,7 +2613,7 @@ let slashing: { from: number; trim?: boolean } | null = null; // (`trim`: the sa
 let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number; aim: [number, number]; radius?: number; /** a grab: the point taken hold of and the way the eye looked */ hold?: { at: Vec3; n: Vec3 } } | null = null;
 let sculptSizing: { x: number; from: number } | null = null; // (F pressed: the pointer's way across sets the brush's size until a press or F again)
 let sculptPress: Extract<RawInput, { id: number }> | null = null; // (a press beside the mesh, or under the other finger: the view's)
-const sculptBar = createSculptBar(document.body, { changed: () => sculptDraw(), smoothAll: () => sculptSmoothAll() });
+const sculptBar = createSculptBar(document.body, { changed: () => sculptDraw(), smoothAll: () => sculptSmoothAll(), exit: () => { sculptDone(); } });
 /** Smooth form over the whole body: said first, since a large one takes some seconds, in which the page does not answer. */
 function sculptSmoothAll(): void {
   if (!sculptJob || sculptStroke) return;
@@ -2691,13 +2691,20 @@ function takeUpCanceled(): boolean {
 const sculptHand: Hand = {
   bar: () => (sculptJob!.cage ? { kind: "cage", label: "Smooth cage" } : { kind: "sculpt", label: "Detail mesh" }),
   covers: true,
+  stays: true,
+  held: {
+    holding: () => !sculptBar.choice.empty,
+    icon: () => sculptBar.icon(),
+    over: (x, y) => !!sculptStroke || !!sculptSizing || !!sculptAt(x, y),
+    putDown: () => { sculptSizing = null; sculptBar.putDown(); sculptRingOff(); dirty = true; },
+  },
   done: sculptDone,
   cancel: sculptCancel,
   drop: sculptEnd,
   changed: () => !!sculptJob?.changed(),
   escape: () => {
     if (sculptSizing) { sculptBar.resize(sculptSizing.from); sculptSizing = null; if (sculptPointer) sculptRing(...sculptPointer); }
-    else if (!sculptBar.close()) sculptCancel();
+    else if (!sculptBar.close()) { if (sculptHand.held!.holding()) sculptHand.held!.putDown(); else sculptCancel(); }
   },
   step: sculptStep,
   canStep: () => ({ undo: sculptJob!.canUndo(), redo: sculptJob!.canRedo() }),
@@ -2753,6 +2760,8 @@ const paint = createPaint({
   show: (mesh) => { view.setPainted(mesh); dirty = true; },
   recolour: (triangles) => { view.recolourPainted(triangles); },
   ring: (ring) => { view.ringPainted(ring); },
+  wire: (at, radius) => { view.wirePainted(at, radius); },
+  wait: (label) => spinner.begin(label, { delayMs: 0 }),
   listOpen: () => menu.open || ring.open,
   gesture: (raw) => { for (const i of recognizer.feed(raw)) dispatch(i); },
   say: (message) => say(message), redraw: () => { repaint = true; }, stale: () => { dirty = true; },
@@ -3178,6 +3187,7 @@ function sculptDrag(x: number, y: number): void {
 function sculptInput(raw: RawInput): boolean {
   if (!sculptJob) return false;
   const listOpen = menu.open || ring.open;
+  if (sculptBar.choice.empty && !sculptStroke && raw.kind !== "key") return false; // (an empty hand only looks; its keys are still the mode's)
   // (Ctrl and the wheel size the brush. A trackpad's pinch also says Ctrl, with no key down: it goes on zooming)
   if (raw.kind === "key" && (raw.key === "Control" || raw.key === "Meta")) { sculptCtrl = raw.down; return false; }
   if (raw.kind === "wheel") {
@@ -4475,7 +4485,7 @@ function drawFrame(now: number) {
       else if (!ringAnchor && (tilt[0] !== 0 || tilt[1] !== 0)) tilt = [0, 0];
     }
     { const pg = host.getBoundingClientRect(); crosshair.update(recognizer.game && document.pointerLockElement !== null, { x: pg.left + pg.width / 2, y: pg.top + pg.height / 2 }); }
-    toolCursor.update(dctx.open ? drawingToolFrame().kind : f.tool ? f.tool.kind : null); // (a sheet has its tool at the pointer too: Measure at rest, Note once picked, `in_2743`)
+    toolCursor.update(dctx.open ? drawingToolFrame().kind : f.tool ? f.tool.kind : inHand()?.held?.holding() ? inHand()!.held!.icon() : null); // (a sheet has its tool at the pointer too: Measure at rest, Note once picked, `in_2743`)
     const project = projector(state.cam, size.w, size.h).project;
     // what comes before the constraint bubbles: the ring, and the number bubbles (and the helper bubble, the suggestions and the hint icons), as they stood on the last frame
     // the pull arrows of the value bubbles are kept clear too, in small steps along each (`in_2132`): a bubble no longer stands on the arrow that is being pulled
