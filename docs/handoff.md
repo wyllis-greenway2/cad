@@ -12981,4 +12981,8 @@ Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on
 
 ## Handoff 3529 — 2026-12-30
 
-Step two of the graphics card plan (`in_3996`, `dec_compute_offload`): Scan to Impression’s surface, mesh, shapes and lines moved to a thread. Not run in a browser, no test written or run. Typecheck reports only `scandepthserver.ts` not finding `onnxruntime-node` (another session’s new package, not installed in this container); docs, i18n and words clean.
+`in_3996`: the palette window is gone; bar buttons as Sculpt's (tool, brush, colour with 16 recent colours and stickers, picture, see-shape, exit). A live sticker or cage fades to show the shape, and a toggle does it any time. Stickers are averaged down to what the mesh can hold (little visible difference in the test). A 5x finer mesh was only slightly sharper and took 7 s to enter against 2.6 s. Proposed, not decided: keep paint as a texture instead of a colour per mesh point. Run headless on the statue; the last fade value (0.4) not re-run.
+
+## Handoff 3530 — 2026-12-30
+
+Step two of the graphics card plan (`in_3997`, `dec_compute_offload`): Scan to Impression’s surface, mesh, shapes and lines moved to a thread. Not run in a browser, no test written or run. Typecheck reports only `scandepthserver.ts` not finding `onnxruntime-node` (another session’s new package, not installed in this container); docs, i18n and words clean.

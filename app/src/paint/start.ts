@@ -8,7 +8,7 @@ import { sculptTarget } from "../interaction/sculpt.ts";
 import { basis, projector, type Camera } from "../interaction/camera.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
-import { age, around, blend, passesOf, cageWarp, drawOut, fill, grab, heightFade, hitSkin, lay, paste, patchAt, reachOf, reliefOf, reshape, skinOf, spray, topLight, treeOf, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
+import { age, around, blend, passesOf, suited, cageWarp, drawOut, fill, grab, heightFade, hitSkin, lay, paste, patchAt, reachOf, reliefOf, reshape, skinOf, spray, topLight, treeOf, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
 import { createHandles } from "./ui/handles.ts";
 import { createGpuBrush, type Dab, type GpuBrush } from "./ui/gpu.ts";
 import { cardFailed } from "../shared/compute.ts";
@@ -41,6 +41,8 @@ export interface PaintHost {
   coats(list: (Coat & { picked: boolean })[], unpainted: readonly number[]): void;
   /** what the brush on the graphics card needs, or null where the card is not to be used (software drawing) */
   graphics(): { renderer: THREE.WebGLRenderer; material: THREE.ShaderMaterial } | null;
+  /** the paint in hand faded by this much, so the body's shape shows through it */
+  ghost(amount: number, unpainted: readonly number[]): void;
   /** where the view stands on the page */
   origin(): [number, number];
   /** draw this in place of the model (`null`: the model again) */
@@ -94,6 +96,7 @@ export function createPaint(host: PaintHost) {
   let under: number[] = []; // (the corners the cursor has coloured on the screen, not on the skin)
   let card: { brush: GpuBrush; material: THREE.ShaderMaterial; masked: Float32Array | null } | null = null;
   let look = new Uint8Array(0); // (the colours as shown: the skin's, with the cursor over them)
+  let ghosted = 0; // (how far the paint is faded now)
   let asked = 0; // (the cursor is worked out once a frame, however often the pointer says it moved)
   let resting: ReturnType<typeof setTimeout> | null = null;
   let ctrl = false, turning = false;
@@ -187,7 +190,7 @@ export function createPaint(host: PaintHost) {
     job = { body: target.body, skin, opened: skin.C.slice(), done: [], undone: [], fine: long / Math.max(1, skin.T.length / 3) };
     host.coats([], BASE);
     host.show({ vertices: skin.P, normals: skin.N, triangles: skin.T, colors: skin.C });
-    under = []; seen = null;
+    under = []; seen = null; ghosted = 0;
     treeOf(skin); // (made on the way in, with the rest of the entering, not at the first move of the pointer)
     card = null;
     palette.show();
@@ -331,7 +334,7 @@ export function createPaint(host: PaintHost) {
       const c = palette.choice, p = reached(hit);
       for (const i of p.ids) from(i);
       if (!stroke && !live) {
-        if (c.tool === "sticker" && stamp) paste(shown, p, stamp, c.angle, c.strength, c.soft);
+        if (c.tool === "sticker" && stamp) paste(shown, p, suited(stamp, (job!.fine * stamp.size) / (2 * p.radius)), c.angle, c.strength, c.soft);
         else if (c.tool === "spray") spray(shown, p, c.colour, Math.min(0.45, c.strength), c.soft, reach());
       }
       const rim = p.radius * Math.max(0.03, Math.min(0.2, 2.5 / c.size));
@@ -356,7 +359,7 @@ export function createPaint(host: PaintHost) {
   function render(l: Live): void {
     restore(l);
     const warp = cageWarp(l.n, l.pull);
-    if (l.stamp) paste(job!.skin.C, l.patch, l.stamp, l.angle, l.opacity, l.soft, l.radius, warp);
+    if (l.stamp) paste(job!.skin.C, l.patch, suited(l.stamp, (job!.fine * l.stamp.size) / (2 * l.radius)), l.angle, l.opacity, l.soft, l.radius, warp);
     else reshape(job!.skin, l.held!, l.radius, warp);
     host.recolour(l.patch.ids, job!.skin.C);
     net();
@@ -533,6 +536,7 @@ export function createPaint(host: PaintHost) {
   }
 
   function begin(raw: Extract<RawInput, { id: number }>): boolean {
+    palette.raise(false); // (a press on the view puts an open card away)
     const hit = rayAt(raw.x, raw.y), c = palette.choice;
     if (live) {
       if (takeHold(raw.id, raw.x, raw.y)) { press = raw; return true; }
@@ -548,7 +552,7 @@ export function createPaint(host: PaintHost) {
       palette.refresh();
       return true;
     }
-    if (c.tool === "sticker" && !stamp) { host.say("Paint: first press on the picture to copy a sticker"); palette.raise(true); return true; } // i18n:ok experimental paint tool
+    if (c.tool === "sticker" && !stamp) { host.say("Paint: first copy a sticker from a picture"); palette.raise(true); return true; } // i18n:ok experimental paint tool
     host.recolour(under, job!.skin.C); under = [];
     if (c.tool === "sticker" || c.tool === "cage") { place(hit, c.tool === "sticker" ? stamp : null); return true; }
     press = raw;
@@ -691,7 +695,7 @@ export function createPaint(host: PaintHost) {
     bar: () => ({ kind: "spray", label: NAME }),
     covers: true,
     stays: true,
-    escape: () => palette.raise(false), // (Esc lowers the palette; painting is left by its own button)
+    escape: () => palette.raise(false), // (Esc puts an open card away; painting is left by its own button)
     done,
     cancel,
     drop: () => { live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); cut = null; close(); },
@@ -709,6 +713,12 @@ export function createPaint(host: PaintHost) {
     hand,
     get active(): boolean { return !!job; },
     /** each frame: the view turned or zoomed, and the circle keeps its size on the screen */
-    sync(): void { if (job && host.camera() !== seen) { seen = host.camera(); cursor(); net(); } coats(); },
+    sync(): void {
+      if (job && host.camera() !== seen) { seen = host.camera(); cursor(); net(); }
+      // (a sticker or a cage still to be set is seen through, to set it by the body's own shape and not the picture's)
+      const fade = !job ? 0 : live ? 0.4 : palette.choice.see ? 0.6 : 0;
+      if (job && fade !== ghosted) { ghosted = fade; host.ghost(fade, BASE); host.redraw(); }
+      coats();
+    },
   };
 }
