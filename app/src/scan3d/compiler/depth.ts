@@ -25,8 +25,8 @@ export function inputOf(picture: Pixels, [bx, by, bw, bh]: Found["box"], long: n
 // Sharpening (`dec_scan3d`): the model rounds grooves off at the size it first reads; read again in two larger halves, it finds them. Each half
 // is set to the first reading's scale and only what of it is finer is taken, so the broad shape stays the first's.
 
-// a half's larger reading: longer side at most, and its points at most (more take memory a browser may not have: about 1.6 GB at this)
-const LARGE = 1288, POINTS = 940_000;
+// a half's larger reading: longer side at most, and its points at most (measured: more took over twice the time for no difference to the eye)
+const LARGE = 1288, POINTS = 610_000;
 /** The longer side of the larger reading of a piece `w` by `h`. */
 export const largeSide = (w: number, h: number): number => Math.min(LARGE, Math.round(Math.sqrt((POINTS * Math.max(w, h)) / Math.min(w, h))));
 

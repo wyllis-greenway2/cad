@@ -158,14 +158,17 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
     light[at] = count ? sum / count / 255 : 0;
     inside[at] = found.mask[Math.round(cy) * bw + Math.round(cx)]!;
   }
-  // form is the light over a few pixels, less half of the light over a wide patch (so a side lit more than the other does not stand higher); grain is what is finer than the form
   const side = Math.max(nx, ny);
-  const near = blur(light, w, ny + 1, Math.max(1, Math.round(side / 160))), wide = blur(light, w, ny + 1, Math.round(side / 12));
-  const grain = 0.5 * (1 - smoothing);
   let height: Float32Array = new Float32Array(n);
-  for (let i = 0; i < n; i++) height[i] = near[i]! - 0.5 * wide[i]! + grain * (light[i]! - near[i]!);
-  height = blur(height, w, ny + 1, Math.round(smoothing * side / 200));
-  height = levelled(height, inside);
+  // (the light's own guess at the shape: not needed once the model's depth is in, but for Fine detail)
+  if (!depth || detail > 0) {
+    // form is the light over a few pixels, less half of the light over a wide patch (so a side lit more than the other does not stand higher); grain is what is finer than the form
+    const near = blur(light, w, ny + 1, Math.max(1, Math.round(side / 160))), wide = blur(light, w, ny + 1, Math.round(side / 12));
+    const grain = 0.5 * (1 - smoothing);
+    for (let i = 0; i < n; i++) height[i] = near[i]! - 0.5 * wide[i]! + grain * (light[i]! - near[i]!);
+    height = blur(height, w, ny + 1, Math.round(smoothing * side / 200));
+    height = levelled(height, inside);
+  }
   if (depth) {
     // the shape is the model's alone, nothing of it cut off at the top or the bottom; `detail` adds back the light's finer part, which finds fine
     // lines but also makes bumps of highlights and shadows

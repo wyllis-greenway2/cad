@@ -18,9 +18,14 @@ else if (step === "ask") {
   const sizes = new Map(readFileSync(`${dir}/${name}.asks`, "utf8").split("\n").map((l) => { const [k, a, b] = l.split(" "); return [k!, [Number(a), Number(b)] as const]; }));
   const read = (key: string, suffix = "d") => { const [dw, dh] = sizes.get(key)!; return { data: floats(`${dir}/${name}.${key}${suffix}`), w: dw, h: dh }; };
   let depth = variant === "direct" ? read("a1288") : read("a770", variant === "flip" || variant === "even" ? `d_${variant}` : "d");
+  // (tried here) "s518_less": the first reading and the halves at other sizes
+  const small = /^s(\d+)_(\w+)$/.exec(variant);
+  const zsizes = small ? new Map(readFileSync(`${dir}/${name}.zasks`, "utf8").split("\n").map((l) => { const [k, a, b] = l.split(" "); return [k!, [Number(a), Number(b)] as const]; })) : null;
+  const zread = (key: string) => { const [dw, dh] = zsizes!.get(key)!; return { data: floats(`${dir}/${name}.z${key}d`), w: dw, h: dh }; };
+  if (small) depth = zread(`w${small[1]}`);
   if (Number(sharp)) {
     const full = resized(depth, w, h), shape = fineShape(full);
-    halves(w, h).forEach((box, k) => shape.add(box, read(`h${k}`)));
+    halves(w, h).forEach((box, k) => shape.add(box, small ? zread(`${small[2]}${k}`) : read(`h${k}`)));
     const add = shape.done();
     depth = { ...full, data: full.data.map((v, i) => v + Number(sharp) * add[i]!) };
   }

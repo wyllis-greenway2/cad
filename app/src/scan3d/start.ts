@@ -46,6 +46,8 @@ const SHOWN = 800, SAVED = 1000, LOADING = 240;
 const TRIANGLES = 470000;
 // points on the longer side of what the depth model is given: finer finds more, and takes far more memory and time
 const MODEL = 770;
+// (less when the halves are read after it: only its broad shape is kept then)
+const FIRST = 518;
 // (a half's larger reading has the size `largeSide`, `compiler/depth.ts`)
 /** The first reading at the panel's own size, and what the larger ones add to it. */
 interface Fine { whole: Depth; add: Float32Array }
@@ -311,13 +313,20 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     past.length = future.length = 0;
     lastKey = "";
     Object.assign(finish, { photo: 0, plain: null });
-    colour = true; seen = 1; framed = null; lying = null; shaped = null;
+    colour = true; seen = 1; framed = null; lying = null; shaped = null; surface = null;
     const [width, depth, thickness] = kept.sizes;
     panel.set({ width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
     panel.sharp(kept.sharp);
     panel.carved(kept.carved);
   }
-  const built = (long: number, limit = Math.round((TRIANGLES * kept.share) / 100)): PanelMesh => cornered(panelMesh(reliefOf(kept.source!, kept.found!, long, kept.smoothing, depthNow(), kept.detail, kept.boost, kept.filters, kept.carved), ...kept.sizes, limit));
+  /** the last surface made, kept while only the mesh or its size changes */
+  let surface: { of: unknown[]; relief: ReturnType<typeof reliefOf> } | null = null;
+  function reliefNow(long: number): ReturnType<typeof reliefOf> {
+    const depth = depthNow(), of = [kept.source, kept.found, long, kept.smoothing, depth, kept.detail, kept.boost, JSON.stringify(kept.filters), kept.carved];
+    if (!surface || of.some((v, i) => v !== surface!.of[i])) surface = { of, relief: reliefOf(kept.source!, kept.found!, long, kept.smoothing, depth, kept.detail, kept.boost, kept.filters, kept.carved) };
+    return surface.relief;
+  }
+  const built = (long: number, limit = Math.round((TRIANGLES * kept.share) / 100)): PanelMesh => cornered(panelMesh(reliefNow(long), ...kept.sizes, limit));
   /** The panel with its lower left corner at the origin. */
   function cornered(mesh: PanelMesh): PanelMesh {
     const at = mesh.positions;
@@ -393,7 +402,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const mine = job;
     let depth = kept.depth;
     if (!depth) {
-      depth = await model.read(inputOf(source, found.box, MODEL));
+      depth = await model.read(inputOf(source, found.box, kept.sharp ? FIRST : MODEL));
       if (mine !== job) return; // (dropped meanwhile)
       depths.set(source, depth ?? null);
       if (kept.source === source) {

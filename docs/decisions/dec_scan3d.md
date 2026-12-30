@@ -99,6 +99,9 @@ the flat ground alone.
 **Two halves** (`in_3965`; the AI's): **Sharp detail** reads the panel's two halves larger, in place of one larger reading, and takes less blur off the
 merge, which was making a glow round tall shapes.
 
+**Smaller readings** (`in_3968`; the AI's): the first reading is 518 when halves follow, and a half has at most 610k points. No new sliders: the
+methods' own values stay fixed.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

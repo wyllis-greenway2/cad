@@ -77,3 +77,7 @@ the eye. 1288 by 1288 took 4 GB, so the larger reading is capped by its number o
 **Sharper again**: a finer grid (1400 for 800) changed nothing to the eye. Two larger halves in place of one larger whole gave faces eyes and a
 mouth; taking less blur off the merge (radius a sixteenth, not a seventy-second, of the longer side) removed a glow round tall shapes. Both
 together are now the app's (`halves`, `fineShape`): about 10 s of reading here, one thread.
+
+**Speed**: on one processor thread (the browser's), each half at 940k points took 10 to 15 s, at 610k 5 to 8 s, much the same to the eye; a first
+reading at 518 for 770 (0.6 s for 2 s) changed nothing once the halves were in. Both are the app's now. `s518_less` and the like need their
+inputs made at those sizes by a throwaway script that was not kept.

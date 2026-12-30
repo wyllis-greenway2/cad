@@ -17039,3 +17039,8 @@ With a model that is one mesh body of about 467,000 triangles.
 To the AI's two proposals: a highlight that uses the loaded triangles instead of a copy, and a lighter copy drawn while the view moves.
 
 > Build both fixes
+
+## in_3968 — 2026-12-30 — directive
+The speed and the sliders of Scan to Impression.
+
+> this looks pretty good, but what can we do to make it faster? Are we doing operations we no longer really need to do because you found better ways to do it and maybe that is wasting time? Also for all the methods you found to make the quality better, do we need to surface those as knobs so humans can adjust those values too?
