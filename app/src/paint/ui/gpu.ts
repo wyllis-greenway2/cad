@@ -1,7 +1,8 @@
 // The round brush on the graphics card (`dec_spray_paint`): spraying, blending and the brush's circle. Each corner of the body is one dot of a picture; a dab is one pass over that picture, every
 // corner worked out at once. Only what every WebGL2 card must have is used (float pictures read dot by dot, plain 8 bit ones drawn into, the "greater of the two" blend), and a self-test is made
-// before it is trusted: on any fault `createGpuBrush` gives null and the tool paints on the processor, as it did.
+// before it is trusted: on any fault `createGpuBrush` gives null and the tool paints on the processor (`shared/compute.ts`).
 import * as THREE from "three";
+import { setUpOnCard } from "../../shared/compute.ts";
 
 export interface GpuSurface {
   P: Float32Array;
@@ -87,14 +88,10 @@ export interface GpuBrush {
 }
 
 export function createGpuBrush(renderer: THREE.WebGLRenderer, s: GpuSurface): GpuBrush | null {
-  try {
+  return setUpOnCard("paint", () => {
     const gl = renderer.getContext(), count = s.P.length / 3, high = Math.ceil(count / WIDE);
-    if (gl.isContextLost() || high > Math.min(2048, renderer.capabilities.maxTextureSize)) return null;
-    const brush = build(renderer, s, count, high);
-    if (passes(brush, s)) return brush;
-    brush.dispose();
-  } catch (e) { console.warn("paint: the graphics card is not used", e); }
-  return null;
+    return gl.isContextLost() || high > Math.min(2048, renderer.capabilities.maxTextureSize) ? null : build(renderer, s, count, high);
+  }, (brush) => passes(brush, s));
 }
 
 /** A dab on the first corner covers it and no corner far from it, and a blend leaves its colour a colour: else the card is not trusted. */

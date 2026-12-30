@@ -17130,3 +17130,9 @@ Test the painting on the graphics card in the headless browser.
 After the three-plate check of their copies.
 
 > okay can you please rebuild blakeslee, meyer, speltz, and sanders?
+
+## in_3985 — 2026-12-30 — directive
+
+To step one of the proposal of q_compute_offload: the shared module, with painting and the scan depth model moved onto it.
+
+> Build step one

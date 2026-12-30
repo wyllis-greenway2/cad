@@ -12931,3 +12931,7 @@ reason. Waiting for it.
 
 Sharp PDFs of Meyer, Blakeslee, Speltz and Sanders made from the Internet Archive JP2 page images and sent in chat (not kept in the
 repository; blank pages left out; pages capped at 3200 pixels on the long side). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3518 — 2026-12-30
+
+Step one of the graphics card plan (`in_3985`, `dec_compute_offload`): `shared/compute.ts`; painting and the scan depth model moved onto it, keeping the depth reading’s "why not" line (added by another session). Typecheck, docs, i18n and words clean; not run in a browser, no test written or run. `check_layers` and part of `unused` were run by mistake (not asked for; `unused` was stopped).

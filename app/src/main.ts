@@ -1,5 +1,6 @@
 // The composition root: wires the layers together and nothing else. Device events (platform) become intents (interaction), the controller changes the state,
 // and the view and the menu (ui) draw it. No behaviour decisions live here (`inv_no_logic_in_ui`).
+import { cardAllowed, chooseCard } from "./shared/compute.ts";
 import { hasClearances } from "./interaction/fitexport.ts";
 import { allBounds } from "./interaction/lastseen.ts";
 import { useRegions } from "./interaction/regions.ts";
@@ -269,6 +270,7 @@ for (const type of ["keydown", "keyup", "pointerdown", "pointerup", "pointermove
 }
 installTouchTips((text) => say(text), (text) => { if (state.session.message === text) { state = { ...state, session: { ...state.session, message: null } }; dirty = true; } }); // (a held press says the title of a button in the bottom bar, for a finger has no hover, `in_300`, `in_2814`)
 const bus = createBus<{ input: RawInput }>();
+chooseCard(location.search); // (`?gpu=off` in the address keeps every job to the processor)
 const recognizer = createRecognizer({ formula: () => !!state && typingFormula(state), typing: () => !!state && typingNumber(state) });
 const panel = createPanel(document.body, {
   renameFile: (name) => projectRenameTo(name),
@@ -2731,8 +2733,8 @@ function inHand(): Hand | null {
 const paint = createPaint({
   session: () => state.session, scene: () => scene(state.session), selection: () => selection(state.session), camera: () => state.cam, size: () => view.size(),
   origin: () => { const r = host.getBoundingClientRect(); return [r.left, r.top]; },
-  // (the card does the round brush unless the picture is drawn in software, where it would only be slower; `?paintgpu=off` or `=on` in the address says it outright, to try one against the other)
-  graphics: () => { const asked = new URLSearchParams(location.search).get("paintgpu"); return asked === "off" || (asked !== "on" && drawsInSoftware(view.graphicsName())) ? null : view.paintParts(); },
+  // (the card does the round brush unless the picture is drawn in software, where it would only be slower; `shared/compute.ts` decides)
+  graphics: () => (cardAllowed("paint", drawsInSoftware(view.graphicsName())) ? view.paintParts() : null),
   apply: (command) => applied(command), painted: () => keepDraft(), ended: () => dropDraft(),
   bare: () => !!(state.op || state.exploded !== null || state.motion || state.preview || state.wireframe || dctx.open || inHand() || sectionNow(state)),
   coats: (list) => { view.setCoats(list); },

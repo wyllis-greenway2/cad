@@ -11,6 +11,7 @@ import { t } from "../shared/i18n.ts";
 import { age, around, blend, cageWarp, drawOut, fill, grab, heightFade, hitSkin, lay, paste, patchAt, reachOf, reliefOf, reshape, skinOf, spray, topLight, treeOf, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
 import { createHandles } from "./ui/handles.ts";
 import { createGpuBrush, type Dab, type GpuBrush } from "./ui/gpu.ts";
+import { cardFailed } from "../shared/compute.ts";
 import type * as THREE from "three";
 import { packPaint, paintOnto } from "./compiler/keep.ts";
 import type { Command } from "../operation/commands.ts";
@@ -216,7 +217,7 @@ export function createPaint(host: PaintHost) {
     host.redraw();
     if (!keep) return;
     const out = card.brush.read(s.card === "spray" ? "cover" : "colours");
-    if (!out) return host.say("Paint: the graphics card stopped, and the last stroke is lost"); // i18n:ok experimental paint tool
+    if (!out) { cardFailed("paint", "it stopped in a stroke"); return host.say("Paint: the graphics card stopped, and the last stroke is lost"); } // i18n:ok experimental paint tool
     const C = job!.skin.C, c = palette.choice, mask = card.masked;
     for (let i = 0; i < s.before.length / 3; i++) {
       let changed = false;

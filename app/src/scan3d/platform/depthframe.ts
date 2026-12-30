@@ -2,7 +2,9 @@
 // origin of its own (no `allow-same-origin`: it cannot reach the projects or settings the browser keeps for the app) under a content policy
 // that lets it open no connection. It is handed the runtime, the model and the picture's numbers, and hands back numbers. The work is done in a
 // thread inside the frame, so the page is not held. It runs on the graphics card where the frame can reach one that can, else on the processor;
-// whatever goes wrong on the card, the same picture is read again on the processor, and the card is left alone from then on.
+// whatever goes wrong on the card, the same picture is read again on the processor, and the card is left alone from then on (`shared/compute.ts`).
+
+import { failureOf, runJob } from "../../shared/compute.ts";
 
 export interface DepthAsk { data: Float32Array; w: number; h: number }
 export interface DepthAnswer { data: Float32Array; w: number; h: number; /** read on the graphics card */ gpu: boolean; /** why it was not, in the browser's or the runtime's own words; empty when it was */ why: string }
@@ -64,9 +66,7 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
   let frame: Promise<{ f: HTMLIFrameElement; gpu: boolean }> | null = null, loaded = false, asked = 0, last: Promise<unknown> = Promise.resolve();
   /** counts up at each stop; and ends the wait for an answer that will not come */
   let stops = 0, giveUp: (() => void) | null = null;
-  /** set once the graphics card has let a reading down */
-  let cardFailed = false;
-  /** why the card is not used */
+  /** why this browser gives the frame no card (what a reading that failed on it says is in `shared/compute.ts`) */
   let reason = "";
   const drop = (): void => { void frame?.then(({ f }) => f.remove(), () => {}); frame = null; loaded = false; };
   /** The next message from the frame that `is` what is waited for. */
@@ -85,7 +85,7 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
     const ready = heard<{ gpu: boolean; why?: string }>(() => f.contentWindow, (m) => m.ready === true || (m.id === undefined && typeof m.error === "string"));
     document.body.appendChild(f);
     return ready.then(({ gpu, why }) => {
-      if (!gpu && !cardFailed) reason = why ?? "";
+      if (!gpu) reason = why ?? "";
       // (said in the browser's console, to tell why a panel was read on the processor)
       console.info(`Scan 3 depth model: graphics card ${gpu ? "usable" : why}; this page ${"gpu" in navigator ? "has" : "has no"} WebGPU`); // i18n:ok only logged
       return { f, gpu: gpu === true };
@@ -96,40 +96,35 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
     if (!got.ok) throw new Error(`${url.pathname}: ${got.status}`);
     return got.arrayBuffer();
   };
-  /** A card gone wrong can answer without complaint, with nothing in it. */
   function sound(data: Float32Array): boolean {
     let low = Infinity, high = -Infinity;
     for (const v of data) { if (!Number.isFinite(v)) return false; low = Math.min(low, v); high = Math.max(high, v); }
     return high > low;
   }
+  /** One reading, on the card or on the processor; throws when it goes wrong. */
+  async function on(card: boolean, ask: DepthAsk, stopped: () => boolean): Promise<DepthAnswer> {
+    const { f } = await (frame ??= open());
+    const id = ++asked;
+    // (the runtime and the model are handed over once, with the first picture: the thread keeps them)
+    const files = loaded ? undefined : await Promise.all([card ? gpuRuntimeText() : runtimeText(), file(card ? GPU_WASM : FILES.wasm), file(FILES.model)]).then(([runtime, wasm, model]) => ({ runtime, wasm, model }));
+    if (stopped()) throw new Error("the reading was stopped"); // i18n:ok only logged
+    const began = performance.now();
+    const answer = heard<DepthAnswer & { error?: string }>(() => f.contentWindow, (m) => m.id === id || (m.id === undefined && typeof m.error === "string"));
+    f.contentWindow!.postMessage({ id, ...ask, gpu: card, files }, "*", files ? [files.wasm, files.model] : []);
+    const got = await answer;
+    if (got.error !== undefined) throw new Error(got.error);
+    loaded = true;
+    console.info(`Scan 3 depth model: ${ask.w} x ${ask.h} read on the ${card ? "graphics card" : "processor"} in ${((performance.now() - began) / 1000).toFixed(1)} s`); // i18n:ok only logged
+    const failure = failureOf("depth");
+    return { ...got, gpu: card, why: card ? "" : failure ? `failed: ${failure}` : reason };
+  }
   async function one(ask: DepthAsk, since: number): Promise<DepthAnswer | null> {
-    if (since !== stops) return null;
-    let card = false;
-    try {
-      const { f, gpu } = await (frame ??= open());
-      card = gpu && !cardFailed;
-      const id = ++asked;
-      // (the runtime and the model are handed over once, with the first picture: the thread keeps them)
-      const files = loaded ? undefined : await Promise.all([card ? gpuRuntimeText() : runtimeText(), file(card ? GPU_WASM : FILES.wasm), file(FILES.model)]).then(([runtime, wasm, model]) => ({ runtime, wasm, model }));
-      if (since !== stops) return null;
-      const began = performance.now();
-      const answer = heard<DepthAnswer & { error?: string }>(() => f.contentWindow, (m) => m.id === id || (m.id === undefined && typeof m.error === "string"));
-      f.contentWindow!.postMessage({ id, ...ask, gpu: card, files }, "*", files ? [files.wasm, files.model] : []);
-      const got = await answer;
-      if (got.error !== undefined) throw new Error(got.error);
-      if (card && !sound(got.data)) throw new Error("the graphics card's answer is empty"); // i18n:ok only logged
-      loaded = true;
-      console.info(`Scan 3 depth model: ${ask.w} x ${ask.h} read on the ${card ? "graphics card" : "processor"} in ${((performance.now() - began) / 1000).toFixed(1)} s`); // i18n:ok only logged
-      return { ...got, gpu: card, why: card ? "" : reason };
-    } catch (e) {
-      if (since !== stops) return null;
-      console.warn("Scan 3 depth model:", e);
-      drop();
-      if (!card) return null;
-      cardFailed = true;
-      reason = `failed: ${String(e).slice(0, 160)}`;
-      return one(ask, since);
-    }
+    const stopped = (): boolean => since !== stops;
+    if (stopped()) return null;
+    let gpu = false;
+    try { gpu = (await (frame ??= open())).gpu; }
+    catch (e) { if (!stopped()) { console.warn("Scan 3 depth model:", e); drop(); } return null; }
+    return runJob({ job: "depth", card: gpu ? () => on(true, ask, stopped) : null, processor: () => on(false, ask, stopped), sound: (a) => sound(a.data), reset: drop, stopped });
   }
   return {
     // one picture at a time, in the order asked
