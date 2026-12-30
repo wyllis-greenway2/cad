@@ -17445,3 +17445,9 @@ After the magic tool's prototype had its torn rim fixed, asked whether to try it
 To checking the finer moving copy of `mug.stl` in the browser.
 
 > Check mug again
+
+## in_4045 — 2026-12-30 — directive
+
+To "Should I try the better simplification method?" (meshoptimizer, a new dependency, MIT), for the copy of a large mesh drawn while the view moves.
+
+> Try the better method

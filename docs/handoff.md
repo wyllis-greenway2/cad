@@ -13177,3 +13177,7 @@ The lighter copy drawn while the view moves is finer (`in_4041`): the mug’s 40
 ## Handoff 3575 — 2026-12-30
 
 The finer moving copy seen in headless Chromium (`in_4044`): a little better than before; the rim is still scalloped and the fine carving faceted. The joining by grid cells is the limit; a shape-keeping simplifier (for example meshoptimizer, MIT) is the AI’s suggestion, not decided. No code changed.
+
+## Handoff 3576 — 2026-12-30
+
+The lighter copy drawn while the view moves is now made by meshoptimizer (`in_4045`, `docs/licenses.md`). On the mug: 160,000 of 401,254 triangles, made once in about 0.4 s (node), and in headless Chromium it looks all but the same as the full mesh. Typecheck clean; no test written or run; not tried on the Caryatid.
