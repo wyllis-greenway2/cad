@@ -13064,4 +13064,20 @@ Asked about, nothing decided: a re-editable scan part with an edit icon, and one
 
 ## Handoff 3548 — 2026-12-30
 
+`in_4018`: a mode that stays now has tools it takes up and puts down (`Held`, `interaction/inhand.ts`): Sculpt (now a mode, with **Exit sculpt** / **Exit cage**) and Spray paint. Right click, Enter, Esc or a click beside the body applies and empties the hand; the tool icon goes with the pointer. Paint uses the app's wait sign; a sticker not yet set is at 0.6 of its opacity with triangle edges, and **Hide photo** or a held middle button fades it. **Not run: typecheck and read checks only.** Open, asked of the owner: paint dot spacing is fixed per body (about edge/8 of the cut mesh, edge = sqrt(area/120000) mm, at least 0.15); proposed: finer dots only on triangles a sticker covers.
+
+## Handoff 3549 — 2026-12-30
+
+`in_4019`: surface tension flow in `prototypes/fit-brush/`, tried on the scanned handle in Node with renders; further tools pinned in the roadmap. **The page was not opened.** No tests. Nothing in `app/`.
+
+## Handoff 3550 — 2026-12-30
+
+`in_4020`: the Surface tension brush is in Sculpt. **Run:** a throwaway Node script on the mug with the app's code (a dab of radius 8: 22 ms, volume the same, undone cleanly), typecheck, check_i18n, check_words, check_docs. **Not run:** in a browser. No project tests.
+
+## Handoff 3551 — 2026-12-30
+
+`in_4021`: paint fineness is per triangle (`Texels.at`, `sharpen`, `detailed` in `paint/compiler/texels.ts`; saved as "PNT3", older paint still read). A sticker cuts to its picture's pixels (cut from the picture at 1024 across at most), up to 64 steps a side and about 50M dots a body; while only shown it is no finer than the screen. Detail setting in Brush settings. **Not run: typecheck and read checks only.** To check: sticker sharpness, speed of setting a large sticker, undo after it, project size and save time, Finest on a large mesh.
+
+## Handoff 3552 — 2026-12-30
+
 The person sent seven photos of one mug (no words). `prototypes/scan3d-mug/` turns them into a solid; what was learned and what is guessed are in its README. The photos are not kept. The app is unchanged; no tests run.

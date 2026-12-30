@@ -543,6 +543,9 @@ export const BN: Record<string, string> = {
   "Click Cross section.": "সেকশন ভিউ ক্লিক করুন।",
   "Click Exit sketch at the bottom.": "নিচে স্কেচ থেকে বেরোন ক্লিক করুন।",
   "Click Exit sketch.": "স্কেচ থেকে বেরোন ক্লিক করুন।",
+  "Hide photo": "ছবি লুকান",
+  "Exit sculpt": "ভাস্কর্য থেকে বের হন",
+  "Exit cage": "খাঁচা থেকে বের হন",
   "Click Normal to.": "নরমাল-টু ক্লিক করুন।",
   "Keep as my project": "আমার প্রকল্প হিসেবে রাখুন",
   "Reset step": "ধাপ রিসেট করুন",
@@ -7457,4 +7460,5 @@ export const BN: Record<string, string> = {
   "Smoothing the whole body…": "পুরো বডি মসৃণ হচ্ছে…",
   "Smooth form: brush the body first, then press again": "মসৃণ গড়ন: আগে বডিতে ব্রাশ করুন, তারপর আবার চাপুন",
   "The whole body is smoothed once: press again for more": "পুরো বডি একবার মসৃণ হলো: আরও চাইলে আবার চাপুন",
+  "Surface tension": "পৃষ্ঠটান",
 };

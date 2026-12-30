@@ -7,15 +7,16 @@ import { C, LAYER, SHADOW, SPACE, fontOf } from "../shared/style.ts";
 import { settings } from "../shared/settings.ts";
 import { t } from "../shared/i18n.ts";
 
-type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "fit" | "form" | "line";
+type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "fit" | "form" | "tension" | "line";
 /** `size`: the brush's radius on the screen, px; `over`: the brush's radius over the finest edge of its triangles (more is finer). */
-export interface BrushChoice { brush: Tool; size: number; strength: number; over: number; mirror: [boolean, boolean, boolean]; wire: boolean; /** the Fit brush's own settings */ fit: FitChoice }
+export interface BrushChoice { /** no brush in hand: the pointer only looks */ empty: boolean; brush: Tool; size: number; strength: number; over: number; mirror: [boolean, boolean, boolean]; wire: boolean; /** the Fit brush's own settings */ fit: FitChoice }
 
 const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "add", icon: "brushAdd", label: "Add material" }, { id: "sub", icon: "brushSub", label: "Remove material" },
   { id: "smooth", icon: "brushSmooth", label: "Smooth" }, { id: "flat", icon: "brushFlat", label: "Flatten" },
   { id: "fit", icon: "brushFit", label: "Smooth curve" },
   { id: "form", icon: "brushForm", label: "Smooth form" },
+  { id: "tension", icon: "brushTension", label: "Surface tension" },
   { id: "grab", icon: "brushGrab", label: "Grab" }, { id: "inflate", icon: "brushInflate", label: "Inflate" },
   { id: "crease", icon: "brushCrease", label: "Crease" }, { id: "pinch", icon: "brushPinch", label: "Pinch" },
   { id: "line", icon: "brushLine", label: "Add line" },
@@ -45,8 +46,9 @@ export function createClayButton(press: () => void) {
   };
 }
 
-export function createSculptBar(host: HTMLElement, say: { changed(): void; /** Smooth form over the whole body */ smoothAll(): void }) {
-  const choice: BrushChoice = { brush: "add", size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, fit: { shape: "auto", keep: false, round: 0, broad: 5 } };
+export function createSculptBar(host: HTMLElement, say: { changed(): void; /** Smooth form over the whole body */ smoothAll(): void; /** out of the mode, keeping what was made */ exit(): void }) {
+  let picked: Tool = "add";
+  const choice: BrushChoice = { empty: false, get brush() { return picked; }, set brush(v) { picked = v; this.empty = false; }, size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, fit: { shape: "auto", keep: false, round: 0, broad: 5 } };
 
   const panel = (): HTMLDivElement => {
     const el = document.createElement("div");
@@ -74,6 +76,10 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
   const toolButton = button("brushAdd", "Tools", () => open(opened(tools) ? null : tools));
   const setButton = button("paintbrush", "Brush settings", () => open(opened(set) ? null : set));
   const wireButton = button("triangles", "Show triangles", () => { choice.wire = !choice.wire; refresh(); say.changed(); });
+
+  const exit = textButton("Exit sculpt", {});
+  exit.style.display = "none"; exit.style.flex = "none"; exit.style.whiteSpace = "nowrap";
+  onPress(exit, () => say.exit());
 
   const lit = (el: HTMLElement, on: boolean): void => { el.setAttribute("aria-pressed", String(on)); el.style.outline = on ? `2px solid ${C.teal}` : "none"; };
 
@@ -172,7 +178,7 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
   function refresh(): void {
     lit(toolButton, opened(tools)); lit(setButton, opened(set)); lit(wireButton, choice.wire);
     axes.forEach((b, k) => lit(b, choice.mirror[k]! && !b.disabled));
-    for (const p of picks) lit(p.b, p.id === choice.brush);
+    for (const p of picks) lit(p.b, !choice.empty && p.id === choice.brush);
     fitRows.style.display = choice.brush === "fit" ? "flex" : "none";
     formRows.style.display = choice.brush === "form" ? "flex" : "none";
     drawShapes();
@@ -188,11 +194,16 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     toolButton.title = tool.label;
   }
   const buttons = [toolButton, setButton, wireButton];
+  const shown = [...buttons, exit];
   let wasFull = false;
   return {
     choice,
     /** the buttons that go in the operation bar */
-    els: buttons as readonly HTMLElement[],
+    els: shown as readonly HTMLElement[],
+    /** the icon of the brush chosen */
+    icon: (): string => TOOLS.find((x) => x.id === choice.brush)!.icon,
+    /** the hand is emptied */
+    putDown(): void { choice.empty = true; open(null); },
     show(cage = false, noMirror: readonly boolean[] = [], noLines = false): void {
       axes.forEach((b, k) => { b.disabled = !!noMirror[k]; b.style.opacity = b.disabled ? "0.35" : "1"; });
       if (cage !== caged) {
@@ -209,10 +220,13 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
       strength.value = String(Math.round(choice.strength * 100));
       detail.value = String(Math.round(valueOf(choice.over)));
       for (const b of buttons) b.style.display = "flex";
+      exit.style.display = "inline-flex";
+      exit.textContent = t(cage ? "Exit cage" : "Exit sculpt");
+      choice.empty = false;
       wasFull = false;
       open(null);
     },
-    hide(): void { for (const b of buttons) b.style.display = "none"; open(null); },
+    hide(): void { for (const b of shown) b.style.display = "none"; open(null); },
     /** the brush's size set from elsewhere (the F key); the answer is what it came to */
     resize(px: number): number {
       choice.size = Math.round(Math.max(SIZE.least, Math.min(SIZE.most, px)));

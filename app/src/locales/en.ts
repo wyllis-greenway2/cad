@@ -543,6 +543,9 @@ export const EN: readonly string[] = [
   "Click Cross section.",
   "Click Exit sketch at the bottom.",
   "Click Exit sketch.",
+  "Hide photo",
+  "Exit sculpt",
+  "Exit cage",
   "Click Normal to.",
   "Keep as my project",
   "Reset step",
@@ -7457,4 +7460,5 @@ export const EN: readonly string[] = [
   "Smoothing the whole body…",
   "Smooth form: brush the body first, then press again",
   "The whole body is smoothed once: press again for more",
+  "Surface tension",
 ];

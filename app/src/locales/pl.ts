@@ -543,6 +543,9 @@ export const PL: Record<string, string> = {
   "Click Cross section.": "Kliknij Przekrój.",
   "Click Exit sketch at the bottom.": "Kliknij Zakończ szkic na dole.",
   "Click Exit sketch.": "Kliknij Zakończ szkic.",
+  "Hide photo": "Ukryj zdjęcie",
+  "Exit sculpt": "Zakończ rzeźbienie",
+  "Exit cage": "Zakończ klatkę",
   "Click Normal to.": "Kliknij Prostopadle do.",
   "Keep as my project": "Zachowaj jako mój projekt",
   "Reset step": "Zresetuj krok",
@@ -7457,4 +7460,5 @@ export const PL: Record<string, string> = {
   "Smoothing the whole body…": "Wygładzanie całej bryły…",
   "Smooth form: brush the body first, then press again": "Gładka forma: najpierw przejedź pędzlem po bryle, potem naciśnij ponownie",
   "The whole body is smoothed once: press again for more": "Cała bryła wygładzona raz: naciśnij ponownie po więcej",
+  "Surface tension": "Napięcie powierzchniowe",
 };

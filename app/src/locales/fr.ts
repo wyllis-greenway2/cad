@@ -543,6 +543,9 @@ export const FR: Record<string, string> = {
   "Click Cross section.": "Cliquez sur Coupe.",
   "Click Exit sketch at the bottom.": "Cliquez sur Quitter l’esquisse, en bas.",
   "Click Exit sketch.": "Cliquez sur Quitter l’esquisse.",
+  "Hide photo": "Masquer la photo",
+  "Exit sculpt": "Quitter la sculpture",
+  "Exit cage": "Quitter la cage",
   "Click Normal to.": "Cliquez sur Normal à.",
   "Keep as my project": "Garder comme mon projet",
   "Reset step": "Réinitialiser l’étape",
@@ -7457,4 +7460,5 @@ export const FR: Record<string, string> = {
   "Smoothing the whole body…": "Lissage de tout le corps…",
   "Smooth form: brush the body first, then press again": "Forme lisse : passez d'abord la brosse, puis réappuyez",
   "The whole body is smoothed once: press again for more": "Corps lissé une fois : réappuyez pour davantage",
+  "Surface tension": "Tension de surface",
 };

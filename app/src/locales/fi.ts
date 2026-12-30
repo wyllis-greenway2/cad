@@ -543,6 +543,9 @@ export const FI: Record<string, string> = {
   "Click Cross section.": "Napsauta Poikkileikkausta.",
   "Click Exit sketch at the bottom.": "Napsauta alareunan Poistu luonnoksesta.",
   "Click Exit sketch.": "Napsauta Poistu luonnoksesta.",
+  "Hide photo": "Piilota kuva",
+  "Exit sculpt": "Lopeta muotoilu",
+  "Exit cage": "Poistu häkistä",
   "Click Normal to.": "Napsauta Normaali kohteeseen.",
   "Keep as my project": "Pidä omana projektina",
   "Reset step": "Palauta vaihe",
@@ -7457,4 +7460,5 @@ export const FI: Record<string, string> = {
   "Smoothing the whole body…": "Tasoitetaan koko kappaletta…",
   "Smooth form: brush the body first, then press again": "Tasainen muoto: sivele ensin kappaletta ja paina uudelleen",
   "The whole body is smoothed once: press again for more": "Koko kappale tasoitettu kerran: paina uudelleen lisää",
+  "Surface tension": "Pintajännitys",
 };

@@ -543,6 +543,9 @@ export const ZH: Record<string, string> = {
   "Click Cross section.": "点击“截面”。",
   "Click Exit sketch at the bottom.": "点击底部的“退出草图”。",
   "Click Exit sketch.": "点击“退出草图”。",
+  "Hide photo": "隐藏照片",
+  "Exit sculpt": "退出雕刻",
+  "Exit cage": "退出笼体",
   "Click Normal to.": "点击“法向”。",
   "Keep as my project": "保存为我的项目",
   "Reset step": "重置此步",
@@ -7457,4 +7460,5 @@ export const ZH: Record<string, string> = {
   "Smoothing the whole body…": "正在平滑整个实体…",
   "Smooth form: brush the body first, then press again": "平滑形体：请先在实体上刷一下，再按一次",
   "The whole body is smoothed once: press again for more": "整个实体已平滑一次：再按可继续",
+  "Surface tension": "表面张力",
 };

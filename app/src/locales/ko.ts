@@ -543,6 +543,9 @@ export const KO: Record<string, string> = {
   "Click Cross section.": "Cross section을 클릭하세요.",
   "Click Exit sketch at the bottom.": "아래쪽의 Exit sketch를 클릭하세요.",
   "Click Exit sketch.": "Exit sketch를 클릭하세요.",
+  "Hide photo": "사진 숨기기",
+  "Exit sculpt": "조각 종료",
+  "Exit cage": "케이지 종료",
   "Click Normal to.": "Normal to를 클릭하세요.",
   "Keep as my project": "내 프로젝트로 유지",
   "Reset step": "단계 초기화",
@@ -7457,4 +7460,5 @@ export const KO: Record<string, string> = {
   "Smoothing the whole body…": "바디 전체를 다듬는 중…",
   "Smooth form: brush the body first, then press again": "매끄러운 형태: 먼저 바디에 브러시한 뒤 다시 누르세요",
   "The whole body is smoothed once: press again for more": "바디 전체를 한 번 다듬었습니다. 더 하려면 다시 누르세요",
+  "Surface tension": "표면 장력",
 };

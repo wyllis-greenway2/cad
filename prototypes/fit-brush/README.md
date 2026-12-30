@@ -44,3 +44,14 @@ within** from the scan. On the page: **Adaptive smooth: whole model**.
 **Learned so far (Node only, the page not opened), on the person's mug:** 40 s; median move 0.07 mm, volume 555.9 to 556.4 cm3. Grain and lumps
 on the body gone, then Ridge round the rim in six pieces gave a crisp edge. Not perfect: nicks stay along the handle's edges (they are read as
 sharp edges and left), a dent under the top join, dark flecks on the rim, and the mug is solid.
+
+## Surface tension (`in_4019`)
+
+`tension.js`: the facings of the triangles are run into one another and the points moved to suit, points slid apart evenly, volume put back each
+round. No edge is spared. On the page: the **Surface tension (liquid)** shape, a brush.
+
+**Meant to learn:** whether a flow like a liquid's skin can make the scanned handle clean.
+
+**Learned (Node only, the page not opened):** over the handle and joins, 5 s: the nicks and the dent beside the top join are gone, volume the
+same. The handle's section turns rounder: about 16 mm wide became 13.5, 6 mm thick became 6.7. A small pit stays at one side of the top join,
+and the join blends more softly.

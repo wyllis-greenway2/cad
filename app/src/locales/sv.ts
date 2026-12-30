@@ -543,6 +543,9 @@ export const SV: Record<string, string> = {
   "Click Cross section.": "Klicka på Tvärsnitt.",
   "Click Exit sketch at the bottom.": "Klicka på Avsluta skiss längst ned.",
   "Click Exit sketch.": "Klicka på Avsluta skiss.",
+  "Hide photo": "Dölj foto",
+  "Exit sculpt": "Avsluta skulptera",
+  "Exit cage": "Avsluta buren",
   "Click Normal to.": "Klicka på Vinkelrät mot.",
   "Keep as my project": "Behåll som mitt projekt",
   "Reset step": "Återställ steget",
@@ -7457,4 +7460,5 @@ export const SV: Record<string, string> = {
   "Smoothing the whole body…": "Jämnar ut hela kroppen…",
   "Smooth form: brush the body first, then press again": "Jämn form: pensla på kroppen först och tryck igen",
   "The whole body is smoothed once: press again for more": "Hela kroppen utjämnad en gång: tryck igen för mer",
+  "Surface tension": "Ytspänning",
 };

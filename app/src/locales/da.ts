@@ -543,6 +543,9 @@ export const DA: Record<string, string> = {
   "Click Cross section.": "Klik på Tværsnit.",
   "Click Exit sketch at the bottom.": "Klik på Afslut skitse nederst.",
   "Click Exit sketch.": "Klik på Afslut skitse.",
+  "Hide photo": "Skjul foto",
+  "Exit sculpt": "Afslut skulptur",
+  "Exit cage": "Afslut bur",
   "Click Normal to.": "Klik på Vinkelret på.",
   "Keep as my project": "Behold som mit projekt",
   "Reset step": "Nulstil trin",
@@ -7457,4 +7460,5 @@ export const DA: Record<string, string> = {
   "Smoothing the whole body…": "Udglatter hele emnet…",
   "Smooth form: brush the body first, then press again": "Glat form: pensl først på emnet, og tryk igen",
   "The whole body is smoothed once: press again for more": "Hele emnet er udglattet én gang: tryk igen for mere",
+  "Surface tension": "Overfladespænding",
 };

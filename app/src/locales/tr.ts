@@ -543,6 +543,9 @@ export const TR: Record<string, string> = {
   "Click Cross section.": "Kesit'e tıkla.",
   "Click Exit sketch at the bottom.": "Alttaki Çizimden çık'a tıkla.",
   "Click Exit sketch.": "Çizimden çık'a tıkla.",
+  "Hide photo": "Fotoğrafı gizle",
+  "Exit sculpt": "Şekillendirmeden çık",
+  "Exit cage": "Kafesten çık",
   "Click Normal to.": "Normale'e tıkla.",
   "Keep as my project": "Kendi projem olarak sakla",
   "Reset step": "Adımı sıfırla",
@@ -7457,4 +7460,5 @@ export const TR: Record<string, string> = {
   "Smoothing the whole body…": "Tüm gövde düzeltiliyor…",
   "Smooth form: brush the body first, then press again": "Düzgün biçim: önce gövdeye fırça sürün, sonra yine basın",
   "The whole body is smoothed once: press again for more": "Tüm gövde bir kez düzeltildi: daha fazlası için yine basın",
+  "Surface tension": "Yüzey gerilimi",
 };

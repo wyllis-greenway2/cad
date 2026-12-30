@@ -543,6 +543,9 @@ export const ZHTW: Record<string, string> = {
   "Click Cross section.": "點擊剖面。",
   "Click Exit sketch at the bottom.": "點擊底部的結束草圖。",
   "Click Exit sketch.": "點擊結束草圖。",
+  "Hide photo": "隱藏照片",
+  "Exit sculpt": "結束雕刻",
+  "Exit cage": "結束籠體",
   "Click Normal to.": "點擊垂直於。",
   "Keep as my project": "保留為我的專案",
   "Reset step": "重設這一步",
@@ -7457,4 +7460,5 @@ export const ZHTW: Record<string, string> = {
   "Smoothing the whole body…": "正在平滑整個實體…",
   "Smooth form: brush the body first, then press again": "平滑形體：請先在實體上刷一下，再按一次",
   "The whole body is smoothed once: press again for more": "整個實體已平滑一次：再按可繼續",
+  "Surface tension": "表面張力",
 };

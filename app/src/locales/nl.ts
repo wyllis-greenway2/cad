@@ -543,6 +543,9 @@ export const NL: Record<string, string> = {
   "Click Cross section.": "Klik op Doorsnede.",
   "Click Exit sketch at the bottom.": "Klik onderaan op Schets verlaten.",
   "Click Exit sketch.": "Klik op Schets verlaten.",
+  "Hide photo": "Foto verbergen",
+  "Exit sculpt": "Boetseren sluiten",
+  "Exit cage": "Kooi sluiten",
   "Click Normal to.": "Klik op Loodrecht op.",
   "Keep as my project": "Houden als mijn project",
   "Reset step": "Stap herstellen",
@@ -7457,4 +7460,5 @@ export const NL: Record<string, string> = {
   "Smoothing the whole body…": "Heel lichaam wordt gladgemaakt…",
   "Smooth form: brush the body first, then press again": "Vloeiende vorm: borstel eerst het lichaam en druk opnieuw",
   "The whole body is smoothed once: press again for more": "Heel lichaam eenmaal gladgemaakt: druk opnieuw voor meer",
+  "Surface tension": "Oppervlaktespanning",
 };

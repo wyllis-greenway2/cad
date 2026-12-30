@@ -543,6 +543,9 @@ export const JA: Record<string, string> = {
   "Click Cross section.": "「断面」をクリックします。",
   "Click Exit sketch at the bottom.": "下の「スケッチ終了」をクリックします。",
   "Click Exit sketch.": "「スケッチ終了」をクリックします。",
+  "Hide photo": "写真を隠す",
+  "Exit sculpt": "スカルプトを終了",
+  "Exit cage": "ケージを終了",
   "Click Normal to.": "「法線方向」をクリックします。",
   "Keep as my project": "自分のプロジェクトにする",
   "Reset step": "ステップをやり直す",
@@ -7457,4 +7460,5 @@ export const JA: Record<string, string> = {
   "Smoothing the whole body…": "全体をなめらかにしています…",
   "Smooth form: brush the body first, then press again": "なめらかな形：先にボディをなぞってから、もう一度押してください",
   "The whole body is smoothed once: press again for more": "全体を1回なめらかにしました。もう一度押すと続けます",
+  "Surface tension": "表面張力",
 };

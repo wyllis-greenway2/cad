@@ -543,6 +543,9 @@ export const VI: Record<string, string> = {
   "Click Cross section.": "Nhấn Mặt cắt.",
   "Click Exit sketch at the bottom.": "Nhấn Thoát bản phác ở phía dưới.",
   "Click Exit sketch.": "Nhấn Thoát bản phác.",
+  "Hide photo": "Ẩn ảnh",
+  "Exit sculpt": "Thoát điêu khắc",
+  "Exit cage": "Thoát lồng",
   "Click Normal to.": "Nhấn Vuông góc với.",
   "Keep as my project": "Giữ làm dự án của tôi",
   "Reset step": "Đặt lại bước",
@@ -7457,4 +7460,5 @@ export const VI: Record<string, string> = {
   "Smoothing the whole body…": "Đang làm mượt cả khối…",
   "Smooth form: brush the body first, then press again": "Hình mượt: quét lên khối trước rồi nhấn lại",
   "The whole body is smoothed once: press again for more": "Đã làm mượt cả khối một lần: nhấn lại để thêm",
+  "Surface tension": "Sức căng bề mặt",
 };

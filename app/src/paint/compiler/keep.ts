@@ -2,10 +2,11 @@
 // moved or turned. Paint kept as a colour a corner (the first way of keeping it) is still read.
 import { packBytes, unpackBytes } from "../../compiler/kernel/occt/pack.mjs";
 import type { Skin } from "./skin.ts";
-import type { Texels } from "./texels.ts";
+import { refine, setSteps, type Texels } from "./texels.ts";
 
-/** "PNT2" */
-const MARK = 0x32544e50;
+/** "PNT3": each triangle with its own steps. "PNT2", the same steps for all, is read too. */
+const MARK = 0x33544e50, SAME_STEPS = 0x32544e50;
+const per = (n: number): number => ((n + 1) * (n + 2)) / 2;
 
 /** A number of the way the corners are joined: another cutting of another shape has another. */
 function joined(s: Skin): number {
@@ -14,18 +15,25 @@ function joined(s: Skin): number {
   return h >>> 0;
 }
 
-/** `bare`: the colour of what is not painted; a triangle all of it is not kept. */
+/** `bare`: the colour of what is not painted; a triangle all of it is not kept. One all of one colour is kept as that colour, with no steps. */
 export function packPaint(x: Texels, bare: readonly number[]): string {
-  const painted: number[] = [];
+  const painted: number[] = [], steps: number[] = [];
+  let dots = 0;
   for (let t = 0; t < x.count; t++) {
-    for (let at = 4 * x.per * t, end = at + 4 * x.per; at < end; at += 4) if (x.C[at] !== bare[0] || x.C[at + 1] !== bare[1] || x.C[at + 2] !== bare[2]) { painted.push(t); break; }
+    const from = 4 * x.at[2 * t]!, end = from + 4 * per(x.at[2 * t + 1]!);
+    let one = true;
+    for (let at = from + 4; at < end && one; at += 4) one = x.C[at] === x.C[from] && x.C[at + 1] === x.C[from + 1] && x.C[at + 2] === x.C[from + 2];
+    if (one && x.C[from] === bare[0] && x.C[from + 1] === bare[1] && x.C[from + 2] === bare[2]) continue;
+    painted.push(t); steps.push(one ? 0 : x.at[2 * t + 1]!);
+    dots += one ? 1 : per(x.at[2 * t + 1]!);
   }
-  const out = new Uint8Array(20 + 4 * painted.length + 3 * x.per * painted.length), head = new DataView(out.buffer);
-  head.setUint32(0, MARK, true); head.setUint32(4, x.count, true); head.setUint32(8, joined(x.skin), true); head.setUint32(12, x.n, true); head.setUint32(16, painted.length, true);
-  let at = 20 + 4 * painted.length;
+  const out = new Uint8Array(20 + 5 * painted.length + 3 * dots), head = new DataView(out.buffer);
+  head.setUint32(0, MARK, true); head.setUint32(4, x.count, true); head.setUint32(8, joined(x.skin), true); head.setUint32(16, painted.length, true);
+  let at = 20 + 5 * painted.length;
   painted.forEach((t, i) => {
     head.setUint32(20 + 4 * i, t, true);
-    for (let k = 0, from = 4 * x.per * t; k < x.per; k++, from += 4) { out[at++] = x.C[from]!; out[at++] = x.C[from + 1]!; out[at++] = x.C[from + 2]!; }
+    out[20 + 4 * painted.length + i] = steps[i]!;
+    for (let k = 0, from = 4 * x.at[2 * t]!, n = steps[i] ? per(steps[i]!) : 1; k < n; k++, from += 4) { out[at++] = x.C[from]!; out[at++] = x.C[from + 1]!; out[at++] = x.C[from + 2]!; }
   });
   return packBytes(out);
 }
@@ -33,23 +41,38 @@ export function packPaint(x: Texels, bare: readonly number[]): string {
 /** The kept colours put on the body; false (and nothing changed) when it is not the shape they were painted on, or the text is damaged. */
 export function paintOnto(x: Texels, text: string): boolean {
   try {
-    const bytes = unpackBytes(text), head = new DataView(bytes.buffer, bytes.byteOffset);
-    if (bytes.length >= 20 && head.getUint32(0, true) === MARK) {
-      const n = head.getUint32(12, true), painted = head.getUint32(16, true), per = ((n + 1) * (n + 2)) / 2;
-      if (n !== x.n || head.getUint32(4, true) !== x.count || head.getUint32(8, true) !== joined(x.skin) || bytes.length !== 20 + painted * (4 + 3 * per)) return false;
-      let at = 20 + 4 * painted;
+    const bytes = unpackBytes(text), head = new DataView(bytes.buffer, bytes.byteOffset), mark = bytes.length >= 20 ? head.getUint32(0, true) : 0;
+    if (mark === MARK || mark === SAME_STEPS) {
+      const painted = head.getUint32(16, true);
+      if (head.getUint32(4, true) !== x.count || head.getUint32(8, true) !== joined(x.skin)) return false;
+      const stepsOf = (i: number): number => (mark === MARK ? bytes[20 + 4 * painted + i]! : head.getUint32(12, true));
+      const begin = 20 + (mark === MARK ? 5 : 4) * painted;
+      let dots = 0;
+      for (let i = 0; i < painted; i++) { dots += stepsOf(i) ? per(stepsOf(i)) : 1; if (head.getUint32(20 + 4 * i, true) >= x.count) return false; }
+      if (bytes.length !== begin + 3 * dots) return false;
+      let at = begin;
       for (let i = 0; i < painted; i++) {
-        const t = head.getUint32(20 + 4 * i, true);
-        for (let k = 0, to = 4 * per * t; k < per; k++, to += 4) { x.C[to] = bytes[at++]!; x.C[to + 1] = bytes[at++]!; x.C[to + 2] = bytes[at++]!; }
+        const t = head.getUint32(20 + 4 * i, true), kept = stepsOf(i), own = x.at[2 * t + 1]!;
+        if (!kept) {
+          for (let k = 0, to = 4 * x.at[2 * t]!; k < per(own); k++, to += 4) { x.C[to] = bytes[at]!; x.C[to + 1] = bytes[at + 1]!; x.C[to + 2] = bytes[at + 2]!; }
+          at += 3;
+          continue;
+        }
+        const fits = setSteps(x, t, kept); // (no room: the body holds as much as it may, and this triangle's paint is left out)
+        for (let k = 0, to = 4 * x.at[2 * t]!; k < per(kept); k++, to += 4, at += 3) if (fits) { x.C[to] = bytes[at]!; x.C[to + 1] = bytes[at + 1]!; x.C[to + 2] = bytes[at + 2]!; x.C[to + 3] = 255; }
+        if (fits && kept < own) refine(x, t, Math.ceil(own / kept) * kept);
       }
       return true;
     }
     // (the first way: a colour a corner of the skin, spread between the corners)
     const corners = x.skin.P.length / 3, T = x.skin.T;
     if (bytes.length !== 8 + 3 * corners || head.getUint32(0, true) !== corners || head.getUint32(4, true) !== joined(x.skin)) return false;
-    for (let t = 0; t < x.count; t++) for (let k = 0; k < x.per; k++) {
-      const u = x.uv[2 * k]!, v = x.uv[2 * k + 1]!;
-      for (let c = 0; c < 3; c++) x.C[4 * (x.per * t + k) + c] = (1 - u - v) * bytes[8 + 3 * T[3 * t]! + c]! + u * bytes[8 + 3 * T[3 * t + 1]! + c]! + v * bytes[8 + 3 * T[3 * t + 2]! + c]! + 0.5;
+    for (let t = 0; t < x.count; t++) {
+      const n = x.at[2 * t + 1]!;
+      for (let j = 0, k = 0; j <= n; j++) for (let i = 0; i <= n - j; i++, k++) {
+        const u = i / n, v = j / n;
+        for (let c = 0; c < 3; c++) x.C[4 * (x.at[2 * t]! + k) + c] = (1 - u - v) * bytes[8 + 3 * T[3 * t]! + c]! + u * bytes[8 + 3 * T[3 * t + 1]! + c]! + v * bytes[8 + 3 * T[3 * t + 2]! + c]! + 0.5;
+      }
     }
     return true;
   } catch { return false; }

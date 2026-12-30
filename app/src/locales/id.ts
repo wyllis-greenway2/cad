@@ -543,6 +543,9 @@ export const ID: Record<string, string> = {
   "Click Cross section.": "Klik Penampang.",
   "Click Exit sketch at the bottom.": "Klik Keluar sketsa di bagian bawah.",
   "Click Exit sketch.": "Klik Keluar sketsa.",
+  "Hide photo": "Sembunyikan foto",
+  "Exit sculpt": "Keluar dari pahat",
+  "Exit cage": "Keluar dari sangkar",
   "Click Normal to.": "Klik Tegak lurus terhadap.",
   "Keep as my project": "Simpan sebagai proyek saya",
   "Reset step": "Atur ulang langkah",
@@ -7457,4 +7460,5 @@ export const ID: Record<string, string> = {
   "Smoothing the whole body…": "Menghaluskan seluruh bodi…",
   "Smooth form: brush the body first, then press again": "Bentuk halus: sapu bodi dulu, lalu tekan lagi",
   "The whole body is smoothed once: press again for more": "Seluruh bodi dihaluskan sekali: tekan lagi untuk lebih",
+  "Surface tension": "Tegangan permukaan",
 };
