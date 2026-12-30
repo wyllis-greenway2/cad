@@ -16,3 +16,6 @@ offered as CC BY-NC-SA (non-commercial). Another library's scan of the same jour
 
 Photo plates go straight into the tile pipeline (`prototypes/carving-tiles`, `nicolai_altar.png`). Line drawings hold no depth: they are
 patterns to model or redraw from (not tried with the depth model).
+
+**Bought stock photos (iStock, licence of July 2026): not for the catalog.** No use that lets others download or extract the content on its
+own; the extended licence, needed for goods and templates for resale, does not lift that. A catalog would need a custom agreement.
