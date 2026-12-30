@@ -7280,6 +7280,7 @@ export const BN: Record<string, string> = {
   "Drag to turn. The depth comes from the depth model.": "ঘোরাতে টানুন। গভীরতা ডেপথ মডেল থেকে আসে।",
   "Read on the graphics card in {0} seconds. Drag to turn.": "গ্রাফিক্স কার্ডে {0} সেকেন্ডে পড়া হয়েছে। ঘোরাতে টানুন।",
   "Read on the processor in {0} seconds. Drag to turn.": "প্রসেসরে {0} সেকেন্ডে পড়া হয়েছে। ঘোরাতে টানুন।",
+  "Read on the processor in {0} seconds. Graphics card not used: {1}": "প্রসেসরে {0} সেকেন্ডে পড়া হয়েছে। গ্রাফিক্স কার্ড ব্যবহার হয়নি: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "ডেপথ মডেল চালানো যায়নি। আলো-ছায়া থেকে গভীরতা অনুমান করা হয়েছে।",
   "Fine detail": "সূক্ষ্ম বিবরণ",
   "Remove background": "পটভূমি সরান",

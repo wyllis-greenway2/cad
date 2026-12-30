@@ -12917,3 +12917,8 @@ Compared three plates from each of six book PDFs sent in chat (`docs/catalog/ren
 ## Handoff 3514 — 2026-12-30
 
 Graphics card use asked about (`in_3981`): answered, recorded as `q_compute_offload` (open, not approved). No code changed, nothing run.
+
+## Handoff 3515 — 2026-12-30
+
+`in_3982`: Brave on Linux (Intel Iris Plus, Ice Lake) reports WebGPU and shader-f16, so why the processor was used is not known. The panel now says the
+reason. Waiting for it.

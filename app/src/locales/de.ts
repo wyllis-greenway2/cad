@@ -7280,6 +7280,7 @@ export const DE: Record<string, string> = {
   "Drag to turn. The depth comes from the depth model.": "Zum Drehen ziehen. Die Tiefe stammt aus dem Tiefenmodell.",
   "Read on the graphics card in {0} seconds. Drag to turn.": "Auf der Grafikkarte in {0} s gelesen. Zum Drehen ziehen.",
   "Read on the processor in {0} seconds. Drag to turn.": "Auf dem Prozessor in {0} s gelesen. Zum Drehen ziehen.",
+  "Read on the processor in {0} seconds. Graphics card not used: {1}": "Auf dem Prozessor in {0} s gelesen. Grafikkarte nicht genutzt: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "Das Tiefenmodell konnte nicht laufen. Die Tiefe wird aus Licht und Schatten geschätzt.",
   "Fine detail": "Feine Details",
   "Remove background": "Hintergrund entfernen",

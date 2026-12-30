@@ -7280,6 +7280,7 @@ export const JA: Record<string, string> = {
   "Drag to turn. The depth comes from the depth model.": "ドラッグで回転。奥行きは深度モデルによるものです。",
   "Read on the graphics card in {0} seconds. Drag to turn.": "グラフィックカードで{0}秒で読み取りました。ドラッグで回転します。",
   "Read on the processor in {0} seconds. Drag to turn.": "プロセッサで{0}秒で読み取りました。ドラッグで回転します。",
+  "Read on the processor in {0} seconds. Graphics card not used: {1}": "プロセッサで{0}秒で読み取りました。グラフィックカード未使用: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "深度モデルを実行できませんでした。奥行きは明暗からの推定です。",
   "Fine detail": "細部",
   "Remove background": "背景を除く",

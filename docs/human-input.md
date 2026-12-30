@@ -17111,3 +17111,12 @@ With a screenshot: "The scan failed: this mesh is not a closed solid: 38 edges a
 About using the graphics card across the app.
 
 > Okay we have a bunch of things that should probably use a graphics card, like our scan to part stuff, and painting meshes, and potentially our sculpt tool and potentially just regular cad stuff too, how can we know when we should use a graphics card for what, what the user has available to use, and how to attempt to use it in a way that doesn't fail and falls back to cores if we cannot? Should this be like a centralized system or distributed? how should we make all our different processes know about and use it? What needs to be modified to plug into it now? and how can we code future things to work with it?
+
+## in_3982 — 2026-12-30 — directive
+Sent the whole of the browser's graphics report (chrome://gpu) after saying they could not open the console. The lines that matter, verbatim:
+
+> *   WebGPU: Hardware accelerated
+
+> Chrome version             : Chrome/158.0.8127.92
+
+> GL_RENDERER                     : ANGLE (Intel, Mesa Intel(R) Iris(R) Plus Graphics (ICL GT2), OpenGL ES 3.2 Mesa 23.2.1-1ubuntu3.1~22.04.4)

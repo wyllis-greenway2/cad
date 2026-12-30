@@ -7280,6 +7280,7 @@ export const IT: Record<string, string> = {
   "Drag to turn. The depth comes from the depth model.": "Trascina per ruotare. La profondità viene dal modello di profondità.",
   "Read on the graphics card in {0} seconds. Drag to turn.": "Letto sulla scheda grafica in {0} secondi. Trascina per ruotare.",
   "Read on the processor in {0} seconds. Drag to turn.": "Letto sul processore in {0} secondi. Trascina per ruotare.",
+  "Read on the processor in {0} seconds. Graphics card not used: {1}": "Letto sul processore in {0} secondi. Scheda grafica non usata: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "Il modello di profondità non è partito. La profondità è stimata da luci e ombre.",
   "Fine detail": "Dettagli fini",
   "Remove background": "Rimuovi sfondo",

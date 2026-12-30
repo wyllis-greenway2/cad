@@ -5,7 +5,7 @@
 // whatever goes wrong on the card, the same picture is read again on the processor, and the card is left alone from then on.
 
 export interface DepthAsk { data: Float32Array; w: number; h: number }
-export interface DepthAnswer { data: Float32Array; w: number; h: number; /** read on the graphics card */ gpu: boolean }
+export interface DepthAnswer { data: Float32Array; w: number; h: number; /** read on the graphics card */ gpu: boolean; /** why it was not, in the browser's or the runtime's own words; empty when it was */ why: string }
 
 // the runtime's own text, exactly as published: asked for as an address the dev server would rewrite it
 const runtimeText = async (): Promise<string> => (await import("../../../node_modules/onnxruntime-web/dist/ort.wasm.bundle.min.mjs?raw")).default;
@@ -66,6 +66,8 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
   let stops = 0, giveUp: (() => void) | null = null;
   /** set once the graphics card has let a reading down */
   let cardFailed = false;
+  /** why the card is not used */
+  let reason = "";
   const drop = (): void => { void frame?.then(({ f }) => f.remove(), () => {}); frame = null; loaded = false; };
   /** The next message from the frame that `is` what is waited for. */
   const heard = <T>(from: () => Window | null, is: (m: Record<string, unknown>) => boolean): Promise<T> => new Promise((done, fail) => {
@@ -83,6 +85,7 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
     const ready = heard<{ gpu: boolean; why?: string }>(() => f.contentWindow, (m) => m.ready === true || (m.id === undefined && typeof m.error === "string"));
     document.body.appendChild(f);
     return ready.then(({ gpu, why }) => {
+      if (!gpu && !cardFailed) reason = why ?? "";
       // (said in the browser's console, to tell why a panel was read on the processor)
       console.info(`Scan 3 depth model: graphics card ${gpu ? "usable" : why}; this page ${"gpu" in navigator ? "has" : "has no"} WebGPU`); // i18n:ok only logged
       return { f, gpu: gpu === true };
@@ -117,13 +120,14 @@ export function createDepthFrame(): { read(ask: DepthAsk): Promise<DepthAnswer |
       if (card && !sound(got.data)) throw new Error("the graphics card's answer is empty"); // i18n:ok only logged
       loaded = true;
       console.info(`Scan 3 depth model: ${ask.w} x ${ask.h} read on the ${card ? "graphics card" : "processor"} in ${((performance.now() - began) / 1000).toFixed(1)} s`); // i18n:ok only logged
-      return { ...got, gpu: card };
+      return { ...got, gpu: card, why: card ? "" : reason };
     } catch (e) {
       if (since !== stops) return null;
       console.warn("Scan 3 depth model:", e);
       drop();
       if (!card) return null;
       cardFailed = true;
+      reason = `failed: ${String(e).slice(0, 160)}`;
       return one(ask, since);
     }
   }

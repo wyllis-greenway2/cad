@@ -7280,6 +7280,7 @@ export const TH: Record<string, string> = {
   "Drag to turn. The depth comes from the depth model.": "ลากเพื่อหมุน ความลึกมาจากโมเดลความลึก",
   "Read on the graphics card in {0} seconds. Drag to turn.": "อ่านด้วยการ์ดจอใน {0} วินาที ลากเพื่อหมุน",
   "Read on the processor in {0} seconds. Drag to turn.": "อ่านด้วยโปรเซสเซอร์ใน {0} วินาที ลากเพื่อหมุน",
+  "Read on the processor in {0} seconds. Graphics card not used: {1}": "อ่านด้วยโปรเซสเซอร์ใน {0} วินาที ไม่ได้ใช้การ์ดจอ: {1}",
   "The depth model could not run. The depth is guessed from light and shade.": "ไม่สามารถรันโมเดลความลึกได้ ความลึกคาดเดาจากแสงและเงา",
   "Fine detail": "รายละเอียดเล็ก",
   "Remove background": "ลบพื้นหลัง",

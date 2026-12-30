@@ -7280,6 +7280,7 @@ export const EN: readonly string[] = [
   "Drag to turn. The depth comes from the depth model.",
   "Read on the graphics card in {0} seconds. Drag to turn.",
   "Read on the processor in {0} seconds. Drag to turn.",
+  "Read on the processor in {0} seconds. Graphics card not used: {1}",
   "The depth model could not run. The depth is guessed from light and shade.",
   "Fine detail",
   "Remove background",
