@@ -17007,3 +17007,8 @@ After seeing sample pages of Meyer and Speltz.
 Time paint mode on the statue in the headless browser.
 
 > Time it on the statue
+
+## in_3962 — 2026-12-30 — directive
+Asked when paint mode feels slow: while painting.
+
+> While painting

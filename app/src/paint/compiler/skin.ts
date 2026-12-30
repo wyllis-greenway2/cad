@@ -245,6 +245,26 @@ export function patchAt(s: Skin, hit: Hit, right: V3, radius: number): Patch {
   return { ids: Int32Array.from(out), x: Float32Array.from(out, (i) => flat[2 * i]!), y: Float32Array.from(out, (i) => flat[2 * i + 1]!), radius };
 }
 
+/**
+ * The corners within `radius` of a spot, reached along the surface: all a round brush needs (each one's distance, in `x`; `y` nothing), at a fraction of the work
+ * of laying the surface flat. A corner facing right away from the spot's side is left: a thin wall is not painted through.
+ */
+export function around(s: Skin, hit: Hit, radius: number): Patch {
+  const { P, N, start, near, T } = s, { mark, spent } = slateOf(s);
+  const [ax, ay, az] = hit.at, r2 = radius * radius, f = 3 * hit.corner, nx = N[f]!, ny = N[f + 1]!, nz = N[f + 2]!;
+  const out: number[] = [], far: number[] = [];
+  const look = (i: number): void => {
+    if (spent[i] === mark) return;
+    spent[i] = mark;
+    const x = P[3 * i]! - ax, y = P[3 * i + 1]! - ay, z = P[3 * i + 2]! - az, d = x * x + y * y + z * z;
+    if (d > r2 || N[3 * i]! * nx + N[3 * i + 1]! * ny + N[3 * i + 2]! * nz < -0.3) return;
+    out.push(i); far.push(Math.sqrt(d));
+  };
+  for (let c = 0; c < 3; c++) look(T[hit.triangle + c]!);
+  for (let q = 0; q < out.length; q++) { const i = out[q]!; for (let k = start[i]!; k < start[i + 1]!; k++) look(near[k]!); }
+  return { ids: Int32Array.from(out), x: Float32Array.from(far), y: new Float32Array(out.length), radius };
+}
+
 /** How much a brush does at `t` of the way to its rim: all of it in the middle, falling to nothing over the last `soft` of the way. */
 export function falloff(t: number, soft: number): number {
   if (t >= 1) return 0;
@@ -266,13 +286,13 @@ export function spray(into: Uint8Array, p: Patch, colour: Rgb, strength: number,
 export type Warp = (x: number, y: number) => [number, number];
 
 /** A stroke's paint: each corner goes towards `colour` by the opacity times how much the stroke has covered it. `build` adds up, as an airbrush does; else passing again adds nothing. */
-export function lay(into: Uint8Array, p: Patch, before: ReadonlyMap<number, Rgb>, cover: Map<number, number>, colour: Rgb, opacity: number, soft: number, build: boolean, mask?: Float32Array | null): void {
+export function lay(into: Uint8Array, p: Patch, before: Uint8Array, cover: Float32Array, colour: Rgb, opacity: number, soft: number, build: boolean, mask?: Float32Array | null): void {
   for (let n = 0; n < p.ids.length; n++) {
-    const i = p.ids[n]!, f = falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft), c = cover.get(i) ?? 0;
-    const now = build ? 1 - (1 - c) * (1 - 0.25 * f) : Math.max(c, f), was = before.get(i)!;
-    cover.set(i, now);
+    const i = p.ids[n]!, f = falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft), c = cover[i]!;
+    const now = build ? 1 - (1 - c) * (1 - 0.25 * f) : Math.max(c, f);
+    cover[i] = now;
     const a = opacity * now * (mask ? mask[i]! : 1);
-    for (let k = 0; k < 3; k++) into[3 * i + k] = Math.round(was[k]! + (colour[k]! - was[k]!) * a);
+    for (let k = 3 * i, j = 0; j < 3; k++, j++) into[k] = Math.round(before[k]! + (colour[j]! - before[k]!) * a);
   }
 }
 
