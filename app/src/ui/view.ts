@@ -790,7 +790,7 @@ void main() {
   float shown = 1.0;
   if (coat > 0.0) {
     vec3 off = abs(c - bare);
-    shown = smoothstep(0.004, 0.06, max(off.r, max(off.g, off.b)));
+    shown = smoothstep(0.004, 0.45, max(off.r, max(off.g, off.b))); // a soft edge fades into the body, not into the grey of the paint mode
     if (shown <= 0.0 && picked <= 0.0) discard;
     shown = max(shown, picked);
   }

@@ -12962,3 +12962,7 @@ Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on
 ## Handoff 3524 — 2026-12-30
 
 `in_3991`: by reading, the coat of a painted body was an opaque pale copy over the model; it now draws only where paint is. Entering says "Preparing paint…" before the work, and the mesh is welded and refined with fewer text keys (also used by deform). Typecheck passes for these files; not run or timed.
+
+## Handoff 3525 — 2026-12-30
+
+`in_3992`: on the statue, headless: "Preparing paint…" at about 20 ms, first entry about 2.4 s, later ones 0.2 to 0.5 s; leaving with nothing painted looks as before entering. Fixed a grey fringe round painted areas outside paint mode. No page errors. The statue outside paint mode draws near white there, before paint is ever opened.

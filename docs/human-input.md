@@ -17171,3 +17171,8 @@ To checking painting and the scan depth reading in the browser after `dec_comput
 Entering paint mode is very slow on a big mesh, and the model sometimes stays white after leaving.
 
 > Okay when I have a mesh, it takes really really long to go into paint mode because it seems to be turning the whole model white and doing other things? particularily if the mesh is big, it seems to hang up a little when I first click the spray paint icon. Also it seems to get stuck in white mode even after paint mode is turned off sometimes?
+
+## in_3992 — 2026-12-30 — directive
+Test the entry and exit fixes on the statue.
+
+> Test it on the statue
