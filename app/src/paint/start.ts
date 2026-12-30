@@ -8,10 +8,10 @@ import { sculptTarget } from "../interaction/sculpt.ts";
 import { basis, projector, type Camera } from "../interaction/camera.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
-import { blend, cageWarp, drawOut, grab, hitSkin, lay, paste, patchAt, reshape, skinOf, spray, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
+import { age, blend, cageWarp, drawOut, fill, grab, heightFade, hitSkin, lay, paste, patchAt, reachOf, reliefOf, reshape, skinOf, spray, topLight, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
 import { createHandles } from "./ui/handles.ts";
 import { onPress, textButton } from "../ui/look.ts";
-import { SIZE, createPalette } from "./ui/palette.ts";
+import { SIZE, createPalette, type Effect } from "./ui/palette.ts";
 
 export const PAINT_ID = "tool:paint";
 const NAME = "Spray paint"; // i18n:ok experimental paint tool, translated if it is kept
@@ -70,6 +70,7 @@ export function createPaint(host: PaintHost) {
   const kept = new Map<string, Skin>();
 
   const palette = createPalette(document.body, {
+    effect: (which) => effect(which),
     changed: () => follow(),
     exit: () => close(),
     open: () => void openPicture(),
@@ -111,6 +112,39 @@ export function createPaint(host: PaintHost) {
     palette.show();
   }
 
+  // ---------- painting from the shape ----------
+
+  let relief: { skin: Skin; of: Float32Array } | null = null;
+  let mask: { key: string; skin: Skin; of: Float32Array } | null = null;
+  const shape = (): Float32Array => { if (relief?.skin !== job!.skin) relief = { skin: job!.skin, of: reliefOf(job!.skin) }; return relief.of; };
+  /** What the brush may paint: null, everywhere. */
+  function reach(): Float32Array | null {
+    const c = palette.choice;
+    if (c.reach === "all") return null;
+    const key = `${c.reach} ${c.picky}`;
+    if (mask?.key !== key || mask.skin !== job!.skin) mask = { key, skin: job!.skin, of: reachOf(shape(), c.reach === "raised" ? 1 : -1, c.picky) };
+    return mask.of;
+  }
+  /** Something done to the whole body at once, one step of Undo. */
+  function effect(which: Effect): void {
+    if (!job || stroke || drag) return;
+    commit();
+    const s = job.skin, c = palette.choice, was = s.C.slice();
+    if (which === "fill") { fill(s, c.colour, c.strength, reach()); palette.remember(c.colour); }
+    else if (which === "age") age(s, shape(), c.strength);
+    else if (which === "light") topLight(s, c.strength);
+    else heightFade(s, c.colour, palette.other(), c.strength);
+    const changed: number[] = [];
+    for (let i = 0; i < s.P.length / 3; i++) if (s.C[3 * i] !== was[3 * i] || s.C[3 * i + 1] !== was[3 * i + 1] || s.C[3 * i + 2] !== was[3 * i + 2]) changed.push(i);
+    if (changed.length) {
+      const ids = Int32Array.from(changed), before = new Uint8Array(3 * ids.length), after = new Uint8Array(3 * ids.length);
+      ids.forEach((i, n) => { before.set(was.subarray(3 * i, 3 * i + 3), 3 * n); after.set(s.C.subarray(3 * i, 3 * i + 3), 3 * n); });
+      push({ ids, before, after });
+      host.recolour(ids, s.C);
+    }
+    cursor();
+  }
+
   // ---------- the cursor, and what is about to be done ----------
 
   function rayAt(x: number, y: number): Hit | null {
@@ -137,7 +171,7 @@ export function createPaint(host: PaintHost) {
       shown = skin.C.slice();
       if (!stroke && !live) {
         if (c.tool === "sticker" && stamp) paste(shown, p, stamp, c.angle, c.strength, c.soft);
-        else if (c.tool === "spray") spray(shown, p, c.colour, Math.min(0.45, c.strength), c.soft);
+        else if (c.tool === "spray") spray(shown, p, c.colour, Math.min(0.45, c.strength), c.soft, reach());
       }
       const rim = p.radius * Math.max(0.03, Math.min(0.2, 2.5 / c.size));
       for (let n = 0; n < p.ids.length; n++) {
@@ -290,7 +324,7 @@ export function createPaint(host: PaintHost) {
     if (!hit) return;
     const p = patchUnder(hit);
     note(s, p.ids);
-    if (c.tool === "spray") lay(job!.skin.C, p, s.touched, s.cover, c.colour, c.strength, c.soft, c.build);
+    if (c.tool === "spray") lay(job!.skin.C, p, s.touched, s.cover, c.colour, c.strength, c.soft, c.build, reach());
     else if (c.tool === "blend") blend(job!.skin, p, c.strength, c.soft);
     host.recolour(p.ids, job!.skin.C);
   }

@@ -1,7 +1,7 @@
 # Spray paint (`dec_spray_paint`)
 
 A tool in hand (`interaction/inhand.ts`) that paints colours and pieces of pictures onto one body. `start.ts` is the
-wiring, `compiler/skin.ts` the surface and what is done to its colours, `ui/palette.ts` the window of the palette,
+wiring, `compiler/skin.ts` the surface and what is done to its colours (by hand, and from its shape), `ui/palette.ts` the window of the palette,
 `ui/picture.ts` the picture over the whole window,
 `ui/handles.ts` the points of the cage.
 

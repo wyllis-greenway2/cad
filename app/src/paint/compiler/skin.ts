@@ -169,9 +169,9 @@ export function falloff(t: number, soft: number): number {
 }
 
 /** Colour sprayed on: `into` is `skin.C` or a copy of it to look at. */
-export function spray(into: Uint8Array, p: Patch, colour: Rgb, strength: number, soft: number): void {
+export function spray(into: Uint8Array, p: Patch, colour: Rgb, strength: number, soft: number, mask?: Float32Array | null): void {
   for (let n = 0; n < p.ids.length; n++) {
-    const a = strength * falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft), i = 3 * p.ids[n]!;
+    const a = strength * falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft) * (mask ? mask[p.ids[n]!]! : 1), i = 3 * p.ids[n]!;
     for (let k = 0; k < 3; k++) into[i + k] = Math.round(into[i + k]! + (colour[k]! - into[i + k]!) * a);
   }
 }
@@ -180,12 +180,13 @@ export function spray(into: Uint8Array, p: Patch, colour: Rgb, strength: number,
 export type Warp = (x: number, y: number) => [number, number];
 
 /** A stroke's paint: each corner goes towards `colour` by the opacity times how much the stroke has covered it. `build` adds up, as an airbrush does; else passing again adds nothing. */
-export function lay(into: Uint8Array, p: Patch, before: ReadonlyMap<number, Rgb>, cover: Map<number, number>, colour: Rgb, opacity: number, soft: number, build: boolean): void {
+export function lay(into: Uint8Array, p: Patch, before: ReadonlyMap<number, Rgb>, cover: Map<number, number>, colour: Rgb, opacity: number, soft: number, build: boolean, mask?: Float32Array | null): void {
   for (let n = 0; n < p.ids.length; n++) {
     const i = p.ids[n]!, f = falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft), c = cover.get(i) ?? 0;
     const now = build ? 1 - (1 - c) * (1 - 0.25 * f) : Math.max(c, f), was = before.get(i)!;
     cover.set(i, now);
-    for (let k = 0; k < 3; k++) into[3 * i + k] = Math.round(was[k]! + (colour[k]! - was[k]!) * opacity * now);
+    const a = opacity * now * (mask ? mask[i]! : 1);
+    for (let k = 0; k < 3; k++) into[3 * i + k] = Math.round(was[k]! + (colour[k]! - was[k]!) * a);
   }
 }
 
@@ -301,5 +302,67 @@ export function drawOut(s: Skin, g: Grab, dx: number, dy: number): void {
     if (t >= 1) continue;
     const w = (1 - t * t) ** 2, colour = sample(g, x - dx * k * w, y - dy * k * w);
     if (colour) s.C.set(colour.map(Math.round), 3 * patch.ids[n]!);
+  }
+}
+
+// ---------- painting from the shape: what stands out, what lies in, which way it faces, how high it is ----------
+
+/** For each corner, -1 (deep in a hollow) to 1 (on a raised edge or point): how it stands from its neighbours along its normal, evened over a few rings of them. */
+export function reliefOf(s: Skin): Float32Array {
+  const { P, N, start, near } = s, count = P.length / 3;
+  let now = new Float32Array(count), next = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    let sum = 0;
+    for (let k = start[i]!; k < start[i + 1]!; k++) {
+      const j = near[k]!, x = P[3 * i]! - P[3 * j]!, y = P[3 * i + 1]! - P[3 * j + 1]!, z = P[3 * i + 2]! - P[3 * j + 2]!;
+      sum += (x * N[3 * i]! + y * N[3 * i + 1]! + z * N[3 * i + 2]!) / (Math.hypot(x, y, z) || 1);
+    }
+    now[i] = sum / Math.max(1, start[i + 1]! - start[i]!);
+  }
+  for (let pass = 0; pass < 6; pass++) {
+    for (let i = 0; i < count; i++) {
+      let sum = now[i]!;
+      for (let k = start[i]!; k < start[i + 1]!; k++) sum += now[near[k]!]!;
+      next[i] = sum / (1 + start[i + 1]! - start[i]!);
+    }
+    [now, next] = [next, now];
+  }
+  // (the scale is the body's own: all but its sharpest twentieth lie within -1..1)
+  const sizes = Float32Array.from(now, Math.abs).sort(), most = sizes[Math.floor(0.95 * (count - 1))] || 1;
+  return now.map((v) => Math.max(-1, Math.min(1, v / most)));
+}
+
+const smooth = (t: number): number => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
+
+/** How much paint each corner takes when only the raised (`side` 1) or only the hollow (-1) places are painted; `picky` 0..1 leaves all but the most marked. */
+export function reachOf(relief: Float32Array, side: 1 | -1, picky: number): Float32Array {
+  const from = -0.1 + 0.7 * picky;
+  return relief.map((v) => smooth((side * v - from) / 0.3));
+}
+
+const towards = (C: Uint8Array, i: number, colour: Rgb, a: number): void => { for (let k = 0; k < 3; k++) C[3 * i + k] = Math.round(C[3 * i + k]! + (colour[k]! - C[3 * i + k]!) * a); };
+
+/** The whole body in one colour (where the mask lets it). */
+export function fill(s: Skin, colour: Rgb, opacity: number, mask: Float32Array | null): void {
+  for (let i = 0; i < s.P.length / 3; i++) towards(s.C, i, colour, opacity * (mask ? mask[i]! : 1));
+}
+
+/** Old stone or bronze: dirt in the hollows, wear on what stands out. */
+export function age(s: Skin, relief: Float32Array, amount: number): void {
+  relief.forEach((v, i) => towards(s.C, i, v < 0 ? [38, 28, 16] : [255, 248, 228], amount * smooth(Math.abs(v)) * (v < 0 ? 0.85 : 0.6)));
+}
+
+/** A light from straight above, painted on: what faces up is lighter, what faces down darker. */
+export function topLight(s: Skin, amount: number): void {
+  for (let i = 0; i < s.P.length / 3; i++) { const up = s.N[3 * i + 2]!; towards(s.C, i, up > 0 ? [255, 250, 235] : [10, 12, 30], amount * Math.abs(up) * 0.6); }
+}
+
+/** One colour at the foot running into another at the top. */
+export function heightFade(s: Skin, foot: Rgb, top: Rgb, amount: number): void {
+  let lo = Infinity, hi = -Infinity;
+  for (let i = 2; i < s.P.length; i += 3) { lo = Math.min(lo, s.P[i]!); hi = Math.max(hi, s.P[i]!); }
+  for (let i = 0; i < s.P.length / 3; i++) {
+    const t = (s.P[3 * i + 2]! - lo) / (hi - lo || 1);
+    towards(s.C, i, foot.map((v, k) => v + (top[k]! - v) * t) as Rgb, amount);
   }
 }

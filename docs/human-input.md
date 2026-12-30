@@ -16962,3 +16962,8 @@ The answer to whether to build the mesh of Scan to Impression that follows the e
 Spray paint: chosen with no body it waits for one; brush edge and opacity settings; a placed sticker adjusted by pulling; a cage over the paint; ideas asked for on painting from the surface.
 
 > Also if you select the paint tool without a body selected, it says to select body, but after selecting a body it doesn't start the paint operation. Also can we have a few different brush stroke settings? like maybe hardness of the edge, so some could be hard edge fine line pencil, and could get more or less blurred at the edges. And also maybe intensity, so all the way from 100% to 1 percent opacity. Also I think it would be really helpful with the sticker tool if after to dropped a sticker, if it allowed you to adjust the sticker by pulling it. Also if there was a pulling stretch method that was more llike a cage mesh but for the texture itself then that would be really nice because it could help you more evenly stretch it without distorted or ruining it. Also what tools could we offer to help a person auto paint an object? could we have something based off the surface data? like high spots and low spots? Also maybe it would be nice to offer some tools that work text with the surface like maybe a polish tool? basically a tool that applied the color based on depth, so the highest points get sprayed more or the lower points get sprayed more. What other tools do you think would be helpful for a user?
+
+## in_3953 — 2026-12-30 — approval
+To the AI's offered tools that paint from the surface (high and low brush, age, light from above, height fade).
+
+> Build surface tools
