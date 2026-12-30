@@ -78,3 +78,12 @@ straight. Beside the handle joins they still zigzag, at 35 mm and 1 mm too, and 
 it sweeps into the body. From the front the stripes are still ragged, much of it from stretched triangles there, and a hollow stays on each
 side of the top join in every version tried (the mesh has no stray tunnel). Order 3 moved points up to 4 mm and left creased triangles, so
 the page uses order 2. Making the triangles even first is the likely next step, not tried.
+
+## Even triangles (`in_4027`)
+
+`remesh.js`: in the painted area long edges split, short ones merged, diagonals swapped, points spread, to the size of the triangles round it.
+The page's **Rebuild a join** now does this and then rebuilds.
+
+**Learned (Node only, the page not opened):** both joins, under 1 s, the mesh still closed, volume the same. Stretched triangles there (longest
+side over 2.5 times the shortest) 23 to 0. Even then rebuilt gives the cleanest joins so far, seen from the side and the front. The stripes are
+still a little jagged, the body stripes above the top join (outside the area) still zigzag, and the two hollows stay.

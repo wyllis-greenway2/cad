@@ -17354,3 +17354,8 @@ With a screenshot and `mug.stl`: splinters of triangles on a large mesh while th
 Offered next either rebuilding the lumpy handle joins or a one-button clean up.
 
 > Fix the handle joins
+
+## in_4027 — 2026-12-30 — directive
+After the join rebuild left ragged stripes, asked whether to make the triangles at the joins even next.
+
+> Even out the triangles

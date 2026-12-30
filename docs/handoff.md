@@ -13102,3 +13102,7 @@ Splinters while turning a large mesh (`in_4025`): the lighter copy (`ui/view/lig
 ## Handoff 3557 — 2026-12-30
 
 `in_4026`: join rebuild in `prototypes/fit-brush/`, tried on the mug's two joins in Node with renders. **The page was not opened.** No tests. Nothing in `app/`.
+
+## Handoff 3558 — 2026-12-30
+
+`in_4027`: even triangles before the join rebuild in `prototypes/fit-brush/`, tried on the mug in Node with renders. **The page was not opened.** No tests. Nothing in `app/`.

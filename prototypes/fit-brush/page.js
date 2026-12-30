@@ -9,6 +9,7 @@ import { adaptive } from "./adaptive.js";
 import { tension } from "./tension.js";
 import { polish } from "./polish.js";
 import { rebuild } from "./join.js";
+import { remesh } from "./remesh.js";
 
 const $ = (id) => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -31,7 +32,18 @@ const resize = () => { renderer.setSize(innerWidth, innerHeight); camera.aspect 
 addEventListener("resize", resize);
 resize();
 
-function draw(points) {
+// all of the mesh as it is, to go back to or to look at
+const whole = () => ({ points: [...mesh.points], tris: mesh.tris, next: mesh.next });
+function fitGeometry(points, tris) {
+  if (shown.geometry.getAttribute("position").count === points.length && shown.geometry.index.array === tris) return;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(3 * points.length), 3));
+  g.setIndex(new THREE.BufferAttribute(tris, 1));
+  shown.geometry.dispose();
+  shown.geometry = g;
+}
+function draw(points, tris = mesh.tris) {
+  fitGeometry(points, tris);
   const at = shown.geometry.getAttribute("position");
   points.forEach((p, i) => at.setXYZ(i, p[0], p[1], p[2]));
   at.needsUpdate = true;
@@ -44,7 +56,7 @@ $("open").addEventListener("change", async () => {
   const file = $("open").files[0];
   if (!file) return;
   try { mesh = readStl(await file.arrayBuffer()); } catch (e) { $("say").textContent = `Could not read it: ${e.message}`; return; }
-  original = [...mesh.points];
+  original = whole();
   undone.length = 0;
   if (shown) { scene.remove(shown); shown.geometry.dispose(); }
   const g = new THREE.BufferGeometry();
@@ -168,8 +180,8 @@ function paint(hit) {
 }
 function workRebuild() {
   $("say").textContent = "rebuilding...";
-  const done = rebuild(mesh, [...stroke.painted], { order: 2 });
-  for (const [i, from] of done.moved) stroke.before.set(i, from);
+  const was = whole(), done = rebuild(mesh, remesh(mesh, [...stroke.painted]), { order: 2 }); // (even triangles first, then the shape)
+  undone.push({ whole: was });
   draw(mesh.points);
   $("say").textContent = done.moved.length ? `rebuilt; points moved up to ${done.most.toFixed(1)} mm` : "Paint a smaller area: something round it has to stay.";
 }
@@ -214,10 +226,11 @@ $("round").addEventListener("input", () => { $("roundSays").textContent = Number
 $("undo").addEventListener("click", () => {
   const before = undone.pop();
   if (!before) return;
-  for (const [i, p] of before) mesh.points[i] = p;
+  if (before.whole) Object.assign(mesh, before.whole, { triangles: new Map(), around: undefined });
+  else for (const [i, p] of before) mesh.points[i] = p;
   draw(mesh.points);
 });
-$("compare").addEventListener("pointerdown", () => { if (shown) draw(original); });
+$("compare").addEventListener("pointerdown", () => { if (shown) draw(original.points, original.tris); });
 for (const t of ["pointerup", "pointerleave", "pointercancel"]) $("compare").addEventListener(t, () => { if (shown) draw(mesh.points); });
 $("save").addEventListener("click", () => {
   if (!mesh) return;
