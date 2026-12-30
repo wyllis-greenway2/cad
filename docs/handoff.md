@@ -12766,6 +12766,19 @@ Second phone scan after the fixes works (numbers in `prototypes/scan-fresh/fit/R
 
 `in_3952`: whole-rectangle panels are meshed by `compiler/tin.ts`; **Mesh detail** starts at 20%. typecheck and check_docs pass; check_layers fails as pinned. Checked by reading only; nothing run.
 
+`in_3952`: the ring item waits for a body; four brushes, opacity 1 to 100 as a cap per stroke (airbrush builds up), brushes down to the triangles' fineness; a sticker stays live until set (move, size, turn, 16 net points); a Cage tool does the same to paint already there. Auto paint and by-height tools only proposed in the reply, awaiting a choice. Read checks only; not run in a browser.
+
 ## Handoff 3484 — 2026-12-30
 
-`in_3953`: tried ways on the six photos (`prototypes/scan3d-repeat/`, README there). Proposed, not built: Sharp detail with gentle carved-line cuts. No app code changed; the edge mesh came out closed on all six outside the app's page.
+`in_3953`: Spray paint paints from the shape: Raised or Hollows only for the brush and Fill, and whole-model Fill, Age, Top light, Height fade. Saving the paint with the project was offered too and is not built. Read checks only; not run in a browser.
+
+## Handoff 3485 — 2026-12-30
+
+Read iStock's licence (asked in chat): bought photos cannot go into a catalog that hands them on (`docs/catalog/renaissance_sources.md`).
+`www.istockphoto.com` added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
+
+`in_3954`: paint is a History step (`paintBody`, `scene.bodyPaint`, packed in `paint/compiler/keep.ts`), drafted after each stroke, drawn over the body by `view.setCoats`. Copies and mirrors do not carry it; exports do not either. Read checks only; saving and reopening has not been tried.
+
+## Handoff 3486 — 2026-12-30
+
+`in_3955`: tried ways on the six photos (`prototypes/scan3d-repeat/`, README there). Proposed, not built: Sharp detail with gentle carved-line cuts. No app code changed; the edge mesh came out closed on all six outside the app's page.

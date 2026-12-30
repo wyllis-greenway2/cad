@@ -98,6 +98,7 @@ type Change =
   /** hide bodies or show them again (`dec_hidden_bodies`): `refs` are the bodies' refs; how the model is looked at, not a step */
   | { type: "hideBodies"; refs: Ref[]; hidden: boolean }
   | { type: "colorBodies"; refs: Ref[]; color: string | null }
+  | { type: "paintBody"; ref: Ref; data: string | null }
   | { type: "glassBodies"; refs: Ref[]; glass: "tint" | "clear" | null }
   | { type: "glossBodies"; refs: Ref[]; gloss: number | null }
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
@@ -631,6 +632,12 @@ function applyCore(asked: Scene, c: Command): Result<Scene> {
       for (const r0 of c.refs) { const r = bodyKeyOf(s, r0); delete now[r0]; if (c.color && /^#[0-9a-f]{6}$/i.test(c.color)) now[r] = c.color.toLowerCase(); else delete now[r]; }
       const { bodyColors: _old, ...rest } = s;
       return ok(Object.keys(now).length ? { ...rest, bodyColors: now } : rest);
+    }
+    case "paintBody": {
+      const now = { ...(s.bodyPaint ?? {}) }, key = bodyKeyOf(s, c.ref);
+      if (c.data) now[key] = c.data; else delete now[key];
+      const { bodyPaint: _old, ...rest } = s;
+      return ok(Object.keys(now).length ? { ...rest, bodyPaint: now } : rest);
     }
     case "glassBodies": {
       const now = { ...(s.bodyGlass ?? {}) };

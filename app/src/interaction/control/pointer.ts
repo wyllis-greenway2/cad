@@ -1,4 +1,5 @@
 // The pointer intents: hover, click (selecting, or drawing when a tool is armed, or finishing an operation) and the menu.
+import { sculptTarget } from "../sculpt.ts";
 import { relinkFigure } from "../relinkline.ts";
 import { isCutSketch } from "../../operation/sketchnames.ts";
 import { carveFaces } from "../carving.ts";
@@ -249,7 +250,7 @@ const CATEGORIES: { id: string; label: string; icon: string; items: (string | Gr
   { id: "select", label: "Select", icon: "pointer", items: ["select:drag", "select:similar", "select:surface", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
 ];
 /** The items of the ring that wait for a whole body: a click on any part of one gives it (Delete is not one: a face or an edge never takes its body with it, `in_2578`). */
-const BODY_WAITS = new Set(["motion:pivot", "motion:unpivot", "motion:play", "motion:unglue", "assembly:isolate", "body:hard", "assembly:mates", REPAIR_ID]);
+const BODY_WAITS = new Set(["motion:pivot", "motion:unpivot", "motion:play", "motion:unglue", "assembly:isolate", "body:hard", "assembly:mates", REPAIR_ID, "tool:paint"]);
 /** While a repeat is open only drawing, Move and Rotate (and constraints) are offered (the rest could change what is being repeated or the pivot's parts). */
 const IN_REPEAT = new Set(["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:eccentric", "tool:snail", "tool:ratchet", "tool:linear", "tool:geneva", "tool:geneva:assembled", "tool:geneva:model", "tool:disc:cycloidal", "tool:disc:harmonic", "tool:disc:parabolic", "tool:gear", "tool:worm", "tool:wormwheel", "tool:ring", "tool:rack", "tool:gt2", "tool:gt3", "tool:htd5", "tool:htd8", "tool:sprocket", "tool:isosprocket", "tool:clock", "tool:clockring", "tool:clockrack", "tool:trim", "op:move", "op:rotate", "op:copy", "op:mirror", "op:linear", "op:circular"]);
 /** The colours a body can be given (`dec_body_colours`): muted, so the model still reads as a solid; the first is the usual grey. */
@@ -315,9 +316,10 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     }
     if (r.id === "gear:edit" || r.id === "gear:mesh" || r.id === "gear:meshrack" || r.id === "gear:meshring") { const has = sel.some((x) => !!gearOfSelection(sc, x) || (r.id === "gear:edit" && !!planetaryOfPart(sc, x))); return [r.id, { ...base, enabled: has, why: has ? null : "select a gear" }]; }
     if (r.id === "repeat:independent") { const why = whyNoIndependent(session, selectionOf(session)); return [r.id, { ...base, enabled: !why, why }]; }
-    if (r.id === "tool:sculpt" || r.id === "tool:cage" || r.id === "tool:slash" || r.id === "tool:molding" || r.id === "tool:deform" || r.id === "tool:meshdetail" || r.id === "tool:paint") { const has = Object.values(sc.parts).some((p) => p.kind === "body"); return [r.id, { ...base, enabled: has, why: has ? null : "make or import a body first" }]; }
+    if (r.id === "tool:sculpt" || r.id === "tool:cage" || r.id === "tool:slash" || r.id === "tool:molding" || r.id === "tool:deform" || r.id === "tool:meshdetail") { const has = Object.values(sc.parts).some((p) => p.kind === "body"); return [r.id, { ...base, enabled: has, why: has ? null : "make or import a body first" }]; }
     if (r.id === "tool:connect") return [r.id, { ...base, enabled: true, why: null }]; // (it opens a window that says what to select, `dec_connect_tool`)
     if (r.id === REPAIR_ID) { const q = repairTarget(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
+    if (r.id === "tool:paint") { const q = sculptTarget(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; } // (chosen with no body selected, it waits for one and then opens)
     if (r.id === "tool:carve") { const q = carveFaces(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.id === "repeat:path") { const why = whyNoPathRepeat(session); return [r.id, { ...base, enabled: !why, why }]; }
     if (r.id === "keyway:key") { const rec = sel.map((x) => keywayOf(sc, x)).find((k) => !!k), why = !rec ? "select a keyed hole or a keyed shaft" : rec.nums.kind !== 0 ? "only a keyway takes a key" : null; return [r.id, { ...base, enabled: !why, why }]; }

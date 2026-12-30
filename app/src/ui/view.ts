@@ -722,23 +722,42 @@ export function createView(host: HTMLElement) {
     paintedGroup.clear();
     paintedColours = null;
     if (!p) return;
+    const made = paintedMesh(p);
+    paintedColours = made.colours;
+    paintedGroup.add(made.mesh);
+  }
+  function paintedMesh(p: { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array }): { mesh: THREE.Mesh; colours: THREE.BufferAttribute } {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(p.vertices, 3));
     g.setAttribute("normal", new THREE.BufferAttribute(p.normals, 3));
     const colours = new Uint16Array(p.colors.length);
     for (let i = 0; i < colours.length; i++) colours[i] = linear[p.colors[i]!]!;
-    paintedColours = new THREE.BufferAttribute(colours, 3, true);
-    g.setAttribute("paint", paintedColours);
+    const attribute = new THREE.BufferAttribute(colours, 3, true);
+    g.setAttribute("paint", attribute);
     g.setIndex(new THREE.BufferAttribute(p.triangles, 1));
     // (not the body's glossy, reflecting material, which washed the colours out: a face that looks at the eye shows the very colour painted, one turned away is a little darker so the shape is read)
     const material = new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
+      uniforms: { picked: { value: 0 } },
       vertexShader: "attribute vec3 paint; varying vec3 c; varying vec3 n;\n#include <common>\n#include <logdepthbuf_pars_vertex>\nvoid main() { c = paint; n = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}",
-      fragmentShader: "varying vec3 c; varying vec3 n;\n#include <logdepthbuf_pars_fragment>\nvoid main() {\n#include <logdepthbuf_fragment>\ngl_FragColor = vec4(c * (0.45 + 0.55 * abs(normalize(n).z)), 1.0);\n#include <colorspace_fragment>\n}",
+      fragmentShader: "uniform float picked; varying vec3 c; varying vec3 n;\n#include <logdepthbuf_pars_fragment>\nvoid main() {\n#include <logdepthbuf_fragment>\ngl_FragColor = vec4(mix(c * (0.45 + 0.55 * abs(normalize(n).z)), vec3(0.0, 0.5, 0.45), picked), 1.0);\n#include <colorspace_fragment>\n}",
     });
     const mesh = new THREE.Mesh(g, material);
     mesh.frustumCulled = false;
-    paintedGroup.add(mesh);
+    return { mesh, colours: attribute };
+  }
+  // the coats: painted bodies as they are seen when the paint tool is not in hand, each drawn over its body
+  const coatGroup = new THREE.Group();
+  scene3.add(coatGroup);
+  const coats = new Map<Uint8Array, THREE.Mesh>();
+  function setCoats(list: readonly { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; colors: Uint8Array; picked: boolean }[]): void {
+    const wanted = new Set(list.map((c) => c.colors));
+    for (const [key, mesh] of coats) if (!wanted.has(key)) { coatGroup.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); coats.delete(key); }
+    for (const c of list) {
+      let mesh = coats.get(c.colors);
+      if (!mesh) { mesh = paintedMesh(c).mesh; coats.set(c.colors, mesh); coatGroup.add(mesh); }
+      (mesh.material as THREE.ShaderMaterial).uniforms.picked!.value = c.picked ? 0.35 : 0;
+    }
   }
   function recolourPainted(ids: Iterable<number>, colors: Uint8Array): void {
     if (!paintedColours) return;
@@ -1037,5 +1056,5 @@ export function createView(host: HTMLElement) {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }
