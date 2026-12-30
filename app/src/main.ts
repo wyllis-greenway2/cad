@@ -2,7 +2,7 @@
 // and the view and the menu (ui) draw it. No behaviour decisions live here (`inv_no_logic_in_ui`).
 import { chooseCard } from "./shared/compute.ts";
 import { hasClearances } from "./interaction/fitexport.ts";
-import { allBounds } from "./interaction/lastseen.ts";
+import { allBounds, inView } from "./interaction/lastseen.ts";
 import { useRegions } from "./interaction/regions.ts";
 import { typedLength } from "./shared/units.ts";
 import { createBus } from "./shared/events.ts";
@@ -1000,6 +1000,7 @@ const scan3d = createScan3d({
     const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top), k = (at - o[1]) / d[1];
     return Number.isFinite(k) && k > 0 ? [o[0] + k * d[0], o[2] + k * d[2]] : null;
   },
+  inView: (el) => el instanceof HTMLCanvasElement && host.contains(el),
   lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "front"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
 });
 // Video to 3D model: the camera page and what it brings in, all of it in `scanvideo/` (`dec_scan_fresh_link`)
@@ -3903,7 +3904,7 @@ function dispatch(i: Intent, again = false) {
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
   if (scan3d.active) { // (the model is out of sight while Scan 3's panel is up: looking goes on, nothing is picked or changed, `dec_scan3d`)
     if (i.type === "escape" && !menu.open && !ring.open) return scan3d.cancel();
-    if (i.type === "fit" || i.type === "fitAll") return scan3d.frame();
+    if (i.type === "fit" || i.type === "fitAll" || i.type === "resetView") return scan3d.frame();
     if (i.type === "undo" || i.type === "redo") return scan3d.step(i.type);
     if (!looking(i)) return;
   }
@@ -4413,7 +4414,8 @@ function drawFrame(now: number) {
     previewBar.update(f.previewBar);
     motionBar.update(f.motionBar);
     explodeBar.update(f.explodeBar);
-    resetView.update(!dctx.open && f.resetView); // (a sheet has no 3D view to bring back)
+    const scanned = scan3d.active ? scan3d.box() : null; // (Scan 3's panel is no body yet: it is looked for by itself)
+    resetView.update(scanned ? !state.anim && !inView(state.cam, view.size().w, view.size().h, { id: "scan", ...scanned }, projector(state.cam, view.size().w, view.size().h).project as (p: Vec3) => [number, number]) : !dctx.open && f.resetView); // (a sheet has no 3D view to bring back)
     // game mode and the straight (orthographic) view, in and out, cleanly (`in_467`, `in_469`, `in_471`): going in while a straight view is on or on its way puts it away smoothly (the animation is given up
     // properly, so no half-made view is left); a view that becomes straight or goes on its way to it while in game mode ends the game mode
     if (recognizer.game && !wasGame) {

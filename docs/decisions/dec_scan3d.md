@@ -118,6 +118,9 @@ server can take over later. The sealed frame is left as it is.
 **Upright, and tidied** (`in_3998`): the photo and the panel stand on the ZX plane facing the front; the less used rows are under **More**, none
 removed. Which rows are the less used is the AI's.
 
+**Brush** (`in_4004`, `in_4005`): push in, pull out or smooth where painted, with size and strength as the Sculpt tool has them; kept as strokes
+over the panel, so sliders can still be moved. **Crisp cuts** is now **Steep cuts**. **Reset camera** covers the panel too.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.

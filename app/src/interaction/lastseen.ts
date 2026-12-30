@@ -67,7 +67,7 @@ const NEAR = 1e-3;
  * Does any of the box show in a view of this size? The part of it ahead of the eye is taken to the screen (its corners there, and where its edges pass the eye); the box shows when the rectangle they make
  * meets the screen. The corners behind the eye were only left out, so close up to a face the rectangle of the others could stand off the page and "Nothing in view" was said with the face filling it.
  */
-function inView(cam: Camera, w: number, h: number, t: Thing, project: (p: Vec3) => [number, number]): boolean {
+export function inView(cam: Camera, w: number, h: number, t: Thing, project: (p: Vec3) => [number, number]): boolean {
   const eye = position(cam);
   const f = basis(cam).forward;
   const corners = Array.from({ length: 8 }, (_, i) => [0, 1, 2].map((k) => ((i >> k) & 1 ? t.hi[k]! : t.lo[k]!)) as unknown as Vec3); // (bit k of the number: the high side along axis k)

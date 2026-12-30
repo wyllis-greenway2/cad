@@ -4,6 +4,7 @@ import { textButton, guardOpenClicks } from "../../ui/look.ts";
 import { panelShell, panelTitle, sectionTitle, panelRow, numberInput, noteBox, setNote, panelButtons } from "../../ui/panelkit.ts";
 import { C, RADIUS, SPACE, lineOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
+import { iconSvg } from "../../ui/icons.ts";
 import { unitName, typedLength, lengthTypedText } from "../../shared/units.ts";
 
 export interface ReliefTyped { width: string; depth: string; thickness: string }
@@ -11,6 +12,7 @@ export interface ReliefTyped { width: string; depth: string; thickness: string }
 export interface Filters { edges: number; ground: number; crisp: number; even: number }
 export interface ReliefSays {
   carved(amount: number): void;
+  /** the brush taken out or put away, or its doing, size or strength changed; its strokes all taken off */ brush(change: { on?: boolean; kind?: "push" | "pull" | "smooth"; size?: number; strength?: number }): void; brushClear(): void;
   /** the strokes shown to be edited, or put away; the width of the chosen one (or all); the chosen one taken away, or put back flat */ lines(on: boolean): void; lineWidth(width: number): void; lineGone(): void; lineFlat(): void;
   /** look for shapes; one ticked or unticked; how far to rebuild them, 0 to 1 */ find(): void; shape(index: number, on: boolean): void; pick(index: number, choice: number): void; much(share: number): void; /** how strongly the close-ups' fine shape is used, 0 to 2 */ sharp(amount: number): void;
   choose(): void; /** a size, the smoothing, the fine detail the detail depth, the mesh detail or a filter changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, filters: Filters): void;
@@ -73,7 +75,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   const coarse = slider(t("Mesh detail"), 0, SHARES.length - 1, 1, (v) => `${SHARES[v] ?? 100}%`, () => changed());
   // the filters, each from nothing to its whole strength
   const filter = (label: string) => slider(label, 0, 100, 5, percent, () => changed());
-  const edges = filter(t("Smooth features")), ground = filter(t("Flat background")), crisp = filter(t("Crisp cuts")), even = filter(t("Even depth"));
+  const edges = filter(t("Smooth features")), ground = filter(t("Flat background")), crisp = filter(t("Steep cuts")), even = filter(t("Even depth"));
   const sharper = slider(t("Sharp detail"), 0, 200, 10, percent, () => say.sharp(sharper.now() / 100));
   sharper.set(100);
   const lines = slider(t("Carved lines"), 0, 200, 10, percent, () => say.carved(lines.now() / 100));
@@ -89,6 +91,31 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   const wide = slider(t("Line width"), 1, 20, 1, (v) => `${lengthTypedText(Math.round((2 * v * across) / 100) / 10)} ${unitName("mm")}`, () => say.lineWidth(wide.now() / 1000));
   const flatLine = textButton("Reset line", { click: () => say.lineFlat() }), goneLine = textButton("Remove line", { click: () => say.lineGone() });
   const editRows = [editHelp, wide.row.el, flatLine, goneLine];
+  // the brush, as the Sculpt tool's: what it does, how wide and how strong
+  let brushOut = false;
+  const brush = textButton("Brush", { click: () => say.brush({ on: !brushOut }) });
+  const brushHelp = document.createElement("div");
+  brushHelp.textContent = t("Drag on the carving to brush, beside it to turn.");
+  brushHelp.style.color = C.faded;
+  const kinds = document.createElement("div");
+  kinds.style.cssText = `display:flex;gap:${SPACE.close}`;
+  const picks = ([["push", "brushSub", "Push in"], ["pull", "brushAdd", "Pull out"], ["smooth", "brushSmooth", "Smooth"]] as const).map(([id, icon, label]) => {
+    const b = textButton("", { click: () => say.brush({ kind: id }) });
+    b.innerHTML = iconSvg(icon); // i18n:ok markup
+    const name = document.createElement("span");
+    name.textContent = t(label);
+    b.append(name);
+    b.style.cssText += `;display:flex;flex:1;flex-direction:column;align-items:center`;
+    kinds.append(b);
+    return { id, b };
+  });
+  const size = slider(t("Brush size"), 5, 200, 1, (v) => `${v}`, () => {});
+  size.input.addEventListener("input", () => say.brush({ size: size.now() }));
+  const strength = slider(t("Strength"), 5, 100, 5, (v) => `${v}%`, () => {});
+  strength.input.addEventListener("input", () => say.brush({ strength: strength.now() / 100 }));
+  size.set(40); strength.set(50);
+  const clear = textButton("Clear brush strokes", { click: () => say.brushClear() });
+  const brushRows = [brushHelp, kinds, size.row.el, strength.row.el, clear];
   const filtersNow = (): Filters => ({ edges: edges.now() / 100, ground: ground.now() / 100, crisp: crisp.now() / 100, even: even.now() / 100 });
   /** The depth's slider goes to this, further than usual if it has to. */
   const setDepth = (typed: string): void => { const mm = typedLength(typed) ?? 20; deep.input.max = String(Math.max(100, Math.ceil(mm))); deep.set(mm); };
@@ -155,7 +182,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   rest.append(sharper.row.el, lines.row.el, even.row.el, ground.row.el, crisp.row.el, edges.row.el, find, drawing, list, rebuildRow.el);
   const ofPanel = [
     sectionTitle(t("Size")), ...sizes.map((r) => r.el),
-    sectionTitle(t("Shape")), deep.row.el, deeper.row.el, fine.row.el, smooth.row.el, edit, ...editRows, coarse.row.el, triangles,
+    sectionTitle(t("Shape")), deep.row.el, deeper.row.el, fine.row.el, smooth.row.el, brush, ...brushRows, edit, ...editRows, coarse.row.el, triangles,
     more, rest,
     sectionTitle(t("View")), colourRow.el, ...looking.els,
   ];
@@ -185,6 +212,15 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
       wide.set(Math.round(width * 1000));
       for (const el of editRows) el.style.display = on ? "" : "none";
       flatLine.style.display = goneLine.style.display = on && one ? "" : "none";
+    },
+    /** The brush's rows: whether it is out, what it does, and whether there are strokes to clear. */
+    brushing(on: boolean, kind: "push" | "pull" | "smooth", strokes: boolean): void {
+      brushOut = on;
+      brush.textContent = on ? t("Put the brush away") : t("Brush");
+      for (const el of brushRows) el.style.display = on && brush.style.display !== "none" ? "" : "none";
+      kinds.style.display = on && brush.style.display !== "none" ? "flex" : "none";
+      for (const p of picks) { p.b.setAttribute("aria-pressed", String(p.id === kind)); p.b.style.outline = p.id === kind ? `2px solid ${C.teal}` : "none"; }
+      if (!strokes) clear.style.display = "none";
     },
     /** The Sharp detail slider shows this. */
     sharp(amount: number): void { sharper.set(Math.round(amount * 100)); },
@@ -228,7 +264,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
       ask.style.display = stage === "none" ? "flex" : "none";
       for (const el of ofPanel) el.style.display = part ? "" : "none";
       rest.style.display = part && unfolded ? "" : "none";
-      edit.style.display = part && stage === "made" ? "" : "none";
+      edit.style.display = brush.style.display = part && stage === "made" ? "" : "none";
       if (!(editing && stage === "made")) for (const el of editRows) el.style.display = "none";
       make.style.display = cutRow.el.style.display = stage === "marking" ? "" : "none";
       reselect.style.display = part && stage !== "marking" ? "" : "none";

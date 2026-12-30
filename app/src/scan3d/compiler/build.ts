@@ -5,6 +5,7 @@ import { reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixel
 import type { Filters } from "./filters.ts";
 import { plateOf, findShapes, rebuilt, type Plate, type Shapes } from "./shapes.ts";
 import { findLines, raised, type Line } from "./lines.ts";
+import { painted, type Stroke } from "./paint.ts";
 
 /** The first reading at the panel's own size, and what the larger ones add to it. */
 export interface Fine { whole: Depth; add: Float32Array }
@@ -12,7 +13,7 @@ export interface Fine { whole: Depth; add: Float32Array }
 /** What a panel is made of. */
 export interface Work {
   source: Pixels; found: Found; depth: Depth | null; fine: Fine | null; sharp: number; shapes: Shapes | null; much: number;
-  smoothing: number; detail: number; boost: number; filters: Filters; carved: number; lines: Line[] | null; sizes: [number, number, number]; share: number;
+  smoothing: number; detail: number; boost: number; filters: Filters; carved: number; lines: Line[] | null; paint: Stroke[] | null; sizes: [number, number, number]; share: number;
 }
 
 // a mesh body holds 500,000 triangles: the panel's surface is let stray further until it has no more than these
@@ -57,7 +58,15 @@ export function createBuilder() {
   let surface: { of: unknown[]; relief: Relief } | null = null;
   /** the surface with the strokes' changes in it */
   let edited: { base: Relief; lines: Line[]; relief: Relief } | null = null;
+  /** and with the brush's */
+  let brushed: { base: Relief; paint: Stroke[]; relief: Relief } | null = null;
   function reliefNow(work: Work, long: number): Relief {
+    const made = linedNow(work, long);
+    if (!work.paint?.length) return made;
+    if (brushed?.base !== made || brushed.paint !== work.paint) brushed = { base: made, paint: work.paint, relief: painted(made, work.paint) };
+    return brushed.relief;
+  }
+  function linedNow(work: Work, long: number): Relief {
     const depth = depthNow(work), of = [work.source, work.found, long, work.smoothing, depth, work.detail, work.boost, JSON.stringify(work.filters), work.carved];
     if (!surface || of.some((v, i) => v !== surface!.of[i])) surface = { of, relief: reliefOf(work.source, work.found, long, work.smoothing, depth, work.detail, work.boost, work.filters, work.carved) };
     if (!work.lines) return surface.relief;
@@ -79,6 +88,6 @@ export type Builder = ReturnType<typeof createBuilder>;
 // what is said between the page (`../thread.ts`) and its thread (`../worker.ts`)
 export type Op = keyof Builder;
 /** The fields of `Work` that are large, or are what the thread's kept results are known by. */
-export const HELD = ["source", "found", "depth", "fine", "shapes", "lines"] as const;
+export const HELD = ["source", "found", "depth", "fine", "shapes", "lines", "paint"] as const;
 export interface Ask { id: number; op: Op; long?: number; limit?: number; work: Record<string, unknown>; /** what each held field is called */ names: Partial<Record<(typeof HELD)[number], number>>; /** those not sent before */ fresh: [number, unknown][] }
 export interface Reply { id: number; got?: unknown; error?: string }

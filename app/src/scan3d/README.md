@@ -22,7 +22,7 @@ what it would take away, and nothing is made until **Make 3D**. **Fine detail** 
 nothing) adds the light's finer part to the model's shape, cleaned
 (`compiler/detail.ts`: no spikes, smoothed along each ridge, tops levelled), up to 200%, and only in and beside the photo's
 shadows, so that open faces stay smooth. **Detail depth** (100% is the model as it is) makes the relief within each
-area deeper or shallower and leaves the broad shape. **Smooth features** (ripples go, steps stay), **Flat background** (what is nearly on the floor is laid flat) and **Crisp cuts** (slopes
+area deeper or shallower and leaves the broad shape. **Smooth features** (ripples go, steps stay), **Flat background** (what is nearly on the floor is laid flat) and **Steep cuts** (slopes
 become walls) and **Even depth** (the depth scale evened so high points meet one top and low points one floor, the carving kept) start at nothing and work on the depth already read (`compiler/filters.ts`); pushed far they damage the carving. **Mesh detail** (5 to 100%, starting at 20%) sets how many triangles the panel has, and the count is shown. On a whole rectangle they are placed
 where the shape needs them, along ridges and grooves (`compiler/tin.ts`); a panel cut to its outline keeps square cells, joined where flat. The grid
 measured is up to 800 cells on the longer side (1000 in the saved file, which has the most triangles). **Carved lines** (0 to 200%, starting at 0) cuts the photo's thin dark lines into the carving, not the flat ground. **Sharp detail** (0 to 200%, starting at 100) has the depth model read the panel's two halves again, larger (each up to 1288 on its longer side),
@@ -73,7 +73,7 @@ are non-commercial: never put one of those in its place. The training pictures' 
 - "Drag the four round marks around the part you want, then press Make 3D."
 - "Detail depth"
 - "Flat background"
-- "Crisp cuts"
+- "Steep cuts"
 - "Even depth"
 - "Remove background"
 - "Fine detail"
@@ -101,5 +101,9 @@ the model natively with `onnxruntime-node`; where that is not there or fails, th
 **To remove the folder**, take out this file, its two lines in `vite.config.ts`, `app/.npmrc` and the package too.
 
 The panel is made lying flat and stood upright at the end (`cornered`, `start.ts`): back face towards +y, carving towards the front, lower left
-corner at the origin; the saved GLB stands y-up as glTF has it. The less used rows (Sharp detail, Carved lines, Even depth, Flat background, Crisp
+corner at the origin; the saved GLB stands y-up as glTF has it. The less used rows (Sharp detail, Carved lines, Even depth, Flat background, Steep
 cuts, Smooth features, Repair) are folded under **More**.
+
+**Brush** (`compiler/paint.ts`, `ui/paintbrush.ts`): push in, pull out or smooth where painted, on the panel's height grid, after every slider and the
+strokes of Edit lines; strokes are kept as places in shares of the panel, so they hold as sliders move. Push and pull show while painted, smooth when let
+go. **Reset camera** appears here too when the panel is out of sight.

@@ -17233,3 +17233,13 @@ After receiving the sharp copies of the first ten books.
 Approved keeping paint as a texture, so that stickers are sharp.
 
 > Rebuild paint as texture
+
+## in_4004 — 2026-12-30 — directive
+Scan to Impression: the way to the view when it is lost, the edge tool, and painting.
+
+> I thought our app had some sort of "Back to view" button when you zoom out? I didn't see any button. Are you saying the keyboard home button? Back to default button doesn't really work? Also What does the carved lines and crisp cuts even actually do? Also the edge tool is not good. I think there are to main problems with it, the first is that there is no way to adjust how many edges it detects so that you can arrive at the ones you care about, and secondly it is really hard to adjust them, I think maybe we need a paint style tool to gently push them deeper in one setting or pull them out in another setting (this should probably be built just like the sculpt tools maybe reusing their code) which actually brings me to an interesting general idea. What if we had it so that these settings in general could be added or removed with a paint brush tool? Right now everything applies everywhere, but what if you want some of one specific setting more or less in one or a few spots?
+
+## in_4005 — 2026-12-30 — directive
+Approval of the brush and the button, a new name, and tool ideas asked about.
+
+> build both, also lets rename Crisp Cuts into something more descriptive like Steep cuts, the carved cuts is good as a tool but I wonder if it needs some work or some associated tools? like for example sometimes you would want to cut detail with a V chisel, sometimes you would want to cut detail with a round gouge, sometimes you want the background to have a shoveled adze scooped pattern, or sometimes carvings have  a hammered pin pattern in the background. Also sometimes you may want to cuts to eccentuate the actual 3d part either described by the existing 3d shape or maybe the image shadows. Details that are fine might be better if cut with image edge detector lines, I am not sure. What do you think about all this?
