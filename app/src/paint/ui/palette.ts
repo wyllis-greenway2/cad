@@ -6,12 +6,10 @@ import { C, SPACE } from "../../shared/style.ts";
 import { createViewer } from "./picture.ts";
 
 export type PaintTool = "spray" | "sticker" | "cage" | "stretch" | "blend" | "pick";
-export type Reach = "all" | "raised" | "hollow";
 export type Effect = "fill" | "age" | "light" | "fade";
 export interface Choice {
-  /** which places the brush and Fill paint, and how much only the most marked of them */
-  reach: Reach;
-  picky: number;
+  /** which places the paint favours, -1 the hollows .. 0 all alike .. 1 the raised ones */
+  depth: number;
   tool: PaintTool;
   colour: [number, number, number];
   /** the brush's radius on the screen, pixels */
@@ -41,7 +39,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
   // (each tool keeps its own strength and edge: a sticker goes on in full colour with a clean rim)
   const worked: Record<PaintTool, [strength: number, soft: number]> = { spray: [0.8, 0.4], sticker: [1, 0.06], cage: [1, 0], stretch: [1, 0], blend: [0.6, 0.5], pick: [1, 0] };
   const choice: Choice = {
-    tool: "spray", colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, reach: "all", picky: 0.3, spread: 0.35,
+    tool: "spray", colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, depth: 0, spread: 0.35,
     get strength() { return worked[this.tool][0]; }, set strength(v) { worked[this.tool][0] = v; },
     get soft() { return worked[this.tool][1]; }, set soft(v) { worked[this.tool][1] = v; },
   };
@@ -94,12 +92,8 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     return b;
   });
 
-  const reaches = ([["all", "Everywhere"], ["raised", "Raised"], ["hollow", "Hollows"]] as [Reach, string][]).map(([reach, name]) => { // i18n:ok experimental paint tool
-    const b = textButton(name, {});
-    onPress(b, () => { choice.reach = reach; refresh(); say.changed(); });
-    return [reach, b] as const;
-  });
-  const [pickyBox, setPicky] = slider("Only the most", 0, 100, () => choice.picky * 100, (v) => { choice.picky = v / 100; }); // i18n:ok experimental paint tool
+  // (near the middle it rests on the middle: every place alike)
+  const [depthBox, setDepth] = slider("Low / High", -100, 100, () => choice.depth * 100, (v) => { choice.depth = Math.abs(v) < 6 ? 0 : v / 100; }); // i18n:ok experimental paint tool
   const [spreadBox, setSpread] = slider("Spread", 0, 100, () => choice.spread * 100, (v) => { choice.spread = v / 100; }); // i18n:ok experimental paint tool
   const effects = ([["fill", "Fill"], ["age", "Age"], ["light", "Top light"], ["fade", "Height fade"]] as [Effect, string][]).map(([which, name]) => { // i18n:ok experimental paint tool
     const b = textButton(name, {});
@@ -175,9 +169,8 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     row(now, ...SWATCHES.map(swatch), own),
     recentRow,
     row(...sliders.map(([box]) => box), spreadBox),
-    heading("Paint on"), // i18n:ok experimental paint tool
-    row(...reaches.map(([, b]) => b)),
-    row(pickyBox),
+    heading("Depth"), // i18n:ok experimental paint tool
+    row(depthBox),
     heading("Whole model, at this opacity"), // i18n:ok experimental paint tool
     row(...effects),
     row(openButton, full, inHand),
@@ -195,11 +188,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     now.style.background = hex(choice.colour);
     own.value = hex(choice.colour);
     for (const [, set] of sliders) set();
-    for (const [reach, b] of reaches) { const on = reach === choice.reach; b.setAttribute("aria-pressed", String(on)); b.style.outline = on ? `2px solid ${C.teal}` : "none"; }
-    setSpread();
-    spreadBox.style.display = choice.tool === "blend" ? "flex" : "none";
-    setPicky();
-    pickyBox.style.display = choice.reach === "all" ? "none" : "flex";
+    setDepth();
   }
   function raise(up: boolean): void {
     card.style.display = up ? "block" : "none"; // (the window takes its place or leaves it by this, `panelShell`)

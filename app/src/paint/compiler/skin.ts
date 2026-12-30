@@ -459,10 +459,14 @@ export function reliefOf(s: Skin): Float32Array {
 
 const smooth = (t: number): number => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 
-/** How much paint each corner takes when only the raised (`side` 1) or only the hollow (-1) places are painted; `picky` 0..1 leaves all but the most marked. */
-export function reachOf(relief: Float32Array, side: 1 | -1, picky: number): Float32Array {
-  const from = -0.1 + 0.7 * picky;
-  return relief.map((v) => smooth((side * v - from) / 0.3));
+/**
+ * How much paint each corner takes by how high it stands. `bias` -1..1: nothing at 0 (every place alike), towards 1 the raised places take it and the hollows fade out, towards -1
+ * the other way about. `soft` 0..1 is how gradually it fades from the one to the other (the brush's own soft edge).
+ */
+export function reachOf(relief: Float32Array, bias: number, soft: number): Float32Array {
+  const far = Math.abs(bias), k = Math.min(1, 1.6 * far), middle = 0.35 + 0.35 * far, wide = 0.03 + 0.47 * soft;
+  // (most of a body is nearly flat: its small rises and dips are opened out, so that they are told apart)
+  return relief.map((v) => 1 - k * (1 - smooth((0.5 + 0.5 * Math.sign(bias * v) * Math.sqrt(Math.abs(v)) - (middle - wide)) / (2 * wide))));
 }
 
 const towards = (C: Uint8Array, i: number, colour: Rgb, a: number): void => { for (let k = 0; k < 3; k++) C[3 * i + k] = Math.round(C[3 * i + k]! + (colour[k]! - C[3 * i + k]!) * a); };

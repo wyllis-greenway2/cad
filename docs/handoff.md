@@ -12966,3 +12966,7 @@ Checked in headless Chromium (`in_3990`): a paint stroke with the card forced on
 ## Handoff 3525 — 2026-12-30
 
 `in_3992`: on the statue, headless: "Preparing paint…" at about 20 ms, first entry about 2.4 s, later ones 0.2 to 0.5 s; leaving with nothing painted looks as before entering. Fixed a grey fringe round painted areas outside paint mode. No page errors. The statue outside paint mode draws near white there, before paint is ever opened.
+
+## Handoff 3526 — 2026-12-30
+
+`in_3993`: Everywhere/Raised/Hollows and "Only the most" are one "Low / High" slider (middle: all alike); Soft edge sets how gradual the fade over depth is. Typecheck only; not run. Still open: entry time on the person's own computer.

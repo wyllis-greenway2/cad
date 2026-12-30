@@ -247,9 +247,9 @@ export function createPaint(host: PaintHost) {
   /** What the brush may paint: null, everywhere. */
   function reach(): Float32Array | null {
     const c = palette.choice;
-    if (c.reach === "all") return null;
-    const key = `${c.reach} ${c.picky}`;
-    if (mask?.key !== key || mask.skin !== job!.skin) mask = { key, skin: job!.skin, of: reachOf(shape(), c.reach === "raised" ? 1 : -1, c.picky) };
+    if (!c.depth) return null;
+    const key = `${c.depth} ${c.soft}`;
+    if (mask?.key !== key || mask.skin !== job!.skin) mask = { key, skin: job!.skin, of: reachOf(shape(), c.depth, c.soft) };
     return mask.of;
   }
   /** Something done to the whole body at once, one step of Undo. */
@@ -304,7 +304,7 @@ export function createPaint(host: PaintHost) {
           const radius = radiusAt(hit.at), n = 3 * hit.corner;
           u.ringAt!.value.set(...hit.at); u.ringNormal!.value.set(skin.N[n]!, skin.N[n + 1]!, skin.N[n + 2]!);
           u.ringRadius!.value = radius; u.ringWidth!.value = radius * Math.max(0.03, Math.min(0.2, 2.5 / c.size));
-          u.ringFill!.value.set(...linear(c.colour)); u.ringSoft!.value = c.soft; u.ringFilled!.value = !stroke && !live && c.tool === "spray" && c.reach === "all" ? Math.min(0.45, c.strength) : 0;
+          u.ringFill!.value.set(...linear(c.colour)); u.ringSoft!.value = c.soft; u.ringFilled!.value = !stroke && !live && c.tool === "spray" && !c.depth ? Math.min(0.45, c.strength) : 0;
         }
         if (touched.size) host.recolour(touched, skin.C); // (what the processor's circle had coloured is taken back)
         host.redraw();
