@@ -13140,3 +13140,7 @@ design has yet gone from a plate into the app or onto a machine. Nothing decided
 ## Handoff 3566 — 2026-12-30
 
 `in_4035`, `dec_scan_views`: **⋯ → Scan Part → Views to 3D model**, new, in `app/src/scanviews/` (README there). Typecheck, i18n, words pass; **never run in a browser and the solid never computed**, no tests. `check_layers` reports two problems that are not this folder's (`shared/memory.ts`, `ui/sculptbar.ts`). Next: the owner tries it with a front and side picture.
+
+## Handoff 3567 — 2026-12-30
+
+`in_4036`: point matching run on the statue in headless Chromium (software drawing). A dotted test picture lands its three dots on the three spots; drag turns the view with the numbers following; Undo point and right click work; Set took 0.6 s; no page errors. **Fixed from the run:** triangle edges washed the sticker teal when tiny (now none under 5 px a triangle); the hollow/ridge effect broke up into facets and bleached the nose (removed, the side light stays, preview brighter); the numbers covered their features (now a small ring and a number beside). Open: the edges show only zoomed close; a sticker carries its picture's background. Not tried: Detail Fine/Finest, save and reload.

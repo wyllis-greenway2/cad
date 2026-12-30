@@ -812,23 +812,19 @@ void main() {
   vec3 facing = normalize(n) * (gl_FrontFacing ? 1.0 : -1.0);
   float flatly = 0.45 + 0.55 * abs(facing.z), sideways = 0.2 + 0.85 * max(0.0, dot(facing, normalize(vec3(-0.6, 0.55, 0.58))));
   vec3 colour = mix(c, bare, see) * mix(flatly, sideways, min(1.0, 2.0 * see));
-  // (round what is about to go on, the body's own shape is put over the paint: a low light from one side shades it, hollows darken and ridges lighten, and the triangles' edges show)
+  // (round what is about to go on, the body's own shape is put over the paint: a low light from one side shades it, and the triangles' edges show)
   if (wireRadius > 0.0) {
     float near = 1.0 - smoothstep(0.85, 1.0, distance(place, wireAt) / wireRadius);
     if (near > 0.0) {
       float low = max(0.0, dot(facing, normalize(vec3(-0.75, 0.6, 0.28))));
-      // (how the surface bends, per mm, from how the normal turns from one pixel to the next: above 0 a ridge, below a hollow)
-      vec3 px = dFdx(place), py = dFdy(place), out_ = normalize(faces);
-      float bend = (dot(dFdx(out_), px) + dot(dFdy(out_), py)) / max(dot(px, px) + dot(py, py), 1e-8);
-      float crease = clamp(bend * 1.5, -1.0, 1.0);
-      vec3 shaped = colour * (0.3 + 1.1 * low) * (1.0 + min(crease, 0.0) * 0.7) + vec3(max(crease, 0.0) * 0.25);
+      vec3 shaped = colour * (0.55 + 0.75 * low);
       colour = mix(colour, shaped, near);
-      // (the edges a pixel or so wide, light on dark paint and dark on light; fainter where the triangles are only a few pixels across, so they never close over it)
+      // (the edges a pixel or so wide, light on dark paint and dark on light; none where the triangles are only a few pixels across, so they never close over it)
       vec3 corners = vec3(1.0 - on.x - on.y, on.x, on.y), wide = fwidth(corners);
       vec3 off = smoothstep(vec3(0.0), wide * 1.3, corners);
       float across = 1.0 / max(max(wide.x, wide.y), max(wide.z, 1e-4));
       vec3 line = dot(colour, vec3(0.21, 0.72, 0.07)) > 0.18 ? vec3(0.0, 0.12, 0.1) : vec3(0.2, 1.0, 0.85);
-      colour = mix(colour, line, near * (1.0 - min(off.x, min(off.y, off.z))) * clamp(across / 12.0, 0.3, 0.8));
+      colour = mix(colour, line, near * (1.0 - min(off.x, min(off.y, off.z))) * 0.75 * smoothstep(5.0, 14.0, across)); // (under a few pixels a triangle they would be a wash of their own colour)
     }
   }
   if (ringRadius > 0.0) {
