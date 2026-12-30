@@ -341,21 +341,38 @@ export function reshape(s: Skin, g: Grab, radius: number, warp: Warp): void {
 }
 
 /** Each corner under the brush takes some of the mean of its neighbours. */
-export function blend(s: Skin, p: Patch, strength: number, soft: number): void {
-  const before = new Map<number, Rgb>(), C = s.C;
-  const was = (i: number): Rgb => before.get(i) ?? [C[3 * i]!, C[3 * i + 1]!, C[3 * i + 2]!];
-  for (let pass = 0; pass < 3; pass++) {
-    const next: Rgb[] = [];
-    for (let n = 0; n < p.ids.length; n++) {
-      const i = p.ids[n]!, mean: Rgb = [0, 0, 0];
-      for (let k = s.start[i]!; k < s.start[i + 1]!; k++) { const c = was(s.near[k]!); mean[0] += c[0]; mean[1] += c[1]; mean[2] += c[2]; }
-      const a = strength * falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft), count = s.start[i + 1]! - s.start[i]!;
-      next.push(was(i).map((v, k) => v + (mean[k]! / count - v) * a) as Rgb);
-    }
-    for (let n = 0; n < p.ids.length; n++) before.set(p.ids[n]!, next[n]!);
+export function blend(s: Skin, p: Patch, strength: number, soft: number, passes: number): void {
+  const { C, start, near } = s, { ids } = p, count = ids.length;
+  // where each corner stands in the patch, one more than its number there (none: it is outside, and keeps its colour)
+  const place = new Int32Array(C.length / 3), much = new Float32Array(count);
+  let was = new Float32Array(3 * count), next = new Float32Array(3 * count);
+  for (let n = 0; n < count; n++) {
+    const i = ids[n]!;
+    place[i] = n + 1;
+    much[n] = strength * falloff(Math.hypot(p.x[n]!, p.y[n]!) / p.radius, soft);
+    for (let k = 0; k < 3; k++) was[3 * n + k] = C[3 * i + k]!;
   }
-  for (const [i, c] of before) C.set(c.map(Math.round), 3 * i);
+  for (let pass = 0; pass < passes; pass++) {
+    for (let n = 0; n < count; n++) {
+      const i = ids[n]!, from = start[i]!, to = start[i + 1]!;
+      let r = 0, g = 0, b = 0;
+      for (let k = from; k < to; k++) {
+        const j = near[k]!, m = place[j]! - 1;
+        if (m < 0) { r += C[3 * j]!; g += C[3 * j + 1]!; b += C[3 * j + 2]!; }
+        else { r += was[3 * m]!; g += was[3 * m + 1]!; b += was[3 * m + 2]!; }
+      }
+      const a = to > from ? much[n]! : 0, q = 3 * n;
+      next[q] = was[q]! + (r / (to - from || 1) - was[q]!) * a;
+      next[q + 1] = was[q + 1]! + (g / (to - from || 1) - was[q + 1]!) * a;
+      next[q + 2] = was[q + 2]! + (b / (to - from || 1) - was[q + 2]!) * a;
+    }
+    [was, next] = [next, was];
+  }
+  for (let n = 0; n < count; n++) for (let k = 0; k < 3; k++) C[3 * ids[n]! + k] = Math.round(was[3 * n + k]!);
 }
+
+/** How many passes of averaging a dab of the blend makes, at this much spread (0 to 1). */
+export const passesOf = (spread: number): number => 1 + Math.round(47 * spread * spread);
 
 // ---------- stretch: the paint is taken hold of and drawn along the surface ----------
 

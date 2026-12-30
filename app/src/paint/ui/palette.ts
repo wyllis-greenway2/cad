@@ -20,6 +20,8 @@ export interface Choice {
   soft: number;
   /** passing again adds more, as an airbrush does */
   build: boolean;
+  /** how far the blend smears, 0 to 1: how many times over each dab averages a corner with its neighbours */
+  spread: number;
   /** how far the sticker is turned, radians anticlockwise */
   angle: number;
 }
@@ -39,7 +41,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
   // (each tool keeps its own strength and edge: a sticker goes on in full colour with a clean rim)
   const worked: Record<PaintTool, [strength: number, soft: number]> = { spray: [0.8, 0.4], sticker: [1, 0.06], cage: [1, 0], stretch: [1, 0], blend: [0.6, 0.5], pick: [1, 0] };
   const choice: Choice = {
-    tool: "spray", colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, reach: "all", picky: 0.3,
+    tool: "spray", colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, reach: "all", picky: 0.3, spread: 0.35,
     get strength() { return worked[this.tool][0]; }, set strength(v) { worked[this.tool][0] = v; },
     get soft() { return worked[this.tool][1]; }, set soft(v) { worked[this.tool][1] = v; },
   };
@@ -98,6 +100,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     return [reach, b] as const;
   });
   const [pickyBox, setPicky] = slider("Only the most", 0, 100, () => choice.picky * 100, (v) => { choice.picky = v / 100; }); // i18n:ok experimental paint tool
+  const [spreadBox, setSpread] = slider("Spread", 0, 100, () => choice.spread * 100, (v) => { choice.spread = v / 100; }); // i18n:ok experimental paint tool
   const effects = ([["fill", "Fill"], ["age", "Age"], ["light", "Top light"], ["fade", "Height fade"]] as [Effect, string][]).map(([which, name]) => { // i18n:ok experimental paint tool
     const b = textButton(name, {});
     onPress(b, () => say.effect(which));
@@ -171,7 +174,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     row(...brushes),
     row(now, ...SWATCHES.map(swatch), own),
     recentRow,
-    row(...sliders.map(([box]) => box)),
+    row(...sliders.map(([box]) => box), spreadBox),
     heading("Paint on"), // i18n:ok experimental paint tool
     row(...reaches.map(([, b]) => b)),
     row(pickyBox),
@@ -193,6 +196,8 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     own.value = hex(choice.colour);
     for (const [, set] of sliders) set();
     for (const [reach, b] of reaches) { const on = reach === choice.reach; b.setAttribute("aria-pressed", String(on)); b.style.outline = on ? `2px solid ${C.teal}` : "none"; }
+    setSpread();
+    spreadBox.style.display = choice.tool === "blend" ? "flex" : "none";
     setPicky();
     pickyBox.style.display = choice.reach === "all" ? "none" : "flex";
   }

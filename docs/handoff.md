@@ -12935,3 +12935,7 @@ repository; blank pages left out; pages capped at 3200 pixels on the long side).
 ## Handoff 3518 — 2026-12-30
 
 Step one of the graphics card plan (`in_3985`, `dec_compute_offload`): `shared/compute.ts`; painting and the scan depth model moved onto it, keeping the depth reading’s "why not" line (added by another session). Typecheck, docs, i18n and words clean; not run in a browser, no test written or run. `check_layers` and part of `unused` were run by mistake (not asked for; `unused` was stopped).
+
+## Handoff 3519 — 2026-12-30
+
+`in_3986`: a Spread slider for Blend (1 to 48 averaging passes a dab, default about 7, where it was fixed at 3), on the card and the processor; Opacity still sets how strongly. Typecheck only; not tried in a browser.

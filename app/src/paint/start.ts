@@ -8,7 +8,7 @@ import { sculptTarget } from "../interaction/sculpt.ts";
 import { basis, projector, type Camera } from "../interaction/camera.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
-import { age, around, blend, cageWarp, drawOut, fill, grab, heightFade, hitSkin, lay, paste, patchAt, reachOf, reliefOf, reshape, skinOf, spray, topLight, treeOf, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
+import { age, around, blend, passesOf, cageWarp, drawOut, fill, grab, heightFade, hitSkin, lay, paste, patchAt, reachOf, reliefOf, reshape, skinOf, spray, topLight, treeOf, type Grab, type Hit, type Patch, type Rgb as Colour, type Skin, type Stamp, type V3 } from "./compiler/skin.ts";
 import { createHandles } from "./ui/handles.ts";
 import { createGpuBrush, type Dab, type GpuBrush } from "./ui/gpu.ts";
 import { cardFailed } from "../shared/compute.ts";
@@ -473,14 +473,14 @@ export function createPaint(host: PaintHost) {
       const n = 3 * hit.corner, N = job!.skin.N;
       const d: Dab = { at: hit.at, normal: [N[n]!, N[n + 1]!, N[n + 2]!], radius: radiusAt(hit.at), soft: c.soft };
       if (s.card === "spray") card.brush.spray(d, c.build);
-      else card.material.uniforms.colourMap!.value = card.brush.blend(d, c.strength);
+      else card.material.uniforms.colourMap!.value = card.brush.blend(d, c.strength, passesOf(c.spread));
       host.redraw();
       return;
     }
     const p = around(job!.skin, hit, radiusAt(hit.at));
     note(s, p.ids);
     if (c.tool === "spray") lay(job!.skin.C, p, s.before, s.cover, c.colour, c.strength, c.soft, c.build, reach());
-    else if (c.tool === "blend") blend(job!.skin, p, c.strength, c.soft);
+    else if (c.tool === "blend") blend(job!.skin, p, c.strength, c.soft, passesOf(c.spread));
     host.recolour(p.ids, job!.skin.C);
   }
   function finish(keep: boolean): void {

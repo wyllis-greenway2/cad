@@ -81,7 +81,7 @@ export interface GpuBrush {
   spray(dab: Dab, build: boolean): void;
   /** the colours (three bytes a corner) are taken up; what the blend makes of them is `colours()` */
   beginBlend(C: Uint8Array): THREE.Texture;
-  blend(dab: Dab, strength: number): THREE.Texture;
+  blend(dab: Dab, strength: number, passes: number): THREE.Texture;
   /** four bytes a corner, read back from the card; null when the card has been lost */
   read(what: "cover" | "colours"): Uint8Array | null;
   dispose(): void;
@@ -106,7 +106,7 @@ function passes(brush: GpuBrush, s: GpuSurface): boolean {
   if (!covered || covered[0]! < 250 || covered[4 * far]! > 5) return false;
   const C = new Uint8Array(s.P.length).fill(100);
   brush.beginBlend(C);
-  brush.blend(dab, 1);
+  brush.blend(dab, 1, 3);
   const colours = brush.read("colours");
   brush.beginSpray();
   return !!colours && Math.abs(colours[0]! - 100) <= 2 && Math.abs(colours[4 * far]! - 100) <= 2 && !faulty(brush);
@@ -192,10 +192,10 @@ function build(renderer: THREE.WebGLRenderer, s: GpuSurface, count: number, high
       run(colA, copyPass);
       return colA.texture;
     },
-    blend(d, strength): THREE.Texture {
+    blend(d, strength, passes): THREE.Texture {
       aim(d);
       blendPass.uniforms.strength!.value = strength;
-      for (let pass = 0; pass < 3; pass++) {
+      for (let pass = 0; pass < passes; pass++) {
         blendPass.uniforms.now!.value = colA.texture;
         run(colB, blendPass);
         [colA, colB] = [colB, colA];
