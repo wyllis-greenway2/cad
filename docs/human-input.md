@@ -17105,3 +17105,9 @@ About the video scan (the message ends where it was cut off).
 With a screenshot: "The scan failed: this mesh is not a closed solid: 38 edges are shared by more than two triangles. [...]"
 
 > The last thing I tried to scan says this
+
+## in_3981 — 2026-12-30 — question
+
+About using the graphics card across the app.
+
+> Okay we have a bunch of things that should probably use a graphics card, like our scan to part stuff, and painting meshes, and potentially our sculpt tool and potentially just regular cad stuff too, how can we know when we should use a graphics card for what, what the user has available to use, and how to attempt to use it in a way that doesn't fail and falls back to cores if we cannot? Should this be like a centralized system or distributed? how should we make all our different processes know about and use it? What needs to be modified to plug into it now? and how can we code future things to work with it?

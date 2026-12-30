@@ -12913,3 +12913,7 @@ Compared three plates from each of six book PDFs sent in chat (`docs/catalog/ren
 ## Handoff 3513 — 2026-12-30
 
 `in_3980`: scanned models were refused as not closed: the surface nets of `fit/carve.py` share an edge between four triangles where the carved cells touch only along an edge. `join_corners` fills those touches first. Second mug scan: 0 such edges in the rough and final meshes (43 and 75 before). **Not run:** adding the rebuilt model in the app. No tests.
+
+## Handoff 3514 — 2026-12-30
+
+Graphics card use asked about (`in_3981`): answered, recorded as `q_compute_offload` (open, not approved). No code changed, nothing run.
