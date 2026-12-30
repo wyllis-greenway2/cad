@@ -17017,3 +17017,8 @@ Asked when paint mode feels slow: while painting.
 About the video scan.
 
 > okay should we wire it up so that the phone can scan and then it directly build the part in the app? Can we also make the link to the scanning page now just actually use a real page in the app and not open a new tab. Can we reuse some of our css we already have in the app to integrate it into normal syling as much as possible. Also do we need to ask the paper size? Also we already have a report sending tool in the app so we should probably get rid of the one in the scanning app page.
+
+## in_3964 — 2026-12-30 — directive
+Sent with a zip of 57 photos of carvings (not kept in the repository).
+
+> Okay now can you try with a bunch of these images to stress test it and see if you can find any ways to improve it until it makes impressions that look as close as possible to all these carvings?

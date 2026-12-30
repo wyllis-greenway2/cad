@@ -7364,7 +7364,6 @@ export const TR: Record<string, string> = {
   "Sharp detail": "Keskin ayrıntı",
   "Carved lines": "Oyma çizgileri",
   "Sharpening the detail": "Ayrıntı keskinleştiriliyor",
-  "Sharpening the detail: close-up {0} of {1}.": "Ayrıntı keskinleştiriliyor: yakın çekim {0}/{1}.",
   "Add the last scan": "Son taramayı ekle",
   "Ready": "Hazır",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "Basılı bir sayfayı sert kartona yapıştırın. Ekran döndürmeyi kilitleyin. Kartonu döndürün.",

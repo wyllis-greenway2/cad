@@ -7364,7 +7364,6 @@ export const FI: Record<string, string> = {
   "Sharp detail": "Terävät yksityiskohdat",
   "Carved lines": "Kaiverretut viivat",
   "Sharpening the detail": "Terävöitetään yksityiskohtia",
-  "Sharpening the detail: close-up {0} of {1}.": "Terävöitetään yksityiskohtia: lähikuva {0}/{1}.",
   "Add the last scan": "Lisää viimeisin skannaus",
   "Ready": "Valmis",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "Teippaa painettu sivu jäykälle pahville. Lukitse näytön kierto. Kierrä pahvia.",

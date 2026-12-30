@@ -1,4 +1,4 @@
-// Throwaway (dec_scan3d): a photo through the app's own surface and mesh code. `ask`: the model's input; `make`: the mesh from the reading.
+// Throwaway (dec_scan3d), as the app's code was before the close-ups were taken out (its close-up way no longer compiles): a photo through the app's own surface and mesh code. `ask`: the model's input; `make`: the mesh from the reading.
 import { readFileSync, writeFileSync } from "node:fs";
 import { reliefOf, panelMesh, blur, type Relief, type Pixels } from "../../app/src/scan3d/compiler/relief.ts";
 import { inputOf, closeUps, resized, fineShape } from "../../app/src/scan3d/compiler/depth.ts";

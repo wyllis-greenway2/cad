@@ -7364,7 +7364,6 @@ export const BN: Record<string, string> = {
   "Sharp detail": "তীক্ষ্ণ খুঁটিনাটি",
   "Carved lines": "খোদাই রেখা",
   "Sharpening the detail": "খুঁটিনাটি তীক্ষ্ণ করা হচ্ছে",
-  "Sharpening the detail: close-up {0} of {1}.": "খুঁটিনাটি তীক্ষ্ণ করা হচ্ছে: কাছের ছবি {0}/{1}।",
   "Add the last scan": "শেষ স্ক্যানটি যোগ করুন",
   "Ready": "প্রস্তুত",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "ছাপা পাতা শক্ত কার্ডে সাঁটুন। স্ক্রিন ঘোরা বন্ধ করুন। কার্ডটি ঘোরান।",

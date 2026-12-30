@@ -7364,7 +7364,6 @@ export const KO: Record<string, string> = {
   "Sharp detail": "선명한 세부",
   "Carved lines": "새김선",
   "Sharpening the detail": "세부를 선명하게 하는 중",
-  "Sharpening the detail: close-up {0} of {1}.": "세부를 선명하게 하는 중: 확대 {0}/{1}.",
   "Add the last scan": "마지막 스캔 추가",
   "Ready": "준비됨",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "인쇄물을 두꺼운 판지에 붙이세요. 화면 회전을 잠그고 판지를 돌리세요.",

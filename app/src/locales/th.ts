@@ -7364,7 +7364,6 @@ export const TH: Record<string, string> = {
   "Sharp detail": "รายละเอียดคมชัด",
   "Carved lines": "เส้นแกะสลัก",
   "Sharpening the detail": "กำลังเพิ่มความคมของรายละเอียด",
-  "Sharpening the detail: close-up {0} of {1}.": "กำลังเพิ่มความคมของรายละเอียด: ภาพใกล้ {0} จาก {1}",
   "Add the last scan": "เพิ่มสแกนล่าสุด",
   "Ready": "พร้อม",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "ติดกระดาษพิมพ์บนกระดาษแข็ง ล็อกการหมุนจอ แล้วหมุนกระดาษแข็ง",

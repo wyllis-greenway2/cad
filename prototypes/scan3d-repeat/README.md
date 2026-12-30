@@ -68,3 +68,8 @@ loses a little in flowers and leaves, 518 more (AI's eye).
 feathers, scales and veins do not. Sharp detail (close-ups) sharpens petals and leaf edges. Cutting the photo's thin dark lines brings feathers
 and scales back, speckled; gentler, specks taken out and kept off the flat ground, with Sharp detail, was best (AI's eye). Three times the
 triangles changed little. All the meshes were closed (no unpaired edge).
+
+**Stress test** (`stress.ts`, `stress.py`, `stress_show.py`; 57 of the user's carvings). All meshed closed. The automatic background cut threw
+away most of the carving on 5 dark photos. One larger reading (1288) was as sharp as the ten close-ups or sharper, about half their time, and
+did not tear shapes (the close-ups hollowed grape clusters). A mirrored second reading and an input with its contrast evened changed nothing to
+the eye. 1288 by 1288 took 4 GB, so the larger reading is capped by its number of points. (`stress.ts` now runs the app's one larger reading.)

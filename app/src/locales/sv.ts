@@ -7364,7 +7364,6 @@ export const SV: Record<string, string> = {
   "Sharp detail": "Skarpa detaljer",
   "Carved lines": "Skurna linjer",
   "Sharpening the detail": "Skärper detaljerna",
-  "Sharpening the detail: close-up {0} of {1}.": "Skärper detaljerna: närbild {0} av {1}.",
   "Add the last scan": "Lägg till senaste skanningen",
   "Ready": "Klar",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "Tejpa ett tryckt blad på styv kartong. Lås skärmrotationen. Vrid kartongen.",

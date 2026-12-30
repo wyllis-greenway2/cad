@@ -7364,7 +7364,6 @@ export const CS: Record<string, string> = {
   "Sharp detail": "Ostré detaily",
   "Carved lines": "Vyřezávané linky",
   "Sharpening the detail": "Zaostřování detailů",
-  "Sharpening the detail: close-up {0} of {1}.": "Zaostřování detailů: záběr zblízka {0} z {1}.",
   "Add the last scan": "Přidat poslední sken",
   "Ready": "Hotovo",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "Přilepte potištěný list na tvrdý karton. Zamkněte otáčení obrazovky. Otáčejte kartonem.",

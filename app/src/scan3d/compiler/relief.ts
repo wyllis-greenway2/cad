@@ -41,10 +41,34 @@ export function findPanel({ data, w, h }: Pixels): Found {
   if (best.length < n * 0.05) return { box: [0, 0, w, h], mask: new Uint8Array(n).fill(1) }; // (no plain background: the whole picture)
   let x0 = w, y0 = h, x1 = 0, y1 = 0;
   for (const i of best) { const x = i % w, y = (i / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  const bw = x1 - x0 + 1, bh = y1 - y0 + 1, mask = new Uint8Array(bw * bh);
+  const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+  // carving left outside means the "background" was the wood round it (a dark photo): nothing is cut then
+  if (leftOut(data, w, h, [x0, y0, bw, bh]) > LEFT_OUT) return { box: [0, 0, w, h], mask: new Uint8Array(n).fill(1) };
+  const mask = new Uint8Array(bw * bh);
   if (best.length > bw * bh * 0.96) mask.fill(1); // (a rectangle, but for a ragged edge)
   else for (const i of best) mask[(((i / w) | 0) - y0) * bw + (i % w) - x0] = 1;
   return { box: [x0, y0, bw, bh], mask };
+}
+
+// how much of the photo's busy parts a cut may leave outside it
+const LEFT_OUT = 0.06;
+/** The share of the photo's busy patches (as busy as most within the box, or near it) that lie wholly outside the box. */
+function leftOut(data: Uint8ClampedArray, w: number, h: number, [bx, by, bw, bh]: Found["box"]): number {
+  const side = Math.ceil(Math.max(w, h) / 64), busy: number[] = [], within: boolean[] = [];
+  const grey = (p: number): number => 0.2 * data[p]! + 0.7 * data[p + 1]! + 0.1 * data[p + 2]!;
+  for (let y0 = 0; y0 + side <= h; y0 += side) for (let x0 = 0; x0 + side <= w; x0 += side) {
+    let sum = 0, count = 0;
+    for (let y = y0; y < y0 + side - 1; y += 2) for (let x = x0; x < x0 + side - 1; x += 2) {
+      const p = 4 * (y * w + x);
+      sum += Math.abs(grey(p) - grey(p + 4)) + Math.abs(grey(p) - grey(p + 4 * w)); count++;
+    }
+    busy.push(sum / Math.max(1, count));
+    within.push(x0 + side > bx - side && x0 < bx + bw + side && y0 + side > by - side && y0 < by + bh + side);
+  }
+  const inner = busy.filter((_, k) => within[k]).sort((a, b) => a - b), usual = inner[inner.length >> 1] ?? 0;
+  let all = 0, out = 0;
+  busy.forEach((v, k) => { if (v > 0.6 * usual && v > 3) { all++; if (!within[k]) out++; } });
+  return out / Math.max(1, all);
 }
 
 /** The mean over a square of side 2r+1 round each point (the edge's value carried on past the edge). */

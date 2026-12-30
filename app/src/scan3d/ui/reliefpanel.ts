@@ -74,7 +74,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   const filter = (label: string) => slider(label, 0, 100, 5, percent, () => changed());
   const edges = filter(t("Smooth features")), ground = filter(t("Flat background")), crisp = filter(t("Crisp cuts")), even = filter(t("Even depth"));
   const sharper = slider(t("Sharp detail"), 0, 200, 10, percent, () => say.sharp(sharper.now() / 100));
-  sharper.set(0);
+  sharper.set(100);
   const lines = slider(t("Carved lines"), 0, 200, 10, percent, () => say.carved(lines.now() / 100));
   lines.set(0);
   const filtersNow = (): Filters => ({ edges: edges.now() / 100, ground: ground.now() / 100, crisp: crisp.now() / 100, even: even.now() / 100 });

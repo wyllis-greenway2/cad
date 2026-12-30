@@ -7364,7 +7364,6 @@ export const HI: Record<string, string> = {
   "Sharp detail": "तीखी बारीकी",
   "Carved lines": "नक्काशी की रेखाएँ",
   "Sharpening the detail": "बारीकी निखारी जा रही है",
-  "Sharpening the detail: close-up {0} of {1}.": "बारीकी निखारी जा रही है: क्लोज़-अप {0}/{1}।",
   "Add the last scan": "पिछला स्कैन जोड़ें",
   "Ready": "तैयार",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "छपा पन्ना सख्त गत्ते पर चिपकाएँ। स्क्रीन रोटेशन लॉक करें। गत्ता घुमाएँ।",

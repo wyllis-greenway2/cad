@@ -7364,7 +7364,6 @@ export const ZH: Record<string, string> = {
   "Sharp detail": "清晰细节",
   "Carved lines": "刻线",
   "Sharpening the detail": "正在锐化细节",
-  "Sharpening the detail: close-up {0} of {1}.": "正在锐化细节：特写 {0}/{1}。",
   "Add the last scan": "添加上次扫描",
   "Ready": "准备好了",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "将印刷纸贴在硬纸板上。锁定屏幕旋转。转动纸板。",

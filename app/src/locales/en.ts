@@ -7364,7 +7364,6 @@ export const EN: readonly string[] = [
   "Sharp detail",
   "Carved lines",
   "Sharpening the detail",
-  "Sharpening the detail: close-up {0} of {1}.",
   "Add the last scan",
   "Ready",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.",

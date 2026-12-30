@@ -7364,7 +7364,6 @@ export const NL: Record<string, string> = {
   "Sharp detail": "Scherp detail",
   "Carved lines": "Gesneden lijnen",
   "Sharpening the detail": "Detail wordt verscherpt",
-  "Sharpening the detail: close-up {0} of {1}.": "Detail wordt verscherpt: close-up {0} van {1}.",
   "Add the last scan": "Laatste scan toevoegen",
   "Ready": "Klaar",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "Plak een bedrukt vel op stevig karton. Vergrendel schermrotatie. Draai het karton.",

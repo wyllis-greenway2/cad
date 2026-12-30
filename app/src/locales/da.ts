@@ -7364,7 +7364,6 @@ export const DA: Record<string, string> = {
   "Sharp detail": "Skarpe detaljer",
   "Carved lines": "Udskårne linjer",
   "Sharpening the detail": "Skærper detaljerne",
-  "Sharpening the detail: close-up {0} of {1}.": "Skærper detaljerne: nærbillede {0} af {1}.",
   "Add the last scan": "Tilføj den seneste scanning",
   "Ready": "Klar",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "Tape et trykt ark på stift karton. Lås skærmrotation. Drej kartonet.",

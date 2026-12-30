@@ -7364,7 +7364,6 @@ export const JA: Record<string, string> = {
   "Sharp detail": "くっきりした細部",
   "Carved lines": "彫り線",
   "Sharpening the detail": "細部を鮮明にしています",
-  "Sharpening the detail: close-up {0} of {1}.": "細部を鮮明にしています: 拡大 {0}/{1}。",
   "Add the last scan": "前回のスキャンを追加",
   "Ready": "準備完了",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "印刷した紙を厚紙に貼る。画面の回転をロックし、厚紙を回す。",

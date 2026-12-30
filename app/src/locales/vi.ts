@@ -7364,7 +7364,6 @@ export const VI: Record<string, string> = {
   "Sharp detail": "Chi tiết sắc nét",
   "Carved lines": "Đường khắc",
   "Sharpening the detail": "Đang làm nét chi tiết",
-  "Sharpening the detail: close-up {0} of {1}.": "Đang làm nét chi tiết: ảnh cận {0}/{1}.",
   "Add the last scan": "Thêm lần quét gần nhất",
   "Ready": "Sẵn sàng",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "Dán trang in lên bìa cứng. Khóa xoay màn hình. Xoay tấm bìa.",

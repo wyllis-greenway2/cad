@@ -7364,7 +7364,6 @@ export const ES: Record<string, string> = {
   "Sharp detail": "Detalle nítido",
   "Carved lines": "Líneas talladas",
   "Sharpening the detail": "Afinando el detalle",
-  "Sharpening the detail: close-up {0} of {1}.": "Afinando el detalle: primer plano {0} de {1}.",
   "Add the last scan": "Añadir el último escaneo",
   "Ready": "Listo",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "Pega una hoja impresa en un cartón rígido. Bloquea la rotación. Gira el cartón.",

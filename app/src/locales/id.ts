@@ -7364,7 +7364,6 @@ export const ID: Record<string, string> = {
   "Sharp detail": "Detail tajam",
   "Carved lines": "Garis ukiran",
   "Sharpening the detail": "Menajamkan detail",
-  "Sharpening the detail: close-up {0} of {1}.": "Menajamkan detail: bidikan dekat {0} dari {1}.",
   "Add the last scan": "Tambahkan pindaian terakhir",
   "Ready": "Siap",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "Rekatkan halaman cetak pada karton kaku. Kunci rotasi layar. Putar kartonnya.",

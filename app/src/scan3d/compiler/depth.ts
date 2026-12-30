@@ -22,16 +22,13 @@ export function inputOf(picture: Pixels, [bx, by, bw, bh]: Found["box"], long: n
   return { data, w, h };
 }
 
-// Close-ups (`dec_scan3d`): the model, given the whole panel, rounds its grooves off; given a part of it, it reads them. Each close-up is set
-// to the whole reading's scale and only what of it is finer than the whole's is taken, so the broad shape stays the whole's.
+// Sharpening (`dec_scan3d`): the model rounds grooves off at the size it first reads; read again larger, it finds them. The larger reading is
+// set to the first one's scale and only what of it is finer is taken, so the broad shape stays the first's.
 
-/** The close-ups of a panel `w` by `h`: squares a third of its longer side, half over one another, as boxes within it. */
-export function closeUps(w: number, h: number): [number, number, number, number][] {
-  const size = closeUpSide(w, h), step = Math.round(size / 2);
-  const spots = (n: number): number[] => [...new Set(Array.from({ length: Math.ceil(Math.max(1, n - step) / step) }, (_, i) => Math.min(i * step, Math.max(0, n - size))))];
-  return spots(h).flatMap((y) => spots(w).map((x): [number, number, number, number] => [x, y, Math.min(size, w - x), Math.min(size, h - y)]));
-}
-const closeUpSide = (w: number, h: number): number => Math.max(56, Math.round(Math.max(w, h) / 3));
+// the larger reading's longer side at most, and its points at most (more take memory a browser may not have: about 1.6 GB at this)
+const LARGE = 1288, POINTS = 940_000;
+/** The longer side of the larger reading of a panel `w` by `h`. */
+export const largeSide = (w: number, h: number): number => Math.min(LARGE, Math.round(Math.sqrt((POINTS * Math.max(w, h)) / Math.min(w, h))));
 
 /** `d` at `w` by `h` points. */
 export function resized(d: Depth, w: number, h: number): Depth {
@@ -44,27 +41,16 @@ export function resized(d: Depth, w: number, h: number): Depth {
   return { data, w, h };
 }
 
-/** The fine shape the close-ups add to the whole reading (given at the panel's own size), taken in one at a time and blended where they overlap. */
-export function fineShape(whole: Depth): { add(box: [number, number, number, number], reading: Depth): void; done(): Float32Array } {
-  const { w, h } = whole, sum = new Float32Array(w * h), weight = new Float32Array(w * h), r = Math.round(closeUpSide(w, h) / 24);
-  return {
-    add([bx, by, bw, bh], reading) {
-      const close = resized(reading, bw, bh).data, under = new Float32Array(bw * bh);
-      for (let j = 0; j < bh; j++) under.set(whole.data.subarray((by + j) * w + bx, (by + j) * w + bx + bw), j * bw);
-      // (the scale and level that bring the close-up nearest to the whole, by least squares)
-      let mc = 0, mu = 0, cc = 0, cu = 0;
-      for (let i = 0; i < close.length; i++) { mc += close[i]!; mu += under[i]!; }
-      mc /= close.length; mu /= close.length;
-      for (let i = 0; i < close.length; i++) { const c = close[i]! - mc; cc += c * c; cu += c * (under[i]! - mu); }
-      const scale = cc > 0 ? cu / cc : 0;
-      const apart = close.map((c, i) => mu + scale * (c - mc) - under[i]!);
-      const broad = blur(blur(blur(apart, bw, bh, r), bw, bh, r), bw, bh, r);
-      const fall = (k: number, n: number): number => 0.5 - 0.5 * Math.cos((2 * Math.PI * (k + 1)) / (n + 1));
-      for (let j = 0; j < bh; j++) for (let i = 0; i < bw; i++) {
-        const at = (by + j) * w + bx + i, k = j * bw + i, share = fall(i, bw) * fall(j, bh) + 1e-4;
-        sum[at] = sum[at]! + share * (apart[k]! - broad[k]!); weight[at] = weight[at]! + share;
-      }
-    },
-    done: () => sum.map((v, i) => v / Math.max(1e-9, weight[i]!)),
-  };
+/** The fine shape the larger reading adds to the first one (`whole`, given at the panel's own size). */
+export function fineShape(whole: Depth, larger: Depth): Float32Array {
+  const { w, h } = whole, near = resized(larger, w, h).data, under = whole.data, r = Math.round(Math.max(w, h) / 72);
+  // (the scale and level that bring the larger reading nearest to the first, by least squares)
+  let mc = 0, mu = 0, cc = 0, cu = 0;
+  for (let i = 0; i < near.length; i++) { mc += near[i]!; mu += under[i]!; }
+  mc /= near.length; mu /= near.length;
+  for (let i = 0; i < near.length; i++) { const c = near[i]! - mc; cc += c * c; cu += c * (under[i]! - mu); }
+  const scale = cc > 0 ? cu / cc : 0;
+  const apart = near.map((c, i) => mu + scale * (c - mc) - under[i]!);
+  const broad = blur(blur(blur(apart, w, h, r), w, h, r), w, h, r);
+  return apart.map((v, i) => v - broad[i]!);
 }

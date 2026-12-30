@@ -7364,7 +7364,6 @@ export const ZHTW: Record<string, string> = {
   "Sharp detail": "清晰細節",
   "Carved lines": "刻線",
   "Sharpening the detail": "正在銳化細節",
-  "Sharpening the detail: close-up {0} of {1}.": "正在銳化細節：特寫 {0}/{1}。",
   "Add the last scan": "加入上次掃描",
   "Ready": "準備好了",
   "Tape a printed page to stiff card. Lock screen rotation. Turn the card.": "將印刷紙貼在硬紙板上。鎖定螢幕旋轉。轉動紙板。",

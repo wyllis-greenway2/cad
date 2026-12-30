@@ -93,6 +93,9 @@ square cells.
 **Carved lines** (`in_3958`; the method the AI's, tried on six panels): a slider, starting at 0, cuts the photo's thin dark lines into the carving, leaving
 the flat ground alone.
 
+**Stress test** (`in_3964`, 57 carvings; the changes the AI's): **Sharp detail** reads the panel once more, larger, in place of close-ups, and starts at
+100%. **Remove background** cuts nothing when carving would be left outside. This replaces close-ups and Sharp detail from 0 wherever this entry says so.
+
 ## Rationale
 
 The approach may not work out; removing it should not disturb the rest.
