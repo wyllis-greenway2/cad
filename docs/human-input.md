@@ -17373,3 +17373,9 @@ Asked whether the join rebuild and Polish (tried on the test page's code) should
 ## in_4030 — 2026-12-30 — directive
 
 > can you find a book on columns and pillars too?
+
+## in_4031 — 2026-12-30 — directive
+
+To checking the splinter fix on `mug.stl` in the browser.
+
+> Check mug in browser

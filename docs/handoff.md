@@ -13119,3 +13119,7 @@ Splinters while turning a large mesh (`in_4025`): the lighter copy (`ui/view/lig
 
 Three books on columns made into sharp PDFs and sent in chat (`docs/catalog/renaissance_sources.md`); three Internet Archive hosts added to
 the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3562 — 2026-12-30
+
+The mug in headless Chromium (`in_4031`), the lighter copy forced to stay drawn: the splinters show with the old copy and are gone with the new one. The new copy is still visibly rougher than the full mesh (rim notched, fine carving faceted). No code changed.
