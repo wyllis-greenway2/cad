@@ -17645,3 +17645,8 @@ An idea for edges, raised after the Remove ridges switch and the teeth fix; not 
 The picture on the pin card can no longer be panned.
 
 > in the pin image to model tool I can no longer pan the little image in the window anymore.
+
+## in_4086 — 2026-12-31 — directive
+Answering the offer to prototype two-surface edges on the mug's rim.
+
+> Prototype the rim edge

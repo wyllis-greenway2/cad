@@ -13349,3 +13349,7 @@ six Internet Archive hosts added to the `cad` environment (approved on the card)
 ## Handoff 3614 — 2026-12-31
 
 `in_4085`: the last change left only the left button moving the card’s picture; middle and right drags move it again. That this is what was met is a reading, not reproduced. **Not run: typecheck only.**
+
+## Handoff 3615 — 2026-12-31
+
+`in_4086`: `prototypes/rimedge/` (Node, on an STL). The rim of the owner's mug comes out as a clean corner; run over the whole raw scan it damages the handle joins. Nothing in `app/` changed, nothing run in the page. Its README says what was learned. check_docs.
