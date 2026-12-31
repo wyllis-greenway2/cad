@@ -13557,3 +13557,9 @@ measured: a third (top) picture and settings variants. The benchmark scripts are
 ## Handoff 3647 — 2026-12-31
 
 `in_4122`: the scan cleanup is rebuilt as a generic fairing (`scanvideo/compiler/fair.ts`, `clean.ts`; `dec_scan_fresh_link`), with **Stay within** in mm, **Smooth bumps up to**, and a report of what moved. Developed by running the code in Node on the owner's mug mesh and three noisy made shapes (box, ring, ellipsoid) and looking at renders: the handle's ghost and the grain go, the handle stays, about 5 s for 48,000 triangles. Left: the mug's rim is slightly ragged, the box has a few nicks on its edges; the thresholds that tell a flat face from a curved band come from those shapes only. The carving that makes the ghost is unchanged (handoff before). Not run in a browser; no tests run. typecheck, check_docs, check_i18n, check_words.
+
+## Handoff 3648 — 2026-12-31
+
+Gave back the front outline where the sheets emptied it (`giveBack`): 50-part mean 9.7 to 9.4 mm; with a true top picture 8.0. Typecheck
+passes; no tests run; neither fix has been looked at by a person in the app. Next candidates: ask for a top picture in setup; round a turned
+body with a handle as a turned body plus a handle; unseen-part ambiguity (ghost legs) needs more pictures.
