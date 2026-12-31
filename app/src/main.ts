@@ -2777,7 +2777,6 @@ const paint = createPaint({
   show: (mesh) => { view.setPainted(mesh); dirty = true; },
   recolour: (triangles, colors) => { view.recolourPainted(triangles, colors); },
   ring: (ring) => { view.ringPainted(ring); },
-  wire: (at, radius) => { view.wirePainted(at, radius); },
   wait: (label) => spinner.begin(label, { delayMs: 0 }),
   listOpen: () => menu.open || ring.open,
   gesture: (raw) => { for (const i of recognizer.feed(raw)) dispatch(i); },
