@@ -13352,4 +13352,8 @@ six Internet Archive hosts added to the `cad` environment (approved on the card)
 
 ## Handoff 3615 — 2026-12-31
 
-`in_4086`: the bend was a wide bell solved exactly, which small click errors turned into great swings (random pins with 6% error, 16 of them: pulled 1.17 radii far from any pin, 5% of places folded). Now a compact bump (Wendland), 2.5 times the usual pin spacing within 0.35..1 radius, a little slack at each pin: 0.03 and 0.31%. Run on the statue at 3, 6, 10, 14 pins before and after; typecheck clean. Pins that disagree with each other still twist the picture between them.
+`in_4086`: `prototypes/rimedge/` (Node, on an STL). The rim of the owner's mug comes out as a clean corner; run over the whole raw scan it damages the handle joins. Nothing in `app/` changed, nothing run in the page. Its README says what was learned. check_docs.
+
+## Handoff 3616 — 2026-12-31
+
+`in_4087`: the bend was a wide bell solved exactly, which small click errors turned into great swings (random pins with 6% error, 16 of them: pulled 1.17 radii far from any pin, 5% of places folded). Now a compact bump (Wendland), 2.5 times the usual pin spacing within 0.35..1 radius, a little slack at each pin: 0.03 and 0.31%. Run on the statue at 3, 6, 10, 14 pins before and after; typecheck clean. Pins that disagree with each other still twist the picture between them.

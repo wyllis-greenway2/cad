@@ -17647,6 +17647,11 @@ The picture on the pin card can no longer be panned.
 > in the pin image to model tool I can no longer pan the little image in the window anymore.
 
 ## in_4086 — 2026-12-31 — directive
+Answering the offer to prototype two-surface edges on the mug's rim.
+
+> Prototype the rim edge
+
+## in_4087 — 2026-12-31 — directive
 A pin bends the picture only round itself; try it with more and more pins.
 
 > The pin tool doesn't work great because the image gets increasingly stretched into crazy contortions the more pins I add, I think it needs like a local region deform so it doesn't extend stretching into eternity to make a new pin location, try doing it yourself and add more and more pin spots
