@@ -13314,3 +13314,7 @@ Sculpt says so while F is sizing the brush (`in_4075`), and takes the note away 
 ## Handoff 3608 — 2026-12-31
 
 `in_4078`: as `dec_spray_paint` says. A pin’s move now works no paint: `decalPainted` draws it, `settle` pastes it once at Done. Hovering with the pin card open no longer redraws the model. Sticker’s hover preview is still worked on the processor. **Not run: typecheck and read checks only; the new shader code has not been compiled by a graphics card.**
+
+## Handoff 3609 — 2026-12-31
+
+`in_4079`: run on the statue in headless Chromium: pins in either order, drags on both, opacity, Done, pins back on return, right-click delete on body and card, Cancel, a second picture and back, Ctrl+Z after Done, all as meant; no page or shader errors; the preview and the paint made at Done look the same. 10 moves of a pin 2.1 s on the body (4.1 s before), 1.9 s on the card; a frame alone is about 0.17 s there; Done 0.8 s; hover draws nothing. Not tried: touch, the viewer’s Pin to model, save and reload, a real graphics card.
