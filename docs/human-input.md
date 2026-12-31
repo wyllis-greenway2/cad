@@ -17872,3 +17872,8 @@ One shared flow for the scanners (sketch, Impression, views, video); the AI is a
 To the offer to build the shared scanner flow the AI suggested, beginning with the upload step, and to the AI's reading of "either" (each scanner lets the person upload or capture what it takes).
 
 > Start with upload step
+
+## in_4123 — 2026-12-31 — directive
+To the question whether the new upload step may be checked in a headless browser:
+
+> Check upload step

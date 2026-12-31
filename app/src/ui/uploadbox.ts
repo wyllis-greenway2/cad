@@ -85,12 +85,9 @@ export function createUploadBox(say: UploadSays): UploadBox {
   const where = document.createElement("div");
   where.textContent = video ? t("Drag and drop a video here") : t("Drag and drop a picture here");
   zone.append(mark, where);
-  if (say.hint) {
-    const hint = document.createElement("div");
-    hint.textContent = t(say.hint);
-    hint.style.color = C.faded;
-    zone.append(hint);
-  }
+  const hint = document.createElement("div");
+  hint.textContent = say.hint ? t(say.hint) : "";
+  hint.style.cssText = `color:${C.faded};text-align:center`;
   const row = document.createElement("div");
   row.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.row};justify-content:center`;
   el.append(zone, row);
@@ -101,6 +98,8 @@ export function createUploadBox(say: UploadSays): UploadBox {
   function draw(): void {
     const phone = handheld(), change = say.more ?? (video ? "Change video" : "Change image"), upload = video ? "Upload video" : "Upload image";
     zone.style.display = filled || phone ? "none" : "flex"; // (nothing is dragged on a phone)
+    // (the line on what works best is in the box, and stands by itself where there is none)
+    if (say.hint) { if (phone) el.insertBefore(hint, row); else zone.append(hint); hint.style.display = phone && filled ? "none" : ""; }
     if (phone) {
       row.replaceChildren(...(filled && !asking
         ? [textButton(change, { click: () => { asking = true; draw(); } })]

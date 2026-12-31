@@ -13553,3 +13553,7 @@ pass. The stretch was tried on the sphinx's data in Node; **the window itself ha
 ## Handoff 3647 — 2026-12-31
 
 `in_4122`: built the first step of the shared scanner flow, one upload control (`dec_scan_upload`), in all four scanners. Typecheck, check_docs, check_i18n, check_words only: **not run in a browser or on a phone; uploaded videos never processed.** On `claude/happy-cerf-2ly2cw`, not on the main line. Next steps of the flow, not started: pictures standing in the world, one Make step and loading notice, adjust, undo, reopen, a project of its own.
+
+## Handoff 3648 — 2026-12-31
+
+`in_4123`: the upload step looked at in a headless browser (desktop and emulated phone, all four scanners): works. Mended: the tip on what works best was lost on a phone. Two older faults pinned in the roadmap (the sketch preview on a phone; the video scan's error words). The test videos were blank, so their scan failed as it should; its folder was removed. No full tests.

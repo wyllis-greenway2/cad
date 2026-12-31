@@ -15,7 +15,8 @@ image** once there is one; on a computer with a camera, **Use webcam**; on a pho
 The AI's choices while building, **not asked**: Views to 3D model keeps its six places, with the box above them adding to the first empty
 one (**Add image**), and no box once all are full; a webcam picture is one frame of the camera, at what the camera gives; Video to 3D model
 keeps its guided filming and gains **Upload videos**, two boxes (the empty page's video and the object's, which the processing needs), with
-no webcam button there. **Not tried:** nothing was looked at in a browser or on a phone, and no model was made from uploaded videos (the
+no webcam button there. **Checked (`in_4123`)** in a headless browser at desktop size and as an emulated phone: the buttons, file choice, drop, a stand-in
+webcam, and two videos sent to the server. **Not tried:** a real phone or camera, and no model has been made from uploaded videos (the
 processing has only run on videos the app filmed itself).
 
 ## Rationale
