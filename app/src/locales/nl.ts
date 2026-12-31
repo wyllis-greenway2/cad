@@ -7530,4 +7530,7 @@ export const NL: Record<string, string> = {
   "Line up pictures": "Foto's uitlijnen",
   "Drag each line to the same feature in both pictures.": "Sleep elke lijn in beide foto's naar hetzelfde detail.",
   "Show flat and round parts": "Vlakke en ronde delen tonen",
+  "Smooth bumps up to": "Bulten gladmaken tot",
+  "Moved at most {0}, typically {1}.": "Hoogstens {0} verplaatst, meestal {1}.",
+  "Held at the limit: {0}% of the surface.": "Op de grens gehouden: {0}% van het oppervlak.",
 };

@@ -7530,4 +7530,7 @@ export const VI: Record<string, string> = {
   "Line up pictures": "Căn chỉnh ảnh",
   "Drag each line to the same feature in both pictures.": "Kéo mỗi đường đến cùng một chi tiết trên cả hai ảnh.",
   "Show flat and round parts": "Xem phần phẳng và tròn",
+  "Smooth bumps up to": "Làm mịn chỗ gồ rộng đến",
+  "Moved at most {0}, typically {1}.": "Dịch chuyển nhiều nhất {0}, thường {1}.",
+  "Held at the limit: {0}% of the surface.": "Bị giữ ở giới hạn: {0}% bề mặt.",
 };

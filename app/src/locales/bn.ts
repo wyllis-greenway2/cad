@@ -7530,4 +7530,7 @@ export const BN: Record<string, string> = {
   "Line up pictures": "ছবিগুলো সারিবদ্ধ করুন",
   "Drag each line to the same feature in both pictures.": "প্রতিটি রেখা টেনে দুটি ছবিতে একই অংশে আনুন।",
   "Show flat and round parts": "সমতল ও গোল অংশ দেখান",
+  "Smooth bumps up to": "যত চওড়া পর্যন্ত উঁচুনিচু মসৃণ হবে",
+  "Moved at most {0}, typically {1}.": "সর্বোচ্চ {0} সরেছে, সাধারণত {1}।",
+  "Held at the limit: {0}% of the surface.": "সীমায় আটকে আছে: পৃষ্ঠের {0}%।",
 };

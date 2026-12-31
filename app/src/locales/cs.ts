@@ -7530,4 +7530,7 @@ export const CS: Record<string, string> = {
   "Line up pictures": "Zarovnat obrázky",
   "Drag each line to the same feature in both pictures.": "Přetáhněte každou čáru na stejný prvek na obou obrázcích.",
   "Show flat and round parts": "Ukázat ploché a kulaté části",
+  "Smooth bumps up to": "Vyhladit hrboly do",
+  "Moved at most {0}, typically {1}.": "Posunuto nejvýše o {0}, obvykle o {1}.",
+  "Held at the limit: {0}% of the surface.": "Na mezi zastaveno: {0} % povrchu.",
 };

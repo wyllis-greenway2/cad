@@ -7530,4 +7530,7 @@ export const DA: Record<string, string> = {
   "Line up pictures": "Ret billederne ind",
   "Drag each line to the same feature in both pictures.": "Træk hver linje til samme detalje på begge billeder.",
   "Show flat and round parts": "Vis plane og runde dele",
+  "Smooth bumps up to": "Udglat buler op til",
+  "Moved at most {0}, typically {1}.": "Flyttet højst {0}, typisk {1}.",
+  "Held at the limit: {0}% of the surface.": "Holdt ved grænsen: {0} % af overfladen.",
 };

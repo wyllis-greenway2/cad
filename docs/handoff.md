@@ -13553,3 +13553,7 @@ measured: a third (top) picture and settings variants. The benchmark scripts are
 ## Handoff 3646 — 2026-12-31
 
 `in_4121`: one rule for the card’s preview and `paste` (`thrownOn`, `AWAY` -0.75): the hidden-surface depth and `closeGaps` are gone. Surfaces behind others that face the thrower now take the picture, and faces seen edge on smear. Graphics card for Done: `dec_compute_offload` allows a new job (a name in `CardJob`, a processor version, a self-test; WebGL2 for work on what is drawn); not built, the owner asked. **Not run: typecheck and read checks only; the speed is not measured.**
+
+## Handoff 3647 — 2026-12-31
+
+`in_4122`: the scan cleanup is rebuilt as a generic fairing (`scanvideo/compiler/fair.ts`, `clean.ts`; `dec_scan_fresh_link`), with **Stay within** in mm, **Smooth bumps up to**, and a report of what moved. Developed by running the code in Node on the owner's mug mesh and three noisy made shapes (box, ring, ellipsoid) and looking at renders: the handle's ghost and the grain go, the handle stays, about 5 s for 48,000 triangles. Left: the mug's rim is slightly ragged, the box has a few nicks on its edges; the thresholds that tell a flat face from a curved band come from those shapes only. The carving that makes the ghost is unchanged (handoff before). Not run in a browser; no tests run. typecheck, check_docs, check_i18n, check_words.

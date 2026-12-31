@@ -1,14 +1,16 @@
-// The cleanup of a scanned body (`dec_scan_fresh_link`): what is noise goes, what the surface all but says is made so, and no point ends further from the scan than the person allows. Pure: corners and triangles in
-// millimetres in, the same out. The object stands on the page (z = 0), but nothing about its shape is taken for granted.
-import { beginStroke, buffers, crispRidges, endStroke, keeping, polish, smoothWhole, sculptMesh, type SculptMesh } from "../../math/sculptmesh.ts";
+// The cleanup of a scanned body (`dec_scan_fresh_link`), for any shape: bumps narrower than asked are smoothed away (`fair.ts`), faces the surface all but says are flat are made flat, parts it all but says are
+// turned are made round, and no point ends further from the scan than the person allows; how far points did move is answered. Pure: corners and triangles in millimetres in, the same out. The object stands on
+// the page (z = 0), but nothing about its shape is taken for granted.
+import { evenFacing, fair, lightly, netOf, type Net } from "./fair.ts";
 
-export interface CleanChoice { /** mm no point moves further than, from the scan */ within: number; smooth: boolean; flat: boolean; round: boolean }
+export interface CleanChoice { /** mm no point moves further than, from the scan */ within: number; /** mm: bumps narrower than about this are smoothed away */ width: number; smooth: boolean; flat: boolean; round: boolean }
 export interface Cleaned {
   vertices: Float32Array; triangles: Uint32Array;
   /** for each triangle: 0 as scanned or smoothed, 1 made flat, 2 made round */ kind: Uint8Array;
   /** how many faces were made flat, and the share of the surface made round (0 to 1) */ flats: number; round: number;
+  /** how far points ended from the scan's surface, mm: the furthest and the one in the middle; and the share held at the limit (0 to 1) */ most: number; typical: number; held: number;
 }
-export interface Scanned { vertices: Float32Array; triangles: Uint32Array; /** its largest length, mm */ size: number; /** the `within` that suits its noise, as a share of the size */ usual: number }
+export interface Scanned { vertices: Float32Array; triangles: Uint32Array; /** its largest length, mm */ size: number; /** the `within` and the `width` that suit it, mm */ within: number; width: number }
 
 type V3 = [number, number, number];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -38,29 +40,8 @@ export function scanned(positions: ArrayLike<number>): Scanned {
   }
   const out = { vertices: new Float32Array(vertices), triangles: Uint32Array.from(triangles) };
   const size = Math.max(...[0, 1, 2].map((k) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < vertices.length; i += 3) { lo = Math.min(lo, vertices[i]!); hi = Math.max(hi, vertices[i]!); } return hi - lo; }));
-  // (2% of the size at least: a video scan's lumps are that deep, and less left them)
-  return { ...out, size, usual: Math.max(0.02, noise(out.vertices, out.triangles) / size) };
-}
-
-/** The `within` that suits a scan: a little over how far its corners stand from a gently smoothed one (nine in ten are nearer). */
-function noise(vertices: Float32Array, triangles: Uint32Array): number {
-  const n = vertices.length / 3, round: Set<number>[] = Array.from({ length: n }, () => new Set());
-  for (let t = 0; t < triangles.length; t++) { const a = triangles[t]!, b = triangles[t % 3 === 2 ? t - 2 : t + 1]!; round[a]!.add(b); round[b]!.add(a); }
-  let p = Float64Array.from(vertices);
-  for (let step = 0; step < 20; step++) {
-    const next = p.slice(), by = step % 2 ? -0.64 : 0.6;
-    for (let v = 0; v < n; v++) for (let k = 0; k < 3; k++) {
-      let mid = 0;
-      for (const o of round[v]!) mid += p[3 * o + k]!;
-      if (round[v]!.size) next[3 * v + k] = p[3 * v + k]! + by * (mid / round[v]!.size - p[3 * v + k]!);
-    }
-    p = next;
-  }
-  const off = Array.from({ length: n }, (_, v) => length(sub(at(p, v), at(vertices, v)))).sort((a, b) => a - b);
-  // (never under a millimetre, or a hundred and fiftieth of a small object's size: the scan's slow lumps do not show in this)
-  const size = [0, 1, 2].map((k) => { let lo = Infinity, hi = -Infinity; for (let v = 0; v < n; v++) { lo = Math.min(lo, vertices[3 * v + k]!); hi = Math.max(hi, vertices[3 * v + k]!); } return hi - lo; });
-  const least = Math.min(1, Math.hypot(size[0]!, size[1]!, size[2]!) / 150);
-  return Math.round(10 * Math.max(least, Math.min(2, 4 * (off[Math.floor(0.9 * n)] ?? 0)))) / 10;
+  // (a video scan's lumps are a few millimetres deep and a finger wide; a small object's are less)
+  return { ...out, size, within: Math.round(10 * Math.max(0.5, Math.min(4, size / 25))) / 10, width: Math.round(Math.max(10, Math.min(30, size / 3))) };
 }
 
 /** The nearest point of the scan's surface to a point, if it is within `far`. */
@@ -139,19 +120,21 @@ const planeFit = (s: Shape, ids: readonly number[]): Plane => {
   const d = ids.map((v) => sub(at(s.P, v), o)), w = least(d.map((p) => [1, dot(p, e), dot(p, f)]), d.map((p) => dot(p, n)), ids.map((v) => s.areas[v]!));
   return w ? { n: unit(sub(sub(n, mul(e, w[1]!)), mul(f, w[2]!))), o: add(o, mul(n, w[0]!)) } : { n, o };
 };
-/** How far a face that is really curved stands from flat over its own width: the second order part of it. */
-function bow(s: Shape, ids: readonly number[], { n, o }: Plane): number {
+/** How far a face stands from flat over its own width (its second order part), and the most it curves, one over mm. */
+function curve(s: Shape, ids: readonly number[], { n, o }: Plane): { bow: number; bend: number } {
   const e = unit(cross(n, Math.abs(n[0]) < 0.8 ? [1, 0, 0] : [0, 1, 0])), f = cross(n, e);
   const d = ids.map((v) => sub(at(s.P, v), o)), rows = d.map((p) => { const x = dot(p, e), y = dot(p, f); return [1, x, y, x * x, x * y, y * y]; });
   const w = least(rows, d.map((p) => dot(p, n)), ids.map((v) => s.areas[v]!));
-  if (!w) return Infinity;
+  if (!w) return { bow: Infinity, bend: Infinity };
   const second = rows.map((r) => w[3]! * r[3]! + w[4]! * r[4]! + w[5]! * r[5]!).sort((a, b) => a - b);
-  return second[Math.floor(0.98 * (second.length - 1))]! - second[Math.floor(0.02 * (second.length - 1))]!;
+  const mid = w[3]! + w[5]!, apart = Math.hypot(w[3]! - w[5]!, w[4]!);
+  return { bow: second[Math.floor(0.98 * (second.length - 1))]! - second[Math.floor(0.02 * (second.length - 1))]!, bend: Math.abs(mid) + apart };
 }
 
-/** The corners of each face that is flat to within `within`, with its plane. */
-function flatFaces(s: Shape, within: number): { ids: number[]; plane: Plane }[] {
+/** The corners of each face that is flat to within `tol`, with its plane; `s` carries facings evened among those that agree (`evenFacing`). */
+function flatFaces(s: Shape, tol: number, plain: readonly V3[]): { ids: number[]; plane: Plane }[] {
   const n = s.P.length / 3, total = s.areas.reduce((a, b) => a + b, 0), taken = new Uint8Array(n), out: { ids: number[]; plane: Plane }[] = [];
+  const span = Math.max(...[0, 1, 2].map((k) => { let lo = Infinity, hi = -Infinity; for (let v = 0; v < n; v++) { lo = Math.min(lo, s.P[3 * v + k]!); hi = Math.max(hi, s.P[3 * v + k]!); } return hi - lo; }));
   // (seeds where the faces round about agree best first: the middle of a flat place, not its rim)
   const even = s.round.map((list, v) => list.reduce((w, o) => Math.min(w, dot(s.normals[v]!, s.normals[o]!)), 1));
   const order = Array.from({ length: n }, (_, v) => v).sort((a, b) => even[b]! - even[a]!);
@@ -163,20 +146,63 @@ function flatFaces(s: Shape, within: number): { ids: number[]; plane: Plane }[] 
     let fitted = 1;
     for (let h = 0; h < ids.length; h++) {
       for (const o of s.round[ids[h]!]!) {
-        if (mine.has(o) || taken[o] || dot(s.normals[o]!, plane.n) < 0.9 || Math.abs(dot(sub(at(s.P, o), plane.o), plane.n)) > within) continue;
+        if (mine.has(o) || taken[o] || dot(s.normals[o]!, plane.n) < 0.9 || Math.abs(dot(sub(at(s.P, o), plane.o), plane.n)) > tol) continue;
         mine.add(o); ids.push(o);
       }
       if (ids.length >= 2 * fitted && ids.length > 12) { plane = planeFit(s, ids); fitted = ids.length; }
     }
     for (const v of ids) tried[v] = 1;
-    const area = ids.reduce((a, v) => a + s.areas[v]!, 0);
-    if (area < Math.max(80, 0.02 * total)) continue;
+    if (ids.reduce((a, v) => a + s.areas[v]!, 0) < Math.max(80, 0.02 * total)) continue;
     plane = planeFit(s, ids);
-    if (bow(s, ids, plane) > 0.4 * within) continue;
+    const { bow, bend } = curve(s, ids, plane);
+    // (a face that is really curved bows from its plane: a ring's side, a mug's wall)
+    if (bow > 0.85 * tol || (bend * span > 0.45 && bow > 0.2 * tol)) continue;
+    // (and a flat face's corners face all but one way; a ring's band does not, which its bow cannot see)
+    let turned = 0, all = 0;
+    for (const v of ids) { turned += s.areas[v]! * Math.acos(Math.max(-1, Math.min(1, dot(plain[v]!, plane.n)))); all += s.areas[v]!; }
+    if (turned / all > 0.21) continue;
     for (const v of ids) taken[v] = 1;
     out.push({ ids, plane });
   }
-  return out;
+  // (parts of one face found apart are made one: touching, facing alike and in one plane, or it comes out stepped)
+  for (let again = true; again;) {
+    again = false;
+    for (let i = 0; i < out.length && !again; i++) for (let j = i + 1; j < out.length && !again; j++) {
+      const a = out[i]!, b = out[j]!;
+      if (dot(a.plane.n, b.plane.n) < 0.98 || Math.abs(dot(sub(b.plane.o, a.plane.o), a.plane.n)) > 2 * tol) continue;
+      const near = new Set<number>(a.ids);
+      for (let ring = 0; ring < 6; ring++) for (const v of [...near]) for (const o of s.round[v]!) near.add(o);
+      if (!b.ids.some((v) => near.has(v))) continue;
+      const ids = [...a.ids, ...b.ids];
+      out[i] = { ids, plane: planeFit(s, ids) };
+      out.splice(j, 1);
+      again = true;
+    }
+  }
+  // (each face grown out to its real edge, a point of the edge being on both faces; then its own holes filled)
+  return out.map(({ ids, plane }) => {
+    const on = new Uint8Array(n);
+    for (const v of ids) on[v] = 1;
+    const grow = (rounds: number, takes: (v: number) => boolean): void => {
+      for (let pass = 0; pass < rounds; pass++) {
+        const more: number[] = [];
+        for (let v = 0; v < n; v++) if (!on[v] && takes(v)) more.push(v);
+        for (const v of more) on[v] = 1;
+      }
+    };
+    grow(8, (v) => Math.abs(dot(sub(at(s.P, v), plane.o), plane.n)) < tol && dot(s.normals[v]!, plane.n) > 0.5 && s.round[v]!.some((o) => on[o]));
+    grow(8, (v) => Math.abs(dot(sub(at(s.P, v), plane.o), plane.n)) < 2 * tol && s.round[v]!.filter((o) => on[o]).length >= 0.55 * s.round[v]!.length);
+    // (a dent or a lump with nothing but this face all round it is part of the face, if it is small beside it)
+    const count = on.reduce((a, b) => a + b, 0), seen = new Uint8Array(n);
+    for (let v = 0; v < n; v++) {
+      if (on[v] || seen[v]) continue;
+      const hole = [v];
+      seen[v] = 1;
+      for (let h = 0; h < hole.length; h++) for (const o of s.round[hole[h]!]!) if (!on[o] && !seen[o]) { seen[o] = 1; hole.push(o); }
+      if (hole.length < 0.2 * count) for (const u of hole) on[u] = 1;
+    }
+    return { ids: Array.from({ length: n }, (_, v) => v).filter((v) => on[v]), plane };
+  });
 }
 
 interface Axis { o: V3; d: V3 }
@@ -245,9 +271,9 @@ function makeRound(s: Shape, axis: Axis, within: number, size: number): Uint8Arr
     if (turns.size < (r[v]! < 3 * wide ? NEEDED / 2 : NEEDED)) continue;
     gaps.sort((a, b) => a - b);
     const gap = gaps[gaps.length >> 1]!;
-    // (what stands further off than this is something else's surface, a handle's root: left alone however much is allowed)
-    if (Math.abs(gap) > Math.min(2 * within, size / 50) || aside[v]! > 0.35) continue;
-    by[v] = Math.max(-within, Math.min(within, gap)); on[v] = 1;
+    // (what stands further off than may move is something else's surface, a handle's root: left alone)
+    if (Math.abs(gap) > within || aside[v]! > 0.35) continue;
+    by[v] = gap; on[v] = 1;
     if (Math.abs(gap) <= Math.min(within / 2, size / 80) && aside[v]! < 0.2) close[v] = 1;
   }
   // (round only if it all but is: half or more of its sides very near the profile. Its ends lie on any profile and say nothing)
@@ -272,45 +298,53 @@ function makeRound(s: Shape, axis: Axis, within: number, size: number): Uint8Arr
   return on;
 }
 
-function worked(scan: Scanned, work: (m: SculptMesh) => void): { vertices: Float32Array; triangles: Uint32Array } {
-  const m = sculptMesh(scan.vertices, scan.triangles);
-  beginStroke(m); work(m); polish(m); endStroke(m);
-  return buffers(m);
-}
-
 /** The scan cleaned as chosen. Always worked from the scan, so nothing wears away as the choices are changed. */
 export function cleaned(scan: Scanned, choice: CleanChoice): Cleaned {
-  const within = Math.max(0, choice.within);
-  // (Sculpt's Smooth form over the whole body, reaching further the more may move)
-  const reach = Math.max(5, Math.min(15, (scan.size / 7) * Math.min(1, within / (scan.size / 50)))); // (further than 15 it crumples where a handle meets the wall; a small body keeps its narrow faces)
-  const base = choice.smooth && within > 0 ? worked(scan, (m) => { smoothWhole(m, reach, 1, keeping(m, 60));
-    // (an edge is made crisp only where a flat face meets it, a rim: elsewhere, a handle's root, it crumpled)
-    const now = buffers(m), flat = shapeOf(now.vertices, now.triangles), faces = new Set<string>(), cell = (x: number, y: number, z: number): string => `${Math.floor(x / 2)} ${Math.floor(y / 2)} ${Math.floor(z / 2)}`;
-    for (const { ids } of flatFaces(flat, within)) for (const v of ids) faces.add(cell(flat.P[3 * v]!, flat.P[3 * v + 1]!, flat.P[3 * v + 2]!));
-    crispRidges(m, 60, 0, (p) => [-2, 0, 2].some((a) => [-2, 0, 2].some((b) => [-2, 0, 2].some((c) => faces.has(cell(p[0] + a, p[1] + b, p[2] + c))))), 5);
-  }) : scan;
-  const s = shapeOf(base.vertices, base.triangles), n = s.P.length / 3, held = new Uint8Array(n);
+  const within = Math.max(0, choice.within), width = Math.max(4, choice.width);
+  const net: Net = netOf(scan.vertices, scan.triangles), n = net.n, T = scan.triangles, held = new Uint8Array(n);
   let flats = 0, round = 0;
-  if (choice.round && within > 0) {
-    const axis = axisOf(s), on = axis && makeRound(s, axis, within, scan.size);
-    if (on) for (let v = 0; v < n; v++) if (on[v]) held[v] = 2;
+  const light = within > 0 ? lightly(net, Math.min(8, width), Math.min(1.5, within)) : net.P;
+  // (flat faces are read from a surface with the grain and the small lumps off, facings evened up to the edges)
+  let faces: { ids: number[]; plane: Plane }[] = [];
+  if (choice.flat && within > 0) {
+    const base = lightly(net, Math.min(10, width), Math.min(2, within)), read = shapeOf(base, T), N = evenFacing(net, base);
+    const plain = read.normals;
+    read.normals = plain.map((_, v) => at(N, v));
+    faces = flatFaces(read, Math.min(1.1, scan.size / 30), plain);
   }
-  if (choice.flat && within > 0) for (const { ids, plane } of flatFaces(shapeOf(s.P, s.T), within)) {
-    flats++;
-    for (const v of ids) {
-      const p = at(s.P, v), q = sub(p, mul(plane.n, dot(sub(p, plane.o), plane.n)));
-      s.P[3 * v] = q[0]; s.P[3 * v + 1] = q[1]; s.P[3 * v + 2] = q[2];
-      held[v] = 1;
+  let P: Float64Array;
+  if (choice.smooth && within > 0) P = fair(net, light, { width, within }, faces);
+  else {
+    P = Float64Array.from(net.P);
+    for (const { ids, plane } of faces) for (const v of ids) {
+      const p = at(P, v), q = sub(p, mul(plane.n, dot(sub(p, plane.o), plane.n)));
+      P[3 * v] = q[0]; P[3 * v + 1] = q[1]; P[3 * v + 2] = q[2];
     }
   }
-  // (nothing ends further from the scan than asked)
-  const near = nearest(scan, within);
+  const s = shapeOf(P, T);
+  flats = faces.length;
+  for (const { ids } of faces) for (const v of ids) held[v] = 1;
+  if (choice.round && within > 0) {
+    const axis = axisOf(s), before = s.P.slice(), on = axis && makeRound(s, axis, within, scan.size);
+    // (a flat face stays as it is)
+    if (on) for (let v = 0; v < n; v++) if (held[v] === 1) { for (let k = 0; k < 3; k++) s.P[3 * v + k] = before[3 * v + k]!; } else if (on[v]) held[v] = 2;
+  }
+  // (nothing ends further from the scan than asked; how far things did end is told)
+  const near = nearest(scan, within + 2), off: number[] = [];
+  let atLimit = 0;
   for (let v = 0; v < n; v++) {
     const p = at(s.P, v), q = near(p);
-    if (!q) { for (let k = 0; k < 3; k++) s.P[3 * v + k] = base.vertices[3 * v + k]!; continue; }
-    const d = sub(p, q), far = length(d);
-    if (far > within) { const to = add(q, mul(d, within / far)); s.P[3 * v] = to[0]; s.P[3 * v + 1] = to[1]; s.P[3 * v + 2] = to[2]; }
+    let far = q ? length(sub(p, q)) : Infinity;
+    if (far > within) {
+      // (none of the scan near: back along the way it came)
+      const from = q ?? at(net.P, v), d = sub(p, from), to = add(from, mul(d, within / (length(d) || 1)));
+      s.P[3 * v] = to[0]; s.P[3 * v + 1] = to[1]; s.P[3 * v + 2] = to[2];
+      far = within;
+    }
+    off.push(far);
+    if (within > 0 && far >= 0.98 * within) atLimit++;
   }
+  off.sort((a, b) => a - b);
   const kind = new Uint8Array(s.T.length / 3);
   let all = 0, made = 0;
   for (let t = 0; t < kind.length; t++) {
@@ -321,5 +355,5 @@ export function cleaned(scan: Scanned, choice: CleanChoice): Cleaned {
     if (k === 2) made += area;
   }
   round = made / (all || 1);
-  return { vertices: Float32Array.from(s.P), triangles: s.T, kind, flats, round };
+  return { vertices: Float32Array.from(s.P), triangles: s.T, kind, flats, round, most: off[n - 1] ?? 0, typical: off[n >> 1] ?? 0, held: atLimit / (n || 1) };
 }

@@ -7530,4 +7530,7 @@ export const KO: Record<string, string> = {
   "Line up pictures": "사진 맞추기",
   "Drag each line to the same feature in both pictures.": "각 선을 두 사진의 같은 부분으로 끌어 놓으세요.",
   "Show flat and round parts": "평면과 둥근 부분 보기",
+  "Smooth bumps up to": "이 너비까지 요철 다듬기",
+  "Moved at most {0}, typically {1}.": "최대 {0} 이동, 보통 {1}.",
+  "Held at the limit: {0}% of the surface.": "한계에서 멈춤: 표면의 {0}%.",
 };

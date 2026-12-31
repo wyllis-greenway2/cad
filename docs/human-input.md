@@ -17867,3 +17867,8 @@ Pictures in the palette, the bar button pins, layers by copy and add, several at
 The preview shows what Done makes; rips always filled; faster, the graphics card if the rules allow. (With two screenshots.)
 
 > The preview while in the pin image tool shows rips in the texture that sometimes later get filled after clicking done and sometimes dont. See the rip above the head never gets filled, and the one between the arms does. Can we make the preview the same as what the finished product will be? and can we make it always fill rips? Also can we make it faster at all? maybe if we use our graphics card? see if there are rules in the cad system already about using the graphics card. It takes a really long time after clicking done.
+
+## in_4122 — 2026-12-31 — directive
+The scan's mesh cleanup: a generic method for any shape, round parts as an extra, and a limit that is adjustable and reported.
+
+> Okay the cleanup needs to work in general, not all parts will be round parts that can be revolved, its okay to detect parts that can and apply that cleanup, but we want a generic method that could clean up any shape. Also it needs to cleanup the remaining non revolved parts like the handle etc. The 2mm limit is not a real limit, we can have it go to anything reasonable but it needs to be adjustable and reported to the user.

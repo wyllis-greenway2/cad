@@ -7530,4 +7530,7 @@ export const FR: Record<string, string> = {
   "Line up pictures": "Aligner les images",
   "Drag each line to the same feature in both pictures.": "Faites glisser chaque ligne sur le même détail dans les deux images.",
   "Show flat and round parts": "Voir les parties planes et rondes",
+  "Smooth bumps up to": "Lisser les bosses jusqu’à",
+  "Moved at most {0}, typically {1}.": "Déplacé de {0} au plus, de {1} en général.",
+  "Held at the limit: {0}% of the surface.": "Retenu à la limite : {0} % de la surface.",
 };

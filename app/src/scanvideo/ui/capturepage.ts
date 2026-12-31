@@ -13,9 +13,9 @@ export interface PageSays {
   main(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; look(id: string): void; keepOn(): void; anyway(): void;
 }
 export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; action: string | null; /** 0 to 1; null: none */ bar: number | null; /** there is a model to look at in the world view */ look: boolean; /** it is the one shown now */ shown: boolean }
-/** The cleanup as chosen: how far a point may move (percent of the object's size), what is done, and how it is looked at. */
-export interface Choices { within: number; smooth: boolean; flat: boolean; round: boolean; raw: boolean; colour: boolean }
-export interface Tidy { choices: Choices; /** the limit as written */ within: string; working: boolean; /** what was made of it */ found: string[] }
+/** The cleanup as chosen: how far a point may move and how wide a bump goes (mm), what is done, and how it is looked at. */
+export interface Choices { within: number; width: number; smooth: boolean; flat: boolean; round: boolean; raw: boolean; colour: boolean }
+export interface Tidy { choices: Choices; /** the two lengths as written */ within: string; width: string; /** the most the limit can be set to, mm */ most: number; working: boolean; /** what was made of it */ found: string[] }
 export interface Dome { cells: { row: number; sector: number; count: number }[]; turned: number; now: { row: number; sector: number } | null; words: string }
 export interface Filming {
   /** which of the two steps */ step: string;
@@ -182,12 +182,16 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   let tidying: { box: HTMLDivElement; set(v: Tidy): void } | null = null;
   function tidyRows(): NonNullable<typeof tidying> {
     const box = make("div", `display:flex;flex-direction:column;gap:${SPACE.tight}`);
-    const slider = make("input");
-    slider.type = "range"; slider.min = "0"; slider.max = "4"; slider.step = "0.1"; // (percent of the object's largest length)
-    const limit = panelRow(t("Stay within"), slider, " ");
-    limit.unit.style.cssText += ";width:11ch;flex:none;white-space:nowrap";
-    slider.addEventListener("change", () => say.clean({ within: Number(slider.value) }));
-    box.appendChild(limit.el);
+    const length = (label: string, key: "within" | "width", min: string, max: string, step: string): { slider: HTMLInputElement; unit: HTMLElement } => {
+      const slider = make("input");
+      slider.type = "range"; slider.min = min; slider.max = max; slider.step = step;
+      const row = panelRow(t(label), slider, " ");
+      row.unit.style.cssText += ";width:9ch;flex:none;white-space:nowrap";
+      slider.addEventListener("change", () => say.clean({ [key]: Number(slider.value) }));
+      box.appendChild(row.el);
+      return { slider, unit: row.unit };
+    };
+    const limit = length("Stay within", "within", "0", "10", "0.1"), wide = length("Smooth bumps up to", "width", "6", "60", "1");
     const tick = (label: string, key: "smooth" | "flat" | "round" | "raw" | "colour"): HTMLInputElement => {
       const el = make("input");
       el.type = "checkbox";
@@ -204,8 +208,11 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
     return {
       box,
       set(v) {
-        if (document.activeElement !== slider) slider.value = String(v.choices.within);
-        limit.unit.textContent = v.within;
+        limit.slider.max = String(v.most);
+        for (const [row, value, text] of [[limit, v.choices.within, v.within], [wide, v.choices.width, v.width]] as const) {
+          if (document.activeElement !== row.slider) row.slider.value = String(value);
+          row.unit.textContent = text;
+        }
         for (const [key, el] of Object.entries(ticks)) el.checked = v.choices[key as keyof typeof ticks];
         found.textContent = v.working ? t("Working…") : v.found.join("\n");
         add.disabled = v.working;

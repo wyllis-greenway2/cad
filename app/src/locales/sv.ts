@@ -7530,4 +7530,7 @@ export const SV: Record<string, string> = {
   "Line up pictures": "Passa in bilderna",
   "Drag each line to the same feature in both pictures.": "Dra varje linje till samma detalj i båda bilderna.",
   "Show flat and round parts": "Visa plana och runda delar",
+  "Smooth bumps up to": "Jämna ut bulor upp till",
+  "Moved at most {0}, typically {1}.": "Flyttat högst {0}, oftast {1}.",
+  "Held at the limit: {0}% of the surface.": "Hållet vid gränsen: {0} % av ytan.",
 };

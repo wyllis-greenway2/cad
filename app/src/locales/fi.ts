@@ -7530,4 +7530,7 @@ export const FI: Record<string, string> = {
   "Line up pictures": "Kohdista kuvat",
   "Drag each line to the same feature in both pictures.": "Vedä jokainen viiva samaan kohtaan molemmissa kuvissa.",
   "Show flat and round parts": "Näytä tasaiset ja pyöreät osat",
+  "Smooth bumps up to": "Tasoita kuhmut tähän asti",
+  "Moved at most {0}, typically {1}.": "Siirtynyt enintään {0}, tyypillisesti {1}.",
+  "Held at the limit: {0}% of the surface.": "Rajalla pidetty: {0} % pinnasta.",
 };

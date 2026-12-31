@@ -7530,4 +7530,7 @@ export const ZHTW: Record<string, string> = {
   "Line up pictures": "對齊圖片",
   "Drag each line to the same feature in both pictures.": "將每條線在兩張圖片上拖到同一部位。",
   "Show flat and round parts": "顯示平面與圓形部分",
+  "Smooth bumps up to": "抹平凸起的寬度上限",
+  "Moved at most {0}, typically {1}.": "最多移動 {0}，通常 {1}。",
+  "Held at the limit: {0}% of the surface.": "停在限值處：表面的 {0}%。",
 };

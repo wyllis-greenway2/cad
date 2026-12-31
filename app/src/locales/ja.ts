@@ -7530,4 +7530,7 @@ export const JA: Record<string, string> = {
   "Line up pictures": "画像の位置を合わせる",
   "Drag each line to the same feature in both pictures.": "各線を両方の画像の同じ部分にドラッグします。",
   "Show flat and round parts": "平らな部分と丸い部分を表示",
+  "Smooth bumps up to": "ならす凹凸の幅",
+  "Moved at most {0}, typically {1}.": "移動は最大 {0}、通常 {1}。",
+  "Held at the limit: {0}% of the surface.": "上限で止まった面: 表面の {0}%。",
 };

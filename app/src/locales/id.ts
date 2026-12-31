@@ -7530,4 +7530,7 @@ export const ID: Record<string, string> = {
   "Line up pictures": "Sejajarkan gambar",
   "Drag each line to the same feature in both pictures.": "Seret tiap garis ke bagian yang sama pada kedua gambar.",
   "Show flat and round parts": "Tampilkan bagian datar dan bulat",
+  "Smooth bumps up to": "Haluskan benjolan hingga",
+  "Moved at most {0}, typically {1}.": "Bergeser paling jauh {0}, umumnya {1}.",
+  "Held at the limit: {0}% of the surface.": "Tertahan di batas: {0}% permukaan.",
 };

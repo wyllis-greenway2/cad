@@ -7530,4 +7530,7 @@ export const HI: Record<string, string> = {
   "Line up pictures": "चित्र मिलाएँ",
   "Drag each line to the same feature in both pictures.": "हर रेखा को दोनों चित्रों में एक ही हिस्से पर खींचें।",
   "Show flat and round parts": "सपाट और गोल हिस्से दिखाएँ",
+  "Smooth bumps up to": "इतनी चौड़ाई तक के उभार चिकने करें",
+  "Moved at most {0}, typically {1}.": "अधिकतम {0} खिसका, आमतौर पर {1}।",
+  "Held at the limit: {0}% of the surface.": "सीमा पर रुका: सतह का {0}%।",
 };

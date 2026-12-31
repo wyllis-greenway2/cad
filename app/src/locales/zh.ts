@@ -7530,4 +7530,7 @@ export const ZH: Record<string, string> = {
   "Line up pictures": "对齐图片",
   "Drag each line to the same feature in both pictures.": "将每条线在两张图片上拖到同一部位。",
   "Show flat and round parts": "显示平面和圆形部分",
+  "Smooth bumps up to": "抹平凸起的宽度上限",
+  "Moved at most {0}, typically {1}.": "最多移动 {0}，通常 {1}。",
+  "Held at the limit: {0}% of the surface.": "停在限值处：表面的 {0}%。",
 };

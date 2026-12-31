@@ -7530,4 +7530,7 @@ export const TR: Record<string, string> = {
   "Line up pictures": "Resimleri hizala",
   "Drag each line to the same feature in both pictures.": "Her çizgiyi iki resimde de aynı ayrıntıya sürükleyin.",
   "Show flat and round parts": "Düz ve yuvarlak yerleri göster",
+  "Smooth bumps up to": "Şu genişliğe kadar pürüzleri düzelt",
+  "Moved at most {0}, typically {1}.": "En çok {0}, genelde {1} taşındı.",
+  "Held at the limit: {0}% of the surface.": "Sınırda tutulan: yüzeyin %{0}’i.",
 };

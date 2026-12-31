@@ -7530,4 +7530,7 @@ export const EN: readonly string[] = [
   "Line up pictures",
   "Drag each line to the same feature in both pictures.",
   "Show flat and round parts",
+  "Smooth bumps up to",
+  "Moved at most {0}, typically {1}.",
+  "Held at the limit: {0}% of the surface.",
 ];
