@@ -7498,4 +7498,8 @@ export const ID: Record<string, string> = {
   "Impression": "Cetakan",
   "Cross Impression": "Cetakan silang",
   "Full Model": "Model utuh",
+  "Edit this scan": "Edit pindaian ini",
+  "The panel was updated": "Panel diperbarui",
+  "Later sculpting may still show the old shape": "Pahatan sesudahnya mungkin masih menampilkan bentuk lama",
+  "This scan cannot be opened.": "Pindaian ini tidak bisa dibuka.",
 };

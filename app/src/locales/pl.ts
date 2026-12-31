@@ -7498,4 +7498,8 @@ export const PL: Record<string, string> = {
   "Impression": "Odcisk",
   "Cross Impression": "Odcisk krzyżowy",
   "Full Model": "Pełny model",
+  "Edit this scan": "Edytuj ten skan",
+  "The panel was updated": "Panel został zaktualizowany",
+  "Later sculpting may still show the old shape": "Późniejsze rzeźbienie może nadal pokazywać stary kształt",
+  "This scan cannot be opened.": "Nie można otworzyć tego skanu.",
 };

@@ -17531,3 +17531,8 @@ After trying the Magic brush with the tube fit.
 
 ## in_4063 — 2026-12-31 — directive
 > Old names are fine as a sub title. Okay now what do you need to do next? did you do the rest of the plan to unify the systems?
+
+## in_4064 — 2026-12-31 — directive
+Asked whether to build the first step of the shared scan design: scans one can reopen from History, starting with Impression.
+
+> Build that step

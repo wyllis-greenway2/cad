@@ -13256,3 +13256,8 @@ Scan to Impression’s preview smeared shading across sharp edges (`in_4059`): `
 ## Handoff 3594 — 2026-12-31
 
 `in_4063`: on the scan cards the old names sit under the titles as subtitles. Told the owner only the start screen of the unifying plan is built (`q_scan_unified`). Typecheck passes; not opened in a browser.
+
+## Handoff 3595 — 2026-12-31
+
+`in_4064`: an added Impression panel can be opened again (`dec_scan_reopen`): the step keeps photo and settings (`scan3d/compiler/saved.ts`), a History pencil opens it, Done replaces the mesh. Typecheck, i18n and words
+pass; **not run in a browser, no tests written**. `check_layers` reports the same two old problems. Next: the same for the other scans, setup on the planes, then "Your scans".

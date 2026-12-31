@@ -7498,4 +7498,8 @@ export const DA: Record<string, string> = {
   "Impression": "Aftryk",
   "Cross Impression": "Krydsaftryk",
   "Full Model": "Hel model",
+  "Edit this scan": "Rediger denne scanning",
+  "The panel was updated": "Panelet blev opdateret",
+  "Later sculpting may still show the old shape": "Senere skulptering viser måske stadig den gamle form",
+  "This scan cannot be opened.": "Denne scanning kan ikke åbnes.",
 };

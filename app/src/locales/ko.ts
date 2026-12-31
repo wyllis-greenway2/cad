@@ -7498,4 +7498,8 @@ export const KO: Record<string, string> = {
   "Impression": "임프레션",
   "Cross Impression": "교차 임프레션",
   "Full Model": "전체 모델",
+  "Edit this scan": "이 스캔 편집",
+  "The panel was updated": "패널을 업데이트했습니다",
+  "Later sculpting may still show the old shape": "이후의 조각은 이전 모양으로 남을 수 있습니다",
+  "This scan cannot be opened.": "이 스캔을 열 수 없습니다.",
 };

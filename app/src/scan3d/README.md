@@ -111,3 +111,7 @@ go. **Reset camera** appears here too when the panel is out of sight.
 **Chisels** (`carve`, `compiler/paint.ts`): **V chisel** and **Round gouge** are two more of the brush's doings. A stroke is the way gone, cut with a
 sharp or a hollow cross-section, **Cut width** and **Cut depth** in mm, ends thinning out unless unticked. With **Only along the photo's lines** the
 brush paints an area and the found lines under it are cut instead.
+
+## Opening a scan again (`dec_scan_reopen`)
+
+The step a panel is added as keeps the scan in its `scan` param (`compiler/saved.ts`): the photo as a JPEG and every setting. The pencil on its History row calls `edit(stepId)`; Done replaces the mesh of that step, Cancel leaves it. The depth is read again each time.

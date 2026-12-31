@@ -7498,4 +7498,8 @@ export const TR: Record<string, string> = {
   "Impression": "Baskı izi",
   "Cross Impression": "Çapraz baskı izi",
   "Full Model": "Tam model",
+  "Edit this scan": "Bu taramayı düzenle",
+  "The panel was updated": "Panel güncellendi",
+  "Later sculpting may still show the old shape": "Sonraki heykel işlemi hâlâ eski şekli gösterebilir",
+  "This scan cannot be opened.": "Bu tarama açılamıyor.",
 };

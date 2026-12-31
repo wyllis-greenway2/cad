@@ -7498,4 +7498,8 @@ export const NL: Record<string, string> = {
   "Impression": "Afdruk",
   "Cross Impression": "Kruisafdruk",
   "Full Model": "Volledig model",
+  "Edit this scan": "Deze scan bewerken",
+  "The panel was updated": "Het paneel is bijgewerkt",
+  "Later sculpting may still show the old shape": "Later boetseren toont mogelijk nog de oude vorm",
+  "This scan cannot be opened.": "Deze scan kan niet worden geopend.",
 };

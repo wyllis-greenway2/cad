@@ -7498,4 +7498,8 @@ export const TH: Record<string, string> = {
   "Impression": "รอยพิมพ์",
   "Cross Impression": "รอยพิมพ์ไขว้",
   "Full Model": "โมเดลเต็ม",
+  "Edit this scan": "แก้ไขการสแกนนี้",
+  "The panel was updated": "อัปเดตแผงแล้ว",
+  "Later sculpting may still show the old shape": "การปั้นภายหลังอาจยังแสดงรูปทรงเดิม",
+  "This scan cannot be opened.": "เปิดการสแกนนี้ไม่ได้",
 };

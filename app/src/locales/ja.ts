@@ -7498,4 +7498,8 @@ export const JA: Record<string, string> = {
   "Impression": "型押し",
   "Cross Impression": "クロス型押し",
   "Full Model": "フルモデル",
+  "Edit this scan": "このスキャンを編集",
+  "The panel was updated": "パネルを更新しました",
+  "Later sculpting may still show the old shape": "後のスカルプトは古い形のままの場合があります",
+  "This scan cannot be opened.": "このスキャンは開けません。",
 };

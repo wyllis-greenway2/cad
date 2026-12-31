@@ -7498,4 +7498,8 @@ export const PT: Record<string, string> = {
   "Impression": "Impressão",
   "Cross Impression": "Impressão cruzada",
   "Full Model": "Modelo completo",
+  "Edit this scan": "Editar esta digitalização",
+  "The panel was updated": "O painel foi atualizado",
+  "Later sculpting may still show the old shape": "A escultura posterior pode ainda mostrar a forma antiga",
+  "This scan cannot be opened.": "Não é possível abrir esta digitalização.",
 };

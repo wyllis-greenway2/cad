@@ -7498,4 +7498,8 @@ export const BN: Record<string, string> = {
   "Impression": "ছাপ",
   "Cross Impression": "ক্রস ছাপ",
   "Full Model": "পূর্ণ মডেল",
+  "Edit this scan": "এই স্ক্যান সম্পাদনা করুন",
+  "The panel was updated": "প্যানেল আপডেট হয়েছে",
+  "Later sculpting may still show the old shape": "পরের স্কাল্পটিং এখনও পুরনো আকার দেখাতে পারে",
+  "This scan cannot be opened.": "এই স্ক্যান খোলা যাচ্ছে না।",
 };

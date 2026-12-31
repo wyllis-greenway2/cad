@@ -7498,4 +7498,8 @@ export const CS: Record<string, string> = {
   "Impression": "Otisk",
   "Cross Impression": "Křížový otisk",
   "Full Model": "Úplný model",
+  "Edit this scan": "Upravit tento sken",
+  "The panel was updated": "Panel byl aktualizován",
+  "Later sculpting may still show the old shape": "Pozdější modelování může stále ukazovat starý tvar",
+  "This scan cannot be opened.": "Tento sken nelze otevřít.",
 };

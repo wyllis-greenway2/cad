@@ -278,7 +278,7 @@ const recognizer = createRecognizer({ formula: () => !!state && typingFormula(st
 const panel = createPanel(document.body, {
   renameFile: (name) => projectRenameTo(name),
   hover: (key) => { if (key !== state.panelHover) { state = { ...state, panelHover: key }; dirty = true; } }, // (only how the view is looked at: no input of the model, so it goes past `dispatch` and what that records)
-  row: (id, act, add) => { if (act === "doctor") void doctor.show(id); else dispatch({ type: "panelRow", id, act, ...(add ? { add: true } : {}) }); },
+  row: (id, act, add) => { if (act === "doctor") void doctor.show(id); else if (act === "scan") menuPick(`scanagain:${id}`); else dispatch({ type: "panelRow", id, act, ...(add ? { add: true } : {}) }); },
   action: (id) => dispatch({ type: "panelAction", id }),
   insert: () => dispatch({ type: "stepInsert" }),
   // a step's row dragged to another place in the History list (`dec_feature_history_rows`, `in_2705`): while it is held the list asks whether it may be let go there; let go, it is moved, or why not is said
@@ -635,6 +635,7 @@ function menuPick(id: string): void {
   else if (id === "export") void exportDialogFlow();
   else if (id === "scan:part") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan2d.open(); } // (`dec_scan_part`)
   else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scan3d.open(); } } // (`dec_scan3d`)
+  else if (id.startsWith("scanagain:")) { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); void scan3d.edit(id.slice(10)); } } // (the pencil of a scan's row in the History, `dec_scan_reopen`)
   else if (id === "scan:views") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanViews.open(); } } // (`dec_scan_views`)
   else if (id === "scan:fresh") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanVideo.open(); } } // (`dec_scan_fresh_link`)
   else if (id === "scan") { closeMenus(); scanStart.open(videoScan(), document.documentElement.style.colorScheme === "dark"); } // (the full screen of the scans, `dec_scan_menu`)

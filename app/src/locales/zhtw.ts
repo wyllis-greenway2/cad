@@ -7498,4 +7498,8 @@ export const ZHTW: Record<string, string> = {
   "Impression": "壓印",
   "Cross Impression": "交叉壓印",
   "Full Model": "完整模型",
+  "Edit this scan": "編輯此掃描",
+  "The panel was updated": "面板已更新",
+  "Later sculpting may still show the old shape": "之後的雕刻可能仍顯示舊形狀",
+  "This scan cannot be opened.": "無法開啟此掃描。",
 };

@@ -7498,4 +7498,8 @@ export const HI: Record<string, string> = {
   "Impression": "छाप",
   "Cross Impression": "क्रॉस छाप",
   "Full Model": "पूरा मॉडल",
+  "Edit this scan": "इस स्कैन को संपादित करें",
+  "The panel was updated": "पैनल अपडेट हो गया",
+  "Later sculpting may still show the old shape": "बाद की स्कल्प्टिंग में अब भी पुराना आकार दिख सकता है",
+  "This scan cannot be opened.": "यह स्कैन नहीं खुल सकता।",
 };

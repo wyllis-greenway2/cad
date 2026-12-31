@@ -7498,4 +7498,8 @@ export const FI: Record<string, string> = {
   "Impression": "Painauma",
   "Cross Impression": "Ristipainauma",
   "Full Model": "Koko malli",
+  "Edit this scan": "Muokkaa tätä skannausta",
+  "The panel was updated": "Paneeli päivitettiin",
+  "Later sculpting may still show the old shape": "Myöhempi muotoilu voi yhä näyttää vanhan muodon",
+  "This scan cannot be opened.": "Tätä skannausta ei voi avata.",
 };

@@ -7498,4 +7498,8 @@ export const EN: readonly string[] = [
   "Impression",
   "Cross Impression",
   "Full Model",
+  "Edit this scan",
+  "The panel was updated",
+  "Later sculpting may still show the old shape",
+  "This scan cannot be opened.",
 ];
