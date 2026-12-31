@@ -87,29 +87,43 @@ const SHARP = Math.cos((25 * Math.PI) / 180); // (a crease is some 44 degrees fr
 
 /** For drawing: a corner on a sharp edge is given once for each side, each with that side's own normal, so the light does not run on over the edge (the rim of a round wall, the edge of a block). */
 export function sharpEdged(vertices: ArrayLike<number>, triangles: ArrayLike<number>): Rounded {
-  const face: number[][] = [], round: number[][] = Array.from({ length: vertices.length / 3 }, () => []);
-  for (let t = 0; t < triangles.length; t += 3) {
-    const [a, b, c] = [3 * triangles[t]!, 3 * triangles[t + 1]!, 3 * triangles[t + 2]!];
-    const x = [vertices[b]! - vertices[a]!, vertices[b + 1]! - vertices[a + 1]!, vertices[b + 2]! - vertices[a + 2]!], y = [vertices[c]! - vertices[a]!, vertices[c + 1]! - vertices[a + 1]!, vertices[c + 2]! - vertices[a + 2]!];
-    face.push([x[1]! * y[2]! - x[2]! * y[1]!, x[2]! * y[0]! - x[0]! * y[2]!, x[0]! * y[1]! - x[1]! * y[0]!]); // (as long as twice the area: a sliver weighs little)
-    for (let k = 0; k < 3; k++) round[triangles[t + k]!]!.push(t / 3);
+  // (on flat arrays and making nothing per corner: it runs after every touch of a sculpt brush)
+  const count = triangles.length / 3, n = vertices.length / 3;
+  const face = new Float64Array(3 * count), size = new Float64Array(count), start = new Int32Array(n + 1);
+  for (let t = 0; t < count; t++) {
+    const a = 3 * triangles[3 * t]!, b = 3 * triangles[3 * t + 1]!, c = 3 * triangles[3 * t + 2]!;
+    const ux = vertices[b]! - vertices[a]!, uy = vertices[b + 1]! - vertices[a + 1]!, uz = vertices[b + 2]! - vertices[a + 2]!;
+    const wx = vertices[c]! - vertices[a]!, wy = vertices[c + 1]! - vertices[a + 1]!, wz = vertices[c + 2]! - vertices[a + 2]!;
+    const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx; // (as long as twice the area: a sliver weighs little)
+    face[3 * t] = x; face[3 * t + 1] = y; face[3 * t + 2] = z; size[t] = Math.sqrt(x * x + y * y + z * z);
+    for (let k = 0; k < 3; k++) start[triangles[3 * t + k]! + 1]!++;
   }
+  for (let v = 0; v < n; v++) start[v + 1]! += start[v]!;
+  const round = new Int32Array(triangles.length), filled = start.slice(0, n);
+  for (let t = 0; t < count; t++) for (let k = 0; k < 3; k++) round[filled[triangles[3 * t + k]!]!++] = t;
   const V: number[] = [], N: number[] = [], T = new Uint32Array(triangles.length);
-  for (let v = 0; v < round.length; v++) {
-    // (the sides at this corner, the largest triangle first)
-    const sides: { way: number[]; sum: number[]; tris: number[] }[] = [];
-    for (const t of round[v]!.sort((a, b) => Math.hypot(...face[b]!) - Math.hypot(...face[a]!))) {
-      const n = face[t]!, l = Math.hypot(...n) || 1, way = n.map((x) => x / l);
-      let side = sides.find((s) => s.way[0]! * way[0]! + s.way[1]! * way[1]! + s.way[2]! * way[2]! > SHARP);
-      if (!side) sides.push((side = { way, sum: [0, 0, 0], tris: [] }));
-      for (let k = 0; k < 3; k++) side.sum[k]! += n[k]!;
-      side.tris.push(t);
+  // (the sides of the corner in hand: the way the first triangle of each faces, and where each is in V)
+  const way: number[] = [], at: number[] = [];
+  for (let v = 0; v < n; v++) {
+    const from = start[v]!, to = start[v + 1]!;
+    for (let i = from + 1; i < to; i++) { // (the largest triangle first)
+      const t = round[i]!;
+      let j = i - 1;
+      for (; j >= from && size[round[j]!]! < size[t]!; j--) round[j + 1] = round[j]!;
+      round[j + 1] = t;
     }
-    for (const side of sides) {
-      const at = V.length / 3;
-      V.push(vertices[3 * v]!, vertices[3 * v + 1]!, vertices[3 * v + 2]!);
-      N.push(side.sum[0]!, side.sum[1]!, side.sum[2]!);
-      for (const t of side.tris) for (let k = 0; k < 3; k++) if (triangles[3 * t + k] === v) T[3 * t + k] = at;
+    way.length = 0; at.length = 0;
+    for (let i = from; i < to; i++) {
+      const t = round[i]!, x = face[3 * t]!, y = face[3 * t + 1]!, z = face[3 * t + 2]!, l = size[t]! || 1;
+      let s = 0;
+      while (s < at.length && !(way[3 * s]! * (x / l) + way[3 * s + 1]! * (y / l) + way[3 * s + 2]! * (z / l) > SHARP)) s++;
+      if (s === at.length) {
+        way.push(x / l, y / l, z / l); at.push(V.length / 3);
+        V.push(vertices[3 * v]!, vertices[3 * v + 1]!, vertices[3 * v + 2]!); N.push(0, 0, 0);
+      }
+      const here = at[s]!;
+      N[3 * here]! += x; N[3 * here + 1]! += y; N[3 * here + 2]! += z;
+      for (let k = 0; k < 3; k++) if (triangles[3 * t + k] === v) T[3 * t + k] = here;
     }
   }
   return { vertices: new Float32Array(V), triangles: T, normals: new Float32Array(N) };

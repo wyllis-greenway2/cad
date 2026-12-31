@@ -13261,3 +13261,7 @@ Scan to Impression’s preview smeared shading across sharp edges (`in_4059`): `
 
 Ten Norse and Asian woodwork books made into sharp PDFs and sent in chat (`docs/catalog/renaissance_sources.md`); six Internet Archive hosts
 added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3596 — 2026-12-31
+
+`in_4065`: the larger cost was the redraw after a touch, which the last timing had left out: `sharpEdged` took about 90 ms on the owner's scan and now takes about 13 (same output, compared value for value), for every sculpt brush. The Magic brush's two fits work on flat arrays (result unchanged on the simulated strokes; about 10 to 15 per cent faster). Timed in Node, **not run in the page**. Typecheck and check_docs. Next step if still slow: run the brush in a worker.

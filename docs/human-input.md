@@ -17536,3 +17536,8 @@ After trying the Magic brush with the tube fit.
 To "Should I keep hunting for Norse and Asian woodcarving books?"
 
 > Hunt Norse and Asian
+
+## in_4065 — 2026-12-31 — directive
+Offered a choice after the first speed-up of the Magic brush.
+
+> Make Magic faster

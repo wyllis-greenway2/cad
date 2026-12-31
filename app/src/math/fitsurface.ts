@@ -43,9 +43,33 @@ function least(terms: number[][], target: number[], w: number[], ridge = 0): num
 
 /** The height at the middle of the cubic fitted to heights `h` at places (x, y), weights `w`; null when it cannot be told. */
 export function cubicAtMiddle(x: number[], y: number[], h: number[], w: number[]): number | null {
-  const s = least(x.map((a, i) => { const b = y[i]!; return [1, a, b, a * a, a * b, b * b, a * a * a, a * a * b, a * b * b, b * b * b]; }), h, w, 1e-4);
-  return s ? s[0]! : null;
+  // (`least` over ten terms, worked in place: the Magic brush asks for thousands of these at a touch)
+  const row = TEN, m = SUMS;
+  m.fill(0);
+  for (let i = 0; i < x.length; i++) {
+    const a = x[i]!, b = y[i]!;
+    row[0] = 1; row[1] = a; row[2] = b; row[3] = a * a; row[4] = a * b; row[5] = b * b; row[6] = a * a * a; row[7] = a * a * b; row[8] = a * b * b; row[9] = b * b * b;
+    for (let j = 0; j < 10; j++) {
+      const some = w[i]! * row[j]!;
+      for (let k = 0; k < 10; k++) m[11 * j + k]! += some * row[k]!;
+      m[11 * j + 10]! += some * h[i]!;
+    }
+  }
+  for (let j = 3; j < 10; j++) m[12 * j]! += 1e-4 * m[0]!; // (the higher terms are held back a little)
+  for (let c = 0; c < 10; c++) {
+    let p = c;
+    for (let i = c + 1; i < 10; i++) if (Math.abs(m[11 * i + c]!) > Math.abs(m[11 * p + c]!)) p = i;
+    if (Math.abs(m[11 * p + c]!) < 1e-10) return null;
+    if (p !== c) for (let j = 0; j < 11; j++) { const kept = m[11 * c + j]!; m[11 * c + j] = m[11 * p + j]!; m[11 * p + j] = kept; }
+    for (let i = 0; i < 10; i++) {
+      if (i === c) continue;
+      const k = m[11 * i + c]! / m[11 * c + c]!;
+      for (let j = c; j < 11; j++) m[11 * i + j]! -= k * m[11 * c + j]!;
+    }
+  }
+  return m[10]! / m[0]!;
 }
+const TEN = new Float64Array(10), SUMS = new Float64Array(110);
 
 /** The sum of the weighted outer products of some directions. */
 function spread(of: Vec[], w: number[]): number[][] {
