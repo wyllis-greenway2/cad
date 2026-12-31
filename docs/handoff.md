@@ -13533,3 +13533,9 @@ lining-up into the setup stage (level lines across both pictures, placed by the 
 
 `in_4115`: built line-up lines (`scanviews/ui/lineup.ts`, `linedUp` in `compiler/setup.ts`; `dec_scan_views`). Typecheck, i18n and words checks
 pass. The stretch was tried on the sphinx's data in Node; **the window itself has never been opened in a browser**. No tests written or run.
+
+## Handoff 3643 — 2026-12-31
+
+`in_4118`: scored Cross Impression on 50 known shapes (41 Google Scanned Objects, 9 own parts) through the app in a headless browser. Fixed the
+cut-out on flat backgrounds (`flatGround`): mean error 12.1 to 9.7 mm, better on 29, worse on 3. Typecheck passes; no tests run. Still being
+measured: a third (top) picture and settings variants. The benchmark scripts are in the session's scratch folder, not in the repository.

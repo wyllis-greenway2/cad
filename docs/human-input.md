@@ -17843,3 +17843,8 @@ Stop the gap fill spilling onto the slab.
 To why the front picture sits low against the side one, and the offer to build line-up lines into picture setup.
 
 > Build line-up lines
+
+## in_4118 — 2026-12-31 — directive
+To the line-up lines built into Cross Impression.
+
+> Okay what else do you think we could do to make it better? and can we now try it on a bunch of examples you can find online so we arent just optimizing for sphinxes? Can you try on say maybe 50 parts and then research what we can do to arrive at the best looking representation of the underlying part
