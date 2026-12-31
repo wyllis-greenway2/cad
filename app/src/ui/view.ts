@@ -808,17 +808,14 @@ void main() {
   vec3 c = a + b > 1.0 && i + j < steps - 1
     ? dotAt(i + 1, j + 1) * (a + b - 1.0) + dotAt(i + 1, j) * (1.0 - b) + dotAt(i, j + 1) * (1.0 - a)
     : dotAt(i, j) * (1.0 - a - b) + dotAt(i + 1, j) * a + dotAt(i, j + 1) * b;
-  // (to see the shape through the paint: the paint is faded towards the unpainted colour, and a light from the side shows every rise and hollow)
+  // (a light from the side shows every rise and hollow; to see the shape through the paint, the paint is faded towards the unpainted colour)
   vec3 facing = normalize(n) * (gl_FrontFacing ? 1.0 : -1.0);
-  float flatly = 0.45 + 0.55 * abs(facing.z), sideways = 0.2 + 0.85 * max(0.0, dot(facing, normalize(vec3(-0.6, 0.55, 0.58))));
-  vec3 colour = mix(c, bare, see) * mix(flatly, sideways, min(1.0, 2.0 * see));
-  // (round what is about to go on, the body's own shape is put over the paint: a low light from one side shades it, and the triangles' edges show)
+  float sideways = 0.2 + 0.85 * max(0.0, dot(facing, normalize(vec3(-0.6, 0.55, 0.58))));
+  vec3 colour = mix(c, bare, see) * (coat > 0.0 ? 0.45 + 0.55 * abs(facing.z) : sideways); // (a coat, outside the tool, is lit as the body is)
+  // (round what is about to go on, the triangles' edges show over the paint)
   if (wireRadius > 0.0) {
     float near = 1.0 - smoothstep(0.85, 1.0, distance(place, wireAt) / wireRadius);
     if (near > 0.0) {
-      float low = max(0.0, dot(facing, normalize(vec3(-0.75, 0.6, 0.28))));
-      vec3 shaped = colour * (0.55 + 0.75 * low);
-      colour = mix(colour, shaped, near);
       // (the edges a pixel or so wide, light on dark paint and dark on light; none where the triangles are only a few pixels across, so they never close over it)
       vec3 corners = vec3(1.0 - on.x - on.y, on.x, on.y), wide = fwidth(corners);
       vec3 off = smoothstep(vec3(0.0), wide * 1.3, corners);

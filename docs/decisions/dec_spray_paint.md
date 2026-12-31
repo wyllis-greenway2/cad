@@ -29,6 +29,8 @@ translated while it is on trial.
 
 **Matching points** (the owner, approving the AI's proposal: "Build point matching"). A sticker can be placed by pairs: a feature on the picture, then its spot on the body. Two give place, size and turn; more also stretch it so each lands. An automatic snap was proposed and is not built.
 
+**Pin picture** (the owner, `in_4058`). Matching is a tool of its own beside Sticker: its card shows the whole picture to zoom and move about, and the part round the pins goes on. The eye button fades paint and a sticker in hand; while a pin waits for its spot the paint fades by itself. One light from the side, in the tool.
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).

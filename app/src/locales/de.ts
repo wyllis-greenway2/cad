@@ -543,7 +543,6 @@ export const DE: Record<string, string> = {
   "Click Cross section.": "Klicke auf Querschnitt.",
   "Click Exit sketch at the bottom.": "Klicke unten auf Skizze verlassen.",
   "Click Exit sketch.": "Klicke auf Skizze verlassen.",
-  "Hide photo": "Foto ausblenden",
   "Exit sculpt": "Modellieren beenden",
   "Exit cage": "Käfig verlassen",
   "Click Normal to.": "Klicke auf Normal zu.",

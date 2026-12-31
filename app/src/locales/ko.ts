@@ -543,7 +543,6 @@ export const KO: Record<string, string> = {
   "Click Cross section.": "Cross section을 클릭하세요.",
   "Click Exit sketch at the bottom.": "아래쪽의 Exit sketch를 클릭하세요.",
   "Click Exit sketch.": "Exit sketch를 클릭하세요.",
-  "Hide photo": "사진 숨기기",
   "Exit sculpt": "조각 종료",
   "Exit cage": "케이지 종료",
   "Click Normal to.": "Normal to를 클릭하세요.",

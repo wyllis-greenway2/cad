@@ -13231,3 +13231,7 @@ The Caryatid in headless Chromium (`in_4052`): 160,000 of 466,800 triangles whil
 ## Handoff 3588 — 2026-12-31
 
 `in_4057`: the Magic brush fits a tube to thin parts (`math/tube.ts`, `layTube` in `sculptmesh.ts`). Tried by calling the app's sculpt functions in Node on the owner's scan with simulated strokes: the handle is a clean tube after about three passes, mesh closed. The joins keep the scan's own unevenness. **Not run in the page.** Typecheck and check_docs.
+
+## Handoff 3589 — 2026-12-31
+
+`in_4058`: finer Ctrl+scroll (also written on the brush card); the paint mode lit from one side as with the wheel held; Undo reaches the paint from the pin card; Hide photo gone, the eye does it; **Pin picture** its own tool, the whole picture on its card, a dashed circle for the part that goes on (Ctrl+scroll). **Not run: typecheck and read checks only; the changed shader has not been compiled.**

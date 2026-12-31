@@ -5,7 +5,7 @@ import { iconSvg } from "../../ui/icons.ts";
 import { C, LAYER, SHADOW, SPACE, fontOf } from "../../shared/style.ts";
 import { createViewer } from "./picture.ts";
 
-export type PaintTool = "spray" | "sticker" | "cage" | "stretch" | "blend" | "pick";
+export type PaintTool = "spray" | "sticker" | "pin" | "cage" | "stretch" | "blend" | "pick";
 export type Effect = "fill" | "age" | "light" | "fade";
 type Sticker = { size: number; data: Uint8ClampedArray };
 export interface Choice {
@@ -36,6 +36,7 @@ export interface Choice {
 const TOOLS: [id: PaintTool, icon: string, name: string, what: string][] = [
   ["spray", "spray", "Spray", "Paint in the colour in hand"], // i18n:ok experimental paint tool
   ["sticker", "paintSticker", "Sticker", "Lay a piece of a picture on"], // i18n:ok experimental paint tool
+  ["pin", "paintPin", "Pin picture", "Match points on a picture to the body"], // i18n:ok experimental paint tool
   ["cage", "paintCage", "Cage", "Pull a net to stretch paint"], // i18n:ok experimental paint tool
   ["stretch", "paintStretch", "Stretch", "Drag paint along the surface"], // i18n:ok experimental paint tool
   ["blend", "paintBlend", "Blend", "Smear colours together"], // i18n:ok experimental paint tool
@@ -55,7 +56,7 @@ export const SIZE = { least: 1, most: 220, start: 40 };
 
 export function createPalette(host: HTMLElement, say: { effect(which: Effect): void; changed(): void; open(): void; exit(): void; /** the choice of Detail was changed */ detail(): void; copied(stamp: Sticker): void }) {
   // (each tool keeps its own strength and edge: a sticker goes on in full colour with a clean rim)
-  const worked: Record<PaintTool, [strength: number, soft: number]> = { spray: [0.8, 0.4], sticker: [1, 0.06], cage: [1, 0], stretch: [1, 0], blend: [0.6, 0.5], pick: [1, 0] };
+  const worked: Record<PaintTool, [strength: number, soft: number]> = { spray: [0.8, 0.4], sticker: [1, 0.06], pin: [1, 0.06], cage: [1, 0], stretch: [1, 0], blend: [0.6, 0.5], pick: [1, 0] };
   let inHand: PaintTool = "spray";
   const choice: Choice = {
     empty: false, get tool() { return inHand; }, set tool(v) { inHand = v; this.empty = false; }, colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, depth: 0, spread: 0.35, see: false, detail: 0, placing: 0.5,
@@ -131,7 +132,8 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     onPress(b, () => { choice.detail = level; refresh(); say.detail(); });
     return b;
   });
-  const brushPanel = panel(row(...brushes), ...sliders.map(([box]) => box), spreadBox, placingBox, el("div", `margin-top:${SPACE.loose}`, "Detail of the whole model"), row(...details)); // i18n:ok experimental paint tool
+  const keys = el("div", `color:${C.faded};font-size:12px`, "Ctrl + scroll changes the size. R + scroll turns a sticker."); // i18n:ok experimental paint tool
+  const brushPanel = panel(row(...brushes), ...sliders.map(([box]) => box), keys, spreadBox, placingBox, el("div", `margin-top:${SPACE.loose}`, "Detail of the whole model"), row(...details)); // i18n:ok experimental paint tool
 
   // ---------- the colour ----------
   const disc = (css: string): HTMLElement => el("div", `width:26px;height:26px;border-radius:6px;border:1px solid ${C.line};cursor:pointer;box-sizing:border-box;${css}`);
@@ -220,7 +222,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     setSpread();
     spreadBox.style.display = choice.tool === "blend" ? "flex" : "none";
     setPlacing();
-    placingBox.style.display = choice.tool === "sticker" ? "flex" : "none";
+    placingBox.style.display = choice.tool === "sticker" || choice.tool === "pin" ? "flex" : "none";
   }
   remember(choice.colour);
 
@@ -238,13 +240,15 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     raise(up: boolean): boolean { const was = panels.some(opened); if (up) open(colourPanel); else if (was) open(null); return was; },
     remember,
     pickColour(c: [number, number, number]): void { choice.colour = c; remember(c); refresh(); },
-    setPicture(canvas: HTMLCanvasElement): void {
+    picture: (): HTMLCanvasElement | null => picture,
+    /** `view`: opened full screen at once, to cut from */
+    setPicture(canvas: HTMLCanvasElement, view = true): void {
       picture = canvas;
       const g = thumb.getContext("2d")!, k = 48 / Math.min(canvas.width, canvas.height);
       g.drawImage(canvas, (48 - canvas.width * k) / 2, (48 - canvas.height * k) / 2, canvas.width * k, canvas.height * k);
       pictureButton.style.display = "flex";
       open(null);
-      viewer.open(canvas, choice.tool === "pick" ? "pick" : "sticker");
+      if (view) viewer.open(canvas, choice.tool === "pick" ? "pick" : "sticker");
     },
     viewing: (): boolean => viewer.up,
     shutViewer(): void { viewer.shut(); },

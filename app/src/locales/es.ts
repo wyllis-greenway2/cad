@@ -543,7 +543,6 @@ export const ES: Record<string, string> = {
   "Click Cross section.": "Haz clic en Sección transversal.",
   "Click Exit sketch at the bottom.": "Haz clic en Salir del croquis, abajo.",
   "Click Exit sketch.": "Haz clic en Salir del croquis.",
-  "Hide photo": "Ocultar foto",
   "Exit sculpt": "Salir de esculpir",
   "Exit cage": "Salir de la jaula",
   "Click Normal to.": "Haz clic en Normal a.",

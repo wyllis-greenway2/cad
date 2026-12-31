@@ -543,7 +543,6 @@ export const DA: Record<string, string> = {
   "Click Cross section.": "Klik på Tværsnit.",
   "Click Exit sketch at the bottom.": "Klik på Afslut skitse nederst.",
   "Click Exit sketch.": "Klik på Afslut skitse.",
-  "Hide photo": "Skjul foto",
   "Exit sculpt": "Afslut skulptur",
   "Exit cage": "Afslut bur",
   "Click Normal to.": "Klik på Vinkelret på.",

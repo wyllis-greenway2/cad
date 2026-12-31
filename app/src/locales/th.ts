@@ -543,7 +543,6 @@ export const TH: Record<string, string> = {
   "Click Cross section.": "คลิกหน้าตัด",
   "Click Exit sketch at the bottom.": "คลิกออกจากสเก็ตช์ที่ด้านล่าง",
   "Click Exit sketch.": "คลิกออกจากสเก็ตช์",
-  "Hide photo": "ซ่อนรูปถ่าย",
   "Exit sculpt": "ออกจากการปั้น",
   "Exit cage": "ออกจากกรง",
   "Click Normal to.": "คลิกตั้งฉากกับ",

@@ -543,7 +543,6 @@ export const ZH: Record<string, string> = {
   "Click Cross section.": "点击“截面”。",
   "Click Exit sketch at the bottom.": "点击底部的“退出草图”。",
   "Click Exit sketch.": "点击“退出草图”。",
-  "Hide photo": "隐藏照片",
   "Exit sculpt": "退出雕刻",
   "Exit cage": "退出笼体",
   "Click Normal to.": "点击“法向”。",

@@ -543,7 +543,6 @@ export const EN: readonly string[] = [
   "Click Cross section.",
   "Click Exit sketch at the bottom.",
   "Click Exit sketch.",
-  "Hide photo",
   "Exit sculpt",
   "Exit cage",
   "Click Normal to.",

@@ -543,7 +543,6 @@ export const ZHTW: Record<string, string> = {
   "Click Cross section.": "點擊剖面。",
   "Click Exit sketch at the bottom.": "點擊底部的結束草圖。",
   "Click Exit sketch.": "點擊結束草圖。",
-  "Hide photo": "隱藏照片",
   "Exit sculpt": "結束雕刻",
   "Exit cage": "結束籠體",
   "Click Normal to.": "點擊垂直於。",
