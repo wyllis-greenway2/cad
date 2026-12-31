@@ -7072,6 +7072,7 @@ export const JA: Record<string, string> = {
   "Raised": "浮き出し",
   "This body has no faces a cage can take": "このボディにはケージにできる面がありません",
   "Brush strength: {0}%": "ブラシの強さ: {0}%",
+  "Sizing the brush: move sideways, click to keep": "ブラシの大きさ：左右に動かし、クリックで確定",
   "Select faces of one body": "1つのボディの面を選択してください",
   "Smooth cage": "スムーズケージ",
   "Detail mesh": "ディテールメッシュ",

@@ -17588,3 +17588,19 @@ The triangle edges are no longer shown through the paint.
 Asked whether to try the hover circle fix in the browser with their file.
 
 > Check it in browser
+
+## in_4075 — 2026-12-31 — directive
+
+Asked whether they pressed F, and whether Sculpt should show a note while the brush is being resized.
+
+> okay lets fix that
+
+## in_4076 — 2026-12-31 — question
+With a screen recording of the Magic brush going over a toothed ridge along the handle, and the saved project.
+
+> No they are still not fixable really, see I use the magic tool and keep brushing over these rough spots and they dont get fixed. Do we need to sometimes allow the tool to split the mesh finer? do we ever allow that or do tools just split the mesh into a standard coarseness?
+
+## in_4077 — 2026-12-31 — directive
+The viewer’s fit button should go into fitting; pinned pictures twist. (With three screenshots.)
+
+> When I open an image in the paint tool thing the fit button doesn't actually go into fit mode. Also picking different points seems to contort and twist the image pretty far across to other corners. See these examples.

@@ -7072,6 +7072,7 @@ export const DE: Record<string, string> = {
   "Raised": "Erhaben",
   "This body has no faces a cage can take": "Dieser Körper hat keine Fläche für einen Käfig",
   "Brush strength: {0}%": "Pinselstärke: {0} %",
+  "Sizing the brush: move sideways, click to keep": "Pinselgröße: seitwärts bewegen, Klick übernimmt",
   "Select faces of one body": "Flächen eines Körpers wählen",
   "Smooth cage": "Glatter Käfig",
   "Detail mesh": "Detailnetz",

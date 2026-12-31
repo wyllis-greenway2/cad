@@ -7072,6 +7072,7 @@ export const BN: Record<string, string> = {
   "Raised": "উঁচু",
   "This body has no faces a cage can take": "এই বডিতে খাঁচা বসানোর মতো কোনো পিঠ নেই",
   "Brush strength: {0}%": "ব্রাশের জোর: {0}%",
+  "Sizing the brush: move sideways, click to keep": "ব্রাশের আকার: পাশে সরান, রাখতে ক্লিক করুন",
   "Select faces of one body": "একটিই বডির পিঠগুলো বাছুন",
   "Smooth cage": "মসৃণ খাঁচা",
   "Detail mesh": "সূক্ষ্ম মেশ",

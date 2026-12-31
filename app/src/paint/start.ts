@@ -8,7 +8,7 @@ import { sculptTarget } from "../interaction/sculpt.ts";
 import { basis, projector, type Camera } from "../interaction/camera.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
-import { cageWarp, hitSkin, passesOf, patchAt, reachOf, reliefOf, skinOf, suited, treeOf, type Hit, type Patch, type Rgb as Colour, type Stamp, type V3 } from "./compiler/skin.ts";
+import { cageWarp, hitSkin, passesOf, patchAt, seenAlong, reachOf, reliefOf, skinOf, suited, treeOf, type Hit, type Patch, type Rgb as Colour, type Stamp, type V3 } from "./compiler/skin.ts";
 import { ROWS, age, blend, detailed, drawOut, fill, grab, heightFade, lay, paste, pickAt, put, reshape, remember, restore, same, texelsOf, topLight, type Grab, type Kept, type Stroke as Sprayed, type Texels } from "./compiler/texels.ts";
 import { createHandles } from "./ui/handles.ts";
 import { createMatcher } from "./ui/matcher.ts";
@@ -166,6 +166,7 @@ export function createPaint(host: PaintHost) {
     detail: () => { if (!job) return; commit(); untry(); shown(detailed(job.tex, palette.choice.detail)); cursor(); },
     exit: () => { done(); },
     open: () => void openPicture(),
+    pin: () => { commit(); palette.choice.tool = "pin"; palette.refresh(); follow(); host.stale(); },
     copied: (s) => { commit(); stamp = s; cursor(); host.stale(); },
   });
   addEventListener("blur", () => { ctrl = turning = peeking = false; });
@@ -524,13 +525,11 @@ export function createPaint(host: PaintHost) {
     }
     return part;
   }
-  /** The surface last laid flat for the pins: flattening it is the slow part of a pin's move, so it serves while it still fits. */
-  let flattened: { skin: Texels["skin"]; hit: Hit; wide: number; patch: Patch } | null = null;
-  function laidFor(anchor: Hit, right: V3, wide: number): NonNullable<typeof flattened> {
-    const f = flattened, skin = job!.tex.skin;
-    if (f && f.skin === skin && f.wide >= wide && f.wide < 2 * wide && Math.hypot(...anchor.at.map((v, k) => v - f.hit.at[k]!)) < 0.5 * wide
-      && matching!.pairs.every((p) => flatOf(f.patch, p.hit))) return f;
-    return (flattened = { skin, hit: anchor, wide: 1.3 * wide, patch: laid(anchor, right, 1.3 * wide) }); // (with room to spare, so a drag stays on it)
+  /** The surface round the pins, seen square on to where they are: the way their corners face, taken together. */
+  function facing(anchor: Hit, right: V3, wide: number): Patch {
+    const { N } = job!.tex.skin, from: V3 = [0, 0, 0], hits = matching!.pairs.map((p) => p.hit);
+    for (const hit of hits) for (let k = 0; k < 3; k++) from[k]! += N[3 * hit.corner + k]!;
+    return seenAlong(job!.tex.skin, anchor, from, right, wide + 2 * job!.tex.long, hits.map((h) => h.triangle));
   }
   /** The sticker as the pairs say it lies; nothing with fewer than two. */
   function matched(): void {
@@ -546,12 +545,12 @@ export function createPaint(host: PaintHost) {
     if (!cut) return host.redraw();
     const inCut = pairs.map((p): Pt => [(p.on[0] - cut.c[0]) / cut.r, (p.on[1] - cut.c[1]) / cut.r]);
     // (the patch is laid round the pair nearest the middle of the picture, as wide as the sticker is judged to come out)
-    const middle = pairs[inCut.reduce((best, p, i) => (Math.hypot(...p) < Math.hypot(...inCut[best]!) ? i : best), 0)]!.hit;
+    const anchor = pairs[inCut.reduce((best, p, i) => (Math.hypot(...p) < Math.hypot(...inCut[best]!) ? i : best), 0)]!.hit;
     const gap = (a: readonly number[], b: readonly number[]): number => Math.hypot(...a.map((v, k) => v - b[k]!));
     const sizes = pairs.flatMap((a, i) => pairs.slice(0, i).map((b) => gap(a.hit.at, b.hit.at) / Math.max(0.02, gap(a.on, b.on)))).sort((a, b) => a - b);
     let radius = Math.max(job.fine, sizes[sizes.length >> 1]!);
-    const far = Math.max(...pairs.map((p) => gap(p.hit.at, middle.at)));
-    let { hit: anchor, wide, patch } = laidFor(middle, right, Math.max(2 * radius, 1.4 * far));
+    const far = Math.max(...pairs.map((p) => gap(p.hit.at, anchor.at)));
+    let wide = Math.max(2 * radius, 1.4 * far), patch = facing(anchor, right, wide);
     const fitted = (): Fit | null => {
       const at = pairs.map((p) => flatOf(patch, p.hit));
       return at.some((q) => !q) ? null : fitPoints(at.map((q) => [q![0] / radius, q![1] / radius]), inCut);
@@ -561,7 +560,7 @@ export function createPaint(host: PaintHost) {
       const extent = Math.hypot(...fit.middle) + 1 / fit.zoom; // (how far out the picture's rim comes, in radii)
       if (extent > 1.2) {
         radius *= extent / 1.2;
-        if (1.6 * radius > wide) ({ hit: anchor, wide, patch } = laidFor(middle, right, 1.6 * radius));
+        if (1.6 * radius > wide) { wide = 1.6 * radius; patch = facing(anchor, right, wide); }
         fit = fitted();
       }
     }
@@ -596,7 +595,7 @@ export function createPaint(host: PaintHost) {
     matched();
   }
   function endMatching(): void {
-    matching = null; mark = null; pin = null; part = null; flattened = null; moving = false;
+    matching = null; mark = null; pin = null; part = null; moving = false;
     matcher.close();
   }
 

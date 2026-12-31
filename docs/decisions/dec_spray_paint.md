@@ -33,6 +33,8 @@ translated while it is on trial.
 
 The triangles’ edges are not shown through the paint (the owner, `in_4073`).
 
+A pinned picture is thrown straight on, along the way the pinned spots face, not wrapped along the surface, which twisted it (the AI’s, on the owner’s report, `in_4077`; unreviewed). The viewer has **Pin to model**.
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).

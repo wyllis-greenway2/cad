@@ -2631,6 +2631,8 @@ let sculptJob: Sculpting | null = null;
 let slashing: { from: number; trim?: boolean } | null = null; // (`trim`: the same hand on the model, drawing a traced trim, `dec_traced_trim`)
 let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: number; aim: [number, number]; radius?: number; /** a rebuild: where it has painted, shown until the pointer is lifted */ trail?: [number, number, number][]; /** a grab: the point taken hold of and the way the eye looked */ hold?: { at: Vec3; n: Vec3 } } | null = null;
 let sculptSizing: { x: number; from: number } | null = null; // (F pressed: the pointer's way across sets the brush's size until a press or F again)
+const SIZING = "Sizing the brush: move sideways, click to keep"; // (the disc stays put meanwhile, so it is said, or it looks stuck)
+function sizingOff(): void { sculptSizing = null; unsay(t(SIZING)); }
 let sculptPress: Extract<RawInput, { id: number }> | null = null; // (a press beside the mesh, or under the other finger: the view's)
 const sculptBar = createSculptBar(document.body, { changed: () => sculptDraw(), wholeBody: (brush) => sculptWholeBody(brush), exit: () => { sculptDone(); } });
 /** Smooth form or Polish over the whole body: said first, since a large one takes some seconds, in which the page does not answer. */
@@ -2687,7 +2689,7 @@ function applied(command: Command | null): boolean {
   dirty = true;
   return next.history !== had;
 }
-function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; sculptPointer = null; sculptSizing = null; view.setSculpt(null); view.setBrush([]); sculptBar.hide(); dropDraft(); dirty = true; }
+function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; sculptPointer = null; view.setSculpt(null); view.setBrush([]); sizingOff(); sculptBar.hide(); dropDraft(); dirty = true; }
 function sculptCancel(): void {
   if (sculptJob?.changed() && !window.confirm(t("Leave sculpting and lose the strokes?"))) return;
   const job = sculptJob;
@@ -2715,14 +2717,14 @@ const sculptHand: Hand = {
     holding: () => !sculptBar.choice.empty,
     icon: () => sculptBar.icon(),
     over: (x, y) => !!sculptStroke || !!sculptSizing || !!sculptAt(x, y),
-    putDown: () => { sculptSizing = null; sculptBar.putDown(); sculptRingOff(); dirty = true; },
+    putDown: () => { sizingOff(); sculptBar.putDown(); sculptRingOff(); dirty = true; },
   },
   done: sculptDone,
   cancel: sculptCancel,
   drop: sculptEnd,
   changed: () => !!sculptJob?.changed(),
   escape: () => {
-    if (sculptSizing) { sculptBar.resize(sculptSizing.from); sculptSizing = null; if (sculptPointer) sculptRing(...sculptPointer); }
+    if (sculptSizing) { sculptBar.resize(sculptSizing.from); sizingOff(); if (sculptPointer) sculptRing(...sculptPointer); }
     else if (!sculptBar.close()) { if (sculptHand.held!.holding()) sculptHand.held!.putDown(); else sculptCancel(); }
   },
   step: sculptStep,
@@ -3222,7 +3224,7 @@ function sculptInput(raw: RawInput): boolean {
   }
   if (raw.kind === "key") {
     if (!raw.down || listOpen) return false; // (an open list takes its own keys)
-    if (raw.key.toLowerCase() === "f" && !raw.mods.ctrl && !raw.mods.alt) { if (sculptSizing) sculptSizing = null; else if (sculptPointer && !sculptStroke) sculptSizing = { x: sculptPointer[0], from: sculptBar.choice.size }; }
+    if (raw.key.toLowerCase() === "f" && !raw.mods.ctrl && !raw.mods.alt) { if (sculptSizing) sizingOff(); else if (sculptPointer && !sculptStroke) { sculptSizing = { x: sculptPointer[0], from: sculptBar.choice.size }; say(t(SIZING)); } }
     else if (!raw.mods.ctrl && !raw.mods.alt && ["+", "=", "-", "_"].includes(raw.key)) say(t("Brush strength: {0}%", sculptBar.strengthen(raw.key === "-" || raw.key === "_" ? -1 : 1)));
     else if (raw.mods.ctrl && (raw.key.toLowerCase() === "z" || raw.key.toLowerCase() === "y")) sculptStep(raw.key.toLowerCase() === "y" || raw.mods.shift ? "redo" : "undo");
     else return raw.key === "Delete" || raw.key === "Backspace";
@@ -3237,7 +3239,7 @@ function sculptInput(raw: RawInput): boolean {
     return false;
   }
   if (sculptSizing && !sculptStroke) {
-    if (raw.kind === "down") { sculptSizing = null; return true; } // (the press that keeps the size does not brush)
+    if (raw.kind === "down") { sizingOff(); return true; } // (the press that keeps the size does not brush)
     if (raw.kind === "move") {
       sculptBar.resize(sculptSizing.from + raw.x - sculptSizing.x);
       if (sculptPointer) sculptRing(...sculptPointer); // (the disc stays where it was, and grows)

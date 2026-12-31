@@ -248,6 +248,30 @@ export function patchAt(s: Skin, hit: Hit, right: V3, radius: number): Patch {
 }
 
 /**
+ * The surface round a spot as seen along `from`, laid on the plane facing that way: a picture thrown straight on, which no bump can twist. `keep` are triangles
+ * that are in it however they face; what faces well away, or lies `radius` deeper or nearer than the spot, is left out.
+ */
+export function seenAlong(s: Skin, hit: Hit, from: V3, right: V3, radius: number, keep: readonly number[]): Patch {
+  const { P, N, start, near, T } = s, { mark, spent } = slateOf(s);
+  const fl = Math.hypot(...from) || 1, nx = from[0] / fl, ny = from[1] / fl, nz = from[2] / fl;
+  const on = right[0] * nx + right[1] * ny + right[2] * nz, rx = right[0] - nx * on, ry = right[1] - ny * on, rz = right[2] - nz * on, rl = Math.hypot(rx, ry, rz) || 1;
+  const ux = rx / rl, uy = ry / rl, uz = rz / rl, vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
+  const [ax, ay, az] = hit.at, far = (1.3 * radius) ** 2, held = new Set(keep.flatMap((t) => [T[t]!, T[t + 1]!, T[t + 2]!]));
+  const queue: number[] = [], out: number[] = [], xs: number[] = [], ys: number[] = [];
+  const look = (i: number): void => {
+    if (spent[i] === mark) return;
+    spent[i] = mark;
+    const ex = P[3 * i]! - ax, ey = P[3 * i + 1]! - ay, ez = P[3 * i + 2]! - az, x = ex * ux + ey * uy + ez * uz, y = ex * vx + ey * vy + ez * vz, deep = ex * nx + ey * ny + ez * nz;
+    if (!held.has(i) && (x * x + y * y > far || Math.abs(deep) > 1.5 * radius)) return;
+    queue.push(i);
+    if (held.has(i) || (x * x + y * y <= radius * radius && N[3 * i]! * nx + N[3 * i + 1]! * ny + N[3 * i + 2]! * nz > -0.2)) { out.push(i); xs.push(x); ys.push(y); }
+  };
+  for (let c = 0; c < 3; c++) look(T[hit.triangle + c]!);
+  for (let q = 0; q < queue.length; q++) { const i = queue[q]!; for (let k = start[i]!; k < start[i + 1]!; k++) look(near[k]!); }
+  return { ids: Int32Array.from(out), x: Float32Array.from(xs), y: Float32Array.from(ys), radius };
+}
+
+/**
  * The corners within `radius` of a spot, reached along the surface: all a round brush needs (each one's distance, in `x`; `y` nothing), at a fraction of the work
  * of laying the surface flat. A corner facing right away from the spot's side is left: a thin wall is not painted through.
  */

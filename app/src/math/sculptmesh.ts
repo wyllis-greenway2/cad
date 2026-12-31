@@ -831,7 +831,7 @@ function evenTriangles(m: SculptMesh, area: Set<number>, size: number, passes: n
 }
 
 /** How far round a point the Magic brush's patch looks, and the waves its Polish takes out, mm on a body about 108 across; a part thinner than `THIN` is read as a tube. */
-const MAGIC_REACH = 5, MAGIC_WAVE = 18, THIN = 16, SOFTEN = 0.8, TOWARD = 0.4, EASE = 3;
+const MAGIC_REACH = 5, MAGIC_WAVE = 18, THIN = 16, SOFTEN = 0.8, TOWARD = 0.4, EASE = 3, ROUNDING = 0.7, LEVEL = Math.cos((15 * Math.PI) / 180);
 
 /**
  * The Magic brush: each corner of `share` is treated by what it is part of. A thin part (a handle) is laid on a tube (`tube.ts`); a thick one is drawn onto its smooth form and polished, both of which leave
@@ -839,10 +839,13 @@ const MAGIC_REACH = 5, MAGIC_WAVE = 18, THIN = 16, SOFTEN = 0.8, TOWARD = 0.4, E
  */
 export function magic(m: SculptMesh, c: Point, radius: number, strength: number, cap = MAX_SCULPT_TRIANGLES): void {
   const had = (m.magicked ??= ((u) => ({ u, ask: thicknessOf(m.P.slice(), m.T.slice(), u), thick: new Map<number, number>(), laid: new Set<number>(), at: [] as Point[] }))(measure(m.P)));
-  // (its work is heavy and reaches the whole brush, so a touch next to one of the last few is passed over; a mirrored touch counts as its own)
-  if (had.at.some((p) => length(sub(p, c)) < 0.5 * radius)) return;
-  had.at.push(c);
-  if (had.at.length > 4) had.at.shift();
+  // (its work is heavy and reaches the whole brush, so it is done each time the brush has moved half its radius, there or back; each mirrored touch moves along its own way)
+  let near = -1;
+  had.at.forEach((p, i) => { if (length(sub(p, c)) < radius && (near < 0 || length(sub(p, c)) < length(sub(had.at[near]!, c)))) near = i; });
+  if (near < 0) had.at.push(c);
+  else if (length(sub(had.at[near]!, c)) < 0.5 * radius) return;
+  else had.at[near] = c;
+  if (had.at.length > 8) had.at.shift();
   evenThin(m, c, radius, cap);
   const share = new Map<number, number>();
   for (const t of reached(m, c, radius)) for (const v of corners(m, t)) {
@@ -908,7 +911,27 @@ function ease(m: SculptMesh, c: Point, radius: number, strength: number): void {
     });
     verts.forEach((v, i) => put(m, v, ...next[i]!));
   }
+  roundOff(m, verts, share);
   verts.forEach((v, i) => { if (share[i]! > 0) had.laid.add(v); });
+}
+
+/**
+ * A crease along a thin part is rounded off: each corner on one is drawn toward the middle of its neighbours, the more the sharper it is. A handle has no edges of its own, and one that is left is drawn as
+ * teeth, sharp where it is a little over the drawing's angle and soft where it is under.
+ */
+function roundOff(m: SculptMesh, verts: readonly number[], share: readonly number[]): void {
+  for (let pass = 0; pass < 2; pass++) {
+    const moves: [number, Point][] = [];
+    verts.forEach((v, i) => {
+      const bent = Math.max(0, Math.min(1, (LEVEL - spreadAt(m, v)) / (LEVEL - CREASE)));
+      if (!bent || !share[i]) return;
+      const p = pos(m, v), round = neighbours(m, v), mid: Point = [0, 0, 0];
+      for (const o of round) { const q = pos(m, o); for (let k = 0; k < 3; k++) mid[k]! += q[k]! / round.length; }
+      const by = ROUNDING * bent * share[i]!;
+      moves.push([v, [p[0] + by * (mid[0] - p[0]), p[1] + by * (mid[1] - p[1]), p[2] + by * (mid[2] - p[2])]]);
+    });
+    for (const [v, to] of moves) put(m, v, ...to);
+  }
 }
 
 /** How thick the part is under a corner, read once a stroke. */

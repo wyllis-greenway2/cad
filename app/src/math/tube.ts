@@ -59,9 +59,9 @@ export function centreLine(middles: readonly P3[], half: number, soft: number): 
 export function crossSection(points: readonly Along[], soft: number): ((p: Along) => number) | null {
   const terms = (p: Along): number[] => {
     const out: number[] = [];
-    for (const k of [1, p.s, p.s * p.s]) { out.push(k); for (let h = 1; h <= 3; h++) out.push(k * Math.cos(h * p.th), k * Math.sin(h * p.th)); }
+    for (const k of [1, p.s, p.s * p.s]) { out.push(k); for (let h = 1; h <= 2; h++) out.push(k * Math.cos(h * p.th), k * Math.sin(h * p.th)); }
     return out;
   };
-  const found = robust(points.map(terms), points.map((p) => p.r), (x) => 2e-4 * (1 + (x % 7) ** 2), soft);
+  const found = robust(points.map(terms), points.map((p) => p.r), (x) => 2e-4 * (1 + (x % 5) ** 2), soft);
   return found && ((p) => terms(p).reduce((s, x, k) => s + x * found[k]!, 0));
 }

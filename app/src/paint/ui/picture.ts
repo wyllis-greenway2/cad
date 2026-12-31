@@ -4,7 +4,7 @@ import { C, LAYER, SPACE, fontOf } from "../../shared/style.ts";
 
 export type Taking = "sticker" | "pick";
 
-export function createViewer(host: HTMLElement, say: { size(): number; resize(factor: number): void; take(picture: HTMLCanvasElement, x: number, y: number, r: number, as: Taking): void }) {
+export function createViewer(host: HTMLElement, say: { size(): number; resize(factor: number): void; take(picture: HTMLCanvasElement, x: number, y: number, r: number, as: Taking): void; /** the whole picture goes to be pinned to the model */ pin(): void }) {
   let picture: HTMLCanvasElement | null = null;
   let as: Taking = "sticker";
   /** screen pixels for one of the picture's, and where the picture's corner stands */
@@ -20,12 +20,13 @@ export function createViewer(host: HTMLElement, say: { size(): number; resize(fa
   canvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;cursor:crosshair";
   const bar = document.createElement("div");
   bar.style.cssText = cardCss(`position:absolute;left:50%;top:${SPACE.loose};transform:translateX(-50%);display:flex;gap:${SPACE.close};align-items:center;white-space:nowrap`);
-  const sticker = textButton("Sticker", {}), pick = textButton("Pick colour", {}), fit = textButton("Fit", {}), close = textButton("Close", {}); // i18n:ok experimental paint tool
+  const sticker = textButton("Sticker", {}), pick = textButton("Pick colour", {}), pin = textButton("Pin to model", {}), fit = textButton("Show all", {}), close = textButton("Close", {}); // i18n:ok experimental paint tool
   onPress(sticker, () => { as = "sticker"; marks(); });
   onPress(pick, () => { as = "pick"; marks(); });
   onPress(fit, () => fitIt());
+  pin.addEventListener("click", () => { shut(); say.pin(); });
   close.addEventListener("click", () => shut());
-  bar.append(sticker, pick, fit, close);
+  bar.append(sticker, pick, pin, fit, close);
   el.append(canvas, bar);
   host.append(el);
   for (const ev of ["pointerdown", "pointerup", "pointermove", "wheel", "click", "contextmenu"]) el.addEventListener(ev, (e) => e.stopPropagation()); // (the view behind does not take them)

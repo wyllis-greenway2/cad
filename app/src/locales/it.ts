@@ -7072,6 +7072,7 @@ export const IT: Record<string, string> = {
   "Raised": "In rilievo",
   "This body has no faces a cage can take": "Questo corpo non ha facce per una gabbia",
   "Brush strength: {0}%": "Forza del pennello: {0}%",
+  "Sizing the brush: move sideways, click to keep": "Dimensione pennello: muovi di lato, clic per confermare",
   "Select faces of one body": "Seleziona facce di un solo corpo",
   "Smooth cage": "Gabbia liscia",
   "Detail mesh": "Mesh di dettaglio",
