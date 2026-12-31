@@ -787,3 +787,10 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | *Essentials of Mechanical Drawing*, Library of Congress (https://www.loc.gov/item/17014700/) | read (page image) | public domain by date; its rights line not read | test drawing: a tee joint in three views | `dec_scan_views` |
 | HABS MA-614 (https://www.loc.gov/item/ma0428/) and HAER AL-29 (https://www.loc.gov/item/al0964/), Library of Congress | read (sheets) | no known restrictions on US Government images | test drawings: a turned newel; a statue front and back | `dec_scan_views` |
 | Cleveland Museum of Art open access photographs (https://clevelandart.org/art/1964.90, 1960.56, 1976.5, 1996.28, 1917.998, 1975.103.1) | read (images) | CC0 | test photos of statues and a carved leg from several sides | `dec_scan_views` |
+
+## Books and drawings of plans (`q_carving_catalog`, 2026-12-31; files not kept in the repository)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Internet Archive: about sixty books of plans, 1850-1930, page images (https://archive.org/details/fivehundredseven00browiala) | downloaded, sampled | published in or before 1930; statements vary | reference for things customers make | `docs/catalog/plans_sources.md` |
+| Library of Congress: HABS and HAER measured drawings of ships, lighthouses, bridges, mills and houses (https://www.loc.gov/pictures/item/ca1506/) | downloaded, sampled | no known restrictions on US Government images | reference drawings for models | `docs/catalog/plans_sources.md` |
