@@ -13448,3 +13448,7 @@ block. The app is unchanged. Asked: whether to bring marked parts into Cross Imp
 ## Handoff 3630 — 2026-12-31
 
 `in_4102`: run in headless Chromium on the owner’s project: a test grid pinned with three pairs stayed on the face, nothing on the slab behind, no page or shader errors. Neon coloured tilted flat faces; its thresholds are raised. The card could not be right-dragged (the context menu event at the press dropped the drag): fixed, checked. Paint already in the project keeps its old gaps. Not tried: light paint on a dark body, a real graphics card.
+
+## Handoff 3631 — 2026-12-31
+
+`in_4103` (`dec_scan_local_brush`): brush buttons on the Impression sliders (`scan3d/compiler/local.ts`), an edit icon on a selected or pointed-at scan's part (`interaction/scanchip.ts`), and Mesh detail now bounds triangle size (`compiler/tin.ts`). **Not run in a browser or tests**: typecheck, check_docs, check_i18n, check_words. The new strings' translations are machine made. `npm run layers` and `manufacturing` report problems in files this did not touch. The work is on `claude/festive-lovelace-82qq85`, fast-forwarded from `claude/exciting-ptolemy-rdfums`.

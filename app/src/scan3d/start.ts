@@ -22,7 +22,7 @@ import { createReliefPanel, type ReliefTyped, type ShapeSeen } from "./ui/relief
 import { createCropMarks, type Seen } from "./ui/cropmarks.ts";
 import { createLineMarks } from "./ui/linemarks.ts";
 import { createPaintBrush } from "./ui/paintbrush.ts";
-import { STEP, felt, type Stroke, type Brushing, type Chisel } from "./compiler/paint.ts";
+import { STEP, felt, type Stroke, type Brushing, type Chisel, type Setting } from "./compiler/paint.ts";
 import type { LookSlider } from "../ui/lookmenu.ts";
 import type { TrialPart } from "../ui/view/trial.ts";
 
@@ -120,7 +120,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   /** whether the strokes are shown to be edited, the one chosen (-1: none), and the width given to new changes */
   let editing = false, chosen = -1, lineWidth = USUAL_WIDTH;
   /** the brush: whether it is out, what it does, its radius on the screen (px) and its strength */
-  const tool: { on: boolean; kind: Brushing; size: number; strength: number; /** the chisels': width and depth in mm, thinning ends, and only along the photo's lines */ width: number; deep: number; taper: boolean; along: boolean } = { on: false, kind: "push", size: 40, strength: 0.5, width: 3, deep: 1.4, taper: true, along: false };
+  const tool: { on: boolean; kind: Brushing; /** the slider being brushed, and whether more of it or less */ setting: Setting; sign: 1 | -1; size: number; strength: number; /** the chisels': width and depth in mm, thinning ends, and only along the photo's lines */ width: number; deep: number; taper: boolean; along: boolean } = { on: false, kind: "push", setting: "depth", sign: 1, size: 40, strength: 0.5, width: 3, deep: 1.4, taper: true, along: false };
   const chisel = (): Chisel | null => (tool.kind === "vee" || tool.kind === "gouge" ? tool.kind : null);
   /** the finish chosen here for the part with its photo (matte to start with) and without (null: the usual) */
   const finish: { photo: number; plain: number | null } = { photo: 0, plain: null };
@@ -232,12 +232,21 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     lineGone: () => { if (changeLine(chosen, { gone: true })) { chosen = -1; make(); } },
     lineFlat: () => { if (changeLine(chosen, { push: 0 })) make(); },
     brush: (change) => {
+      // (the Brush button after a slider's brush takes out the plain brush again)
+      if (change.on && !change.kind && tool.kind === "local") tool.kind = "push";
       Object.assign(tool, change);
       if (change.on) { editing = false; chosen = -1; }
       drawLines();
       drawBrush();
     },
-    brushClear: () => { if (!kept.paint) return; remember(); kept.paint = null; make(); },
+    brushClear: () => {
+      if (!kept.paint) return;
+      remember();
+      // (a slider's brush clears its own strokes only)
+      const left = tool.kind === "local" ? kept.paint.filter((s) => !(s.kind === "local" && s.setting === tool.setting)) : [];
+      kept.paint = left.length ? left : null;
+      make();
+    },
     add: () => void add(),
     save: () => void save(),
     select: () => { remember(); mark(); },
@@ -335,7 +344,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   const brush = createPaintBrush<Spot>(document.body, (el) => host.inView(el), {
     at: spotAt,
     rim: ({ at: [a, b, c], r }) => Array.from({ length: 32 }, (_, k) => host.project([a + r * Math.cos((k * Math.PI) / 16), b, c + r * Math.sin((k * Math.PI) / 16)])),
-    trail: () => (stroke && chisel() ? stroke.way.map((p) => host.project(p)) : []),
+    // (a slider's brush shows only when it is let go, so its way is drawn meanwhile)
+    trail: () => (stroke && (chisel() || tool.kind === "local") ? stroke.way.map((p) => host.project(p)) : []),
     begin: () => { stroke = { dabs: [], from: (tool.kind === "push" || tool.kind === "pull") && kept.mesh ? kept.mesh.positions.slice() : null, way: [] }; },
     dab: (spot) => {
       if (!stroke || !shown) return;
@@ -359,7 +369,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const { source } = kept, kind = chisel(), mine = job;
     if (!source || !shown) return;
     let made: Stroke;
-    if (!kind) made = { kind: tool.kind as "push" | "pull" | "smooth", strength: tool.strength, dabs };
+    if (tool.kind === "local") made = { kind: "local", setting: tool.setting, sign: tool.sign, strength: tool.strength, dabs };
+    else if (!kind) made = { kind: tool.kind as "push" | "pull" | "smooth", strength: tool.strength, dabs };
     else {
       const { nx, ny } = shown, long = lies().step * Math.max(nx, ny);
       const cut = { kind, width: tool.width / long, depth: tool.deep / kept.sizes[1], taper: tool.taper };
@@ -380,12 +391,13 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     remember();
     kept.paint = [...(kept.paint ?? []), made];
     make();
+    void read(); // (Sharp detail brushed on needs the larger readings)
   }
   /** The brush's rows and ring as things stand. */
   function drawBrush(): void {
     const out = tool.on && active && !kept.marking && !kept.loading && !!kept.mesh && !!shown;
     brush.set(out);
-    panel.brushing(tool.on, tool.kind, tool.along, !!kept.paint?.length);
+    panel.brushing(tool.on, tool.kind, tool.along, tool.kind === "local" ? !!kept.paint?.some((s) => s.kind === "local" && s.setting === tool.setting) : !!kept.paint?.length, tool.setting, tool.sign);
   }
   /** The photo as it stands in the world view, at the panel's back plate's face, its lower left corner at the origin. */
   function flatPhoto(): { part: TrialPart; size: [number, number] } {
@@ -462,7 +474,9 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   let waiting_: string | null = null;
   /** Whether the larger readings are still being made for the panel shown. */
-  const sharpening = (): boolean => kept.reading && !!kept.depth && !kept.fine && kept.sharp > 0;
+  const sharpening = (): boolean => kept.reading && !!kept.depth && !kept.fine && wantsSharp();
+  /** Sharp detail is up somewhere: on its slider, or brushed on. */
+  const wantsSharp = (): boolean => kept.sharp > 0 || !!kept.paint?.some((s) => s.kind === "local" && s.setting === "sharp" && s.sign > 0);
   function show(note: string | null): void {
     kept.note = note;
     if (!active) return;
@@ -608,7 +622,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   const took = new WeakMap<Pixels, { seconds: number; gpu: boolean; why: string; local: boolean }>();
   async function read(): Promise<void> {
     const { source, found } = kept;
-    if (!source || !found || kept.reading || kept.failed || (kept.depth && (kept.fine || !kept.sharp))) return;
+    if (!source || !found || kept.reading || kept.failed || (kept.depth && (kept.fine || !wantsSharp()))) return;
     kept.reading = true;
     const mine = job, began = performance.now();
     let depth = kept.depth, gpu = false, why = "", local = false;
@@ -625,12 +639,12 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
       }
     }
     const first = !kept.depth || !took.has(source);
-    if (depth && active && kept.source === source && kept.sharp) {
+    if (depth && active && kept.source === source && wantsSharp()) {
       const sharp = await sharpen(source, found, depth);
       if (sharp) ({ gpu, why, local } = sharp);
     }
     if (mine !== job) return;
-    if (first && depth && (kept.fine || !kept.sharp) && kept.source === source) took.set(source, { seconds: Math.max(1, Math.round((performance.now() - began) / 1000)), gpu, why, local });
+    if (first && depth && (kept.fine || !wantsSharp()) && kept.source === source) took.set(source, { seconds: Math.max(1, Math.round((performance.now() - began) / 1000)), gpu, why, local });
     kept.reading = false;
     if (kept.source !== source) return void read(); // (another photo or other corners were chosen meanwhile)
     // (the wait sign and the words are put right)

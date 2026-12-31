@@ -2,7 +2,13 @@
 // touched, in shares of the panel's width and height, and put on the surface anew each time, so they stay as the sliders are moved.
 import type { Relief } from "./relief.ts";
 
-export type Brushing = "push" | "pull" | "smooth" | Chisel;
+export type Brushing = "push" | "pull" | "smooth" | "local" | Chisel;
+/** The sliders that can be brushed onto part of the panel (`local.ts`). */
+export type Setting = "depth" | "boost" | "detail" | "smoothing" | "mesh" | "sharp" | "carved" | "even" | "ground" | "crisp" | "edges";
+export interface Local {
+  kind: "local"; setting: Setting; /** more of it, or less */ sign: 1 | -1;
+  strength: number; dabs: [number, number, number][];
+}
 /** A V chisel leaves a sharp groove, a round gouge a hollow one. */
 export type Chisel = "vee" | "gouge";
 export interface Cut {
@@ -22,7 +28,7 @@ export const STEP = 0.15;
 /** How much of the brush is felt `k` of the way from its middle to its rim. */
 export const felt = (k: number): number => (k >= 1 ? 0 : (1 - k * k) ** 2);
 
-export type Stroke = Dabbed | Cut;
+export type Stroke = Dabbed | Cut | Local;
 
 /** `path` with its corners cut off twice, its ends kept: a hand's unsteadiness does not show in the groove. */
 function eased(path: [number, number][]): [number, number][] {
@@ -71,6 +77,7 @@ export function painted(relief: Relief, strokes: Stroke[]): Relief {
   const height = relief.height.slice(), mask = new Float32Array(height.length);
   for (const stroke of strokes) {
     const touched: number[] = [];
+    if (stroke.kind === "local") continue; // (put on before these, `local.ts`)
     if ("paths" in stroke) {
       carve(stroke, nx, ny, mask, touched);
       for (const at of touched) { if (inside[at]) height[at] = Math.max(0, height[at]! - stroke.depth * mask[at]!); mask[at] = 0; }

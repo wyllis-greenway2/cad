@@ -17747,3 +17747,8 @@ On what Ridge protection takes to be a ridge, after trying the brushes on the sc
 Test with the owner's project file.
 
 > Test with my file
+
+## in_4103 — 2026-12-31 — directive
+Scan to Impression: an icon on the scan's part, a brush per slider, and large triangles (with two screenshots and a project file).
+
+> Dear sir, can you please help me with claude/exciting-ptolemy-rdfums, I want to work on the scan to impression tool. So after a scanned part is in the world, when clicked on or hovered there is supposed to be a little icon present to go back to the scan thing menu to adjust its scan settings again. Kind of like how gears have the gear icon to go back to do gear stuff. Also you are supposed to be able to click a brush icon next to each slider in the menu so that you can brush that particular setting + or - in the surface. For example you could brush depth, or fine detail into some parts. This is different then the current knob that just applies everywhere on the model. Also sometimes a model can have large traingles on it that, and increasing mesh detail doesn't seem to make it finer and fit the image smoother, smoothing all just erases all the fine details.

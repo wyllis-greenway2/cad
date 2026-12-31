@@ -136,6 +136,7 @@ import { createScanVideo } from "./scanvideo/start.ts";
 import { createScanViews } from "./scanviews/start.ts";
 import { createDepthFrame } from "./scan3d/platform/depthframe.ts";
 import { scanMethod } from "./compiler/scansaved.ts";
+import { scanChipOf } from "./interaction/scanchip.ts";
 import { listScans, dropScan } from "./platform/scan-shelf.ts";
 import { createPaintBrush } from "./scan3d/ui/paintbrush.ts";
 import { createLineMarks } from "./scan3d/ui/linemarks.ts";
@@ -272,7 +273,7 @@ const bubbles = createBubbles(document.body, {
   measure: (value, id) => (id === "hole:moved" ? holesSetDistance(value) : id?.startsWith("hole:one") ? holesSetOne(Number(id.slice("hole:one".length)), value) : dispatch({ type: "relation", act: "measure", id: id ?? null, value })),
   moved: () => { dirty = true; },
   shift: (id, dx, dy) => dispatch({ type: "relation", act: "shift", id, by: [dx, dy] }),
-  act: (id, part) => dispatch({ type: "runAction", id, ...(part ? { part: part as never } : {}) }), // (the buttons of what is selected: they were the helpful bar, `in_1160`, `in_1952`)
+  act: (id, part) => (id.startsWith("scanagain:") ? menuPick(id) : dispatch({ type: "runAction", id, ...(part ? { part: part as never } : {}) })), // (the buttons of what is selected: they were the helpful bar, `in_1160`, `in_1952`)
 });
 // Until `boot` has made the state there is nothing for a press, a key or a drop to act on (the kernel can take a while to load): they are stopped before any listener of the page hears them. Keys keep the browser's own meaning (reload).
 let pageReady = false;
@@ -999,6 +1000,23 @@ const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
 // The 2D scan system, all of it in `scan2d/` (its README says how to take it out)
 const scan2d = createScan2d({ session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; } });
+// The icon of a scan's part, selected or pointed at. It stays a while after the pointer leaves, or it could not be reached.
+const SCAN_ICON_STAYS = 2500;
+let scanPointed: { step: string; at: Vec3; until: number } | null = null, scanTimer = 0;
+function scanIconNow(): { step: string; at: Vec3; pointed: boolean } | null {
+  const h = state.session.history;
+  // (as the History's pencil: at the end of the list, or while inserting; and not under a tool or while something is being done)
+  if (scan3d.active || scanViews.active || state.tool || state.op || state.drag || state.sketchOn || state.exploded !== null || state.awaiting || state.picking || (h.cursor < h.commands.length && !h.inserting)) { scanPointed = null; return null; }
+  const sc = scene(state.session), picked = selection(state.session);
+  if (picked.length) { scanPointed = null; const got = scanChipOf(sc, picked); return got && { ...got, pointed: false }; }
+  const over = state.session.hover, got = over === undefined ? null : scanChipOf(sc, [over]);
+  if (got) scanPointed = { ...got, until: performance.now() + SCAN_ICON_STAYS };
+  else if (over !== undefined || (scanPointed && (performance.now() > scanPointed.until || !sc.steps.some((s) => s.id === scanPointed!.step)))) scanPointed = null;
+  clearTimeout(scanTimer);
+  if (scanPointed && !got) scanTimer = window.setTimeout(() => { dirty = true; }, Math.max(0, scanPointed.until - performance.now()) + 20);
+  return scanPointed && { ...scanPointed, pointed: true };
+}
+
 // Scan 3, a picture made into a 3D panel, all of it in `scan3d/` (its README says how to take it out)
 const scan3d = createScan3d({
   session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
@@ -4583,18 +4601,21 @@ function drawFrame(now: number) {
     // the buttons of what is selected are bubbles (`in_1952`; they were a bar of their own, `in_1160`): the icons of a body, a sheet or a cut, the gear with its list, the eye of a hidden body the pointer is over, and what is on
     // offer that is not a constraint of a drawing (select similar, the mates of bodies). They stand in a row beside the part, not on it (`in_1946`): under it, else over it, else to its right or left, the first that is whole
     // on the screen, by where it was clicked; a part that fills the screen leaves no such place, and the row then stands at the edge of the screen nearest under it. Each can be dragged off, as any bubble can.
+    const scanIcon = scanIconNow();
     const acts = actAnnotations([
+      ...(scanIcon ? [{ id: `scanagain:${scanIcon.step}`, icon: "pencil", title: "Edit this scan" }] : []),
       ...(f.bar?.icons ?? []),
       ...(f.bar?.gear ? [{ id: "gear", icon: f.bar.gear.icon ?? "gear", title: f.bar.gear.title ?? "Gear: edit it or add a meshing one", menu: f.bar.gear }] : []),
       ...(f.suggest ? f.suggest.items.map((o) => ({ id: o.id, icon: o.id === "fixed" ? "unlock" : iconKey(o.id), title: o.id === "mate:horizontal" || o.id === "mate:vertical" ? `Keep this ${o.label.toLowerCase()}: click to lock it so (an offer for what is selected; nothing holds it yet)` : o.id.startsWith("mate:") ? `${o.label}: click to make this constraint (an offer for what is selected; nothing holds it yet)` : o.label, amber: true as const })) : []),
-    ], f.suggest?.at ?? f.bar?.at ?? [0, 0, 0]);
+    ], f.suggest?.at ?? f.bar?.at ?? scanIcon?.at ?? [0, 0, 0]);
     const actRow = ((): [number, number] | null => { // (the left and the top of the row, on the page)
       if (!acts.length) return null;
       const toPage = (p: Vec3 | null | undefined): [number, number] | null => { if (!p) return null; const q = project(p); return q && Number.isFinite(q[0]) && Number.isFinite(q[1]) ? [q[0] + page.left, q[1] + page.top] : null; };
-      const at = (state.grab && selection(state.session).includes(state.grab.ref) ? toPage(state.grab.point) : null) ?? toPage(f.suggest?.at ?? f.bar?.at);
+      const at = (state.grab && selection(state.session).includes(state.grab.ref) ? toPage(state.grab.point) : null) ?? toPage(f.suggest?.at ?? f.bar?.at ?? scanIcon?.at);
       if (!at) return null;
       const STEP = 30, GAP = 18, w = acts.length * STEP - 4, h = 26;
       const onScreen = (left: number, top: number): [number, number] => [Math.max(10, Math.min(innerWidth - w - 10, left)), Math.max(56, Math.min((controls.rect()?.top ?? innerHeight - 4) - h - 6, top))]; // (the top keeps clear of the tools' bar; the bottom of the row Undo X Y Z Redo, which stands above the bottom bar: the row of icons was drawn on those buttons, `in_2689`, `print-chips-overlap-view-bar`)
+      if (!partBox && scanIcon?.pointed && !f.bar && !f.suggest) return onScreen(at[0] - w / 2, at[1] - h - 8); // (pointed at only: just over the top of the scan, a short way for the pointer)
       if (!partBox) return onScreen(at[0] - w / 2, at[1] + 44); // (parts of a drawing, a sheet, a hidden body: under the spot, clear of the bubbles that stand round it)
       const [l, t, r, b] = partBox, cx = Math.max(l, Math.min(r, at[0])) - w / 2, cy = Math.max(t, Math.min(b, at[1])) - h / 2;
       const fits = ([x, y]: [number, number]) => { const [fx, fy] = onScreen(x, y); return Math.abs(fx - x) < 1 && Math.abs(fy - y) < 1; };
