@@ -42,6 +42,15 @@ is pressed, a cap on how deep a front reading cuts (the part's width), and loose
 The person's idea: a rough cut, then the Impression laid onto the surface that results. Done so (`compiler/project.ts`). The reaches and
 thresholds were set by eye on a few models and are the AI's, unreviewed. The mesh is 100,000 triangles (was 80,000).
 
+## Fitted Impressions (`in_4112`)
+
+The person's design: each picture's Impression is made whole on its own, given depth from the other picture, and the two are fitted; each
+sheet stays dominant where it faces, they seam at about 45 degrees, and the seam is filled, smoothed and blended. Built as `compiler/fitted.ts`,
+used when the front and the side both have their Impression (not a turned part, a line drawing or "Depth" 0, which keep the carving). The AI's,
+unreviewed: the solid is made as one field, so there are no holes to fill; the front and back sheets are dominant over the flanks (a flank never
+overrules them); the depth per unit of reading is a share of the object's width, and all reaches, set by eye on one sphinx and one seated
+statue. "Depth" now scales how deep the sheets run.
+
 ## Rationale
 
 The person chose separate paths to set expectations properly and to guide each method properly.

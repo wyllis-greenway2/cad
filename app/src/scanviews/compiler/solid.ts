@@ -7,6 +7,7 @@ import { decimate } from "../../compiler/meshrepair.ts";
 import { project, type Look } from "./project.ts";
 import { finerOf, type Heights } from "./cut.ts";
 import { ringsOf, loft } from "./turned.ts";
+import { sheetsOf } from "./fitted.ts";
 
 /** One view, cut to the object's box: which pixels are object, and what stands out on it (shares of the picture's height), if read. */
 export interface View { mask: Uint8Array; w: number; h: number; /** Impression's whole surface of the object, over the box on a grid of its own */ relief: Heights | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null; /** a line drawing */ drawn?: boolean }
@@ -28,10 +29,14 @@ const INTO = 0.55, NARROWEST = 0.6;
 // the reach of the blend of a ridge, as a share of the half thickness there at full Rounding; and how far behind the side outline's front a
 // front reading may cut, as a multiple of the front outline's width there (a face is not deeper than it is wide)
 const BLEND = 0.75, DEEPER = 1;
+// mm over which two of the fitted sheets' surfaces are sewn where they cross
+const SEW = 2.5;
+// rounds of smoothing along the seams between sheets
+const SEAM_ROUNDS = 10;
 /** the rounding of a part that is not turned, unless the person says */
 export const USUAL_ROUND = 0.6;
-// cells along the longest side, and the most triangles kept
-const CELLS = 280, TRIANGLES = 100_000;
+// cells along the longest side (more for fitted sheets, whose detail is in the field), and the most triangles kept
+const CELLS = 280, SHEET_CELLS = 340, TRIANGLES = 100_000;
 // (how far the Impression's surfaces stand on the block, as a multiple of "Depth": the block's rounding takes some of it from the eye)
 const STAND = 1.3; // (more, and two edits of one scan no longer fit the browser's own copy of the project)
 
@@ -143,7 +148,9 @@ export function solidOf(asked: Job): Made {
   const round = job.round ?? USUAL_ROUND;
   const sf = height / front.h, ss = height / side.h; // mm per pixel
   const width = front.w * sf, depth = side.w * ss;
-  const cell = Math.max(width, depth, height) / CELLS;
+  // (both upright views with their Impression: their sheets shape the solid, and the carving by depth readings is left out)
+  const sheets = sheetsOf(job, width, depth), cuts = new Float64Array(sheets?.count ?? 0);
+  const cell = Math.max(width, depth, height) / (sheets ? SHEET_CELLS : CELLS);
   const nx = Math.ceil(width / cell) + 5, ny = Math.ceil(depth / cell) + 5, nz = Math.ceil(height / cell) + 5;
   const X = (i: number): number => (i - (nx - 1) / 2) * cell, Y = (j: number): number => depth / 2 + (j - (ny - 1) / 2) * cell, Z = (k: number): number => height / 2 + (k - (nz - 1) / 2) * cell;
   const inFront = distances(front), inSide = distances(side), inTop = top && distances(top), inBottom = bottom && distances(bottom);
@@ -159,8 +166,8 @@ export function solidOf(asked: Job): Made {
     const y = flip ? depth - (x + 0.5) * ss : (x + 0.5) * ss;
     return towardsFront ? depth - y : y;
   };
-  const frontY = tied(front, (row) => sideReach(row, front, true));
-  const backY = back && tied(back, (row) => sideReach(row, back, false));
+  const frontY = sheets ? null : tied(front, (row) => sideReach(row, front, true));
+  const backY = !sheets && back && tied(back, (row) => sideReach(row, back, false));
   /** how far out on one flank (mm from the middle) the front view reaches in a row of a side view; `plus`: the flank at +X */
   const flankReach = (v: View, plus: boolean) => (row: number): number => {
     const r = rowAt(front, row, v), x = colOf(front, r, plus ? front.w - 1 : 0, plus ? -1 : front.w, plus ? -1 : 1);
@@ -168,9 +175,9 @@ export function solidOf(asked: Job): Made {
     return plus ? at : -at;
   };
   // (the side picture is taken from +X when the object's front is at its left)
-  const nearFlank = tied(side, flankReach(side, !flip)), farFlank = other && tied(other, flankReach(other, flip));
+  const nearFlank = sheets ? null : tied(side, flankReach(side, !flip)), farFlank = !sheets && other && tied(other, flankReach(other, flip));
   const seenFront = frontY && reading(front), seenBack = backY && reading(back!), seenSide = nearFlank && reading(side), seenOther = farFlank && reading(other!);
-  const carved = !!(frontY || nearFlank);
+  const carved = !!(sheets || frontY || nearFlank);
   // how square the cross-section is: the power of its superellipse (where the depth readings shape the surface, the dial does less)
   const power = round > 0 ? Math.min(24, 2 / (carved ? 0.75 * round : round)) : 0;
 
@@ -182,6 +189,7 @@ export function solidOf(asked: Job): Made {
     return f;
   };
   let field = new Float32Array(nx * ny * nz);
+  const kept = sheets && new Uint8Array(field.length); // (places a front or back sheet owns: their detail is not smoothed)
   for (let k = 0; k < nz; k++) {
     const z = Z(k), vf = (height - z) / sf, vs = (height - z) / ss;
     const rowF = fr[Math.min(front.h - 1, Math.max(0, Math.floor(vf)))]!, rowS = sr[Math.min(side.h - 1, Math.max(0, Math.floor(vs)))]!;
@@ -199,13 +207,20 @@ export function solidOf(asked: Job): Made {
         // (where two of the things that bound the solid meet, the ridge is blended, over a reach that goes with the thickness there)
         const k_ = BLEND * round * Math.min(rx * sf, sw[j]![1] * ss);
         const sm = (p: number, q: number): number => { const h = k_ > 0 ? Math.max(k_ - Math.abs(p - q), 0) / k_ : 0; return Math.min(p, q) - h * h * k_ * 0.25; };
-        let f = sm(fd, sd[j]!);
+        const y = Y(j);
+        let f = sm(fd, sd[j]!), owned = 0;
+        if (sheets && f > -limit) {
+          owned = sheets.at(x, y, z, cuts);
+          if (owned > 0.5) kept![(k * ny + j) * nx + i] = 1;
+          // (sewn over a short reach only: the block's wide blend of ridges would smear the sheets' detail)
+          for (const cut of cuts) { const h = Math.max(SEW - Math.abs(f - cut), 0) / SEW; f = Math.min(f, cut) - h * h * SEW * 0.25; }
+        }
         if (power && f > -limit) {
           const [b, ry] = sw[j]!, out = Math.max(a, b);
           const norm = out > 0 ? out * Math.pow(Math.pow(a / out, power) + Math.pow(b / out, power), 1 / power) : 0;
-          f = Math.min(f, (1 - norm) * Math.min(rx * sf, ry * ss));
+          // (where a sheet has the say, the dial does not round its surface away)
+          f = Math.min(f, (1 - norm) * Math.min(rx * sf, ry * ss) + (sheets ? 2 * sheets.reach * owned : 0));
         }
-        const y = Y(j);
         if (seenFront) f = sm(f, y - Math.min(deepest, first + DEEPER * 2 * rx * sf, depth - frontY!(seenFront(uf - 0.5, vf - 0.5), vf - 0.5)));
         if (seenBack) f = sm(f, Math.max(rearmost, backY!(seenBack((width / 2 - x) / (width / back!.w) - 0.5, vf * (back!.h / front.h) - 0.5), vf * (back!.h / front.h) - 0.5)) - y);
         if (seenSide) {
@@ -220,12 +235,12 @@ export function solidOf(asked: Job): Made {
       }
     }
   }
-  // one pass of smoothing takes the steps of the pictures' rows off
-  for (const [stride, n] of [[1, nx], [nx, ny], [nx * ny, nz]] as const) {
+  // one pass of smoothing takes the steps of the pictures' rows off (two where no front or back sheet owns the ground)
+  for (const [stride, n] of [[1, nx], [nx, ny], [nx * ny, nz], ...(sheets ? ([[1, nx], [nx, ny], [nx * ny, nz]] as const) : [])] as const) {
     const next = field.slice();
     for (let p = 0; p < field.length; p++) {
       const along = Math.floor(p / stride) % n;
-      if (along > 0 && along < n - 1) next[p] = 0.25 * field[p - stride]! + 0.5 * field[p]! + 0.25 * field[p + stride]!;
+      if (along > 0 && along < n - 1 && !kept?.[p]) next[p] = 0.25 * field[p - stride]! + 0.5 * field[p]! + 0.25 * field[p + stride]!;
     }
     field = next;
   }
@@ -233,8 +248,19 @@ export function solidOf(asked: Job): Made {
   const { positions, triangles: all } = surface(field, nx, ny, nz, (i, j, k) => [X(i), Y(j), Z(k)]);
   const triangles = whole(positions.length / 3, all);
   // (the block is smoothed before the detail goes on, so that the detail stays)
-  relax(positions, triangles, Math.round(4 + 40 * (job.smooth ?? 0.1)));
-  if (job.deep > 0) lay(positions, triangles, job, width, depth);
+  relax(positions, triangles, Math.round((sheets ? 1 : 4) + (sheets ? 15 : 40) * (job.smooth ?? 0.1)));
+  // (the sheets carry their pictures' detail already; only the top's and bottom's are still to lay on)
+  if (sheets) {
+    // (the seams, where the say passes from one sheet to another, are smoothed into each other)
+    const seam = new Float32Array(positions.length / 3);
+    for (let p = 0; p < seam.length; p++) { const o = sheets.at(positions[3 * p]!, positions[3 * p + 1]!, positions[3 * p + 2]!, cuts); seam[p] = Math.min(1, 6 * o * (1 - o)); }
+    relax(positions, triangles, SEAM_ROUNDS, seam);
+  }
+  if (job.deep > 0) {
+    const bare = (v: View | null): View | null => v && { ...v, relief: null };
+    if (!sheets) lay(positions, triangles, job, width, depth);
+    else if (top || bottom) lay(positions, triangles, { ...job, front: bare(front)!, side: bare(side)!, back: bare(back), other: bare(other) }, width, depth);
+  }
   const slim = decimate({ vertices: positions, triangles }, TRIANGLES);
   const ratio = (v: View): number => v.w / v.h;
   return {

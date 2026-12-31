@@ -13505,3 +13505,9 @@ about 50 mm wide, so the cut costs less of it than that figure said.
 
 `in_4109`: tried in `prototypes/parts-model/` (`pieces.py`, `fit.py`; read its README): two whole Impressions fitted into one solid give far better
 results on the sphinx than Cross Impression, with nothing marked. App unchanged. Asked: whether to build it into Cross Impression.
+
+## Handoff 3638 — 2026-12-31
+
+`in_4112`: built the fitted sheets into Cross Impression (`app/src/scanviews/compiler/fitted.ts`, `solid.ts`; `dec_scan_views` "Fitted
+Impressions"). Typecheck passes. Looked at only by running the compiler in Node on the sphinx and the seated statue: no browser check, no tests
+written or run, the back and other-side pictures never tried. Making a model takes about 41 s there (was 23), most of it mesh thinning.
