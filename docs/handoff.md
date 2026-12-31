@@ -13421,3 +13421,8 @@ turning during upload, brush, lines, add, update, cancel. Not run: `npm test`, `
 
 `in_4096`: the person's way tried in `prototypes/face-from-profile/` (read its README): the front face alone keeps flat-impression quality, joined
 to the block it tears. The app is unchanged. Asked: whether to rebuild the method as joined picture surfaces.
+
+## Handoff 3625 — 2026-12-31
+
+`in_4097`: experiment in `prototypes/parts-model/` (read its README): models made of hand-marked parts come out far better than the app's carved
+block. The app is unchanged. Asked: whether to bring marked parts into Cross Impression.
