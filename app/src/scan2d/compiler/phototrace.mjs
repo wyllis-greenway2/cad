@@ -4,200 +4,10 @@
 
 const hyp = Math.hypot;
 
-function blur(data, w, h) { // RGBA to 3 planes, 1-2-1 both ways, twice
-  const planes = [0, 1, 2].map((c) => { const p = new Float32Array(w * h); for (let i = 0; i < w * h; i++) p[i] = data[i * 4 + c]; return p; });
-  const tmp = new Float32Array(w * h);
-  for (const p of planes) for (let pass = 0; pass < 2; pass++) {
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; tmp[i] = (p[x ? i - 1 : i] + 2 * p[i] + p[x < w - 1 ? i + 1 : i]) / 4; }
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; p[i] = (tmp[y ? i - w : i] + 2 * tmp[i] + tmp[y < h - 1 ? i + w : i]) / 4; }
-  }
-  return planes;
-}
+import { findLoops, resample } from "./phototrace-mask.mjs";
+import { fitLine, fitCircle, segment } from "./phototrace-fit.mjs";
+import { findTilt } from "./phototrace-tilt.mjs";
 
-const inPoly = (pt, poly) => {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const a = poly[i], b = poly[j];
-    if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < a[0] + (pt[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) inside = !inside;
-  }
-  return inside;
-};
-
-const median = (v) => { v.sort((a, b) => a - b); return v[v.length >> 1]; };
-
-/** Colour distance from the background, minus a threshold: positive on the part. */
-function field(planes, w, h, factor) {
-  const inside = new Uint8Array(w * h);
-  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) inside[y * w + x] = 1;
-  const samples = [[], [], []];
-  const take = (x, y) => { const i = Math.round(y) * w + Math.round(x); if (i >= 0 && i < w * h) for (let c = 0; c < 3; c++) samples[c].push(planes[c][i]); };
-  for (let x = 1; x < w - 1; x += 3) { take(x, 2); take(x, h - 3); }
-  for (let y = 1; y < h - 1; y += 3) { take(2, y); take(w - 3, y); }
-  const bg = samples.map(median);
-  const dist = new Float32Array(w * h), hist = new Float64Array(442);
-  for (let i = 0; i < w * h; i++) if (inside[i]) { dist[i] = hyp(planes[0][i] - bg[0], planes[1][i] - bg[1], planes[2][i] - bg[2]); hist[dist[i] | 0]++; }
-  let total = 0, sum = 0; for (let i = 0; i < 442; i++) { total += hist[i]; sum += i * hist[i]; }
-  let n0 = 0, s0 = 0, best = 0, lo = 40, hi = 40; // Otsu; the middle of a flat best stretch
-  for (let t = 0; t < 441; t++) {
-    n0 += hist[t]; s0 += t * hist[t];
-    if (!n0 || n0 === total) continue;
-    const d = s0 / n0 - (sum - s0) / (total - n0), v = n0 * (total - n0) * d * d;
-    if (v > best * (1 + 1e-9)) { best = v; lo = hi = t + 1; } else if (v >= best * (1 - 1e-9)) hi = t + 1;
-  }
-  const thr = Math.max(8, (lo + hi) / 2 * factor);
-  const f = new Float32Array(w * h);
-  for (let i = 0; i < w * h; i++) f[i] = inside[i] ? dist[i] - thr : -thr;
-  return f;
-}
-
-/** Marching squares: every crossing lies on one grid edge shared by two cells, so every loop closes. */
-function contours(f, w, h) {
-  const pts = new Map(), next = new Map();
-  const cross = (i, j) => { // grid edge between pixels i < j
-    const key = i * 2 + (j - i === 1 ? 0 : 1);
-    if (!pts.has(key)) { const t = f[i] / (f[i] - f[j]); pts.set(key, j - i === 1 ? [i % w + t, (i / w) | 0] : [i % w, ((i / w) | 0) + t]); }
-    return key;
-  };
-  const link = (a, b) => { (next.get(a) || next.set(a, []).get(a)).push(b); (next.get(b) || next.set(b, []).get(b)).push(a); };
-  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
-    const a = y * w + x, b = a + 1, c = a + w + 1, d = a + w;
-    const A = f[a] > 0, B = f[b] > 0, C = f[c] > 0, D = f[d] > 0;
-    const e = [];
-    if (A !== B) e.push(cross(a, b));
-    if (B !== C) e.push(cross(b, c));
-    if (C !== D) e.push(cross(d, c));
-    if (D !== A) e.push(cross(a, d));
-    if (e.length === 2) link(e[0], e[1]);
-    else if (e.length === 4) { // saddle: e = top, right, bottom, left
-      const mid = (f[a] + f[b] + f[c] + f[d]) / 4 > 0;
-      if (mid === A) { link(e[0], e[1]); link(e[2], e[3]); } else { link(e[0], e[3]); link(e[1], e[2]); }
-    }
-  }
-  const loops = [], seen = new Set();
-  for (const start of next.keys()) {
-    if (seen.has(start)) continue;
-    const loop = [];
-    for (let k = start; k !== undefined && !seen.has(k); k = next.get(k).find((n) => !seen.has(n))) { seen.add(k); loop.push(pts.get(k)); }
-    if (loop.length > 8) loops.push(loop);
-  }
-  return loops;
-}
-
-const area = (p) => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; };
-
-/** The part's outline and its holes: the loop round `click`, or the largest. */
-function pickPart(loops, minArea, click) {
-  const big = loops.map((p) => ({ p, a: Math.abs(area(p)) })).filter((l) => l.a >= minArea);
-  for (const l of big) l.parents = big.filter((o) => o !== l && o.a > l.a && inPoly(l.p[0], o.p));
-  const solids = big.filter((l) => l.parents.length % 2 === 0);
-  let outer = click && solids.filter((l) => inPoly(click, l.p)).sort((a, b) => a.a - b.a)[0];
-  if (!outer) outer = solids.sort((a, b) => b.a - a.a)[0];
-  if (!outer) return null;
-  return [outer.p, ...big.filter((l) => l.parents.length === outer.parents.length + 1 && l.parents.includes(outer)).map((l) => l.p)];
-}
-
-function resample(loop, step) {
-  const len = [0];
-  for (let i = 0; i < loop.length; i++) { const a = loop[i], b = loop[(i + 1) % loop.length]; len.push(len[i] + hyp(b[0] - a[0], b[1] - a[1])); }
-  const total = len[loop.length], n = Math.max(24, Math.min(1500, Math.round(total / step)));
-  const out = [];
-  for (let k = 0, i = 0; k < n; k++) {
-    const s = k * total / n; while (len[i + 1] < s) i++;
-    const a = loop[i], b = loop[(i + 1) % loop.length], t = (s - len[i]) / (len[i + 1] - len[i] || 1);
-    out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-  }
-  return out;
-}
-
-function fitLine(p, i, j) { // p[i..j], indices wrap
-  const n = p.length, m = j - i + 1;
-  let mx = 0, my = 0; for (let k = i; k <= j; k++) { mx += p[k % n][0]; my += p[k % n][1]; } mx /= m; my /= m;
-  let xx = 0, xy = 0, yy = 0; for (let k = i; k <= j; k++) { const x = p[k % n][0] - mx, y = p[k % n][1] - my; xx += x * x; xy += x * y; yy += y * y; }
-  const a = Math.atan2(2 * xy, xx - yy) / 2, dir = [Math.cos(a), Math.sin(a)];
-  let max = 0, se = 0; for (let k = i; k <= j; k++) { const e = Math.abs((p[k % n][0] - mx) * dir[1] - (p[k % n][1] - my) * dir[0]); max = Math.max(max, e); se += e * e; }
-  return { k: "line", at: [mx, my], dir, max, mse: se / m };
-}
-
-function fitCircle(p, i, j) {
-  const n = p.length, m = j - i + 1;
-  let mx = 0, my = 0; for (let k = i; k <= j; k++) { mx += p[k % n][0]; my += p[k % n][1]; } mx /= m; my /= m;
-  let uu = 0, uv = 0, vv = 0, uz = 0, vz = 0;
-  for (let k = i; k <= j; k++) { const u = p[k % n][0] - mx, v = p[k % n][1] - my, z = u * u + v * v; uu += u * u; uv += u * v; vv += v * v; uz += u * z; vz += v * z; }
-  const det = uu * vv - uv * uv;
-  if (Math.abs(det) < 1e-12) return null;
-  const a = (uz * vv - vz * uv) / det / 2, b = (vz * uu - uz * uv) / det / 2;
-  const c = [mx + a, my + b], r = Math.sqrt(a * a + b * b + (uu + vv) / m);
-  let max = 0, se = 0, sweep = 0, prev;
-  for (let k = i; k <= j; k++) {
-    const q = p[k % n], e = Math.abs(hyp(q[0] - c[0], q[1] - c[1]) - r), ang = Math.atan2(q[1] - c[1], q[0] - c[0]);
-    max = Math.max(max, e); se += e * e;
-    if (prev !== undefined) sweep += Math.atan2(Math.sin(ang - prev), Math.cos(ang - prev));
-    prev = ang;
-  }
-  return { k: "arc", c, r, sweep, max, mse: se / m };
-}
-
-/** A closed loop as the fewest lines and arcs that stay within `tol` (dynamic programming over break points), then each break slid to where the two fits are best. */
-function segment(p, tol, from0) {
-  const n = p.length, w = Math.max(3, Math.min(8, n >> 4));
-  let start = from0 ?? 0, sharp = -1;
-  for (let i = 0; from0 === undefined && i < n; i++) {
-    const a = p[(i - w + n) % n], b = p[i], c = p[(i + w) % n];
-    const turn = Math.abs(Math.atan2((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]), (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])));
-    if (turn > sharp) { sharp = turn; start = i; }
-  }
-  const q = p.map((_, i) => p[(start + i) % n]);
-  const K = Math.min(240, n), at = Array.from({ length: K + 1 }, (_, i) => Math.round(i * n / K));
-  const cost = new Array(K + 1).fill(Infinity), from = new Array(K + 1); cost[0] = 0;
-  for (let j = 1; j <= K; j++) for (let i = 0; i < j; i++) {
-    if (!(cost[i] + 1 < cost[j])) continue;
-    const line = fitLine(q, at[i], at[j]);
-    let fit = line, c = line.max <= tol ? 1 + 0.5 * line.mse / tol ** 2 : Infinity;
-    const arc = at[j] - at[i] >= 8 ? fitCircle(q, at[i], at[j]) : null;
-    if (arc && arc.max <= tol && Math.abs(arc.sweep) > 0.25 && Math.abs(arc.sweep) < 5.8) {
-      const ac = 1.4 + 0.5 * arc.mse / tol ** 2;
-      if (ac < c) { fit = arc; c = ac; }
-    }
-    if (c === Infinity && i === j - 1) { fit = line; c = 20; } // always a way through
-    if (cost[i] + c < cost[j]) { cost[j] = cost[i] + c; from[j] = { i, fit }; }
-  }
-  const cuts = [], kinds = []; // cuts[k] is the index in p where piece k starts
-  for (let j = K; j > 0; j = from[j].i) { cuts.unshift((start + at[from[j].i]) % n); kinds.unshift(from[j].fit.k); }
-  // Once more from a real break, so no piece is split just because the first pass had to start somewhere.
-  if (from0 === undefined && cuts.length > 1) return segment(p, tol, cuts[cuts.length >> 1]);
-  const m = cuts.length;
-  const fitOf = (k, a, b) => (kinds[k] === "line" ? fitLine : fitCircle)(p, a, b <= a ? b + n : b);
-  const sse = (k, a, b) => { const len = (b - a + n) % n || n, f = fitOf(k, a, b); return f ? f.mse * (len + 1) : Infinity; };
-  const reach = Math.ceil(2 * n / K) + 12;
-  for (let pass = 0; pass < 3 && m > 1; pass++) for (let k = 0; k < m; k++) {
-    const prev = (k - 1 + m) % m, lo = cuts[prev], hi = cuts[(k + 1) % m];
-    let best = cuts[k], least = Infinity;
-    for (let d = -reach; d <= reach; d++) {
-      const c = (cuts[k] + d + n) % n, before = (c - lo + n) % n, whole = (hi - lo + n) % n || n;
-      if (before < 4 || before > whole - 4) continue;
-      const e = sse(prev, lo, c) + sse(k, c, hi);
-      if (e < least) { least = e; best = c; }
-    }
-    cuts[k] = best;
-  }
-  for (let k = 0; k < cuts.length && cuts.length > 2;) { // neighbouring arcs on one circle are one arc
-    const next = (k + 1) % cuts.length, end = cuts[(k + 2) % cuts.length];
-    const both = kinds[k] === "arc" && kinds[next] === "arc" && fitCircle(p, cuts[k], end <= cuts[k] ? end + n : end);
-    if (both && both.max <= 1.6 * tol && Math.abs(both.sweep) < 5.8) { cuts.splice(next, 1); kinds.splice(next, 1); k = 0; } else k++;
-  }
-  const count = cuts.length;
-  const prims = cuts.map((c, k) => {
-    const next = cuts[(k + 1) % count], len = (next - c + n) % n || n;
-    const pr = fitOf(k, c, next);
-    pr.pts = Array.from({ length: len + 1 }, (_, i) => p[(c + i) % n]); // the traced points it stands for
-    if (pr.k === "line") { // pointing the way the loop runs
-      const a = pr.pts[0], b = pr.pts[len];
-      if ((b[0] - a[0]) * pr.dir[0] + (b[1] - a[1]) * pr.dir[1] < 0) pr.dir = [-pr.dir[0], -pr.dir[1]];
-    }
-    return pr;
-  });
-  return { prims, breaks: cuts.map((c) => p[c]) }; // breaks[k] is where prims[k] starts
-}
 
 const rot = ([x, y], a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
 
@@ -234,9 +44,9 @@ const isRound = (pr) => pr && pr.k !== "line";
 /** Loops in millimetres to what was measured: lines, arcs and circles with their traced points, nothing made to agree. */
 function measure(loops, tol) {
   const shapes = loops.map((loop) => {
-    const p = resample(loop, tol * 0.75);
+    const p = resample(loop, tol * 0.6, 4000);
     const whole = fitCircle(p, 0, p.length - 1);
-    if (whole && whole.max <= 1.5 * tol && Math.abs(whole.sweep) > 5.8) return { circle: { ...whole, k: "circle", sweep: TURN, pts: p } };
+    if (whole && whole.max <= 2.5 * tol && Math.sqrt(whole.mse) <= tol && Math.abs(whole.sweep) > 5.8) return { circle: { ...whole, k: "circle", sweep: TURN, pts: p } };
     return segment(p, tol);
   });
   // Turn the whole drawing so its long sides lie level: a rigid turn, no shape changes.
@@ -604,23 +414,27 @@ function snap(shapes, tol, allow, released = new Set()) {
 /** The slider (0 as measured, 1 tidy, 2 designed, 3 idealized) as a distance, in units of the fitting tolerance. */
 const reach = (level, tol) => tol * (level <= 1 ? level : level <= 2 ? 1 + 2 * (level - 1) : 3 + 5 * (level - 2));
 
-/** The whole run: photo pixels in, measured shapes and millimetre pieces out, with the map used so they can be drawn on the photo. */
-function run({ planes, w, h, click, widthMm, thrFactor = 1, tolPx = 2 }) {
-  const loops = pickPart(contours(field(planes, w, h, thrFactor), w, h), w * h * 0.0002, click);
-  if (!loops) return null;
+/** The whole run: photo pixels in, measured shapes and millimetre pieces out, with the way back so they can be drawn on the photo. */
+function run({ data, w, h, click = null, widthMm, thrFactor = 1, tolPx = 2, tilt = true }) {
+  const found = findLoops(data, w, h, { click, factor: thrFactor });
+  if (!found) return null;
+  const view = tilt ? findTilt(found) : null;
+  const loops = view ? found.map((l) => l.map(view.to)) : found;
   const xs = loops[0].map((p) => p[0]), ys = loops[0].map((p) => p[1]);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const s = widthMm / (x1 - x0), toMm = (p) => [(p[0] - x0) * s, (y1 - p[1]) * s];
+  const k0 = widthMm / (x1 - x0), toMm = (p) => [(p[0] - x0) * k0, (y1 - p[1]) * k0];
   const mm = loops.map((l) => l.map(toMm));
-  const mid = [(x0 + x1) / 2, (y0 + y1) / 2], m0 = toMm(mid), m1 = toMm([mid[0] + 1, mid[1]]);
-  const tol = tolPx * hyp(m1[0] - m0[0], m1[1] - m0[1]);
+  const tol = tolPx * k0;
   const { shapes, angle } = measure(mm, tol);
   // The typed width is the part's width once level, not as it lay in the photo.
   const across = mm[0].map((v) => rot(v, -angle)[0]);
   const k = widthMm / (Math.max(...across) - Math.min(...across));
   place(shapes, angle, k);
-  const toSketch = (p) => { const [x, y] = rot(toMm(p), -angle); return [x * k, y * k]; };
-  return { shapes, pieces: build(shapes, [], tol * k), loops, toSketch, tol: tol * k };
+  const toPhoto = (p) => {
+    const [x, y] = rot(p, angle), at = [x / k / k0 + x0, y1 - y / k / k0];
+    return view ? view.from(at) : at;
+  };
+  return { shapes, pieces: build(shapes, [], tol * k), loops: found, toPhoto, tilted: !!view, tol: tol * k };
 }
 
-export { blur, run, build, snap, reach, sample, deviation };
+export { run, build, snap, reach, sample, deviation };

@@ -1,0 +1,339 @@
+// The part's edge in a photo, to a fraction of a pixel (`dec_scan_part`). Pure: pixels in, closed loops of photo points out.
+// Three steps: what differs from the background (a model of the background that follows the light across the picture), then the line
+// between the two moved to the sharpest edge near it (a shadow fades, a part's edge does not), then every point of it laid on that
+// edge between pixels.
+
+/** Lightness and two colour differences, each smoothed 1-2-1 both ways `passes` times. */
+export function planesOf(data, w, h, passes = 1) {
+  const n = w * h, planes = [new Float32Array(n), new Float32Array(n), new Float32Array(n)];
+  for (let i = 0; i < n; i++) {
+    const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+    planes[0][i] = (r + g + b) / 3; planes[1][i] = (r - g) / 2; planes[2][i] = (r + g - 2 * b) / 4;
+  }
+  for (const p of planes) smooth(p, w, h, passes);
+  return planes;
+}
+
+function smooth(p, w, h, passes) {
+  const tmp = new Float32Array(w * h);
+  for (let pass = 0; pass < passes; pass++) {
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; tmp[i] = (p[x ? i - 1 : i] + 2 * p[i] + p[x < w - 1 ? i + 1 : i]) / 4; }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; p[i] = (tmp[y ? i - w : i] + 2 * tmp[i] + tmp[y < h - 1 ? i + w : i]) / 4; }
+  }
+}
+
+/** Solve a small system (Gauss with pivoting). */
+export function solve(A, b) {
+  const n = b.length;
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+    if (Math.abs(A[c][c]) < 1e-12) return null;
+    for (let r = c + 1; r < n; r++) { const f = A[r][c] / A[c][c]; for (let k = c; k < n; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+  }
+  const x = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) { let s = b[r]; for (let k = r + 1; k < n; k++) s -= A[r][k] * x[k]; x[r] = s / A[r][r]; }
+  return x;
+}
+
+const basis = (u, v) => [1, u, v, u * u, u * v, v * v];
+const median = (v) => { const s = Float64Array.from(v).sort(); return s[s.length >> 1]; };
+
+/** The background along the picture's edges as a gently curved surface per plane, with how much it scatters about it. */
+function background(planes, w, h) {
+  const at = [], band = Math.max(3, Math.round(0.03 * Math.max(w, h)));
+  const step = Math.max(2, Math.round(Math.max(w, h) / 250));
+  for (let y = 1; y < h - 1; y += step) for (let x = 1; x < w - 1; x += step) if (x <= band || x >= w - 1 - band || y <= band || y >= h - 1 - band) at.push([y * w + x, 2 * x / w - 1, 2 * y / h - 1]);
+  return planes.map((p) => {
+    // start from the middle value, so that a part reaching the picture's edge is left out rather than followed
+    let coef = [median(at.map(([i]) => p[i])), 0, 0, 0, 0, 0], scale = 1;
+    for (let it = 0; it < 8; it++) {
+      const res = at.map(([i, u, v]) => p[i] - basis(u, v).reduce((s, b, k) => s + b * coef[k], 0));
+      scale = Math.max(1, 1.4826 * median(res.map(Math.abs)));
+      const A = basis(0, 0).map(() => new Array(6).fill(0)), b = new Array(6).fill(0);
+      at.forEach(([i, u, v], n) => {
+        const t = res[n] / (3 * scale), wt = Math.abs(t) < 1 ? (1 - t * t) ** 2 : 0;
+        if (!wt) return;
+        const row = basis(u, v);
+        for (let r = 0; r < 6; r++) { b[r] += wt * row[r] * p[i]; for (let c = 0; c < 6; c++) A[r][c] += wt * row[r] * row[c]; }
+      });
+      for (let k = 1; k < 6; k++) A[k][k] += k < 3 ? 1e-3 : at.length * 0.004; // the bends are held back: the middle is only guessed
+      coef = solve(A, b) ?? coef;
+    }
+    return { coef, scale };
+  });
+}
+
+/** How unlike the background each pixel is, in units of the background's own scatter. */
+function unlike(planes, w, h, model) {
+  const out = new Float32Array(w * h), floor = [4, 1.4, 1.4];
+  const sig = model.map((m, c) => Math.max(floor[c], m.scale));
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, row = basis(2 * x / w - 1, 2 * y / h - 1);
+    let d = 0;
+    for (let c = 0; c < 3; c++) { let bg = 0; for (let k = 0; k < 6; k++) bg += row[k] * model[c].coef[k]; const r = (planes[c][i] - bg) / sig[c]; d += r * r; }
+    out[i] = Math.sqrt(d);
+  }
+  return out;
+}
+
+/** Otsu's threshold of `d`, cut off at `top`. */
+function otsu(d, top = 40) {
+  const bins = 400, hist = new Float64Array(bins);
+  for (let i = 0; i < d.length; i++) hist[Math.min(bins - 1, (d[i] / top * bins) | 0)]++;
+  let total = 0, sum = 0; for (let i = 0; i < bins; i++) { total += hist[i]; sum += i * hist[i]; }
+  let n0 = 0, s0 = 0, best = 0, lo = bins / 4, hi = bins / 4;
+  for (let t = 0; t < bins - 1; t++) {
+    n0 += hist[t]; s0 += t * hist[t];
+    if (!n0 || n0 === total) continue;
+    const gap = s0 / n0 - (sum - s0) / (total - n0), v = n0 * (total - n0) * gap * gap;
+    if (v > best * (1 + 1e-9)) { best = v; lo = hi = t + 1; } else if (v >= best * (1 - 1e-9)) hi = t + 1;
+  }
+  return (lo + hi) / 2 / bins * top;
+}
+
+/** The strength of the colour edge at each pixel. */
+function edges(planes, w, h) {
+  const g = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+    const i = y * w + x;
+    let s = 0;
+    for (let c = 0; c < 3; c++) {
+      const p = planes[c];
+      const gx = (p[i - w + 1] + 2 * p[i + 1] + p[i + w + 1] - p[i - w - 1] - 2 * p[i - 1] - p[i + w - 1]) / 8;
+      const gy = (p[i + w - 1] + 2 * p[i + w] + p[i + w + 1] - p[i - w - 1] - 2 * p[i - w] - p[i - w + 1]) / 8;
+      s += (gx * gx + gy * gy) * (c ? 2 : 1);
+    }
+    g[i] = Math.sqrt(s);
+  }
+  return g;
+}
+
+/** Steps (4-connected) from each pixel to the nearest one of the other side. */
+function depth(mask, w, h) {
+  const n = w * h, d = new Int32Array(n).fill(1 << 20);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x, m = mask[i];
+    if ((x && mask[i - 1] !== m) || (x < w - 1 && mask[i + 1] !== m) || (y && mask[i - w] !== m) || (y < h - 1 && mask[i + w] !== m)) d[i] = 0;
+  }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (x) d[i] = Math.min(d[i], d[i - 1] + 1); if (y) d[i] = Math.min(d[i], d[i - w] + 1); }
+  for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { const i = y * w + x; if (x < w - 1) d[i] = Math.min(d[i], d[i + 1] + 1); if (y < h - 1) d[i] = Math.min(d[i], d[i + w] + 1); }
+  return d;
+}
+
+/**
+ * Within `reach` pixels of the first guess, the line between part and background is settled again: both sides grow from what is sure,
+ * over weak edges first, so that they meet on the strong one. A pixel far from the guess is sure; so is one nearer whose colour is
+ * plainly its side's (that keeps a thin web from being swallowed).
+ */
+function settle(mask, d, thr, grad, w, h, reach) {
+  const n = w * h, away = depth(mask, w, h), side = new Int8Array(n).fill(-1);
+  for (let i = 0; i < n; i++) if (away[i] >= reach || (away[i] >= 2 && (mask[i] ? d[i] > thr * 2.2 : d[i] < thr * 0.3))) side[i] = mask[i];
+  seedBare(mask, side, away, w, h);
+  const levels = 1024, queues = Array.from({ length: levels }, () => []), queued = new Uint8Array(n);
+  let top = 0; for (let i = 0; i < n; i++) if (grad[i] > top) top = grad[i];
+  const level = (i) => Math.min(levels - 1, (Math.sqrt(grad[i] / (top || 1)) * (levels - 1)) | 0);
+  const near = [-1, 1, -w, w];
+  const push = (i, from) => { if (i < 0 || i >= n || side[i] >= 0 || queued[i]) return; queued[i] = 1 + from; queues[Math.max(level(i), current)].push(i); };
+  let current = 0;
+  for (let i = 0; i < n; i++) if (side[i] >= 0) for (const s of near) push(i + s, side[i]);
+  for (current = 0; current < levels; current++) {
+    const q = queues[current];
+    for (let k = 0; k < q.length; k++) { const i = q[k]; side[i] = queued[i] - 1; for (const s of near) push(i + s, side[i]); }
+    q.length = 0;
+  }
+  for (let i = 0; i < n; i++) if (side[i] < 0) side[i] = mask[i];
+  return Uint8Array.from(side);
+}
+
+/** The 4-connected regions of one value of a mask, each as its pixels. */
+function regions(mask, w, h, value) {
+  const n = w * h, seen = new Uint8Array(n), out = [];
+  for (let i = 0; i < n; i++) {
+    if (mask[i] !== value || seen[i]) continue;
+    const list = [i]; seen[i] = 1;
+    for (let k = 0; k < list.length; k++) {
+      const j = list[k], x = j % w;
+      for (const s of [x ? j - 1 : -1, x < w - 1 ? j + 1 : -1, j - w, j + w]) if (s >= 0 && s < n && !seen[s] && mask[s] === value) { seen[s] = 1; list.push(s); }
+    }
+    out.push(list);
+  }
+  return out;
+}
+
+/** A region too small to hold anything sure (a small hole, a thin finger) is sure at its own middle: without that it would be swallowed. */
+function seedBare(mask, side, away, w, h) {
+  for (const value of [0, 1]) for (const list of regions(mask, w, h, value)) {
+    if (list.length < 30) continue;
+    let deepest = 0, sure = false;
+    for (const i of list) { if (side[i] >= 0) { sure = true; break; } if (away[i] > deepest) deepest = away[i]; }
+    if (!sure && deepest >= 2) for (const i of list) if (away[i] >= deepest - 1) side[i] = value;
+  }
+}
+
+/**
+ * A shadow is the background with less light on it: the same colour, only darker, and not as dark as the part. Where the part has
+ * a much darker (or differently coloured) body, shadow-like pixels reached from the background are given back to it.
+ */
+function unshadow(mask, planes, model, w, h) {
+  const n = w * h, like = new Uint8Array(n);
+  let inMask = 0, shade = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = y * w + x;
+    if (!mask[i]) continue;
+    inMask++;
+    const row = basis(2 * x / w - 1, 2 * y / h - 1), bg = model.map((m) => m.coef.reduce((t, c, k) => t + c * row[k], 0));
+    const k = planes[0][i] / Math.max(1, bg[0]);
+    if (k > 0.4 && k < 0.95 && Math.hypot(planes[1][i] - k * bg[1], planes[2][i] - k * bg[2]) < 5) { like[i] = 1; shade++; }
+  }
+  if (shade < inMask * 0.02 || shade > inMask * 0.45) return null; // none to speak of, or the part itself looks like this
+  const out = mask.slice(), queue = [];
+  for (let i = 0; i < n; i++) if (like[i] && (!mask[i - 1] || !mask[i + 1] || !mask[i - w] || !mask[i + w])) { out[i] = 0; queue.push(i); }
+  for (let k = 0; k < queue.length; k++) for (const s of [queue[k] - 1, queue[k] + 1, queue[k] - w, queue[k] + w]) if (out[s] && like[s]) { out[s] = 0; queue.push(s); }
+  return queue.length > inMask * 0.02 ? out : null;
+}
+
+/** Marching squares over a mask: every crossing lies on one grid edge shared by two cells, so every loop closes. */
+function contours(mask, w, h) {
+  const next = new Map();
+  const cross = (i, j) => i * 2 + (j - i === 1 ? 0 : 1);
+  const link = (a, b) => { (next.get(a) || next.set(a, []).get(a)).push(b); (next.get(b) || next.set(b, []).get(b)).push(a); };
+  for (let y = 0; y < h - 1; y++) for (let x = 0; x < w - 1; x++) {
+    const a = y * w + x, b = a + 1, c = a + w + 1, d = a + w;
+    const A = mask[a], B = mask[b], C = mask[c], D = mask[d];
+    if (A === B && B === C && C === D) continue;
+    const e = [];
+    if (A !== B) e.push(cross(a, b));
+    if (B !== C) e.push(cross(b, c));
+    if (C !== D) e.push(cross(d, c));
+    if (D !== A) e.push(cross(a, d));
+    if (e.length === 2) link(e[0], e[1]);
+    else if (A) { link(e[0], e[1]); link(e[2], e[3]); } else { link(e[0], e[3]); link(e[1], e[2]); }
+  }
+  const loops = [], seen = new Set();
+  const point = (key) => { const i = key >> 1, x = i % w, y = (i / w) | 0; return key & 1 ? [x, y + 0.5] : [x + 0.5, y]; };
+  for (const start of next.keys()) {
+    if (seen.has(start)) continue;
+    const loop = [];
+    for (let k = start; k !== undefined && !seen.has(k); k = next.get(k).find((n) => !seen.has(n))) { seen.add(k); loop.push(point(k)); }
+    if (loop.length > 8) loops.push(loop);
+  }
+  return loops;
+}
+
+export const area = (p) => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; };
+export const length = (p) => { let t = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; t += Math.hypot(q[0] - p[i][0], q[1] - p[i][1]); } return t; };
+
+export const inPoly = (pt, poly) => {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < a[0] + (pt[1] - a[1]) * (b[0] - a[0]) / (b[1] - a[1])) inside = !inside;
+  }
+  return inside;
+};
+
+/** The part's outline and its holes: the loop round `click`, or the largest. */
+function pickPart(loops, frame, click) {
+  const all = loops.map((p) => ({ p, a: Math.abs(area(p)) })).filter((l) => l.a >= frame * 0.00004);
+  // a small loop is a hole only if it is round or compact; specks of glare and grain are ragged
+  const big = all.filter((l) => l.a >= frame * 0.0006 || 4 * Math.PI * l.a / length(l.p) ** 2 > 0.6);
+  for (const l of big) l.parents = big.filter((o) => o !== l && o.a > l.a && inPoly(l.p[0], o.p));
+  const solids = big.filter((l) => l.parents.length % 2 === 0 && l.a >= frame * 0.0006);
+  let outer = click && solids.filter((l) => inPoly(click, l.p)).sort((a, b) => a.a - b.a)[0];
+  if (!outer) outer = solids.sort((a, b) => b.a - a.a)[0];
+  if (!outer) return null;
+  return [outer.p, ...big.filter((l) => l.parents.length === outer.parents.length + 1 && l.parents.includes(outer)).map((l) => l.p)];
+}
+
+/** A closed loop as points `step` apart along it. */
+export function resample(loop, step, most = 4000) {
+  const len = [0];
+  for (let i = 0; i < loop.length; i++) { const a = loop[i], b = loop[(i + 1) % loop.length]; len.push(len[i] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const total = len[loop.length], n = Math.max(24, Math.min(most, Math.round(total / step)));
+  const out = [];
+  for (let k = 0, i = 0; k < n; k++) {
+    const s = k * total / n; while (len[i + 1] < s) i++;
+    const a = loop[i], b = loop[(i + 1) % loop.length], t = (s - len[i]) / (len[i + 1] - len[i] || 1);
+    out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+  }
+  return out;
+}
+
+/** Each point of a loop moved along its normal onto the strongest edge within a few pixels. */
+function sharpen(loop, grad, w, h) {
+  const p = resample(loop, 1.2), n = p.length, reach = 3.5, dt = 0.5, steps = Math.round(2 * reach / dt) + 1;
+  const read = (x, y) => {
+    const xi = Math.max(0, Math.min(w - 2, Math.floor(x))), yi = Math.max(0, Math.min(h - 2, Math.floor(y))), fx = x - xi, fy = y - yi, i = yi * w + xi;
+    return grad[i] * (1 - fx) * (1 - fy) + grad[i + 1] * fx * (1 - fy) + grad[i + w] * (1 - fx) * fy + grad[i + w + 1] * fx * fy;
+  };
+  const w4 = Math.min(5, n >> 3) || 1, move = new Array(n), normal = new Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = p[(i - w4 + n) % n], b = p[(i + w4) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const nx = (b[1] - a[1]) / len, ny = -(b[0] - a[0]) / len;
+    normal[i] = [nx, ny];
+    const v = [];
+    for (let k = 0; k < steps; k++) { const t = -reach + k * dt; v.push(read(p[i][0] + nx * t, p[i][1] + ny * t) * (1 - 0.25 * (t / reach) ** 2)); }
+    let best = 0; for (let k = 1; k < steps; k++) if (v[k] > v[best]) best = k;
+    let t = -reach + best * dt;
+    if (best > 0 && best < steps - 1) { const q = v[best - 1] - 2 * v[best] + v[best + 1]; if (q < 0) t += dt * 0.5 * (v[best - 1] - v[best + 1]) / q; }
+    else t = 0; // the edge found is not within reach: the point stays
+    move[i] = t;
+  }
+  // a point that jumps unlike its neighbours took some other edge: the middle of five says where
+  const out = move.map((_, i) => median([-2, -1, 0, 1, 2].map((d) => move[(i + d + n) % n])));
+  return p.map(([x, y], i) => [x + normal[i][0] * out[i], y + normal[i][1] * out[i]]);
+}
+
+/** The loops of the part in a photo (outline first), photo pixels; null when nothing stands out from the background. */
+export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
+  const fine = planesOf(data, w, h, 1), soft = planesOf(data, w, h, 3);
+  const model = background(soft, w, h);
+  const d = unlike(soft, w, h, model);
+  const thr = Math.max(4, otsu(d) * factor);
+  const first = new Uint8Array(w * h);
+  for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) first[y * w + x] = d[y * w + x] > thr ? 1 : 0;
+  const grad = edges(fine, w, h);
+  const reach = Math.max(6, Math.round(0.012 * Math.max(w, h)));
+  const outline = (guess) => {
+    const mask = guess.slice();
+    for (let x = 0; x < w; x++) mask[x] = mask[w + x] = mask[(h - 1) * w + x] = mask[(h - 2) * w + x] = 0;
+    for (let y = 0; y < h; y++) mask[y * w] = mask[y * w + 1] = mask[y * w + w - 1] = mask[y * w + w - 2] = 0;
+    const loops = pickPart(contours(mask, w, h), w * h, click);
+    return loops && loops.map((l) => sharpen(l, grad, w, h));
+  };
+  // Several readings of which pixels are the part; the one whose edge lies best on edges in the picture is taken.
+  const plain = outline(settle(first, d, thr, grad, w, h, reach));
+  const lit = unshadow(first, soft, model, w, h);
+  const tries = [[plain, 1]];
+  if (lit) tries.push([outline(settle(lit, d, thr, grad, w, h, reach)), 1.08]);
+  let best = null, score = -1;
+  const size = (loops) => Math.abs(area(loops[0]));
+  for (const [loops, need] of tries) {
+    if (!loops) continue;
+    const s = onEdge(loops, grad, w, h);
+    if (best && plain && loops !== plain && (size(loops) < 0.7 * size(plain) || size(loops) > 3 * size(plain))) continue;
+    if (s > score * need) { best = loops; score = s; }
+  }
+  return best;
+}
+
+/** How well a set of loops lies on edges: the middle strength under them, less for a ragged run. */
+function onEdge(loops, grad, w, h) {
+  const v = [];
+  let ragged = 0, all = 0;
+  for (const loop of loops) {
+    const n = loop.length;
+    for (let i = 0; i < n; i++) {
+      const [x, y] = loop[i];
+      v.push(Math.sqrt(grad[Math.max(0, Math.min(h - 1, Math.round(y))) * w + Math.max(0, Math.min(w - 1, Math.round(x)))]));
+      const a = loop[(i - 4 + n) % n], c = loop[(i + 4) % n];
+      const turn = Math.abs(Math.atan2((x - a[0]) * (c[1] - y) - (y - a[1]) * (c[0] - x), (x - a[0]) * (c[0] - x) + (y - a[1]) * (c[1] - y)));
+      if (turn > 0.6) ragged++;
+      all++;
+    }
+  }
+  v.sort((a, b) => a - b);
+  const mean = (v[v.length >> 2] + v[v.length >> 1] + v[v.length >> 3]) / 3; // the weaker stretches tell the readings apart
+  return mean * (1 - ragged / all) ** 3;
+}

@@ -17670,3 +17670,13 @@ After trying Cross Impression with the two sphinx pictures (with a screenshot an
 After the brainstorm of plans for things customers can make.
 
 > Can you get up to collect this material overnight while I sleep without too much further input from me?
+
+## in_4091 — 2026-12-31 — directive
+Scan to Sketch, part outline: make it accurate on real parts, over one night.
+
+> can you help me work on claude/exciting-ptolemy-rdfums please? Can you please try to perfect the scan to sketch tool? Particularily the part outline of that tool. The goal is to correctly extract outlines of real parts even if the scale is wrong, the relative shapes and sizes need to be probably right. Can you try finding a source of a bunch of stuff you can test? gaskets are particularly good, but anything you can get a sharp outline edge of a part would work. Please test it a bunch and refine it until you think it is accurately working as and you believe it captures the parts. The goal is to create a sketch. This is why it has all the rules about perfect circles straight edges parallel lines etc when it things it is close enough to snap to those things. Please check in with me what you need to get setup to run this tonight while I sleep so you dont need to checkin with me for a while
+
+## in_4092 — 2026-12-31 — approval
+Answers on the card: push to the session's branch `claude/happy-cerf-2ly2cw`; tests: "Scan tool only"; pictures: "Handheld phone"; photos: "I'll attach some now". Sent after it with one photo of a head gasket.
+
+> I only have one, use public drawings if you can find, please test it on a lot of different examples from public places to try to make sure it is working well
