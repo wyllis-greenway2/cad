@@ -16,6 +16,7 @@ background colour with a slider under each picture; views matched by height, wit
 surface detail from Scan to Impression's depth model; 200 mm high to start; "Done" adds a mesh body of up to 80,000 triangles.
 
 Changed since, the AI's choices, not reviewed: the depth reading also cuts the object out where colour fails, and shapes the surface in depth, tied to the other views' outlines.
+Also the AI's, from the approved overnight plan: a setup stage with each picture standing on its plane (crop, straighten, quarter turn) before "Make 3D".
 
 ## Rationale
 

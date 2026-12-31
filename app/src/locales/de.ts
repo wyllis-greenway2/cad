@@ -7501,6 +7501,11 @@ export const DE: Record<string, string> = {
   "Edit this scan": "Diesen Scan bearbeiten",
   "The panel was updated": "Die Platte wurde aktualisiert",
   "The model was updated": "Das Modell wurde aktualisiert",
+  "Drag the corners to keep only the object.": "Ziehen Sie die Ecken, sodass nur das Objekt bleibt.",
+  "Straighten": "Gerade richten",
+  "Quarter turn": "90° drehen",
+  "Change picture": "Bild wechseln",
+  "Set up pictures": "Bilder einrichten",
   "Later sculpting may still show the old shape": "Späteres Formen zeigt evtl. noch die alte Gestalt",
   "This scan cannot be opened.": "Dieser Scan kann nicht geöffnet werden.",
 };

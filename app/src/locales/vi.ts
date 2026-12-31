@@ -7501,6 +7501,11 @@ export const VI: Record<string, string> = {
   "Edit this scan": "Sửa bản quét này",
   "The panel was updated": "Đã cập nhật tấm",
   "The model was updated": "Đã cập nhật mô hình",
+  "Drag the corners to keep only the object.": "Kéo các góc để chỉ giữ lại vật thể.",
+  "Straighten": "Chỉnh thẳng",
+  "Quarter turn": "Xoay 90°",
+  "Change picture": "Đổi ảnh",
+  "Set up pictures": "Thiết lập ảnh",
   "Later sculpting may still show the old shape": "Phần điêu khắc sau đó có thể vẫn hiện hình cũ",
   "This scan cannot be opened.": "Không mở được bản quét này.",
 };

@@ -1015,8 +1015,10 @@ const scan3d = createScan3d({
 const viewsDepth = createDepthFrame(); // (Scan to Impression's depth model, lent to it)
 const scanViews = createScanViews({
   session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
-  show: (part) => { view.setTrial(part); dirty = true; },
-  lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "front"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
+  show: (part) => { view.setTrial(part); if (part) view.trialLook(1, part.picture ? 0 : settings.view.allGloss ?? 0.5); dirty = true; }, // (a picture standing to be set up is matte, or the light washes it out)
+  lookAt: (at, radius, from = "front") => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, from), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
+  project: (p) => { const r = host.getBoundingClientRect(), q = projector(state.cam, view.size().w, view.size().h).project(p); return [q[0] + r.left, q[1] + r.top]; },
+  ray: (x, y) => { const r = host.getBoundingClientRect(); return projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top); },
   wait: (label) => spinner.begin(label, { delayMs: 0 }),
   depth: (picture) => viewsDepth.read(inputOf(picture, [0, 0, picture.w, picture.h], 770)),
 });

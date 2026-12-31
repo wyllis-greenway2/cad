@@ -7501,6 +7501,11 @@ export const HI: Record<string, string> = {
   "Edit this scan": "इस स्कैन को संपादित करें",
   "The panel was updated": "पैनल अपडेट हो गया",
   "The model was updated": "मॉडल अपडेट हो गया",
+  "Drag the corners to keep only the object.": "केवल वस्तु रखने के लिए कोने खींचें।",
+  "Straighten": "सीधा करें",
+  "Quarter turn": "90° घुमाएँ",
+  "Change picture": "चित्र बदलें",
+  "Set up pictures": "चित्र सेट करें",
   "Later sculpting may still show the old shape": "बाद की स्कल्प्टिंग में अब भी पुराना आकार दिख सकता है",
   "This scan cannot be opened.": "यह स्कैन नहीं खुल सकता।",
 };

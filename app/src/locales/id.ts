@@ -7501,6 +7501,11 @@ export const ID: Record<string, string> = {
   "Edit this scan": "Edit pindaian ini",
   "The panel was updated": "Panel diperbarui",
   "The model was updated": "Model diperbarui",
+  "Drag the corners to keep only the object.": "Seret sudut agar hanya bendanya yang tersisa.",
+  "Straighten": "Luruskan",
+  "Quarter turn": "Putar 90°",
+  "Change picture": "Ganti gambar",
+  "Set up pictures": "Atur gambar",
   "Later sculpting may still show the old shape": "Pahatan sesudahnya mungkin masih menampilkan bentuk lama",
   "This scan cannot be opened.": "Pindaian ini tidak bisa dibuka.",
 };

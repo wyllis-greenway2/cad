@@ -7501,6 +7501,11 @@ export const TH: Record<string, string> = {
   "Edit this scan": "แก้ไขการสแกนนี้",
   "The panel was updated": "อัปเดตแผงแล้ว",
   "The model was updated": "อัปเดตโมเดลแล้ว",
+  "Drag the corners to keep only the object.": "ลากมุมให้เหลือเฉพาะวัตถุ",
+  "Straighten": "ปรับให้ตรง",
+  "Quarter turn": "หมุน 90°",
+  "Change picture": "เปลี่ยนรูป",
+  "Set up pictures": "ตั้งค่ารูป",
   "Later sculpting may still show the old shape": "การปั้นภายหลังอาจยังแสดงรูปทรงเดิม",
   "This scan cannot be opened.": "เปิดการสแกนนี้ไม่ได้",
 };

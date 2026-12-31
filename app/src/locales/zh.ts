@@ -7501,6 +7501,11 @@ export const ZH: Record<string, string> = {
   "Edit this scan": "编辑此扫描",
   "The panel was updated": "面板已更新",
   "The model was updated": "模型已更新",
+  "Drag the corners to keep only the object.": "拖动四角，只保留物体。",
+  "Straighten": "校正",
+  "Quarter turn": "旋转 90°",
+  "Change picture": "更换图片",
+  "Set up pictures": "设置图片",
   "Later sculpting may still show the old shape": "之后的雕刻可能仍显示旧形状",
   "This scan cannot be opened.": "无法打开此扫描。",
 };

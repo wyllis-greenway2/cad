@@ -7501,6 +7501,11 @@ export const FI: Record<string, string> = {
   "Edit this scan": "Muokkaa tätä skannausta",
   "The panel was updated": "Paneeli päivitettiin",
   "The model was updated": "Malli päivitettiin",
+  "Drag the corners to keep only the object.": "Vedä kulmista niin, että vain esine jää.",
+  "Straighten": "Suorista",
+  "Quarter turn": "Käännä 90°",
+  "Change picture": "Vaihda kuva",
+  "Set up pictures": "Säädä kuvat",
   "Later sculpting may still show the old shape": "Myöhempi muotoilu voi yhä näyttää vanhan muodon",
   "This scan cannot be opened.": "Tätä skannausta ei voi avata.",
 };

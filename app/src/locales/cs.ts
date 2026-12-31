@@ -7501,6 +7501,11 @@ export const CS: Record<string, string> = {
   "Edit this scan": "Upravit tento sken",
   "The panel was updated": "Panel byl aktualizován",
   "The model was updated": "Model byl aktualizován",
+  "Drag the corners to keep only the object.": "Tažením rohů ponechte jen předmět.",
+  "Straighten": "Narovnat",
+  "Quarter turn": "Otočit o 90°",
+  "Change picture": "Změnit obrázek",
+  "Set up pictures": "Upravit obrázky",
   "Later sculpting may still show the old shape": "Pozdější modelování může stále ukazovat starý tvar",
   "This scan cannot be opened.": "Tento sken nelze otevřít.",
 };

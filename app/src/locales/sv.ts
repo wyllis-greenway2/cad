@@ -7501,6 +7501,11 @@ export const SV: Record<string, string> = {
   "Edit this scan": "Redigera den här skanningen",
   "The panel was updated": "Panelen uppdaterades",
   "The model was updated": "Modellen uppdaterades",
+  "Drag the corners to keep only the object.": "Dra i hörnen så att bara föremålet är kvar.",
+  "Straighten": "Räta upp",
+  "Quarter turn": "Vrid 90°",
+  "Change picture": "Byt bild",
+  "Set up pictures": "Ställ in bilder",
   "Later sculpting may still show the old shape": "Senare skulptering kan fortfarande visa den gamla formen",
   "This scan cannot be opened.": "Den här skanningen kan inte öppnas.",
 };

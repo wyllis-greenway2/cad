@@ -7501,6 +7501,11 @@ export const BN: Record<string, string> = {
   "Edit this scan": "এই স্ক্যান সম্পাদনা করুন",
   "The panel was updated": "প্যানেল আপডেট হয়েছে",
   "The model was updated": "মডেল আপডেট হয়েছে",
+  "Drag the corners to keep only the object.": "শুধু বস্তুটি রাখতে কোণগুলি টানুন।",
+  "Straighten": "সোজা করুন",
+  "Quarter turn": "৯০° ঘোরান",
+  "Change picture": "ছবি বদলান",
+  "Set up pictures": "ছবি সাজান",
   "Later sculpting may still show the old shape": "পরের স্কাল্পটিং এখনও পুরনো আকার দেখাতে পারে",
   "This scan cannot be opened.": "এই স্ক্যান খোলা যাচ্ছে না।",
 };

@@ -7501,6 +7501,11 @@ export const TR: Record<string, string> = {
   "Edit this scan": "Bu taramayı düzenle",
   "The panel was updated": "Panel güncellendi",
   "The model was updated": "Model güncellendi",
+  "Drag the corners to keep only the object.": "Yalnızca nesne kalacak şekilde köşeleri sürükleyin.",
+  "Straighten": "Düzelt",
+  "Quarter turn": "90° döndür",
+  "Change picture": "Resmi değiştir",
+  "Set up pictures": "Resimleri ayarla",
   "Later sculpting may still show the old shape": "Sonraki heykel işlemi hâlâ eski şekli gösterebilir",
   "This scan cannot be opened.": "Bu tarama açılamıyor.",
 };

@@ -7501,6 +7501,11 @@ export const JA: Record<string, string> = {
   "Edit this scan": "このスキャンを編集",
   "The panel was updated": "パネルを更新しました",
   "The model was updated": "モデルを更新しました",
+  "Drag the corners to keep only the object.": "角をドラッグして、対象だけを残します。",
+  "Straighten": "傾き補正",
+  "Quarter turn": "90°回転",
+  "Change picture": "画像を変更",
+  "Set up pictures": "画像の調整",
   "Later sculpting may still show the old shape": "後のスカルプトは古い形のままの場合があります",
   "This scan cannot be opened.": "このスキャンは開けません。",
 };

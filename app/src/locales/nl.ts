@@ -7501,6 +7501,11 @@ export const NL: Record<string, string> = {
   "Edit this scan": "Deze scan bewerken",
   "The panel was updated": "Het paneel is bijgewerkt",
   "The model was updated": "Het model is bijgewerkt",
+  "Drag the corners to keep only the object.": "Sleep de hoeken om alleen het voorwerp te houden.",
+  "Straighten": "Rechtzetten",
+  "Quarter turn": "90° draaien",
+  "Change picture": "Foto wisselen",
+  "Set up pictures": "Foto’s instellen",
   "Later sculpting may still show the old shape": "Later boetseren toont mogelijk nog de oude vorm",
   "This scan cannot be opened.": "Deze scan kan niet worden geopend.",
 };

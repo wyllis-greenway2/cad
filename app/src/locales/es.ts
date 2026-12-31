@@ -7501,6 +7501,11 @@ export const ES: Record<string, string> = {
   "Edit this scan": "Editar este escaneo",
   "The panel was updated": "El panel se actualizó",
   "The model was updated": "El modelo se actualizó",
+  "Drag the corners to keep only the object.": "Arrastra las esquinas para dejar solo el objeto.",
+  "Straighten": "Enderezar",
+  "Quarter turn": "Girar 90°",
+  "Change picture": "Cambiar imagen",
+  "Set up pictures": "Preparar imágenes",
   "Later sculpting may still show the old shape": "El esculpido posterior puede mostrar aún la forma antigua",
   "This scan cannot be opened.": "No se puede abrir este escaneo.",
 };

@@ -8,8 +8,13 @@ what the depth model finds standing out in each picture, on the face that pictur
 The depth model's reading of each whole picture does two jobs: it finds the object where colour cannot (a wood or cloth background), and it says how far
 each part stands out, scaled by the outlines of the other views, so that paws, a head or a handle stand apart instead of one rounded slab.
 
+## Setting up
+A picture added stands in the world on its plane (front and back upright on XZ, the sides on YZ, top and bottom flat on XY), and the view faces it.
+Its corners are dragged to keep only the object; **Straighten** and **Quarter turn** turn it (turning lets the crop go back to the whole picture).
+No model is made until **Make 3D**; after that every change shows at once, and **Set up pictures** goes back.
+
 ## Limits
-- The pictures must be straight on: a turned one is not undone, and the only checks are the other views' proportions against the front's and side's.
+- The pictures must be straight on: a slant (perspective) is not undone, and the only checks are the other views' proportions against the front's and side's.
 - Views are matched by height alone (top and bottom by stretching them to the front's width and the side's depth). There are no matching points to click.
 - A hollow no outline passes through is filled. The cross-section is guessed. Without an other-side picture the side serves both, mirrored.
 - The background is told apart by colour, or by depth where the two disagree; a floor or shadow under the object can still cling to it. The slider under each picture is the only fix.

@@ -7501,6 +7501,11 @@ export const PT: Record<string, string> = {
   "Edit this scan": "Editar esta digitalização",
   "The panel was updated": "O painel foi atualizado",
   "The model was updated": "O modelo foi atualizado",
+  "Drag the corners to keep only the object.": "Arraste os cantos para manter só o objeto.",
+  "Straighten": "Endireitar",
+  "Quarter turn": "Girar 90°",
+  "Change picture": "Trocar imagem",
+  "Set up pictures": "Ajustar imagens",
   "Later sculpting may still show the old shape": "A escultura posterior pode ainda mostrar a forma antiga",
   "This scan cannot be opened.": "Não é possível abrir esta digitalização.",
 };

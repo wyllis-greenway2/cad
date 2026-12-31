@@ -7501,6 +7501,11 @@ export const EN: readonly string[] = [
   "Edit this scan",
   "The panel was updated",
   "The model was updated",
+  "Drag the corners to keep only the object.",
+  "Straighten",
+  "Quarter turn",
+  "Change picture",
+  "Set up pictures",
   "Later sculpting may still show the old shape",
   "This scan cannot be opened.",
 ];
