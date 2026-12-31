@@ -1,5 +1,5 @@
 // A sticker fitted to pairs of points (`dec_spray_paint`): a feature marked on the picture, and where it belongs on the body. Two pairs give place, size and turn; with more, the picture is
-// also stretched so that each lands on its spot, dying away from them. Pure data.
+// also bent so that each lands on its spot, each round itself only. Pure data.
 import type { Warp } from "./skin.ts";
 
 export type Pt = [number, number];
@@ -10,7 +10,7 @@ export interface Fit {
   zoom: number;
   /** the surface place the middle of the picture lands on */
   middle: Pt;
-  /** the warp as numbers: turned and sized by `straight` (a, b, then what is added), and pulled by bells `wide` across, each `[x, y, by x, by y]` */
+  /** the warp as numbers: turned and sized by `straight` (a, b, then what is added), and pulled by bumps that reach `wide`, each `[x, y, by x, by y]` */
   straight: [number, number, number, number];
   wide: number;
   bumps: [number, number, number, number][];
@@ -37,14 +37,13 @@ export function fitPoints(at: readonly Pt[], on: readonly Pt[]): Fit | null {
   const middle: Pt = [-(re * bx + im * by) / (zoom * zoom), -(re * by - im * bx) / (zoom * zoom)];
   const alone: Fit = { warp: plain, zoom, middle, straight: [re, im, bx, by], wide: 1, bumps: [] };
   if (n === 2) return alone;
-  // (what the turn and size leave over at each pair is spread round it, by a bell as wide as the pairs stand apart)
-  let apart = 0;
-  for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) apart += Math.hypot(at[i]![0] - at[j]![0], at[i]![1] - at[j]![1]);
-  const wide = Math.max(1e-3, (0.6 * apart) / ((n * (n - 1)) / 2));
-  const bell = (dx: number, dy: number): number => Math.exp(-(dx * dx + dy * dy) / (wide * wide));
+  // (what the turn and size leave over at each pair is made up round it and nowhere else: a bump that is nothing `wide` away, as wide as a few pins stand apart)
+  const nearest = at.map((a, i) => Math.min(...at.map((b, j) => (i === j ? Infinity : Math.hypot(a[0] - b[0], a[1] - b[1]))))).sort((a, b) => a - b);
+  const wide = Math.max(0.35, Math.min(1.0, 2.5 * nearest[n >> 1]!));
+  const bell = (dx: number, dy: number): number => { const t = Math.hypot(dx, dy) / wide; return t < 1 ? (1 - t) ** 4 * (4 * t + 1) : 0; };
   const rows = at.map((a, i) => {
     const [x, y] = plain(a[0], a[1]);
-    return [...at.map((b, j) => bell(a[0] - b[0], a[1] - b[1]) + (i === j ? 1e-3 : 0)), on[i]![0] - x, on[i]![1] - y];
+    return [...at.map((b, j) => bell(a[0] - b[0], a[1] - b[1]) + (i === j ? 0.03 : 0)), on[i]![0] - x, on[i]![1] - y];
   });
   for (let c = 0; c < n; c++) {
     let top = c;
