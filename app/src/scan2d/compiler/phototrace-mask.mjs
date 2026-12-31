@@ -295,23 +295,23 @@ export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
   for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) first[y * w + x] = d[y * w + x] > thr ? 1 : 0;
   const grad = edges(fine, w, h);
   const reach = Math.max(6, Math.round(0.012 * Math.max(w, h)));
+  let sharpD = null; // (the less smoothed picture, so a small hole is not mostly its blurred rim; made only if asked)
+  // how unlike the background the middle of what a loop holds is, against the threshold (1 and over: part, near 0: background)
+  const shows = (loop) => {
+    const v = [], ys = loop.map((q) => q[1]);
+    for (let y = Math.ceil(Math.min(...ys)); y <= Math.floor(Math.max(...ys)); y++) {
+      const cuts = [];
+      for (let i = 0; i < loop.length; i++) { const a = loop[i], b = loop[(i + 1) % loop.length]; if ((a[1] > y) !== (b[1] > y)) cuts.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
+      cuts.sort((a, b) => a - b);
+      for (let k = 0; k + 1 < cuts.length; k += 2) for (let x = Math.ceil(cuts[k] + 1); x <= cuts[k + 1] - 1; x++) v.push((sharpD ??= unlike(fine, w, h, model))[y * w + x]);
+    }
+    return v.length > 3 ? v.sort((a, b) => a - b)[v.length >> 2] / thr : 1; // (the lower quarter: a small hole is mostly its blurred rim)
+  };
   const outline = (guess) => {
     const mask = guess.slice();
     for (let x = 0; x < w; x++) mask[x] = mask[w + x] = mask[(h - 1) * w + x] = mask[(h - 2) * w + x] = 0;
     for (let y = 0; y < h; y++) mask[y * w] = mask[y * w + 1] = mask[y * w + w - 1] = mask[y * w + w - 2] = 0;
-    // (the background shows through: the middle of what a loop holds is like the background)
-    const through = (loop) => {
-      let sum = 0, n = 0;
-      const ys = loop.map((v) => v[1]);
-      for (let y = Math.ceil(Math.min(...ys)); y <= Math.floor(Math.max(...ys)); y++) {
-        const cuts = [];
-        for (let i = 0; i < loop.length; i++) { const a = loop[i], b = loop[(i + 1) % loop.length]; if ((a[1] > y) !== (b[1] > y)) cuts.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
-        cuts.sort((a, b) => a - b);
-        for (let k = 0; k + 1 < cuts.length; k += 2) for (let x = Math.ceil(cuts[k] + 1); x <= cuts[k + 1] - 1; x++) { sum += Math.min(d[y * w + x], thr * 3); n++; }
-      }
-      return n > 3 && sum / n < thr * 0.6;
-    };
-    const loops = pickPart(contours(mask, w, h), w * h, click, through);
+    const loops = pickPart(contours(mask, w, h), w * h, click, (loop) => shows(loop) < 0.6);
     return loops && loops.map((l) => sharpen(l, grad, w, h));
   };
   // Several readings of which pixels are the part; the one whose edge lies best on edges in the picture is taken.
@@ -326,6 +326,17 @@ export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
     const { score: s, ragged } = onEdge(loops, grad, w, h);
     if (best && plain && loops !== plain && (size(loops) < 0.7 * size(plain) || size(loops) > 3 * size(plain))) continue;
     if (s > score * need) { best = loops; score = s; worst = ragged; }
+  }
+  // A darker patch of the part's own surface can pass for a hole. A real hole shows the background through it, or its rim is as sharp
+  // as the part's own outline (or nearly, and runs clean). A patch of surface has none of these.
+  if (best) {
+    const rim = onEdge([best[0]], grad, w, h).strength;
+    const real = (loop) => {
+      if (shows(loop) < 0.45) return true;
+      const e = onEdge([loop], grad, w, h);
+      return e.strength >= 0.86 * rim || (e.ragged <= 0.08 && e.strength >= 0.7 * rim);
+    };
+    best = best.filter((loop, i) => !i || real(loop));
   }
   // an edge that wanders is one the picture hardly shows: the part is nearly the colour of what it lies on
   return best && Object.assign(best, { ragged: worst });
@@ -348,5 +359,5 @@ function onEdge(loops, grad, w, h) {
   }
   v.sort((a, b) => a - b);
   const mean = (v[v.length >> 2] + v[v.length >> 1] + v[v.length >> 3]) / 3; // the weaker stretches tell the readings apart
-  return { score: mean * (1 - ragged / all) ** 3, ragged: ragged / all };
+  return { score: mean * (1 - ragged / all) ** 3, ragged: ragged / all, strength: v[v.length >> 1] };
 }
