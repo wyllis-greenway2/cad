@@ -543,7 +543,6 @@ export const HI: Record<string, string> = {
   "Click Cross section.": "क्रॉस सेक्शन पर क्लिक करें।",
   "Click Exit sketch at the bottom.": "नीचे स्केच से बाहर निकलें पर क्लिक करें।",
   "Click Exit sketch.": "स्केच से बाहर निकलें पर क्लिक करें।",
-  "Hide photo": "फ़ोटो छिपाएँ",
   "Exit sculpt": "स्कल्प्ट से बाहर निकलें",
   "Exit cage": "पिंजरे से बाहर निकलें",
   "Click Normal to.": "नॉर्मल टू पर क्लिक करें।",

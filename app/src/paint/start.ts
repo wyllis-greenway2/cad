@@ -100,7 +100,9 @@ export function createPaint(host: PaintHost) {
   onPress(setButton, () => { commit(); cursor(); });
   let pointer: [number, number] | null = null;
   /** points being matched: the pairs made; a picture's point or a spot of the body waiting for its partner; and the way of the patch */
-  let matching: { pairs: { on: Pt; hit: Hit }[]; next: Pt | null; spot: Hit | null; right: V3 } | null = null;
+  let matching: { pairs: { on: Pt; hit: Hit }[]; next: Pt | null; spot: Hit | null; right: V3; /** how far round the pins the picture goes on, out of how far apart they are */ reach: number } | null = null;
+  /** the part of the picture last cut out to go on */
+  let part: { key: string; stamp: Stamp; c: Pt; r: number } | null = null;
   /** a number on the model being dragged */
   let pin: { id: number; i: number } | null = null;
   let rematch = 0; // (dragged points are fitted once a frame)
@@ -119,30 +121,32 @@ export function createPaint(host: PaintHost) {
     },
     set: () => { commit(); cursor(); },
     back: () => unmatch(),
-    cancel: () => discard(),
+    cancel: () => { discard(); endMatching(); palette.choice.empty = true; palette.refresh(); cursor(); host.stale(); },
+    open: () => void openPicture(false),
+    area: (px) => { if (!ctrl || !matching) return false; resizePart(px); return true; },
   });
-  const matchButton = textButton("Match points", {}); // i18n:ok experimental paint tool
-  matchButton.style.display = "none"; matchButton.style.flex = "none"; matchButton.style.whiteSpace = "nowrap";
-  onPress(matchButton, () => {
-    if (!job || !stamp) return;
-    commit(); untry();
+  /** A wheel's way as a size: fine steps, so that a sticker can be fitted. */
+  const grown = (px: number): number => Math.exp(-Math.max(-150, Math.min(150, px)) * 0.0005);
+  function resizePart(px: number): void {
+    matching!.reach = Math.max(1.1, Math.min(12, matching!.reach * grown(px)));
+    matched();
+  }
+  /** the wheel is held down: the paint is all but taken away */
+  let peeking = false;
+  function startMatching(): void {
+    if (!job) return;
+    untry();
     palette.raise(false);
-    matching = { pairs: [], next: null, spot: null, right: across() };
-    matcher.open(stamp);
+    matching = { pairs: [], next: null, spot: null, right: across(), reach: 1.6 };
+    matcher.open(palette.picture());
     host.wire(null, 0);
     host.stale();
-    cursor();
-  });
-  /** the sticker not yet set is all but hidden: by its button, or while the wheel is held down */
-  let hidden = false, peeking = false;
-  const photoButton = textButton("Hide photo", {});
-  photoButton.style.display = "none"; photoButton.style.flex = "none"; photoButton.style.whiteSpace = "nowrap";
-  onPress(photoButton, () => { hidden = !hidden; photoButton.textContent = t(hidden ? "Show photo" : "Hide photo"); again(); });
+  }
   /** how strongly a sticker is shown before it is set, out of its own opacity */
-  const faint = (): number => (hidden || peeking ? 0.08 : palette.choice.placing);
+  const faint = (): number => (peeking ? 0.08 : matching?.next ? 0.15 : palette.choice.see ? 0.3 : palette.choice.placing); // (waiting for its spot on the body, the body is to be seen)
   /** The paint faded as far as it is now to be: nearly gone while the wheel is held down, part way to see the shape. */
   function fadeNow(): void {
-    const fade = !job ? 0 : peeking ? 0.92 : palette.choice.see ? 0.6 : 0;
+    const fade = !job ? 0 : peeking ? 0.92 : matching?.next ? 0.8 : palette.choice.see ? 0.55 : 0;
     if (job && fade !== ghosted) { ghosted = fade; host.ghost(fade, BASE); host.redraw(); }
   }
   /** What is not yet set is drawn afresh. */
@@ -167,7 +171,8 @@ export function createPaint(host: PaintHost) {
   });
   addEventListener("blur", () => { ctrl = turning = peeking = false; });
 
-  async function openPicture(): Promise<void> {
+  /** `view`: opened full screen, to cut from; else it goes to the card of pins. */
+  async function openPicture(view = true): Promise<void> {
     const file = await webFiles.pick("image/*");
     if (!file) return;
     try {
@@ -175,7 +180,8 @@ export function createPaint(host: PaintHost) {
       const c = document.createElement("canvas");
       c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
       c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-      palette.setPicture(c);
+      palette.setPicture(c, view);
+      if (matching) startMatching();
     } catch { host.say(t("This picture cannot be read.")); }
   }
 
@@ -267,6 +273,8 @@ export function createPaint(host: PaintHost) {
     tried = new Map(); seen = null; ghosted = 0;
     treeOf(tex.skin); // (made on the way in, with the rest of the entering, not at the first move of the pointer)
     palette.show();
+    follow(); // (the pins' card comes up with its tool)
+    host.say("Ctrl and scroll changes the brush size"); // i18n:ok experimental paint tool
   }
 
   /** The cursor, at the next frame. */
@@ -322,8 +330,7 @@ export function createPaint(host: PaintHost) {
     if (!job) return;
     untry();
     const c = palette.choice, placing = !c.empty && c.tool === "sticker" && !!stamp;
-    photoButton.style.display = placing ? "inline-flex" : "none";
-    matchButton.style.display = placing && !matching ? "inline-flex" : "none";
+    if (matching) { host.ring(null); host.redraw(); return; }
     const hit = !c.empty && pointer && !host.listOpen() ? rayAt(...pointer) : null;
     if (live?.stamp) { if (!live.fit) host.wire(live.hit.at, 1.3 * live.radius); }
     else if (!hit || !placing || stroke) host.wire(null, 0);
@@ -331,7 +338,7 @@ export function createPaint(host: PaintHost) {
     const radius = radiusAt(hit.at), skin = job.tex.skin, n = 3 * hit.corner;
     host.ring({ at: hit.at, normal: [skin.N[n]!, skin.N[n + 1]!, skin.N[n + 2]!], radius, width: radius * Math.max(0.03, Math.min(0.2, 2.5 / c.size)),
       fill: c.colour, filled: !stroke && !live && c.tool === "spray" && !c.depth ? Math.min(0.45, c.strength) : 0, soft: c.soft });
-    if (placing && !stroke && !live && !matching) {
+    if (placing && !stroke && !live) {
       host.wire(hit.at, 1.3 * radius);
       shown(paste(job.tex, tried, laid(hit, across(), radius), onScreen(stamp!), c.angle, c.strength * faint(), c.soft, radius, undefined, radius / c.size));
     }
@@ -377,18 +384,18 @@ export function createPaint(host: PaintHost) {
   }
   /** Set: it is paint from now on, one step of Undo. */
   function commit(): void {
-    endMatching();
     const l = live;
     if (l?.stamp && job) { render(l, true); host.wire(null, 0); } // (full strength from now)
     live = null; drag = null;
     setButton.style.display = "none"; handles.hide();
+    if (l?.fit) unpin();
     if (!l || !job) return;
     host.stale();
     push(l.kept);
   }
   function discard(): void {
     const l = live;
-    endMatching();
+    if (matching) unpin();
     if (!l || !job) return;
     shown(restore(job.tex, l.kept));
     host.wire(null, 0);
@@ -397,12 +404,18 @@ export function createPaint(host: PaintHost) {
     host.stale();
     cursor();
   }
+  /** The pins are taken out; the card stays for the next. */
+  function unpin(): void {
+    if (!matching) return;
+    matching.pairs = []; matching.next = matching.spot = null; part = null;
+    matcher.update([], null, false, null);
+    matcher.spots([], false);
+  }
   /** The palette was changed: what is still live follows its size, turn, opacity and edge; another tool sets it. */
   function follow(): void {
-    const c = palette.choice, l = live;
-    if (matching && (c.tool !== "sticker" || c.empty)) endMatching();
+    const c = palette.choice, l = live, pinning = c.tool === "pin" && !c.empty;
     if (l) {
-      if (c.tool !== (l.stamp ? "sticker" : "cage")) commit();
+      if (c.empty || c.tool !== (l.fit ? "pin" : l.stamp ? "sticker" : "cage")) commit();
       else if (l.fit) { l.opacity = c.strength; l.soft = c.soft; render(l); }
       else if (l.stamp) {
         l.angle = c.angle; l.opacity = c.strength; l.soft = c.soft;
@@ -411,6 +424,8 @@ export function createPaint(host: PaintHost) {
         if (size !== 1) rehome(l, l.hit, l.radius * size); else render(l);
       }
     }
+    if (matching && !pinning) endMatching();
+    else if (!matching && pinning) startMatching();
     cursor();
   }
 
@@ -488,18 +503,38 @@ export function createPaint(host: PaintHost) {
     const u = (d22 * r1 - d12 * r2) / den, v = (d11 * r2 - d12 * r1) / den;
     return [p.x[i]! + u * (p.x[j]! - p.x[i]!) + v * (p.x[k]! - p.x[i]!), p.y[i]! + u * (p.y[j]! - p.y[i]!) + v * (p.y[k]! - p.y[i]!)];
   }
+  /** The circle of the picture round the pins, cut out as a sticker is; `on` is in the card's measure, the picture's longer side from -1 to 1. */
+  function cutRound(on: readonly Pt[]): { stamp: Stamp; c: Pt; r: number } | null {
+    const picture = palette.picture();
+    if (!picture || on.length < 2) return null;
+    const c: Pt = [on.reduce((v, p) => v + p[0], 0) / on.length, on.reduce((v, p) => v + p[1], 0) / on.length];
+    const rad = Math.max(0.01, matching!.reach * Math.max(...on.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))));
+    const long = Math.max(picture.width, picture.height), side = rad * long, size = Math.max(64, Math.min(1024, Math.round(side)));
+    const key = `${c[0]} ${c[1]} ${rad}`;
+    if (part?.key !== key) {
+      const out = document.createElement("canvas");
+      out.width = out.height = size;
+      const g = out.getContext("2d", { willReadFrequently: true })!;
+      g.drawImage(picture, picture.width / 2 + ((c[0] - rad) * long) / 2, picture.height / 2 - ((c[1] + rad) * long) / 2, side, side, 0, 0, size, size);
+      part = { key, stamp: { size, data: g.getImageData(0, 0, size, size).data }, c, r: rad };
+    }
+    return part;
+  }
   /** The sticker as the pairs say it lies; nothing with fewer than two. */
   function matched(): void {
-    if (!job || !matching || !stamp) return;
+    if (!job || !matching) return;
     if (live) { shown(restore(job.tex, live.kept)); live = null; host.wire(null, 0); }
     const { pairs, right } = matching, c = palette.choice;
-    matcher.update(pairs.map((p) => p.on), matching.next, !!matching.spot);
+    const cut = cutRound(pairs.map((p) => p.on));
+    matcher.update(pairs.map((p) => p.on), matching.next, !!matching.spot, cut);
     spots();
+    fadeNow();
     setButton.style.display = "none";
     host.stale();
-    if (pairs.length < 2) return host.redraw();
+    if (!cut) return host.redraw();
+    const inCut = pairs.map((p): Pt => [(p.on[0] - cut.c[0]) / cut.r, (p.on[1] - cut.c[1]) / cut.r]);
     // (the patch is laid round the pair nearest the middle of the picture, as wide as the sticker is judged to come out)
-    const anchor = pairs.reduce((best, p) => (Math.hypot(...p.on) < Math.hypot(...best.on) ? p : best)).hit;
+    const anchor = pairs[inCut.reduce((best, p, i) => (Math.hypot(...p) < Math.hypot(...inCut[best]!) ? i : best), 0)]!.hit;
     const gap = (a: readonly number[], b: readonly number[]): number => Math.hypot(...a.map((v, k) => v - b[k]!));
     const sizes = pairs.flatMap((a, i) => pairs.slice(0, i).map((b) => gap(a.hit.at, b.hit.at) / Math.max(0.02, gap(a.on, b.on)))).sort((a, b) => a - b);
     let radius = Math.max(job.fine, sizes[sizes.length >> 1]!);
@@ -507,7 +542,7 @@ export function createPaint(host: PaintHost) {
     let wide = Math.max(2 * radius, 1.4 * far), patch = laid(anchor, right, wide);
     const fitted = (): Fit | null => {
       const at = pairs.map((p) => flatOf(patch, p.hit));
-      return at.some((q) => !q) ? null : fitPoints(at.map((q) => [q![0] / radius, q![1] / radius]), pairs.map((p) => p.on));
+      return at.some((q) => !q) ? null : fitPoints(at.map((q) => [q![0] / radius, q![1] / radius]), inCut);
     };
     let fit = fitted();
     if (fit) {
@@ -519,7 +554,7 @@ export function createPaint(host: PaintHost) {
       }
     }
     if (!fit) { host.say("Paint: these points do not fit; try them further apart"); return host.redraw(); } // i18n:ok experimental paint tool
-    live = { hit: anchor, right, radius, angle: 0, size: c.size, n: 4, pull: new Float32Array(32), patch, kept: new Map(), stamp, opacity: c.strength, soft: c.soft, fit };
+    live = { hit: anchor, right, radius, angle: 0, size: c.size, n: 4, pull: new Float32Array(32), patch, kept: new Map(), stamp: cut.stamp, opacity: c.strength, soft: c.soft, fit };
     setButton.style.display = "inline-flex";
     render(live);
   }
@@ -547,7 +582,7 @@ export function createPaint(host: PaintHost) {
     matched();
   }
   function endMatching(): void {
-    matching = null; mark = null; pin = null;
+    matching = null; mark = null; pin = null; part = null;
     matcher.close();
   }
 
@@ -598,7 +633,7 @@ export function createPaint(host: PaintHost) {
   }
   function step(which: "undo" | "redo"): void {
     if (!job || stroke || drag) return;
-    if (matching) { if (which === "undo") unmatch(); return; }
+    if (matching && (matching.pairs.length || matching.next || matching.spot)) { if (which === "undo") unmatch(); return; } // (with no pins, Undo is the paint's)
     if (live) { if (which === "undo") return discard(); commit(); } // (Undo takes away what is still live)
     untry();
     const change = (which === "undo" ? job.done : job.undone).pop();
@@ -628,6 +663,7 @@ export function createPaint(host: PaintHost) {
       palette.refresh();
       return true;
     }
+    if (c.tool === "pin") { follow(); return false; }
     if (c.tool === "sticker" && !stamp) { host.say("Paint: first copy a sticker from a picture"); palette.raise(true); return true; } // i18n:ok experimental paint tool
     if (c.tool === "sticker" || c.tool === "cage") { place(hit, c.tool === "sticker" ? stamp : null); return true; }
     press = raw;
@@ -672,7 +708,7 @@ export function createPaint(host: PaintHost) {
     if (!job) return false;
     const listOpen = host.listOpen();
     // (the picture over the window: the keys are not the model's, and Esc closes it)
-    if (palette.viewing() && raw.kind === "key" && raw.key !== "Control" && raw.key !== "Meta") { if (raw.down && raw.key === "Escape") palette.shutViewer(); return true; }
+    if (palette.viewing() && raw.kind === "key" && raw.key !== "Control" && raw.key !== "Meta" && !raw.mods.ctrl) { if (raw.down && raw.key === "Escape") palette.shutViewer(); return true; }
     // (Ctrl and the wheel size the circle; a trackpad's pinch also says Ctrl, with no key down, and goes on zooming)
     if (raw.kind === "key" && (raw.key === "Control" || raw.key === "Meta")) { ctrl = raw.down; return false; }
     if (raw.kind === "key" && raw.key.toLowerCase() === "r" && !raw.mods.ctrl) { turning = raw.down; return true; }
@@ -688,7 +724,8 @@ export function createPaint(host: PaintHost) {
       } else {
         if (!raw.mods.ctrl) ctrl = false;
         if (!ctrl) return false;
-        palette.choice.size = Math.max(SIZE.least, Math.min(SIZE.most, palette.choice.size * Math.exp(-Math.max(-150, Math.min(150, px)) * 0.0015)));
+        if (matching) { resizePart(px); return true; }
+        palette.choice.size = Math.max(SIZE.least, Math.min(SIZE.most, palette.choice.size * grown(px)));
       }
       pointer = [raw.x, raw.y];
       palette.refresh();
@@ -773,9 +810,8 @@ export function createPaint(host: PaintHost) {
   function close(): void {
     if (resting !== null) clearTimeout(resting);
     resting = null; cancelAnimationFrame(asked); asked = 0; tried = new Map();
-    job = null; stroke = null; press = null; pointer = null; turning = peeking = hidden = false;
-    endMatching(); matchButton.style.display = "none";
-    photoButton.style.display = "none"; photoButton.textContent = t("Hide photo");
+    job = null; stroke = null; press = null; pointer = null; turning = peeking = false;
+    endMatching();
     palette.hide();
     host.show(null);
     host.ended();
@@ -797,7 +833,7 @@ export function createPaint(host: PaintHost) {
       holding: () => !!job && !palette.choice.empty,
       icon: () => palette.icon(),
       over: (x, y) => !!matching || !!stroke || !!drag || palette.busy() || !!rayAt(x, y) || (!!live && nearNet(x, y)),
-      putDown: () => { commit(); palette.choice.empty = true; palette.refresh(); cursor(); host.stale(); },
+      putDown: () => { commit(); endMatching(); palette.choice.empty = true; palette.refresh(); cursor(); host.stale(); },
     },
     // (Esc puts an open card away, then the tool; painting is left by its own button)
     escape: () => { if (palette.raise(false)) return; if (matching) { discard(); return; } if (hand.held!.holding()) hand.held!.putDown(); },
@@ -813,7 +849,7 @@ export function createPaint(host: PaintHost) {
   };
 
   return {
-    els: [...palette.els, setButton, matchButton, photoButton],
+    els: [...palette.els, setButton],
     open,
     hand,
     get active(): boolean { return !!job; },

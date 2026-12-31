@@ -543,7 +543,6 @@ export const TR: Record<string, string> = {
   "Click Cross section.": "Kesit'e tıkla.",
   "Click Exit sketch at the bottom.": "Alttaki Çizimden çık'a tıkla.",
   "Click Exit sketch.": "Çizimden çık'a tıkla.",
-  "Hide photo": "Fotoğrafı gizle",
   "Exit sculpt": "Şekillendirmeden çık",
   "Exit cage": "Kafesten çık",
   "Click Normal to.": "Normale'e tıkla.",

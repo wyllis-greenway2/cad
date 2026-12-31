@@ -17504,6 +17504,13 @@ After trying the Magic brush on the scanned mug's handle.
 > The handle still looks pretty spiky, why dont the spline lines fix that? isn't it basically a tube and shouldn't it smooth into a nice tube?
 
 ## in_4058 — 2026-12-31 — directive
+Finer sizing; one plain light; undo from any state; the eye replaces Hide photo; pinning a picture is its own tool.
+
+> I think we need finer tuned moves with our brush scale with ctrl scroll because the steps are too big to scale a sticker properly. Also I think we should probably say somewhere ctrl scroll changes brush size. Also the lighting is really weird in paint mode, and it seems to go away when I hold down scroll wheel, can we make it always be like it is when you hold down scroll wheel where it is the more normal looking lighting?
+
+> Also ctrl z seems to not work if you are in some operations. For example if I put a sticker down, then click match points on the next sticker, then ctrl z doesn't undo the last sticker. Also I think we can get rid of the hide photo button and instead just use the eye icon button we already have, but it should show the image with a little bit less transparency. Also I think that the sticker tool and the pin image to part should be separate tools. I think that the pin image to body should basically be the same little window thing but allow you to zoom and pan on it to any particular part of the image, also I think that in the pairs when it is waiting for a pin on the part then it should auto go to the eye icon thingie that hides the texture mostly to show the part behind it.
+
+## in_4059 — 2026-12-31 — directive
 
 With two screenshots and the source picture: the preview in Scan to Impression is shaded choppy beside sharp corners; the finished model is not.
 

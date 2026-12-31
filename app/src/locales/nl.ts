@@ -543,7 +543,6 @@ export const NL: Record<string, string> = {
   "Click Cross section.": "Klik op Doorsnede.",
   "Click Exit sketch at the bottom.": "Klik onderaan op Schets verlaten.",
   "Click Exit sketch.": "Klik op Schets verlaten.",
-  "Hide photo": "Foto verbergen",
   "Exit sculpt": "Boetseren sluiten",
   "Exit cage": "Kooi sluiten",
   "Click Normal to.": "Klik op Loodrecht op.",

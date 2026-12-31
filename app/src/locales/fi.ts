@@ -543,7 +543,6 @@ export const FI: Record<string, string> = {
   "Click Cross section.": "Napsauta Poikkileikkausta.",
   "Click Exit sketch at the bottom.": "Napsauta alareunan Poistu luonnoksesta.",
   "Click Exit sketch.": "Napsauta Poistu luonnoksesta.",
-  "Hide photo": "Piilota kuva",
   "Exit sculpt": "Lopeta muotoilu",
   "Exit cage": "Poistu häkistä",
   "Click Normal to.": "Napsauta Normaali kohteeseen.",

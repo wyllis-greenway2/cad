@@ -543,7 +543,6 @@ export const CS: Record<string, string> = {
   "Click Cross section.": "Klikněte na Průřez.",
   "Click Exit sketch at the bottom.": "Klikněte dole na Opustit skicu.",
   "Click Exit sketch.": "Klikněte na Opustit skicu.",
-  "Hide photo": "Skrýt fotku",
   "Exit sculpt": "Ukončit modelování",
   "Exit cage": "Ukončit klec",
   "Click Normal to.": "Klikněte na Kolmo k.",

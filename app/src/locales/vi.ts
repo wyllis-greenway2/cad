@@ -543,7 +543,6 @@ export const VI: Record<string, string> = {
   "Click Cross section.": "Nhấn Mặt cắt.",
   "Click Exit sketch at the bottom.": "Nhấn Thoát bản phác ở phía dưới.",
   "Click Exit sketch.": "Nhấn Thoát bản phác.",
-  "Hide photo": "Ẩn ảnh",
   "Exit sculpt": "Thoát điêu khắc",
   "Exit cage": "Thoát lồng",
   "Click Normal to.": "Nhấn Vuông góc với.",

@@ -13234,4 +13234,8 @@ The Caryatid in headless Chromium (`in_4052`): 160,000 of 466,800 triangles whil
 
 ## Handoff 3589 — 2026-12-31
 
-Scan to Impression’s preview smeared shading across sharp edges (`in_4058`): `ui/view/trial.ts` averaged every face’s normal; it now splits corners at edges over 30 degrees (`ui/view/crease.ts`), but not for the shape that moves while the depth is read. Reproduced and seen mended in headless Chromium with the owner’s picture. No test written.
+`in_4058`: finer Ctrl+scroll (also written on the brush card); the paint mode lit from one side as with the wheel held; Undo reaches the paint from the pin card; Hide photo gone, the eye does it; **Pin picture** its own tool, the whole picture on its card, a dashed circle for the part that goes on (Ctrl+scroll). **Not run: typecheck and read checks only; the changed shader has not been compiled.**
+
+## Handoff 3590 — 2026-12-31
+
+Scan to Impression’s preview smeared shading across sharp edges (`in_4059`): `ui/view/trial.ts` averaged every face’s normal; it now splits corners at edges over 30 degrees (`ui/view/crease.ts`), but not for the shape that moves while the depth is read. Reproduced and seen mended in headless Chromium with the owner’s picture. No test written.

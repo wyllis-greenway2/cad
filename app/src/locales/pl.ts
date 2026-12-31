@@ -543,7 +543,6 @@ export const PL: Record<string, string> = {
   "Click Cross section.": "Kliknij Przekrój.",
   "Click Exit sketch at the bottom.": "Kliknij Zakończ szkic na dole.",
   "Click Exit sketch.": "Kliknij Zakończ szkic.",
-  "Hide photo": "Ukryj zdjęcie",
   "Exit sculpt": "Zakończ rzeźbienie",
   "Exit cage": "Zakończ klatkę",
   "Click Normal to.": "Kliknij Prostopadle do.",

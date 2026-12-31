@@ -69,7 +69,7 @@ export function createViewer(host: HTMLElement, say: { size(): number; resize(fa
   canvas.addEventListener("wheel", (e) => {
     e.preventDefault();
     const px = Math.max(-150, Math.min(150, e.deltaY * [1, 33, 300][e.deltaMode]!));
-    if (held && (e.ctrlKey || e.metaKey)) say.resize(Math.exp(-px * 0.0015));
+    if (held && (e.ctrlKey || e.metaKey)) say.resize(Math.exp(-px * 0.0005));
     else zoomAt(e.clientX, e.clientY, Math.exp(-px * (e.ctrlKey ? 0.01 : 0.002)));
     over = [e.clientX, e.clientY];
     draw();
