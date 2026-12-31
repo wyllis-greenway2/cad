@@ -7472,6 +7472,8 @@ export const HI: Record<string, string> = {
   "Rebuild blend: paint a smaller area": "जोड़ दोबारा बनाएँ: छोटा हिस्सा पेंट करें",
   "Zebra stripes": "ज़ेब्रा धारियाँ",
   "Remove ridges": "उभार हटाएँ",
+  "Crisp edges": "तीखे किनारे",
+  "Edge angle": "किनारे का कोण",
   "Views to 3D model": "दृश्यों से 3D मॉडल",
   "Straight-on pictures of one object, on a plain background.": "एक वस्तु की सीधी तस्वीरें, सादी पृष्ठभूमि पर।",
   "Side": "बगल",

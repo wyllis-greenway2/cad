@@ -7472,6 +7472,8 @@ export const ZH: Record<string, string> = {
   "Rebuild blend: paint a smaller area": "重建过渡面：请涂抹更小的区域",
   "Zebra stripes": "斑马纹",
   "Remove ridges": "去除棱线",
+  "Crisp edges": "清晰棱边",
+  "Edge angle": "棱边角度",
   "Views to 3D model": "视图生成 3D 模型",
   "Straight-on pictures of one object, on a plain background.": "同一物体的正对拍摄图片，背景要纯净。",
   "Side": "侧面",

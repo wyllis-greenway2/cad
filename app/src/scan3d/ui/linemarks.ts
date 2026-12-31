@@ -5,8 +5,8 @@ import { C, LAYER } from "../../shared/style.ts";
 type Point = [number, number];
 type Place = [number, number, number];
 export interface Drawn {
-  /** each stroke's points on the panel's surface, millimetres; null: taken away */
-  strokes: ({ places: Place[]; changed: boolean } | null)[];
+  /** each stroke's points on the panel's surface, millimetres; null: taken away. `out`: the way a pull moves it (the panel faces the front) */
+  strokes: ({ places: Place[]; changed: boolean; out?: Place } | null)[];
   chosen: number;
   /** what a pull of `by` (a share of the panel's depth) is in millimetres, and the words for it */
   mm(by: number): number; words(mm: number): string;
@@ -37,7 +37,8 @@ export function createLineMarks(host: HTMLElement, project: (p: Place) => Point)
   function path(stroke: number): string {
     const s = drawn!.strokes[stroke]!, lift = drag?.stroke === stroke ? drawn!.mm(drag.by) : 0;
     // (the panel faces the front: out of it is towards -y)
-    return `M${s.places.map(([x, y, z]) => project([x, y - lift, z]).join(",")).join("L")}`;
+    const [a, b, c] = s.out ?? [0, -1, 0];
+    return `M${s.places.map(([x, y, z]) => project([x + a * lift, y + b * lift, z + c * lift]).join(",")).join("L")}`;
   }
   function trace(stroke: number): void {
     const p = paths[stroke];

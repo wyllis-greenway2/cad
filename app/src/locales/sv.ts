@@ -7472,6 +7472,8 @@ export const SV: Record<string, string> = {
   "Rebuild blend: paint a smaller area": "Bygg om övergången: måla ett mindre område",
   "Zebra stripes": "Zebraränder",
   "Remove ridges": "Ta bort åsar",
+  "Crisp edges": "Skarpa kanter",
+  "Edge angle": "Kantvinkel",
   "Views to 3D model": "Vyer till 3D-modell",
   "Straight-on pictures of one object, on a plain background.": "Raka bilder av ett föremål, mot enfärgad bakgrund.",
   "Side": "Sida",

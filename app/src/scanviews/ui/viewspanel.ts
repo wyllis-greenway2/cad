@@ -5,13 +5,14 @@ import { panelShell, panelTitle, panelRow, numberInput, noteBox, setNote, panelB
 import { C, RADIUS, SPACE, lineOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
 import { unitName } from "../../shared/units.ts";
+import { createBrushRows, type BrushSays, type BrushState } from "./brushrows.ts";
 
 export type Which = "front" | "side" | "back" | "other" | "top" | "bottom";
 export const WHICH: readonly Which[] = ["front", "side", "back", "other", "top", "bottom"];
 const NAMES: Record<Which, string> = { front: "Front", side: "Side", back: "Back (optional)", other: "Other side (optional)", top: "Top (optional)", bottom: "Bottom (optional)" };
 /** A place's picture: the whole of it, the object's box in it and the mask of the box; null box: nothing was told apart. */
 export interface Slot { picture: HTMLCanvasElement; box: [number, number, number, number] | null; mask: Uint8Array | null; tolerance: number }
-export interface ViewsSays {
+export interface ViewsSays extends BrushSays {
   choose(which: Which): void; remove(which: Which): void; tolerance(which: Which, value: number): void;
   /** the height, as typed */ height(text: string): void; round(value: number): void; knob(which: "deep" | "fine" | "boost" | "smooth" | "carved", value: number): void; flip(on: boolean): void;
   /** setting up: a picture is chosen to be worked on; "Make 3D", and back again */ pick(which: Which): void; make(): void; setup(): void;
@@ -139,11 +140,12 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
   // (the last button says what it will do: while the pictures are set up it makes the model, afterwards it adds it)
   let making = false;
   add.addEventListener("click", (e) => { if (making) { e.stopImmediatePropagation(); say.make(); } }, true);
-  card.append(panelTitle(t("Views to 3D model")), note, help, own, setUp, grid, flipRow.el, heightRow.el, ...knobs.map((k) => k.el), buttons);
+  const brushes = createBrushRows(say);
+  card.append(panelTitle(t("Views to 3D model")), note, help, own, setUp, grid, flipRow.el, heightRow.el, ...knobs.map((k) => k.el), brushes.el, buttons);
   return {
     open(): void { armed(); card.style.display = "block"; },
     close(): void { card.style.display = "none"; },
-    show(slots: Record<Which, Slot | null>, typed: { height: string; round: number; deep: number; deepText: string; boost: number; fine: number; smooth: number; carved: number; flip: boolean }, words: string | null, made: boolean, stage: Stage): void {
+    show(slots: Record<Which, Slot | null>, typed: { height: string; round: number; deep: number; deepText: string; boost: number; fine: number; smooth: number; carved: number; flip: boolean }, words: string | null, made: boolean, stage: Stage, brush: BrushState): void {
       chosen = stage.chosen; turned = stage.turn;
       own.style.display = stage.setup && chosen ? "flex" : "none";
       const fine = turned - quarters();
@@ -165,6 +167,8 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
       round.set(typed.round); deep.set(typed.deep, typed.deepText); flip.checked = typed.flip;
       deeper.set(Math.round(typed.boost * 100)); fineness.set(Math.round(typed.fine * 100)); smooth.set(Math.round(typed.smooth * 100)); lines.set(Math.round(typed.carved * 100));
       setNote(note, words);
+      brushes.el.style.display = made ? "flex" : "none";
+      brushes.show(brush);
       making = stage.setup;
       add.textContent = t(making ? "Make 3D" : "Done");
       add.style.display = (making ? stage.can : made) ? "" : "none";

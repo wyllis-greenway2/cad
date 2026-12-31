@@ -25,7 +25,7 @@ distance checks skip what cannot change the answer (`scan2d/compiler/phototrace.
 tracing (at most 53 ms). The cleanup went from 2 to 58 s down to 0.1 to 1.5 s on the parts tried. Still slow, in the background: a whole
 head gasket photo (19 s, a dial change 13 s) and a busy line drawing (54 s, 57 s); Make sketch holds the page about 1 s on those two.
 
-**Reworked 2026-12-31** (`in_4091`, photos from a hand-held phone `in_4092`). How it works now is the AI's own, **not asked**: the edge is
+**Reworked 2026-12-31** (`in_4094`, photos from a hand-held phone `in_4095`). How it works now is the AI's own, **not asked**: the edge is
 found against a model of the background and placed between pixels; it is read at 1600 px; corners are found first and the rest cut into
 lines and arcs; sides all but parallel, square, at 30 or 45 degrees or in line are made so; camera tilt is corrected from two or more
 round holes, with a box to turn it off; a part close in colour to what it lies on gets a warning. Measured on drawn and public laser-cut

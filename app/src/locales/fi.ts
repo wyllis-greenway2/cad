@@ -7472,6 +7472,8 @@ export const FI: Record<string, string> = {
   "Rebuild blend: paint a smaller area": "Rakenna liitos uudelleen: maalaa pienempi alue",
   "Zebra stripes": "Seeprajuovat",
   "Remove ridges": "Poista harjanteet",
+  "Crisp edges": "Terävät reunat",
+  "Edge angle": "Reunakulma",
   "Views to 3D model": "Näkymistä 3D-malliksi",
   "Straight-on pictures of one object, on a plain background.": "Suoraan otetut kuvat yhdestä esineestä tasaista taustaa vasten.",
   "Side": "Sivu",

@@ -25,6 +25,12 @@ detail, Smooth all, Carved lines, its sharpened reading); this tool adds the cut
 made until "Make 3D". The AI's choices: the outlines are hard limits and a depth reading only shapes so far into them; Sharp detail is always on;
 Impression's brush, line editing, filters and Mesh detail are not here yet.
 
+## Brush, lines, turned parts, drawings (`in_4092`: brush lines, then an overnight run to make the models look like the drawings)
+
+Impression's brush and line editing work on the made solid (the person's ask). The AI's own, unreviewed choices: two alike, mirror-alike outlines
+(or line drawings with one stretch a row) are built as rings, round with sharp shoulders, with square blocks at the ends; a drawing all in
+straight uprights is square throughout; a line drawing is cut by its outline and has no depth read; "Depth" 0 leaves the readings out.
+
 ## Rationale
 
 The person chose separate paths to set expectations properly and to guide each method properly.

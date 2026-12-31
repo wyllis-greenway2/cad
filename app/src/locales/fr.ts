@@ -7472,6 +7472,8 @@ export const FR: Record<string, string> = {
   "Rebuild blend: paint a smaller area": "Reconstruire le raccord : peignez une zone plus petite",
   "Zebra stripes": "Zébrures",
   "Remove ridges": "Effacer les arêtes",
+  "Crisp edges": "Arêtes nettes",
+  "Edge angle": "Angle d’arête",
   "Views to 3D model": "Vues en modèle 3D",
   "Straight-on pictures of one object, on a plain background.": "Photos bien de face d’un objet, sur un fond uni.",
   "Side": "Côté",

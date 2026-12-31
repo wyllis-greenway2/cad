@@ -7,7 +7,18 @@ solid is what the outlines allow; **Rounding** says how round its cross-section 
 The detail is Impression's (`main.ts` lends its sharpened reading and its surface): **Depth**, **Detail depth**, **Fine detail**, **Smooth all** and
 **Carved lines** work as they do there, and what is finer than the broad shape is pressed onto each pictured face. The reading also cuts the object
 out where colour cannot, and gives the broad shape front to back and side to side, never cutting far into what the outlines allow.
-Not here yet: Impression's brush, line editing, filters and Mesh detail.
+Once the model is made, **Brush** (push, pull, smooth, V chisel, round gouge) and **Edit lines** work on the solid (`compiler/retouch.ts`):
+strokes are kept in the scan as places on it, in shares of its height, and put on the mesh again after each change. The lines shown are those of
+the face most squarely seen. The mesh is split finer only under narrow cuts, so very fine cuts stay coarse.
+Not here yet: Impression's filters and Mesh detail.
+
+## Turned parts and line drawings
+Two outlines that are alike, each mirror alike, are a **turned part** (`compiler/turned.ts`): it is built as rings along its height, round and
+smooth with sharp shoulders, and the straight wide blocks it begins or ends with are square. Moving **Rounding** overrides that. A **line
+drawing** (nearly no colour, mostly paper) is cut out by its outline, keeps what is paper inside it, and no depth is read from it.
+
+**Depth** at 0 leaves the depth readings out altogether: the outlines alone shape it, smoother and plainer (for a simple rounded thing, which
+a reading makes lumpy).
 
 ## Setting up
 A picture added stands in the world on its plane (front and back upright on XZ, the sides on YZ, top and bottom flat on XY), and the view faces it.

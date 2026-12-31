@@ -105,6 +105,68 @@ export function alike(a: Shape, b: Shape): number {
   return both / Math.max(1, na + nb - both);
 }
 
+/** Every pixel within `r` (by rows, then by columns) of one that is set; `all`: only where every one within `r` is set. */
+function spread(mask: Uint8Array, w: number, h: number, r: number, all: boolean): Uint8Array {
+  let from = mask;
+  for (const [count, length, stride, next] of [[h, w, 1, w], [w, h, w, 1]] as const) {
+    const to = new Uint8Array(w * h);
+    for (let line = 0; line < count; line++) {
+      const at = (k: number): number => from[line * next + Math.min(length - 1, Math.max(0, k)) * stride]!;
+      let sum = 0;
+      for (let k = -r; k <= r; k++) sum += at(k);
+      for (let k = 0; k < length; k++) { to[line * next + k * stride] = (all ? sum === 2 * r + 1 : sum > 0) ? 1 : 0; sum += at(k + r + 1) - at(k - r); }
+    }
+    from = to;
+  }
+  return from;
+}
+
+/** A line drawing: dark lines on a light paper of any tint, the object's inside as much paper as the outside. The object is what the lines
+ *  enclose (small breaks in them shut), with the dimension and leader lines, which enclose nothing, worn away. What is paper inside it is not
+ *  a gap, and a depth reading says nothing of it. `tolerance` as in `cutOut`: more takes fainter lines for paper. Null: not a drawing. */
+export function drawingIn({ data, w, h }: Pixels, tolerance = 35): Shape | null {
+  const n = w * h, border: number[] = [];
+  for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) border.push(y * w, y * w + w - 1);
+  const paper = [0, 1, 2].map((c) => border.map((i) => data[4 * i + c]!).sort((a, b) => a - b)[border.length >> 1]!);
+  const light = (paper[0]! + paper[1]! + paper[2]!) / 3;
+  if (light < 120) return null;
+  // ink is what is clearly darker than the paper
+  const ink = new Uint8Array(n), dark = light - Math.max(28, 1.4 * tolerance);
+  let near = 0, inked = 0;
+  for (let i = 0; i < n; i++) {
+    const r = data[4 * i]!, g = data[4 * i + 1]!, b = data[4 * i + 2]!;
+    if (Math.hypot(r - paper[0]!, g - paper[1]!, b - paper[2]!) < 40) near++;
+    if ((r + g + b) / 3 < dark) { ink[i] = 1; inked++; }
+  }
+  // (mostly bare paper, and little ink: a photograph on a plain ground has its object's mass in it)
+  if (near < 0.75 * n || !inked || inked > 0.16 * n) return null;
+  // small breaks in the lines are shut before the paper is flooded from the border
+  const shut = Math.max(1, Math.round(Math.max(w, h) / 500)), wall = spread(ink, w, h, shut, false);
+  const out = new Uint8Array(n), stack: number[] = [];
+  const reach = (i: number): void => { if (!out[i] && !wall[i]) { out[i] = 1; stack.push(i); } };
+  for (const i of border) reach(i);
+  while (stack.length) { const i = stack.pop()!, x = i % w; if (x > 0) reach(i - 1); if (x < w - 1) reach(i + 1); if (i >= w) reach(i - w); if (i < n - w) reach(i + w); }
+  // back to the lines' own width, then what is no wider than a drawn line is worn away
+  const filled = spread(Uint8Array.from(out, (o) => (o ? 0 : 1)), w, h, shut, true);
+  const thin = Math.max(2, Math.round(Math.max(w, h) / 220)), solid = spread(spread(filled, w, h, thin, true), w, h, thin, false);
+  const seen = new Uint8Array(n);
+  let best: number[] = [];
+  for (let s = 0; s < n; s++) {
+    if (seen[s] || !solid[s]) continue;
+    const part = [s]; seen[s] = 1;
+    for (let k = 0; k < part.length; k++) {
+      const i = part[k]!, x = i % w;
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < n && !seen[j] && solid[j]) { seen[j] = 1; part.push(j); }
+    }
+    if (part.length > best.length) best = part;
+  }
+  if (best.length < n * 0.01 || best.length > n * 0.98) return null;
+  let white = 0, inside = new Uint8Array(n);
+  for (const i of best) { inside[i] = 1; if (!ink[i]) white++; }
+  return white > 0.75 * best.length ? boxed(inside, best, w, h) : null;
+}
+
 /** The object of a picture: what colour tells apart, where the depth reading agrees or there is none; otherwise what the depth reading
  *  stands out (a background of wood or cloth, which colour does not tell from the object). Null: nothing was told apart. */
 export function objectIn(picture: Pixels, depth: { data: Float32Array; w: number; h: number } | null, tolerance: number): Shape | null {

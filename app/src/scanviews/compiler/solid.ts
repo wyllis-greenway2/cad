@@ -4,23 +4,26 @@
 // Axes: X right as seen from the front, Y from the front (0) to the back, Z up from 0. Millimetres.
 
 import { decimate } from "../../compiler/meshrepair.ts";
+import { ringsOf, loft } from "./turned.ts";
 
 /** One view, cut to the object's box: which pixels are object, and what stands out on it (shares of the picture's height), if read. */
-export interface View { mask: Uint8Array; w: number; h: number; /** the surface detail, over the box on a grid of its own */ relief: { data: Float32Array; w: number; h: number } | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null }
+export interface View { mask: Uint8Array; w: number; h: number; /** the surface detail, over the box on a grid of its own */ relief: { data: Float32Array; w: number; h: number } | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null; /** a line drawing */ drawn?: boolean }
 /** The six views: the back as seen from behind; the other side from across from the side; the top with the front at its picture's foot, the
  *  bottom with the front at its picture's head. */
 export interface Job {
   front: View; side: View; back: View | null; other: View | null; top: View | null; bottom: View | null;
   /** mm */ height: number;
   /** the object's front is at the right of the side picture */ flip: boolean;
-  /** 0 a box's cross-section, 1 an ellipse's */ round: number;
+  /** 0 a box's cross-section, 1 an ellipse's; null: not set by the person (`usual`; a turned part is round, its end blocks square) */ round: number | null;
   /** how deep the surface detail stands, mm (Impression's "Depth") */ deep: number;
 }
-export interface Made { positions: Float32Array; triangles: Uint32Array; width: number; depth: number; /** how far the back's, the other side's and the top's or bottom's proportions are from the others', as a share */ apart: { back: number; side: number; ends: number } }
+export interface Made { positions: Float32Array; triangles: Uint32Array; width: number; depth: number; /** the rounding used */ round: number; /** how far the back's, the other side's and the top's or bottom's proportions are from the others', as a share */ apart: { back: number; side: number; ends: number } }
 
 // A depth reading may shape the solid only so far into what the outlines allow: front to back, this share of the side outline's length at
 // that height; sideways, down to this share of the front outline's half width. (Unbounded, two right-looking readings took a headdress away.)
 const INTO = 0.55, NARROWEST = 0.6;
+/** the rounding of a part that is not turned, unless the person says */
+export const USUAL_ROUND = 0.6;
 // cells along the longest side, and the most triangles kept
 const CELLS = 200, TRIANGLES = 80_000; // (more, and two edits of one scan no longer fit the browser's own copy of the project)
 
@@ -104,7 +107,11 @@ function tied({ mask, w, h, near }: View, reach: (row: number) => number): ((d: 
   const slope = dv / dd, moved = new Float64Array(h).map((_, y) => (Number.isNaN(top[y]!) ? 0 : end[y]! - slope * top[y]!));
   // (a row that says nothing takes the nearest one's)
   for (let y = 0, last = moved[rows[0]!]!; y < h; y++) { if (Number.isNaN(top[y]!)) moved[y] = last; else last = moved[y]!; }
-  return (d, row) => slope * d + moved[Math.min(h - 1, Math.max(0, Math.round(row)))]!;
+  // (from row to row the moves jump, which would ring the solid with ridges: the most of the rows about, then their mean, which is smooth and
+  // never less than the row's own)
+  const reachOver = Math.max(2, Math.round(h / 30)), about = (from: Float64Array, of: (list: Float64Array) => number): Float64Array => from.map((_, y) => of(from.subarray(Math.max(0, y - reachOver), Math.min(h, y + reachOver + 1))));
+  const smooth = about(about(moved, (l) => l.reduce((a, b) => Math.max(a, b), -Infinity)), (l) => l.reduce((a, b) => a + b, 0) / l.length);
+  return (d, row) => slope * d + smooth[Math.min(h - 1, Math.max(0, Math.round(row)))]!;
 }
 
 /** A view's depth reading at a place (pixels of its box), taken from the nearest object pixel of the row when off the object. */
@@ -117,8 +124,15 @@ function reading({ mask, w, h, near }: View): (u: number, v: number) => number {
   return (u, v) => filled[Math.min(h - 1, Math.max(0, Math.round(v))) * w + Math.min(w - 1, Math.max(0, Math.round(u)))]!;
 }
 
-export function solidOf(job: Job): Made {
-  const { front, side, back, other, top, bottom, height, flip, round } = job;
+export function solidOf(asked: Job): Made {
+  // ("Depth" at 0: the depth readings say nothing, and the outlines alone shape it, smooth)
+  const bare = (v: View | null): View | null => v && { ...v, near: null };
+  const job = asked.deep > 0 ? asked : { ...asked, front: bare(asked.front)!, side: bare(asked.side)!, back: bare(asked.back), other: bare(asked.other) };
+  const { front, side, back, other, top, bottom, height, flip } = job;
+  // (two outlines alike, each mirror alike: a turned part, built from its rings)
+  const rings = !top && !bottom ? ringsOf(job) : null;
+  if (rings) return turnedPart(job, rings);
+  const round = job.round ?? USUAL_ROUND;
   const sf = height / front.h, ss = height / side.h; // mm per pixel
   const width = front.w * sf, depth = side.w * ss;
   const cell = Math.max(width, depth, height) / CELLS;
@@ -149,8 +163,8 @@ export function solidOf(job: Job): Made {
   const nearFlank = tied(side, flankReach(side, !flip)), farFlank = other && tied(other, flankReach(other, flip));
   const seenFront = frontY && reading(front), seenBack = backY && reading(back!), seenSide = nearFlank && reading(side), seenOther = farFlank && reading(other!);
   const carved = !!(frontY || nearFlank);
-  // how square the cross-section is: the power of its superellipse (where the depth readings shape the surface, the dial does half as much)
-  const power = round > 0 ? Math.min(24, 2 / (carved ? round / 2 : round)) : 0;
+  // how square the cross-section is: the power of its superellipse (where the depth readings shape the surface, the dial does less)
+  const power = round > 0 ? Math.min(24, 2 / (carved ? 0.75 * round : round)) : 0;
 
   const limit = 3 * cell;
   /** what the top and bottom pictures' outlines leave */
@@ -210,12 +224,24 @@ export function solidOf(job: Job): Made {
   const slim = decimate({ vertices: positions, triangles }, TRIANGLES);
   const ratio = (v: View): number => v.w / v.h;
   return {
-    positions: Float32Array.from(slim.vertices), triangles: Uint32Array.from(slim.triangles), width, depth,
+    positions: Float32Array.from(slim.vertices), triangles: Uint32Array.from(slim.triangles), width, depth, round,
     apart: {
       back: back ? Math.abs(ratio(back) / ratio(front) - 1) : 0, side: other ? Math.abs(ratio(other) / ratio(side) - 1) : 0,
       ends: Math.max(0, ...[top, bottom].map((v) => (v ? Math.abs(ratio(v) / (width / depth) - 1) : 0))),
     },
   };
+}
+
+function turnedPart(job: Job, rings: Parameters<typeof loft>[0]): Made {
+  const { front, side, height } = job, width = (front.w * height) / front.h, depth = (side.w * height) / side.h;
+  const detail = job.deep > 0 && !!(front.relief || side.relief);
+  let mesh = loft(rings, job.round, detail);
+  if (detail) {
+    press(mesh.positions, mesh.triangles, job, width, depth);
+    const slim = decimate({ vertices: mesh.positions, triangles: mesh.triangles }, TRIANGLES);
+    mesh = { positions: Float32Array.from(slim.vertices), triangles: Uint32Array.from(slim.triangles) };
+  }
+  return { ...mesh, width, depth, round: job.round ?? 1, apart: { back: 0, side: 0, ends: 0 } };
 }
 
 // a cube as six tetrahedra round its long diagonal (corners numbered by their bits: x, y, z); neighbouring cubes cut their shared face alike

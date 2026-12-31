@@ -7472,6 +7472,8 @@ export const NL: Record<string, string> = {
   "Rebuild blend: paint a smaller area": "Overgang herbouwen: verf een kleiner gebied",
   "Zebra stripes": "Zebrastrepen",
   "Remove ridges": "Ribbels verwijderen",
+  "Crisp edges": "Scherpe randen",
+  "Edge angle": "Randhoek",
   "Views to 3D model": "Aanzichten naar 3D-model",
   "Straight-on pictures of one object, on a plain background.": "Rechte foto’s van één voorwerp, op een effen achtergrond.",
   "Side": "Zijkant",

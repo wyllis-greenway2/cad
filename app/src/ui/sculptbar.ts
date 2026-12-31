@@ -178,8 +178,13 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
   set.append(polishRows);
   // Magic, Smooth form and Polish keep sharp edges unless this is on
   const wipe = textButton("Remove ridges", {});
-  wipe.addEventListener("click", () => { choice.fit.wipe = !choice.fit.wipe; refresh(); });
+  wipe.addEventListener("click", () => { choice.fit.wipe = !choice.fit.wipe; if (choice.fit.wipe) choice.fit.crisp = false; refresh(); });
   set.append(wipe);
+  const crisp = textButton("Crisp edges", {});
+  crisp.addEventListener("click", () => { choice.fit.crisp = !choice.fit.crisp; if (choice.fit.crisp) choice.fit.wipe = false; refresh(); });
+  set.append(crisp);
+  const edge = slider("Edge angle", 25, 70, (v) => { choice.fit.edge = v; });
+  edge.value = String(choice.fit.edge ?? 40);
   const mirror = document.createElement("div");
   mirror.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};min-height:${BAR_BTN}px`;
   const mirrorName = document.createElement("span");
@@ -211,6 +216,9 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     drawShapes();
     lit(wipe, !!choice.fit.wipe);
     wipe.style.display = choice.brush === "magic" || choice.brush === "form" || choice.brush === "polish" ? "" : "none";
+    lit(crisp, !!choice.fit.crisp);
+    crisp.style.display = choice.brush === "magic" ? "" : "none";
+    edge.parentElement!.style.display = choice.brush === "magic" && choice.fit.crisp ? "" : "none";
     lit(keep, choice.fit.keep);
     const ridge = choice.fit.shape === "ridge";
     keep.style.display = ridge ? "none" : "";

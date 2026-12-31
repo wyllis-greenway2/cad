@@ -17672,11 +17672,26 @@ After the brainstorm of plans for things customers can make.
 > Can you get up to collect this material overnight while I sleep without too much further input from me?
 
 ## in_4091 — 2026-12-31 — directive
+Answering the offer to put the edge handling into the Magic brush, acting only where brushed.
+
+> Add it to Magic
+
+## in_4092 — 2026-12-31 — directive
+On Cross Impression.
+
+> Yes you should add the brush lines. Also can you see if you can find a source of material to test this with? Maybe diagrams or drawings of table legs or carvings or other parts that show side and front views? maybe isometric drawings or something like that?
+
+## in_4093 — 2026-12-31 — directive
+Before going to bed.
+
+> Okay I need to go to bed, do you think you have what you need to work on this overnight while I sleep to try to perfect it? the goal is to make models that look like what the drawings say, real nice models that look 3d and round and smooth and well put together, with all the detail. Do you need me to give you network access to some stuff before I go to bed so you have what you need?
+
+## in_4094 — 2026-12-31 — directive
 Scan to Sketch, part outline: make it accurate on real parts, over one night.
 
 > can you help me work on claude/exciting-ptolemy-rdfums please? Can you please try to perfect the scan to sketch tool? Particularily the part outline of that tool. The goal is to correctly extract outlines of real parts even if the scale is wrong, the relative shapes and sizes need to be probably right. Can you try finding a source of a bunch of stuff you can test? gaskets are particularly good, but anything you can get a sharp outline edge of a part would work. Please test it a bunch and refine it until you think it is accurately working as and you believe it captures the parts. The goal is to create a sketch. This is why it has all the rules about perfect circles straight edges parallel lines etc when it things it is close enough to snap to those things. Please check in with me what you need to get setup to run this tonight while I sleep so you dont need to checkin with me for a while
 
-## in_4092 — 2026-12-31 — approval
+## in_4095 — 2026-12-31 — approval
 Answers on the card: push to the session's branch `claude/happy-cerf-2ly2cw`; tests: "Scan tool only"; pictures: "Handheld phone"; photos: "I'll attach some now". Sent after it with one photo of a head gasket.
 
 > I only have one, use public drawings if you can find, please test it on a lot of different examples from public places to try to make sure it is working well
