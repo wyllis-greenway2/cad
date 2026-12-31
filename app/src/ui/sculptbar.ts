@@ -1,6 +1,6 @@
 // The controls of the Sculpt tool (`dec_sculpt`): three round buttons in the operation bar at the bottom, beside its cross and its apply button. The tool button opens the brushes to choose from, the paint brush opens the brush's
 // settings (sliders), and the triangle shows the triangles. The view itself is brushed (`main.ts`); how far the brush reaches is the teal disc on the surface (`view.ts`). Undo and Redo are the app's own.
-import type { FitChoice } from "../math/sculptmesh.ts";
+import { PROTECT, SOFT, type FitChoice } from "../math/sculptmesh.ts";
 import { BAR_BTN, cardCss, choiceRow, onPress, roundButton, textButton } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { C, LAYER, SHADOW, SPACE, fontOf } from "../shared/style.ts";
@@ -177,14 +177,10 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
   polishRows.append(waves, shine);
   set.append(polishRows);
   // Magic, Smooth form and Polish keep sharp edges unless this is on
-  const wipe = textButton("Remove ridges", {});
-  wipe.addEventListener("click", () => { choice.fit.wipe = !choice.fit.wipe; if (choice.fit.wipe) choice.fit.crisp = false; refresh(); });
-  set.append(wipe);
-  const crisp = textButton("Crisp edges", {});
-  crisp.addEventListener("click", () => { choice.fit.crisp = !choice.fit.crisp; if (choice.fit.crisp) choice.fit.wipe = false; refresh(); });
-  set.append(crisp);
-  const edge = slider("Edge angle", 25, 70, (v) => { choice.fit.edge = v; });
-  edge.value = String(choice.fit.edge ?? 40);
+  const protect = slider("Ridge protection", 0, 100, (v) => { choice.fit.protect = v; refresh(); });
+  protect.value = String(choice.fit.protect ?? PROTECT);
+  const rounding = slider("Edge rounding", 0, 40, (v) => { choice.fit.soft = v / 10; });
+  rounding.value = String(10 * (choice.fit.soft ?? SOFT));
   const mirror = document.createElement("div");
   mirror.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};min-height:${BAR_BTN}px`;
   const mirrorName = document.createElement("span");
@@ -214,11 +210,9 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     formRows.style.display = choice.brush === "form" ? "flex" : "none";
     polishRows.style.display = choice.brush === "polish" ? "flex" : "none";
     drawShapes();
-    lit(wipe, !!choice.fit.wipe);
-    wipe.style.display = choice.brush === "magic" || choice.brush === "form" || choice.brush === "polish" ? "" : "none";
-    lit(crisp, !!choice.fit.crisp);
-    crisp.style.display = choice.brush === "magic" ? "" : "none";
-    edge.parentElement!.style.display = choice.brush === "magic" && choice.fit.crisp ? "" : "none";
+    const edged = choice.brush === "magic" || choice.brush === "form" || choice.brush === "polish";
+    protect.parentElement!.style.display = edged ? "" : "none";
+    rounding.parentElement!.style.display = edged && (choice.fit.protect ?? PROTECT) > 0 ? "" : "none";
     lit(keep, choice.fit.keep);
     const ridge = choice.fit.shape === "ridge";
     keep.style.display = ridge ? "none" : "";

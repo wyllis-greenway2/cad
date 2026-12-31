@@ -17694,3 +17694,8 @@ Light paint must not show the body through.
 On the models after the overnight work.
 
 > Things still look kind of blocky, are there any ways we could estimate how things round in to each other? Maybe after we get a block the ridge gets blended? Or maybe the depth at profile edges is set to deepen until it meets its neighbor nut is still balanced for once face more or less based off depth information? And maybe depth needs a cross check for example the depth of the side profile can go as deep as it wants until it disagrees with width of another profile like for example the side view of a sphinx cant have the face go deeper on that view then the face is wide in the front view.
+
+## in_4095 — 2026-12-31 — directive
+With a screen recording of jagged teeth left along a corner after brushing with Magic.
+
+> It has these ridge artifacts, these jagged teeth sections sometimes still. Also I thought we were going to have a single slider on some tools for basically the ridge protection threshold, ranging from no protection to protection. Also maybe we should also have a certain amount of ridge smoothing? So all the way from knife edge ridges to ridges kept but their peak gently rounded somewhat?
