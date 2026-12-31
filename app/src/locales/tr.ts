@@ -7472,6 +7472,8 @@ export const TR: Record<string, string> = {
   "Rebuild blend: paint a smaller area": "Geçişi yeniden kur: daha küçük bir alan boyayın",
   "Zebra stripes": "Zebra çizgileri",
   "Remove ridges": "Sırtları gider",
+  "Crisp edges": "Keskin kenarlar",
+  "Edge angle": "Kenar açısı",
   "Views to 3D model": "Görünüşlerden 3B modele",
   "Straight-on pictures of one object, on a plain background.": "Tek bir nesnenin düz arka planda tam karşıdan resimleri.",
   "Side": "Yan",

@@ -7472,6 +7472,8 @@ export const DA: Record<string, string> = {
   "Rebuild blend: paint a smaller area": "Genopbyg overgang: mal et mindre område",
   "Zebra stripes": "Zebrastriber",
   "Remove ridges": "Fjern kamme",
+  "Crisp edges": "Skarpe kanter",
+  "Edge angle": "Kantvinkel",
   "Views to 3D model": "Visninger til 3D-model",
   "Straight-on pictures of one object, on a plain background.": "Lige billeder af én genstand mod en ensfarvet baggrund.",
   "Side": "Side",

@@ -7472,6 +7472,8 @@ export const ZHTW: Record<string, string> = {
   "Rebuild blend: paint a smaller area": "重建過渡面：請塗抹更小的區域",
   "Zebra stripes": "斑馬紋",
   "Remove ridges": "去除稜線",
+  "Crisp edges": "清晰稜邊",
+  "Edge angle": "稜邊角度",
   "Views to 3D model": "視圖產生 3D 模型",
   "Straight-on pictures of one object, on a plain background.": "同一物體的正對拍攝圖片，背景要單純。",
   "Side": "側面",

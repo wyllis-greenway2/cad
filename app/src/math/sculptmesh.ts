@@ -5,6 +5,7 @@
 import { polishMoves, rebuildMoves, type Surface } from "./fairing.ts";
 import { cubicAtMiddle, fitSurface, type FitShape, type Fitted } from "./fitsurface.ts";
 import { ridgeMoves, type RidgePoint } from "./ridge.ts";
+import { edgeReader, type Corner } from "./edge.ts";
 import { measure, thicknessOf } from "./magic.ts";
 import { centreLine, crossSection, type Along } from "./tube.ts";
 
@@ -12,7 +13,7 @@ export type Point = [number, number, number];
 /** What one touch does. The second of each pair is what Ctrl gives (`sub`, `deflate`, `ridge`, `spread`). Grab is not a touch but a drag (`grabStart`, `grabTo`). */
 export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "form" | "tension" | "polish" | "rebuild" | "magic" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
 /** What the Fit brush is to fit, and whether one stroke keeps the surface it began with. */
-export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number; /** Smooth form: how far round a point its patch looks, mm */ broad: number; /** Polish: waves in the bending shorter than this go, mm */ wave: number; /** Magic, Smooth form and Polish round ridges and edges off instead of keeping them */ wipe?: boolean }
+export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number; /** Smooth form: how far round a point its patch looks, mm */ broad: number; /** Polish: waves in the bending shorter than this go, mm */ wave: number; /** Magic, Smooth form and Polish round ridges and edges off instead of keeping them */ wipe?: boolean; /** Magic makes a clean corner of an edge, where the surface turns more than `edge` degrees */ crisp?: boolean; edge?: number }
 /** The brush's radius over the finest edge of the triangles it makes: more is finer. */
 export type Detail = number;
 
@@ -45,7 +46,7 @@ export interface SculptMesh {
   /** where the corners the polish stroke being made has moved stood when it began */
   polished?: Map<number, Point>;
   /** how thick the part is at each corner the magic stroke being made has read, what that is read with, and the corners it has laid on a tube */
-  magicked?: { u: number; ask: (from: Point, out: Point) => number; thick: Map<number, number>; laid: Set<number>; at: Point[]; size?: number };
+  magicked?: { u: number; ask: (from: Point, out: Point) => number; thick: Map<number, number>; laid: Set<number>; at: Point[]; size?: number; edges?: ReturnType<typeof edgeReader> };
   /** why the last ridge or rebuild stroke did nothing */
   unridged?: "short" | "nosides" | "wide";
   /** where each side of the pinch stroke being made touched last */
@@ -368,9 +369,9 @@ function flip(m: SculptMesh, a: number, b: number, wanted?: (c: number, d: numbe
   return [addTri(m, a, d, c), addTri(m, d, b, c)];
 }
 /** Draw the two ends of an edge together, where the surface stays closed, nothing folds over and no edge gets longer than `longest`. */
-function join(m: SculptMesh, a: number, b: number, longest: number): boolean {
+function join(m: SculptMesh, a: number, b: number, longest: number, sharp = false): boolean {
   const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));
-  if (both.length !== 2 || creased(m, a) || creased(m, b) || rim(m, a) || rim(m, b)) return false;
+  if (both.length !== 2 || (!sharp && (creased(m, a) || creased(m, b))) || rim(m, a) || rim(m, b)) return false;
   const na = neighbours(m, a), nb = neighbours(m, b);
   const shared = na.filter((u) => nb.includes(u));
   if (shared.length !== 2 || shared.some((u) => m.vt[u]!.length <= 3) || na.length + nb.length - 4 < 3) return false;
@@ -837,8 +838,10 @@ const MAGIC_REACH = 5, MAGIC_WAVE = 18, THIN = 16, SOFTEN = 0.8, TOWARD = 0.4, E
  * The Magic brush: each corner of `share` is treated by what it is part of. A thin part (a handle) is laid on a tube (`tube.ts`); a thick one is drawn onto its smooth form and polished, both of which leave
  * sharp edges, a rim, as they are. In between, a share of each. With `wipe`, edges and ridges are rounded off instead.
  */
-export function magic(m: SculptMesh, c: Point, radius: number, strength: number, wipe: boolean, cap = MAX_SCULPT_TRIANGLES): void {
-  const had = (m.magicked ??= ((u) => ({ u, ask: thicknessOf(m.P.slice(), m.T.slice(), u), thick: new Map<number, number>(), laid: new Set<number>(), at: [] as Point[] }))(measure(m.P)));
+export function magic(m: SculptMesh, c: Point, radius: number, strength: number, wipe: boolean, cap = MAX_SCULPT_TRIANGLES, edge = 0): void {
+  const had = (m.magicked ??= ((u) => ({ u, ask: thicknessOf(m.P.slice(), m.T.slice(), u), thick: new Map<number, number>(), laid: new Set<number>(), at: [] as Point[] } as NonNullable<SculptMesh["magicked"]>))(measure(m.P)));
+  // (the edges are read off the shape as the stroke found it, so going over one again does not creep)
+  if (edge) had.edges ??= edgeReader(m.P.slice(), m.T.slice(), had.u);
   // (its work is heavy and reaches the whole brush, so it is done each time the brush has moved half its radius, there or back; each mirrored touch moves along its own way)
   let near = -1;
   had.at.forEach((p, i) => { if (length(sub(p, c)) < radius && (near < 0 || length(sub(p, c)) < length(sub(had.at[near]!, c)))) near = i; });
@@ -865,6 +868,71 @@ export function magic(m: SculptMesh, c: Point, radius: number, strength: number,
     for (const v of had.laid) thick.delete(v);
     smoothForm(m, thick, MAGIC_REACH * had.u, !wipe); polishBend(m, thick, MAGIC_WAVE * had.u, !wipe);
     if (wipe) roundOff(m, [...thick.keys()], [...thick.values()]);
+  }
+  if (edge) sharpen(m, c, radius, strength, (edge * Math.PI) / 180, cap);
+}
+/**
+ * The edges under the brush made clean: each corner of the mesh goes onto the sheet of its own side (`edge.ts`), stopping where the two cross, and the triangles that reach across are cut there, so that the
+ * edge has sides along it. A thin part, and what is close to one (a handle and where it joins), is left alone.
+ */
+function sharpen(m: SculptMesh, c: Point, radius: number, strength: number, turned: number, cap: number): void {
+  const had = m.magicked!, u = had.u, find = had.edges?.(c, radius, turned);
+  if (!find) return;
+  const slim = [...slimUnder(m, c, radius + 4 * u)].map((v) => pos(m, v));
+  const under = (): Set<number> => new Set([...reached(m, c, radius)].flatMap((t) => corners(m, t)));
+  const meet = new Map<number, Corner>(), full = new Set<number>();
+  for (const v of under()) {
+    const p = pos(m, v), k = Math.min(1, 6 * strength * Math.max(0, 1 - length(sub(p, c)) / radius));
+    if (!k || rim(m, v) || slim.some((q) => length(sub(q, p)) < 4 * u)) continue;
+    const corner = find(p);
+    if (!corner) continue;
+    const to = corner.onto(p), move = sub(to, p);
+    if (length(move) > 3 * u) continue;
+    put(m, v, p[0] + k * move[0], p[1] + k * move[1], p[2] + k * move[2]);
+    meet.set(v, corner);
+    if (k === 1) full.add(v);
+  }
+  // (corners already close to the line go onto it; then a side that reaches from one sheet to the other is cut where they cross)
+  const onLine = new Set<number>();
+  for (const v of full) {
+    const p = pos(m, v), q = meet.get(v)!.line(p), round = neighbours(m, v);
+    if (q && length(sub(q, p)) < (0.35 * round.reduce((sum, o) => sum + dist(m, v, o), 0)) / round.length) { put(m, v, q[0], q[1], q[2]); onLine.add(v); }
+  }
+  for (const a of full) for (const b of neighbours(m, a)) {
+    if (!full.has(b) || onLine.has(a) || onLine.has(b) || m.live >= cap) continue;
+    const corner = meet.get(a)!;
+    if (corner.side(pos(m, a)) === corner.side(pos(m, b))) continue;
+    const half: Point = [(m.P[3 * a]! + m.P[3 * b]!) / 2, (m.P[3 * a + 1]! + m.P[3 * b + 1]!) / 2, (m.P[3 * a + 2]! + m.P[3 * b + 2]!) / 2], q = corner.line(half);
+    if (!q || length(sub(q, half)) > 2 * u) continue;
+    const cut = splitEdge(m, a, b);
+    if (!cut) continue;
+    put(m, cut.v, q[0], q[1], q[2]);
+    meet.set(cut.v, corner); onLine.add(cut.v);
+  }
+  // (needles beside the line are closed up, and the line is evened along itself)
+  for (const a of [...meet.keys()]) {
+    if (!m.vt[a]?.length) continue;
+    for (const b of neighbours(m, a)) {
+      if (dist(m, a, b) > 0.55 * u || (onLine.has(b) && !onLine.has(a))) continue;
+      if (!join(m, a, b, Infinity, true)) continue;
+      meet.delete(b); onLine.delete(b); had.thick.delete(b);
+      break;
+    }
+  }
+  // (what is beside the line is spread evenly on its own sheet, so that nothing is left folded over it)
+  for (let round = 0; round < 3; round++) for (const v of full) {
+    if (onLine.has(v) || !m.vt[v]?.length || !meet.has(v)) continue;
+    const around = neighbours(m, v), p = pos(m, v);
+    const mean = around.reduce((s, o) => { const q = pos(m, o); return [s[0] + q[0] / around.length, s[1] + q[1] / around.length, s[2] + q[2] / around.length] as Point; }, [0, 0, 0] as Point);
+    const to = meet.get(v)!.onto(mean);
+    if (length(sub(to, p)) < 1.2 * u) put(m, v, to[0], to[1], to[2]);
+  }
+  for (let round = 0; round < 8; round++) for (const v of onLine) {
+    const along = neighbours(m, v).filter((o) => onLine.has(o));
+    if (along.length < 2) continue;
+    const mean = along.reduce((s, o) => { const q = pos(m, o); return [s[0] + q[0] / along.length, s[1] + q[1] / along.length, s[2] + q[2] / along.length] as Point; }, [0, 0, 0] as Point);
+    const p = pos(m, v), q = meet.get(v)!.line(mean);
+    if (q && length(sub(q, p)) < u) put(m, v, p[0] + 0.6 * (q[0] - p[0]), p[1] + 0.6 * (q[1] - p[1]), p[2] + 0.6 * (q[2] - p[2]));
   }
 }
 
@@ -1147,7 +1215,7 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
     }
     return tension(m, share);
   }
-  if (brush === "magic") return magic(m, c, radius, strength, !!choice.wipe, cap);
+  if (brush === "magic") return magic(m, c, radius, strength, !!choice.wipe, cap, choice.crisp && !choice.wipe ? choice.edge ?? 40 : 0);
   if (brush === "polish") {
     const share = new Map<number, number>();
     for (const t of reached(m, c, radius)) for (const v of corners(m, t)) {

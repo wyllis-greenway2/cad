@@ -7472,6 +7472,8 @@ export const ID: Record<string, string> = {
   "Rebuild blend: paint a smaller area": "Bangun ulang peralihan: cat area yang lebih kecil",
   "Zebra stripes": "Garis zebra",
   "Remove ridges": "Hilangkan punggungan",
+  "Crisp edges": "Tepi tajam",
+  "Edge angle": "Sudut tepi",
   "Views to 3D model": "Tampak ke model 3D",
   "Straight-on pictures of one object, on a plain background.": "Gambar lurus satu benda, di latar polos.",
   "Side": "Samping",

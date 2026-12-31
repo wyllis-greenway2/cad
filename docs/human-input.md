@@ -17670,3 +17670,8 @@ After trying Cross Impression with the two sphinx pictures (with a screenshot an
 After the brainstorm of plans for things customers can make.
 
 > Can you get up to collect this material overnight while I sleep without too much further input from me?
+
+## in_4091 — 2026-12-31 — directive
+Answering the offer to put the edge handling into the Magic brush, acting only where brushed.
+
+> Add it to Magic

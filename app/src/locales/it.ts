@@ -7472,6 +7472,8 @@ export const IT: Record<string, string> = {
   "Rebuild blend: paint a smaller area": "Ricrea raccordo: dipingi un'area più piccola",
   "Zebra stripes": "Strisce zebrate",
   "Remove ridges": "Rimuovi creste",
+  "Crisp edges": "Spigoli netti",
+  "Edge angle": "Angolo spigolo",
   "Views to 3D model": "Viste in modello 3D",
   "Straight-on pictures of one object, on a plain background.": "Foto dritte di un oggetto, su sfondo uniforme.",
   "Side": "Lato",

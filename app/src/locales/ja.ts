@@ -7472,6 +7472,8 @@ export const JA: Record<string, string> = {
   "Rebuild blend: paint a smaller area": "つなぎ目を作り直す：もっと狭い範囲を塗ってください",
   "Zebra stripes": "ゼブラ縞",
   "Remove ridges": "稜線を消す",
+  "Crisp edges": "シャープなエッジ",
+  "Edge angle": "エッジ角度",
   "Views to 3D model": "各面の画像から3Dモデル",
   "Straight-on pictures of one object, on a plain background.": "無地の背景で、ひとつの物を正面から撮った画像。",
   "Side": "側面",

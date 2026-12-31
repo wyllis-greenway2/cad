@@ -13376,3 +13376,7 @@ Cross Impression after the owner's first try (`in_4082`).
 
 Overnight collection of books of plans started (`in_4090`): `prototypes/pattern-books/` (build script and list). PDFs go to the session's
 scratchpad and chat, not the repository. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3619 — 2026-12-31
+
+`in_4091`: Magic's Crisp edges (`math/edge.ts`, `sharpen` in `sculptmesh.ts`), with an Edge angle slider, translated. Simulated in Node on the owner's mug, dragging round the rim: the brushed mug ends with an unbroken clean corner; the raw scan keeps a few ragged spots; mesh closed, handle joins untouched, about 32 ms a touch. **Not run in the page.** Thin walls' edges are skipped. Typecheck, check_i18n, check_words, check_docs.
