@@ -17397,3 +17397,8 @@ Approved building sticker placement by matched points.
 
 ## in_4035 — 2026-12-30 — directive
 > I think we should probably just have different paths in order to set expectations properly and also have different methods to guide the user properly, can you just make a new path for this method? and what should we call it?
+
+## in_4036 — 2026-12-30 — directive
+On the gap brainstorm's question of what comes first.
+
+> No I want to focus on just material collection now because I have another Claude working on the recipie

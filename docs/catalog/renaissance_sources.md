@@ -94,3 +94,23 @@ Sharp PDFs made from page images. Identifiers at `https://archive.org/details/<i
 | W. Ware, *The American Vignola* (record dated 1920; first published earlier) | `americanvignola01wareuoft` | NOT_IN_COPYRIGHT |
 | J. Gibbs, *Rules for Drawing the Several Parts of Architecture*, 1753 | `gri_33125011578867` | NOT_IN_COPYRIGHT |
 | W. Chambers, *A Treatise on the Decorative Part of Civil Architecture*, 1791 | `gri_33125008699452` | NOT_IN_COPYRIGHT |
+
+## Filling the style gaps (2026-12-31)
+
+| Style | Book | Id (`https://archive.org/details/<id>`) |
+|---|---|---|
+| Celtic | J. R. Allen, *Celtic Art in Pagan and Christian Times*, 1904 | `celticartpagan00alleiala` |
+| Celtic | Allen and Anderson, *Early Christian Monuments of Scotland*, 1903 | `earlychristianmo03alle` |
+| Islamic geometry | J. Bourgoin, *Les éléments de l'art arabe: le trait des entrelacs*, 1879 | `gri_33125012261786` |
+| Islamic | J. C. Murphy, *The Arabian Antiquities of Spain*, 1815 | `gri_33125008545499` |
+| Islamic | Goury and Jones, *Alhambra*, 1842 (details volume) | `Planselevations2Gour` |
+| Baroque | H. A. Tipping, *Grinling Gibbons and the Woodwork of His Age*, 1914 | `gri_33125008386506` |
+| Rococo | L. Roger-Milès, French 18th-century decoration, 1900 | `architecturedcor00roge` |
+| Frames, consoles | *Designs for Carving and Gilding*, 1836 | `designsforcarvin00king` |
+| India | *Indian Architecture and Ornament*, 1887 (photographs) | `gri_33125000440947` |
+| China | W. Chambers, *Designs of Chinese Buildings, Furniture...*, 1757 | `DesignsChineseb00Cham` |
+| Japan | G. A. Audsley, *The Ornamental Arts of Japan*, 1882 (little carving) | `gri_33125008545630` |
+| Art Nouveau | E. Grasset, *La plante et ses applications ornementales*, 1896 | `planteetsesappl00Gras` |
+| Art Nouveau | M. P. Verneuil, *Étude de la plante*, 1903 | `gri_33125005959479` |
+
+Still open: Norse (no good carving book found), Japanese and Chinese woodcarving, Art Deco, Arts and Crafts.

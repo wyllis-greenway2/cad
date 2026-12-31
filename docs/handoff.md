@@ -13140,3 +13140,9 @@ design has yet gone from a plate into the app or onto a machine. Nothing decided
 ## Handoff 3566 — 2026-12-30
 
 `in_4035`, `dec_scan_views`: **⋯ → Scan Part → Views to 3D model**, new, in `app/src/scanviews/` (README there). Typecheck, i18n, words pass; **never run in a browser and the solid never computed**, no tests. `check_layers` reports two problems that are not this folder's (`shared/memory.ts`, `ui/sculptbar.ts`). Next: the owner tries it with a front and side picture.
+
+## Handoff 3567 — 2026-12-31
+
+Collection only (another Claude has the recipe). Thirteen books for the thin and missing styles made into sharp PDFs and sent in chat
+(`docs/catalog/renaissance_sources.md`, which lists what is still open); ten Internet Archive hosts added to the `cad` environment
+(approved on the card). **Run:** check_docs. **Not run:** no tests.
