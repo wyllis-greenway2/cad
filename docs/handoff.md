@@ -13403,3 +13403,14 @@ browser (photo to sketch, tilt box), typecheck, check_i18n, check_words, check_d
 unit tests exist or were written. check_layers reports two older problems (`shared/memory.ts`, `ui/sculptbar.ts`), untouched.
 **Limits:** grey part on grey; tilt with fewer than two round holes; very small holes; thick parts seen at an angle show their sides;
 one real photo only, nothing checked against calipers. On branch `claude/happy-cerf-2ly2cw`, not merged.
+
+## Handoff 3630 — 2026-12-31
+
+`in_4102`: the part outline tried on real photos. Dark iron on a dark studio sweep (Cleveland Museum sword guards) was badly wrong;
+now the backdrop is read off the picture's edges when it is all but free of grain (`phototrace-mask.mjs`), a shaded corner at the
+picture's edge no longer wins over the part, and a sliver loop no longer crashes the cleanup (`phototrace.mjs`). By eye: 18 tuned on
+and 16 unseen are right but for small slips. Synthetic scores unchanged.
+
+**Run:** `prototypes/scan-bench`, the app's own sketch making on five traced photos, typecheck, check_docs, check_i18n, check_words.
+**Not run:** `npm test`, `npm run check`, the browser. Still not tried: ordinary phone photos of gaskets in number (the image search
+services refused after their limits), calipers.

@@ -32,6 +32,11 @@ round holes, with a box to turn it off; a part close in colour to what it lies o
 shapes photographed synthetically (`prototypes/scan-bench/README.md`: about 0.07% of the part's size; grey on grey and tilt without round
 holes are not solved) and looked at on one real gasket photo. Never compared with caliper sizes.
 
+**Real photos (`in_4102`, same day):** museum photos of iron sword guards (dark metal on a dark sweep) failed badly on most. The AI's
+mend, **not asked**: on a backdrop all but free of grain, what the background surface misses is read off the picture's edges, and grain
+counts as part; a shape running along the picture's edge loses to one clear of it; a sliver loop no longer makes the cleanup throw.
+After it, 18 used for tuning and 16 not seen before traced right by eye, with small slips.
+
 ## Rationale
 
 The human asked for the real process in the app. The dial alone, with corrections by sketching, is what was talked through before (the

@@ -64,14 +64,63 @@ function background(planes, w, h) {
   });
 }
 
+/** Places far off what was expected (the part reaches the edge there) take the values carried across from either side. */
+function carry(v, far = 60) {
+  let last = -1;
+  for (let i = 0; i <= v.length; i++) {
+    if (i < v.length && Math.abs(v[i]) >= far) continue;
+    for (let k = last + 1; k < i; k++) {
+      const a = last < 0 ? v[i] ?? 0 : v[last], b = i < v.length ? v[i] : a;
+      v[k] = a + (b - a) * (k - last) / (i - last);
+    }
+    last = i;
+  }
+}
+
+/**
+ * A smooth backdrop (a studio sweep, light falling off) can curve more than that surface follows. Where the edges of the picture are
+ * free of grain and the surface misses them, what it misses is carried across from edge to edge and added to it. Returns the
+ * background itself, pixel by pixel, and whether that was done (`plain`).
+ */
+function surface(planes, w, h, model) {
+  const bg = model.map((m) => {
+    const out = new Float32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const row = basis(2 * x / w - 1, 2 * y / h - 1); let t = 0; for (let k = 0; k < 6; k++) t += row[k] * m.coef[k]; out[y * w + x] = t; }
+    return out;
+  });
+  const band = Math.max(4, Math.round(0.02 * Math.max(w, h))), half = Math.max(2, Math.round(0.03 * Math.max(w, h)));
+  // along each side (top, bottom, left, right): what is left over, the middle of the strip at each place
+  const sides = [[w, (i, d) => d * w + i], [w, (i, d) => (h - 1 - d) * w + i], [h, (i, d) => i * w + d], [h, (i, d) => i * w + w - 1 - d]];
+  const rough = [];
+  const profiles = planes.map((p, c) => sides.map(([len, at]) => {
+    const raw = new Float64Array(len);
+    for (let i = 0; i < len; i++) { const v = []; for (let d = 1; d <= band; d++) v.push(p[at(i, d)] - bg[c][at(i, d)]); raw[i] = median(v); }
+    const out = new Float64Array(len);
+    for (let i = 0; i < len; i++) { const v = []; for (let k = Math.max(0, i - half); k <= Math.min(len - 1, i + half); k += 2) v.push(raw[k]); out[i] = median(v); }
+    carry(out);
+    if (!c) for (let i = 0; i < len; i += 3) for (let d = 1; d <= band; d += 3) rough.push(Math.abs(p[at(i, d)] - bg[0][at(i, d)] - out[i]));
+    return out;
+  }));
+  // only where it is needed: a backdrop all but free of grain (a studio sweep) which the surface misses somewhere along the edges
+  const miss = Float64Array.from(profiles[0].flatMap((p) => Array.from(p, Math.abs))).sort();
+  if (median(rough) > 0.3 || miss[Math.floor(miss.length * 0.95)] < 3) return { bg, plain: false };
+  profiles.forEach(([top, bottom, left, right], c) => {
+    const c00 = (top[0] + left[0]) / 2, c10 = (top[w - 1] + right[0]) / 2, c01 = (bottom[0] + left[h - 1]) / 2, c11 = (bottom[w - 1] + right[h - 1]) / 2;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const u = x / (w - 1), v = y / (h - 1);
+      bg[c][y * w + x] += (1 - v) * top[x] + v * bottom[x] + (1 - u) * left[y] + u * right[y] - ((1 - u) * (1 - v) * c00 + u * (1 - v) * c10 + (1 - u) * v * c01 + u * v * c11);
+    }
+  });
+  return { bg, plain: true };
+}
+
 /** How unlike the background each pixel is, in units of the background's own scatter. */
-function unlike(planes, w, h, model) {
-  const out = new Float32Array(w * h), floor = [4, 1.4, 1.4];
-  const sig = model.map((m, c) => Math.max(floor[c], m.scale));
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const i = y * w + x, row = basis(2 * x / w - 1, 2 * y / h - 1);
+function unlike(planes, w, h, model, { bg, plain }) {
+  const out = new Float32Array(w * h), floor = plain ? [2.5, 1.2, 1.2] : [4, 1.4, 1.4];
+  const sig = model.map((m, c) => (plain ? floor[c] : Math.max(floor[c], m.scale)));
+  for (let i = 0; i < w * h; i++) {
     let d = 0;
-    for (let c = 0; c < 3; c++) { let bg = 0; for (let k = 0; k < 6; k++) bg += row[k] * model[c].coef[k]; const r = (planes[c][i] - bg) / sig[c]; d += r * r; }
+    for (let c = 0; c < 3; c++) { const r = (planes[c][i] - bg[c][i]) / sig[c]; d += r * r; }
     out[i] = Math.sqrt(d);
   }
   return out;
@@ -107,6 +156,17 @@ function edges(planes, w, h) {
     g[i] = Math.sqrt(s);
   }
   return g;
+}
+
+/** On a plain backdrop grain is the part's own, even where its colour is the backdrop's: such pixels count as part. */
+function grainy(d, grad, thr, w, h) {
+  const tex = Float32Array.from(grad, Math.sqrt);
+  smooth(tex, w, h, 6);
+  const edge = [], band = Math.max(4, Math.round(0.02 * Math.max(w, h)));
+  for (let y = 2; y < h - 2; y += 3) for (let x = 2; x < w - 2; x += 3) if (x <= band || x >= w - 1 - band || y <= band || y >= h - 1 - band) edge.push(tex[y * w + x]);
+  edge.sort((a, b) => a - b);
+  const most = Math.max(1.2, 2 * (edge[Math.floor(edge.length * 0.95)] ?? 0));
+  for (let i = 0; i < w * h; i++) if (tex[i] > most && d[i] <= thr) d[i] = thr * 1.05;
 }
 
 /** Steps (4-connected) from each pixel to the nearest one of the other side. */
@@ -175,14 +235,14 @@ function seedBare(mask, side, away, w, h) {
  * A shadow is the background with less light on it: the same colour, only darker, and not as dark as the part. Where the part has
  * a much darker (or differently coloured) body, shadow-like pixels reached from the background are given back to it.
  */
-function unshadow(mask, planes, model, w, h) {
+function unshadow(mask, planes, back, w, h) {
   const n = w * h, like = new Uint8Array(n);
   let inMask = 0, shade = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = y * w + x;
     if (!mask[i]) continue;
     inMask++;
-    const row = basis(2 * x / w - 1, 2 * y / h - 1), bg = model.map((m) => m.coef.reduce((t, c, k) => t + c * row[k], 0));
+    const bg = back.map((p) => p[i]);
     const k = planes[0][i] / Math.max(1, bg[0]);
     if (k > 0.4 && k < 0.95 && Math.hypot(planes[1][i] - k * bg[1], planes[2][i] - k * bg[2]) < 5) { like[i] = 1; shade++; }
   }
@@ -234,14 +294,18 @@ export const inPoly = (pt, poly) => {
 };
 
 /** The part's outline and its holes: the loop round `click`, or the largest. */
-function pickPart(loops, frame, click, through) {
+function pickPart(loops, frame, click, through, atEdge) {
   const all = loops.map((p) => ({ p, a: Math.abs(area(p)) })).filter((l) => l.a >= 28);
   // a small loop is a hole if it is round or compact, or shows the background through it; specks of glare and grain do neither
   const big = all.filter((l) => l.a >= frame * 0.0006 || 4 * Math.PI * l.a / length(l.p) ** 2 > 0.6 || (l.a >= 40 && through(l.p)));
   for (const l of big) l.parents = big.filter((o) => o !== l && o.a > l.a && inPoly(l.p[0], o.p));
   const solids = big.filter((l) => l.parents.length % 2 === 0 && l.a >= frame * 0.0006);
   let outer = click && solids.filter((l) => inPoly(click, l.p)).sort((a, b) => a.a - b.a)[0];
-  if (!outer) outer = solids.sort((a, b) => b.a - a.a)[0];
+  // a shape running along the picture's own edge is mostly backdrop (a shaded corner): another, clear of it, is the part
+  if (!outer) {
+    const clear = solids.filter((l) => !(l.parents.length === 0 && atEdge(l.p) > 0.25) && l.a >= frame * 0.004);
+    outer = (clear.length ? clear : solids).sort((a, b) => b.a - a.a)[0];
+  }
   if (!outer) return null;
   return [outer.p, ...big.filter((l) => l.parents.length === outer.parents.length + 1 && l.parents.includes(outer)).map((l) => l.p)];
 }
@@ -289,11 +353,16 @@ function sharpen(loop, grad, w, h) {
 export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
   const fine = planesOf(data, w, h, 1), soft = planesOf(data, w, h, 2);
   const model = background(soft, w, h);
-  const d = unlike(soft, w, h, model);
-  const thr = Math.max(4, otsu(d) * factor);
+  const back = surface(soft, w, h, model);
+  const d = unlike(soft, w, h, model, back);
+  const thr = back.plain ? Math.min(6, Math.max(4, otsu(d) * factor)) : Math.max(4, otsu(d) * factor);
   const first = new Uint8Array(w * h);
   for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) first[y * w + x] = d[y * w + x] > thr ? 1 : 0;
   const grad = edges(fine, w, h);
+  if (back.plain) {
+    grainy(d, grad, thr, w, h);
+    for (let y = 2; y < h - 2; y++) for (let x = 2; x < w - 2; x++) if (d[y * w + x] > thr) first[y * w + x] = 1;
+  }
   const reach = Math.max(6, Math.round(0.012 * Math.max(w, h)));
   let sharpD = null; // (the less smoothed picture, so a small hole is not mostly its blurred rim; made only if asked)
   // how unlike the background the middle of what a loop holds is, against the threshold (1 and over: part, near 0: background)
@@ -303,7 +372,7 @@ export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
       const cuts = [];
       for (let i = 0; i < loop.length; i++) { const a = loop[i], b = loop[(i + 1) % loop.length]; if ((a[1] > y) !== (b[1] > y)) cuts.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
       cuts.sort((a, b) => a - b);
-      for (let k = 0; k + 1 < cuts.length; k += 2) for (let x = Math.ceil(cuts[k] + 1); x <= cuts[k + 1] - 1; x++) v.push((sharpD ??= unlike(fine, w, h, model))[y * w + x]);
+      for (let k = 0; k + 1 < cuts.length; k += 2) for (let x = Math.ceil(cuts[k] + 1); x <= cuts[k + 1] - 1; x++) v.push((sharpD ??= unlike(fine, w, h, model, back))[y * w + x]);
     }
     return v.length > 3 ? v.sort((a, b) => a - b)[v.length >> 2] / thr : 1; // (the lower quarter: a small hole is mostly its blurred rim)
   };
@@ -311,12 +380,12 @@ export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
     const mask = guess.slice();
     for (let x = 0; x < w; x++) mask[x] = mask[w + x] = mask[(h - 1) * w + x] = mask[(h - 2) * w + x] = 0;
     for (let y = 0; y < h; y++) mask[y * w] = mask[y * w + 1] = mask[y * w + w - 1] = mask[y * w + w - 2] = 0;
-    const loops = pickPart(contours(mask, w, h), w * h, click, (loop) => shows(loop) < 0.6);
+    const loops = pickPart(contours(mask, w, h), w * h, click, (loop) => shows(loop) < 0.6, (loop) => loop.filter(([x, y]) => x < 3 || y < 3 || x > w - 4 || y > h - 4).length / loop.length);
     return loops && loops.map((l) => sharpen(l, grad, w, h));
   };
   // Several readings of which pixels are the part; the one whose edge lies best on edges in the picture is taken.
   const plain = outline(settle(first, d, thr, grad, w, h, reach));
-  const lit = unshadow(first, soft, model, w, h);
+  const lit = unshadow(first, soft, back.bg, w, h);
   const tries = [[plain, 1]];
   if (lit) tries.push([outline(settle(lit, d, thr, grad, w, h, reach)), 1.08]);
   let best = null, score = -1, worst = 0;

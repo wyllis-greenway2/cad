@@ -17695,3 +17695,8 @@ Scan to Sketch, part outline: make it accurate on real parts, over one night.
 Answers on the card: push to the session's branch `claude/happy-cerf-2ly2cw`; tests: "Scan tool only"; pictures: "Handheld phone"; photos: "I'll attach some now". Sent after it with one photo of a head gasket.
 
 > I only have one, use public drawings if you can find, please test it on a lot of different examples from public places to try to make sure it is working well
+
+## in_4102 — 2026-12-31 — directive
+After the report on the reworked part outline, asked whether to try it on their own parts.
+
+> I dont have a bunch of photos, do you think it is good now? or do you need to start fixing it more? maybe test with more photos you find online?

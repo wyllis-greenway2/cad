@@ -48,7 +48,7 @@ function measure(loops, tol) {
     const whole = fitCircle(p, 0, p.length - 1);
     if (whole && whole.max <= 2.5 * tol && Math.sqrt(whole.mse) <= tol && Math.abs(whole.sweep) > 5.8) return { circle: { ...whole, k: "circle", sweep: TURN, pts: p } };
     return segment(p, tol);
-  });
+  }).filter((f) => f.circle || f.prims.length > 1 || f.prims[0].k !== "line"); // (a sliver thinner than the tolerance: one line, no feature)
   // Turn the whole drawing so its long sides lie level: a rigid turn, no shape changes.
   let sn = 0, cs = 0;
   for (const f of shapes) if (!f.circle) for (const pr of f.prims) if (pr.k === "line") {

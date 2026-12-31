@@ -21,5 +21,8 @@ Sizes are of the part's size; "loops right" is pictures with every hole and no f
 | DXF drawings, after | 0.07% | 0.42% | 138 of 158 |
 
 Not solved: a grey metal part on a grey surface (about 5%; the screen now warns); tilt on a part with fewer than two round
-holes (1 to 3% at 15 to 28 degrees); very small holes. The photos are synthetic: only one real gasket photo (the owner's, not
-kept here) was looked at, and nothing was compared with caliper sizes.
+holes (1 to 3% at 15 to 28 degrees); very small holes. The scores are from synthetic photos; nothing was compared with caliper
+sizes.
+
+Real photos, judged by eye (no true outline): CC0 sword guards from the Cleveland Museum of Art found a failure the synthetic
+set did not (a dark sweep backdrop). **Test on real pictures after any change to the mask**, and keep some unseen for a last look.
