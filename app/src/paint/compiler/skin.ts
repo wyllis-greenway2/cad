@@ -247,15 +247,20 @@ export function patchAt(s: Skin, hit: Hit, right: V3, radius: number): Patch {
   return { ids: Int32Array.from(out), x: Float32Array.from(out, (i) => flat[2 * i]!), y: Float32Array.from(out, (i) => flat[2 * i + 1]!), radius };
 }
 
+/** The way `from` one long, and the across and up of a plane facing it, the across as near `right` as the plane allows. */
+export function squareOn(from: V3, right: V3): { n: V3; u: V3; v: V3 } {
+  const fl = Math.hypot(...from) || 1, n: V3 = [from[0] / fl, from[1] / fl, from[2] / fl];
+  const on = right[0] * n[0] + right[1] * n[1] + right[2] * n[2], r: V3 = [right[0] - n[0] * on, right[1] - n[1] * on, right[2] - n[2] * on], rl = Math.hypot(...r) || 1;
+  const u: V3 = [r[0] / rl, r[1] / rl, r[2] / rl];
+  return { n, u, v: [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]] };
+}
 /**
  * The surface round a spot as seen along `from`, laid on the plane facing that way: a picture thrown straight on, which no bump can twist. `keep` are triangles
  * that are in it however they face; what faces well away, or lies `radius` deeper or nearer than the spot, is left out.
  */
 export function seenAlong(s: Skin, hit: Hit, from: V3, right: V3, radius: number, keep: readonly number[]): Patch {
   const { P, N, start, near, T } = s, { mark, spent } = slateOf(s);
-  const fl = Math.hypot(...from) || 1, nx = from[0] / fl, ny = from[1] / fl, nz = from[2] / fl;
-  const on = right[0] * nx + right[1] * ny + right[2] * nz, rx = right[0] - nx * on, ry = right[1] - ny * on, rz = right[2] - nz * on, rl = Math.hypot(rx, ry, rz) || 1;
-  const ux = rx / rl, uy = ry / rl, uz = rz / rl, vx = ny * uz - nz * uy, vy = nz * ux - nx * uz, vz = nx * uy - ny * ux;
+  const { n: [nx, ny, nz], u: [ux, uy, uz], v: [vx, vy, vz] } = squareOn(from, right);
   const [ax, ay, az] = hit.at, far = (1.3 * radius) ** 2, held = new Set(keep.flatMap((t) => [T[t]!, T[t + 1]!, T[t + 2]!]));
   const queue: number[] = [], out: number[] = [], xs: number[] = [], ys: number[] = [];
   const look = (i: number): void => {

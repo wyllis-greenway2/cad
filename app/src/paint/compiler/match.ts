@@ -10,6 +10,10 @@ export interface Fit {
   zoom: number;
   /** the surface place the middle of the picture lands on */
   middle: Pt;
+  /** the warp as numbers: turned and sized by `straight` (a, b, then what is added), and pulled by bells `wide` across, each `[x, y, by x, by y]` */
+  straight: [number, number, number, number];
+  wide: number;
+  bumps: [number, number, number, number][];
 }
 
 /** `at`: places on the surface, flat; `on`: the same features on the picture. Null when the pairs do not say (fewer than two, or on top of each other). */
@@ -31,7 +35,8 @@ export function fitPoints(at: readonly Pt[], on: readonly Pt[]): Fit | null {
   const bx = p[0] - (re * q[0] - im * q[1]), by = p[1] - (im * q[0] + re * q[1]);
   const plain = (x: number, y: number): Pt => [re * x - im * y + bx, im * x + re * y + by];
   const middle: Pt = [-(re * bx + im * by) / (zoom * zoom), -(re * by - im * bx) / (zoom * zoom)];
-  if (n === 2) return { warp: plain, zoom, middle };
+  const alone: Fit = { warp: plain, zoom, middle, straight: [re, im, bx, by], wide: 1, bumps: [] };
+  if (n === 2) return alone;
   // (what the turn and size leave over at each pair is spread round it, by a bell as wide as the pairs stand apart)
   let apart = 0;
   for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) apart += Math.hypot(at[i]![0] - at[j]![0], at[i]![1] - at[j]![1]);
@@ -46,7 +51,7 @@ export function fitPoints(at: readonly Pt[], on: readonly Pt[]): Fit | null {
     for (let r = c + 1; r < n; r++) if (Math.abs(rows[r]![c]!) > Math.abs(rows[top]![c]!)) top = r;
     [rows[c], rows[top]] = [rows[top]!, rows[c]!];
     const lead = rows[c]![c]!;
-    if (Math.abs(lead) < 1e-9) return { warp: plain, zoom, middle };
+    if (Math.abs(lead) < 1e-9) return alone;
     for (let r = 0; r < n; r++) {
       if (r === c) continue;
       const f = rows[r]![c]! / lead;
@@ -55,7 +60,8 @@ export function fitPoints(at: readonly Pt[], on: readonly Pt[]): Fit | null {
   }
   const wx = rows.map((r, i) => r[n]! / r[i]!), wy = rows.map((r, i) => r[n + 1]! / r[i]!);
   return {
-    zoom, middle,
+    zoom, middle, straight: alone.straight, wide,
+    bumps: at.map((a, i) => [a[0], a[1], wx[i]!, wy[i]!]),
     warp: (x, y) => {
       const out = plain(x, y);
       for (let i = 0; i < n; i++) { const w = bell(x - at[i]![0], y - at[i]![1]); out[0] += w * wx[i]!; out[1] += w * wy[i]!; }

@@ -13310,3 +13310,7 @@ Sculpt says so while F is sizing the brush (`in_4075`), and takes the note away 
 ## Handoff 3607 — 2026-12-31
 
 `in_4077`: a pinned picture is projected (`seenAlong`) instead of laid along the surface (`patchAt`), the likely cause of the twisting; the viewer’s Fit is now Show all, beside a new Pin to model. The screenshots show a build from before Pin picture became its own tool. **Not run or reproduced: typecheck and read checks only.**
+
+## Handoff 3608 — 2026-12-31
+
+`in_4078`: as `dec_spray_paint` says. A pin’s move now works no paint: `decalPainted` draws it, `settle` pastes it once at Done. Hovering with the pin card open no longer redraws the model. Sticker’s hover preview is still worked on the processor. **Not run: typecheck and read checks only; the new shader code has not been compiled by a graphics card.**

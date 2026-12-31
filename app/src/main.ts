@@ -2778,6 +2778,7 @@ const paint = createPaint({
   bare: () => !!(state.op || state.exploded !== null || state.motion || state.preview || state.wireframe || dctx.open || inHand() || sectionNow(state)),
   coats: (list, unpainted) => { view.setCoats(list, unpainted); },
   ghost: (amount, unpainted) => { view.ghostPainted(amount, unpainted); },
+  decal: (d) => { view.decalPainted(d); },
   show: (mesh) => { view.setPainted(mesh); dirty = true; },
   recolour: (triangles, colors) => { view.recolourPainted(triangles, colors); },
   ring: (ring) => { view.ringPainted(ring); },
