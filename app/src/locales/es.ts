@@ -7519,4 +7519,13 @@ export const ES: Record<string, string> = {
   "This scan cannot be opened.": "No se puede abrir este escaneo.",
   "Correct camera tilt": "Corregir la inclinación de la cámara",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "La pieza es de un color parecido al de la superficie. Pruebe con una hoja de un color muy distinto.",
+  "Clean up": "Limpiar",
+  "Stay within": "Desviación máxima",
+  "Flat faces: {0}": "Caras planas: {0}",
+  "Made round: {0}%": "Redondeado: {0}%",
+  "Not round enough to make round.": "No es lo bastante redondo para redondearlo.",
+  "Flat faces": "Caras planas",
+  "Make round": "Redondear",
+  "Show raw": "Ver original",
+  "Colour what was changed": "Colorear lo cambiado",
 };

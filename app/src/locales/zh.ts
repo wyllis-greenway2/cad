@@ -7519,4 +7519,13 @@ export const ZH: Record<string, string> = {
   "This scan cannot be opened.": "无法打开此扫描。",
   "Correct camera tilt": "校正相机倾斜",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "零件与底面颜色相近。请换一张颜色差别大的纸。",
+  "Clean up": "清理",
+  "Stay within": "偏差上限",
+  "Flat faces: {0}": "平面：{0}",
+  "Made round: {0}%": "已整圆：{0}%",
+  "Not round enough to make round.": "不够圆，无法整圆。",
+  "Flat faces": "平面",
+  "Make round": "整圆",
+  "Show raw": "显示原始",
+  "Colour what was changed": "给改动处上色",
 };

@@ -7519,4 +7519,13 @@ export const DA: Record<string, string> = {
   "This scan cannot be opened.": "Denne scanning kan ikke åbnes.",
   "Correct camera tilt": "Ret kameraets hældning",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Emnet har næsten samme farve som underlaget. Prøv et ark i en helt anden farve.",
+  "Clean up": "Rens",
+  "Stay within": "Hold dig inden for",
+  "Flat faces: {0}": "Plane flader: {0}",
+  "Made round: {0}%": "Gjort rund: {0}%",
+  "Not round enough to make round.": "Ikke rund nok til at gøre rund.",
+  "Flat faces": "Plane flader",
+  "Make round": "Gør rund",
+  "Show raw": "Vis rå",
+  "Colour what was changed": "Farvelæg det ændrede",
 };

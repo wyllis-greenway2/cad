@@ -7519,4 +7519,13 @@ export const ZHTW: Record<string, string> = {
   "This scan cannot be opened.": "無法開啟此掃描。",
   "Correct camera tilt": "校正相機傾斜",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "零件與底面顏色相近。請換一張顏色差別大的紙。",
+  "Clean up": "清理",
+  "Stay within": "偏差上限",
+  "Flat faces: {0}": "平面：{0}",
+  "Made round: {0}%": "已修圓：{0}%",
+  "Not round enough to make round.": "不夠圓，無法修圓。",
+  "Flat faces": "平面",
+  "Make round": "修圓",
+  "Show raw": "顯示原始",
+  "Colour what was changed": "將變動處上色",
 };

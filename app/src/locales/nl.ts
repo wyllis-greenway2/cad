@@ -7519,4 +7519,13 @@ export const NL: Record<string, string> = {
   "This scan cannot be opened.": "Deze scan kan niet worden geopend.",
   "Correct camera tilt": "Camerakanteling corrigeren",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Het onderdeel lijkt qua kleur op de ondergrond. Probeer een vel in een heel andere kleur.",
+  "Clean up": "Opschonen",
+  "Stay within": "Blijf binnen",
+  "Flat faces: {0}": "Vlakke zijden: {0}",
+  "Made round: {0}%": "Rond gemaakt: {0}%",
+  "Not round enough to make round.": "Niet rond genoeg om rond te maken.",
+  "Flat faces": "Vlakke zijden",
+  "Make round": "Rond maken",
+  "Show raw": "Ruw tonen",
+  "Colour what was changed": "Wijzigingen inkleuren",
 };

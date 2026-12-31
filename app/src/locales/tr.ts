@@ -7519,4 +7519,13 @@ export const TR: Record<string, string> = {
   "This scan cannot be opened.": "Bu tarama açılamıyor.",
   "Correct camera tilt": "Kamera eğimini düzelt",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Parçanın rengi zemine yakın. Çok farklı renkte bir kâğıt deneyin.",
+  "Clean up": "Temizle",
+  "Stay within": "En fazla sapma",
+  "Flat faces: {0}": "Düz yüzeyler: {0}",
+  "Made round: {0}%": "Yuvarlatılan: %{0}",
+  "Not round enough to make round.": "Yuvarlatacak kadar yuvarlak değil.",
+  "Flat faces": "Düz yüzeyler",
+  "Make round": "Yuvarlak yap",
+  "Show raw": "Ham halini göster",
+  "Colour what was changed": "Değişenleri renklendir",
 };

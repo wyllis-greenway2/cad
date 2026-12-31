@@ -7519,4 +7519,13 @@ export const JA: Record<string, string> = {
   "This scan cannot be opened.": "このスキャンは開けません。",
   "Correct camera tilt": "カメラの傾きを補正",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "部品と下地の色が似ています。大きく違う色の紙をお試しください。",
+  "Clean up": "クリーンアップ",
+  "Stay within": "ずれの上限",
+  "Flat faces: {0}": "平らな面：{0}",
+  "Made round: {0}%": "丸くした割合：{0}%",
+  "Not round enough to make round.": "丸くできるほど丸くありません。",
+  "Flat faces": "平らな面",
+  "Make round": "丸くする",
+  "Show raw": "元データを表示",
+  "Colour what was changed": "変わった所に色を付ける",
 };

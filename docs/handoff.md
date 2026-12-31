@@ -13505,3 +13505,7 @@ about 50 mm wide, so the cut costs less of it than that figure said.
 
 `in_4109`: tried in `prototypes/parts-model/` (`pieces.py`, `fit.py`; read its README): two whole Impressions fitted into one solid give far better
 results on the sphinx than Cross Impression, with nothing marked. App unchanged. Asked: whether to build it into Cross Impression.
+
+## Handoff 3638 — 2026-12-31
+
+`in_4112`: mesh cleanup for video scans (`scanvideo/compiler/clean.ts`, `thread.ts`, `worker.ts`, a panel in `ui/capturepage.ts`); also a layer fix in `ui/sculptbar.ts`. In Node: noisy box and brick get 6 flat faces and 5 to 10 times less error, a ball is made round, an egg is left; the user's mug scan gets a clean rim, about 73% made round, about 11 s. **Not run in a browser**: the panel, worker and preview colours are unseen. Choices are not saved with the scan; a model added is not re-openable for cleanup except from the scan list. Pinned: `check_layers` reports `shared/memory.ts` (navigator), not from this work.

@@ -7519,4 +7519,13 @@ export const VI: Record<string, string> = {
   "This scan cannot be opened.": "Không mở được bản quét này.",
   "Correct camera tilt": "Sửa độ nghiêng máy ảnh",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Chi tiết có màu gần giống nền. Hãy thử tờ giấy màu khác hẳn.",
+  "Clean up": "Làm sạch",
+  "Stay within": "Lệch tối đa",
+  "Flat faces: {0}": "Mặt phẳng: {0}",
+  "Made round: {0}%": "Đã làm tròn: {0}%",
+  "Not round enough to make round.": "Chưa đủ tròn để làm tròn.",
+  "Flat faces": "Mặt phẳng",
+  "Make round": "Làm tròn",
+  "Show raw": "Xem bản thô",
+  "Colour what was changed": "Tô màu chỗ đã đổi",
 };

@@ -7519,4 +7519,13 @@ export const FI: Record<string, string> = {
   "This scan cannot be opened.": "Tätä skannausta ei voi avata.",
   "Correct camera tilt": "Korjaa kameran kallistus",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Osa on väriltään lähellä alustaa. Kokeile aivan eriväristä arkkia.",
+  "Clean up": "Siivoa",
+  "Stay within": "Pysy tämän sisällä",
+  "Flat faces: {0}": "Tasopinnat: {0}",
+  "Made round: {0}%": "Pyöristetty: {0} %",
+  "Not round enough to make round.": "Ei riittävän pyöreä pyöristettäväksi.",
+  "Flat faces": "Tasopinnat",
+  "Make round": "Tee pyöreäksi",
+  "Show raw": "Näytä raaka",
+  "Colour what was changed": "Väritä muutetut",
 };

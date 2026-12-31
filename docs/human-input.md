@@ -17809,3 +17809,8 @@ Put the Impression work on the main line and keep working there.
 To the offer to build part marking.
 
 > okay what if we did this, what if we just fully did the impression of each piece alone, using a depth informed from the side profile, and then once we have our surface pieces in 3d, then we see how they can best fit together?
+
+## in_4112 — 2026-12-31 — approval
+Answering the AI's two-stage proposal (mesh cleanup that stays within a set distance of the scan, then turning into CAD) and "Should I build the mesh cleanup stage first?".
+
+> Build mesh cleanup

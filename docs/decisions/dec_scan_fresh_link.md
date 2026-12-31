@@ -3,7 +3,7 @@ id: dec_scan_fresh_link
 kind: decision
 status: accepted
 origin: human
-human_input: in_3762, in_3963, in_3971, in_3975, in_3979, in_4107, in_4108
+human_input: in_3762, in_3963, in_3971, in_3975, in_3979, in_4107, in_4108, in_4112
 date: 2026-12-27
 depends_on:
 alternative_to:
@@ -17,6 +17,8 @@ The object's video is sent while it is filmed and the page is found in it as it 
 It is a tool of the app, not a page over it (`in_3979`): the list and the preparing stand in the left window beside the world view, where a rough or finished scan is shown before it is added; the camera's picture lies where a drawing's sheet does, under every button and window. This replaces the small turning picture in the list.
 
 **Cleanup, then CAD (`in_4107`, `in_4108`, the person):** for now the work is the object on the paper: a good body first, Impression detail later. Two stages. **Mesh cleanup** keeps close to the scanned surface and perfects only what the surface itself says (flat, round, smooth); no shape is assumed, so no flat base by rule. **Turn into a CAD model** is a separate, different cleanup. Controls, defaults and method are not decided.
+
+**Mesh cleanup, built (`in_4112`).** A finished scan opens on a cleanup panel before it is added: **Stay within** (how far any point may move from the scan; set from its noise, about 1 mm), **Smooth**, **Flat faces**, **Make round**, **Show raw**, **Colour what was changed**. It is worked from the scan each time (`scanvideo/compiler/clean.ts`), on a thread. The method and every number in it are the AI's, not reviewed. Flat and round are taken only where the surface is very nearly so.
 
 ## Rationale
 

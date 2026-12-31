@@ -7519,4 +7519,13 @@ export const EN: readonly string[] = [
   "This scan cannot be opened.",
   "Correct camera tilt",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.",
+  "Clean up",
+  "Stay within",
+  "Flat faces: {0}",
+  "Made round: {0}%",
+  "Not round enough to make round.",
+  "Flat faces",
+  "Make round",
+  "Show raw",
+  "Colour what was changed",
 ];
