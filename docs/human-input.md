@@ -17655,3 +17655,8 @@ Answering the offer to prototype two-surface edges on the mug's rim.
 A pin bends the picture only round itself; try it with more and more pins.
 
 > The pin tool doesn't work great because the image gets increasingly stretched into crazy contortions the more pins I add, I think it needs like a local region deform so it doesn't extend stretching into eternity to make a new pin location, try doing it yourself and add more and more pin spots
+
+## in_4088 — 2026-12-31 — directive
+Widening the collection from ornament to things customers can make.
+
+> Okay excellent thank you. Now what else should we do to get a complete catalogue? I am thinking it would be really awesome if we could find sources for all kinds of parts customers could use to laser cut, 3d print, or machine etc. I am thinking plans for model ships, model trains, model airplanes, clocks, doll houses, bird houses, what else can you think of?

@@ -13357,3 +13357,8 @@ six Internet Archive hosts added to the `cad` environment (approved on the card)
 ## Handoff 3616 — 2026-12-31
 
 `in_4087`: the bend was a wide bell solved exactly, which small click errors turned into great swings (random pins with 6% error, 16 of them: pulled 1.17 radii far from any pin, 5% of places folded). Now a compact bump (Wendland), 2.5 times the usual pin spacing within 0.35..1 radius, a little slack at each pin: 0.03 and 0.31%. Run on the statue at 3, 6, 10, 14 pins before and after; typecheck clean. Pins that disagree with each other still twist the picture between them.
+
+## Handoff 3617 — 2026-12-31
+
+Brainstorm in chat on plans for things customers can make (`in_4088`); sources named from memory, not yet checked. Nothing decided or downloaded.
+**Run:** check_docs. **Not run:** no tests.
