@@ -13201,3 +13201,7 @@ The lighter copy drawn while the view moves is now made by meshoptimizer (`in_40
 ## Handoff 3581 — 2026-12-31
 
 `in_4050`: the four scan cards as the owner described them, light and dark (`prototypes/scan-shell/scenes.py`); waiting for their word. The app is unchanged.
+
+## Handoff 3582 — 2026-12-31
+
+`in_4051`: scan cards: a toy car in place of the duck, the panel, car and mug grey, no page under the mug. The app is unchanged.

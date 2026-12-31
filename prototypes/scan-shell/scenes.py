@@ -284,28 +284,48 @@ def impression_scene(theme):
     walls = [grid_mesh(np.stack([place(x, z, carving(x, z) * .9), place(x, z, np.full_like(x, thick))])) for x, z in sides]
     allV, allF, n = [V], [F], len(V)
     for v, f in walls: allV.append(v); allF.append(f + n); n += len(v)
-    wood = "c58f62"
+    grey = s.t["body"]
     s.shadow(np.concatenate(allV), np.concatenate(allF)[::7], soft=16)
-    s.mesh(V, F, wood, shine=.1)
-    for v, f in walls: s.mesh(v, f, "a8764e", smooth=False, shine=.05)
+    s.mesh(V, F, grey, shine=.12)
+    for v, f in walls: s.mesh(v, f, grey, smooth=False, shine=.05)
     lasers(s, [(at(u, v), place(x, z, carving(np.array(x), np.array(z)) * .9)) for (u, v), (x, z) in
                zip([(.02, .02), (.98, .02), (.98, .98), (.02, .98)], [(-.98, .98), (.98, .98), (.98, -.98), (-.98, -.98)])])
     s.save(f"impression-{theme}")
 
-def duck():
-    def f(X, Y, Z):
-        body = ellipsoid(X, Y, Z, (0, .12, .55), (.62, .9, .55))
-        tail = ellipsoid(X, Y, Z - .5 * (Y - .8), (0, .95, .62), (.28, .4, .18))
-        head = ellipsoid(X, Y, Z, (0, -.45, 1.36), (.42, .44, .42))
-        wing = np.minimum(ellipsoid(X, Y, Z, (.56, .22, .62), (.14, .5, .27)), ellipsoid(X, Y, Z, (-.56, .22, .62), (.14, .5, .27)))
-        d = smin(smin(body, head, .22), tail, .22)
-        d = smin(d, wing, .06)
-        d = np.maximum(d, .08 - Z)
+def car():
+    """A toy car, its nose towards -y: (body, wheels, glass and hubs)."""
+    def rbox(X, Y, Z, c, half, r):
+        q = [np.abs(V - o) - h + r for V, o, h in zip((X, Y, Z), c, half)]
+        return np.sqrt(sum(np.maximum(a, 0) ** 2 for a in q)) + np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]), 0) - r
+    def prism(X, Y, Z, profile, half, r):
+        d = np.abs(X) - half + r
+        for (y0, z0), (y1, z1) in zip(profile, profile[1:] + profile[:1]):
+            n = np.array([z1 - z0, y0 - y1]); n = n / np.linalg.norm(n)
+            d = np.maximum(d, (Y - y0) * n[0] + (Z - z0) * n[1] + r)
+        return d - r
+    cabin = [(-.52, .70), (.92, .70), (.66, 1.34), (-.14, 1.34)]  # (round the cabin against the clock)
+    def body(X, Y, Z):
+        d = smin(rbox(X, Y, Z, (0, 0, .58), (.66, 1.30, .27), .2), prism(X, Y, Z, cabin, .57, .13), .07)
+        for y in (-.80, .80): d = np.maximum(d, .43 - np.hypot(Y - y, Z - .36))
         return -d
-    V, F = implicit(f, (-.85, -1.1, 0), (.85, 1.45, 1.85), .025)
-    beak = implicit(lambda X, Y, Z: -smin(ellipsoid(X, Y, Z, (0, -.93, 1.31), (.22, .26, .075)), ellipsoid(X, Y, Z, (0, -.88, 1.23), (.17, .2, .055)), .03), (-.3, -1.25, 1.1), (.3, -.6, 1.45), .014)
-    eyes = implicit(lambda X, Y, Z: -np.minimum(ellipsoid(X, Y, Z, (.23, -.79, 1.49), (.07, .07, .075)), ellipsoid(X, Y, Z, (-.23, -.79, 1.49), (.07, .07, .075))), (-.35, -.9, 1.38), (.35, -.68, 1.6), .012)
-    return (V, F), beak, eyes
+    V, F = implicit(body, (-.8, -1.42, .2), (.8, 1.42, 1.45), .022)
+    def wheels(X, Y, Z):
+        d = np.full_like(X, 9)
+        for y in (-.80, .80):
+            r = np.hypot(Y - y, Z - .36)
+            tyre = np.hypot(np.maximum(r - .27, 0), np.maximum(np.abs(np.abs(X) - .64) - .06, 0)) - .09
+            d = np.minimum(d, np.minimum(tyre, np.maximum(r - .2, np.abs(np.abs(X) - .63) - .11)))
+        return -d
+    W = implicit(wheels, (-.85, -1.25, -.05), (.85, 1.25, .8), .018)
+    caps = implicit(lambda X, Y, Z: -np.minimum.reduce([np.maximum(np.hypot(Y - y, Z - .36) - .11, np.abs(np.abs(X) - .75) - .035) for y in (-.80, .80)]), (-.85, -1.0, .2), (.85, 1.0, .52), .012)
+    lamps = implicit(lambda X, Y, Z: -np.minimum.reduce([ellipsoid(X, Y, Z, (x, -1.29, .62), (.11, .07, .09)) for x in (-.38, .38)]), (-.55, -1.42, .48), (.55, -1.18, .76), .012)
+    def windows(X, Y, Z):
+        side = np.maximum(prism(X, Y, Z, [(-.34, .84), (.20, .84), (.20, 1.22), (-.10, 1.22)], .60, .03), .5 - np.abs(X))
+        back = np.maximum(prism(X, Y, Z, [(.30, .84), (.74, .84), (.60, 1.22), (.30, 1.22)], .60, .03), .5 - np.abs(X))
+        screen = np.maximum(np.abs(X) - .45, np.maximum(np.abs((Y + .52) * .860 - (Z - .70) * .510 + .012) - .025, np.abs(Z - 1.04) - .19))
+        return -np.minimum(np.minimum(side, back), screen)
+    G = implicit(windows, (-.68, -.62, .76), (.68, .82, 1.32), .012)
+    return (V, F), W, caps, lamps, G
 
 def outline(parts, axes):
     """The silhouette of the parts looked at along one axis, as loops in the two others."""
@@ -319,10 +339,10 @@ def outline(parts, axes):
     return [(x[:, ::-1] - 2) * step + lo for x in c if len(x) > 100]
 
 def views_scene(theme):
-    s = Scene(theme, Cam(38, 27, 13.4, (-.1, .1, .95)))
+    s = Scene(theme, Cam(38, 26, 12, (-.1, .1, .8)))
     s.grid()
-    body, beak, eyes = duck()
-    a, b, c = 2.0, 2.15, 2.45  # the cube: half width, half depth, height
+    body, wheels, caps, lamps, glass = car()
+    a, b, c = 2.0, 2.3, 2.1  # the cube: half width, half depth, height
     corner = lambda i, j, k: np.array([a if i else -a, b if j else -b, c if k else 0])
     cube = s.t["cube"]
     # the two faces the outlines lie on: the back (front view) and the left (side view)
@@ -334,18 +354,20 @@ def views_scene(theme):
     for q in ((0, 1, 0), (0, 1, 1)): s.line([corner(*q), corner(1, q[1], q[2])], cube, 1.4)
     for k in (0, 1): s.line([corner(0, 0, k), corner(0, 1, k)], cube, 1.4)
     for i, j in ((0, 1), (1, 1), (0, 0)): s.line([corner(i, j, 0), corner(i, j, 1)], cube, 1.4)
-    parts = [body, beak]
+    parts = [body, wheels]
     front = [np.c_[l[:, 0], np.full(len(l), b), l[:, 1]] for l in outline(parts, [0, 2])]
     side = [np.c_[np.full(len(l), -a), l[:, 0], l[:, 1]] for l in outline(parts, [1, 2])]
     for loop in front + side: s.line([*loop, loop[0]], s.t["sketch"], 2.4, glow=2.5)
-    for y, z in ((-.45, 1.78), (.97, .78), (.12, .08)):
+    for y, z in ((-1.3, .58), (.3, 1.34), (1.3, .58)):
         s.line([(0, y, z), (-a, y, z)], s.t["teal"], 1, .75, dash=6); s.dot((-a, y, z), s.t["sketch"], 3)
-    for x, z in ((0, 1.78), (.66, .6), (-.66, .6)):
+    for x, z in ((0, 1.34), (.66, .58), (-.66, .58)):
         s.line([(x, .1, z), (x, b, z)], s.t["teal"], 1, .75, dash=6); s.dot((x, b, z), s.t["sketch"], 3)
     s.shadow(body[0], body[1][::5], soft=10)
-    s.mesh(*body, "f2c14e", shine=.3)
-    s.mesh(*beak, "e0723a", shine=.3)
-    s.mesh(*eyes, "26262a", shine=.7)
+    s.mesh(*body, s.t["body"], shine=.3)
+    s.mesh(*wheels, "55575e", shine=.15)
+    s.mesh(*caps, s.t["body"], shine=.5)
+    s.mesh(*lamps, "eceef2", shine=.7)
+    s.mesh(*glass, "6b6f79", shine=.7)
     # the near edges, over the model
     for k in (0, 1): s.line([corner(0, 0, k), corner(1, 0, k), corner(1, 1, k)], cube, 1.4, .9)
     s.line([corner(1, 0, 0), corner(1, 0, 1)], cube, 1.4, .9)
@@ -402,15 +424,6 @@ def arc(s, radius, z, a0, a1):
 def video_scene(theme):
     s = Scene(theme, Cam(-12, 29, 11, (0, 0, .75)))
     s.grid()
-    # the printed page under it, with its marks
-    tex = np.full((420, 300, 3), 250, np.float32)
-    for _ in range(170):
-        x, y = int(rng.integers(10, 280)), int(rng.integers(10, 400))
-        if abs(x - 150) < 70 and abs(y - 210) < 70: continue
-        tex[y:y + int(rng.integers(4, 16)), x:x + int(rng.integers(4, 16))] = 60
-    pw, ph = 1.3, 1.8
-    page = np.array([(-pw, ph, .004), (pw, ph, .004), (pw, -ph, .004), (-pw, -ph, .004)])
-    s.mesh(page, np.array([[0, 3, 2], [0, 2, 1]]), uv=np.array([[0, 0], [1, 0], [1, 1], [0, 1]], float), tex=tex, smooth=False, flat=True)
     R = 2.35
     t = np.linspace(0, 2 * np.pi, 200)
     s.line(np.stack([R * np.cos(t), R * np.sin(t), np.full_like(t, .9)], 1), s.t["teal"], 1.2, .6, dash=7)
