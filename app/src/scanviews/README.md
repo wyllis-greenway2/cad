@@ -3,14 +3,17 @@
 **⋯ → Views to 3D model** (`dec_scan_views`). A front and a side picture are needed; a back, the other side, a top and a bottom can be added, each on a plain background. The top is
 taken with the front at the picture's foot, the bottom with the front at its head. The
 solid is what the outlines allow; **Rounding** says how round its cross-section is (0 a box, 100 an ellipse), and **Surface detail** presses on
-what the depth model finds standing out in each picture, on the face that picture shows. **Done** adds it as a mesh body.
+what the depth model finds standing out in each picture, on the face that picture shows. **Done** adds it as a mesh body; the step keeps the pictures and settings, and the pencil on its History row opens it again (`dec_scan_reopen`).
+
+The depth model's reading of each whole picture does two jobs: it finds the object where colour cannot (a wood or cloth background), and it says how far
+each part stands out, scaled by the outlines of the other views, so that paws, a head or a handle stand apart instead of one rounded slab.
 
 ## Limits
 - The pictures must be straight on: a turned one is not undone, and the only checks are the other views' proportions against the front's and side's.
 - Views are matched by height alone (top and bottom by stretching them to the front's width and the side's depth). There are no matching points to click.
 - A hollow no outline passes through is filled. The cross-section is guessed. Without an other-side picture the side serves both, mirrored.
-- The background is told apart by colour; a shadow or a busy background spoils the cut. The slider under each picture is the only fix.
-- Pictures are not kept with the project, and there is no Undo inside the window.
+- The background is told apart by colour, or by depth where the two disagree; a floor or shadow under the object can still cling to it. The slider under each picture is the only fix.
+- There is no Undo inside the window.
 
 ## Taking it out
 1. Delete this folder.

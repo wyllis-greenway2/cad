@@ -7501,6 +7501,7 @@ export const VI: Record<string, string> = {
   "Full Model": "Mô hình đầy đủ",
   "Edit this scan": "Sửa bản quét này",
   "The panel was updated": "Đã cập nhật tấm",
+  "The model was updated": "Đã cập nhật mô hình",
   "Later sculpting may still show the old shape": "Phần điêu khắc sau đó có thể vẫn hiện hình cũ",
   "This scan cannot be opened.": "Không mở được bản quét này.",
 };

@@ -7501,6 +7501,7 @@ export const ES: Record<string, string> = {
   "Full Model": "Modelo completo",
   "Edit this scan": "Editar este escaneo",
   "The panel was updated": "El panel se actualizó",
+  "The model was updated": "El modelo se actualizó",
   "Later sculpting may still show the old shape": "El esculpido posterior puede mostrar aún la forma antigua",
   "This scan cannot be opened.": "No se puede abrir este escaneo.",
 };

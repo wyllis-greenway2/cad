@@ -7501,6 +7501,7 @@ export const NL: Record<string, string> = {
   "Full Model": "Volledig model",
   "Edit this scan": "Deze scan bewerken",
   "The panel was updated": "Het paneel is bijgewerkt",
+  "The model was updated": "Het model is bijgewerkt",
   "Later sculpting may still show the old shape": "Later boetseren toont mogelijk nog de oude vorm",
   "This scan cannot be opened.": "Deze scan kan niet worden geopend.",
 };

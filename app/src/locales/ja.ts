@@ -7501,6 +7501,7 @@ export const JA: Record<string, string> = {
   "Full Model": "フルモデル",
   "Edit this scan": "このスキャンを編集",
   "The panel was updated": "パネルを更新しました",
+  "The model was updated": "モデルを更新しました",
   "Later sculpting may still show the old shape": "後のスカルプトは古い形のままの場合があります",
   "This scan cannot be opened.": "このスキャンは開けません。",
 };

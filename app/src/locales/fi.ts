@@ -7501,6 +7501,7 @@ export const FI: Record<string, string> = {
   "Full Model": "Koko malli",
   "Edit this scan": "Muokkaa tätä skannausta",
   "The panel was updated": "Paneeli päivitettiin",
+  "The model was updated": "Malli päivitettiin",
   "Later sculpting may still show the old shape": "Myöhempi muotoilu voi yhä näyttää vanhan muodon",
   "This scan cannot be opened.": "Tätä skannausta ei voi avata.",
 };

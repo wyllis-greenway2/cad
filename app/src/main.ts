@@ -135,6 +135,7 @@ import { createScan3d } from "./scan3d/start.ts";
 import { createScanVideo } from "./scanvideo/start.ts";
 import { createScanViews } from "./scanviews/start.ts";
 import { createDepthFrame } from "./scan3d/platform/depthframe.ts";
+import { scanMethod } from "./compiler/scansaved.ts";
 import { inputOf } from "./scan3d/compiler/depth.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { doctorData, REPAIR_ID, repairTarget } from "./interaction/doctormesh.ts";
@@ -635,7 +636,7 @@ function menuPick(id: string): void {
   else if (id === "export") void exportDialogFlow();
   else if (id === "scan:part") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan2d.open(); } // (`dec_scan_part`)
   else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scan3d.open(); } } // (`dec_scan3d`)
-  else if (id.startsWith("scanagain:")) { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else void scan3d.edit(id.slice(10)); } // (the pencil of a scan's row in the History, `dec_scan_reopen`; the History stays under the scan's panel and is there again after it)
+  else if (id.startsWith("scanagain:")) { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { const scan = state.session.history.scene.steps.find((s) => s.id === id.slice(10))?.params.scan; void (typeof scan === "string" && scanMethod(scan) === "views" ? scanViews : scan3d).edit(id.slice(10)); } } // (the pencil of a scan's row in the History, `dec_scan_reopen`; the History stays under the scan's panel and is there again after it)
   else if (id === "scan:views") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanViews.open(); } } // (`dec_scan_views`)
   else if (id === "scan:fresh") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanVideo.open(); } } // (`dec_scan_fresh_link`)
   else if (id === "scan") { closeMenus(); scanStart.open(videoScan(), document.documentElement.style.colorScheme === "dark"); } // (the full screen of the scans, `dec_scan_menu`)

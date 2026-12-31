@@ -6,7 +6,7 @@
 import { decimate } from "../../compiler/meshrepair.ts";
 
 /** One view, cut to the object's box: which pixels are object, and what stands out on it (shares of the picture's height), if read. */
-export interface View { mask: Uint8Array; w: number; h: number; relief: Float32Array | null }
+export interface View { mask: Uint8Array; w: number; h: number; relief: Float32Array | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null }
 /** The six views: the back as seen from behind; the other side from across from the side; the top with the front at its picture's foot, the
  *  bottom with the front at its picture's head. */
 export interface Job {
@@ -19,7 +19,7 @@ export interface Job {
 export interface Made { positions: Float32Array; triangles: Uint32Array; width: number; depth: number; /** how far the back's, the other side's and the top's or bottom's proportions are from the others', as a share */ apart: { back: number; side: number; ends: number } }
 
 // cells along the longest side, and the most triangles kept
-const CELLS = 150, TRIANGLES = 200_000;
+const CELLS = 150, TRIANGLES = 80_000; // (more, and two edits of one scan no longer fit the browser's own copy of the project)
 
 /** The squared distance from each point to the nearest one where `is` (Felzenszwalb's two passes). */
 function squared(mask: Uint8Array, w: number, h: number, is: number): Float64Array {
@@ -77,6 +77,53 @@ function within(row: [number, number][], u: number): [number, number] {
   return best;
 }
 
+/** A depth reading tied to millimetres: in each row the reading's nearest place is where the other view's outline ends on that side, so the
+ *  rows together say what reading lies how far. `reach[row]` is that end, growing towards the camera (NaN: the row says nothing). The
+ *  answer never falls as the reading grows. Null: too few rows. */
+function tied({ mask, w, h, near }: View, reach: (row: number) => number): ((d: number) => number) | null {
+  if (!near) return null;
+  const pairs: [number, number][] = [];
+  for (let y = 0; y < h; y++) {
+    const row: number[] = [];
+    for (let x = 0; x < w; x++) if (mask[y * w + x]) row.push(near[y * w + x]!);
+    const to = reach(y);
+    if (row.length < 3 || Number.isNaN(to)) continue;
+    row.sort((a, b) => a - b);
+    pairs.push([row[Math.floor(row.length * 0.96)]!, to]);
+  }
+  if (pairs.length < 8) return null;
+  pairs.sort((a, b) => a[0] - b[0]);
+  // (pooled neighbours: the nearest rising line through them in the least-squares sense)
+  const pools: { d: number; v: number; n: number }[] = [];
+  for (const [d, v] of pairs) {
+    pools.push({ d, v, n: 1 });
+    while (pools.length > 1 && pools.at(-2)!.v >= pools.at(-1)!.v) {
+      const b = pools.pop()!, a = pools.pop()!, n = a.n + b.n;
+      pools.push({ d: (a.d * a.n + b.d * b.n) / n, v: (a.v * a.n + b.v * b.n) / n, n });
+    }
+  }
+  if (pools.length < 2) return null;
+  const first = pools[0]!, last = pools.at(-1)!, slope = (last.v - first.v) / Math.max(1e-6, last.d - first.d);
+  return (d) => {
+    if (d <= first.d) return first.v - (first.d - d) * slope;
+    if (d >= last.d) return last.v;
+    let k = 1;
+    while (pools[k]!.d < d) k++;
+    const a = pools[k - 1]!, b = pools[k]!;
+    return a.v + ((b.v - a.v) * (d - a.d)) / Math.max(1e-6, b.d - a.d);
+  };
+}
+
+/** A view's depth reading at a place (pixels of its box), taken from the nearest object pixel of the row when off the object. */
+function reading({ mask, w, h, near }: View): (u: number, v: number) => number {
+  const filled = near!.slice();
+  for (let y = 0; y < h; y++) {
+    let last = -1;
+    for (let x = 0; x < w; x++) if (mask[y * w + x]) { if (last < 0) filled.fill(filled[y * w + x]!, y * w, y * w + x); last = x; } else if (last >= 0) filled[y * w + x] = filled[y * w + last]!;
+  }
+  return (u, v) => filled[Math.min(h - 1, Math.max(0, Math.round(v))) * w + Math.min(w - 1, Math.max(0, Math.round(u)))]!;
+}
+
 export function solidOf(job: Job): Made {
   const { front, side, back, other, top, bottom, height, flip, round, detail } = job;
   const sf = height / front.h, ss = height / side.h; // mm per pixel
@@ -87,8 +134,30 @@ export function solidOf(job: Job): Made {
   const inFront = distances(front), inSide = distances(side), inTop = top && distances(top), inBottom = bottom && distances(bottom);
   const fr = runs(front), sr = runs(side);
   const sideU = (y: number): number => (flip ? (depth - y) / ss : y / ss);
-  // how square the cross-section is: the power of its superellipse
-  const power = round > 0 ? Math.min(24, 2 / round) : 0;
+  // What each depth reading says of the surface it saw (`tied`): the front and back views how far in front and behind, the two flanks
+  // how far to the sides. A flank without a picture of its own is the pictured one mirrored about the front view's middle of the row.
+  const colOf = (v: View, row: number, from: number, to: number, step: number): number => { for (let x = from; x !== to; x += step) if (v.mask[row * v.w + x]) return x; return NaN; };
+  const rowAt = (v: View, row: number, of: View): number => Math.min(v.h - 1, Math.max(0, Math.floor(((row + 0.5) * v.h) / of.h)));
+  /** how far towards the front (mm before y = depth) the side picture's outline reaches in a row of the front view */
+  const sideReach = (row: number, of: View, towardsFront: boolean): number => {
+    const r = rowAt(side, row, of), leftward = flip !== towardsFront, x = colOf(side, r, leftward ? 0 : side.w - 1, leftward ? side.w : -1, leftward ? 1 : -1);
+    const y = flip ? depth - (x + 0.5) * ss : (x + 0.5) * ss;
+    return towardsFront ? depth - y : y;
+  };
+  const frontY = tied(front, (row) => sideReach(row, front, true));
+  const backY = back && tied(back, (row) => sideReach(row, back, false));
+  /** how far out on one flank (mm from the middle) the front view reaches in a row of a side view; `plus`: the flank at +X */
+  const flankReach = (v: View, plus: boolean) => (row: number): number => {
+    const r = rowAt(front, row, v), x = colOf(front, r, plus ? front.w - 1 : 0, plus ? -1 : front.w, plus ? -1 : 1);
+    const at = (x + 0.5) * sf - width / 2;
+    return plus ? at : -at;
+  };
+  // (the side picture is taken from +X when the object's front is at its left)
+  const nearFlank = tied(side, flankReach(side, !flip)), farFlank = other && tied(other, flankReach(other, flip));
+  const seenFront = frontY && reading(front), seenBack = backY && reading(back!), seenSide = nearFlank && reading(side), seenOther = farFlank && reading(other!);
+  const carved = !!(frontY || nearFlank);
+  // how square the cross-section is: the power of its superellipse (where the depth readings shape the surface, the dial does half as much)
+  const power = round > 0 ? Math.min(24, 2 / (carved ? round / 2 : round)) : 0;
 
   const limit = 3 * cell;
   let field = new Float32Array(nx * ny * nz);
@@ -97,6 +166,8 @@ export function solidOf(job: Job): Made {
     const rowF = fr[Math.min(front.h - 1, Math.max(0, Math.floor(vf)))]!, rowS = sr[Math.min(side.h - 1, Math.max(0, Math.floor(vs)))]!;
     const sd = Array.from({ length: ny }, (_, j) => inSide(sideU(Y(j)) - 0.5, vs - 0.5) * ss);
     const sw = Array.from({ length: ny }, (_, j) => within(rowS, sideU(Y(j))));
+    const across = rowF.length ? [rowF[0]![0] - rowF[0]![1], rowF.at(-1)![0] + rowF.at(-1)![1]] : [0, front.w];
+    const middle = ((across[0]! + across[1]!) / 2) * sf - width / 2;
     for (let i = 0; i < nx; i++) {
       const x = X(i), uf = (x + width / 2) / sf, fd = inFront(uf - 0.5, vf - 0.5) * sf, [a, rx] = within(rowF, uf);
       for (let j = 0; j < ny; j++) {
@@ -105,6 +176,16 @@ export function solidOf(job: Job): Made {
           const [b, ry] = sw[j]!, out = Math.max(a, b);
           const norm = out > 0 ? out * Math.pow(Math.pow(a / out, power) + Math.pow(b / out, power), 1 / power) : 0;
           f = Math.min(f, (1 - norm) * Math.min(rx * sf, ry * ss));
+        }
+        const y = Y(j);
+        if (seenFront) f = Math.min(f, y - (depth - frontY!(seenFront(uf - 0.5, vf - 0.5))));
+        if (seenBack) f = Math.min(f, backY!(seenBack((width / 2 - x) / (width / back!.w) - 0.5, vf * (back!.h / front.h) - 0.5)) - y);
+        if (seenSide) {
+          // (`middle`: the front view's middle of this row, about which the unpictured flank is the pictured one mirrored)
+          const su = sideU(y) - 0.5, plus = !flip, out = nearFlank!(seenSide(su, vs - 0.5));
+          f = Math.min(f, plus ? out - x : x + out);
+          const behind = seenOther ? farFlank!(seenOther(other!.w - 1 - su * (other!.w / side.w), vs * (other!.h / side.h) - 0.5)) : out + (plus ? -2 : 2) * middle;
+          f = Math.min(f, plus ? x + behind : behind - x);
         }
         if (inTop) f = Math.min(f, inTop(((x + width / 2) / width) * top!.w - 0.5, ((depth - Y(j)) / depth) * top!.h - 0.5) * (width / top!.w));
         if (inBottom) f = Math.min(f, inBottom(((x + width / 2) / width) * bottom!.w - 0.5, (Y(j) / depth) * bottom!.h - 0.5) * (width / bottom!.w));

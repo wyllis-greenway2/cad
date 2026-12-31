@@ -114,4 +114,4 @@ brush paints an area and the found lines under it are cut instead.
 
 ## Opening a scan again (`dec_scan_reopen`)
 
-The step a panel is added as keeps the scan in its `scan` param (`compiler/saved.ts`): the photo as a JPEG and every setting. The pencil on its History row calls `edit(stepId)`; Done replaces the mesh of that step, Cancel leaves it. The depth is read again each time.
+The step a panel is added as keeps the scan in its `scan` param (`../compiler/scansaved.ts`): the photo as a JPEG and every setting. The pencil on its History row calls `edit(stepId)`; Done replaces the mesh of that step, Cancel leaves it. The depth is read again each time.

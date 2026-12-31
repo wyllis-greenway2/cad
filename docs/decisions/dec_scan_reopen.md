@@ -18,7 +18,9 @@ The person asked for scans that can be edited afterwards as gears are (`in_4040`
 
 The AI's choices: keeping the photo in the project (a shared project file then holds the picture); not keeping the depth, so it is read again on each opening; no new kind of step.
 
-Not covered: panels added before this; the other three scans; a list of scans apart from the file (`q_scan_unified`).
+Cross Impression (Views to 3D model) opens again the same way, with all its pictures (the overnight plan, the AI's work, not reviewed).
+
+Not covered: scans added before this; Sketch and Full Model; a list of scans apart from the file (`q_scan_unified`).
 
 ## Rationale
 

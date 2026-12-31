@@ -7501,6 +7501,7 @@ export const SV: Record<string, string> = {
   "Full Model": "Hel modell",
   "Edit this scan": "Redigera den här skanningen",
   "The panel was updated": "Panelen uppdaterades",
+  "The model was updated": "Modellen uppdaterades",
   "Later sculpting may still show the old shape": "Senare skulptering kan fortfarande visa den gamla formen",
   "This scan cannot be opened.": "Den här skanningen kan inte öppnas.",
 };
