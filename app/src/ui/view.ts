@@ -771,7 +771,7 @@ export function createView(host: HTMLElement) {
       defines: { ROWS: p.rows },
       uniforms: {
         dots: { value: texture }, picked: { value: 0 }, coat: { value: 0 }, see: { value: 0 }, bare: { value: new THREE.Vector3() },
-        ringAt: { value: new THREE.Vector3() }, ringNormal: { value: new THREE.Vector3(0, 0, 1) }, ringRadius: { value: 0 }, ringWidth: { value: 0 }, ringFill: { value: new THREE.Vector3() }, ringFilled: { value: 0 }, ringSoft: { value: 0 }, wireAt: { value: new THREE.Vector3() }, wireRadius: { value: 0 },
+        ringAt: { value: new THREE.Vector3() }, ringNormal: { value: new THREE.Vector3(0, 0, 1) }, ringRadius: { value: 0 }, ringWidth: { value: 0 }, ringFill: { value: new THREE.Vector3() }, ringFilled: { value: 0 }, ringSoft: { value: 0 },
       },
       vertexShader: `
 attribute uvec2 dotsAt;
@@ -789,8 +789,8 @@ void main() {
       fragmentShader: `
 precision highp sampler2DArray;
 uniform sampler2DArray dots;
-uniform float picked, ringRadius, ringWidth, ringFilled, ringSoft, coat, see, wireRadius;
-uniform vec3 ringAt, ringNormal, ringFill, bare, wireAt;
+uniform float picked, ringRadius, ringWidth, ringFilled, ringSoft, coat, see;
+uniform vec3 ringAt, ringNormal, ringFill, bare;
 varying vec3 n; varying vec3 place; varying vec3 faces; varying vec2 on; flat varying uvec2 mine;
 #include <logdepthbuf_pars_fragment>
 // the dot \`i\` steps to the second corner and \`j\` to the third
@@ -812,18 +812,6 @@ void main() {
   vec3 facing = normalize(n) * (gl_FrontFacing ? 1.0 : -1.0);
   float sideways = 0.2 + 0.85 * max(0.0, dot(facing, normalize(vec3(-0.6, 0.55, 0.58))));
   vec3 colour = mix(c, bare, see) * (coat > 0.0 ? 0.45 + 0.55 * abs(facing.z) : sideways); // (a coat, outside the tool, is lit as the body is)
-  // (round what is about to go on, the triangles' edges show over the paint)
-  if (wireRadius > 0.0) {
-    float near = 1.0 - smoothstep(0.85, 1.0, distance(place, wireAt) / wireRadius);
-    if (near > 0.0) {
-      // (the edges a pixel or so wide, light on dark paint and dark on light; none where the triangles are only a few pixels across, so they never close over it)
-      vec3 corners = vec3(1.0 - on.x - on.y, on.x, on.y), wide = fwidth(corners);
-      vec3 off = smoothstep(vec3(0.0), wide * 1.3, corners);
-      float across = 1.0 / max(max(wide.x, wide.y), max(wide.z, 1e-4));
-      vec3 line = dot(colour, vec3(0.21, 0.72, 0.07)) > 0.18 ? vec3(0.0, 0.12, 0.1) : vec3(0.2, 1.0, 0.85);
-      colour = mix(colour, line, near * (1.0 - min(off.x, min(off.y, off.z))) * 0.75 * smoothstep(5.0, 14.0, across)); // (under a few pixels a triangle they would be a wash of their own colour)
-    }
-  }
   if (ringRadius > 0.0) {
     vec3 from = place - ringAt;
     float d = length(from);
@@ -906,13 +894,6 @@ void main() {
     if (!u) return;
     u.see!.value = amount;
     u.bare!.value.set(...unpainted.map(toLight));
-  }
-  /** The triangles' edges shown round a spot (`null`: nowhere). */
-  function wirePainted(at: readonly number[] | null, radius: number): void {
-    const u = paintedUniforms();
-    if (!u) return;
-    u.wireRadius!.value = at ? radius : 0;
-    if (at) u.wireAt!.value.set(...at);
   }
   /** The brush's circle, drawn by the material itself. */
   function ringPainted(ring: { at: readonly number[]; normal: readonly number[]; radius: number; width: number; fill: readonly number[]; filled: number; soft: number } | null): void {
@@ -1222,5 +1203,5 @@ void main() {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, ghostPainted, ringPainted, wirePainted, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, ghostPainted, ringPainted, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

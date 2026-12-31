@@ -13,7 +13,7 @@ carries it.
 ## Taking it out
 1. Delete this folder.
 2. `main.ts`: the lines that name `paint` or `PAINT_ID`.
-3. `ui/view.ts`: `setPainted`, `recolourPainted`, `setCoats`, `ghostPainted` `ringPainted` and `wirePainted`.
+3. `ui/view.ts`: `setPainted`, `recolourPainted`, `setCoats`, `ghostPainted`, `ringPainted`.
    `operation/scene.ts` `bodyPaint`, `operation/commands.ts` `paintBody`, `interaction/changewords.ts` (a project saved
    with paint then opens without it).
 4. `interaction/inhand.ts`: `stays` (if no other tool uses it). `interaction/control/pointer.ts` (the menu row, its place in Sculpt, its condition) and `modal.ts` (`tool:paint`).

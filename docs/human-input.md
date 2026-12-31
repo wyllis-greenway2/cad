@@ -17577,3 +17577,8 @@ Asked whether targeted browser checks may be run on the scan screens while worki
 A timing run of Pin picture on the statue.
 
 > Time it on the statue
+
+## in_4073 — 2026-12-31 — directive
+The triangle edges are no longer shown through the paint.
+
+> I think we can stop showing triangle edges through, will that help it be faster?

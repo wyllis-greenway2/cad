@@ -13290,3 +13290,7 @@ The hover circle left behind (`in_4068`): a tool that covers the model (Sculpt a
 ## Handoff 3602 — 2026-12-31
 
 `in_4072`: timed in headless Chromium with software drawing (a frame alone about 165-190 ms there). The last fix (handoff before) changed nothing measurable. Profile: flattening the surface round the pins, about 100 ms at every move of a pin. It is now kept and reused: 10 moves of a pin on the body 4.1 s -> 3.0 s, on the card 2.9 s -> 2.5 s. Not timed on a real graphics card.
+
+## Handoff 3603 — 2026-12-31
+
+`in_4073`: the triangle edges round a sticker are gone, from the shader and the wiring. No speed gain expected (a few sums per pixel). **Not run: typecheck only.**
