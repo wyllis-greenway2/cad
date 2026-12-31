@@ -12,3 +12,8 @@ made. Rough still: the chin's edge, the backs no picture shows, the thin ledges 
 
 `python sphinx.py` (numpy, opencv, scipy, scikit-image), run beside `sphinx.job.json`: the app's job for its worker, typed arrays as `{t, d}`.
 The pictures and jobs are not kept here.
+
+**Also tried: the face found by the machine** (`edges.py`, then `face.py`): between the front picture's inner edges, the app's front cut was
+replaced by the front Impression, never deeper than the side picture's first inner edge. It finds the face's sides without marking. Learned: the
+cheeks come out a little fuller (head width at cheek height 35 to 39 mm), the face stays far softer than the parts version, and smoothing is not
+the reason. The rows the face spans ran on into the chest.

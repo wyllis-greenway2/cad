@@ -13481,3 +13481,9 @@ check_words. **Not run:** `npm test`, `npm run check`, the browser, the scan ben
 `in_4101`: the sphinx's cheeks are lost at Cross Impression's front depth cut (`tied()` in `scanviews/compiler/solid.ts`): one mm-per-step rate for the
 whole picture, far too steep within a face. Tried, not kept: limiting that cut by the width between the front picture's inner edges. The edges do
 trace the face, but the face at cheek height grew only 35 to 40 mm (about 70 with the cut off) and its surface tore along the edges. App unchanged.
+
+## Handoff 3634 — 2026-12-31
+
+`in_4107`: tried the face from the front Impression between its inner edges (`prototypes/parts-model/`): a small gain only; app unchanged. A
+correction to the Cross Impression finding before it: the head's "about 70 mm with the front cut off" counted the headdress; the face itself is
+about 50 mm wide, so the cut costs less of it than that figure said.

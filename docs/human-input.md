@@ -17773,3 +17773,8 @@ To why the two pictures do not consult each other about the sphinx's cheeks, and
 > Why dont the two images consult each other? So like I said the front already says exactly where the cheeks should stop for the perpendicular image
 
 > Test inner edges
+
+## in_4107 — 2026-12-31 — directive
+To the offer to take the sphinx's face straight from the front Impression, sized by its inner edges.
+
+> Test face from edges
