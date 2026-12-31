@@ -17626,7 +17626,42 @@ Told the handle's teeth were a ridge the Magic brush had been keeping, and that 
 
 > Oh that was probably the problem this hold time, maybe we should just give these tools a ridge mode sometimes so the user can just set when they want to wipe out ridges or not?
 
-## in_4082 — 2026-12-31 — directive
+## in_4082 — 2026-12-31 — question
+With a screen recording of the Magic brush going over lone ugly triangles on the handle, and the saved project.
+
+> It still can be really hard to get rid of a few ugly triangles now, but they dont seem to be sharp in ridge terms. See these ones.
+
+## in_4083 — 2026-12-31 — directive
+After the Norse and Asian books.
+
+> Excellent excellent thank you! So there is a style in renaissance italy called something I cant remember, I think grottocheche? or something like that? The italian word for grotesque, but anyway, it was a style that had a lot of mythical fantastic creatures drawn in, some from imagination and old roman greek mythology. Can you see if you can find a bit more sources on that? Also caryatids, allegorical, and other figurative ornamentals.
+
+## in_4084 — 2026-12-31 — question
+An idea for edges, raised after the Remove ridges switch and the teeth fix; not yet decided.
+
+> Maybe some tools just need to have a protect ridge slider? So you can set it to values you want? Also should we make a crease or edge tool that pinches or basically scrapes and flattens to smooth two surfaces to a point? so a wall for example could have its to walls straighted and flattened to a perfect corner, the rim of a cylinder could be flattened and straitened to a crisp clean edge without deforming the surfaces that describe the corner, just basically cage smooth them as if they where continuous and make them arrive at a corner? and maybe this shouldn't be a new tool? maybe what the slider means is actually that it starts treating a new surface as a different surface in which case the tool splits into two operations on two surfaces to arrive at a corner where the two surfaces intersect? So for example in the magic tool, at the top corner of the cup, it would be the same as brushing on the top surface with no spill over the corner, and brushing on the side wall at the same time with no spill over on the top, and then the corner creases to a smooth clean corner?
+
+## in_4085 — 2026-12-31 — directive
+The picture on the pin card can no longer be panned.
+
+> in the pin image to model tool I can no longer pan the little image in the window anymore.
+
+## in_4086 — 2026-12-31 — directive
+Answering the offer to prototype two-surface edges on the mug's rim.
+
+> Prototype the rim edge
+
+## in_4087 — 2026-12-31 — directive
+A pin bends the picture only round itself; try it with more and more pins.
+
+> The pin tool doesn't work great because the image gets increasingly stretched into crazy contortions the more pins I add, I think it needs like a local region deform so it doesn't extend stretching into eternity to make a new pin location, try doing it yourself and add more and more pin spots
+
+## in_4088 — 2026-12-31 — directive
+Widening the collection from ornament to things customers can make.
+
+> Okay excellent thank you. Now what else should we do to get a complete catalogue? I am thinking it would be really awesome if we could find sources for all kinds of parts customers could use to laser cut, 3d print, or machine etc. I am thinking plans for model ships, model trains, model airplanes, clocks, doll houses, bird houses, what else can you think of?
+
+## in_4089 — 2026-12-31 — directive
 After trying Cross Impression with the two sphinx pictures (with a screenshot and the project file).
 
 > I tried it and it doesn't seem to work? it just keeps showing my two images? Or maybe the loading signal drops? But if I close the scanning tool, then go back to opening it again it seems to complete? Also it shouldn't start making the model immediately, it should wait for you to scan to 3D. Anyway it is a good start, but it seems to do weird stuff, it seems to cut the headress off, and the face doesn't look like in the image, and there is deep gouging in the front where the words used to be. Also shouldn't this to some extent basically be an extension of the impression tool we already have and reuse its methods for detail and depth and have the same knobs to get the image impressions on the surface right? This tool is just adding extra on it by cutting it and overlaying the impressions, making mirrors and rounding etc

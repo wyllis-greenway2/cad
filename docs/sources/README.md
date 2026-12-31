@@ -772,3 +772,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
 | Internet Archive: ten books, 1852-1923, page images (https://archive.org/details/shinpenranmahinv1ochi) | downloaded, sampled | published before 1930; statements vary | reference for Norse and Asian woodwork | `docs/catalog/renaissance_sources.md` |
+
+## Grotesque, caryatid and figure books (`q_carving_catalog`, 2026-12-31)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Internet Archive: eleven books, 1572-1881, page images (https://archive.org/details/oevvredeladivers00samb) | downloaded, sampled | public domain by date; statements vary | reference for figurative ornament | `docs/catalog/renaissance_sources.md` |

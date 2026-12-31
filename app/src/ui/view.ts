@@ -806,7 +806,7 @@ uniform vec3 ringAt, ringNormal, ringFill, bare;
 uniform float decalOn;
 uniform sampler2D decalMap;
 uniform vec3 decalAt, decalU, decalV, decalN, decalPart; // (a spot, the across, up and face of the plane; the middle and radius of the part of the picture)
-uniform vec4 decalSize, decalStraight, decalBumps[${DECAL_BUMPS}]; // (mm to a unit, how wide a bell, opacity, soft edge)
+uniform vec4 decalSize, decalStraight, decalBumps[${DECAL_BUMPS}]; // (mm to a unit, how far a bump reaches, opacity, soft edge)
 uniform vec2 decalHalf;
 uniform int decalCount;
 varying vec3 n; varying vec3 place; varying vec3 faces; varying vec2 on; flat varying uvec2 mine;
@@ -835,7 +835,7 @@ void main() {
     vec2 q = vec2(dot(e, decalU), dot(e, decalV)) / decalSize.x;
     if (dot(faces, decalN) > -0.2 && abs(dot(e, decalN)) < 2.4 * decalSize.x) {
       vec2 f = vec2(decalStraight.x * q.x - decalStraight.y * q.y, decalStraight.y * q.x + decalStraight.x * q.y) + decalStraight.zw;
-      for (int i = 0; i < decalCount; i++) { vec2 d = q - decalBumps[i].xy; f += exp(-dot(d, d) / (decalSize.y * decalSize.y)) * decalBumps[i].zw; }
+      for (int i = 0; i < decalCount; i++) { vec2 d = q - decalBumps[i].xy; float r = min(1.0, length(d) / decalSize.y), k = (1.0 - r) * (1.0 - r); f += k * k * (4.0 * r + 1.0) * decalBumps[i].zw; }
       float far = length(f);
       if (far < 1.0) {
         vec2 on2 = decalPart.xy + f * decalPart.z;

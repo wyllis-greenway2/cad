@@ -130,3 +130,19 @@ Still open: Norse (no good carving book found), Japanese and Chinese woodcarving
 | Chinese furniture | sale catalogue, 1920 (much text) | `chinesefurniture00ande` |
 
 Norse and Asian are no longer empty. D. S. Dye's *Grammar of Chinese Lattice* (1937) is lending-only on Internet Archive: not taken.
+
+## Grotesques, caryatids and figures (2026-12-31)
+
+| Kind | Book | Id (`https://archive.org/details/<id>`) |
+|---|---|---|
+| Grotesques | Raphael's Loggia engravings, 1772 | `gri_33125008626158` |
+| Grotesques | *Vestigia delle terme di Tito*, 1776 | `gri_33125008626273` |
+| Grotesques | *Description des bains de Titus*, 1786 | `gri_33125008533149` |
+| Italian interiors | L. Gruner, fresco decorations and stuccoes, 1854 | `frescodecoration00grun` |
+| Ornament masters | D. Guilmard, *Les maîtres ornemanistes*, plate volume, 1880-81 | `lesmaitresornema02guiluoft` |
+| Caryatids, terms | H. Sambin, *La diversité des termes*, 1572 | `oevvredeladivers00samb` |
+| Animal terms | J. Boillot, *Livre de termes d'animaux*, about 1650 | `liuredetermesdan00boil` |
+| Allegories | C. Ripa, *Iconologia*, English edition, 1709 | `iconologiaormora00ripa` |
+| Figured vases | G. B. Piranesi, *Vasi, candelabri, cippi*, 1778 | `gri_33125011110869` |
+| Figured mantels | G. B. Piranesi, *Diverse maniere d'adornare i cammini*, 1769 | `gri_33125011183007` |
+| Carved detail | *Examples of Ornamental Sculpture in Architecture*, 1823 | `gri_33125010877245` |

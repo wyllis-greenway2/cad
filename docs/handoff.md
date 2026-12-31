@@ -13339,6 +13339,30 @@ Scan screens, the overnight plan (the owner: "Yes, run checks", for targeted bro
 
 ## Handoff 3612 — 2026-12-31
 
+`in_4082`: the lone teeth on the owner's handle are mostly drawing: rendering the saved mesh untouched with the hard-edge angle at 45 instead of 25 removes nearly all. Sculpting a mesh body now draws at 45 (`ROUGH_SHARP`); modelled bodies stay at 25. Also in Magic: `mend` (three-triangle corners taken away, diagonals turned), shallow bends rounded with Remove ridges off, spikes no longer read as thick. Simulated in Node: mesh closed, undo restores it exactly. **Not run in the page.** Crease lines on a mesh body will look softer; not tried. How the body is drawn after leaving Sculpt was not looked at. Typecheck and check_docs.
+
+## Handoff 3613 — 2026-12-31
+
+Eleven books on grotesques, caryatids and figure ornament made into sharp PDFs and sent in chat (`docs/catalog/renaissance_sources.md`);
+six Internet Archive hosts added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3614 — 2026-12-31
+
+`in_4085`: the last change left only the left button moving the card’s picture; middle and right drags move it again. That this is what was met is a reading, not reproduced. **Not run: typecheck only.**
+
+## Handoff 3615 — 2026-12-31
+
+`in_4086`: `prototypes/rimedge/` (Node, on an STL). The rim of the owner's mug comes out as a clean corner; run over the whole raw scan it damages the handle joins. Nothing in `app/` changed, nothing run in the page. Its README says what was learned. check_docs.
+
+## Handoff 3616 — 2026-12-31
+
+`in_4087`: the bend was a wide bell solved exactly, which small click errors turned into great swings (random pins with 6% error, 16 of them: pulled 1.17 radii far from any pin, 5% of places folded). Now a compact bump (Wendland), 2.5 times the usual pin spacing within 0.35..1 radius, a little slack at each pin: 0.03 and 0.31%. Run on the statue at 3, 6, 10, 14 pins before and after; typecheck clean. Pins that disagree with each other still twist the picture between them.
+
+## Handoff 3617 — 2026-12-31
+
+Brainstorm in chat on plans for things customers can make (`in_4088`); sources named from memory, not yet checked. Nothing decided or downloaded.
+**Run:** check_docs. **Not run:** no tests.
+
 Cross Impression after the owner's first try (`in_4082`).
 
 - Why "it keeps showing my two images": reading the pictures was labelled "Making the model" and ended with them still standing; reopening the tool then built at once. Now the label is "Reading the pictures", "Make 3D" is the footer button, and opening from the menu always waits for it.

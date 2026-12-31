@@ -831,7 +831,7 @@ function evenTriangles(m: SculptMesh, area: Set<number>, size: number, passes: n
 }
 
 /** How far round a point the Magic brush's patch looks, and the waves its Polish takes out, mm on a body about 108 across; a part thinner than `THIN` is read as a tube. */
-const MAGIC_REACH = 5, MAGIC_WAVE = 18, THIN = 16, SOFTEN = 0.8, TOWARD = 0.4, EASE = 3, ROUNDING = 0.7, LEVEL = Math.cos((15 * Math.PI) / 180);
+const MAGIC_REACH = 5, MAGIC_WAVE = 18, THIN = 16, SOFTEN = 0.8, TOWARD = 0.4, EASE = 3, ROUNDING = 0.7, TURN = ((15 * Math.PI) / 180) ** 2, KEPT = Math.cos((45 * Math.PI) / 180), LEVEL = Math.cos((15 * Math.PI) / 180);
 
 /**
  * The Magic brush: each corner of `share` is treated by what it is part of. A thin part (a handle) is laid on a tube (`tube.ts`); a thick one is drawn onto its smooth form and polished, both of which leave
@@ -889,12 +889,58 @@ function evenThin(m: SculptMesh, c: Point, radius: number, cap: number): void {
   }
   const before = new Set(area);
   evenTriangles(m, area, had.size, 1);
+  mend(m, area);
   for (const v of before) if (!area.has(v) || !m.vt[v]!.length) { had.thick.delete(v); had.laid.delete(v); }
   // (a corner just made is as thick as those round it: its own reading would be of a shape that has changed)
   for (const v of area) if (!before.has(v) && m.vt[v]!.length) {
     const round = neighbours(m, v).filter((o) => before.has(o));
     if (round.length) had.thick.set(v, round.reduce((sum, o) => sum + thickAt(m, o), 0) / round.length);
     had.laid.add(v);
+  }
+}
+
+/**
+ * The badly made triangles of a thin part under the brush put right, which the other brushes' handling leaves as they are because it takes anything sharp to be meant: a corner with only three triangles, a little
+ * pyramid, is taken away, and a side between two triangles is turned to the other diagonal where the surface then bends less there. Only the second can touch a ridge, and along one it makes the ridge run clean.
+ */
+function mend(m: SculptMesh, area: Set<number>): void {
+  for (const v of [...area]) {
+    if (m.vt[v]?.length !== 3 || rim(m, v)) continue;
+    const round = neighbours(m, v);
+    if (round.length !== 3 || round.some((u) => m.vt[u]!.length <= 3)) continue;
+    // (the one triangle that takes their place goes round the way they did: after x, y in the first comes z)
+    const next = new Map<number, number>();
+    for (const t of m.vt[v]!) { const c = corners(m, t), i = c.indexOf(v); next.set(c[(i + 1) % 3]!, c[(i + 2) % 3]!); }
+    const x = round[0]!, y = next.get(x), z = y === undefined ? undefined : next.get(y);
+    if (y === undefined || z === undefined || m.vt[x]!.some((t) => { const c = corners(m, t); return !c.includes(v) && c.includes(y) && c.includes(z); })) continue;
+    for (const t of m.vt[v]!.slice()) dropTri(m, t);
+    addTri(m, x, y, z);
+    m.freeV.push(v);
+    area.delete(v);
+  }
+  const normalOf = (x: number, y: number, z: number): Point => unit(cross(sub(pos(m, y), pos(m, x)), sub(pos(m, z), pos(m, x))));
+  const bend = (x: Point, y: Point): number => Math.acos(Math.max(-1, Math.min(1, dot(x, y)))) ** 2;
+  for (const a of area) for (const b of neighbours(m, a)) {
+    if (!area.has(b)) continue;
+    const both = m.vt[a]!.filter((t) => m.vt[b]!.includes(t));
+    if (both.length !== 2 || m.vt[a]!.length <= 3 || m.vt[b]!.length <= 3) continue;
+    const goes = (t: number): boolean => { const c = corners(m, t); return c[(c.indexOf(a) + 1) % 3] === b; };
+    const [first, second] = goes(both[0]!) ? [both[0]!, both[1]!] : [both[1]!, both[0]!];
+    const c = corners(m, first).find((u) => u !== a && u !== b)!, d = corners(m, second).find((u) => u !== a && u !== b)!;
+    if (c === d || m.vt[c]!.some((t) => corners(m, t).includes(d))) continue;
+    const n1 = triNormal(m, first), n2 = triNormal(m, second), was = bend(n1, n2);
+    if (was < TURN) continue;
+    // (what the four triangles beyond face, across a-c, c-b, b-d and d-a)
+    const beyond = ([[a, c], [c, b], [b, d], [d, a]] as const).map(([x, y]) => m.vt[x]!.find((t) => !both.includes(t) && m.vt[y]!.includes(t)));
+    if (beyond.some((t) => t === undefined)) continue;
+    const out = beyond.map((t) => triNormal(m, t!));
+    const one = normalOf(a, d, c), two = normalOf(d, b, c);
+    const before = was + bend(n1, out[0]!) + bend(n1, out[1]!) + bend(n2, out[2]!) + bend(n2, out[3]!);
+    const after = bend(one, two) + bend(one, out[0]!) + bend(two, out[1]!) + bend(two, out[2]!) + bend(one, out[3]!);
+    const whole = unit([n1[0] + n2[0], n1[1] + n2[1], n1[2] + n2[2]]);
+    if (after > 0.8 * before || dot(one, whole) < 0.3 || dot(two, whole) < 0.3) continue;
+    dropTri(m, first); dropTri(m, second);
+    addTri(m, a, d, c); addTri(m, d, b, c);
   }
 }
 
@@ -912,20 +958,20 @@ function ease(m: SculptMesh, c: Point, radius: number, strength: number, wipe: b
     });
     verts.forEach((v, i) => put(m, v, ...next[i]!));
   }
-  if (wipe) roundOff(m, verts, share);
+  roundOff(m, verts, share, wipe);
   verts.forEach((v, i) => { if (share[i]! > 0) had.laid.add(v); });
 }
 
 /**
- * A crease is rounded off (`wipe`): each corner on one is drawn toward the middle of its neighbours, the more the sharper it is. A shallow one that is left is drawn as teeth, sharp where it is a little over
- * the drawing's angle and soft where it is under.
+ * Bends are rounded off: each corner on one is drawn toward the middle of its neighbours, the more the sharper it is. A shallow one left as it is would be drawn as teeth, sharp where it is a little over
+ * the drawing's angle and soft where it is under. A real edge, sharper than that, is rounded only with `sharp`.
  */
-function roundOff(m: SculptMesh, verts: readonly number[], share: readonly number[]): void {
+function roundOff(m: SculptMesh, verts: readonly number[], share: readonly number[], sharp = true): void {
   for (let pass = 0; pass < 2; pass++) {
     const moves: [number, Point][] = [];
     verts.forEach((v, i) => {
-      const bent = Math.max(0, Math.min(1, (LEVEL - spreadAt(m, v)) / (LEVEL - CREASE)));
-      if (!bent || !share[i]) return;
+      const spread = spreadAt(m, v), bent = Math.max(0, Math.min(1, (LEVEL - spread) / (LEVEL - CREASE)));
+      if (!bent || !share[i] || (!sharp && spread < KEPT)) return;
       const p = pos(m, v), round = neighbours(m, v), mid: Point = [0, 0, 0];
       for (const o of round) { const q = pos(m, o); for (let k = 0; k < 3; k++) mid[k]! += q[k]! / round.length; }
       const by = ROUNDING * bent * share[i]!;
@@ -939,7 +985,15 @@ function roundOff(m: SculptMesh, verts: readonly number[], share: readonly numbe
 function thickAt(m: SculptMesh, v: number): number {
   const had = m.magicked!;
   let t = had.thick.get(v);
-  if (t === undefined) had.thick.set(v, (t = had.ask(pos(m, v), vertNormal(m, v))));
+  if (t === undefined) {
+    t = had.ask(pos(m, v), vertNormal(m, v));
+    // (on a little spike the way in misses the other side, and it reads as thick: then it goes by what the corners round it read)
+    if (t > THIN * had.u) {
+      const round = neighbours(m, v).map((u) => had.ask(pos(m, u), vertNormal(m, u))).sort((x, y) => x - y), middle = round[round.length >> 1]!;
+      if (middle < THIN * had.u) t = middle;
+    }
+    had.thick.set(v, t);
+  }
   return t;
 }
 

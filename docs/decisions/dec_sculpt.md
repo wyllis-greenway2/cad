@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669, in_3674, in_3676, in_3677, in_3680, in_3682, in_3719, in_3725, in_3729, in_3730, in_3995, in_4009, in_4012, in_4015, in_4020, in_4029, in_4043, in_4032, in_4054, in_4057, in_4061, in_4069, in_4070, in_4076, in_4081
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669, in_3674, in_3676, in_3677, in_3680, in_3682, in_3719, in_3725, in_3729, in_3730, in_3995, in_4009, in_4012, in_4015, in_4020, in_4029, in_4043, in_4032, in_4054, in_4057, in_4061, in_4069, in_4070, in_4076, in_4081, in_4082
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -135,3 +135,5 @@ In either brush tool, the first body the brush touches is the only one until Don
 
 Strokes are not replayed: the step keeps the finished triangles, so a long sculpt opens as fast as a short one. The price is that an edit
 to an earlier step does not change a body sculpted whole.
+
+**Teeth on a scan (`in_4082`):** while a mesh body is sculpted an edge is drawn hard only past 45 degrees (25 on a body modelled here), so a scan's shallow bends are not drawn as teeth. The Magic brush also takes away the little pyramids of a thin part, turns a diagonal where the surface then bends less, softens shallow bends with Remove ridges off as well, and reads a spike as being as thick as the corners round it.
