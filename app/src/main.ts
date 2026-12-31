@@ -137,6 +137,9 @@ import { createScanViews } from "./scanviews/start.ts";
 import { createDepthFrame } from "./scan3d/platform/depthframe.ts";
 import { scanMethod } from "./compiler/scansaved.ts";
 import { listScans, dropScan } from "./platform/scan-shelf.ts";
+import { createPaintBrush } from "./scan3d/ui/paintbrush.ts";
+import { createLineMarks } from "./scan3d/ui/linemarks.ts";
+import { findLines } from "./scan3d/compiler/lines.ts";
 import { readSharp } from "./scan3d/compiler/depth.ts";
 import { reliefOf as impressionRelief } from "./scan3d/compiler/relief.ts";
 import { NO_FILTERS } from "./scan3d/compiler/filters.ts";
@@ -1023,6 +1026,10 @@ const scanViews = createScanViews({
   project: (p) => { const r = host.getBoundingClientRect(), q = projector(state.cam, view.size().w, view.size().h).project(p); return [q[0] + r.left, q[1] + r.top]; },
   ray: (x, y) => { const r = host.getBoundingClientRect(); return projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top); },
   wait: (label) => spinner.begin(label, { delayMs: 0 }),
+  move: (positions) => { view.trialMove(positions); dirty = true; },
+  paintBrush: (say) => createPaintBrush(document.body, (el) => el instanceof HTMLCanvasElement && host.contains(el), say),
+  lineMarks: () => createLineMarks(document.body, (p) => { const r = host.getBoundingClientRect(), q = projector(state.cam, view.size().w, view.size().h).project(p); return [q[0] + r.left, q[1] + r.top]; }),
+  lines: (picture, box) => findLines(picture, box),
   depth: (picture) => readSharp((input) => viewsDepth.read(input), picture, 770),
   impress: (picture, { box, mask }, depth, { fine, boost, smooth, carved }) => {
     const [bx, by, bw, bh] = box, data = new Float32Array(bw * bh); // (Impression takes the reading of the object's box)
