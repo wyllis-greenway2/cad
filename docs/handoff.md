@@ -13429,3 +13429,7 @@ to the block it tears. The app is unchanged. Asked: whether to rebuild the metho
 ## Handoff 3626 — 2026-12-31
 
 `in_4098`: Magic smooth, Smooth form and Polish run on a thread (`interaction/sculptwork.ts`, `sculpt-worker.ts`, `sculpt-thread.ts`). In Node, with a stand-in thread copying messages: same mesh as on the page, undo/redo exact, whether it answers per stroke, late or never; a cancelled stroke is dropped. **Not run in a browser**, so the real worker has never started; not built with Vite. The Smooth form and Polish whole-body buttons still run on the page, and a first stroke copies the mesh across. Typecheck, check_docs.
+
+## Handoff 3627 — 2026-12-31
+
+Sculpt and paint (`in_4099`). The stuck circle: a turn of the view drew Sculpt’s disc again at the pointer’s last place after the tool was put down; `sculptRing` now draws nothing with an empty hand, and F does nothing then. The windows of settings (Sculpt, cage, paint) have a minimize button, and a press outside closes them; a press beside one no longer also puts the tool down. The tool button is dim with an empty hand. Other modes do not use the disc (paint’s ring already checked the hand). Typecheck, i18n, words; not tried in a browser.

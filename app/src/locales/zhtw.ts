@@ -7072,6 +7072,7 @@ export const ZHTW: Record<string, string> = {
   "Raised": "凸起",
   "This body has no faces a cage can take": "此實體沒有可做控制籠的面",
   "Brush strength: {0}%": "筆刷強度：{0}%",
+  "Minimize": "最小化",
   "Sizing the brush: move sideways, click to keep": "調整筆刷大小：左右移動，按一下確定",
   "Select faces of one body": "請選擇同一實體上的面",
   "Smooth cage": "平滑控制籠",

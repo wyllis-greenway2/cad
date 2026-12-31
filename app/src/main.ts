@@ -2736,7 +2736,7 @@ const sculptHand: Hand = {
   held: {
     holding: () => !sculptBar.choice.empty,
     icon: () => sculptBar.icon(),
-    over: (x, y) => !!sculptStroke || !!sculptSizing || !!sculptAt(x, y),
+    over: (x, y) => !!sculptStroke || !!sculptSizing || sculptBar.busy() || !!sculptAt(x, y), // (a press beside an open window closes it and no more)
     putDown: () => { sizingOff(); sculptBar.putDown(); sculptRingOff(); dirty = true; },
   },
   done: sculptDone,
@@ -3200,6 +3200,7 @@ function brushRadius(at: Vec3): number {
 }
 /** The brush's disc where the pointer is (and across the middle, when mirrored). */
 function sculptRing(x: number, y: number): void {
+  if (sculptBar.choice.empty) return sculptRingOff(); // (put down: a turn of the view asks for the disc again, and it must not come back where the pointer last was)
   sculptPointer = [x, y];
   const drawn = sculptJob!.still;
   const at = sculptAt(x, y);
@@ -3240,6 +3241,7 @@ function sculptDrag(x: number, y: number): void {
 function sculptInput(raw: RawInput): boolean {
   if (!sculptJob) return false;
   const listOpen = menu.open || ring.open;
+  if (raw.kind === "down") sculptBar.close(); // (a press on the view puts an open window away, whatever is in hand)
   if (sculptBar.choice.empty && !sculptStroke && raw.kind !== "key") return false; // (an empty hand only looks; its keys are still the mode's)
   // (Ctrl and the wheel size the brush. A trackpad's pinch also says Ctrl, with no key down: it goes on zooming)
   if (raw.kind === "key" && (raw.key === "Control" || raw.key === "Meta")) { sculptCtrl = raw.down; return false; }
@@ -3253,7 +3255,7 @@ function sculptInput(raw: RawInput): boolean {
   }
   if (raw.kind === "key") {
     if (!raw.down || listOpen) return false; // (an open list takes its own keys)
-    if (raw.key.toLowerCase() === "f" && !raw.mods.ctrl && !raw.mods.alt) { if (sculptSizing) sizingOff(); else if (sculptPointer && !sculptStroke) { sculptSizing = { x: sculptPointer[0], from: sculptBar.choice.size }; say(t(SIZING)); } }
+    if (raw.key.toLowerCase() === "f" && !raw.mods.ctrl && !raw.mods.alt) { if (sculptSizing) sizingOff(); else if (sculptPointer && !sculptStroke && !sculptBar.choice.empty) { sculptSizing = { x: sculptPointer[0], from: sculptBar.choice.size }; say(t(SIZING)); } }
     else if (!raw.mods.ctrl && !raw.mods.alt && ["+", "=", "-", "_"].includes(raw.key)) say(t("Brush strength: {0}%", sculptBar.strengthen(raw.key === "-" || raw.key === "_" ? -1 : 1)));
     else if (raw.mods.ctrl && (raw.key.toLowerCase() === "z" || raw.key.toLowerCase() === "y")) sculptStep(raw.key.toLowerCase() === "y" || raw.mods.shift ? "redo" : "undo");
     else return raw.key === "Delete" || raw.key === "Backspace";
@@ -3276,7 +3278,6 @@ function sculptInput(raw: RawInput): boolean {
     }
   }
   if (raw.kind === "down") {
-    sculptBar.close(); // (a press on the view puts an open list away, and brushes)
     if (sculptPress || listOpen || raw.button !== 0 || !sculptAt(raw.x, raw.y)) return false; // (with a list open, a press beside it closes it)
     const chosen = sculptBar.choice.brush;
     const grabbing = chosen === "grab" && !raw.mods.shift;

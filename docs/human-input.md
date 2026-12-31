@@ -17722,3 +17722,9 @@ After trying the brush with the two edge sliders.
 Answering the offer to run the brush off the page's main thread.
 
 > Move it off main thread
+
+## in_4099 — 2026-12-31 — directive
+
+How the hover circle came loose from the pointer, and the windows of tool settings.
+
+> Okay I found  the bugs that caused the earlier issue with the blue hover circle to get divorced from its cursor, so in sculpt mode, and maybe other modes possible that reuse the circle for operation with resized circles ( I know it happens in sculpt mode and maybe happens in other modes) if you have a sculpt tool like magic smooth, then you put away the tool with a right click and immediately start rotating the view with I believe left click or maybe also right click or both, then it divorces the blue circle from the cursor and it gets stuck on screen. Also there are a few other problems like for example if you are in sculpt mode there are little windows that open up for tool settings. For example if you click the paint brush logo, then if you click out in space it can appear to drop the tool, the icon and circle are gone, but I believe the tool is still in hand. Also we need a little minamize on those windows so it is easier to close then, and also just clicking outside it should close them too I think.

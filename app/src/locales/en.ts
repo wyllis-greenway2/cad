@@ -7072,6 +7072,7 @@ export const EN: readonly string[] = [
   "Raised",
   "This body has no faces a cage can take",
   "Brush strength: {0}%",
+  "Minimize",
   "Sizing the brush: move sideways, click to keep",
   "Select faces of one body",
   "Smooth cage",

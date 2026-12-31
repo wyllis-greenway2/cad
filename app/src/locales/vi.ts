@@ -7072,6 +7072,7 @@ export const VI: Record<string, string> = {
   "Raised": "Đắp nổi",
   "This body has no faces a cage can take": "Khối này không có mặt nào làm lồng được",
   "Brush strength: {0}%": "Lực cọ: {0}%",
+  "Minimize": "Thu nhỏ",
   "Sizing the brush: move sideways, click to keep": "Cỡ cọ: di chuyển ngang, nhấp để giữ",
   "Select faces of one body": "Chọn các mặt của một khối",
   "Smooth cage": "Lồng mịn",

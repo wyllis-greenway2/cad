@@ -7072,6 +7072,7 @@ export const PT: Record<string, string> = {
   "Raised": "Em relevo",
   "This body has no faces a cage can take": "Este corpo não tem faces para uma gaiola",
   "Brush strength: {0}%": "Força do pincel: {0}%",
+  "Minimize": "Minimizar",
   "Sizing the brush: move sideways, click to keep": "Tamanho do pincel: mova de lado, clique para manter",
   "Select faces of one body": "Selecione faces de um só corpo",
   "Smooth cage": "Gaiola suave",

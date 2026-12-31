@@ -7072,6 +7072,7 @@ export const SV: Record<string, string> = {
   "Raised": "Upphöjd",
   "This body has no faces a cage can take": "Kroppen har inga ytor för en bur",
   "Brush strength: {0}%": "Penselstyrka: {0} %",
+  "Minimize": "Minimera",
   "Sizing the brush: move sideways, click to keep": "Penselstorlek: flytta i sidled, klicka för att behålla",
   "Select faces of one body": "Markera ytor på en och samma kropp",
   "Smooth cage": "Slät bur",

@@ -7072,6 +7072,7 @@ export const PL: Record<string, string> = {
   "Raised": "Wypukła",
   "This body has no faces a cage can take": "Ta bryła nie ma ścian dla klatki",
   "Brush strength: {0}%": "Siła pędzla: {0}%",
+  "Minimize": "Minimalizuj",
   "Sizing the brush: move sideways, click to keep": "Rozmiar pędzla: przesuń w bok, kliknij, aby zachować",
   "Select faces of one body": "Wybierz ściany jednej bryły",
   "Smooth cage": "Gładka klatka",

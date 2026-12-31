@@ -7072,6 +7072,7 @@ export const FI: Record<string, string> = {
   "Raised": "Koholla",
   "This body has no faces a cage can take": "Tässä kappaleessa ei ole häkkiin sopivia pintoja",
   "Brush strength: {0}%": "Siveltimen voimakkuus: {0} %",
+  "Minimize": "Pienennä",
   "Sizing the brush: move sideways, click to keep": "Siveltimen koko: liikuta sivulle, napsauta hyväksyäksesi",
   "Select faces of one body": "Valitse saman kappaleen pintoja",
   "Smooth cage": "Sileä häkki",

@@ -7072,6 +7072,7 @@ export const FR: Record<string, string> = {
   "Raised": "En relief",
   "This body has no faces a cage can take": "Ce corps n’a aucune face pour une cage",
   "Brush strength: {0}%": "Force du pinceau : {0} %",
+  "Minimize": "Réduire",
   "Sizing the brush: move sideways, click to keep": "Taille du pinceau : bougez latéralement, cliquez pour valider",
   "Select faces of one body": "Sélectionnez des faces d’un seul corps",
   "Smooth cage": "Cage lisse",

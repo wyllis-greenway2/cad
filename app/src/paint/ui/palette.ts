@@ -1,6 +1,6 @@
 // The paint tool's controls (`dec_spray_paint`), laid out as Sculpt's are (`ui/sculptbar.ts`): round buttons in the operation bar, each opening a card above it. The tool, the brush's settings,
 // the colour (with the ones used before, stickers among them), the picture to copy from, and a switch that lets the shape show through the paint.
-import { BAR_BTN, cardCss, onPress, roundButton, textButton } from "../../ui/look.ts";
+import { BAR_BTN, cardCss, onPress, roundButton, textButton, toolWindows } from "../../ui/look.ts";
 import { iconSvg } from "../../ui/icons.ts";
 import { C, LAYER, SHADOW, SPACE, fontOf } from "../../shared/style.ts";
 import { createViewer } from "./picture.ts";
@@ -175,6 +175,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
   exit.style.display = "none"; exit.style.flex = "none"; exit.style.whiteSpace = "nowrap";
   onPress(exit, () => say.exit());
   const buttons = [toolButton, brushButton, colourButton, seeButton];
+  toolWindows(panels, [toolButton, brushButton, colourButton], () => open(null));
 
   /** What the circle holds, `r` of the picture's own pixels round `x, y`: a sticker in hand, or the colour there. */
   function take(from: HTMLCanvasElement, x: number, y: number, r: number, as: "sticker" | "pick"): void {
@@ -215,6 +216,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     if (toolButton.dataset.tool !== tool.id) { toolButton.dataset.tool = tool.id; toolButton.innerHTML = iconSvg(tool.icon); toolButton.title = tool.name; }
     for (const x of tools) lit(x.b, !choice.empty && x.id === choice.tool);
     lit(toolButton, opened(toolPanel)); lit(brushButton, opened(brushPanel)); lit(colourButton, opened(colourPanel)); lit(seeButton, choice.see);
+    toolButton.style.opacity = choice.empty ? "0.45" : "1"; // (dim with an empty hand)
     details.forEach((b, level) => lit(b, level === choice.detail));
     colourNow.style.background = hex(choice.colour);
     own.value = hex(choice.colour);

@@ -7072,6 +7072,7 @@ export const CS: Record<string, string> = {
   "Raised": "Vystouplá",
   "This body has no faces a cage can take": "Toto těleso nemá plochy vhodné pro klec",
   "Brush strength: {0}%": "Síla štětce: {0} %",
+  "Minimize": "Minimalizovat",
   "Sizing the brush: move sideways, click to keep": "Velikost štětce: pohybujte do stran, kliknutím potvrďte",
   "Select faces of one body": "Vyberte plochy jednoho tělesa",
   "Smooth cage": "Hladká klec",

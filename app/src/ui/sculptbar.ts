@@ -1,7 +1,7 @@
 // The controls of the Sculpt tool (`dec_sculpt`): three round buttons in the operation bar at the bottom, beside its cross and its apply button. The tool button opens the brushes to choose from, the paint brush opens the brush's
 // settings (sliders), and the triangle shows the triangles. The view itself is brushed (`main.ts`); how far the brush reaches is the teal disc on the surface (`view.ts`). Undo and Redo are the app's own.
 import { PROTECT, SOFT, type FitChoice } from "../math/sculptmesh.ts";
-import { BAR_BTN, cardCss, choiceRow, onPress, roundButton, textButton } from "./look.ts";
+import { BAR_BTN, cardCss, choiceRow, onPress, roundButton, textButton, toolWindows } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { C, LAYER, SHADOW, SPACE, fontOf } from "../shared/style.ts";
 import { settings } from "../shared/settings.ts";
@@ -83,6 +83,8 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
   const exit = textButton("Exit sculpt", {});
   exit.style.display = "none"; exit.style.flex = "none"; exit.style.whiteSpace = "nowrap";
   onPress(exit, () => say.exit());
+
+  toolWindows([tools, set], [toolButton, setButton], () => open(null));
 
   const lit = (el: HTMLElement, on: boolean): void => { el.setAttribute("aria-pressed", String(on)); el.style.outline = on ? `2px solid ${C.teal}` : "none"; };
 
@@ -209,6 +211,7 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     fitRows.style.display = choice.brush === "fit" ? "flex" : "none";
     formRows.style.display = choice.brush === "form" ? "flex" : "none";
     polishRows.style.display = choice.brush === "polish" ? "flex" : "none";
+    toolButton.style.opacity = choice.empty ? "0.45" : "1"; // (dim with an empty hand: its picture is still the last brush's)
     drawShapes();
     const edged = choice.brush === "magic" || choice.brush === "form" || choice.brush === "polish";
     protect.parentElement!.style.display = edged ? "flex" : "none";
@@ -272,6 +275,8 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
       return to;
     },
     /** puts an open list away; whether one was open */
+    /** a window of settings is open */
+    busy: (): boolean => opened(tools) || opened(set),
     close(): boolean { const was = opened(tools) || opened(set); if (was) open(null); return was; },
     /** the triangles there are; `true` the first time the limit is met */
     counted(n: { triangles: number; most: number; full: boolean }): boolean {

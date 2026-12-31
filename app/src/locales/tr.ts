@@ -7072,6 +7072,7 @@ export const TR: Record<string, string> = {
   "Raised": "Kabartma",
   "This body has no faces a cage can take": "Bu gövdede kafese uygun yüzey yok",
   "Brush strength: {0}%": "Fırça gücü: %{0}",
+  "Minimize": "Simge durumuna küçült",
   "Sizing the brush: move sideways, click to keep": "Fırça boyutu: yana hareket ettirin, onaylamak için tıklayın",
   "Select faces of one body": "Tek bir gövdenin yüzeylerini seçin",
   "Smooth cage": "Pürüzsüz kafes",

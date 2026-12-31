@@ -7072,6 +7072,7 @@ export const ZH: Record<string, string> = {
   "Raised": "凸起",
   "This body has no faces a cage can take": "该实体没有可做控制笼的面",
   "Brush strength: {0}%": "笔刷强度：{0}%",
+  "Minimize": "最小化",
   "Sizing the brush: move sideways, click to keep": "调整笔刷大小：左右移动，单击确定",
   "Select faces of one body": "请选择同一实体上的面",
   "Smooth cage": "平滑控制笼",
