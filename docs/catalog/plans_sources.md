@@ -23,6 +23,7 @@ Library of Congress marks "no known restrictions" for US government images. This
 | Furniture and workshop | box furniture 1915; The American Boys' Workshop 1914; mission furniture parts 1 and 3 (re-typeset copies) | |
 | Scroll sawing and lettering | Sorrento designs 1877 (silhouette patterns); ornamental alphabets 1862 | the fretwork books are mostly method, few patterns |
 | Carriages and water wheels | Coach-makers' handbook 1875; Fitz water wheel catalog 1928 | |
+| Sundials | | Ye Sundial Booke 1914: drawings of sundials with mottoes, no plans |
 
 Left out after looking: *The Bird House Man* (a novel) and *Automata Old and New* (a lecture, no plans).
 
