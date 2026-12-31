@@ -13244,3 +13244,7 @@ Scan to Impression’s preview smeared shading across sharp edges (`in_4059`): `
 
 `in_4060`: **Scan Part** now opens a full screen of four cards (`app/src/ui/scanstart.ts`, pictures in `ui/scancards/`, `dec_scan_menu`); the small list and `ui/scanart.ts` are gone. Typecheck, i18n and words pass;
 **not opened in a browser**. `check_layers` still reports `shared/memory.ts` and `ui/sculptbar.ts`, neither touched here. Not built: the "Your scans" list (`q_scan_unified`).
+
+## Handoff 3592 — 2026-12-31
+
+`in_4061`: the Magic brush made faster: it works every half radius of a drag, a patch whose triangles all face one way skips the two-sides test and facings are worked out once a dab, and the thickness grid uses number keys. Timed in Node on a drag over the owner's scan, per touch: 27 to 12 ms (8 mm brush), 55 to 16 (14 mm), 135 to 39 (22 mm). **Not run in the page.** Typecheck and check_docs.

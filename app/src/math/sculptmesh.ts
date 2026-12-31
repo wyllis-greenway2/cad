@@ -45,7 +45,7 @@ export interface SculptMesh {
   /** where the corners the polish stroke being made has moved stood when it began */
   polished?: Map<number, Point>;
   /** how thick the part is at each corner the magic stroke being made has read, what that is read with, and the corners it has laid on a tube */
-  magicked?: { u: number; ask: (from: Point, out: Point) => number; thick: Map<number, number>; laid: Set<number> };
+  magicked?: { u: number; ask: (from: Point, out: Point) => number; thick: Map<number, number>; laid: Set<number>; at: Point[] };
   /** why the last ridge or rebuild stroke did nothing */
   unridged?: "short" | "nosides" | "wide";
   /** where each side of the pinch stroke being made touched last */
@@ -667,6 +667,9 @@ export function smoothForm(m: SculptMesh, share: ReadonlyMap<number, number>, re
   const next = (v: number): number[] => { let n = joined.get(v); if (!n) joined.set(v, (n = neighbours(m, v))); return n; };
   const way = (v: number): Point => { let n = ways.get(v); if (!n) ways.set(v, (n = vertNormal(m, v))); return n; };
   const moves: [number, Point][] = [];
+  // (nothing moves until all are read, so a triangle's facing is worked out once)
+  const faces = new Map<number, Point>();
+  const faced = (t: number): Point => { let n = faces.get(t); if (!n) faces.set(t, (n = triNormal(m, t))); return n; };
   for (const [v, by] of share) {
     if (by <= 0 || !m.vt[v]!.length || rim(m, v)) continue;
     const at = pos(m, v), own = way(v), patch = [v], seen = new Set(patch);
@@ -676,10 +679,10 @@ export function smoothForm(m: SculptMesh, share: ReadonlyMap<number, number>, re
       if (dot(way(u), own) > 0.2) patch.push(u); // (not the far side of a thin wall)
     }
     const step = Math.max(1, Math.floor(patch.length / PATCH)), some = patch.filter((_, i) => i % step === 0);
-    const sides = edgeUnder(m, [...new Set(some.flatMap((u) => m.vt[u]!))]);
+    const sides = edgeUnder(m, [...new Set(some.flatMap((u) => m.vt[u]!))], faced);
     let mine = some, face: Point | null = null;
     if (sides) {
-      const onSide = (u: number, s: Point): boolean => m.vt[u]!.every((t) => dot(triNormal(m, t), s) > OWN_SIDE);
+      const onSide = (u: number, s: Point): boolean => m.vt[u]!.every((t) => dot(faced(t), s) > OWN_SIDE);
       face = sides.find((s) => onSide(v, s)) ?? null;
       if (!face) continue; // (on the edge itself: left where it is)
       const s = face;
@@ -832,7 +835,11 @@ const MAGIC_REACH = 5, MAGIC_WAVE = 18, THIN = 16;
  * sharp edges, a rim, as they are. In between, a share of each.
  */
 export function magic(m: SculptMesh, share: ReadonlyMap<number, number>, c: Point, radius: number, strength: number): void {
-  const had = (m.magicked ??= ((u) => ({ u, ask: thicknessOf(m.P, m.T, u), thick: new Map<number, number>(), laid: new Set<number>() }))(measure(m.P)));
+  const had = (m.magicked ??= ((u) => ({ u, ask: thicknessOf(m.P, m.T, u), thick: new Map<number, number>(), laid: new Set<number>(), at: [] as Point[] }))(measure(m.P)));
+  // (its work is heavy and reaches the whole brush, so a touch next to one of the last few is passed over; a mirrored touch counts as its own)
+  if (had.at.some((p) => length(sub(p, c)) < 0.5 * radius)) return;
+  had.at.push(c);
+  if (had.at.length > 4) had.at.shift();
   const thick = new Map<number, number>();
   let slim = false;
   for (const [v, by] of share) {
@@ -1065,15 +1072,18 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
 /** How far the surface may turn from the touched place and still be fitted with it. */
 const ROUND_BEND = Math.cos((50 * Math.PI) / 180), ALONG = Math.cos((37 * Math.PI) / 180);
 
+const ONE_SIDE = Math.cos((27 * Math.PI) / 180);
 const OWN_SIDE = Math.cos((30 * Math.PI) / 180);
 
 /**
  * Whether the triangles are two faces meeting at a sharp edge: the ways they face then gather round two directions well apart with little between, where a round surface faces every way from one to the other.
  * Answers with the two directions, or null.
  */
-function edgeUnder(m: SculptMesh, tris: readonly number[]): [Point, Point] | null {
+function edgeUnder(m: SculptMesh, tris: readonly number[], faced?: (t: number) => Point): [Point, Point] | null {
   if (tris.length < 8) return null;
-  const facing = tris.map((t) => triNormal(m, t));
+  const facing = tris.map(faced ?? ((t) => triNormal(m, t)));
+  // (all within half of the angle below of the first: no two of them can be that far apart, so there are no two sides, and most patches end here)
+  if (facing.every((n) => dot(n, facing[0]!) > ONE_SIDE)) return null;
   const area = tris.map((t) => { const [a, b, d] = corners(m, t); return length(cross(sub(pos(m, b), pos(m, a)), sub(pos(m, d), pos(m, a)))); });
   const total = area.reduce((x, y) => x + y, 0);
   const furthest = (from: Point): Point => facing.reduce((best, n) => (dot(n, from) < dot(best, from) ? n : best), facing[0]!);

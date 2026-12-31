@@ -17520,3 +17520,8 @@ With two screenshots and the source picture: the preview in Scan to Impression i
 After the scan cards, asked whether to build the scan start screen with them.
 
 > Build the start screen
+
+## in_4061 — 2026-12-31 — question
+After trying the Magic brush with the tube fit.
+
+> okay the magic tool is really slow, is there anything we can do to speed it up?
