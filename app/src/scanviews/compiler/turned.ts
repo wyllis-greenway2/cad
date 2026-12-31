@@ -20,23 +20,50 @@ const median = (list: number[]): number => list.slice().sort((p, q) => p - q)[li
 /** The rings of a turned part, top to foot, one for each row of the front picture; null: it is not one (another outline from the side, more
  *  than one stretch in a row, or not mirror alike). */
 export function ringsOf({ front, side, height, flip }: Pick<Job, "front" | "side" | "height" | "flip">): Ring[] | null {
+  // (with no depth reading of either, as from a line drawing, the two outlines are all there is to say: rings say it best, alike or not)
+  const drawn = !front.near && !side.near;
   const f = rows(front), s = rows(side), sf = height / front.h, ss = height / side.h, depth = side.w * ss, width = front.w * sf;
   const at = f.map((_, i) => s[Math.min(side.h - 1, Math.floor(((i + 0.5) * side.h) / front.h))]!);
   const widest = Math.max(...f.map((row) => row.r)) * sf, cx = median(f.map((row) => row.c * sf)), cy = median(at.map((row) => row.c * ss));
   const slack = Math.max(0.06 * widest, 2.5 * sf);
   const fits = f.filter((row, i) => {
     const other = at[i]!;
-    return row.runs === 1 && other.runs === 1 && Math.abs(row.r * sf - other.r * ss) <= slack && Math.abs(row.c * sf - cx) <= slack && Math.abs(other.c * ss - cy) <= slack;
+    return row.runs === 1 && other.runs === 1 && (drawn || (Math.abs(row.r * sf - other.r * ss) <= slack && Math.abs(row.c * sf - cx) <= slack && Math.abs(other.c * ss - cy) <= slack));
   }).length;
   if (fits < 0.93 * front.h) return null;
   const rings: Ring[] = f.map((row, i) => {
     const other = at[i]!, y = other.c * ss;
     return { z: height - (i + 0.5) * (height / front.h), x: row.c * sf - width / 2, y: flip ? depth - y : y, a: row.r * sf, b: other.r * ss, square: false };
   }).filter((ring) => ring.a > 0 && ring.b > 0);
+  // (the last few rows of an outline are often ragged: a corner of a few pixels, a stub of a line)
+  const whole = (r: Ring, q: Ring): boolean => r.a > 0.93 * q.a && r.b > 0.93 * q.b && Math.abs(r.x - q.x) < 0.04 * widest + sf;
+  for (const end of [0, 1]) {
+    const list = end ? rings.reverse() : rings, deep = Math.min(8, list.length >> 3);
+    let cut = 0;
+    while (cut < deep && !whole(list[cut]!, list[deep]!)) cut++;
+    if (cut < deep) list.splice(0, cut);
+    if (end) rings.reverse();
+  }
   if (rings.length < 8) return null;
   rings[0]!.z = height; rings.at(-1)!.z = 0;
-  squared(rings, height, widest);
+  // (a drawing all in straight uprights is of blocks: square all the way)
+  if (drawn && straight(rings, height)) for (const ring of rings) ring.square = true;
+  else squared(rings, height, widest);
   return rings;
+}
+
+/** Whether the rings are a few straight stretches and nothing else, each at least a twentieth of the height, and not all of one width or
+ *  several: no slope and no curve anywhere. */
+function straight(rings: Ring[], height: number): boolean {
+  let covered = 0, from = 0;
+  for (let i = 1; i <= rings.length; i++) {
+    const a = rings[from]!, b = rings[i];
+    if (b && Math.abs(b.a - a.a) < 0.015 * a.a + 0.3 && Math.abs(b.b - a.b) < 0.015 * a.b + 0.3) continue;
+    const long = a.z - rings[i - 1]!.z;
+    if (long >= 0.05 * height) covered += long;
+    from = i;
+  }
+  return covered > 0.96 * height;
 }
 
 /** The square blocks a leg or a baluster begins and ends with: a straight, wide stretch at an end that stops in a sharp shoulder. A part that
@@ -44,7 +71,8 @@ export function ringsOf({ front, side, height, flip }: Pick<Job, "front" | "side
 function squared(rings: Ring[], height: number, widest: number): void {
   const n = rings.length, blocks: [number, number][] = [];
   for (const [from, step] of [[0, 1], [n - 1, -1]] as const) {
-    const near = from + step * Math.max(2, Math.round(n / 100)), wide = rings[near]!.a;
+    // (a little way in: a block's end is often rounded or chamfered)
+    const near = from + step * Math.max(2, Math.round(n / 16)), wide = rings[near]!.a;
     if (wide < 0.8 * widest) continue;
     let end = near;
     while (rings[end + step] && Math.abs(rings[end + step]!.a - wide) < 0.025 * wide) end += step;
@@ -53,8 +81,9 @@ function squared(rings: Ring[], height: number, widest: number): void {
     blocks.push(step > 0 ? [from, end] : [end, from]);
   }
   for (const [a, b] of blocks) {
-    const wa = median(rings.slice(a, b + 1).map((r) => r.a)), wb = median(rings.slice(a, b + 1).map((r) => r.b));
-    for (let i = a; i <= b; i++) Object.assign(rings[i]!, { square: true, a: wa, b: wb });
+    const block = rings.slice(a, b + 1), mid = (k: "a" | "b" | "x" | "y"): number => median(block.map((r) => r[k]));
+    const [wa, wb, x, y] = [mid("a"), mid("b"), mid("x"), mid("y")];
+    for (const ring of block) Object.assign(ring, { square: true, a: wa, b: wb, x, y });
   }
 }
 

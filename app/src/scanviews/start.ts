@@ -9,7 +9,7 @@ import { putScan } from "../interaction/scanstep.ts";
 import { packScan, unpackScan, bytesOfDataUrl, newScanId } from "../compiler/scansaved.ts";
 import { keepScan, thumbOf } from "../platform/scan-shelf.ts";
 import { stlBytes } from "../compiler/stl.ts";
-import { objectIn, cutOut, drawingIn, nearOf, finerOf, type Shape, type Pixels, type Heights, type Pressed } from "./compiler/cut.ts";
+import { objectIn, drawingIn, nearOf, finerOf, type Shape, type Pixels, type Heights, type Pressed } from "./compiler/cut.ts";
 import type { Job, Made, View } from "./compiler/solid.ts";
 import type { Reply } from "./worker.ts";
 import { WHOLE, turnedSize, turnedDepth, within, standOf, placeOn, onStand, type Crop, type Stand } from "./compiler/setup.ts";
@@ -322,7 +322,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
 
   /** The object found in a picture again. */
   function cut(h: Held): void {
-    const found = h.drawing ? cutOut(h.shown, h.tolerance, false) : objectIn(h.shown, h.depth ? turnedDepth(h.depth, h.turn) : null, h.tolerance);
+    const found = h.drawing ? drawingIn(h.shown, h.tolerance) : objectIn(h.shown, h.depth ? turnedDepth(h.depth, h.turn) : null, h.tolerance);
     h.shape = found && within(found, h.crop, h.shown.w, h.shown.h); delete h.surface;
   }
   /** The picture turned as it is set, and its object found in it. */

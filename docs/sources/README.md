@@ -778,3 +778,12 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
 | Internet Archive: eleven books, 1572-1881, page images (https://archive.org/details/oevvredeladivers00samb) | downloaded, sampled | public domain by date; statements vary | reference for figurative ornament | `docs/catalog/renaissance_sources.md` |
+
+## Test pictures for Cross Impression (`dec_scan_views`, 2026-12-31; files not kept in the repository)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Nye, *Furniture Designing and Draughting*, 1900, Library of Congress (https://www.loc.gov/item/01003358/) | read (page images) | public domain (LOC digitized books) | test drawings: a cabriole leg in front and side elevation, a turned table leg | `dec_scan_views` |
+| *Essentials of Mechanical Drawing*, Library of Congress (https://www.loc.gov/item/17014700/) | read (page image) | public domain by date; its rights line not read | test drawing: a tee joint in three views | `dec_scan_views` |
+| HABS MA-614 (https://www.loc.gov/item/ma0428/) and HAER AL-29 (https://www.loc.gov/item/al0964/), Library of Congress | read (sheets) | no known restrictions on US Government images | test drawings: a turned newel; a statue front and back | `dec_scan_views` |
+| Cleveland Museum of Art open access photographs (https://clevelandart.org/art/1964.90, 1960.56, 1976.5, 1996.28, 1917.998, 1975.103.1) | read (images) | CC0 | test photos of statues and a carved leg from several sides | `dec_scan_views` |
