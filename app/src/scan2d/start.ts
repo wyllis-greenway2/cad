@@ -1,7 +1,6 @@
 // The 2D scan system's wiring (`dec_scan_part`): the one thing the app calls. It may use every layer, as `main.ts` does.
 import { t } from "../shared/i18n.ts";
 import { typedLength, lengthTypedText } from "../shared/units.ts";
-import { webFiles } from "../platform/web-files.ts";
 import type { Session } from "../interaction/session.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox, type PatternSeen } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "../platform/photo.ts";
@@ -21,12 +20,12 @@ const FINE_SIDE = 1600;
 /** A scan as "Your scans" keeps it (`dec_scan_reopen`): the picture and every setting; the width in mm. */
 interface Saved { v: 1; id: string; photo: string; as: ScanAs; level: number; /** false: the camera's slant is left as photographed (absent in scans kept before) */ tilt?: boolean; sheet?: Sheet | null; detail: number; dark: number; area: ScanBox | null; erased: { x: number; y: number; r: number }[]; removed: number[]; patterns: PatternSettings | null; width: number }
 
-export function createScan2d(host: Scan2dHost): { open(): void; /** a scan from "Your scans" */ again(text: string): Promise<void> } {
+export function createScan2d(host: Scan2dHost): { open(): void; /** the screen is up */ readonly active: boolean; /** a picture dropped on the page */ drop(file: File): void; /** a scan from "Your scans" */ again(text: string): Promise<void> } {
   // Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the page is, so the screen comes back as it was left
   const scan: { photo: Photo | null; result: ScanResult | LineResult | RepeatResult | null; /** the copies of a repeated shape left out by hand */ removed: number[]; as: ScanAs; level: number; tilt: boolean; sheet: Sheet | null; /** a scan opened again keeps the length it was made with */ ownLength: boolean; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean; /** patterns asked for in line art: which are used and how far (`dec_scan_compose`) */ patterns: PatternSettings | null } = { photo: null, result: null, removed: [], as: "part", level: 1, tilt: true, sheet: null, ownLength: false, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false, patterns: null };
   const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
   /** the name in "Your scans" of the one opened again, and what was on the screen before it */
-  let scanId: string | null = null, parked: typeof scan | null = null;
+  let scanId: string | null = null, parked: typeof scan | null = null, showing = false;
   const SCAN_HELP = "A flat part on a plain background, shot from above.";
   const FAINT_HELP = "The part is close in colour to what it lies on. Try a sheet of a very different colour.";
   const SHEET_HELP = "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.";
@@ -67,7 +66,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** a scan from 
     scanPanel.show(scanShown());
   }
   const scanPanel = createScanPanel(document.body, CLEANUPS, {
-    choose: () => void scanChoose(),
+    take: (file) => void scanTake(file),
     as: (what) => { scan.as = what; scan.patterns = null; scanTrace(); },
     find: () => { scan.patterns = { on: null, perfect: 60, strict: 45 }; scanAgain(); },
     pattern: (i, on) => { const seen = patternsOf(); if (!scan.patterns || !seen) return; scan.patterns = { ...scan.patterns, on: seen.map((p, k) => (k === i ? on : p.on)) }; scanAgain(); },
@@ -93,6 +92,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** a scan from 
   /** The screen shut; after a scan opened again, what was there before comes back. */
   function shut(): void {
     scanPanel.close();
+    showing = false;
     scanId = null;
     if (parked) { Object.assign(scan, parked, { busy: false }); parked = null; }
   }
@@ -108,14 +108,14 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** a scan from 
     scanTrace();
   }
   function scanOpen(): void {
+    showing = true;
     scan.note = scan.busy ? "Tracing the photo…" : scanHelp();
     scanPanel.open(scan.level, scan.detail, scan.dark, scan.width || lengthTypedText(100));
     scanPanel.show(scanShown());
   }
-  async function scanChoose(): Promise<void> {
-    const file = await webFiles.pick("image/*");
-    if (!file) return;
-    const photo = await readPhoto(file.bytes, FINE_SIDE);
+  async function scanTake(file: File): Promise<void> {
+    const photo = await readPhoto(new Uint8Array(await file.arrayBuffer()), FINE_SIDE);
+    if (!showing) return;
     if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
     Object.assign(scan, { photo, result: null, tilt: true, ownLength: false, erased: [], removed: [], area: null, patterns: null });
     scanTrace();
@@ -147,5 +147,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** a scan from 
     void keepScan({ id, method: "sketch", at: Date.now(), thumb: thumbOf(picture), scan: packScan(saved) });
     shut();
   }
-  return { open: () => { if (parked) shut(); scanOpen(); }, again };
+  return {
+    get active() { return showing; },
+    drop: (file) => void scanTake(file), open: () => { if (parked) shut(); scanOpen(); }, again };
 }

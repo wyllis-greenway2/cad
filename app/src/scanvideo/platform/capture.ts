@@ -98,6 +98,24 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
   return { camera };
 }
 
+/** A small picture from a video file, for the list of scans; null: the browser cannot read it. */
+export function firstPicture(file: Blob): Promise<Blob | null> {
+  return new Promise((done) => {
+    const video = document.createElement("video"), url = URL.createObjectURL(file);
+    const end = (picture: Blob | null): void => { clearTimeout(late); URL.revokeObjectURL(url); done(picture); };
+    const late = setTimeout(() => end(null), 5000);
+    video.muted = true; video.playsInline = true; video.preload = "auto";
+    video.onerror = () => end(null);
+    video.onloadeddata = () => {
+      const c = document.createElement("canvas"), k = 240 / Math.max(1, video.videoWidth, video.videoHeight);
+      c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k);
+      c.getContext("2d")!.drawImage(video, 0, 0, c.width, c.height);
+      c.toBlob(end, "image/jpeg", 0.7);
+    };
+    video.src = url;
+  });
+}
+
 export interface ScanRecord { id: string; state: "waiting" | "working" | "done" | "failed" | "stopped" | "unknown"; step: number; steps: number; why: string; scale: number; picture: boolean; /** a rough model is there to be looked at */ preview: boolean }
 
 export const newScanId = (): string => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");

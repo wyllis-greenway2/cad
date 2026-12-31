@@ -93,8 +93,15 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   /** counts up at each change: an answer for an older one is not taken */
   let job = 0, sent = 0, worker: Worker | null = null, done: (() => void) | null = null, reading: Promise<unknown> = Promise.resolve();
 
+  /** A picture dropped or uploaded takes the first empty place. */
+  function addOne(file: File): void {
+    const which = WHICH.find((w) => !held[w]);
+    if (which) void file.arrayBuffer().then((b) => take(which, new Uint8Array(b)));
+  }
+
   const panel = createViewsPanel(document.body, {
     choose: (which) => void webFiles.pick("image/*").then((file) => (file ? take(which, file.bytes) : undefined)),
+    upload: (file) => addOne(file),
     remove: (which) => { held[which] = null; changed = true; if (chosen === which) chosen = WHICH.find((w) => held[w]) ?? null; if (!held.front || !held.side) setup = true; build(); look(); },
     pick: (which) => { if (!held[which]) return; const enter = !setup || chosen !== which; setup = true; chosen = which; show(); if (enter) look(); },
     make: () => { setup = false; chosen = null; part = null; build(); },
@@ -578,11 +585,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     close,
     edit,
     again: (scan) => reopen(scan, null),
-    drop: (file) => {
-      // (a dropped picture takes the first empty place)
-      const which = WHICH.find((w) => !held[w]);
-      if (which) void file.arrayBuffer().then((b) => take(which, new Uint8Array(b)));
-    },
+    drop: addOne,
     frame,
     box() {
       if (setup || !part) return null;

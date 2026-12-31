@@ -1,6 +1,7 @@
 // The window of Views to 3D model (`dec_scan_views`): six places for pictures, the size and two dials, beside the world view where the solid
 // is drawn. It shows what it is told and says what the person did.
 import { textButton, guardOpenClicks } from "../../ui/look.ts";
+import { createUploadBox } from "../../ui/uploadbox.ts";
 import { panelShell, panelTitle, panelRow, numberInput, noteBox, setNote, panelButtons } from "../../ui/panelkit.ts";
 import { C, RADIUS, SPACE, lineOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
@@ -13,7 +14,7 @@ const NAMES: Record<Which, string> = { front: "Front", side: "Side", back: "Back
 /** A place's picture: the whole of it, the object's box in it and the mask of the box; null box: nothing was told apart. */
 export interface Slot { picture: HTMLCanvasElement; box: [number, number, number, number] | null; mask: Uint8Array | null; tolerance: number }
 export interface ViewsSays extends BrushSays {
-  choose(which: Which): void; remove(which: Which): void; tolerance(which: Which, value: number): void;
+  /** a picture given, for the first empty place */ upload(file: File): void; choose(which: Which): void; remove(which: Which): void; tolerance(which: Which, value: number): void;
   /** the height, as typed */ height(text: string): void; round(value: number): void; knob(which: "deep" | "fine" | "boost" | "smooth" | "carved", value: number): void; flip(on: boolean): void;
   /** setting up: a picture is chosen to be worked on; "Make 3D", and back again */ pick(which: Which): void; make(): void; setup(): void;
   /** degrees, clockwise */ turn(which: Which, deg: number): void; reset(which: Which): void;
@@ -33,6 +34,7 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
   const help = document.createElement("div");
   help.textContent = t("Straight-on pictures of one object, on a plain background.");
   help.style.color = C.faded;
+  const upload = createUploadBox({ take: (file) => say.upload(file), more: "Add image" });
   const grid = document.createElement("div");
   grid.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row};margin:${SPACE.close} 0`;
 
@@ -107,7 +109,7 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
   row.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.tight}`;
   row.append(
     textButton("Quarter turn", { click: () => { if (chosen) say.turn(chosen, ((turned + 90 + 180) % 360) - 180); } }),
-    textButton("Change picture", { click: () => { if (chosen) say.choose(chosen); } }),
+    textButton("Change image", { click: () => { if (chosen) say.choose(chosen); } }),
     textButton("Start over", { click: () => { if (chosen) say.reset(chosen); } }),
   );
   own.append(hint, straightRow.el, row);
@@ -143,7 +145,7 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
   let making = false;
   add.addEventListener("click", (e) => { if (making) { e.stopImmediatePropagation(); say.make(); } }, true);
   const brushes = createBrushRows(say);
-  card.append(panelTitle(t("Views to 3D model")), note, help, own, setUp, level, grid, flipRow.el, heightRow.el, ...knobs.map((k) => k.el), brushes.el, buttons);
+  card.append(panelTitle(t("Views to 3D model")), note, upload.el, help, own, setUp, level, grid, flipRow.el, heightRow.el, ...knobs.map((k) => k.el), brushes.el, buttons);
   return {
     open(): void { armed(); card.style.display = "block"; },
     close(): void { card.style.display = "none"; },
@@ -165,6 +167,8 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
         p.cut.style.display = p.gone.style.display = slot ? "" : "none";
         if (slot) p.cut.value = String(slot.tolerance);
       }
+      upload.set(Object.values(slots).some(Boolean));
+      upload.el.style.display = !stage.setup || WHICH.every((w) => slots[w]) ? "none" : "";
       if (document.activeElement !== height) height.value = typed.height;
       heightRow.unit.textContent = unitName("mm");
       round.set(typed.round); deep.set(typed.deep, typed.deepText); flip.checked = typed.flip;

@@ -1,6 +1,7 @@
 // The video scan's parts of the page (`dec_scan_fresh_link`), made as the app's other tools are. The list of scans and what to get ready for
 // a new one stand in the left window, beside the world view, where a scan is shown before it is added. While filming, the camera's picture lies
 // where a drawing's sheet does: over the model, under every button and window of the page. It shows what it is told and says what the person did.
+import { createUploadBox } from "../../ui/uploadbox.ts";
 import { textButton, pillShape, pillCss, pulsePill, badgeCss, cardCss, ruledRowCss, choiceRow, guardOpenClicks, ICON_AT, BAR_BTN } from "../../ui/look.ts";
 import { dressBox, panelShell, panelTitle, panelRow, panelButtons } from "../../ui/panelkit.ts";
 import { C, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf } from "../../shared/style.ts";
@@ -8,6 +9,7 @@ import { t } from "../../shared/i18n.ts";
 import { boardPicture, objectPicture, turnPicture, heightPicture } from "./coach.ts";
 
 export interface PageSays {
+  /** videos already filmed, instead of filming now */ files(): void; video(which: "bare" | "object", file: File): void; send(): void;
   close(): void; home(): void; fresh(): void; sheet(): void; custom(on: boolean): void; long(text: string): void; camera(): void;
   clean(change: Partial<Choices>): void; add(): void;
   main(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; look(id: string): void; keepOn(): void; anyway(): void;
@@ -32,6 +34,7 @@ export type Screen =
   | { screen: "home"; rows: Row[]; note: string; /** the model shown is the rough one */ rough: boolean }
   | ({ screen: "tidy" } & Tidy)
   | { screen: "prepare"; custom: boolean; long: string; unit: string }
+  | { screen: "files"; custom: boolean; long: string; unit: string; /** the names of the videos given */ bare: string | null; object: string | null }
   | ({ screen: "camera" } & Filming);
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, css = "", words = ""): HTMLElementTagNameMap[K] => {
@@ -43,6 +46,7 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, css = "", words = "
 const ROW_OF = `display:flex;align-items:center;gap:${SPACE.row};flex-wrap:wrap`;
 const primary = (label: string, click: () => void): HTMLButtonElement => { const b = textButton(label, { click }); pulsePill(b); return b; };
 
+// (the two videos already filmed, as the guided camera would film them: the empty page, then the object on it)
 export function createCapturePage(host: HTMLElement, say: PageSays) {
   // the list and the preparing: the app's left window
   const panel = panelShell(host, "scanvideo", () => say.close());
@@ -115,6 +119,40 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
     if (v.rough) column.appendChild(make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded}`, t("Rough preview")));
   }
 
+  /** The page's size: A4 or Letter, or its long side typed. */
+  function pageSize(v: { custom: boolean; long: string; unit: string }): HTMLElement[] {
+    const sizes = make("div", `${ROW_OF};${ruledRowCss()}`);
+    const choices = make("div", ROW_OF);
+    choiceRow(choices, [{ id: "usual", text: t("A4 or Letter page"), title: "", on: !v.custom }, { id: "other", text: t("Another size"), title: "", on: v.custom }], (id) => say.custom(id === "other"));
+    sizes.appendChild(choices);
+    if (!v.custom) return [sizes];
+    const row = make("label", ROW_OF);
+    const input = dressBox(make("input"), 90);
+    input.inputMode = "decimal"; input.value = v.long;
+    input.addEventListener("input", () => say.long(input.value));
+    input.addEventListener("keydown", (e) => e.stopPropagation());
+    row.append(make("span", `font-weight:${WEIGHT.strong}`, t("Long side of the page")), input, make("span", "opacity:.65", v.unit));
+    return [sizes, row, make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded}`, t("Only the real size depends on this."))];
+  }
+
+  // made once: a box made again would forget what it was given
+  const boxes = (["bare", "object"] as const).map((which) => {
+    const el = make("div", `display:flex;flex-direction:column;${ruledRowCss()}`);
+    const name = make("div", `font-weight:${WEIGHT.strong}`, t(which === "bare" ? "Empty page video" : "Object video"));
+    const box = createUploadBox({ video: true, take: (file) => say.video(which, file) });
+    const given = make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded};overflow-wrap:anywhere`);
+    el.append(name, box.el, given);
+    return { which, el, box, given };
+  });
+
+  function files(v: Extract<Screen, { screen: "files" }>): void {
+    for (const b of boxes) { b.box.set(!!v[b.which]); b.given.textContent = v[b.which] ?? ""; }
+    const go = make("div", `${ROW_OF};justify-content:space-between`);
+    go.append(textButton("Back", { click: () => say.fresh() }));
+    if (v.bare && v.object) go.append(primary("Make 3D", () => say.send()));
+    column.replaceChildren(...boxes.map((b) => b.el), ...pageSize(v), go);
+  }
+
   function prepare(v: Extract<Screen, { screen: "prepare" }>): void {
     const card = make("div", `display:flex;flex-direction:column;gap:${SPACE.row}`);
     const picture = make("div", "max-width:240px;width:100%;margin:0 auto");
@@ -127,20 +165,9 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
     }
     const save = textButton("Save the scan sheet", { click: () => say.sheet() });
     save.style.alignSelf = "flex-start";
-    const sizes = make("div", `${ROW_OF};${ruledRowCss()}`);
-    const choices = make("div", ROW_OF);
-    choiceRow(choices, [{ id: "usual", text: t("A4 or Letter page"), title: "", on: !v.custom }, { id: "other", text: t("Another size"), title: "", on: v.custom }], (id) => say.custom(id === "other"));
-    sizes.appendChild(choices);
-    card.append(save, sizes);
-    if (v.custom) {
-      const row = make("label", ROW_OF);
-      const input = dressBox(make("input"), 90);
-      input.inputMode = "decimal"; input.value = v.long;
-      input.addEventListener("input", () => say.long(input.value));
-      input.addEventListener("keydown", (e) => e.stopPropagation());
-      row.append(make("span", `font-weight:${WEIGHT.strong}`, t("Long side of the page")), input, make("span", "opacity:.65", v.unit));
-      card.append(row, make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded}`, t("Only the real size depends on this.")));
-    }
+    const upload = textButton("Upload videos", { click: () => say.files() });
+    upload.style.alignSelf = "flex-start";
+    card.append(save, upload, ...pageSize(v));
     const go = make("div", `${ROW_OF};justify-content:space-between`);
     go.append(textButton("Back", { click: () => say.home() }), primary("Start camera", () => say.camera()));
     column.replaceChildren(card, go);
@@ -232,7 +259,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
         if (tidying.box.parentNode !== column) { drawn.delete(column); column.replaceChildren(tidying.box); }
         return tidying.set(v);
       }
-      redraw(column, v.screen === "prepare" ? [v.screen, v.custom, v.unit] : v, () => (v.screen === "home" ? list(v) : prepare(v)));
+      redraw(column, v.screen === "prepare" ? [v.screen, v.custom, v.unit] : v.screen === "files" ? [v.screen, v.custom, v.unit, v.bare, v.object] : v, () => (v.screen === "home" ? list(v) : v.screen === "files" ? files(v) : prepare(v)));
     },
   };
 }

@@ -1,6 +1,7 @@
 // Scan 3's window (`dec_scan3d`): it asks for a picture, then holds the rows with the width, depth, thickness and the rest, beside the world view
 // where the photo and the relief are drawn. It shows what it is told and says what the person did.
 import { textButton, guardOpenClicks } from "../../ui/look.ts";
+import { createUploadBox } from "../../ui/uploadbox.ts";
 import { panelShell, panelTitle, sectionTitle, panelRow, numberInput, noteBox, setNote, panelButtons } from "../../ui/panelkit.ts";
 import { C, RADIUS, SPACE, lineOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
@@ -18,7 +19,7 @@ export interface ReliefSays {
   /** the brush taken out or put away, or its doing, size or strength changed; its strokes all taken off */ brush(change: { on?: boolean; kind?: Brushing; setting?: Setting; sign?: 1 | -1; size?: number; strength?: number; /** the chisels', in mm */ width?: number; deep?: number; taper?: boolean; along?: boolean }): void; brushClear(): void;
   /** the strokes shown to be edited, or put away; the width of the chosen one (or all); the chosen one taken away, or put back flat */ lines(on: boolean): void; lineWidth(width: number): void; lineGone(): void; lineFlat(): void;
   /** look for shapes; one ticked or unticked; how far to rebuild them, 0 to 1 */ find(): void; shape(index: number, on: boolean): void; pick(index: number, choice: number): void; much(share: number): void; /** how strongly the close-ups' fine shape is used, 0 to 2 */ sharp(amount: number): void;
-  choose(): void; /** a size, the smoothing, the fine detail the detail depth, the mesh detail or a filter changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, filters: Filters): void;
+  /** a picture given */ take(file: File): void; /** a size, the smoothing, the fine detail the detail depth, the mesh detail or a filter changed */ change(typed: ReliefTyped, smoothing: number, detail: number, boost: number, share: number, filters: Filters): void;
   /** the person wants to choose the part of the photo again */ select(): void; /** the part marked is to be made */ make(): void;
   /** the background cut away, or not */ cut(on: boolean): void; /** the photo worn on the panel, or not */ colour(on: boolean): void; add(): void; save(): void; close(): void; step(which: "undo" | "redo"): void;
 }
@@ -42,19 +43,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
   });
 
   const note = noteBox("info");
-  // where the picture is asked for: a large picture mark in a dashed box, and the button (a picture dropped anywhere on the page does the same)
-  const ask = document.createElement("div");
-  ask.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:${SPACE.row};margin:${SPACE.close} 0;padding:${SPACE.loose};border:${lineOf(C.teal, "heavy", "dashed")};border-radius:${RADIUS.card};text-align:center`;
-  const mark = document.createElement("div");
-  mark.innerHTML = '<svg viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="currentColor" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3.5" width="20" height="17" rx="2"/><circle cx="8" cy="9" r="2"/><path d="M3 18.5l6-6 4 4 3-3 5 5"/></svg>';
-  mark.style.color = C.faded;
-  const where = document.createElement("div");
-  where.textContent = t("Drag and drop a picture here");
-  const hint = document.createElement("div");
-  hint.textContent = t("A carving, taken straight on, on a plain background works best.");
-  hint.style.color = C.faded;
-  ask.append(mark, where, hint);
-  const choose = textButton("Upload image", { tone: "primary", click: () => say.choose() });
+  const upload = createUploadBox({ take: (file) => say.take(file), hint: "A carving, taken straight on, on a plain background works best." });
 
   // the sliders that can be brushed onto part of the carving, each with its button
   const brushable = new Map<Setting, { row: HTMLElement; button: HTMLButtonElement }>();
@@ -218,7 +207,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
     more, rest,
     sectionTitle(t("View")), colourRow.el, ...looking.els,
   ];
-  card.append(panelTitle(t("Scan to Impression")), note, ask, choose, cutRow.el, make, reselect, ...ofPanel, save, buttons);
+  card.append(panelTitle(t("Scan to Impression")), note, upload.el, cutRow.el, make, reselect, ...ofPanel, save, buttons);
   return {
     open(typed: ReliefTyped): void {
       armed();
@@ -312,7 +301,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
       setNote(note, note_);
       cut.checked = cutting;
       if (!part) triangles.textContent = "";
-      ask.style.display = stage === "none" ? "flex" : "none";
+      upload.set(stage !== "none");
       for (const el of ofPanel) el.style.display = part ? "" : "none";
       rest.style.display = part && unfolded ? "" : "none";
       edit.style.display = brush.style.display = part && stage === "made" ? "" : "none";

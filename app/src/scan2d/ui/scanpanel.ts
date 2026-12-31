@@ -1,6 +1,7 @@
 // The Scan part screen (`dec_scan_part`): the picture with what was traced drawn over it, and a panel with what to make of it, its dial
 // (Cleanup for a part, Detail for line art, Darkness for filled shapes, `dec_scan_line_art`, `dec_scan_area_filled`), the area, the width and the way out. It shows what it is told and says what the person did.
 import { textButton, guardOpenClicks } from "../../ui/look.ts";
+import { createUploadBox } from "../../ui/uploadbox.ts";
 import { panelShell, panelTitle, panelRow, choiceSelect, fillSelect, numberInput, noteBox, setNote, panelButtons } from "../../ui/panelkit.ts";
 import { C, LAYER, SPACE, fontOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
@@ -13,7 +14,7 @@ export interface ScanRepeat { copies: { box: ScanBox; used: boolean }[]; combine
 export type ScanBox = [number, number, number, number];
 /** A found pattern as the screen lists it: how much of the picture bears it out, and whether it is used. */
 export interface PatternSeen { kind: "repeat" | "mirror" | "turn"; axis: string; order: number; share: number; on: boolean }
-export interface ScanSays { choose(): void; as(what: ScanAs): void; cleanup(level: number): void; /** take the camera's slant out, or leave it */ tilt(on: boolean): void; /** the sheet of paper under the part, or none */ sheet(size: "a4" | "letter" | null): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void; /** look for what repeats and mirrors */ find(): void; pattern(i: number, on: boolean): void; perfect(value: number): void; strict(value: number): void }
+export interface ScanSays { /** a picture given */ take(file: File): void; as(what: ScanAs): void; cleanup(level: number): void; /** take the camera's slant out, or leave it */ tilt(on: boolean): void; /** the sheet of paper under the part, or none */ sheet(size: "a4" | "letter" | null): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void; /** look for what repeats and mirrors */ find(): void; pattern(i: number, on: boolean): void; perfect(value: number): void; strict(value: number): void }
 export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null; /** null: not looked for */ patterns: PatternSeen[] | null; perfect: number; strict: number; /** null: no slant was found; else whether it is taken out */ tilt: boolean | null; sheet: "a4" | "letter" | null; /** the length measured against the sheet, as typed; null: none */ measured: string | null }
 
 export function createScanPanel(host: HTMLElement, steps: readonly string[], say: ScanSays) {
@@ -28,7 +29,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   veil.append(view);
 
   const note = noteBox("info");
-  const choose = textButton("Choose photo…", { click: () => say.choose() });
+  const upload = createUploadBox({ take: (file) => say.take(file) });
   const dial = document.createElement("input");
   dial.type = "range"; dial.min = "0"; dial.max = String(steps.length - 1); dial.step = "1";
   const dialRow = panelRow(t("Cleanup"), dial);
@@ -137,7 +138,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
   const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Make sketch", click: () => say.make(width.value) });
-  card.append(panelTitle(t("Scan to Sketch")), note, choose, kindRow.el, paperRow.el, areaPick, areaAll, dialRow.el, slant, find, list, none, perfect.el, strict.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
+  card.append(panelTitle(t("Scan to Sketch")), note, upload.el, kindRow.el, paperRow.el, areaPick, areaAll, dialRow.el, slant, find, list, none, perfect.el, strict.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
 
   // while the screen is open its keys and pointers are its own: nothing reaches the model
   const onKey = (e: KeyboardEvent): void => {
@@ -152,6 +153,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     shownNow = v;
     setNote(note, v.note);
     view.style.display = v.picture ? "block" : "none";
+    upload.set(!!v.picture);
     const art = v.as !== "part", filled = v.as === "filled", ready = !!v.picture && v.lines.length > 0;
     kind.value = v.as;
     kindRow.el.style.display = v.picture ? "block" : "none";

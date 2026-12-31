@@ -8,3 +8,5 @@ The camera page of the app: it films an empty marked page, then the object on it
 - The server's side is `app/scanserver.ts`; it runs the processing of `prototypes/scan-fresh/fit` as a program of its own (nothing of it is imported).
 
 To take it out: delete this folder and `app/scanserver.ts`, the lines of `main.ts` and `vite.config.ts` that name them, and `scanvideo` in `tools/check_layers.py`.
+
+Videos filmed beforehand can be given instead (`dec_scan_upload`): the empty page's and the object's, under **Upload videos**.

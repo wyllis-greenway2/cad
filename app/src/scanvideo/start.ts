@@ -7,7 +7,7 @@ import { typedLength, unitName, lengthTypedText } from "../shared/units.ts";
 import { turnBetween } from "./compiler/turn.ts";
 import { scanSheet } from "./compiler/sheet.ts";
 import { advise, bandOf, left, noCoverage, sectorOf, BANDS, BARE_NEEDS, SECTORS, DARK, MOVING, type Advice, type Coverage } from "./compiler/coverage.ts";
-import { openCamera, newScanId, sendFile, startScan, startLive, sendPiece, cancelScan, listScans, scanModel, pictureUrl, type Camera, type ScanRecord } from "./platform/capture.ts";
+import { openCamera, newScanId, sendFile, startScan, startLive, sendPiece, cancelScan, listScans, scanModel, pictureUrl, firstPicture, type Camera, type ScanRecord } from "./platform/capture.ts";
 import { createCapturePage, type Choices, type Dome, type Filming, type Row } from "./ui/capturepage.ts";
 import { readStl, writeStl, type Seen } from "./compiler/stl.ts";
 import type { Cleaned } from "./compiler/clean.ts";
@@ -38,8 +38,13 @@ const HEIGHTS = ["Low", "Middle", "High"];
 
 type Stage = "aim" | "bare" | "placing" | "object";
 
+/** the most the server takes for one video */
+const LARGEST = 3e8;
+
 export function createScanVideo(host: ScanVideoHost): { open(): void; close(): void; /** Escape: a step back */ escape(): void; /** the view brought back to the scan shown */ frame(): void; readonly active: boolean } {
-  let active = false, screen: "home" | "prepare" | "camera" | "tidy" = "home";
+  let active = false, screen: "home" | "prepare" | "files" | "camera" | "tidy" = "home";
+  /** videos filmed beforehand, given instead of filming now */
+  let given: { bare: File | null; object: File | null } = { bare: null, object: null };
   // cleaning a finished scan before it is added
   let tidy: { id: string; scan: Seen; /** the object's largest length, mm */ size: number; choices: Choices; result: Cleaned | null; working: boolean; cleaner: Cleaner } | null = null;
   // getting ready
@@ -64,6 +69,9 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     close: () => close(),
     home: () => home(),
     fresh: () => { unshow(); screen = "prepare"; show(); },
+    files: () => { screen = "files"; show(); },
+    video: (which, file) => { if (file.size > LARGEST) return host.say(t("The video is too large.")); given = { ...given, [which]: file }; show(); },
+    send: () => { void sendGiven(); },
     sheet: () => webFiles.saveBytes("scan-sheet.pdf", scanSheet(), "application/pdf"),
     custom: (on) => { custom = on; show(); },
     long: (text) => { long = text; },
@@ -118,6 +126,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       return page.show({ screen, choices, working, found, within: tidy.size ? `${choices.within}% · ${lengthTypedText(Math.round(choices.within * tidy.size) / 100)} ${unitName("mm")}` : "" });
     }
     if (screen === "prepare") return page.show({ screen, custom, long, unit: unitName("mm") });
+    if (screen === "files") return page.show({ screen, custom, long, unit: unitName("mm"), bare: given.bare?.name ?? null, object: given.object?.name ?? null });
     const first = stage === "aim" || stage === "bare";
     const v: Filming = {
       step: t(first ? "Step 1 of 2: the board" : "Step 2 of 2: the object"), say: line, main: null, urge: false, height: null, bar: null, dome: null,
@@ -359,6 +368,27 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
         await sendFile(scan, `object.${object.type}`, object.data, (share) => { sending.set(scan, share); if (screen === "home") show(); });
         await startScan(scan, size);
       }
+      webStore.set(PENDING, scan);
+      sending.delete(scan);
+      watch();
+    } catch (e) { sending.delete(scan); fail((e as Error).message); }
+  }
+
+  /** The two videos given are sent and the model is asked for, as after filming. */
+  async function sendGiven(): Promise<void> {
+    const { bare: page_, object } = given, size = longSide();
+    if (!page_ || !object) return;
+    const scan = newScanId(), kind = (file: File): string => (file.type.includes("webm") || file.name.toLowerCase().endsWith(".webm") ? "webm" : "mp4"); // (a phone's .mov is read as mp4)
+    given = { bare: null, object: null };
+    sending.set(scan, 0);
+    home();
+    try {
+      await sendFile(scan, "report.json", JSON.stringify({ device: navigator.userAgent, given: true }));
+      const picture = await firstPicture(object);
+      if (picture) await sendFile(scan, "thumb.jpg", picture);
+      await sendFile(scan, `bare.${kind(page_)}`, page_);
+      await sendFile(scan, `object.${kind(object)}`, object, (share) => { sending.set(scan, share); if (screen === "home") show(); });
+      await startScan(scan, size);
       webStore.set(PENDING, scan);
       sending.delete(scan);
       watch();

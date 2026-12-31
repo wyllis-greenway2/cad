@@ -13549,3 +13549,7 @@ pass. The stretch was tried on the sphinx's data in Node; **the window itself ha
 ## Handoff 3646 — 2026-12-31
 
 `in_4121`: the owner asks for one flow across the scanners. Discussed only; recorded in `q_scan_unified` with the AI's unapproved suggestions, no app change. Seen while reading: a file dropped on the Image to sketch screen opens the model import instead (`main.ts`, the drop listener has no scan2d branch); not fixed. The main line was merged into `claude/happy-cerf-2ly2cw` (typecheck, check_docs, check_i18n); the sheet-of-paper work is still not on the main line.
+
+## Handoff 3647 — 2026-12-31
+
+`in_4122`: built the first step of the shared scanner flow, one upload control (`dec_scan_upload`), in all four scanners. Typecheck, check_docs, check_i18n, check_words only: **not run in a browser or on a phone; uploaded videos never processed.** On `claude/happy-cerf-2ly2cw`, not on the main line. Next steps of the flow, not started: pictures standing in the world, one Make step and loading notice, adjust, undo, reopen, a project of its own.

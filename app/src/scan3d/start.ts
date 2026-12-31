@@ -190,7 +190,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   const panel = createReliefPanel(document.body, {
     step: (which) => step(which),
-    choose: () => void choose(),
+    take: (file) => void file.arrayBuffer().then((b) => take(new Uint8Array(b))),
     change: (typed, smoothing, detail, boost, share, filters) => {
       const mm = [typed.width, typed.depth, typed.thickness].map((x) => typedLength(x));
       if (mm.some((v) => v === null || !(v > 0))) return show("Type a size above 0.");
@@ -732,10 +732,6 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     Object.assign(kept, { corners, source, found, picture: pictureOf(source, found), mesh: null, depth: null, fine: null, failed: false, loading: null, shapes: null, lines: null, paint: null });
     editing = false; chosen = -1;
     make();
-  }
-  async function choose(): Promise<void> {
-    const file = await webFiles.pick("image/*");
-    if (file) await take(file.bytes);
   }
   async function take(bytes: Uint8Array): Promise<void> {
     const photo = await readPhoto(bytes);

@@ -21,7 +21,6 @@ along the way. They are not part of this.
 
 ## Texts only this folder uses
 
-- "Choose photo…"
 - "Correct camera tilt"
 - "Sheet under the part"
 - "No sheet"
