@@ -17,6 +17,9 @@ Two outlines that are alike, each mirror alike, are a **turned part** (`compiler
 smooth with sharp shoulders, and the straight wide blocks it begins or ends with are square. Moving **Rounding** overrides that. A **line
 drawing** (nearly no colour, mostly paper) is cut out by its outline, keeps what is paper inside it, and no depth is read from it.
 
+**Depth** at 0 leaves the depth readings out altogether: the outlines alone shape it, smoother and plainer (for a simple rounded thing, which
+a reading makes lumpy).
+
 ## Setting up
 A picture added stands in the world on its plane (front and back upright on XZ, the sides on YZ, top and bottom flat on XY), and the view faces it.
 Its corners are dragged to keep only the object; **Straighten** and **Quarter turn** turn it (turning lets the crop go back to the whole picture).

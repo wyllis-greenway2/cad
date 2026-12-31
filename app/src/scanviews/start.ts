@@ -459,7 +459,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   }
 
   function send(mine: number): void {
-    const view = (h: Held | null): View | null => (h?.shape ? { mask: h.shape.mask, w: h.shape.box[2], h: h.shape.box[3], relief: surfaceOf(h)?.relief ?? null, near: surfaceOf(h)?.near ?? null } : null);
+    const view = (h: Held | null): View | null => (h?.shape ? { mask: h.shape.mask, w: h.shape.box[2], h: h.shape.box[3], relief: surfaceOf(h)?.relief ?? null, near: surfaceOf(h)?.near ?? null, drawn: !!h.drawing } : null);
     const ask: Job = { front: view(held.front)!, side: view(held.side)!, back: view(held.back), other: view(held.other), top: view(held.top), bottom: view(held.bottom), height: set.height, flip: set.flip, round: set.round < 0 ? null : set.round / 100, deep: set.deep };
     const failed = (why: unknown): void => { console.warn("Views to 3D model:", why); part = null; trouble = "The model could not be made."; busy(false); show(); }; // i18n:ok only logged
     worker?.terminate();

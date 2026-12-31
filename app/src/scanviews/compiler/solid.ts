@@ -7,7 +7,7 @@ import { decimate } from "../../compiler/meshrepair.ts";
 import { ringsOf, loft } from "./turned.ts";
 
 /** One view, cut to the object's box: which pixels are object, and what stands out on it (shares of the picture's height), if read. */
-export interface View { mask: Uint8Array; w: number; h: number; /** the surface detail, over the box on a grid of its own */ relief: { data: Float32Array; w: number; h: number } | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null }
+export interface View { mask: Uint8Array; w: number; h: number; /** the surface detail, over the box on a grid of its own */ relief: { data: Float32Array; w: number; h: number } | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null; /** a line drawing */ drawn?: boolean }
 /** The six views: the back as seen from behind; the other side from across from the side; the top with the front at its picture's foot, the
  *  bottom with the front at its picture's head. */
 export interface Job {
@@ -107,7 +107,11 @@ function tied({ mask, w, h, near }: View, reach: (row: number) => number): ((d: 
   const slope = dv / dd, moved = new Float64Array(h).map((_, y) => (Number.isNaN(top[y]!) ? 0 : end[y]! - slope * top[y]!));
   // (a row that says nothing takes the nearest one's)
   for (let y = 0, last = moved[rows[0]!]!; y < h; y++) { if (Number.isNaN(top[y]!)) moved[y] = last; else last = moved[y]!; }
-  return (d, row) => slope * d + moved[Math.min(h - 1, Math.max(0, Math.round(row)))]!;
+  // (from row to row the moves jump, which would ring the solid with ridges: the most of the rows about, then their mean, which is smooth and
+  // never less than the row's own)
+  const reachOver = Math.max(2, Math.round(h / 30)), about = (from: Float64Array, of: (list: Float64Array) => number): Float64Array => from.map((_, y) => of(from.subarray(Math.max(0, y - reachOver), Math.min(h, y + reachOver + 1))));
+  const smooth = about(about(moved, (l) => l.reduce((a, b) => Math.max(a, b), -Infinity)), (l) => l.reduce((a, b) => a + b, 0) / l.length);
+  return (d, row) => slope * d + smooth[Math.min(h - 1, Math.max(0, Math.round(row)))]!;
 }
 
 /** A view's depth reading at a place (pixels of its box), taken from the nearest object pixel of the row when off the object. */
@@ -120,7 +124,10 @@ function reading({ mask, w, h, near }: View): (u: number, v: number) => number {
   return (u, v) => filled[Math.min(h - 1, Math.max(0, Math.round(v))) * w + Math.min(w - 1, Math.max(0, Math.round(u)))]!;
 }
 
-export function solidOf(job: Job): Made {
+export function solidOf(asked: Job): Made {
+  // ("Depth" at 0: the depth readings say nothing, and the outlines alone shape it, smooth)
+  const bare = (v: View | null): View | null => v && { ...v, near: null };
+  const job = asked.deep > 0 ? asked : { ...asked, front: bare(asked.front)!, side: bare(asked.side)!, back: bare(asked.back), other: bare(asked.other) };
   const { front, side, back, other, top, bottom, height, flip } = job;
   // (two outlines alike, each mirror alike: a turned part, built from its rings)
   const rings = !top && !bottom ? ringsOf(job) : null;
@@ -156,8 +163,8 @@ export function solidOf(job: Job): Made {
   const nearFlank = tied(side, flankReach(side, !flip)), farFlank = other && tied(other, flankReach(other, flip));
   const seenFront = frontY && reading(front), seenBack = backY && reading(back!), seenSide = nearFlank && reading(side), seenOther = farFlank && reading(other!);
   const carved = !!(frontY || nearFlank);
-  // how square the cross-section is: the power of its superellipse (where the depth readings shape the surface, the dial does half as much)
-  const power = round > 0 ? Math.min(24, 2 / (carved ? round / 2 : round)) : 0;
+  // how square the cross-section is: the power of its superellipse (where the depth readings shape the surface, the dial does less)
+  const power = round > 0 ? Math.min(24, 2 / (carved ? 0.75 * round : round)) : 0;
 
   const limit = 3 * cell;
   /** what the top and bottom pictures' outlines leave */

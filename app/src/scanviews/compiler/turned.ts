@@ -20,8 +20,8 @@ const median = (list: number[]): number => list.slice().sort((p, q) => p - q)[li
 /** The rings of a turned part, top to foot, one for each row of the front picture; null: it is not one (another outline from the side, more
  *  than one stretch in a row, or not mirror alike). */
 export function ringsOf({ front, side, height, flip }: Pick<Job, "front" | "side" | "height" | "flip">): Ring[] | null {
-  // (with no depth reading of either, as from a line drawing, the two outlines are all there is to say: rings say it best, alike or not)
-  const drawn = !front.near && !side.near;
+  // (of line drawings the two outlines are all there is to say: rings say it best, alike or not)
+  const drawn = !!(front.drawn && side.drawn);
   const f = rows(front), s = rows(side), sf = height / front.h, ss = height / side.h, depth = side.w * ss, width = front.w * sf;
   const at = f.map((_, i) => s[Math.min(side.h - 1, Math.floor(((i + 0.5) * side.h) / front.h))]!);
   const widest = Math.max(...f.map((row) => row.r)) * sf, cx = median(f.map((row) => row.c * sf)), cy = median(at.map((row) => row.c * ss));
