@@ -3,7 +3,7 @@ id: dec_scan_fresh_link
 kind: decision
 status: accepted
 origin: human
-human_input: in_3762, in_3963, in_3971, in_3975, in_3979
+human_input: in_3762, in_3963, in_3971, in_3975, in_3979, in_4107, in_4108
 date: 2026-12-27
 depends_on:
 alternative_to:
@@ -15,6 +15,8 @@ The ⋯ list (Scan Part, Video to 3D model) opens a camera page inside the app (
 The object's video is sent while it is filmed and the page is found in it as it arrives, and the rough model made on the way is shown turning in the list before the final one is ready (`in_3975`).
 
 It is a tool of the app, not a page over it (`in_3979`): the list and the preparing stand in the left window beside the world view, where a rough or finished scan is shown before it is added; the camera's picture lies where a drawing's sheet does, under every button and window. This replaces the small turning picture in the list.
+
+**Cleanup, then CAD (`in_4107`, `in_4108`, the person):** for now the work is the object on the paper: a good body first, Impression detail later. Two stages. **Mesh cleanup** keeps close to the scanned surface and perfects only what the surface itself says (flat, round, smooth); no shape is assumed, so no flat base by rule. **Turn into a CAD model** is a separate, different cleanup. Controls, defaults and method are not decided.
 
 ## Rationale
 
