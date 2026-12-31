@@ -17845,6 +17845,15 @@ To why the front picture sits low against the side one, and the offer to build l
 > Build line-up lines
 
 ## in_4118 — 2026-12-31 — directive
+After trying the cleanup again at its highest setting, with a screenshot of the mug still lumpy beside the handle.
+
+> It still looks pretty terrible even at maximum setting, how are we actually doing the cleanup? maybe we should use some of the new fancy tools we made, curve smooth, magic, smooth form, surface tension, ridge toolts etc.
+
+## in_4119 — 2026-12-31 — directive
+Video to 3D model: the cleanup, and a ghost of the mug's handle on its wall (with three screenshots and a project file).
+
+> Okay now can you help me with the Video to 3D tool? it is supposed to have the ability to clean up a model, but it doesn't work very well. See for example look at what it does to this model, the best cleanup is still pretty rough. Also there seems to be a shadow lump in almost the same pattern as the handle on the surface of the mug sticking up on either side. What is this? is this a defect in how we calculate the model from the video? and what can we do to have better cleanup that offers clean pure smooth nice parts?
+
 To the line-up lines built into Cross Impression.
 
 > Okay what else do you think we could do to make it better? and can we now try it on a bunch of examples you can find online so we arent just optimizing for sphinxes? Can you try on say maybe 50 parts and then research what we can do to arrive at the best looking representation of the underlying part

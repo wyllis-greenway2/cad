@@ -828,8 +828,8 @@ export function polishBend(m: SculptMesh, share: ReadonlyMap<number, number>, wa
 }
 
 /** One pass of Polish over everything, as part of the stroke begun. */
-/** Every ridge of the body gone along with Magic smooth's edge step, so it comes out a clean edge (within a stroke). */
-export function crispRidges(m: SculptMesh, protect: number, soft: number): void {
+/** Every ridge of the body gone along with Magic smooth's edge step, so it comes out a clean edge (within a stroke). `only` leaves out those elsewhere. */
+export function crispRidges(m: SculptMesh, protect: number, soft: number, only?: (p: Point) => boolean, radius = 8): void {
   const keep = keeping(m, protect);
   if (!keep) return;
   const u = strokeHad(m).u, apart = 4 * u, taken = new Map<string, Point[]>(), along: Point[] = [];
@@ -839,12 +839,12 @@ export function crispRidges(m: SculptMesh, protect: number, soft: number): void 
     const p = pos(m, v), [x, y, z] = cell(p) as [number, number, number];
     let near = false;
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) near ||= !!taken.get(`${x + i},${y + j},${z + k}`)?.some((q) => length(sub(q, p)) < apart);
-    if (near) continue;
+    if (near || (only && !only(p))) continue;
     const at = `${x},${y},${z}`, list = taken.get(at);
     if (list) list.push(p); else taken.set(at, [p]);
     along.push(p);
   }
-  for (const p of along) sharpen(m, p, 8 * u, 0.6, protect, soft, MAX_SCULPT_TRIANGLES);
+  for (const p of along) sharpen(m, p, radius * u, 0.6, protect, soft, MAX_SCULPT_TRIANGLES);
 }
 export function polishWhole(m: SculptMesh, wave: number, edges: boolean | ((v: number) => boolean) = true): void {
   const share = new Map<number, number>();

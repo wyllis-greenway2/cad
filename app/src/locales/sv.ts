@@ -7527,7 +7527,6 @@ export const SV: Record<string, string> = {
   "Flat faces": "Plana ytor",
   "Make round": "Gör rund",
   "Show raw": "Visa rådata",
-  "Colour what was changed": "Färga det ändrade",
   "Line up pictures": "Passa in bilderna",
   "Drag each line to the same feature in both pictures.": "Dra varje linje till samma detalj i båda bilderna.",
   "Show flat and round parts": "Visa plana och runda delar",

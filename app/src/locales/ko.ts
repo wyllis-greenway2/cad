@@ -7527,7 +7527,6 @@ export const KO: Record<string, string> = {
   "Flat faces": "평면",
   "Make round": "둥글게 만들기",
   "Show raw": "원본 보기",
-  "Colour what was changed": "바뀐 곳 색칠",
   "Line up pictures": "사진 맞추기",
   "Drag each line to the same feature in both pictures.": "각 선을 두 사진의 같은 부분으로 끌어 놓으세요.",
   "Show flat and round parts": "평면과 둥근 부분 보기",

@@ -13536,6 +13536,12 @@ pass. The stretch was tried on the sphinx's data in Node; **the window itself ha
 
 ## Handoff 3643 — 2026-12-31
 
+`in_4118`: scan cleanup rebuilt on Smooth form (`scanvideo/compiler/clean.ts`; `crispRidges` takes a filter and radius). Tried on the mug scan over the whole body: Smooth form best; Magic and Polish left dents. Make round had been putting lumps back (fixed with a wide blend); sharpening every ridge crumpled the handle joins (now only by flat faces); only the latest asked cleanup is shown (`thread.ts`). Still: slight raggedness at the upper handle join and along the handle; about 18 s a cleanup in Node. **Not run in a browser.** Typecheck, check_docs, check_i18n.
+
+## Handoff 3644 — 2026-12-31
+
+`in_4119`: the handle's ghost on the video-scanned mug is the carving's 8% vote (shown in simulation, numbers in `prototypes/scan-fresh/fit/README.md`). A revolve-based cleanup tried on the saved mesh removes it. **No code changed**; asked whether to build both, and for a capture's `poses_tracked.npz` and `edges/masks.npz` to check the carving on real data. check_docs.
+
 `in_4118`: scored Cross Impression on 50 known shapes (41 Google Scanned Objects, 9 own parts) through the app in a headless browser. Fixed the
 cut-out on flat backgrounds (`flatGround`): mean error 12.1 to 9.7 mm, better on 29, worse on 3. Typecheck passes; no tests run. Still being
 measured: a third (top) picture and settings variants. The benchmark scripts are in the session's scratch folder, not in the repository.

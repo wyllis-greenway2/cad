@@ -38,7 +38,8 @@ export function scanned(positions: ArrayLike<number>): Scanned {
   }
   const out = { vertices: new Float32Array(vertices), triangles: Uint32Array.from(triangles) };
   const size = Math.max(...[0, 1, 2].map((k) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < vertices.length; i += 3) { lo = Math.min(lo, vertices[i]!); hi = Math.max(hi, vertices[i]!); } return hi - lo; }));
-  return { ...out, size, usual: noise(out.vertices, out.triangles) / size };
+  // (2% of the size at least: a video scan's lumps are that deep, and less left them)
+  return { ...out, size, usual: Math.max(0.02, noise(out.vertices, out.triangles) / size) };
 }
 
 /** The `within` that suits a scan: a little over how far its corners stand from a gently smoothed one (nine in ten are nearer). */
@@ -255,7 +256,7 @@ function makeRound(s: Shape, axis: Axis, within: number, size: number): Uint8Arr
   if (near < 0.5 * sides) return null;
   // (eased in across the neighbours: a corner moved beside one left was a spike)
   let weight = Float64Array.from(on), move: V3[] = Array.from({ length: n }, (_, v) => mul(add(mul(out[v]!, nr[v]!), mul(axis.d, nh[v]!)), by[v]!));
-  for (let step = 0; step < 6; step++) {
+  for (let step = 0; step < 40; step++) {
     const w = weight.slice(), m = move.slice();
     for (let v = 0; v < n; v++) {
       let sum = weight[v]!, to = move[v]!;
@@ -277,29 +278,17 @@ function worked(scan: Scanned, work: (m: SculptMesh) => void): { vertices: Float
   return buffers(m);
 }
 
-/** The wider lumps, taken out as more is allowed: each corner to and fro toward the middle of its neighbours, which keeps the size and cannot tear. Corners on a sharp edge stay. */
-function calmed(mesh: { vertices: Float32Array; triangles: Uint32Array }, more: number): { vertices: Float32Array; triangles: Uint32Array } {
-  const s = shapeOf(mesh.vertices, mesh.triangles), n = s.P.length / 3;
-  const held = s.round.map((list, v) => list.some((o) => dot(s.normals[v]!, s.normals[o]!) < 0.8));
-  let p = s.P.slice();
-  for (let step = 2 * Math.round(12 * Math.min(4, more) ** 2); step > 0; step--) {
-    const next = p.slice(), by = step % 2 ? 0.6 : -0.62;
-    for (let v = 0; v < n; v++) {
-      const list = s.round[v]!;
-      if (held[v] || !list.length) continue;
-      for (let k = 0; k < 3; k++) { let mid = 0; for (const o of list) mid += p[3 * o + k]!; next[3 * v + k] = p[3 * v + k]! + by * (mid / list.length - p[3 * v + k]!); }
-    }
-    p = next;
-  }
-  return { vertices: Float32Array.from(p), triangles: mesh.triangles };
-}
-
 /** The scan cleaned as chosen. Always worked from the scan, so nothing wears away as the choices are changed. */
 export function cleaned(scan: Scanned, choice: CleanChoice): Cleaned {
   const within = Math.max(0, choice.within);
-  const tidied = choice.smooth && within > 0 ? worked(scan, (m) => { smoothWhole(m, 5, 1, keeping(m, 60)); crispRidges(m, 60, 0); }) : scan;
-  const more = within / (scan.usual * scan.size);
-  const base = choice.smooth && more > 1.05 ? calmed(tidied, more) : tidied;
+  // (Sculpt's Smooth form over the whole body, reaching further the more may move)
+  const reach = Math.max(5, Math.min(15, (scan.size / 7) * Math.min(1, within / (scan.size / 50)))); // (further than 15 it crumples where a handle meets the wall; a small body keeps its narrow faces)
+  const base = choice.smooth && within > 0 ? worked(scan, (m) => { smoothWhole(m, reach, 1, keeping(m, 60));
+    // (an edge is made crisp only where a flat face meets it, a rim: elsewhere, a handle's root, it crumpled)
+    const now = buffers(m), flat = shapeOf(now.vertices, now.triangles), faces = new Set<string>(), cell = (x: number, y: number, z: number): string => `${Math.floor(x / 2)} ${Math.floor(y / 2)} ${Math.floor(z / 2)}`;
+    for (const { ids } of flatFaces(flat, within)) for (const v of ids) faces.add(cell(flat.P[3 * v]!, flat.P[3 * v + 1]!, flat.P[3 * v + 2]!));
+    crispRidges(m, 60, 0, (p) => [-2, 0, 2].some((a) => [-2, 0, 2].some((b) => [-2, 0, 2].some((c) => faces.has(cell(p[0] + a, p[1] + b, p[2] + c))))), 5);
+  }) : scan;
   const s = shapeOf(base.vertices, base.triangles), n = s.P.length / 3, held = new Uint8Array(n);
   let flats = 0, round = 0;
   if (choice.round && within > 0) {

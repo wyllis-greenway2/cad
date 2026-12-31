@@ -243,3 +243,16 @@ the 180-frame network model: 0.68 / 1.62 / 1.79 mm (was 0.60 / 1.72 / 1.85), 376
 - `pages_fast.py` takes the object's video down a pipe (`pipe:0`), so the server runs it while the phone films; positions identical to reading the file (74 s either way, sheet shape read as 1.414). `calibrate.py` onwards follow as before (`START=calibrate.py`).
 - Its SIFT views are made on all cores (not timed by itself).
 - `depthcut.py` uses the graphics chip when OpenVINO lists one (Intel: `intel-opencl-icd`), else the processor; `SCAN_DEPTH_DEVICE=CPU` forces that. **Not tried: no graphics chip here.**
+
+## A ghost of the handle on the wall (`in_4119`, 2026-12-31)
+The owner's mug model carries the handle's loop, about 3 mm high, on the wall both sides of the handle. Cause, shown with a
+simulated mug carved by `carve.py`: beside the handle only a few views see past it, and they are outvoted by
+`QUANTILE=0.08`. Perfect outlines: no view may disagree, ghost 0.1 mm; 8%, 3.1 mm (and the body about 0.8 mm too big);
+the `BEHIND`/`REACH` excuse changes nothing. Outlines wandering 1.5 px with a bite in one view of twenty: beside the handle
++2.2 mm at 8%, +0.6 at 2% (dents -0.5), -0.3 with dents of -8.9 at 0%. Real outlines are worse than these and a strict vote
+has broken this handle before ("Why the mug's handle broke"), so a stricter body with the lenient vote kept for thin parts
+is the thing to try on a real capture. Not changed in `carve.py`.
+
+The cleanup cannot remove it: the lumps stand further than Make round's 2 mm and than the usual Stay within. A trial on
+the saved mesh (outer profile per height from the lower middle over the angles, everything within 4.5 mm of it put on it,
+at most 3 mm moved) took the ghost and the noise off; the handle's joins, a few specks and a band at the rim stayed rough.
