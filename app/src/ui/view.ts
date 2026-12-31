@@ -857,9 +857,11 @@ void main() {
   vec3 colour = mix(c, bare, see) * sideways;
   // (neon shadows: what a low light leaves dark, and what turns away at a rim, glows through the paint, so the shape is read while a picture is placed)
   if (neon > 0.0 && coat == 0.0) {
-    float shade = 1.0 - max(0.0, dot(facing, normalize(vec3(-0.75, 0.6, 0.28))));
-    float glow = max(smoothstep(0.45, 0.95, shade), smoothstep(0.5, 0.9, 1.0 - abs(facing.z)));
-    colour = mix(colour, mix(vec3(0.0, 1.0, 0.75), vec3(1.0, 0.0, 0.8), smoothstep(0.75, 1.0, shade)), 0.85 * glow);
+    // (against a face turned to the looker, which is left alone: pink where the shape turns from a low light, teal where it turns to it)
+    vec3 low = normalize(vec3(-0.75, 0.6, 0.28));
+    float turned = dot(facing, low) - low.z;
+    colour = mix(colour, vec3(1.0, 0.0, 0.8), 0.85 * smoothstep(0.38, 0.8, -turned));
+    colour = mix(colour, vec3(0.0, 1.0, 0.75), 0.85 * smoothstep(0.38, 0.65, turned));
   }
   if (ringRadius > 0.0) {
     vec3 from = place - ringAt;

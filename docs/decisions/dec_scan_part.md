@@ -25,14 +25,14 @@ distance checks skip what cannot change the answer (`scan2d/compiler/phototrace.
 tracing (at most 53 ms). The cleanup went from 2 to 58 s down to 0.1 to 1.5 s on the parts tried. Still slow, in the background: a whole
 head gasket photo (19 s, a dial change 13 s) and a busy line drawing (54 s, 57 s); Make sketch holds the page about 1 s on those two.
 
-**Reworked 2026-12-31** (`in_4102`, photos from a hand-held phone `in_4103`). How it works now is the AI's own, **not asked**: the edge is
+**Reworked 2026-12-31** (`in_4103`, photos from a hand-held phone `in_4104`). How it works now is the AI's own, **not asked**: the edge is
 found against a model of the background and placed between pixels; it is read at 1600 px; corners are found first and the rest cut into
 lines and arcs; sides all but parallel, square, at 30 or 45 degrees or in line are made so; camera tilt is corrected from two or more
 round holes, with a box to turn it off; a part close in colour to what it lies on gets a warning. Measured on drawn and public laser-cut
 shapes photographed synthetically (`prototypes/scan-bench/README.md`: about 0.07% of the part's size; grey on grey and tilt without round
 holes are not solved) and looked at on one real gasket photo. Never compared with caliper sizes.
 
-**Real photos (`in_4104`, same day):** museum photos of iron sword guards (dark metal on a dark sweep) failed badly on most. The AI's
+**Real photos (`in_4105`, same day):** museum photos of iron sword guards (dark metal on a dark sweep) failed badly on most. The AI's
 mend, **not asked**: on a backdrop all but free of grain, what the background surface misses is read off the picture's edges, and grain
 counts as part; a shape running along the picture's edge loses to one clear of it; a sliver loop no longer makes the cleanup throw.
 After it, 18 used for tuning and 16 not seen before traced right by eye, with small slips.

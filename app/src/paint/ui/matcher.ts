@@ -88,7 +88,7 @@ export function createMatcher(host: HTMLElement, say: {
   let held: { id: number; x: number; y: number; mid: Pt; moved: boolean; /** the point under the press: dragged, not the picture */ pin: number } | null = null;
   const at = (e: MouseEvent): [number, number] => { const r = view.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 760, ((e.clientY - r.top) / r.height) * 760]; };
   const under = (e: MouseEvent): number => { const [x, y] = at(e); return all().findIndex((p) => { const [px, py] = onView(p); return Math.hypot(px - x, py - y) < 28; }); };
-  view.addEventListener("contextmenu", (e) => { e.preventDefault(); const i = under(e); held = null; if (i >= 0) say.remove(i); });
+  view.addEventListener("contextmenu", (e) => { e.preventDefault(); const i = under(e); if (i < 0) return; held = null; say.remove(i); }); // (off a number the press goes on: its drag moves the picture)
   view.addEventListener("pointerdown", (e) => {
     // (any button's drag moves the picture; the left one on a number drags that; a right press on a number takes it away, above)
     const hit = under(e);
