@@ -1,6 +1,6 @@
 // The controls of the Sculpt tool (`dec_sculpt`): three round buttons in the operation bar at the bottom, beside its cross and its apply button. The tool button opens the brushes to choose from, the paint brush opens the brush's
 // settings (sliders), and the triangle shows the triangles. The view itself is brushed (`main.ts`); how far the brush reaches is the teal disc on the surface (`view.ts`). Undo and Redo are the app's own.
-import { PROTECT, SOFT, type FitChoice } from "../math/sculptmesh.ts";
+import { PROTECT, SOFT, type FitChoice } from "../interaction/sculpt.ts";
 import { BAR_BTN, cardCss, choiceRow, onPress, roundButton, textButton, toolWindows } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { C, LAYER, SHADOW, SPACE, fontOf } from "../shared/style.ts";

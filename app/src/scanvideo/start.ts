@@ -3,13 +3,15 @@ import type { Session } from "../interaction/session.ts";
 import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
 import { webFiles, webStore } from "../platform/web-files.ts";
 import { t, language } from "../shared/i18n.ts";
-import { typedLength, unitName } from "../shared/units.ts";
+import { typedLength, unitName, lengthTypedText } from "../shared/units.ts";
 import { turnBetween } from "./compiler/turn.ts";
 import { scanSheet } from "./compiler/sheet.ts";
 import { advise, bandOf, left, noCoverage, sectorOf, BANDS, BARE_NEEDS, SECTORS, DARK, MOVING, type Advice, type Coverage } from "./compiler/coverage.ts";
 import { openCamera, newScanId, sendFile, startScan, startLive, sendPiece, cancelScan, listScans, scanModel, pictureUrl, type Camera, type ScanRecord } from "./platform/capture.ts";
-import { createCapturePage, type Dome, type Filming, type Row } from "./ui/capturepage.ts";
-import { readStl } from "./compiler/stl.ts";
+import { createCapturePage, type Choices, type Dome, type Filming, type Row } from "./ui/capturepage.ts";
+import { readStl, writeStl, type Seen } from "./compiler/stl.ts";
+import type { Cleaned } from "./compiler/clean.ts";
+import { createCleaner, type Cleaner } from "./thread.ts";
 import type { TrialPart } from "../ui/view/trial.ts";
 
 /** What the video scan needs of the app. */
@@ -37,7 +39,9 @@ const HEIGHTS = ["Low", "Middle", "High"];
 type Stage = "aim" | "bare" | "placing" | "object";
 
 export function createScanVideo(host: ScanVideoHost): { open(): void; close(): void; /** Escape: a step back */ escape(): void; /** the view brought back to the scan shown */ frame(): void; readonly active: boolean } {
-  let active = false, screen: "home" | "prepare" | "camera" = "home";
+  let active = false, screen: "home" | "prepare" | "camera" | "tidy" = "home";
+  // cleaning a finished scan before it is added
+  let tidy: { id: string; scan: Seen; /** the object's largest length, mm */ size: number; choices: Choices; result: Cleaned | null; working: boolean; cleaner: Cleaner } | null = null;
   // getting ready
   let custom = false, long = "";
   // filming
@@ -69,6 +73,8 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     help: () => { coach = stage === "aim" || stage === "bare" ? "board" : "object"; show(); },
     gotIt: () => { if (coach) webStore.set(SEEN + coach, "1"); coach = null; show(); },
     row: (scan) => { void act(scan); },
+    clean: (change) => { changeTidy(change); },
+    add: () => { void addTidy(); },
     look: (scan) => { void look(scan); },
     keepOn: () => { asking = false; tick(); },
     anyway: () => { asking = false; void finish(); },
@@ -82,7 +88,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   function rows(): Row[] {
     const list: Row[] = (scans ?? []).filter((s) => !sending.has(s.id)).map((s) => {
       const base = { id: s.id, when: when(s.id), picture: s.picture ? pictureUrl(s.id) : null, bar: null as number | null, look: s.state === "done" || s.preview, shown: shown?.id === s.id };
-      if (s.state === "done") return { ...base, status: t("Ready to add"), tone: "green", action: "Add to model" };
+      if (s.state === "done") return { ...base, status: t("Ready to add"), tone: "green", action: "Clean up" };
       if (s.state === "working") return { ...base, status: t("Making the model: step {0} of {1}", s.step, s.steps), tone: "teal", action: null, bar: s.step / Math.max(1, s.steps) };
       if (s.state === "waiting") return { ...base, status: t("Waiting"), tone: "teal", action: null };
       if (s.state === "failed") return { ...base, status: t("The scan failed: {0}", s.why), tone: "red", action: "Try again" };
@@ -104,6 +110,13 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   function show(): void {
     if (!active) return;
     if (screen === "home") return page.show({ screen, rows: rows(), note: scans ? t("No scans yet.") : "…", rough: !!shown?.rough });
+    if (screen === "tidy") {
+      if (!tidy) return;
+      const { choices, result, working } = tidy, found: string[] = [];
+      if (result && choices.flat) found.push(t("Flat faces: {0}", result.flats));
+      if (result && choices.round) found.push(result.round > 0 ? t("Made round: {0}%", Math.round(100 * result.round)) : t("Not round enough to make round."));
+      return page.show({ screen, choices, working, found, within: tidy.size ? `${choices.within}% · ${lengthTypedText(Math.round(choices.within * tidy.size) / 100)} ${unitName("mm")}` : "" });
+    }
     if (screen === "prepare") return page.show({ screen, custom, long, unit: unitName("mm") });
     const first = stage === "aim" || stage === "bare";
     const v: Filming = {
@@ -139,13 +152,74 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     } catch (e) { host.fault(`video scan: ${(e as Error).message}`); } // i18n:ok kept for a help request, not shown
   }
 
+  /** The scan, raw or cleaned, put in the world view. */
+  function showTidy(): void {
+    if (!tidy) return;
+    const { scan, result, choices } = tidy;
+    if (!result || choices.raw) return host.show({ positions: scan.positions, uvs: scan.uvs, triangles: scan.triangles, picture: null });
+    const n = result.triangles.length, positions = new Float32Array(3 * n), uvs = new Float32Array(2 * n), marked = new Uint8Array(n);
+    result.triangles.forEach((v, i) => {
+      for (let k = 0; k < 3; k++) positions[3 * i + k] = result.vertices[3 * v + k]!;
+      marked[i] = result.kind[Math.floor(i / 3)] ? 1 : 0;
+    });
+    host.show({ positions, uvs, triangles: Uint32Array.from({ length: n }, (_, i) => i), picture: null, ...(choices.colour ? { marked } : {}) });
+  }
+
+  function dropTidy(): void {
+    if (!tidy) return;
+    tidy.cleaner.close();
+    tidy = null;
+    host.show(null);
+  }
+
+  function askClean(): void {
+    if (!tidy) return;
+    const { within, smooth, flat, round } = tidy.choices;
+    tidy.working = true;
+    tidy.cleaner.clean({ within: (within / 100) * tidy.size, smooth, flat, round });
+    show();
+  }
+
+  function changeTidy(change: Partial<Choices>): void {
+    if (!tidy) return;
+    Object.assign(tidy.choices, change);
+    if ("raw" in change || "colour" in change) { showTidy(); show(); } else askClean();
+  }
+
+  /** A finished scan is opened for cleaning: shown as it came, then cleaned as usual. */
+  async function openTidy(scan: string): Promise<void> {
+    try {
+      const seen = readStl(await scanModel(scan), scans?.find((s) => s.id === scan)?.scale ?? 1);
+      if (!active) return;
+      dropTidy(); unshow();
+      const cleaner = createCleaner(seen.positions, {
+        read: (usual, size) => { if (tidy?.id !== scan) return; tidy.size = size; tidy.choices.within = Math.round(1000 * usual) / 10; askClean(); },
+        done: (result) => { if (tidy?.id !== scan) return; tidy.result = result; tidy.working = false; showTidy(); show(); },
+        failed: (why) => { if (tidy?.id !== scan) return; host.fault(`scan cleanup: ${why}`); tidy.working = false; show(); }, // i18n:ok kept for a help request, not shown
+      });
+      tidy = { id: scan, scan: seen, size: 0, choices: { within: 1, smooth: true, flat: true, round: true, raw: false, colour: false }, result: null, working: true, cleaner };
+      screen = "tidy";
+      showTidy();
+      host.lookAt(seen.at, seen.radius);
+      show();
+    } catch (e) { fail((e as Error).message); }
+  }
+
+  /** What is shown, raw or cleaned, is added to the work. */
+  async function addTidy(): Promise<void> {
+    if (!tidy || tidy.working) return;
+    const { result, choices, id: scan } = tidy;
+    if (!result || choices.raw) return add(scan);
+    await add(scan, writeStl(result.vertices, result.triangles));
+  }
+
   function dropCamera(): void {
     if (unsent) { cancelScan(unsent); unsent = null; live = null; }
     camera?.off(); camera = null; coach = null; asking = false;
   }
 
   function home(): void {
-    dropCamera(); screen = "home"; show(); watch();
+    dropCamera(); dropTidy(); screen = "home"; show(); watch();
   }
 
   function fail(why: string): void {
@@ -306,7 +380,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       if (got && record && record.state !== "working" && record.state !== "waiting") {
         webStore.set(PENDING, "");
         if (record.state === "done") {
-          if (active && screen === "home") return void add(record.id);
+          if (active && screen === "home") return void openTidy(record.id);
           host.say(t("The scan is ready: open Video to 3D model to add it."));
         } else host.say(t("The scan failed: {0}", record.why));
       }
@@ -319,13 +393,14 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
 
   /** A scan's button in the list: it is added, or made again. */
   async function act(scan: string): Promise<void> {
-    if (scans?.find((s) => s.id === scan)?.state === "done") return add(scan);
+    if (scans?.find((s) => s.id === scan)?.state === "done") return openTidy(scan);
     try { await startScan(scan); webStore.set(PENDING, scan); watch(); } catch (e) { fail((e as Error).message); }
   }
 
-  async function add(scan: string): Promise<void> {
+  /** The scan is added: the server's model, or `made` from it, which is already its real size. */
+  async function add(scan: string, made?: Uint8Array): Promise<void> {
     try {
-      const r = await importAny(host.session(), "scan.stl", await scanModel(scan), { ...IMPORT_DEFAULTS, as: "mesh", place: "floor", scale: scans?.find((s) => s.id === scan)?.scale ?? 1 });
+      const r = await importAny(host.session(), "scan.stl", made ?? await scanModel(scan), { ...IMPORT_DEFAULTS, as: "mesh", place: "floor", scale: made ? 1 : scans?.find((s) => s.id === scan)?.scale ?? 1 });
       if (!r.ok) return fail(r.error);
       close(); // (the model shown for looking goes first, so the work is back)
       host.made(r.session);
@@ -337,7 +412,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   function close(): void {
     if (!active) return;
     dropCamera(); // (a scan half filmed is dropped; one being sent or made goes on)
-    unshow();
+    dropTidy(); unshow();
     screen = "home";
     active = false;
     page.close();
@@ -353,7 +428,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     },
     close,
     escape(): void { if (screen === "home") close(); else home(); },
-    frame(): void { if (shown) host.lookAt(shown.at, shown.radius); },
+    frame(): void { const at = tidy?.scan ?? shown; if (at) host.lookAt(at.at, at.radius); },
     get active() { return active; },
   };
 }

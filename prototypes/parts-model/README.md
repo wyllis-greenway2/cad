@@ -26,3 +26,7 @@ stripes). Then one solid: inside both outlines, the front piece cutting the fron
 base's carving are kept. Cutting each picture's whole depth at once, at full picture resolution, is what the app's carving loses.
 **Open:** the mm per step of each reading (110 front, 70 side) and the joining margins were set by eye on this one sphinx; a thin ridge where
 the pieces meet; legs are not free of the body; the back, which no picture shows, is plain.
+
+**Lining the pictures up** (`align.py`): the two sphinx pictures show different totals of height (the front one crops the base), so matching
+by total height is wrong. Matching their level edges finds the side scale 0.932 where marks give 0.954, but the match is weak (0.48, others
+0.47): good enough to suggest, not to apply unasked.

@@ -23,12 +23,17 @@ a reading makes lumpy).
 Where two outlines meet, the ridge is blended (more with **Rounding**, over a reach that goes with the thickness there) and the block smoothed
 (**Smooth all**) before the pictures are laid on; a front reading cuts no deeper behind the side outline than the part is wide.
 
+When the front and the side both have their Impression, the solid is instead **fitted** from them (`compiler/fitted.ts`): each picture's whole
+Impression is a sheet placed on the other view's outline, the solid lies behind every sheet, a front or back sheet overrules the flanks where
+it faces its viewer, and the seams are smoothed. The carving above and the second step below are for the rest.
+
 Then, a second step (`compiler/project.ts`): on each face of that block a picture saw, the picture's own Impression surface is laid, so what
 is seen takes Impression's shape in all but its broadest part, which stays the block's. Front and back first, the flanks only where seen squarely; what
 no picture says is carried on from round about and smoothed. A turned part (lathe-like) has its detail pressed on instead. While the pictures are
 set up only a quick depth reading is made (to cut the object out); the sharp one waits for **Make 3D**.
 
 ## Setting up
+**Line up pictures** sets the front and side level where they do not show the same total height: drag each line to the same feature in both.
 A picture added stands in the world on its plane (front and back upright on XZ, the sides on YZ, top and bottom flat on XY), and the view faces it.
 Its corners are dragged to keep only the object; **Straighten** and **Quarter turn** turn it (turning lets the crop go back to the whole picture).
 No model is made until **Make 3D**; after that every change shows at once, and **Set up pictures** goes back.

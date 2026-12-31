@@ -17810,7 +17810,51 @@ To the offer to build part marking.
 
 > okay what if we did this, what if we just fully did the impression of each piece alone, using a depth informed from the side profile, and then once we have our surface pieces in 3d, then we see how they can best fit together?
 
-## in_4112 — 2026-12-31 — directive
+## in_4112 — 2026-12-31 — approval
+Answering the AI's two-stage proposal (mesh cleanup that stays within a set distance of the scan, then turning into CAD) and "Should I build the mesh cleanup stage first?".
+
+> Build mesh cleanup
+
+## in_4113 — 2026-12-31 — directive
+To the fitted-sheets prototype and the offer to build it into Cross Impression.
+
+> Okay lets build it, and then think about creative ways about resolving disagreements and merging and sewing their two edges together, a simple plane might be to just intersect it where they first cross, at their boundry, let each sheet remain dominant for its surface, so for example the side profile doesn't ptrorude through the face surface because it is dominant within that degree range, and the 45 ish ranges are where they seam, then we might need to fill holes left after the seam, then possible smooth and blend the seam in properly
+
+## in_4114 — 2026-12-31 — directive
+To the fitted sheets built into Cross Impression.
+
+> What do you think we could do to make it better? it looks like the whole front picture is offset too low relative to the side one? or it could be they are entirely different scales. How should we solve this? should we do more image adustment when they are still images? or take the surfaces they project and scale them and squish them slightly on different axis on order to arrive at the most agreement?
+
+## in_4115 — 2026-12-31 — directive
+Test the four changes and time Done.
+
+> Test and time Done
+
+## in_4116 — 2026-12-31 — directive
+After trying the mesh cleanup on a mug scan, with a screenshot of it at Stay within 3 mm: two flat faces coloured teal, the rest white, "Not round enough to make round."
+
+> It doesn't look like it cleans anything up? it only colors the already flat top and bottom faces? is this because it thinks its size is way bigger than 3mm? maybe we should have a mm max range or a percent based one and default to the percent so that it doesn't lose its ability to fix based off size. Also it should just color with the normal selected teal color over the model, not color the whole thing white first then color
+
+## in_4117 — 2026-12-31 — directive
+Stop the gap fill spilling onto the slab.
+
+> Fix the spill
+
+To why the front picture sits low against the side one, and the offer to build line-up lines into picture setup.
+
+> Build line-up lines
+
+## in_4118 — 2026-12-31 — directive
+After trying the cleanup again at its highest setting, with a screenshot of the mug still lumpy beside the handle.
+
+> It still looks pretty terrible even at maximum setting, how are we actually doing the cleanup? maybe we should use some of the new fancy tools we made, curve smooth, magic, smooth form, surface tension, ridge toolts etc.
+
+## in_4119 — 2026-12-31 — directive
+Video to 3D model: the cleanup, and a ghost of the mug's handle on its wall (with three screenshots and a project file).
+
+> Okay now can you help me with the Video to 3D tool? it is supposed to have the ability to clean up a model, but it doesn't work very well. See for example look at what it does to this model, the best cleanup is still pretty rough. Also there seems to be a shadow lump in almost the same pattern as the handle on the surface of the mug sticking up on either side. What is this? is this a defect in how we calculate the model from the video? and what can we do to have better cleanup that offers clean pure smooth nice parts?
+
+## in_4120 — 2026-12-31 — directive
 Correct a part photo by a sheet of paper of known size under the part (the AI's proposal: find its four corners, square it up, trace only what is on it, take the true scale from it).
 
 > Build paper correction

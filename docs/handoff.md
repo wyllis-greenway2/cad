@@ -13508,4 +13508,40 @@ results on the sphinx than Cross Impression, with nothing marked. App unchanged.
 
 ## Handoff 3638 — 2026-12-31
 
-`in_4112`: Part outline can be told there is an A4 or Letter sheet under the part (`scan2d/compiler/sheet.ts`): the photo is laid flat by its corners and the length is measured. Details and the AI's unasked choices in `dec_scan_part`. Authorised checks only: `prototypes/scan-bench/sheet.py`, the scan screen in a headless browser, typecheck, check_docs, check_i18n, check_words. **Not tried on a photo of real paper; the full tests were not run.** On branch `claude/happy-cerf-2ly2cw`, not yet on the main line.
+`in_4112`: mesh cleanup for video scans (`scanvideo/compiler/clean.ts`, `thread.ts`, `worker.ts`, a panel in `ui/capturepage.ts`); also a layer fix in `ui/sculptbar.ts`. In Node: noisy box and brick get 6 flat faces and 5 to 10 times less error, a ball is made round, an egg is left; the user's mug scan gets a clean rim, about 73% made round, about 11 s. **Not run in a browser**: the panel, worker and preview colours are unseen. Choices are not saved with the scan; a model added is not re-openable for cleanup except from the scan list. Pinned: `check_layers` reports `shared/memory.ts` (navigator), not from this work.
+
+`in_4112`: built the fitted sheets into Cross Impression (`app/src/scanviews/compiler/fitted.ts`, `solid.ts`; `dec_scan_views` "Fitted
+Impressions"). Typecheck passes. Looked at only by running the compiler in Node on the sphinx and the seated statue: no browser check, no tests
+written or run, the back and other-side pictures never tried. Making a model takes about 41 s there (was 23), most of it mesh thinning.
+
+## Handoff 3639 — 2026-12-31
+
+`in_4114`: the sphinx's heights do not match by total (`prototypes/parts-model/align.py`, its README). App unchanged. Asked: whether to build
+lining-up into the setup stage (level lines across both pictures, placed by the app and draggable).
+
+## Handoff 3640 — 2026-12-31
+
+`in_4115`: headless Chromium (software drawing), the owner’s project, before and after. Done is not faster: about 3.1 to 3.5 s before, 3.4 to 4.3 s now with a large pinned area (the painting step alone about 2.2 to 2.5 s before, 1.9 to 2.4 s now; the gap fill costs about what the speed-ups save). A picture opens into the pin tool and Done paints at full strength. The gap fill closes the gaps on the headdress but **also spills onto the top of the slab behind the head and drags old brown paint into some gaps**; with it off, neither happens and the gaps stay. Tried against the spill and not kept: a size limit on the triangles (no effect), leaving edge-on faces out of `paste` (ragged headdress). `closeGaps` rewritten on flat arrays.
+
+## Handoff 3641 — 2026-12-31
+
+`in_4116`: the cleanup's limit is a percent of the object's size; a higher one smooths wider lumps (plain smoothing: the sculpt smoothers tore the handle root when run wide); Make round no longer drops out above the default and needs half the sides very near and not facing sideways; marked parts in the selection teal (`TrialPart.marked`). In Node: the earlier mug scan clean at 1, 2 and 3 mm; box, brick, ball and egg as before. **Not run in a browser.** The person's scan in the screenshot was not available to test. Typecheck, check_i18n, check_words, check_docs.
+
+## Handoff 3642 — 2026-12-31
+
+`in_4117`: `closeGaps` fills only bare corners joined together with paint all round them (a bare run that goes on past what was reached is left), and takes colour only from corners this picture changed, so old paint is not drawn into gaps. Gaps that open on to bare surface now stay. **Not run: typecheck only; whether the headdress gaps still close on the owner’s model is not known.**
+
+`in_4115`: built line-up lines (`scanviews/ui/lineup.ts`, `linedUp` in `compiler/setup.ts`; `dec_scan_views`). Typecheck, i18n and words checks
+pass. The stretch was tried on the sphinx's data in Node; **the window itself has never been opened in a browser**. No tests written or run.
+
+## Handoff 3643 — 2026-12-31
+
+`in_4118`: scan cleanup rebuilt on Smooth form (`scanvideo/compiler/clean.ts`; `crispRidges` takes a filter and radius). Tried on the mug scan over the whole body: Smooth form best; Magic and Polish left dents. Make round had been putting lumps back (fixed with a wide blend); sharpening every ridge crumpled the handle joins (now only by flat faces); only the latest asked cleanup is shown (`thread.ts`). Still: slight raggedness at the upper handle join and along the handle; about 18 s a cleanup in Node. **Not run in a browser.** Typecheck, check_docs, check_i18n.
+
+## Handoff 3644 — 2026-12-31
+
+`in_4119`: the handle's ghost on the video-scanned mug is the carving's 8% vote (shown in simulation, numbers in `prototypes/scan-fresh/fit/README.md`). A revolve-based cleanup tried on the saved mesh removes it. **No code changed**; asked whether to build both, and for a capture's `poses_tracked.npz` and `edges/masks.npz` to check the carving on real data. check_docs.
+
+## Handoff 3645 — 2026-12-31
+
+`in_4120`: Part outline can be told there is an A4 or Letter sheet under the part (`scan2d/compiler/sheet.ts`): the photo is laid flat by its corners and the length is measured. Details and the AI's unasked choices in `dec_scan_part`. Authorised checks only: `prototypes/scan-bench/sheet.py`, the scan screen in a headless browser, typecheck, check_docs, check_i18n, check_words. **Not tried on a photo of real paper; the full tests were not run.** On branch `claude/happy-cerf-2ly2cw`, not yet on the main line.

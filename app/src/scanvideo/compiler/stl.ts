@@ -14,3 +14,11 @@ export function readStl(stl: Uint8Array, scale: number): Seen {
   const radius = Math.hypot(high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!) / 2;
   return { positions, uvs: new Float32Array(count * 6), triangles: Uint32Array.from({ length: count * 3 }, (_, i) => i), at, radius };
 }
+
+/** A model as a binary STL, for the app's own import. */
+export function writeStl(vertices: Float32Array, triangles: Uint32Array): Uint8Array {
+  const count = triangles.length / 3, out = new Uint8Array(84 + 50 * count), data = new DataView(out.buffer);
+  data.setUint32(80, count, true);
+  triangles.forEach((v, i) => { for (let k = 0; k < 3; k++) data.setFloat32(84 + 50 * Math.floor(i / 3) + 12 + 12 * (i % 3) + 4 * k, vertices[3 * v + k]!, true); });
+  return out;
+}
