@@ -13380,3 +13380,13 @@ scratchpad and chat, not the repository. **Run:** check_docs. **Not run:** no te
 ## Handoff 3619 — 2026-12-31
 
 `in_4091`: Magic's Crisp edges (`math/edge.ts`, `sharpen` in `sculptmesh.ts`), with an Edge angle slider, translated. Simulated in Node on the owner's mug, dragging round the rim: the brushed mug ends with an unbroken clean corner; the raw scan keeps a few ragged spots; mesh closed, handle joins untouched, about 32 ms a touch. **Not run in the page.** Thin walls' edges are skipped. Typecheck, check_i18n, check_words, check_docs.
+
+## Handoff 3620 — 2026-12-31
+
+Cross Impression: brush and line editing, then an overnight run at model quality (the owner asked for both, and said to work on it while they slept).
+
+- Brush and Edit lines on the made solid (`scanviews/compiler/retouch.ts`, `ui/brushrows.ts`); Impression's brush ring and line drawing are lent by `main.ts`.
+- Turned parts built as rings (`compiler/turned.ts`); line drawings on tinted paper cut by their outline (`drawingIn`); depth reading smoothed row to row, sections rounder; "Depth" 0 is outlines only.
+- Tried on: the owner's sphinx, a tee joint, a turned leg, a cabriole leg and a newel from old drawings, museum photos of five figures and a carved leg (sources in `docs/sources/README.md`; the files are not kept).
+- Checked in the browser (scan screens only): brush, lines, add, update, cancel. Not run: `npm test`, `npm run check`; no unit tests written.
+- Weak: a simple round thing (a frog) comes out lumpy from the depth reading; which way the side picture faces is still the person's tick; square or round blocks are a guess; very fine cuts are coarse; big models still crowd the browser's own copy of the project (roadmap).
