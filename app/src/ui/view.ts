@@ -812,10 +812,13 @@ uniform int decalCount;
 varying vec3 n; varying vec3 place; varying vec3 faces; varying vec2 on; flat varying uvec2 mine;
 #include <logdepthbuf_pars_fragment>
 // the dot \`i\` steps to the second corner and \`j\` to the third
-vec3 dotAt(int i, int j) {
+vec4 dotAt(int i, int j) {
   int steps = int(mine.y), k = int(mine.x) + j * (steps + 1) - j * (j - 1) / 2 + i;
-  return texelFetch(dots, ivec3(k % 2048, (k / 2048) % ROWS, k / (2048 * ROWS)), 0).rgb;
+  return texelFetch(dots, ivec3(k % 2048, (k / 2048) % ROWS, k / (2048 * ROWS)), 0);
 }
+// (a colour as it is stored, which is how paint is mixed)
+vec3 stored(vec3 v) { return mix(v * 12.92, 1.055 * pow(v, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), v)); }
+vec3 lit(vec3 v) { return mix(v / 12.92, pow((v + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), v)); }
 void main() {
   #include <logdepthbuf_fragment>
   int steps = int(mine.y);
@@ -823,9 +826,10 @@ void main() {
   int i = min(steps - 1, int(at.x)), j = min(steps - 1, int(at.y));
   if (i + j > steps - 1) { if (i > j) i = steps - 1 - j; else j = steps - 1 - i; }
   float a = min(1.0, at.x - float(i)), b = min(1.0, at.y - float(j));
-  vec3 c = a + b > 1.0 && i + j < steps - 1
+  vec4 dot4 = a + b > 1.0 && i + j < steps - 1
     ? dotAt(i + 1, j + 1) * (a + b - 1.0) + dotAt(i + 1, j) * (1.0 - b) + dotAt(i, j + 1) * (1.0 - a)
     : dotAt(i, j) * (1.0 - a - b) + dotAt(i + 1, j) * a + dotAt(i, j + 1) * b;
+  vec3 c = dot4.rgb; // (the paint mixed with the plain colour of the paint mode, as far as it is paint: \`dot4.a\`)
   // (a light from the side shows every rise and hollow; to see the shape through the paint, the paint is faded towards the unpainted colour)
   vec3 facing = normalize(n) * (gl_FrontFacing ? 1.0 : -1.0);
   float sideways = 0.2 + 0.85 * max(0.0, dot(facing, normalize(vec3(-0.6, 0.55, 0.58))));
@@ -846,7 +850,7 @@ void main() {
       }
     }
   }
-  vec3 colour = mix(c, bare, see) * (coat > 0.0 ? 0.45 + 0.55 * abs(facing.z) : sideways); // (a coat, outside the tool, is lit as the body is)
+  vec3 colour = mix(c, bare, see) * sideways;
   if (ringRadius > 0.0) {
     vec3 from = place - ringAt;
     float d = length(from);
@@ -855,13 +859,14 @@ void main() {
       else colour = mix(colour, ringFill, ringFilled * (1.0 - smoothstep(1.0 - max(0.02, ringSoft), 1.0, d / ringRadius)));
     }
   }
-  // (a coat shows the paint alone: where nothing was painted the body itself is seen, in its own look)
+  // (a coat shows the paint alone, over the body in its own look: the plain colour mixed in while working is taken out again, so white paint on a black body is white)
   float shown = 1.0;
   if (coat > 0.0) {
-    vec3 off = abs(c - bare);
-    shown = smoothstep(0.004, 0.45, max(off.r, max(off.g, off.b))); // a soft edge fades into the body, not into the grey of the paint mode
-    if (shown <= 0.0 && picked <= 0.0) discard;
-    shown = max(shown, picked);
+    float paint = dot4.a;
+    if (paint < 0.004 && picked <= 0.0) discard;
+    vec3 own = lit(clamp((stored(c) - stored(bare) * (1.0 - paint)) / max(paint, 0.004), 0.0, 1.0));
+    colour = own * (0.45 + 0.55 * abs(facing.z));
+    shown = max(paint, picked);
   }
   gl_FragColor = vec4(mix(colour, vec3(0.0, 0.5, 0.45), picked), shown);
   #include <colorspace_fragment>

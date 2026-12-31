@@ -39,6 +39,8 @@ A pinned picture is thrown straight on, along the way the pinned spots face, not
 
 A pin bends the picture only round itself (the owner, `in_4086`): all the pins set the turn and size, and what is left at each is made up by a bump that reaches a few pins’ spacing and no further.
 
+Light paint covers a dark body (the owner, `in_4094`): each dot keeps how much of it is paint, apart from its colour, and the project keeps it (PNT4).
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).

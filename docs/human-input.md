@@ -17687,6 +17687,10 @@ Before going to bed.
 > Okay I need to go to bed, do you think you have what you need to work on this overnight while I sleep to try to perfect it? the goal is to make models that look like what the drawings say, real nice models that look 3d and round and smooth and well put together, with all the detail. Do you need me to give you network access to some stuff before I go to bed so you have what you need?
 
 ## in_4094 — 2026-12-31 — directive
+Light paint must not show the body through.
+
+> The paint tool seems to interpret white in the image as transparent? if you paint a mostly light texture on a black model it mostly just shows through the black surface underneath
+
 On the models after the overnight work.
 
 > Things still look kind of blocky, are there any ways we could estimate how things round in to each other? Maybe after we get a block the ridge gets blended? Or maybe the depth at profile edges is set to deepen until it meets its neighbor nut is still balanced for once face more or less based off depth information? And maybe depth needs a cross check for example the depth of the side profile can go as deep as it wants until it disagrees with width of another profile like for example the side view of a sphinx cant have the face go deeper on that view then the face is wide in the front view.

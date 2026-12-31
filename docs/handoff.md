@@ -13393,6 +13393,14 @@ Cross Impression: brush and line editing, then an overnight run at model quality
 
 ## Handoff 3621 — 2026-12-31
 
+Books of plans and survey drawings collected overnight (`in_4090`), sent to the owner as PDFs; list, weak ones and gaps in
+`docs/catalog/plans_sources.md`. Scripts: `prototypes/pattern-books/` (`measured.py` new). No app code changed. **Run:** check_docs.
+**Not run:** no tests.
+
+## Handoff 3622 — 2026-12-31
+
+`in_4094`: outside the tool a dot’s cover was read from how far its colour was from the grey of the paint mode, so light colours showed the body. Cover is now the dot’s fourth byte, kept in PNT4; older paint counts as covering wherever it is not that grey (its soft edges may show a grey rim). **Not run: typecheck only; the changed shader has not been compiled by a graphics card.**
+
 Cross Impression, "still kind of blocky" (`in_4094`): ridges blended and the block smoothed before detail (`scanviews/compiler/solid.ts`: `BLEND`,
 `DEEPER`, `relax`, `whole`). Seen on the sphinx and three statues; `DEEPER` changed little on any of them. Flat tops of backs and slab-like parts no view shows are
 still guesses. Checked in the browser: brush, lines, add. Not run: `npm test`, `npm run check`.
