@@ -13252,3 +13252,7 @@ Scan to Impression’s preview smeared shading across sharp edges (`in_4059`): `
 ## Handoff 3593 — 2026-12-31
 
 `in_4062`: a centred title above each scan card. Typecheck, i18n and words pass; not opened in a browser.
+
+## Handoff 3594 — 2026-12-31
+
+`in_4063`: on the scan cards the old names sit under the titles as subtitles. Told the owner only the start screen of the unifying plan is built (`q_scan_unified`). Typecheck passes; not opened in a browser.

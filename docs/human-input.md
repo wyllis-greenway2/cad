@@ -17528,3 +17528,6 @@ After trying the Magic brush with the tube fit.
 
 ## in_4062 — 2026-12-31 — directive
 > okay can each one have a title above it centered? Sketch, Impression, Cross Impression, Full Model
+
+## in_4063 — 2026-12-31 — directive
+> Old names are fine as a sub title. Okay now what do you need to do next? did you do the rest of the plan to unify the systems?

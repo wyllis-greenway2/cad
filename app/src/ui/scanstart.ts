@@ -35,18 +35,21 @@ export function createScanStart(host: HTMLElement, say: { pick(id: string): void
     picture.draggable = false;
     picture.style.cssText = "display:block;width:100%;aspect-ratio:800/520;object-fit:cover";
     const words = document.createElement("span");
-    words.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.tight};padding:${SPACE.loose}`;
-    const name = document.createElement("span");
-    name.textContent = row.label;
-    name.style.font = fontOf("page", "strong");
+    words.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.tight};padding:${SPACE.loose};text-align:center`;
     const takes = document.createElement("span");
     takes.textContent = art.takes;
     takes.style.color = C.faded;
-    words.append(name, takes);
+    words.append(takes);
     const title = document.createElement("span");
     title.textContent = art.title;
-    title.style.cssText = `font:${fontOf("page", "strong")};text-align:center;padding:${SPACE.loose}`;
-    b.append(title, picture, words);
+    title.style.font = fontOf("page", "strong");
+    const name = document.createElement("span");
+    name.textContent = row.label;
+    name.style.color = C.faded;
+    const head = document.createElement("span");
+    head.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:${SPACE.tight};text-align:center;padding:${SPACE.loose}`;
+    head.append(title, name);
+    b.append(head, picture, words);
     if (row.enabled) {
       b.addEventListener("pointerenter", () => { b.style.borderColor = C.teal; b.style.boxShadow = SHADOW.frame; });
       b.addEventListener("pointerleave", () => { b.style.borderColor = C.line; b.style.boxShadow = ""; });
