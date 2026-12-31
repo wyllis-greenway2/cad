@@ -7519,4 +7519,10 @@ export const ZH: Record<string, string> = {
   "This scan cannot be opened.": "无法打开此扫描。",
   "Correct camera tilt": "校正相机倾斜",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "零件与底面颜色相近。请换一张颜色差别大的纸。",
+  "Sheet under the part": "零件下面的纸",
+  "No sheet": "无纸",
+  "A4": "A4",
+  "US Letter": "美国信纸",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "把零件放在纸上，纸的四角都要入镜，底面用另一种颜色。",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "未找到纸张。请拍到四个角，并放在另一种颜色的表面上。",
 };

@@ -7519,4 +7519,10 @@ export const ZHTW: Record<string, string> = {
   "This scan cannot be opened.": "無法開啟此掃描。",
   "Correct camera tilt": "校正相機傾斜",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "零件與底面顏色相近。請換一張顏色差別大的紙。",
+  "Sheet under the part": "零件下方的紙",
+  "No sheet": "無紙",
+  "A4": "A4",
+  "US Letter": "美國 Letter 紙",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "將零件放在紙上，紙的四角都要入鏡，底面用另一種顏色。",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "找不到紙張。請拍到四個角，並放在另一種顏色的表面上。",
 };

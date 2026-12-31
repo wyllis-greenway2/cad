@@ -7519,4 +7519,10 @@ export const TH: Record<string, string> = {
   "This scan cannot be opened.": "เปิดการสแกนนี้ไม่ได้",
   "Correct camera tilt": "แก้ความเอียงของกล้อง",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "ชิ้นงานมีสีใกล้กับพื้นรอง ลองใช้กระดาษสีที่ต่างกันมาก",
+  "Sheet under the part": "กระดาษใต้ชิ้นงาน",
+  "No sheet": "ไม่มีกระดาษ",
+  "A4": "A4",
+  "US Letter": "US Letter",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "วางชิ้นงานบนกระดาษ ให้เห็นครบสี่มุมในภาพ บนพื้นผิวสีอื่น",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "ไม่พบกระดาษ ถ่ายให้เห็นครบสี่มุมบนพื้นผิวสีอื่น",
 };

@@ -23,6 +23,12 @@ along the way. They are not part of this.
 
 - "Choose photo…"
 - "Correct camera tilt"
+- "Sheet under the part"
+- "No sheet"
+- "A4"
+- "US Letter"
+- "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour."
+- "No sheet was found. Show all four corners, on a surface of another colour."
 - "The part is close in colour to what it lies on. Try a sheet of a very different colour."
 - "Cleanup"
 - "As measured"

@@ -17809,3 +17809,12 @@ Put the Impression work on the main line and keep working there.
 To the offer to build part marking.
 
 > okay what if we did this, what if we just fully did the impression of each piece alone, using a depth informed from the side profile, and then once we have our surface pieces in 3d, then we see how they can best fit together?
+
+## in_4112 — 2026-12-31 — directive
+Correct a part photo by a sheet of paper of known size under the part (the AI's proposal: find its four corners, square it up, trace only what is on it, take the true scale from it).
+
+> Build paper correction
+
+To the question whether the scan tool may be tested for it (test pictures, typecheck, the scan screen in a headless browser; not the full test run):
+
+> Yes, scan tool only (Recommended)

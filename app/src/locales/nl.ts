@@ -7519,4 +7519,10 @@ export const NL: Record<string, string> = {
   "This scan cannot be opened.": "Deze scan kan niet worden geopend.",
   "Correct camera tilt": "Camerakanteling corrigeren",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Het onderdeel lijkt qua kleur op de ondergrond. Probeer een vel in een heel andere kleur.",
+  "Sheet under the part": "Vel onder het onderdeel",
+  "No sheet": "Geen vel",
+  "A4": "A4",
+  "US Letter": "US Letter",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Leg het onderdeel op het vel, met alle vier de hoeken op de foto, op een ondergrond van een andere kleur.",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "Geen vel gevonden. Laat alle vier de hoeken zien, op een ondergrond van een andere kleur.",
 };

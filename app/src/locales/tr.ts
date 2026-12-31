@@ -7519,4 +7519,10 @@ export const TR: Record<string, string> = {
   "This scan cannot be opened.": "Bu tarama açılamıyor.",
   "Correct camera tilt": "Kamera eğimini düzelt",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Parçanın rengi zemine yakın. Çok farklı renkte bir kâğıt deneyin.",
+  "Sheet under the part": "Parçanın altındaki kâğıt",
+  "No sheet": "Kâğıt yok",
+  "A4": "A4",
+  "US Letter": "US Letter",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Parçayı kâğıda koyun; dört köşe de fotoğrafta olsun ve zemin başka renkte olsun.",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "Kâğıt bulunamadı. Dört köşeyi de başka renkte bir zemin üzerinde gösterin.",
 };

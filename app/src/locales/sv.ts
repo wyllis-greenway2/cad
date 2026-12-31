@@ -7519,4 +7519,10 @@ export const SV: Record<string, string> = {
   "This scan cannot be opened.": "Den här skanningen kan inte öppnas.",
   "Correct camera tilt": "Korrigera kamerans lutning",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Delen har nästan samma färg som underlaget. Prova ett ark i en helt annan färg.",
+  "Sheet under the part": "Ark under delen",
+  "No sheet": "Inget ark",
+  "A4": "A4",
+  "US Letter": "US Letter",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Lägg delen på arket med alla fyra hörnen i bilden, på ett underlag i en annan färg.",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "Inget ark hittades. Visa alla fyra hörnen på ett underlag i en annan färg.",
 };

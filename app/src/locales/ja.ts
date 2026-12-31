@@ -7519,4 +7519,10 @@ export const JA: Record<string, string> = {
   "This scan cannot be opened.": "このスキャンは開けません。",
   "Correct camera tilt": "カメラの傾きを補正",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "部品と下地の色が似ています。大きく違う色の紙をお試しください。",
+  "Sheet under the part": "部品の下の用紙",
+  "No sheet": "用紙なし",
+  "A4": "A4",
+  "US Letter": "USレター",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "部品を用紙に置き、四隅すべてが写るように、色の違う面の上で撮ってください。",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "用紙が見つかりません。色の違う面の上で、四隅すべてを写してください。",
 };

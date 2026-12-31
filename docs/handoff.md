@@ -13505,3 +13505,7 @@ about 50 mm wide, so the cut costs less of it than that figure said.
 
 `in_4109`: tried in `prototypes/parts-model/` (`pieces.py`, `fit.py`; read its README): two whole Impressions fitted into one solid give far better
 results on the sphinx than Cross Impression, with nothing marked. App unchanged. Asked: whether to build it into Cross Impression.
+
+## Handoff 3638 — 2026-12-31
+
+`in_4112`: Part outline can be told there is an A4 or Letter sheet under the part (`scan2d/compiler/sheet.ts`): the photo is laid flat by its corners and the length is measured. Details and the AI's unasked choices in `dec_scan_part`. Authorised checks only: `prototypes/scan-bench/sheet.py`, the scan screen in a headless browser, typecheck, check_docs, check_i18n, check_words. **Not tried on a photo of real paper; the full tests were not run.** On branch `claude/happy-cerf-2ly2cw`, not yet on the main line.

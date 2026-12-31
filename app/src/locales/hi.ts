@@ -7519,4 +7519,10 @@ export const HI: Record<string, string> = {
   "This scan cannot be opened.": "यह स्कैन नहीं खुल सकता।",
   "Correct camera tilt": "कैमरे का झुकाव ठीक करें",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "पुर्ज़े का रंग नीचे की सतह जैसा है। बहुत अलग रंग का कागज़ आज़माएँ।",
+  "Sheet under the part": "पुर्ज़े के नीचे की शीट",
+  "No sheet": "कोई शीट नहीं",
+  "A4": "A4",
+  "US Letter": "US लेटर",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "पुर्ज़े को शीट पर रखें, चारों कोने फ़ोटो में हों, और नीचे की सतह अलग रंग की हो।",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "कोई शीट नहीं मिली। अलग रंग की सतह पर चारों कोने दिखाएँ।",
 };

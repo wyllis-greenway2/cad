@@ -7519,4 +7519,10 @@ export const CS: Record<string, string> = {
   "This scan cannot be opened.": "Tento sken nelze otevřít.",
   "Correct camera tilt": "Opravit náklon fotoaparátu",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Díl má podobnou barvu jako podklad. Zkuste list výrazně jiné barvy.",
+  "Sheet under the part": "List pod dílem",
+  "No sheet": "Bez listu",
+  "A4": "A4",
+  "US Letter": "US Letter",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Položte díl na list, se všemi čtyřmi rohy na snímku, na podklad jiné barvy.",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "List nebyl nalezen. Ukažte všechny čtyři rohy na podkladu jiné barvy.",
 };

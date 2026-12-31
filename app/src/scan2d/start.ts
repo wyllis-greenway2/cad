@@ -8,6 +8,7 @@ import { cropPhoto, readPhoto, type Photo } from "../platform/photo.ts";
 import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult } from "./interaction/scan.ts";
 import { createScanTracer } from "./async.ts";
 import type { PatternSettings } from "./worker.ts";
+import type { Sheet } from "./interaction/scan.ts";
 import { packScan, unpackScan, bytesOfDataUrl, newScanId } from "../compiler/scansaved.ts";
 import { keepScan, thumbOf } from "../platform/scan-shelf.ts";
 
@@ -18,20 +19,22 @@ export interface Scan2dHost { session(): Session; made(session: Session): void }
 const FINE_SIDE = 1600;
 
 /** A scan as "Your scans" keeps it (`dec_scan_reopen`): the picture and every setting; the width in mm. */
-interface Saved { v: 1; id: string; photo: string; as: ScanAs; level: number; /** false: the camera's slant is left as photographed (absent in scans kept before) */ tilt?: boolean; detail: number; dark: number; area: ScanBox | null; erased: { x: number; y: number; r: number }[]; removed: number[]; patterns: PatternSettings | null; width: number }
+interface Saved { v: 1; id: string; photo: string; as: ScanAs; level: number; /** false: the camera's slant is left as photographed (absent in scans kept before) */ tilt?: boolean; sheet?: Sheet | null; detail: number; dark: number; area: ScanBox | null; erased: { x: number; y: number; r: number }[]; removed: number[]; patterns: PatternSettings | null; width: number }
 
 export function createScan2d(host: Scan2dHost): { open(): void; /** a scan from "Your scans" */ again(text: string): Promise<void> } {
   // Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the page is, so the screen comes back as it was left
-  const scan: { photo: Photo | null; result: ScanResult | LineResult | RepeatResult | null; /** the copies of a repeated shape left out by hand */ removed: number[]; as: ScanAs; level: number; tilt: boolean; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean; /** patterns asked for in line art: which are used and how far (`dec_scan_compose`) */ patterns: PatternSettings | null } = { photo: null, result: null, removed: [], as: "part", level: 1, tilt: true, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false, patterns: null };
+  const scan: { photo: Photo | null; result: ScanResult | LineResult | RepeatResult | null; /** the copies of a repeated shape left out by hand */ removed: number[]; as: ScanAs; level: number; tilt: boolean; sheet: Sheet | null; /** a scan opened again keeps the length it was made with */ ownLength: boolean; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean; /** patterns asked for in line art: which are used and how far (`dec_scan_compose`) */ patterns: PatternSettings | null } = { photo: null, result: null, removed: [], as: "part", level: 1, tilt: true, sheet: null, ownLength: false, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false, patterns: null };
   const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
   /** the name in "Your scans" of the one opened again, and what was on the screen before it */
   let scanId: string | null = null, parked: typeof scan | null = null;
   const SCAN_HELP = "A flat part on a plain background, shot from above.";
   const FAINT_HELP = "The part is close in colour to what it lies on. Try a sheet of a very different colour.";
+  const SHEET_HELP = "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.";
+  const NO_SHEET = "No sheet was found. Show all four corners, on a surface of another colour.";
   const ERASE_HELP = "Paint over the picture to erase lines.";
   const repeatOf = (): RepeatResult | null => (scan.result && "copies" in scan.result ? scan.result : null);
   function scanHelp(): string | null {
-    if (scan.as === "part") return !scan.result ? SCAN_HELP : "faint" in scan.result && scan.result.faint ? FAINT_HELP : null;
+    if (scan.as === "part") return !scan.result ? (scan.sheet ? SHEET_HELP : SCAN_HELP) : "noSheet" in scan.result && scan.result.noSheet ? NO_SHEET : "faint" in scan.result && scan.result.faint ? FAINT_HELP : null;
     if (scan.as !== "repeat") return scan.result ? ERASE_HELP : null;
     if (!scan.area) return "Choose area round one copy of the shape.";
     const r = repeatOf();
@@ -39,11 +42,12 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** a scan from 
   }
   /** The dabs are kept on the whole picture; the tracer works on the area. */
   const scanErased = () => scan.erased.map((d) => ({ x: d.x - (scan.area?.[0] ?? 0), y: d.y - (scan.area?.[1] ?? 0), r: d.r }));
-  const scanSettings = () => (scan.as === "repeat" ? { as: scan.as, box: scan.area!, removed: scan.removed, dark: scan.dark } : scan.as === "part" ? { as: scan.as, level: scan.level, tilt: scan.tilt } : scan.as === "filled" ? { as: scan.as, dark: scan.dark, erased: scanErased() } : { as: scan.as, detail: scan.detail, erased: scanErased(), ...(scan.patterns ? { patterns: scan.patterns } : {}) });
+  const scanSettings = () => (scan.as === "repeat" ? { as: scan.as, box: scan.area!, removed: scan.removed, dark: scan.dark } : scan.as === "part" ? { as: scan.as, level: scan.level, tilt: scan.tilt, sheet: scan.sheet } : scan.as === "filled" ? { as: scan.as, dark: scan.dark, erased: scanErased() } : { as: scan.as, detail: scan.detail, erased: scanErased(), ...(scan.patterns ? { patterns: scan.patterns } : {}) });
   const patternsOf = (): PatternSeen[] | null => (scan.result && "patterns" in scan.result ? (scan.result.patterns as PatternSeen[]) : null);
   /** What was traced, set back where its area lies on the picture. */
-  const scanLines = (): [number, number][][] => { const [x, y] = scan.area ?? [0, 0]; const k = scan.photo ? sourceOf(scan.photo).w / scan.photo.w : 1; return (scan.result?.lines ?? []).map((l) => l.map(([px, py]): [number, number] => [px / k + x, py / k + y])); };
-  const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0, repeat: scanRepeat(), patterns: scan.patterns && patternsOf(), perfect: scan.patterns?.perfect ?? 0, strict: scan.patterns?.strict ?? 0, tilt: scan.as === "part" && !!scan.result && (!scan.tilt || ("tilted" in scan.result && scan.result.tilted)) ? scan.tilt : null });
+  const scanLines = (): [number, number][][] => { const [x, y] = scan.area ?? [0, 0]; const k = scan.photo ? sourceOf(scan.photo).w / scan.photo.w : 1; const paper = scan.result && "sheet" in scan.result ? scan.result.sheet : undefined;
+    return [...(scan.result?.lines ?? []), ...(paper ? [[...paper, paper[0]!]] : [])].map((l) => l.map(([px, py]): [number, number] => [px / k + x, py / k + y])); };
+  const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0, repeat: scanRepeat(), patterns: scan.patterns && patternsOf(), perfect: scan.patterns?.perfect ?? 0, strict: scan.patterns?.strict ?? 0, sheet: scan.sheet, measured: scan.as === "part" && !scan.ownLength && scan.result && "length" in scan.result && scan.result.length ? lengthTypedText(Math.round(scan.result.length * 10) / 10) : null, tilt: scan.as === "part" && !scan.sheet && !!scan.result && (!scan.tilt || ("tilted" in scan.result && scan.result.tilted)) ? scan.tilt : null });
   function scanRepeat(): ScanShown["repeat"] {
     const r = repeatOf();
     return r && scan.area ? { copies: r.copies, combined: r.combined, count: r.count, one: r.one, unit: r.unit, lines: r.lines, size: [scan.area[2], scan.area[3]] } : null;
@@ -71,6 +75,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** a scan from 
     strict: (value) => { if (scan.patterns) { scan.patterns = { ...scan.patterns, strict: value }; scanAgain(); } },
     cleanup: (level) => { scan.level = level; scanAgain(); },
     tilt: (on) => { scan.tilt = on; scanAgain(); },
+    sheet: (sheet) => { Object.assign(scan, { sheet, ownLength: false }); if (scan.photo) scanTrace(); else { scan.note = scanHelp(); scanPanel.show(scanShown()); } },
     detail: (value) => { scan.detail = value; scanAgain(); },
     dark: (value) => { scan.dark = value; scanAgain(); },
     area: (box) => { if (!scan.photo) return; Object.assign(scan, { area: box, removed: [], patterns: null }); scanTrace(); },
@@ -97,8 +102,8 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** a scan from 
     if (!saved || !photo) { scanOpen(); scan.note = "This scan cannot be opened."; return scanPanel.show(scanShown()); }
     parked ??= { ...scan };
     scanId = saved.id;
-    const { as, level, tilt = true, detail, dark, area, erased, removed, patterns } = saved;
-    Object.assign(scan, { photo, result: null, as, level, tilt, detail, dark, area, erased, removed, patterns, width: lengthTypedText(saved.width), note: null, busy: false });
+    const { as, level, tilt = true, sheet = null, detail, dark, area, erased, removed, patterns } = saved;
+    Object.assign(scan, { photo, result: null, as, level, tilt, sheet, ownLength: true, detail, dark, area, erased, removed, patterns, width: lengthTypedText(saved.width), note: null, busy: false });
     scanOpen();
     scanTrace();
   }
@@ -112,7 +117,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** a scan from 
     if (!file) return;
     const photo = await readPhoto(file.bytes, FINE_SIDE);
     if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
-    Object.assign(scan, { photo, result: null, tilt: true, erased: [], removed: [], area: null, patterns: null });
+    Object.assign(scan, { photo, result: null, tilt: true, ownLength: false, erased: [], removed: [], area: null, patterns: null });
     scanTrace();
   }
   /** A dial or the eraser moved: choose again (the drawing shown stays until the new one is ready). */
@@ -130,15 +135,15 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** a scan from 
     scanPanel.show(scanShown());
   }
   function scanMake(width: string): void {
-    if (!scan.result || scan.busy) return;
+    if (!scan.result || scan.busy || ("noSheet" in scan.result && scan.result.noSheet)) return; // (with no sheet found there is nothing to draw)
     const mm = typedLength(width);
     if (mm === null || !(mm > 0)) { scan.note = "Type the width of the part."; return scanPanel.show(scanShown()); }
     scan.width = width;
     const done = "curves" in scan.result ? makeLineSketch(host.session(), scan.result, mm) : makeScanSketch(host.session(), scan.result, mm);
     if (!done.made) { scan.note = "The sketch could not be made."; return scanPanel.show(scanShown()); }
     host.made({ ...done.session, message: "Sketch made from the photo" });
-    const id = scanId ?? newScanId(), { as, level, tilt, detail, dark, area, erased, removed, patterns } = scan, picture = scan.photo!.picture;
-    const saved: Saved = { v: 1, id, photo: (as === "part" ? sourceOf(scan.photo!).picture : picture).toDataURL("image/jpeg", 0.92), as, level, tilt, detail, dark, area, erased, removed, patterns, width: mm };
+    const id = scanId ?? newScanId(), { as, level, tilt, sheet, detail, dark, area, erased, removed, patterns } = scan, picture = scan.photo!.picture;
+    const saved: Saved = { v: 1, id, photo: (as === "part" ? sourceOf(scan.photo!).picture : picture).toDataURL("image/jpeg", 0.92), as, level, tilt, sheet, detail, dark, area, erased, removed, patterns, width: mm };
     void keepScan({ id, method: "sketch", at: Date.now(), thumb: thumbOf(picture), scan: packScan(saved) });
     shut();
   }

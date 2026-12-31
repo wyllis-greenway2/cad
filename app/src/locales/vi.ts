@@ -7519,4 +7519,10 @@ export const VI: Record<string, string> = {
   "This scan cannot be opened.": "Không mở được bản quét này.",
   "Correct camera tilt": "Sửa độ nghiêng máy ảnh",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Chi tiết có màu gần giống nền. Hãy thử tờ giấy màu khác hẳn.",
+  "Sheet under the part": "Tờ giấy dưới chi tiết",
+  "No sheet": "Không có giấy",
+  "A4": "A4",
+  "US Letter": "US Letter",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Đặt chi tiết lên tờ giấy, đủ bốn góc trong ảnh, trên mặt nền khác màu.",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "Không tìm thấy tờ giấy. Hãy chụp đủ bốn góc, trên mặt nền khác màu.",
 };

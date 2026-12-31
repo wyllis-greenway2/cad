@@ -7519,4 +7519,10 @@ export const BN: Record<string, string> = {
   "This scan cannot be opened.": "এই স্ক্যান খোলা যাচ্ছে না।",
   "Correct camera tilt": "ক্যামেরার হেলে থাকা ঠিক করুন",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "যন্ত্রাংশের রং নিচের তলের কাছাকাছি। খুব আলাদা রঙের কাগজ ব্যবহার করে দেখুন।",
+  "Sheet under the part": "যন্ত্রাংশের নিচের কাগজ",
+  "No sheet": "কাগজ নেই",
+  "A4": "A4",
+  "US Letter": "US লেটার",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "যন্ত্রাংশটি কাগজের উপর রাখুন, চারটি কোণই ছবিতে থাকবে, নিচের তল অন্য রঙের হবে।",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "কোনো কাগজ পাওয়া যায়নি। অন্য রঙের তলের উপর চারটি কোণই দেখান।",
 };

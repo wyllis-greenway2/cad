@@ -7519,4 +7519,10 @@ export const KO: Record<string, string> = {
   "This scan cannot be opened.": "이 스캔을 열 수 없습니다.",
   "Correct camera tilt": "카메라 기울기 보정",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "부품과 바닥의 색이 비슷합니다. 색이 많이 다른 종이를 써 보세요.",
+  "Sheet under the part": "부품 아래의 종이",
+  "No sheet": "종이 없음",
+  "A4": "A4",
+  "US Letter": "US 레터",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "부품을 종이 위에 놓고, 네 모서리가 모두 보이게, 색이 다른 바닥에서 찍으세요.",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "종이를 찾지 못했습니다. 색이 다른 바닥에서 네 모서리를 모두 보여 주세요.",
 };

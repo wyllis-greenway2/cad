@@ -7519,4 +7519,10 @@ export const FI: Record<string, string> = {
   "This scan cannot be opened.": "Tätä skannausta ei voi avata.",
   "Correct camera tilt": "Korjaa kameran kallistus",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Osa on väriltään lähellä alustaa. Kokeile aivan eriväristä arkkia.",
+  "Sheet under the part": "Arkki osan alla",
+  "No sheet": "Ei arkkia",
+  "A4": "A4",
+  "US Letter": "US Letter",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Aseta osa arkille niin, että kaikki neljä kulmaa näkyvät kuvassa, erivärisellä alustalla.",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "Arkkia ei löytynyt. Näytä kaikki neljä kulmaa erivärisellä alustalla.",
 };

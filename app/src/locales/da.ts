@@ -7519,4 +7519,10 @@ export const DA: Record<string, string> = {
   "This scan cannot be opened.": "Denne scanning kan ikke åbnes.",
   "Correct camera tilt": "Ret kameraets hældning",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Emnet har næsten samme farve som underlaget. Prøv et ark i en helt anden farve.",
+  "Sheet under the part": "Ark under emnet",
+  "No sheet": "Intet ark",
+  "A4": "A4",
+  "US Letter": "US Letter",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Læg emnet på arket med alle fire hjørner på billedet, på et underlag i en anden farve.",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "Intet ark fundet. Vis alle fire hjørner på et underlag i en anden farve.",
 };

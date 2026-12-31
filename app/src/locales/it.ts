@@ -7519,4 +7519,10 @@ export const IT: Record<string, string> = {
   "This scan cannot be opened.": "Impossibile aprire questa scansione.",
   "Correct camera tilt": "Correggi l’inclinazione della fotocamera",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Il pezzo ha un colore simile al piano. Provare un foglio di colore molto diverso.",
+  "Sheet under the part": "Foglio sotto il pezzo",
+  "No sheet": "Nessun foglio",
+  "A4": "A4",
+  "US Letter": "US Letter",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Posare il pezzo sul foglio, con i quattro angoli nella foto, su un piano di un altro colore.",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "Nessun foglio trovato. Mostrare i quattro angoli, su un piano di un altro colore.",
 };

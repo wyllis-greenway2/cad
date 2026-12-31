@@ -7519,4 +7519,10 @@ export const PT: Record<string, string> = {
   "This scan cannot be opened.": "Não é possível abrir esta digitalização.",
   "Correct camera tilt": "Corrigir a inclinação da câmera",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "A peça tem cor parecida com a da superfície. Tente uma folha de cor bem diferente.",
+  "Sheet under the part": "Folha sob a peça",
+  "No sheet": "Sem folha",
+  "A4": "A4",
+  "US Letter": "Carta (EUA)",
+  "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Coloque a peça na folha, com os quatro cantos na foto, sobre uma superfície de outra cor.",
+  "No sheet was found. Show all four corners, on a surface of another colour.": "Nenhuma folha encontrada. Mostre os quatro cantos, sobre uma superfície de outra cor.",
 };

@@ -2,6 +2,7 @@
 // worked out. It keeps the last picture and what was traced from it, so a dial or an eraser only chooses again.
 import { tracePhoto, cleanUp } from "./compiler/scantrace.ts";
 import type { ScanResult } from "./compiler/scantrace.ts";
+import type { Sheet } from "./compiler/sheet.ts";
 import { traceLines, chooseLines, traceFilled } from "./compiler/linetrace.ts";
 import type { LineResult, LineSource, LinesTraced, Dab } from "./compiler/linetrace.ts";
 
@@ -11,7 +12,7 @@ import { lookFor, composed } from "./compiler/compose.ts";
 import type { Looked } from "./compiler/compose.ts";
 import type { PatternSeen } from "./ui/scanpanel.ts";
 
-export type ScanSettings = { as: "part"; level: number; tilt: boolean } | { as: LineSource; detail: number; erased: Dab[]; patterns?: PatternSettings } | { as: "filled"; dark: number; erased: Dab[] } | { as: "repeat"; box: CopyBox; removed: number[]; dark: number };
+export type ScanSettings = { as: "part"; level: number; tilt: boolean; /** a sheet of paper under the part, which gives its size */ sheet: Sheet | null } | { as: LineSource; detail: number; erased: Dab[]; patterns?: PatternSettings } | { as: "filled"; dark: number; erased: Dab[] } | { as: "repeat"; box: CopyBox; removed: number[]; dark: number };
 /** Look for what repeats and mirrors, and put to use those ticked (`on`; null: those borne out well enough). */
 export interface PatternSettings { on: boolean[] | null; perfect: number; strict: number }
 /** Borne out over this much of the picture: ticked from the start. */
@@ -21,7 +22,7 @@ export interface ScanAnswer { id: number; result: ScanResult | (LineResult & { p
 
 let kept: ScanAsk["photo"];
 let part: ReturnType<typeof tracePhoto> | undefined;
-let partTilt = true;
+let partAs = ""; // (the settings the trace was made with)
 let lines: Partial<Record<LineSource, LinesTraced>> = {};
 let found: { box: string; copies: CopyBox[] } | undefined; // (the search is done once for a box)
 let looked: Partial<Record<LineSource, Looked>> = {};
@@ -32,9 +33,11 @@ self.addEventListener("message", (e: MessageEvent<ScanAsk>) => {
   let result: ScanAnswer["result"] = null;
   try {
     if (kept && settings.as === "part") {
-      if (settings.tilt !== partTilt) { part = undefined; partTilt = settings.tilt; }
-      part ??= tracePhoto(kept, settings.tilt);
-      if (part) result = cleanUp(part, settings.level);
+      const as = `${settings.tilt} ${settings.sheet}`;
+      if (as !== partAs) { part = undefined; partAs = as; }
+      part ??= tracePhoto(kept, settings.tilt, settings.sheet);
+      if (part === "nosheet") result = { pieces: [], lines: [], level: settings.level, tilted: false, faint: false, noSheet: true };
+      else if (part) result = cleanUp(part, settings.level);
     } else if (kept && settings.as === "repeat") {
       const key = settings.box.join();
       if (found?.box !== key) found = { box: key, copies: findCopies(kept, settings.box) };

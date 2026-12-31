@@ -26,3 +26,8 @@ sizes.
 
 Real photos, judged by eye (no true outline): CC0 sword guards from the Cleveland Museum of Art found a failure the synthetic
 set did not (a dark sweep backdrop). **Test on real pictures after any change to the mask**, and keep some unseen for a last look.
+
+**Sheet of paper** (`sheet.py`): parts of known size on an A4 or Letter sheet on a table, seen at a slant; measures whether the
+sheet is found, the error of the size and of the shape. First results: 98 of 98 found, size 0.06% median and 1.6% worst, shape
+0.04%. A speckled table hides the paper's edge until the photo is looked at smaller. A rounded or odd-proportioned plate without
+paper was at first taken for a sheet: three sharp corners and roughly the right proportions are asked for.
