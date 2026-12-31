@@ -635,7 +635,7 @@ function menuPick(id: string): void {
   else if (id === "export") void exportDialogFlow();
   else if (id === "scan:part") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan2d.open(); } // (`dec_scan_part`)
   else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scan3d.open(); } } // (`dec_scan3d`)
-  else if (id.startsWith("scanagain:")) { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); void scan3d.edit(id.slice(10)); } } // (the pencil of a scan's row in the History, `dec_scan_reopen`)
+  else if (id.startsWith("scanagain:")) { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else void scan3d.edit(id.slice(10)); } // (the pencil of a scan's row in the History, `dec_scan_reopen`; the History stays under the scan's panel and is there again after it)
   else if (id === "scan:views") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanViews.open(); } } // (`dec_scan_views`)
   else if (id === "scan:fresh") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanVideo.open(); } } // (`dec_scan_fresh_link`)
   else if (id === "scan") { closeMenus(); scanStart.open(videoScan(), document.documentElement.style.colorScheme === "dark"); } // (the full screen of the scans, `dec_scan_menu`)

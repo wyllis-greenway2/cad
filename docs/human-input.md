@@ -17557,3 +17557,8 @@ Pin picture is too slow.
 With a saved file: the circle under the pointer stopped following it.
 
 > I dont know if you can tell anymore but the blue cursor hover circle just divorced from the cursor and and stopped following the cursor here
+
+## in_4069 — 2026-12-31 — directive
+Asked whether targeted browser checks may be run on the scan screens while working through the night on the shared scan plan (after asking: "Do you have what you need to work on this tonight without further input from me for a while?").
+
+> Yes, run checks
