@@ -17752,3 +17752,42 @@ Test with the owner's project file.
 Scan to Impression: an icon on the scan's part, a brush per slider, and large triangles (with two screenshots and a project file).
 
 > Dear sir, can you please help me with claude/exciting-ptolemy-rdfums, I want to work on the scan to impression tool. So after a scanned part is in the world, when clicked on or hovered there is supposed to be a little icon present to go back to the scan thing menu to adjust its scan settings again. Kind of like how gears have the gear icon to go back to do gear stuff. Also you are supposed to be able to click a brush icon next to each slider in the menu so that you can brush that particular setting + or - in the surface. For example you could brush depth, or fine detail into some parts. This is different then the current knob that just applies everywhere on the model. Also sometimes a model can have large traingles on it that, and increasing mesh detail doesn't seem to make it finer and fit the image smoother, smoothing all just erases all the fine details.
+Scan to Sketch, part outline: make it accurate on real parts, over one night.
+
+> can you help me work on claude/exciting-ptolemy-rdfums please? Can you please try to perfect the scan to sketch tool? Particularily the part outline of that tool. The goal is to correctly extract outlines of real parts even if the scale is wrong, the relative shapes and sizes need to be probably right. Can you try finding a source of a bunch of stuff you can test? gaskets are particularly good, but anything you can get a sharp outline edge of a part would work. Please test it a bunch and refine it until you think it is accurately working as and you believe it captures the parts. The goal is to create a sketch. This is why it has all the rules about perfect circles straight edges parallel lines etc when it things it is close enough to snap to those things. Please check in with me what you need to get setup to run this tonight while I sleep so you dont need to checkin with me for a while
+
+## in_4104 — 2026-12-31 — approval
+Answers on the card: push to the session's branch `claude/happy-cerf-2ly2cw`; tests: "Scan tool only"; pictures: "Handheld phone"; photos: "I'll attach some now". Sent after it with one photo of a head gasket.
+
+> I only have one, use public drawings if you can find, please test it on a lot of different examples from public places to try to make sure it is working well
+
+## in_4105 — 2026-12-31 — directive
+After the report on the reworked part outline, asked whether to try it on their own parts.
+
+> I dont have a bunch of photos, do you think it is good now? or do you need to start fixing it more? maybe test with more photos you find online?
+
+## in_4106 — 2026-12-31 — approval
+After the report on the real-photo testing, asked whether to put the scan work on the main line.
+
+> can you merge it into claude/exciting-ptolemy-rdfums please?
+
+To why the two pictures do not consult each other about the sphinx's cheeks, and the offer to test the front picture's inner edges.
+
+> Why dont the two images consult each other? So like I said the front already says exactly where the cheeks should stop for the perpendicular image
+
+> Test inner edges
+
+## in_4107 — 2026-12-31 — directive
+Narrowing the video scan's next work to the object on the paper.
+
+> Lets forget all the other use cases for now, non paper rotating objects, cars chairs etc, lets just try to make our current object really good. So maybe what we should do is first just work on capturing the body and then having some auto cleanup tools so you can at least get good shapes, and then we can do the impressions later. What should we have for auto cleanup? and how can we present it to the user? maybe we auto set some things but let them go back to raw if they want? and maybe we offer knobs to dial in their settings like we have with the impression tool?
+
+## in_4108 — 2026-12-31 — directive
+Answering the AI's proposed list of cleanups, which had a flat base on by default.
+
+> I don't know if we should always flat base. What if it is a spoon on the paper? or a round ball knob? I think we should not stray too far from the real scanned surface, and we should only try to perfect things informed from the surface, like clicking the surface into place where it seems like it wants to be perfect, smooth some things, if it is really really close to round then maybe revolve it or just make the mesh perfect. I think we should basically have a mesh cleanup stage, and then a turn into real cad model option which is a different kind of cleanup
+
+## in_4109 — 2026-12-31 — directive
+After `in_4103`'s change, with a screenshot of Scan to Impression (no brush buttons in it).
+
+> It still looks like it has the same triangle problem

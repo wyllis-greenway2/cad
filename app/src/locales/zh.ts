@@ -7517,4 +7517,6 @@ export const ZH: Record<string, string> = {
   "Set up pictures": "设置图片",
   "Later sculpting may still show the old shape": "之后的雕刻可能仍显示旧形状",
   "This scan cannot be opened.": "无法打开此扫描。",
+  "Correct camera tilt": "校正相机倾斜",
+  "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "零件与底面颜色相近。请换一张颜色差别大的纸。",
 };

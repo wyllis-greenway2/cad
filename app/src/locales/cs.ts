@@ -7517,4 +7517,6 @@ export const CS: Record<string, string> = {
   "Set up pictures": "Upravit obrázky",
   "Later sculpting may still show the old shape": "Pozdější modelování může stále ukazovat starý tvar",
   "This scan cannot be opened.": "Tento sken nelze otevřít.",
+  "Correct camera tilt": "Opravit náklon fotoaparátu",
+  "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Díl má podobnou barvu jako podklad. Zkuste list výrazně jiné barvy.",
 };
