@@ -54,7 +54,7 @@ const BRUSHES: [name: string, size: number, soft: number, opacity: number, build
 
 export const SIZE = { least: 1, most: 220, start: 40 };
 
-export function createPalette(host: HTMLElement, say: { effect(which: Effect): void; changed(): void; open(): void; exit(): void; /** the choice of Detail was changed */ detail(): void; copied(stamp: Sticker): void }) {
+export function createPalette(host: HTMLElement, say: { effect(which: Effect): void; changed(): void; open(): void; exit(): void; /** the choice of Detail was changed */ detail(): void; copied(stamp: Sticker): void; /** the picture is to be pinned to the model */ pin(): void }) {
   // (each tool keeps its own strength and edge: a sticker goes on in full colour with a clean rim)
   const worked: Record<PaintTool, [strength: number, soft: number]> = { spray: [0.8, 0.4], sticker: [1, 0.06], pin: [1, 0.06], cage: [1, 0], stretch: [1, 0], blend: [0.6, 0.5], pick: [1, 0] };
   let inHand: PaintTool = "spray";
@@ -203,7 +203,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     say.changed();
   }
   const resize = (factor: number): void => { choice.size = Math.max(SIZE.least, Math.min(SIZE.most, choice.size * factor)); refresh(); say.changed(); };
-  const viewer = createViewer(host, { size: () => choice.size, resize, take });
+  const viewer = createViewer(host, { size: () => choice.size, resize, take, pin: () => say.pin() });
 
   function keep(one: { key: string; sticker?: Sticker }): void {
     recent = [one, ...recent.filter((r) => r.key !== one.key)].slice(0, KEPT);
