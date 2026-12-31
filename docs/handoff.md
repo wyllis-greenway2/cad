@@ -13489,3 +13489,7 @@ Discussion only, no code: the person's direction for the video scan's cleanup re
 `in_4107`: tried the face from the front Impression between its inner edges (`prototypes/parts-model/`): a small gain only; app unchanged. A
 correction to the Cross Impression finding before it: the head's "about 70 mm with the front cut off" counted the headdress; the face itself is
 about 50 mm wide, so the cut costs less of it than that figure said.
+
+## Handoff 3635 — 2026-12-31
+
+`in_4109`: `closeGaps` carries the colour round a gap across it (within 0.4 radius over the surface, inside the picture). Done shows a wait label; speed-ups in `paste` (the bend read from a net, no closure a dot) and `refine` (one-colour triangles). The preview still shows gaps until Done. Opening a picture goes to the pin tool, except with Pick colour in hand. **Not run: typecheck and read checks only; the speed gain is not measured.**

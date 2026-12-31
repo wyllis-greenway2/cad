@@ -17787,3 +17787,8 @@ Answering the AI's proposed list of cleanups, which had a flat base on by defaul
 To the offer to take the sphinx's face straight from the front Impression, sized by its inner edges.
 
 > Test face from edges
+
+## in_4109 — 2026-12-31 — directive
+Fill the holes; Done faster and at full strength; a picture opens into the pin tool. (With a screenshot.)
+
+> It still cuts holes in the thing, should it just stretch the color through these parts? Also it is really really slow when I click done on the pin texture to object. Also it should set to no transparency after you click done, transparency is just for when you are in the pin tool. Also I think as soon as you open an image it should default to the pin tool already open instead of going to the full picture mode.

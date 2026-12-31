@@ -43,6 +43,8 @@ Light paint covers a dark body (the owner, `in_4094`): each dot keeps how much o
 
 A pinned picture lands only on what it meets first, never through the part, and a button makes the shadows glow neon through the paint (the owner, `in_4100`).
 
+A pinned picture goes on at full strength (the opacity is for pinning only), gaps it cannot reach take the colour round them, and a picture opened goes straight to the pin tool (the owner, `in_4109`).
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).

@@ -85,7 +85,11 @@ export function setSteps(x: Texels, t: number, n: number): boolean {
 }
 /** Cut triangle `t` into `n` steps a side, keeping its picture (exactly so when `n` is a whole number of times what it was). */
 export function refine(x: Texels, t: number, n: number): void {
-  if (x.at[2 * t + 1]! >= n) return;
+  const had = x.at[2 * t + 1]!;
+  if (had >= n) return;
+  // (all one colour, as an unpainted triangle is: no dot need be worked)
+  const from = 4 * x.at[2 * t]!, words = new Uint32Array(x.C.buffer, x.C.byteOffset + from, per(had));
+  if (words.every((w) => w === words[0])) { const one = words[0]!; if (setSteps(x, t, n)) new Uint32Array(x.C.buffer, x.C.byteOffset + 4 * x.at[2 * t]!, per(n)).fill(one); return; }
   const uv = lattice(n), made = new Uint8Array(4 * per(n)), colour = [0, 0, 0, 0];
   for (let k = 0; k < per(n); k++) {
     colourAt(x, t, uv[2 * k]!, uv[2 * k + 1]!, colour);
@@ -316,10 +320,87 @@ function outside(x: Texels, p: Patch, t: number, radius: number, warp: Warp): bo
   const wide = Math.max(gap(a!, b!), gap(b!, c!), gap(c!, a!));
   return Math.min(Math.hypot(...a!), Math.hypot(...b!), Math.hypot(...c!)) > 1 + wide;
 }
+/** Where the last bend asked of `bent` went (kept here so that a dot costs no list of its own). */
+const BENT = new Float64Array(2);
+/** A bend worked once at the points of a fine net and read between them: a picture of a million dots asks it a million times. Beyond the net it is worked afresh. */
+function bent(warp: Warp): (x: number, y: number) => void {
+  const n = 257, far = 1.6, step = (2 * far) / (n - 1), net = new Float64Array(2 * n * n).fill(NaN);
+  const node = (i: number, j: number): number => {
+    const q = 2 * (j * n + i);
+    if (Number.isNaN(net[q]!)) { const [u, v] = warp(i * step - far, j * step - far); net[q] = u; net[q + 1] = v; }
+    return q;
+  };
+  return (x, y) => {
+    const gx = (x + far) / step, gy = (y + far) / step, i = Math.floor(gx), j = Math.floor(gy);
+    if (!(i >= 0 && j >= 0 && i < n - 1 && j < n - 1)) { const [u, v] = warp(x, y); BENT[0] = u; BENT[1] = v; return; }
+    const a = node(i, j), b = node(i + 1, j), c = node(i, j + 1), d = node(i + 1, j + 1), fx = gx - i, fy = gy - j;
+    for (let k = 0; k < 2; k++) BENT[k] = (net[a + k]! * (1 - fx) + net[b + k]! * fx) * (1 - fy) + (net[c + k]! * (1 - fx) + net[d + k]! * fx) * fy;
+  };
+}
+
+/**
+ * Gaps in what was just painted: places that carry no paint, joined over the surface to painted ones within `most` mm, and inside what `covers` says the paint was meant for,
+ * take the colour round them, drawn across from corner to corner. The triangles changed.
+ */
+export function closeGaps(x: Texels, kept: Kept, painted: readonly number[], covers: (x: number, y: number, z: number) => boolean, most: number): number[] {
+  const { P, T, start, near } = x.skin, far = new Map<number, number>(), queue: number[] = [];
+  for (const t of painted) for (let k = 0; k < 3; k++) { const i = T[3 * t + k]!; if (!far.has(i)) { far.set(i, 0); queue.push(i); } }
+  // (a painted triangle's corner may itself be bare: the distance is counted from the triangles reached)
+  for (let q = 0; q < queue.length; q++) {
+    const i = queue[q]!;
+    for (let e = start[i]!; e < start[i + 1]!; e++) {
+      const j = near[e]!, to = far.get(i)! + Math.hypot(P[3 * j]! - P[3 * i]!, P[3 * j + 1]! - P[3 * i + 1]!, P[3 * j + 2]! - P[3 * i + 2]!);
+      if (to > most || to >= (far.get(j) ?? Infinity) || !covers(P[3 * j]!, P[3 * j + 1]!, P[3 * j + 2]!)) continue;
+      far.set(j, to); queue.push(j);
+    }
+  }
+  // each corner's colour, from the dot that stands on it; the bare ones are given their neighbours', ring by ring
+  const of = new Map<number, number[]>(), bare: number[] = [];
+  for (const i of far.keys()) {
+    let found: number[] | null = null;
+    for (let e = x.first[i]!; e < x.first[i + 1]! && !found; e++) {
+      const t = x.tris[e]!, n = x.at[2 * t + 1]!, at = 4 * (x.at[2 * t]! + (T[3 * t] === i ? 0 : T[3 * t + 1] === i ? n : per(n) - 1));
+      if (x.C[at + 3]! >= 128) found = [x.C[at]!, x.C[at + 1]!, x.C[at + 2]!, x.C[at + 3]!];
+    }
+    if (found) of.set(i, found); else bare.push(i);
+  }
+  let left = bare;
+  while (left.length) {
+    const next: [number, number[]][] = [], still: number[] = [];
+    for (const i of left) {
+      const sum = [0, 0, 0, 0]; let n = 0;
+      for (let e = start[i]!; e < start[i + 1]!; e++) { const c = of.get(near[e]!); if (c) { for (let k = 0; k < 4; k++) sum[k]! += c[k]!; n++; } }
+      if (n) next.push([i, sum.map((v) => v / n)]); else still.push(i);
+    }
+    if (!next.length) break;
+    for (const [i, c] of next) of.set(i, c);
+    left = still;
+  }
+  const out: number[] = [], C = x.C;
+  for (const t of touching(x, Int32Array.from(far.keys()))) {
+    const ids = [T[3 * t]!, T[3 * t + 1]!, T[3 * t + 2]!], corner = ids.map((i) => of.get(i));
+    if (!corner.some(Boolean)) continue;
+    const uv = lattice(x.at[2 * t + 1]!);
+    let changed = false;
+    for (let k = 0, at = 4 * x.at[2 * t]!, end = per(x.at[2 * t + 1]!); k < end; k++, at += 4) {
+      if (C[at + 3]! >= 128) continue;
+      const u = uv[2 * k]!, v = uv[2 * k + 1]!, w = [1 - u - v, u, v];
+      const where = [0, 1, 2].map((a) => w[0]! * P[3 * ids[0]! + a]! + w[1]! * P[3 * ids[1]! + a]! + w[2]! * P[3 * ids[2]! + a]!);
+      if (!covers(where[0]!, where[1]!, where[2]!)) continue;
+      const sum = [0, 0, 0, 0]; let share = 0;
+      for (let j = 0; j < 3; j++) if (corner[j]) { for (let a = 0; a < 4; a++) sum[a]! += w[j]! * corner[j]![a]!; share += w[j]!; }
+      if (share < 1e-6) continue;
+      if (!changed) { changed = true; remember(x, kept, t); out.push(t); }
+      for (let a = 0; a < 4; a++) C[at + a] = sum[a]! / share + 0.5;
+    }
+  }
+  return out;
+}
+
 /** The sticker laid on the patch, `radius` mm from its middle to its rim, turned by `angle`. The triangles it reached. */
 export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number, radius: number, warp?: Warp, finest = 0, zoom = 1): number[] {
   const c = Math.cos(angle), s = Math.sin(angle), { size, data } = stamp, out: number[] = [], reach = (1.5 * radius) ** 2;
-  const spacing = Math.max(finest, (2 * radius) / (size * zoom)); // (`zoom`: how many times smaller than the circle the picture lands)
+  const spacing = Math.max(finest, (2 * radius) / (size * zoom)), bend = warp && bent(warp); // (`zoom`: how many times smaller than the circle the picture lands)
   // // (the dots as close as the picture's own pixels: no finer is wanted, and no coarser loses any; while it is only shown, no finer than the screen)
   for (const t of within(x, p)) {
     const i = x.slot[x.skin.T[3 * t]!]! - 1;
@@ -340,14 +421,16 @@ export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: numb
         if (!inFront(front, px, py, a + uv[2 * k]! * (deep![ids[1]!]! - a) + uv[2 * k + 1]! * (deep![ids[2]!]! - a))) return;
       }
       let fx = px / radius, fy = py / radius;
-      if (warp) [fx, fy] = warp(fx, fy);
+      if (bend) { bend(fx, fy); fx = BENT[0]!; fy = BENT[1]!; }
       if (fx * fx + fy * fy >= 1) return;
       // (the picture turns by `angle` anticlockwise: the place is turned back to find what lands on it)
       const u = Math.min(size - 1, Math.max(0, ((c * fx + s * fy) / 2 + 0.5) * (size - 1))), v = Math.min(size - 1, Math.max(0, (0.5 - (c * fy - s * fx) / 2) * (size - 1)));
       const u0 = u | 0, v0 = v | 0, u1 = Math.min(size - 1, u0 + 1), v1 = Math.min(size - 1, v0 + 1), fu = u - u0, fv = v - v0;
       const a00 = 4 * (v0 * size + u0), a10 = 4 * (v0 * size + u1), a01 = 4 * (v1 * size + u0), a11 = 4 * (v1 * size + u1), w00 = (1 - fu) * (1 - fv), w10 = fu * (1 - fv), w01 = (1 - fu) * fv, w11 = fu * fv;
-      const mix = (k: number): number => data[a00 + k]! * w00 + data[a10 + k]! * w10 + data[a01 + k]! * w01 + data[a11 + k]! * w11;
-      towards(C, at, mix(0), mix(1), mix(2), strength * falloff(Math.sqrt(fx * fx + fy * fy), soft) * (mix(3) / 255));
+      towards(C, at, data[a00]! * w00 + data[a10]! * w10 + data[a01]! * w01 + data[a11]! * w11,
+        data[a00 + 1]! * w00 + data[a10 + 1]! * w10 + data[a01 + 1]! * w01 + data[a11 + 1]! * w11,
+        data[a00 + 2]! * w00 + data[a10 + 2]! * w10 + data[a01 + 2]! * w01 + data[a11 + 2]! * w11,
+        strength * falloff(Math.sqrt(fx * fx + fy * fy), soft) * ((data[a00 + 3]! * w00 + data[a10 + 3]! * w10 + data[a01 + 3]! * w01 + data[a11 + 3]! * w11) / 255));
     });
   }
   return out;
