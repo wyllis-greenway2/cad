@@ -17469,3 +17469,6 @@ A browser run on the statue of pairs in either order, dragged pins and the wheel
 After being told the magic clean up was in Sculpt.
 
 > I dont see a magic tool in sculpt?
+
+## in_4050 — 2026-12-31 — directive
+> Okay scans are there own thing then, okay lets try a few more visuals, so for the scan visuals I am thinking we might want to actually use our real world view almost like a little screen shot but with some visuals added. So for the image to sketch I think it could be an image that looks almost like those old kodiak on paper film images and then its shape projected to a sketch, I think it should be a gasket or something similar, with teal almost laser lines projecting from the image to the sketch for the image to impression I think it can be similar image and then an actual rendering of of a 3d panel from the image again with almost teal laser lines projecting to it, for the views to 3d I think it wants to have a real model but in a drawn blue teal line cube, and then a projected sketch of that model shape on two of the surfaces, for the video to 3d I think it needs a model with arrow motions showing rotation around it and a video camera symbol
