@@ -7527,5 +7527,5 @@ export const BN: Record<string, string> = {
   "Flat faces": "সমতল তল",
   "Make round": "গোল করুন",
   "Show raw": "মূল দেখান",
-  "Colour what was changed": "যা বদলেছে তা রঙে দেখান",
+  "Show flat and round parts": "সমতল ও গোল অংশ দেখান",
 };

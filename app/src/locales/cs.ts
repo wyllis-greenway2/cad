@@ -7527,5 +7527,5 @@ export const CS: Record<string, string> = {
   "Flat faces": "Rovné plochy",
   "Make round": "Udělat kulaté",
   "Show raw": "Zobrazit surové",
-  "Colour what was changed": "Obarvit, co se změnilo",
+  "Show flat and round parts": "Ukázat ploché a kulaté části",
 };

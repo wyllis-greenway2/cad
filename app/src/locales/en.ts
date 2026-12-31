@@ -7527,5 +7527,5 @@ export const EN: readonly string[] = [
   "Flat faces",
   "Make round",
   "Show raw",
-  "Colour what was changed",
+  "Show flat and round parts",
 ];

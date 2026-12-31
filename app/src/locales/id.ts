@@ -7527,5 +7527,5 @@ export const ID: Record<string, string> = {
   "Flat faces": "Permukaan datar",
   "Make round": "Buat bulat",
   "Show raw": "Tampilkan mentah",
-  "Colour what was changed": "Warnai yang diubah",
+  "Show flat and round parts": "Tampilkan bagian datar dan bulat",
 };

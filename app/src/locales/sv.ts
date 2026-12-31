@@ -7527,5 +7527,5 @@ export const SV: Record<string, string> = {
   "Flat faces": "Plana ytor",
   "Make round": "Gör rund",
   "Show raw": "Visa rådata",
-  "Colour what was changed": "Färga det ändrade",
+  "Show flat and round parts": "Visa plana och runda delar",
 };

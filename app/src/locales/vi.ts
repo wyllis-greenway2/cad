@@ -7527,5 +7527,5 @@ export const VI: Record<string, string> = {
   "Flat faces": "Mặt phẳng",
   "Make round": "Làm tròn",
   "Show raw": "Xem bản thô",
-  "Colour what was changed": "Tô màu chỗ đã đổi",
+  "Show flat and round parts": "Xem phần phẳng và tròn",
 };

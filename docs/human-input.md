@@ -17829,3 +17829,8 @@ To the fitted sheets built into Cross Impression.
 Test the four changes and time Done.
 
 > Test and time Done
+
+## in_4116 — 2026-12-31 — directive
+After trying the mesh cleanup on a mug scan, with a screenshot of it at Stay within 3 mm: two flat faces coloured teal, the rest white, "Not round enough to make round."
+
+> It doesn't look like it cleans anything up? it only colors the already flat top and bottom faces? is this because it thinks its size is way bigger than 3mm? maybe we should have a mm max range or a percent based one and default to the percent so that it doesn't lose its ability to fix based off size. Also it should just color with the normal selected teal color over the model, not color the whole thing white first then color

@@ -6,7 +6,7 @@ const scope = self as unknown as { onmessage: ((e: MessageEvent<{ positions?: Fl
 
 scope.onmessage = ({ data: { positions, choice } }) => {
   try {
-    if (positions) { scan = scanned(positions); scope.postMessage({ usual: scan.usual }); }
+    if (positions) { scan = scanned(positions); scope.postMessage({ usual: scan.usual, size: scan.size }); }
     else if (scan && choice) scope.postMessage({ result: cleaned(scan, choice) });
   } catch (e) { scope.postMessage({ error: String(e) }); }
 };

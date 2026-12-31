@@ -7527,5 +7527,5 @@ export const ZHTW: Record<string, string> = {
   "Flat faces": "平面",
   "Make round": "修圓",
   "Show raw": "顯示原始",
-  "Colour what was changed": "將變動處上色",
+  "Show flat and round parts": "顯示平面與圓形部分",
 };

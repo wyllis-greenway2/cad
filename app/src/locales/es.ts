@@ -7527,5 +7527,5 @@ export const ES: Record<string, string> = {
   "Flat faces": "Caras planas",
   "Make round": "Redondear",
   "Show raw": "Ver original",
-  "Colour what was changed": "Colorear lo cambiado",
+  "Show flat and round parts": "Ver partes planas y redondas",
 };

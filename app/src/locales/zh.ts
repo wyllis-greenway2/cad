@@ -7527,5 +7527,5 @@ export const ZH: Record<string, string> = {
   "Flat faces": "平面",
   "Make round": "整圆",
   "Show raw": "显示原始",
-  "Colour what was changed": "给改动处上色",
+  "Show flat and round parts": "显示平面和圆形部分",
 };

@@ -7527,5 +7527,5 @@ export const FI: Record<string, string> = {
   "Flat faces": "Tasopinnat",
   "Make round": "Tee pyöreäksi",
   "Show raw": "Näytä raaka",
-  "Colour what was changed": "Väritä muutetut",
+  "Show flat and round parts": "Näytä tasaiset ja pyöreät osat",
 };

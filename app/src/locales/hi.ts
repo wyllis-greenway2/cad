@@ -7527,5 +7527,5 @@ export const HI: Record<string, string> = {
   "Flat faces": "सपाट सतहें",
   "Make round": "गोल बनाएँ",
   "Show raw": "मूल दिखाएँ",
-  "Colour what was changed": "बदले हिस्से रंगें",
+  "Show flat and round parts": "सपाट और गोल हिस्से दिखाएँ",
 };

@@ -7527,5 +7527,5 @@ export const KO: Record<string, string> = {
   "Flat faces": "평면",
   "Make round": "둥글게 만들기",
   "Show raw": "원본 보기",
-  "Colour what was changed": "바뀐 곳 색칠",
+  "Show flat and round parts": "평면과 둥근 부분 보기",
 };

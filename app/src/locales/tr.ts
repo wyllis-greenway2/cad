@@ -7527,5 +7527,5 @@ export const TR: Record<string, string> = {
   "Flat faces": "Düz yüzeyler",
   "Make round": "Yuvarlak yap",
   "Show raw": "Ham halini göster",
-  "Colour what was changed": "Değişenleri renklendir",
+  "Show flat and round parts": "Düz ve yuvarlak yerleri göster",
 };

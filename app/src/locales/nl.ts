@@ -7527,5 +7527,5 @@ export const NL: Record<string, string> = {
   "Flat faces": "Vlakke zijden",
   "Make round": "Rond maken",
   "Show raw": "Ruw tonen",
-  "Colour what was changed": "Wijzigingen inkleuren",
+  "Show flat and round parts": "Vlakke en ronde delen tonen",
 };

@@ -3,8 +3,9 @@ import * as THREE from "three";
 import { settings, plainNow } from "../../shared/settings.ts";
 import { bodyMaterial, worn } from "./content.ts";
 import { creased } from "./crease.ts";
+import { UNIT } from "../../shared/style.ts";
 
-export interface TrialPart { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array; /** worn on the surface in place of the body's colour */ picture: HTMLCanvasElement | null; /** its corners are to be moved (`move`): lit smoothly. Else sharp edges are kept sharp */ moves?: boolean }
+export interface TrialPart { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array; /** worn on the surface in place of the body's colour */ picture: HTMLCanvasElement | null; /** its corners are to be moved (`move`): lit smoothly. Else sharp edges are kept sharp */ moves?: boolean; /** 1 for each corner shown in the selection's colour */ marked?: Uint8Array }
 
 export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: () => THREE.Object3D[]) {
   const group = new THREE.Group();
@@ -23,7 +24,7 @@ export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: 
         return;
       }
       if (!putAway.length) for (const o of others()) if (o.visible) { o.visible = false; putAway.push(o); }
-      if (shown?.positions === part.positions && shown.picture === part.picture) return;
+      if (shown?.positions === part.positions && shown.picture === part.picture && shown.marked === part.marked) return;
       shown = part;
       drop();
       const g = new THREE.BufferGeometry();
@@ -43,6 +44,11 @@ export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: 
         g.setAttribute("uv", of(part.uvs, 2));
         g.setAttribute("normal", new THREE.BufferAttribute(sharp.normals, 3));
         g.setIndex(new THREE.BufferAttribute(sharp.index, 1));
+        if (part.marked) {
+          const body = new THREE.Color(settings.theme.bodyColor), chosen = new THREE.Color().setRGB(...(UNIT.teal as [number, number, number]), THREE.SRGBColorSpace), out = new Float32Array(sharp.from.length * 3);
+          sharp.from.forEach((v, i) => { (part.marked![v] ? chosen : body).toArray(out, i * 3); });
+          g.setAttribute("color", new THREE.BufferAttribute(out, 3));
+        }
       }
       const material = bodyMaterial(envMap);
       if (part.picture) {
@@ -57,7 +63,8 @@ export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: 
         material.color.set(0xffffff);
         own.plain.value.setHex(settings.theme.bodyColor);
         worn(material, own);
-      } else material.color.set(settings.theme.bodyColor);
+      } else if (g.getAttribute("color")) { material.vertexColors = true; material.color.set(0xffffff); } // (the same material as the body's, so it looks the same where nothing is marked)
+      else material.color.set(settings.theme.bodyColor);
       mesh = new THREE.Mesh(g, material);
       group.add(mesh);
     },

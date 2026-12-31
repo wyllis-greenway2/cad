@@ -7527,5 +7527,5 @@ export const DA: Record<string, string> = {
   "Flat faces": "Plane flader",
   "Make round": "Gør rund",
   "Show raw": "Vis rå",
-  "Colour what was changed": "Farvelæg det ændrede",
+  "Show flat and round parts": "Vis plane og runde dele",
 };

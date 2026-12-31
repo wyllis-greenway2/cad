@@ -41,7 +41,7 @@ type Stage = "aim" | "bare" | "placing" | "object";
 export function createScanVideo(host: ScanVideoHost): { open(): void; close(): void; /** Escape: a step back */ escape(): void; /** the view brought back to the scan shown */ frame(): void; readonly active: boolean } {
   let active = false, screen: "home" | "prepare" | "camera" | "tidy" = "home";
   // cleaning a finished scan before it is added
-  let tidy: { id: string; scan: Seen; choices: Choices; result: Cleaned | null; working: boolean; cleaner: Cleaner } | null = null;
+  let tidy: { id: string; scan: Seen; /** the object's largest length, mm */ size: number; choices: Choices; result: Cleaned | null; working: boolean; cleaner: Cleaner } | null = null;
   // getting ready
   let custom = false, long = "";
   // filming
@@ -115,7 +115,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       const { choices, result, working } = tidy, found: string[] = [];
       if (result && choices.flat) found.push(t("Flat faces: {0}", result.flats));
       if (result && choices.round) found.push(result.round > 0 ? t("Made round: {0}%", Math.round(100 * result.round)) : t("Not round enough to make round."));
-      return page.show({ screen, choices, working, found, within: `${lengthTypedText(choices.within)} ${unitName("mm")}` });
+      return page.show({ screen, choices, working, found, within: tidy.size ? `${choices.within}% · ${lengthTypedText(Math.round(choices.within * tidy.size) / 100)} ${unitName("mm")}` : "" });
     }
     if (screen === "prepare") return page.show({ screen, custom, long, unit: unitName("mm") });
     const first = stage === "aim" || stage === "bare";
@@ -152,28 +152,17 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     } catch (e) { host.fault(`video scan: ${(e as Error).message}`); } // i18n:ok kept for a help request, not shown
   }
 
-  const COLOURS = ["#a9aaae", "#3f9aa0", "#d9a23b"]; // as scanned, made flat, made round
-  let swatches: HTMLCanvasElement | null = null;
-  function colours(): HTMLCanvasElement {
-    if (swatches) return swatches;
-    swatches = document.createElement("canvas");
-    swatches.width = 3; swatches.height = 1;
-    const g = swatches.getContext("2d")!;
-    COLOURS.forEach((c, i) => { g.fillStyle = c; g.fillRect(i, 0, 1, 1); });
-    return swatches;
-  }
-
   /** The scan, raw or cleaned, put in the world view. */
   function showTidy(): void {
     if (!tidy) return;
     const { scan, result, choices } = tidy;
     if (!result || choices.raw) return host.show({ positions: scan.positions, uvs: scan.uvs, triangles: scan.triangles, picture: null });
-    const n = result.triangles.length, positions = new Float32Array(3 * n), uvs = new Float32Array(2 * n);
+    const n = result.triangles.length, positions = new Float32Array(3 * n), uvs = new Float32Array(2 * n), marked = new Uint8Array(n);
     result.triangles.forEach((v, i) => {
       for (let k = 0; k < 3; k++) positions[3 * i + k] = result.vertices[3 * v + k]!;
-      uvs[2 * i] = (result.kind[Math.floor(i / 3)]! + 0.5) / 3; uvs[2 * i + 1] = 0.5;
+      marked[i] = result.kind[Math.floor(i / 3)] ? 1 : 0;
     });
-    host.show({ positions, uvs, triangles: Uint32Array.from({ length: n }, (_, i) => i), picture: choices.colour ? colours() : null });
+    host.show({ positions, uvs, triangles: Uint32Array.from({ length: n }, (_, i) => i), picture: null, ...(choices.colour ? { marked } : {}) });
   }
 
   function dropTidy(): void {
@@ -187,7 +176,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     if (!tidy) return;
     const { within, smooth, flat, round } = tidy.choices;
     tidy.working = true;
-    tidy.cleaner.clean({ within, smooth, flat, round });
+    tidy.cleaner.clean({ within: (within / 100) * tidy.size, smooth, flat, round });
     show();
   }
 
@@ -204,11 +193,11 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       if (!active) return;
       dropTidy(); unshow();
       const cleaner = createCleaner(seen.positions, {
-        read: (usual) => { if (tidy?.id !== scan) return; tidy.choices.within = usual; askClean(); },
+        read: (usual, size) => { if (tidy?.id !== scan) return; tidy.size = size; tidy.choices.within = Math.round(1000 * usual) / 10; askClean(); },
         done: (result) => { if (tidy?.id !== scan) return; tidy.result = result; tidy.working = false; showTidy(); show(); },
         failed: (why) => { if (tidy?.id !== scan) return; host.fault(`scan cleanup: ${why}`); tidy.working = false; show(); }, // i18n:ok kept for a help request, not shown
       });
-      tidy = { id: scan, scan: seen, choices: { within: 1, smooth: true, flat: true, round: true, raw: false, colour: false }, result: null, working: true, cleaner };
+      tidy = { id: scan, scan: seen, size: 0, choices: { within: 1, smooth: true, flat: true, round: true, raw: false, colour: false }, result: null, working: true, cleaner };
       screen = "tidy";
       showTidy();
       host.lookAt(seen.at, seen.radius);

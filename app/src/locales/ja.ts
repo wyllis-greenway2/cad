@@ -7527,5 +7527,5 @@ export const JA: Record<string, string> = {
   "Flat faces": "平らな面",
   "Make round": "丸くする",
   "Show raw": "元データを表示",
-  "Colour what was changed": "変わった所に色を付ける",
+  "Show flat and round parts": "平らな部分と丸い部分を表示",
 };

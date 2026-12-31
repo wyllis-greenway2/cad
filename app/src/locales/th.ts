@@ -7527,5 +7527,5 @@ export const TH: Record<string, string> = {
   "Flat faces": "ผิวเรียบ",
   "Make round": "ทำให้กลม",
   "Show raw": "ดูต้นฉบับ",
-  "Colour what was changed": "ลงสีส่วนที่เปลี่ยน",
+  "Show flat and round parts": "แสดงส่วนเรียบและกลม",
 };
