@@ -5,7 +5,9 @@ export interface Cleaner { clean(choice: CleanChoice): void; close(): void }
 export interface Hears { read(usual: number, size: number): void; done(result: Cleaned): void; failed(why: string): void }
 
 export function createCleaner(positions: Float32Array, hears: Hears): Cleaner {
-  let worker: Worker | null = null, scan: Scanned | null = null, asked: CleanChoice | null = null, closed = false;
+  let worker: Worker | null = null, scan: Scanned | null = null, asked: CleanChoice | null = null, latest: CleanChoice | null = null, busy = false, closed = false;
+  // (one at a time: a result that a newer choice has overtaken is never shown)
+  const send = (): void => { if (busy || !asked || !worker) return; busy = true; worker.postMessage({ choice: asked }); asked = null; };
   const here = (): void => {
     worker?.terminate(); worker = null;
     setTimeout(() => {
@@ -21,13 +23,13 @@ export function createCleaner(positions: Float32Array, hears: Hears): Cleaner {
     worker.onmessage = (e: MessageEvent<{ usual?: number; size?: number; result?: Cleaned; error?: string }>) => {
       if (e.data.error !== undefined) return hears.failed(e.data.error);
       if (e.data.usual !== undefined) hears.read(e.data.usual, e.data.size!);
-      else if (e.data.result) { asked = null; hears.done(e.data.result); }
+      else if (e.data.result) { busy = false; if (asked) send(); else hears.done(e.data.result); }
     };
-    worker.onerror = () => here();
+    worker.onerror = () => { asked = latest; here(); }; // (the page takes over, with what was last asked)
     worker.postMessage({ positions });
   } catch { here(); }
   return {
-    clean(choice) { asked = choice; if (worker) worker.postMessage({ choice }); else here(); },
+    clean(choice) { asked = latest = choice; if (worker) send(); else here(); },
     close() { closed = true; worker?.terminate(); worker = null; },
   };
 }

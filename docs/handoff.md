@@ -13533,3 +13533,7 @@ lining-up into the setup stage (level lines across both pictures, placed by the 
 
 `in_4115`: built line-up lines (`scanviews/ui/lineup.ts`, `linedUp` in `compiler/setup.ts`; `dec_scan_views`). Typecheck, i18n and words checks
 pass. The stretch was tried on the sphinx's data in Node; **the window itself has never been opened in a browser**. No tests written or run.
+
+## Handoff 3643 — 2026-12-31
+
+`in_4118`: scan cleanup rebuilt on Smooth form (`scanvideo/compiler/clean.ts`; `crispRidges` takes a filter and radius). Tried on the mug scan over the whole body: Smooth form best; Magic and Polish left dents. Make round had been putting lumps back (fixed with a wide blend); sharpening every ridge crumpled the handle joins (now only by flat faces); only the latest asked cleanup is shown (`thread.ts`). Still: slight raggedness at the upper handle join and along the handle; about 18 s a cleanup in Node. **Not run in a browser.** Typecheck, check_docs, check_i18n.

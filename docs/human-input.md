@@ -17843,3 +17843,8 @@ Stop the gap fill spilling onto the slab.
 To why the front picture sits low against the side one, and the offer to build line-up lines into picture setup.
 
 > Build line-up lines
+
+## in_4118 — 2026-12-31 — directive
+After trying the cleanup again at its highest setting, with a screenshot of the mug still lumpy beside the handle.
+
+> It still looks pretty terrible even at maximum setting, how are we actually doing the cleanup? maybe we should use some of the new fancy tools we made, curve smooth, magic, smooth form, surface tension, ridge toolts etc.
