@@ -5,7 +5,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, polishWhole, smoothWhole, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type FitChoice, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
+import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, polishWhole, smoothWhole, undoStroke, MAX_SCULPT_TRIANGLES, PROTECT, type Brush, type Detail, type FitChoice, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
 import { ROUGH_SHARP, sharpEdged } from "../math/rounded.ts";
 import { packShells, unpackShells } from "./enginefiles.ts";
 
@@ -144,7 +144,7 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
     why: () => mesh.unridged,
     wholeBody(brush, strength, choice) {
       end(); beginStroke(mesh);
-      if (brush === "polish") polishWhole(mesh, choice.wave, !choice.wipe); else smoothWhole(mesh, choice.broad, strength, !choice.wipe);
+      if (brush === "polish") polishWhole(mesh, choice.wave, (choice.protect ?? PROTECT) > 0); else smoothWhole(mesh, choice.broad, strength, (choice.protect ?? PROTECT) > 0);
       return end();
     },
     end: () => end(),

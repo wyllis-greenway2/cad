@@ -13407,6 +13407,8 @@ still guesses. Checked in the browser: brush, lines, add. Not run: `npm test`, `
 
 ## Handoff 3623 — 2026-12-31
 
+`in_4095`: Remove ridges, Crisp edges and Edge angle are gone; Magic, Smooth form and Polish have **Ridge protection** and **Edge rounding**. Teeth: the edge step skipped anything over 3 mm off the corner (now 6) and left folds (now unfolded). Simulated in Node on the owner's mug: mesh closed, undo exact, handle untouched; a few nicks remain on the raw scan, more with Polish than Magic. Rounding under 1.8 mm came out ragged and is not offered. Cutting finer triangles for rounding ran away and was removed. **Not run in the page.** The owner's recording had no project file, so their exact teeth were not reproduced. Typecheck, check_i18n, check_words, check_docs.
+
 Cross Impression (`in_4095`): a second step lays each picture's Impression surface on the block (`scanviews/compiler/project.ts`), seams carried
 over and smoothed; faces and carving now show. Only a quick depth reading during setup, the sharp one at Make 3D (the reported stall could not be
 reproduced here: the likely cause was that slow reading run early). Open: ledge under the sphinx's chin and ripples at its base come from the block;

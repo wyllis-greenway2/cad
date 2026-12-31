@@ -40,9 +40,16 @@ export class Corner {
   constructor(a: Sheet, b: Sheet, out: number) { this.a = a; this.b = b; this.out = out; }
   /** Which of the two a point belongs to. */
   side(p: Point): 0 | 1 { return this.out * this.a.at(p).d > this.out * this.b.at(p).d ? 0 : 1; }
-  /** The point moved onto the sheets: onto its own, stopping where they cross. */
-  onto(p: Point): Point {
-    for (let k = 0; k < 8; k++) { const x = this.a.at(p), y = this.b.at(p), h = this.out * x.d > this.out * y.d ? x : y; p = sub(p, mul(h.g, h.d)); }
+  /** The point moved onto the sheets: onto its own, stopping where they cross, or with `r` going round from one to the other on that radius. */
+  onto(p: Point, r = 0): Point {
+    for (let k = 0; k < 10; k++) {
+      const x = this.a.at(p), y = this.b.at(p), d = this.out * x.d, e = this.out * y.d;
+      if (r > 0 && d > -r && e > -r) {
+        const far = Math.hypot(d + r, e + r) || 1, g = mul(add(mul(x.g, d + r), mul(y.g, e + r)), this.out / far), steep = dot(g, g);
+        if (steep < 1e-6) break;
+        p = sub(p, mul(g, (far - r) / steep));
+      } else { const h = d > e ? x : y; p = sub(p, mul(h.g, h.d)); }
+    }
     return p;
   }
   /** The nearest point of the line where they cross. */
