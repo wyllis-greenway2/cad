@@ -4,6 +4,7 @@
 // Axes: X right as seen from the front, Y from the front (0) to the back, Z up from 0. Millimetres.
 
 import { decimate } from "../../compiler/meshrepair.ts";
+import { ringsOf, loft } from "./turned.ts";
 
 /** One view, cut to the object's box: which pixels are object, and what stands out on it (shares of the picture's height), if read. */
 export interface View { mask: Uint8Array; w: number; h: number; /** the surface detail, over the box on a grid of its own */ relief: { data: Float32Array; w: number; h: number } | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null }
@@ -13,14 +14,16 @@ export interface Job {
   front: View; side: View; back: View | null; other: View | null; top: View | null; bottom: View | null;
   /** mm */ height: number;
   /** the object's front is at the right of the side picture */ flip: boolean;
-  /** 0 a box's cross-section, 1 an ellipse's */ round: number;
+  /** 0 a box's cross-section, 1 an ellipse's; null: not set by the person (`usual`; a turned part is round, its end blocks square) */ round: number | null;
   /** how deep the surface detail stands, mm (Impression's "Depth") */ deep: number;
 }
-export interface Made { positions: Float32Array; triangles: Uint32Array; width: number; depth: number; /** how far the back's, the other side's and the top's or bottom's proportions are from the others', as a share */ apart: { back: number; side: number; ends: number } }
+export interface Made { positions: Float32Array; triangles: Uint32Array; width: number; depth: number; /** the rounding used */ round: number; /** how far the back's, the other side's and the top's or bottom's proportions are from the others', as a share */ apart: { back: number; side: number; ends: number } }
 
 // A depth reading may shape the solid only so far into what the outlines allow: front to back, this share of the side outline's length at
 // that height; sideways, down to this share of the front outline's half width. (Unbounded, two right-looking readings took a headdress away.)
 const INTO = 0.55, NARROWEST = 0.6;
+/** the rounding of a part that is not turned, unless the person says */
+export const USUAL_ROUND = 0.6;
 // cells along the longest side, and the most triangles kept
 const CELLS = 200, TRIANGLES = 80_000; // (more, and two edits of one scan no longer fit the browser's own copy of the project)
 
@@ -118,7 +121,11 @@ function reading({ mask, w, h, near }: View): (u: number, v: number) => number {
 }
 
 export function solidOf(job: Job): Made {
-  const { front, side, back, other, top, bottom, height, flip, round } = job;
+  const { front, side, back, other, top, bottom, height, flip } = job;
+  // (two outlines alike, each mirror alike: a turned part, built from its rings)
+  const rings = !top && !bottom ? ringsOf(job) : null;
+  if (rings) return turnedPart(job, rings);
+  const round = job.round ?? USUAL_ROUND;
   const sf = height / front.h, ss = height / side.h; // mm per pixel
   const width = front.w * sf, depth = side.w * ss;
   const cell = Math.max(width, depth, height) / CELLS;
@@ -210,12 +217,24 @@ export function solidOf(job: Job): Made {
   const slim = decimate({ vertices: positions, triangles }, TRIANGLES);
   const ratio = (v: View): number => v.w / v.h;
   return {
-    positions: Float32Array.from(slim.vertices), triangles: Uint32Array.from(slim.triangles), width, depth,
+    positions: Float32Array.from(slim.vertices), triangles: Uint32Array.from(slim.triangles), width, depth, round,
     apart: {
       back: back ? Math.abs(ratio(back) / ratio(front) - 1) : 0, side: other ? Math.abs(ratio(other) / ratio(side) - 1) : 0,
       ends: Math.max(0, ...[top, bottom].map((v) => (v ? Math.abs(ratio(v) / (width / depth) - 1) : 0))),
     },
   };
+}
+
+function turnedPart(job: Job, rings: Parameters<typeof loft>[0]): Made {
+  const { front, side, height } = job, width = (front.w * height) / front.h, depth = (side.w * height) / side.h;
+  const detail = job.deep > 0 && !!(front.relief || side.relief);
+  let mesh = loft(rings, job.round, detail);
+  if (detail) {
+    press(mesh.positions, mesh.triangles, job, width, depth);
+    const slim = decimate({ vertices: mesh.positions, triangles: mesh.triangles }, TRIANGLES);
+    mesh = { positions: Float32Array.from(slim.vertices), triangles: Uint32Array.from(slim.triangles) };
+  }
+  return { ...mesh, width, depth, round: job.round ?? 1, apart: { back: 0, side: 0, ends: 0 } };
 }
 
 // a cube as six tetrahedra round its long diagonal (corners numbered by their bits: x, y, z); neighbouring cubes cut their shared face alike

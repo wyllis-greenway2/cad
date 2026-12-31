@@ -6,7 +6,7 @@ export interface Shape { box: [number, number, number, number]; mask: Uint8Array
 
 /** The background is what can be reached from the border in nearly the border's colour (or what is see-through, where the picture has that);
  *  `tolerance` is how near, 0 to 255 or so. The largest thing left is the object. Null: nothing was told apart. */
-export function cutOut({ data, w, h }: Pixels, tolerance: number): Shape | null {
+export function cutOut({ data, w, h }: Pixels, tolerance: number, gaps = true): Shape | null {
   const n = w * h, border: number[] = [];
   for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
   for (let y = 1; y < h - 1; y++) border.push(y * w, y * w + w - 1);
@@ -36,7 +36,7 @@ export function cutOut({ data, w, h }: Pixels, tolerance: number): Shape | null 
   const solid = new Uint8Array(n);
   for (const i of best) solid[i] = 1;
   // a gap right through the object (inside a handle, between legs): shut in, and plainly the background's colour
-  if (!clear) {
+  if (!clear && gaps) {
     seen.fill(0);
     const like = (j: number): boolean => solid[j] === 1 && far(j) < tolerance / 2;
     for (let s = 0; s < n; s++) if (!seen[s] && like(s)) { const part = patch(s, like); if (part.length > best.length * 0.01) for (const i of part) solid[i] = 0; }
@@ -103,6 +103,29 @@ export function alike(a: Shape, b: Shape): number {
   }
   for (const m of b.mask) nb += m;
   return both / Math.max(1, na + nb - both);
+}
+
+/** A line drawing or a plain grey figure on paper: nearly no colour, mostly paper, and the object itself mostly paper too or enclosed by
+ *  drawn lines. A depth reading says nothing of one, and what is paper inside its outline is not a gap. Null: a photograph. */
+export function drawingIn(picture: Pixels): Shape | null {
+  const { data, w, h } = picture, n = w * h;
+  let grey = 0, paper = 0;
+  for (let i = 0; i < n; i++) {
+    const r = data[4 * i]!, g = data[4 * i + 1]!, b = data[4 * i + 2]!;
+    if (Math.max(r, g, b) - Math.min(r, g, b) < 36) grey++;
+    if (Math.min(r, g, b) > 205) paper++;
+  }
+  if (grey < 0.97 * n || paper < 0.5 * n) return null;
+  const shape = cutOut(picture, 35, false);
+  if (!shape) return null;
+  const [bx, by, bw, bh] = shape.box;
+  let inside = 0, white = 0;
+  for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) if (shape.mask[y * bw + x]) {
+    const p = 4 * ((by + y) * w + bx + x);
+    inside++;
+    if (Math.min(data[p]!, data[p + 1]!, data[p + 2]!) > 205) white++;
+  }
+  return white > 0.6 * inside ? shape : null;
 }
 
 /** The object of a picture: what colour tells apart, where the depth reading agrees or there is none; otherwise what the depth reading

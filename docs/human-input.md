@@ -17675,3 +17675,13 @@ After the brainstorm of plans for things customers can make.
 Answering the offer to put the edge handling into the Magic brush, acting only where brushed.
 
 > Add it to Magic
+
+## in_4092 — 2026-12-31 — directive
+On Cross Impression.
+
+> Yes you should add the brush lines. Also can you see if you can find a source of material to test this with? Maybe diagrams or drawings of table legs or carvings or other parts that show side and front views? maybe isometric drawings or something like that?
+
+## in_4093 — 2026-12-31 — directive
+Before going to bed.
+
+> Okay I need to go to bed, do you think you have what you need to work on this overnight while I sleep to try to perfect it? the goal is to make models that look like what the drawings say, real nice models that look 3d and round and smooth and well put together, with all the detail. Do you need me to give you network access to some stuff before I go to bed so you have what you need?

@@ -12,6 +12,11 @@ strokes are kept in the scan as places on it, in shares of its height, and put o
 the face most squarely seen. The mesh is split finer only under narrow cuts, so very fine cuts stay coarse.
 Not here yet: Impression's filters and Mesh detail.
 
+## Turned parts and line drawings
+Two outlines that are alike, each mirror alike, are a **turned part** (`compiler/turned.ts`): it is built as rings along its height, round and
+smooth with sharp shoulders, and the straight wide blocks it begins or ends with are square. Moving **Rounding** overrides that. A **line
+drawing** (nearly no colour, mostly paper) is cut out by its outline, keeps what is paper inside it, and no depth is read from it.
+
 ## Setting up
 A picture added stands in the world on its plane (front and back upright on XZ, the sides on YZ, top and bottom flat on XY), and the view faces it.
 Its corners are dragged to keep only the object; **Straighten** and **Quarter turn** turn it (turning lets the crop go back to the whole picture).
