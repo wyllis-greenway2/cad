@@ -1,7 +1,7 @@
 // An edge on a scanned mesh, which arrives rounded and ragged: the surface on each side of it is read on its own, as a gently curved sheet, and the edge is where the two sheets cross. (`sculptmesh.ts`: Magic's Crisp edges.)
 import type { Point } from "./sculptmesh.ts";
 
-const SPAN = 2.5, FIT = 9, BESIDE = 2; // mm: the turn is measured over SPAN; a side is read over FIT; what is this near a turn goes onto its sheet
+const SPAN = 2.5, FIT = 9, BESIDE = 2, PATCH = 0.8; // mm: the turn is measured over SPAN; a side is read over FIT; what is this near a turn goes onto its sheet
 
 const add = (a: Point, b: Point): Point => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const mul = (a: Point, k: number): Point => [a[0] * k, a[1] * k, a[2] * k], dot = (a: Point, b: Point): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -9,12 +9,18 @@ const cross = (a: Point, b: Point): Point => [a[1] * b[2] - a[2] * b[1], a[2] * 
 const length = (a: Point): number => Math.hypot(a[0], a[1], a[2]), unit = (a: Point): Point => mul(a, 1 / (length(a) || 1));
 const angle = (a: Point, b: Point): number => Math.acos(Math.max(-1, Math.min(1, dot(a, b))));
 
+// (cells are numbered, not named: this is looked up for every face and corner near the brush, and text keys were a quarter of the brush's time)
+const cellKey = (x: number, y: number, z: number): number => ((x + 32768) * 65536 + y + 32768) * 65536 + z + 32768;
 function grid(points: readonly Point[], cell: number): (p: Point, r: number) => number[] {
-  const cells = new Map<string, number[]>(), key = (x: number, y: number, z: number): string => `${x},${y},${z}`;
-  points.forEach((p, i) => { const k = key(Math.floor(p[0] / cell), Math.floor(p[1] / cell), Math.floor(p[2] / cell)); const at = cells.get(k); if (at) at.push(i); else cells.set(k, [i]); });
+  const cells = new Map<number, number[]>();
+  points.forEach((p, i) => { const k = cellKey(Math.floor(p[0] / cell), Math.floor(p[1] / cell), Math.floor(p[2] / cell)); const at = cells.get(k); if (at) at.push(i); else cells.set(k, [i]); });
   return (p, r) => {
-    const out: number[] = [], n = Math.ceil(r / cell), x0 = Math.floor(p[0] / cell), y0 = Math.floor(p[1] / cell), z0 = Math.floor(p[2] / cell);
-    for (let x = -n; x <= n; x++) for (let y = -n; y <= n; y++) for (let z = -n; z <= n; z++) for (const i of cells.get(key(x0 + x, y0 + y, z0 + z)) ?? []) if (length(sub(points[i]!, p)) <= r) out.push(i);
+    const out: number[] = [], rr = r * r;
+    const x1 = Math.floor((p[0] + r) / cell), y1 = Math.floor((p[1] + r) / cell), z1 = Math.floor((p[2] + r) / cell);
+    for (let x = Math.floor((p[0] - r) / cell); x <= x1; x++) for (let y = Math.floor((p[1] - r) / cell); y <= y1; y++) for (let z = Math.floor((p[2] - r) / cell); z <= z1; z++) {
+      const here = cells.get(cellKey(x, y, z));
+      if (here) for (const i of here) { const q = points[i]!, dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2]; if (dx * dx + dy * dy + dz * dz <= rr) out.push(i); }
+    }
     return out;
   };
 }
@@ -48,7 +54,7 @@ export class Corner {
         const far = Math.hypot(d + r, e + r) || 1, g = mul(add(mul(x.g, d + r), mul(y.g, e + r)), this.out / far), steep = dot(g, g);
         if (steep < 1e-6) break;
         p = sub(p, mul(g, (far - r) / steep));
-      } else { const h = d > e ? x : y; p = sub(p, mul(h.g, h.d)); }
+      } else { const h = d > e ? x : y; p = sub(p, mul(h.g, h.d)); if (Math.abs(h.d) < 1e-3) break; }
     }
     return p;
   }
@@ -66,17 +72,32 @@ export class Corner {
 /** Reads the edges of a mesh as it is now (positions `P`, triangles `T`, a dead one marked -1); `u` is the mesh's millimetre. For a touch at `c`, gives what finds the corner at a point, or nothing where there is no edge. */
 export function edgeReader(P: ArrayLike<number>, T: ArrayLike<number>, u: number): (c: Point, radius: number, turned: number) => ((p: Point) => Corner | null) | null {
   const at = (v: number): Point => [P[3 * v]!, P[3 * v + 1]!, P[3 * v + 2]!];
-  const faces: number[] = [];
-  for (let t = 0; t < T.length / 3; t++) if (T[3 * t]! >= 0) faces.push(t);
-  const corners = faces.map((t) => [T[3 * t]!, T[3 * t + 1]!, T[3 * t + 2]!] as const);
-  const centres = corners.map((c) => mul(add(add(at(c[0]), at(c[1])), at(c[2])), 1 / 3));
-  const areas = corners.map((c) => cross(sub(at(c[1]), at(c[0])), sub(at(c[2]), at(c[0]))));
-  const near = grid(centres, SPAN * u), evened = new Map<number, Point>(), turns = new Map<number, number>();
-  const even = (i: number): Point => { let n = evened.get(i); if (!n) evened.set(i, (n = unit(near(centres[i]!, (SPAN / 2) * u).reduce((s, j) => add(s, areas[j]!), [0, 0, 0] as Point)))); return n; };
-  const turn = (i: number): number => { let m = turns.get(i); if (m === undefined) turns.set(i, (m = near(centres[i]!, SPAN * u).reduce((best, j) => Math.max(best, angle(even(i), even(j))), 0))); return m; };
+  // (a face is read the first time a touch comes near it, and kept for the rest of the stroke)
+  const count = T.length / 3;
+  const corners: (readonly [number, number, number])[] = [], centres: Point[] = [], areas: Point[] = [];
+  const evened = new Map<number, Point>(), turns = new Map<number, number>();
+  const read = (i: number): void => {
+    if (corners[i]) return;
+    const c = [T[3 * i]!, T[3 * i + 1]!, T[3 * i + 2]!] as const, p = at(c[0]), q = at(c[1]), r = at(c[2]);
+    corners[i] = c; centres[i] = mul(add(add(p, q), r), 1 / 3); areas[i] = cross(sub(q, p), sub(r, p));
+  };
+  /** The faces with a corner in the box round a ball: cheap enough to look through the whole mesh for. */
+  const boxed = (c: Point, r: number): number[] => {
+    const out: number[] = [], x = c[0], y = c[1], z = c[2];
+    for (let i = 0; i < count; i++) {
+      const v = T[3 * i]!;
+      if (v >= 0 && Math.abs(P[3 * v]! - x) <= r && Math.abs(P[3 * v + 1]! - y) <= r && Math.abs(P[3 * v + 2]! - z) <= r) out.push(i);
+    }
+    return out;
+  };
 
   return (c, radius, turned) => {
-    const local = near(c, radius + FIT * u), inside = new Set(local), byCorner = new Map<number, number[]>();
+    const reach = radius + FIT * u, around = boxed(c, reach + 2 * SPAN * u);
+    for (const i of around) read(i);
+    const found = grid(around.map((i) => centres[i]!), SPAN * u), near = (p: Point, r: number): number[] => found(p, r).map((j) => around[j]!);
+    const even = (i: number): Point => { let n = evened.get(i); if (!n) evened.set(i, (n = unit(near(centres[i]!, (SPAN / 2) * u).reduce((s, j) => add(s, areas[j]!), [0, 0, 0] as Point)))); return n; };
+    const turn = (i: number): number => { let m = turns.get(i); if (m === undefined) turns.set(i, (m = near(centres[i]!, SPAN * u).reduce((best, j) => Math.max(best, angle(even(i), even(j))), 0))); return m; };
+    const local = near(c, reach), inside = new Set(local), byCorner = new Map<number, number[]>();
     for (const i of local) for (const v of corners[i]!) { const list = byCorner.get(v); if (list) list.push(i); else byCorner.set(v, [i]); }
     const beside = (i: number): number[] => corners[i]!.flatMap((v) => byCorner.get(v)!);
     const groups = (from: ReadonlySet<number>): number[][] => {
@@ -130,12 +151,24 @@ export function edgeReader(P: ArrayLike<number>, T: ArrayLike<number>, u: number
         },
       };
     };
+    // (which two sides, and their sheets, are found once for each small patch and serve all the points in it)
+    const patches = new Map<number, [Sheet | null, Sheet | null] | null>();
+    const patch = (p: Point): [Sheet | null, Sheet | null] | null => {
+      const cell = PATCH * u, x = Math.floor(p[0] / cell), y = Math.floor(p[1] / cell), z = Math.floor(p[2] / cell), key = cellKey(x, y, z);
+      let got = patches.get(key);
+      if (got === undefined) {
+        const mid: Point = [(x + 0.5) * cell, (y + 0.5) * cell, (z + 0.5) * cell];
+        const two = sides.map((s) => ({ s, far: s.find(mid, 9 * u).reduce((best, j) => Math.min(best, length(sub(s.points[j]!, mid))), Infinity) }))
+          .filter((x) => x.far < Infinity).sort((x, y) => x.far - y.far).slice(0, 2);
+        patches.set(key, (got = two.length < 2 ? null : [sheet(two[0]!.s, mid), sheet(two[1]!.s, mid)]));
+      }
+      return got;
+    };
     return (p) => {
       if (!nearBand(p, BESIDE * u).length) return null;
-      const two = sides.map((s) => ({ s, ids: s.find(p, 9 * u) })).filter((x) => x.ids.length)
-        .map((x) => ({ s: x.s, far: x.ids.reduce((best, j) => Math.min(best, length(sub(x.s.points[j]!, p))), Infinity) })).sort((x, y) => x.far - y.far).slice(0, 2);
-      if (two.length < 2) return null;
-      const a = sheet(two[0]!.s, p), b = sheet(two[1]!.s, p);
+      const got = patch(p);
+      if (!got) return null;
+      const [a, b] = got;
       // (less than 30 degrees between them, and the line where they cross is not steady)
       if (!a || !b || dot(a.n, b.n) > 0.87) return null;
       // (an outward corner or an inward one: whether what is between them lies behind each sheet or in front of it)

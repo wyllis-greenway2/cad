@@ -42,6 +42,8 @@ export interface Decal {
   /** the part's middle and radius, and half the picture's sides, the longer one 1 */
   part: [number, number, number]; half: [number, number];
   straight: [number, number, number, number]; bumps: [number, number, number, number][];
+  /** what the picture meets first: a depth for each cell of a square `wide` mm each way from `at`, under which nothing is painted */
+  front: { data: Float32Array; size: number; wide: number };
 }
 const DECAL_BUMPS = 16;
 
@@ -783,7 +785,7 @@ export function createView(host: HTMLElement) {
       uniforms: {
         dots: { value: texture }, picked: { value: 0 }, coat: { value: 0 }, see: { value: 0 }, bare: { value: new THREE.Vector3() },
         ringAt: { value: new THREE.Vector3() }, ringNormal: { value: new THREE.Vector3(0, 0, 1) }, ringRadius: { value: 0 }, ringWidth: { value: 0 }, ringFill: { value: new THREE.Vector3() }, ringFilled: { value: 0 }, ringSoft: { value: 0 },
-        decalOn: { value: 0 }, decalMap: { value: null }, decalAt: { value: new THREE.Vector3() }, decalU: { value: new THREE.Vector3() }, decalV: { value: new THREE.Vector3() }, decalN: { value: new THREE.Vector3() }, decalSize: { value: new THREE.Vector4() }, decalPart: { value: new THREE.Vector3() }, decalHalf: { value: new THREE.Vector2() }, decalStraight: { value: new THREE.Vector4() }, decalBumps: { value: Array.from({ length: DECAL_BUMPS }, () => new THREE.Vector4()) }, decalCount: { value: 0 },
+        neon: { value: 0 }, decalFront: { value: null }, decalWide: { value: 1 }, decalOn: { value: 0 }, decalMap: { value: null }, decalAt: { value: new THREE.Vector3() }, decalU: { value: new THREE.Vector3() }, decalV: { value: new THREE.Vector3() }, decalN: { value: new THREE.Vector3() }, decalSize: { value: new THREE.Vector4() }, decalPart: { value: new THREE.Vector3() }, decalHalf: { value: new THREE.Vector2() }, decalStraight: { value: new THREE.Vector4() }, decalBumps: { value: Array.from({ length: DECAL_BUMPS }, () => new THREE.Vector4()) }, decalCount: { value: 0 },
       },
       vertexShader: `
 attribute uvec2 dotsAt;
@@ -803,7 +805,8 @@ precision highp sampler2DArray;
 uniform sampler2DArray dots;
 uniform float picked, ringRadius, ringWidth, ringFilled, ringSoft, coat, see;
 uniform vec3 ringAt, ringNormal, ringFill, bare;
-uniform float decalOn;
+uniform float decalOn, decalWide, neon;
+uniform sampler2D decalFront;
 uniform sampler2D decalMap;
 uniform vec3 decalAt, decalU, decalV, decalN, decalPart; // (a spot, the across, up and face of the plane; the middle and radius of the part of the picture)
 uniform vec4 decalSize, decalStraight, decalBumps[${DECAL_BUMPS}]; // (mm to a unit, how far a bump reaches, opacity, soft edge)
@@ -837,7 +840,8 @@ void main() {
   if (decalOn > 0.0) {
     vec3 e = place - decalAt;
     vec2 q = vec2(dot(e, decalU), dot(e, decalV)) / decalSize.x;
-    if (dot(faces, decalN) > -0.2 && abs(dot(e, decalN)) < 2.4 * decalSize.x) {
+    // (only on what the picture meets first: not through the part on to what is behind)
+    if (dot(faces, decalN) > -0.4 && dot(e, decalN) >= textureLod(decalFront, q * decalSize.x / (2.0 * decalWide) + 0.5, 0.0).r) {
       vec2 f = vec2(decalStraight.x * q.x - decalStraight.y * q.y, decalStraight.y * q.x + decalStraight.x * q.y) + decalStraight.zw;
       for (int i = 0; i < decalCount; i++) { vec2 d = q - decalBumps[i].xy; float r = min(1.0, length(d) / decalSize.y), k = (1.0 - r) * (1.0 - r); f += k * k * (4.0 * r + 1.0) * decalBumps[i].zw; }
       float far = length(f);
@@ -851,6 +855,12 @@ void main() {
     }
   }
   vec3 colour = mix(c, bare, see) * sideways;
+  // (neon shadows: what a low light leaves dark, and what turns away at a rim, glows through the paint, so the shape is read while a picture is placed)
+  if (neon > 0.0 && coat == 0.0) {
+    float shade = 1.0 - max(0.0, dot(facing, normalize(vec3(-0.75, 0.6, 0.28))));
+    float glow = max(smoothstep(0.45, 0.95, shade), smoothstep(0.5, 0.9, 1.0 - abs(facing.z)));
+    colour = mix(colour, mix(vec3(0.0, 1.0, 0.75), vec3(1.0, 0.0, 0.8), smoothstep(0.75, 1.0, shade)), 0.85 * glow);
+  }
   if (ringRadius > 0.0) {
     vec3 from = place - ringAt;
     float d = length(from);
@@ -929,6 +939,8 @@ void main() {
     return mesh ? (mesh.material as THREE.ShaderMaterial).uniforms : null;
   };
   let decalOf: HTMLCanvasElement | null = null, decalTexture: THREE.Texture | null = null;
+  let frontData: Float32Array | null = null, frontTexture: THREE.DataTexture | null = null;
+  function neonPainted(on: boolean): void { const u = paintedUniforms(); if (u) u.neon!.value = on ? 1 : 0; }
   /** A picture laid on the paint by the graphics card (`null`: none): nothing of the paint is changed. */
   function decalPainted(d: Decal | null): void {
     const u = paintedUniforms();
@@ -941,6 +953,13 @@ void main() {
       decalTexture.generateMipmaps = false; decalTexture.minFilter = THREE.LinearFilter; decalTexture.colorSpace = THREE.SRGBColorSpace; // (as the dots are read)
     }
     u.decalMap!.value = decalTexture;
+    if (frontData !== d.front.data) {
+      frontTexture?.dispose();
+      frontData = d.front.data;
+      frontTexture = new THREE.DataTexture(frontData, d.front.size, d.front.size, THREE.RedFormat, THREE.FloatType);
+      frontTexture.needsUpdate = true;
+    }
+    u.decalFront!.value = frontTexture; u.decalWide!.value = d.front.wide;
     u.decalAt!.value.set(...d.at); u.decalU!.value.set(...d.u); u.decalV!.value.set(...d.v); u.decalN!.value.set(...d.n);
     u.decalSize!.value.set(d.radius, d.wide, d.opacity, d.soft); u.decalPart!.value.set(...d.part); u.decalHalf!.value.set(...d.half); u.decalStraight!.value.set(...d.straight);
     u.decalCount!.value = Math.min(DECAL_BUMPS, d.bumps.length);
@@ -1262,5 +1281,5 @@ void main() {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, ghostPainted, ringPainted, decalPainted, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, ghostPainted, ringPainted, decalPainted, neonPainted, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

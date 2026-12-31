@@ -9,7 +9,7 @@ import { sculptTarget } from "../interaction/sculpt.ts";
 import { basis, projector, type Camera } from "../interaction/camera.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
-import { cageWarp, hitSkin, passesOf, patchAt, seenAlong, squareOn, reachOf, reliefOf, skinOf, suited, treeOf, type Hit, type Patch, type Rgb as Colour, type Stamp, type V3 } from "./compiler/skin.ts";
+import { cageWarp, hitSkin, passesOf, patchAt, seenAlong, squareOn, frontOf, reachOf, reliefOf, skinOf, suited, treeOf, type Front, type Hit, type Patch, type Rgb as Colour, type Stamp, type V3 } from "./compiler/skin.ts";
 import { ROWS, age, blend, detailed, drawOut, fill, grab, heightFade, lay, paste, pickAt, put, reshape, remember, restore, same, texelsOf, topLight, type Grab, type Kept, type Stroke as Sprayed, type Texels } from "./compiler/texels.ts";
 import { createHandles } from "./ui/handles.ts";
 import { createMatcher } from "./ui/matcher.ts";
@@ -46,6 +46,8 @@ export interface PaintHost {
   /** the paint in hand faded by this much, so the body's shape shows through it */
   /** a picture laid on the paint by the graphics card, the paint itself untouched */
   decal(d: Decal | null): void;
+  /** the shadows glow through the paint */
+  neon(on: boolean): void;
   ghost(amount: number, unpainted: readonly number[]): void;
   /** where the view stands on the page */
   origin(): [number, number];
@@ -219,6 +221,7 @@ export function createPaint(host: PaintHost) {
     untry();
     const { anchor, from, right, radius, wide, fit, circle } = plan;
     const patch = seenAlong(job.tex.skin, anchor, from, right, wide + 2 * job.tex.long, e.pairs.map((p) => p.hit.triangle));
+    patch.front = front(anchor, from, right, wide);
     const kept: Kept = new Map(), last = job.done[job.done.length - 1];
     shown(paste(job.tex, kept, patch, cutOut(e.picture, circle), 0, e.opacity, palette.choice.soft, radius, fit.warp, 0, fit.zoom));
     push(kept);
@@ -252,11 +255,13 @@ export function createPaint(host: PaintHost) {
   function fadeNow(): void {
     const fade = !job ? 0 : peeking ? 0.92 : matching?.next ? 0.8 : palette.choice.see ? 0.55 : 0;
     if (job && fade !== ghosted) { ghosted = fade; host.ghost(fade, BASE); host.redraw(); }
+    if (job && palette.choice.neon !== neoned) { neoned = palette.choice.neon; host.neon(neoned); host.redraw(); }
   }
   /** What is not yet set is drawn afresh. */
   function again(): void { if (live) render(live); cursor(); }
   let tried: Kept = new Map(); // (the dots a sticker not yet put down is shown on: put back before anything else is done)
   let ghosted = 0; // (how far the paint is faded now)
+  let neoned = false;
   let asked = 0; // (the cursor is worked out once a frame, however often the pointer says it moved)
   let resting: ReturnType<typeof setTimeout> | null = null;
   let ctrl = false, turning = false;
@@ -377,7 +382,7 @@ export function createPaint(host: PaintHost) {
     host.coats([], BASE);
     tex.moved.clear();
     host.show(coatOf(tex, tex.C));
-    tried = new Map(); seen = null; ghosted = 0;
+    tried = new Map(); seen = null; ghosted = 0; neoned = false;
     treeOf(tex.skin); // (made on the way in, with the rest of the entering, not at the first move of the pointer)
     palette.show();
     follow(); // (the pins' card comes up with its tool)
@@ -626,6 +631,13 @@ export function createPaint(host: PaintHost) {
     const wide = Math.max(1.6 * radius, 1.4 * Math.max(...flat.map((q) => Math.hypot(...q))));
     return fit ? { anchor, from, right: m.right, radius, wide, fit, circle } : null;
   }
+  /** What the picture meets first, kept while the way and the spot stay. */
+  let fronted: { key: string; skin: Texels["skin"]; front: Front } | null = null;
+  function front(anchor: Hit, from: V3, right: V3, wide: number): Front {
+    const { n, u, v } = squareOn(from, right), skin = job!.tex.skin, key = `${anchor.at.join()} ${n.join()} ${wide}`;
+    if (fronted?.key !== key || fronted.skin !== skin) fronted = { key, skin, front: frontOf(skin, anchor.at, u, v, n, wide) };
+    return fronted.front;
+  }
   /** The card, the numbers and the picture on the body as the pins now have it. The paint is not touched: the graphics card lays it on. */
   function preview(): void {
     if (!job || !matching) return;
@@ -634,9 +646,9 @@ export function createPaint(host: PaintHost) {
     spots();
     fadeNow();
     if (e && plan) {
-      const { anchor, from, right, radius, fit, circle } = plan, { n, u, v } = squareOn(from, right), long = Math.max(e.picture.width, e.picture.height);
+      const { anchor, from, right, radius, wide, fit, circle } = plan, { n, u, v } = squareOn(from, right), long = Math.max(e.picture.width, e.picture.height);
       host.decal({ picture: e.picture, at: anchor.at, u, v, n, radius, wide: fit.wide, opacity: e.opacity, soft: palette.choice.soft,
-        part: [circle.c[0], circle.c[1], circle.r], half: [e.picture.width / long, e.picture.height / long], straight: fit.straight, bumps: fit.bumps });
+        part: [circle.c[0], circle.c[1], circle.r], half: [e.picture.width / long, e.picture.height / long], straight: fit.straight, bumps: fit.bumps, front: front(anchor, from, right, wide) });
     } else host.decal(null);
     host.redraw();
   }

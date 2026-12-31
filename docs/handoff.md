@@ -13424,5 +13424,19 @@ to the block it tears. The app is unchanged. Asked: whether to rebuild the metho
 
 ## Handoff 3625 — 2026-12-31
 
+`in_4097`: the brush is Magic smooth, translated. Faster: the edge step reads only what is near a touch (not the whole mesh each stroke), looks cells up by number, and fits a side once per 0.8 mm patch (2 mm left a tooth). Node on the owner's mug, rim drag: working touches 58 to 32 ms at 8 mm, 145 to 79 at 16, 293 to 163 at 28; first touch of a stroke 150-480 to 80-260 ms. Still slow with a large brush; running it off the main thread is the next step and was not done. **Not run in the page.** Typecheck, check_i18n, check_words, check_docs.
+
+## Handoff 3626 — 2026-12-31
+
+`in_4098`: Magic smooth, Smooth form and Polish run on a thread (`interaction/sculptwork.ts`, `sculpt-worker.ts`, `sculpt-thread.ts`). In Node, with a stand-in thread copying messages: same mesh as on the page, undo/redo exact, whether it answers per stroke, late or never; a cancelled stroke is dropped. **Not run in a browser**, so the real worker has never started; not built with Vite. The Smooth form and Polish whole-body buttons still run on the page, and a first stroke copies the mesh across. Typecheck, check_docs.
+
+## Handoff 3627 — 2026-12-31
+
+Sculpt and paint (`in_4099`). The stuck circle: a turn of the view drew Sculpt’s disc again at the pointer’s last place after the tool was put down; `sculptRing` now draws nothing with an empty hand, and F does nothing then. The windows of settings (Sculpt, cage, paint) have a minimize button, and a press outside closes them; a press beside one no longer also puts the tool down. The tool button is dim with an empty hand. Other modes do not use the disc (paint’s ring already checked the hand). Typecheck, i18n, words; not tried in a browser.
+
+## Handoff 3628 — 2026-12-31
+
+`in_4100`: `frontOf` gives the depth a projected picture meets first, used by the shader and by `paste`, so nothing lands behind; the depth band that cut holes in deep relief is gone. Neon shadows button. The owner’s project file was not opened. Read "at extreme low transparency" as full opacity, and its not showing fully as the holes: not confirmed. **Not run: typecheck and read checks only; the changed shader has not been compiled by a graphics card.**
+
 `in_4097`: experiment in `prototypes/parts-model/` (read its README): models made of hand-marked parts come out far better than the app's carved
 block. The app is unchanged. Asked: whether to bring marked parts into Cross Impression.

@@ -17714,6 +17714,26 @@ With two pictures: the flat impression beside the model after the second step.
 > okay but look at how much quality was still lost by the cross cut. Is there anyway to do this better? also dont we already have better depth information sometimes then the shadows and depth AI tells us? for example, from the front profile of the face, awe already know exactly how deep to cut it because the front view tells us how deep the side cut comes it to reach the cheeks the headress etc. And the same is true for the side profile, it tells us exactly how far things get cut it, how far the face is behind the start of the paws etc. So can't we use this information as our primary information, then project the shadows where they would land on that surface we know must be there form the cross profiles informing each other, then cut in all the depth and detail based off where we know it must be and can't we have that impression then be basically as high of quality as a single impression can be?
 
 ## in_4097 — 2026-12-31 — directive
+After trying the brush with the two edge sliders.
+
+> The magic tool is still really slow, and it should be called Magic smooth
+
+## in_4098 — 2026-12-31 — directive
+Answering the offer to run the brush off the page's main thread.
+
+> Move it off main thread
+
+## in_4099 — 2026-12-31 — directive
+
+How the hover circle came loose from the pointer, and the windows of tool settings.
+
+> Okay I found  the bugs that caused the earlier issue with the blue hover circle to get divorced from its cursor, so in sculpt mode, and maybe other modes possible that reuse the circle for operation with resized circles ( I know it happens in sculpt mode and maybe happens in other modes) if you have a sculpt tool like magic smooth, then you put away the tool with a right click and immediately start rotating the view with I believe left click or maybe also right click or both, then it divorces the blue circle from the cursor and it gets stuck on screen. Also there are a few other problems like for example if you are in sculpt mode there are little windows that open up for tool settings. For example if you click the paint brush logo, then if you click out in space it can appear to drop the tool, the icon and circle are gone, but I believe the tool is still in hand. Also we need a little minamize on those windows so it is easier to close then, and also just clicking outside it should close them too I think.
+
+## in_4100 — 2026-12-31 — directive
+Full cover at full opacity; neon shadows as a toggle; no projecting through; no holes. (With a screenshot and a project file.)
+
+> The opacity settings at extreme low transparency it still doesn't show full texture on model when in paint mode, I think it should, Can we also try neon shadows on the model in paint mode as a toggle that can be turned on? that might help see them through the texture during placement.. Also the textures can project directly through the part and show up behind it, which sometimes actually makes the same pattern show up twice, in other spots the model seems to run through the texture like there are holes in it.
+
 To the offer to rebuild how the model is put together.
 
 > Why dont you try a few experiments first to make sure it is actually the better way to do it. Can you make a really really nice looking sphinx and maybe some other test models?

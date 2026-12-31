@@ -41,6 +41,8 @@ A pin bends the picture only round itself (the owner, `in_4086`): all the pins s
 
 Light paint covers a dark body (the owner, `in_4094`): each dot keeps how much of it is paint, apart from its colour, and the project keeps it (PNT4).
 
+A pinned picture lands only on what it meets first, never through the part, and a button makes the shadows glow neon through the paint (the owner, `in_4100`).
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).

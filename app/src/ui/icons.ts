@@ -103,6 +103,7 @@ Object.assign(ICONS, {
   paintBlend: svg('<circle cx="6" cy="8" r="4"/><circle cx="10" cy="8" r="4"/>'),
   paintPick: svg('<path d="M10 3.500l2.500 2.500M9 4.500l-6 6V13h2.500l6-6M9.500 3l1.500-1.500a1.800 1.800 0 0 1 2.500 2.500L12 5.500"/>'),
   paintPin: svg('<path d="M8 14.500S3.500 9.800 3.500 6.300a4.500 4.500 0 0 1 9 0C12.500 9.800 8 14.500 8 14.500z"/><circle cx="8" cy="6.300" r="1.500"/>'),
+  paintNeon: svg('<path d="M8 1.500v2M8 12.500v2M1.500 8h2M12.500 8h2M3.400 3.400l1.400 1.400M11.200 11.200l1.400 1.400M12.600 3.400l-1.400 1.400M4.800 11.200l-1.400 1.400"/><circle cx="8" cy="8" r="2.500"/>'),
   paintSee: svg('<path d="M1.500 8S4 3.500 8 3.500 14.500 8 14.500 8 12 12.500 8 12.500 1.500 8 1.500 8z"/><circle cx="8" cy="8" r="2"/>'),
   sculpt: svg('<path d="M2.5 13c2-6 4-8 6-6s3 1 5-2"/><circle cx="6" cy="5" r="2.5"/>'), // (a brush circle over a shaped surface)
   connect: svg('<path d="M2.5 2.5h11v4h-4v2h-3v-2h-4z"/><path d="M2.5 9h2.5v2h6v-2h2.5v4.5h-11z"/>'), // (two halves, a tongue of one in the other)
