@@ -13227,3 +13227,7 @@ The Caryatid in headless Chromium (`in_4052`): 160,000 of 466,800 triangles whil
 ## Handoff 3587 — 2026-12-31
 
 `in_4056`: scan cards: the truck back on Views; the two photographs in colour (gasket on wood, white-painted panel on brick), darker paper edge, a made-up film name, camera mark and date stamp. The app is unchanged.
+
+## Handoff 3588 — 2026-12-31
+
+`in_4057`: the Magic brush fits a tube to thin parts (`math/tube.ts`, `layTube` in `sculptmesh.ts`). Tried by calling the app's sculpt functions in Node on the owner's scan with simulated strokes: the handle is a clean tube after about three passes, mesh closed. The joins keep the scan's own unevenness. **Not run in the page.** Typecheck and check_docs.
