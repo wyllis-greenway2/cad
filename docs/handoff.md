@@ -13526,3 +13526,7 @@ lining-up into the setup stage (level lines across both pictures, placed by the 
 ## Handoff 3641 — 2026-12-31
 
 `in_4116`: the cleanup's limit is a percent of the object's size; a higher one smooths wider lumps (plain smoothing: the sculpt smoothers tore the handle root when run wide); Make round no longer drops out above the default and needs half the sides very near and not facing sideways; marked parts in the selection teal (`TrialPart.marked`). In Node: the earlier mug scan clean at 1, 2 and 3 mm; box, brick, ball and egg as before. **Not run in a browser.** The person's scan in the screenshot was not available to test. Typecheck, check_i18n, check_words, check_docs.
+
+## Handoff 3642 — 2026-12-31
+
+`in_4117`: `closeGaps` fills only bare corners joined together with paint all round them (a bare run that goes on past what was reached is left), and takes colour only from corners this picture changed, so old paint is not drawn into gaps. Gaps that open on to bare surface now stay. **Not run: typecheck only; whether the headdress gaps still close on the owner’s model is not known.**

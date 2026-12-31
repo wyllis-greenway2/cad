@@ -339,8 +339,8 @@ function bent(warp: Warp): (x: number, y: number) => void {
 }
 
 /**
- * Gaps in what was just painted: places that carry no paint, joined over the surface to painted ones within `most` mm, and inside what `covers` says the paint was meant for,
- * take the colour round them, drawn across from corner to corner. The triangles changed.
+ * Gaps in what was just painted: places that carry no paint, with paint all round them over the surface, within `most` mm of it and inside what `covers` says the paint was meant for,
+ * take the colour of the new paint round them, drawn across from corner to corner. The triangles changed.
  */
 export function closeGaps(x: Texels, kept: Kept, painted: readonly number[], covers: (x: number, y: number, z: number) => boolean, most: number): number[] {
   const { P, T, start, near } = x.skin, corners = P.length / 3, far = new Float64Array(corners).fill(Infinity), queue: number[] = [];
@@ -356,21 +356,55 @@ export function closeGaps(x: Texels, kept: Kept, painted: readonly number[], cov
       far[j] = to; queue.push(j);
     }
   }
-  // each corner's colour, from the dot that stands on it; the bare ones are given their neighbours', ring by ring
-  const of = new Float64Array(4 * corners), has = new Uint8Array(corners);
-  let left: number[] = [];
-  for (const i of reached) {
-    for (let e = x.first[i]!; e < x.first[i + 1]! && !has[i]; e++) {
-      const t = x.tris[e]!, n = x.at[2 * t + 1]!, at = 4 * (x.at[2 * t]! + (T[3 * t] === i ? 0 : T[3 * t + 1] === i ? n : per(n) - 1));
-      if (x.C[at + 3]! >= 128) { has[i] = 1; for (let k = 0; k < 4; k++) of[4 * i + k] = x.C[at + k]!; }
+  // (where a corner's own dot stands in a block of `n` steps)
+  const own = (t: number, i: number, n: number): number => (T[3 * t] === i ? 0 : T[3 * t + 1] === i ? n : per(n) - 1);
+  /** A corner's standing: bare, or painted before and untouched now, or painted by this picture (whose colour is then in `of`). */
+  const of = new Float64Array(4 * corners), has = new Uint8Array(corners), standing = new Int8Array(corners).fill(-1), BARE = 0, OLD = 1, NEW = 2;
+  const stand = (i: number): number => {
+    if (standing[i]! >= 0) return standing[i]!;
+    let found = BARE;
+    for (let e = x.first[i]!; e < x.first[i + 1]! && found !== NEW; e++) {
+      const t = x.tris[e]!, n = x.at[2 * t + 1]!, at = 4 * (x.at[2 * t]! + own(t, i, n));
+      if (x.C[at + 3]! < 128) continue;
+      found = OLD;
+      const was = kept.get(t);
+      if (!was) continue;
+      const q = 4 * own(t, i, stepsFor(was.length / 4));
+      if ([0, 1, 2, 3].every((k) => was[q + k] === x.C[at + k])) continue;
+      found = NEW;
+      has[i] = 1;
+      for (let k = 0; k < 4; k++) of[4 * i + k] = x.C[at + k]!;
     }
-    if (!has[i]) left.push(i);
+    return (standing[i] = found);
+  };
+  const out: number[] = [], C = x.C, within = new Set<number>();
+  for (const i of reached) if (covers(P[3 * i]!, P[3 * i + 1]!, P[3 * i + 2]!)) within.add(i);
+  // a gap is bare corners joined together with paint all round them: one that runs on beyond what was reached is no gap, and is left (so nothing spills on to what lies behind)
+  const open = new Uint8Array(corners), met = new Uint8Array(corners), gaps: number[] = [];
+  for (const first of within) {
+    if (met[first] || stand(first) !== BARE) continue;
+    const part = [first];
+    let leaks = false;
+    met[first] = 1;
+    for (let q = 0; q < part.length; q++) {
+      const i = part[q]!;
+      for (let e = start[i]!; e < start[i + 1]!; e++) {
+        const j = near[e]!;
+        if (stand(j) !== BARE) continue;
+        if (!within.has(j)) leaks = true;
+        else if (!met[j]) { met[j] = 1; part.push(j); }
+      }
+    }
+    for (const i of part) if (leaks) open[i] = 1; else gaps.push(i);
   }
+  // the gaps are given their neighbours' colours, ring by ring
+  for (const i of within) stand(i);
+  let left = gaps;
   while (left.length) {
     const next: number[] = [], still: number[] = [];
     for (const i of left) {
       let n = 0, r = 0, g = 0, b = 0, p = 0;
-      for (let e = start[i]!; e < start[i + 1]!; e++) { const j = near[e]!; if (has[j] === 1) { r += of[4 * j]!; g += of[4 * j + 1]!; b += of[4 * j + 2]!; p += of[4 * j + 3]!; n++; } }
+      for (let e = start[i]!; e < start[i + 1]!; e++) { const j = near[e]!; stand(j); if (has[j] === 1) { r += of[4 * j]!; g += of[4 * j + 1]!; b += of[4 * j + 2]!; p += of[4 * j + 3]!; n++; } }
       if (!n) { still.push(i); continue; }
       of[4 * i] = r / n; of[4 * i + 1] = g / n; of[4 * i + 2] = b / n; of[4 * i + 3] = p / n;
       next.push(i);
@@ -379,13 +413,11 @@ export function closeGaps(x: Texels, kept: Kept, painted: readonly number[], cov
     for (const i of next) has[i] = 1; // (only after the ring: each is made from what stood before it)
     left = still;
   }
-  const out: number[] = [], C = x.C, within = new Set<number>();
-  for (const i of reached) if (covers(P[3 * i]!, P[3 * i + 1]!, P[3 * i + 2]!)) within.add(i);
   const corner = new Float64Array(12), known = [false, false, false];
   for (const t of touching(x, Int32Array.from(within))) {
     const a = T[3 * t]!, b = T[3 * t + 1]!, c = T[3 * t + 2]!;
     // (only a triangle wholly among those reached: a great flat one that merely starts here is not a gap)
-    if (!within.has(a) || !within.has(b) || !within.has(c)) continue;
+    if (!within.has(a) || !within.has(b) || !within.has(c) || open[a] || open[b] || open[c]) continue;
     const from = 4 * x.at[2 * t]!, end = from + 4 * per(x.at[2 * t + 1]!);
     let at = from;
     while (at < end && C[at + 3]! >= 128) at += 4;
