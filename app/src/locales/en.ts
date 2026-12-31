@@ -7530,4 +7530,5 @@ export const EN: readonly string[] = [
   "Colour what was changed",
   "Line up pictures",
   "Drag each line to the same feature in both pictures.",
+  "Show flat and round parts",
 ];

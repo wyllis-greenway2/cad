@@ -7530,4 +7530,5 @@ export const CS: Record<string, string> = {
   "Colour what was changed": "Obarvit, co se změnilo",
   "Line up pictures": "Zarovnat obrázky",
   "Drag each line to the same feature in both pictures.": "Přetáhněte každou čáru na stejný prvek na obou obrázcích.",
+  "Show flat and round parts": "Ukázat ploché a kulaté části",
 };

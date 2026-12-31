@@ -13,7 +13,7 @@ export interface PageSays {
   main(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; look(id: string): void; keepOn(): void; anyway(): void;
 }
 export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; action: string | null; /** 0 to 1; null: none */ bar: number | null; /** there is a model to look at in the world view */ look: boolean; /** it is the one shown now */ shown: boolean }
-/** The cleanup as chosen: how far a point may move (mm), what is done, and how it is looked at. */
+/** The cleanup as chosen: how far a point may move (percent of the object's size), what is done, and how it is looked at. */
 export interface Choices { within: number; smooth: boolean; flat: boolean; round: boolean; raw: boolean; colour: boolean }
 export interface Tidy { choices: Choices; /** the limit as written */ within: string; working: boolean; /** what was made of it */ found: string[] }
 export interface Dome { cells: { row: number; sector: number; count: number }[]; turned: number; now: { row: number; sector: number } | null; words: string }
@@ -183,9 +183,9 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   function tidyRows(): NonNullable<typeof tidying> {
     const box = make("div", `display:flex;flex-direction:column;gap:${SPACE.tight}`);
     const slider = make("input");
-    slider.type = "range"; slider.min = "0"; slider.max = "3"; slider.step = "0.1";
+    slider.type = "range"; slider.min = "0"; slider.max = "4"; slider.step = "0.1"; // (percent of the object's largest length)
     const limit = panelRow(t("Stay within"), slider, " ");
-    limit.unit.style.cssText += ";width:8ch;flex:none;white-space:nowrap";
+    limit.unit.style.cssText += ";width:11ch;flex:none;white-space:nowrap";
     slider.addEventListener("change", () => say.clean({ within: Number(slider.value) }));
     box.appendChild(limit.el);
     const tick = (label: string, key: "smooth" | "flat" | "round" | "raw" | "colour"): HTMLInputElement => {
@@ -195,7 +195,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
       box.appendChild(panelRow(t(label), el).el);
       return el;
     };
-    const ticks = { smooth: tick("Smooth", "smooth"), flat: tick("Flat faces", "flat"), round: tick("Make round", "round"), raw: tick("Show raw", "raw"), colour: tick("Colour what was changed", "colour") };
+    const ticks = { smooth: tick("Smooth", "smooth"), flat: tick("Flat faces", "flat"), round: tick("Make round", "round"), raw: tick("Show raw", "raw"), colour: tick("Show flat and round parts", "colour") };
     const found = make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded};min-height:2.6em;white-space:pre-line`);
     found.setAttribute("role", "status");
     const buttons = panelButtons({ label: t("Back"), click: () => say.home() }, { label: t("Add to model"), click: () => say.add() });

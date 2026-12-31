@@ -7530,4 +7530,5 @@ export const HI: Record<string, string> = {
   "Colour what was changed": "बदले हिस्से रंगें",
   "Line up pictures": "चित्र मिलाएँ",
   "Drag each line to the same feature in both pictures.": "हर रेखा को दोनों चित्रों में एक ही हिस्से पर खींचें।",
+  "Show flat and round parts": "सपाट और गोल हिस्से दिखाएँ",
 };

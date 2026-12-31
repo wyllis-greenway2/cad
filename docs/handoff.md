@@ -13521,5 +13521,15 @@ lining-up into the setup stage (level lines across both pictures, placed by the 
 
 ## Handoff 3640 — 2026-12-31
 
+`in_4115`: headless Chromium (software drawing), the owner’s project, before and after. Done is not faster: about 3.1 to 3.5 s before, 3.4 to 4.3 s now with a large pinned area (the painting step alone about 2.2 to 2.5 s before, 1.9 to 2.4 s now; the gap fill costs about what the speed-ups save). A picture opens into the pin tool and Done paints at full strength. The gap fill closes the gaps on the headdress but **also spills onto the top of the slab behind the head and drags old brown paint into some gaps**; with it off, neither happens and the gaps stay. Tried against the spill and not kept: a size limit on the triangles (no effect), leaving edge-on faces out of `paste` (ragged headdress). `closeGaps` rewritten on flat arrays.
+
+## Handoff 3641 — 2026-12-31
+
+`in_4116`: the cleanup's limit is a percent of the object's size; a higher one smooths wider lumps (plain smoothing: the sculpt smoothers tore the handle root when run wide); Make round no longer drops out above the default and needs half the sides very near and not facing sideways; marked parts in the selection teal (`TrialPart.marked`). In Node: the earlier mug scan clean at 1, 2 and 3 mm; box, brick, ball and egg as before. **Not run in a browser.** The person's scan in the screenshot was not available to test. Typecheck, check_i18n, check_words, check_docs.
+
+## Handoff 3642 — 2026-12-31
+
+`in_4117`: `closeGaps` fills only bare corners joined together with paint all round them (a bare run that goes on past what was reached is left), and takes colour only from corners this picture changed, so old paint is not drawn into gaps. Gaps that open on to bare surface now stay. **Not run: typecheck only; whether the headdress gaps still close on the owner’s model is not known.**
+
 `in_4115`: built line-up lines (`scanviews/ui/lineup.ts`, `linedUp` in `compiler/setup.ts`; `dec_scan_views`). Typecheck, i18n and words checks
 pass. The stretch was tried on the sphinx's data in Node; **the window itself has never been opened in a browser**. No tests written or run.

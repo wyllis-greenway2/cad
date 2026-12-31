@@ -7530,4 +7530,5 @@ export const PL: Record<string, string> = {
   "Colour what was changed": "Pokoloruj zmiany",
   "Line up pictures": "Wyrównaj zdjęcia",
   "Drag each line to the same feature in both pictures.": "Przeciągnij każdą linię na ten sam szczegół na obu zdjęciach.",
+  "Show flat and round parts": "Pokaż płaskie i okrągłe części",
 };

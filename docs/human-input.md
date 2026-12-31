@@ -17826,6 +17826,20 @@ To the fitted sheets built into Cross Impression.
 > What do you think we could do to make it better? it looks like the whole front picture is offset too low relative to the side one? or it could be they are entirely different scales. How should we solve this? should we do more image adustment when they are still images? or take the surfaces they project and scale them and squish them slightly on different axis on order to arrive at the most agreement?
 
 ## in_4115 — 2026-12-31 — directive
+Test the four changes and time Done.
+
+> Test and time Done
+
+## in_4116 — 2026-12-31 — directive
+After trying the mesh cleanup on a mug scan, with a screenshot of it at Stay within 3 mm: two flat faces coloured teal, the rest white, "Not round enough to make round."
+
+> It doesn't look like it cleans anything up? it only colors the already flat top and bottom faces? is this because it thinks its size is way bigger than 3mm? maybe we should have a mm max range or a percent based one and default to the percent so that it doesn't lose its ability to fix based off size. Also it should just color with the normal selected teal color over the model, not color the whole thing white first then color
+
+## in_4117 — 2026-12-31 — directive
+Stop the gap fill spilling onto the slab.
+
+> Fix the spill
+
 To why the front picture sits low against the side one, and the offer to build line-up lines into picture setup.
 
 > Build line-up lines

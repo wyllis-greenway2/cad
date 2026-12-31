@@ -7530,4 +7530,5 @@ export const DA: Record<string, string> = {
   "Colour what was changed": "Farvelæg det ændrede",
   "Line up pictures": "Ret billederne ind",
   "Drag each line to the same feature in both pictures.": "Træk hver linje til samme detalje på begge billeder.",
+  "Show flat and round parts": "Vis plane og runde dele",
 };

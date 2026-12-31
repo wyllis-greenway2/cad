@@ -7530,4 +7530,5 @@ export const TR: Record<string, string> = {
   "Colour what was changed": "Değişenleri renklendir",
   "Line up pictures": "Resimleri hizala",
   "Drag each line to the same feature in both pictures.": "Her çizgiyi iki resimde de aynı ayrıntıya sürükleyin.",
+  "Show flat and round parts": "Düz ve yuvarlak yerleri göster",
 };

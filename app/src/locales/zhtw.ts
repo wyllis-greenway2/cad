@@ -7530,4 +7530,5 @@ export const ZHTW: Record<string, string> = {
   "Colour what was changed": "將變動處上色",
   "Line up pictures": "對齊圖片",
   "Drag each line to the same feature in both pictures.": "將每條線在兩張圖片上拖到同一部位。",
+  "Show flat and round parts": "顯示平面與圓形部分",
 };

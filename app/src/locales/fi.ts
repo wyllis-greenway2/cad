@@ -7530,4 +7530,5 @@ export const FI: Record<string, string> = {
   "Colour what was changed": "Väritä muutetut",
   "Line up pictures": "Kohdista kuvat",
   "Drag each line to the same feature in both pictures.": "Vedä jokainen viiva samaan kohtaan molemmissa kuvissa.",
+  "Show flat and round parts": "Näytä tasaiset ja pyöreät osat",
 };

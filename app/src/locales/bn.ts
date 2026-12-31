@@ -7530,4 +7530,5 @@ export const BN: Record<string, string> = {
   "Colour what was changed": "যা বদলেছে তা রঙে দেখান",
   "Line up pictures": "ছবিগুলো সারিবদ্ধ করুন",
   "Drag each line to the same feature in both pictures.": "প্রতিটি রেখা টেনে দুটি ছবিতে একই অংশে আনুন।",
+  "Show flat and round parts": "সমতল ও গোল অংশ দেখান",
 };
