@@ -13404,3 +13404,11 @@ Books of plans and survey drawings collected overnight (`in_4090`), sent to the 
 Cross Impression, "still kind of blocky" (`in_4094`): ridges blended and the block smoothed before detail (`scanviews/compiler/solid.ts`: `BLEND`,
 `DEEPER`, `relax`, `whole`). Seen on the sphinx and three statues; `DEEPER` changed little on any of them. Flat tops of backs and slab-like parts no view shows are
 still guesses. Checked in the browser: brush, lines, add. Not run: `npm test`, `npm run check`.
+
+## Handoff 3623 — 2026-12-31
+
+Cross Impression (`in_4095`): a second step lays each picture's Impression surface on the block (`scanviews/compiler/project.ts`), seams carried
+over and smoothed; faces and carving now show. Only a quick depth reading during setup, the sharp one at Make 3D (the reported stall could not be
+reproduced here: the likely cause was that slow reading run early). Open: ledge under the sphinx's chin and ripples at its base come from the block;
+saved models are larger (autosave reached 4.2 MB of the browser's room after one edit, roadmap's overflow item). Checked in the browser: make,
+turning during upload, brush, lines, add, update, cancel. Not run: `npm test`, `npm run check`.

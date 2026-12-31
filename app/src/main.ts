@@ -140,7 +140,7 @@ import { listScans, dropScan } from "./platform/scan-shelf.ts";
 import { createPaintBrush } from "./scan3d/ui/paintbrush.ts";
 import { createLineMarks } from "./scan3d/ui/linemarks.ts";
 import { findLines } from "./scan3d/compiler/lines.ts";
-import { readSharp } from "./scan3d/compiler/depth.ts";
+import { readSharp, inputOf, resized } from "./scan3d/compiler/depth.ts";
 import { reliefOf as impressionRelief } from "./scan3d/compiler/relief.ts";
 import { NO_FILTERS } from "./scan3d/compiler/filters.ts";
 import { createDoctor } from "./doctor-page.ts";
@@ -1030,7 +1030,11 @@ const scanViews = createScanViews({
   paintBrush: (say) => createPaintBrush(document.body, (el) => el instanceof HTMLCanvasElement && host.contains(el), say),
   lineMarks: () => createLineMarks(document.body, (p) => { const r = host.getBoundingClientRect(), q = projector(state.cam, view.size().w, view.size().h).project(p); return [q[0] + r.left, q[1] + r.top]; }),
   lines: (picture, box) => findLines(picture, box),
-  depth: (picture) => readSharp((input) => viewsDepth.read(input), picture, 770),
+  depth: async (picture, sharp) => {
+    if (sharp) return readSharp((input) => viewsDepth.read(input), picture, 770);
+    const got = await viewsDepth.read(inputOf(picture, [0, 0, picture.w, picture.h], 518));
+    return got && resized(got, picture.w, picture.h);
+  },
   impress: (picture, { box, mask }, depth, { fine, boost, smooth, carved }) => {
     const [bx, by, bw, bh] = box, data = new Float32Array(bw * bh); // (Impression takes the reading of the object's box)
     for (let y = 0; y < bh; y++) data.set(depth.data.subarray((by + y) * depth.w + bx, (by + y) * depth.w + bx + bw), y * bw);

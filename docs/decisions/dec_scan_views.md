@@ -37,6 +37,11 @@ The person's ideas: blend the ridge where views meet; let depth at an outline ru
 against the width another view shows. Done as a blend over a reach that goes with the local thickness, a volume-keeping smoothing before the detail
 is pressed, a cap on how deep a front reading cuts (the part's width), and loose flakes dropped. The reaches are the AI's, set by eye, unreviewed.
 
+## Two steps (`in_4095`)
+
+The person's idea: a rough cut, then the Impression laid onto the surface that results. Done so (`compiler/project.ts`). The reaches and
+thresholds were set by eye on a few models and are the AI's, unreviewed. The mesh is 100,000 triangles (was 80,000).
+
 ## Rationale
 
 The person chose separate paths to set expectations properly and to guide each method properly.

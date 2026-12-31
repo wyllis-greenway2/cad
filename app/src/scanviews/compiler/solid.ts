@@ -4,10 +4,12 @@
 // Axes: X right as seen from the front, Y from the front (0) to the back, Z up from 0. Millimetres.
 
 import { decimate } from "../../compiler/meshrepair.ts";
+import { project, type Look } from "./project.ts";
+import { finerOf, type Heights } from "./cut.ts";
 import { ringsOf, loft } from "./turned.ts";
 
 /** One view, cut to the object's box: which pixels are object, and what stands out on it (shares of the picture's height), if read. */
-export interface View { mask: Uint8Array; w: number; h: number; /** the surface detail, over the box on a grid of its own */ relief: { data: Float32Array; w: number; h: number } | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null; /** a line drawing */ drawn?: boolean }
+export interface View { mask: Uint8Array; w: number; h: number; /** Impression's whole surface of the object, over the box on a grid of its own */ relief: Heights | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null; /** a line drawing */ drawn?: boolean }
 /** The six views: the back as seen from behind; the other side from across from the side; the top with the front at its picture's foot, the
  *  bottom with the front at its picture's head. */
 export interface Job {
@@ -29,7 +31,9 @@ const BLEND = 0.75, DEEPER = 1;
 /** the rounding of a part that is not turned, unless the person says */
 export const USUAL_ROUND = 0.6;
 // cells along the longest side, and the most triangles kept
-const CELLS = 200, TRIANGLES = 80_000; // (more, and two edits of one scan no longer fit the browser's own copy of the project)
+const CELLS = 280, TRIANGLES = 100_000;
+// (how far the Impression's surfaces stand on the block, as a multiple of "Depth": the block's rounding takes some of it from the eye)
+const STAND = 1.3; // (more, and two edits of one scan no longer fit the browser's own copy of the project)
 
 /** The squared distance from each point to the nearest one where `is` (Felzenszwalb's two passes). */
 function squared(mask: Uint8Array, w: number, h: number, is: number): Float64Array {
@@ -230,7 +234,7 @@ export function solidOf(asked: Job): Made {
   const triangles = whole(positions.length / 3, all);
   // (the block is smoothed before the detail goes on, so that the detail stays)
   relax(positions, triangles, Math.round(4 + 40 * (job.smooth ?? 0.1)));
-  if (job.deep > 0) press(positions, triangles, job, width, depth);
+  if (job.deep > 0) lay(positions, triangles, job, width, depth);
   const slim = decimate({ vertices: positions, triangles }, TRIANGLES);
   const ratio = (v: View): number => v.w / v.h;
   return {
@@ -303,7 +307,23 @@ function surface(field: Float32Array, nx: number, ny: number, nz: number, at: (i
   return { positions: Float32Array.from(points), triangles: Uint32Array.from(triangles) };
 }
 
-/** The views' surface detail pressed on: each point moves along its normal by what stands out where it is seen, by how squarely it is seen. */
+/** Each picture's Impression surface laid on the face of the block it saw (`project.ts`), and the seams between them smoothed. */
+function lay(positions: Float32Array, triangles: Uint32Array, { front, side, back, other, top, bottom, height, flip, deep }: Job, width: number, depth: number): void {
+  const looks: Look[] = [];
+  const add = (view: View | null, from: number, place: Look["place"], towards: Look["towards"]): void => { if (view?.relief) looks.push({ relief: view.relief, place, towards, from }); };
+  // (`along`: how far across the side picture a point at y stands; `near`: which way along X its flank lies)
+  const along = (y: number): number => (flip ? (depth - y) / depth : y / depth), near = flip ? -1 : 1, down = (z: number): number => (height - z) / height;
+  // (front and back first, down to surfaces well turned from them; a flank only where it is seen squarely, or its picture runs on to the face)
+  add(front, 0.35, (x, y, z) => [(x + width / 2) / width, down(z), y], [0, -1, 0]);
+  add(back, 0.35, (x, y, z) => [(width / 2 - x) / width, down(z), -y], [0, 1, 0]);
+  add(side, 0.6, (x, y, z) => [along(y), down(z), -near * x], [near, 0, 0]);
+  add(other ?? side, 0.6, (x, y, z) => [other ? 1 - along(y) : along(y), down(z), near * x], [-near, 0, 0]);
+  add(top, 0.6, (x, y, z) => [(x + width / 2) / width, 1 - y / depth, -z], [0, 0, 1]);
+  add(bottom, 0.6, (x, y, z) => [(x + width / 2) / width, y / depth, z], [0, 0, -1]);
+  relax(positions, triangles, 4, project(positions, triangles, looks, STAND * deep, height));
+}
+
+/** The views' surface detail pressed on a turned part: each point moves along its normal by what stands out where it is seen, by how squarely it is seen. */
 function press(positions: Float32Array, triangles: Uint32Array, { front, side, back, other, top, bottom, height, flip, deep }: Job, width: number, depth: number): void {
   const normals = new Float32Array(positions.length);
   for (let t = 0; t < triangles.length; t += 3) {
@@ -312,9 +332,11 @@ function press(positions: Float32Array, triangles: Uint32Array, { front, side, b
     const n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
     for (const p of [a, b, c]) for (let k = 0; k < 3; k++) normals[p + k]! += n[k]!;
   }
+  const finer = new Map([front, side, back, other, top, bottom].flatMap((view) => (view?.relief ? [[view, finerOf(view.relief)] as const] : [])));
   const read = (view: View | null, u: number, v: number): number => {
-    if (!view?.relief) return 0;
-    const { data, w, h } = view.relief, x = Math.min(w - 1.001, Math.max(0, u * (w - 1))), y = Math.min(h - 1.001, Math.max(0, v * (h - 1)));
+    const pressed = view && finer.get(view);
+    if (!pressed) return 0;
+    const { data, w, h } = pressed, x = Math.min(w - 1.001, Math.max(0, u * (w - 1))), y = Math.min(h - 1.001, Math.max(0, v * (h - 1)));
     const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, at = y0 * w + x0;
     return (data[at]! * (1 - fx) + data[at + 1]! * fx) * (1 - fy) + (data[at + w]! * (1 - fx) + data[at + w + 1]! * fx) * fy;
   };
@@ -344,7 +366,7 @@ function whole(points: number, triangles: Uint32Array): Uint32Array {
 }
 
 /** Smoothing that keeps the volume (Taubin's way): the points drawn towards their neighbours, then pushed a little back, `times` over. */
-function relax(positions: Float32Array, triangles: Uint32Array, times: number): void {
+function relax(positions: Float32Array, triangles: Uint32Array, times: number, where?: Float32Array): void {
   const count = positions.length / 3, sum = new Float32Array(positions.length), of = new Float32Array(count);
   for (let n = 0; n < 2 * times; n++) {
     sum.fill(0); of.fill(0);
@@ -354,6 +376,6 @@ function relax(positions: Float32Array, triangles: Uint32Array, times: number): 
       of[a] = of[a]! + 1; of[b] = of[b]! + 1;
     }
     const by = n % 2 ? -0.64 : 0.62;
-    for (let p = 0; p < count; p++) if (of[p]) for (let k = 0; k < 3; k++) positions[3 * p + k] = positions[3 * p + k]! + by * (sum[3 * p + k]! / of[p]! - positions[3 * p + k]!);
+    for (let p = 0; p < count; p++) if (of[p]) for (let k = 0; k < 3; k++) positions[3 * p + k] = positions[3 * p + k]! + (where ? where[p]! : 1) * by * (sum[3 * p + k]! / of[p]! - positions[3 * p + k]!);
   }
 }

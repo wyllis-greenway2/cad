@@ -9,7 +9,7 @@ import { putScan } from "../interaction/scanstep.ts";
 import { packScan, unpackScan, bytesOfDataUrl, newScanId } from "../compiler/scansaved.ts";
 import { keepScan, thumbOf } from "../platform/scan-shelf.ts";
 import { stlBytes } from "../compiler/stl.ts";
-import { objectIn, drawingIn, nearOf, finerOf, type Shape, type Pixels, type Heights, type Pressed } from "./compiler/cut.ts";
+import { objectIn, drawingIn, nearOf, type Shape, type Pixels, type Heights } from "./compiler/cut.ts";
 import type { Job, Made, View } from "./compiler/solid.ts";
 import type { Reply } from "./worker.ts";
 import { WHOLE, turnedSize, turnedDepth, within, standOf, placeOn, onStand, type Crop, type Stand } from "./compiler/setup.ts";
@@ -35,8 +35,9 @@ export interface ScanViewsHost {
   lines(picture: Pixels, box: [number, number, number, number]): Stroke[];
   /** the surface Impression would make of this object of a picture, with its knobs (`main.ts` lends it) */
   impress(picture: Pixels, shape: Shape, depth: Depth, knobs: Knobs): Heights;
-  /** the depth model's reading of a whole picture, sharpened (`main.ts` lends Scan to Impression's); null: it could not run */
-  depth(picture: Pixels): Promise<{ data: Float32Array; w: number; h: number } | null>;
+  /** the depth model's reading of a whole picture, quick (enough to cut the object out) or sharpened (for the model made) (`main.ts` lends
+   *  Scan to Impression's); null: it could not run */
+  depth(picture: Pixels, sharp: boolean): Promise<{ data: Float32Array; w: number; h: number } | null>;
 }
 
 type Depth = { data: Float32Array; w: number; h: number };
@@ -56,8 +57,9 @@ interface Held {
   photo: Photo; tolerance: number; shape: Shape | null;
   /** how the person set it up: turned (degrees, clockwise), what is kept of it, and the picture as turned */ turn: number; crop: Crop; shown: Photo;
   /** a line drawing: cut by its outline, and no depth is read */ drawing?: boolean;
-  /** the depth model's reading of the whole picture; undefined: not read yet; null: could not be */ depth?: Depth | null;
-  /** what is made of the shape and the reading, until either changes, or a knob */ surface?: { near: Float32Array; knobs: string; relief: Pressed } | null;
+  /** the depth model's quick reading of the whole picture; undefined: not read yet; null: could not be */ depth?: Depth | null;
+  /** its sharpened reading, made when a model is */ fine?: Depth | null;
+  /** what is made of the shape and the reading, until either changes, or a knob */ surface?: { near: Float32Array; knobs: string; relief: Heights } | null;
 }
 /** The scan as its step keeps it (`dec_scan_reopen`). The depth is not kept: it is read again. */
 interface Saved { v: 1; method: "views"; id?: string; views: Partial<Record<Which, { photo: string; tolerance: number; turn?: number; crop?: Crop }>>; set: Settings; /** brush strokes, their lengths in shares of the height */ marks?: Mark[]; edits?: LineEdit[] }
@@ -387,6 +389,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     // (while a picture is still being read, its cut is not the last word)
     const uncut = WHICH.find((w) => held[w] && !held[w]!.shape && held[w]!.depth !== undefined);
     if (uncut) return "No plain background was found. Try the slider under the picture.";
+    if (WHICH.some((w) => held[w] && !held[w]!.drawing && held[w]!.depth === undefined)) return "Reading the pictures";
     if (!held.front || !held.side) return "Add a front and a side picture.";
     if (!part) return setup ? null : "Making the model";
     if (part.made.apart.back > 0.1) return "Front and back do not match. Are they straight on?";
@@ -413,7 +416,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   }
   const busy = (on: boolean): void => {
     if (!on) { done?.(); done = null; }
-    else done ??= host.wait(setup ? "Reading the pictures" : "Making the model");
+    else done ??= host.wait("Making the model");
   };
 
   async function take(which: Which, bytes: Uint8Array): Promise<void> {
@@ -429,27 +432,36 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
 
   /** What the depth reading says of a view's object: its broad shape and its fine relief. */
   function surfaceOf(h: Held): NonNullable<Held["surface"]> | null {
-    const { shown, shape, depth } = h;
+    const { shown, shape } = h, depth = h.fine ?? h.depth;
     if (!shape || !depth) return null;
     const { fine, boost, smooth, carved } = set, knobs = JSON.stringify([fine, boost, smooth, carved]);
     if (h.surface?.knobs === knobs) return h.surface;
     const seen = turnedDepth(depth, h.turn);
-    return (h.surface = { near: h.surface?.near ?? nearOf(shape, shown.w, shown.h, seen), knobs, relief: finerOf(host.impress(shown, shape, seen, { fine, boost, smooth, carved })) });
+    return (h.surface = { near: h.surface?.near ?? nearOf(shape, shown.w, shown.h, seen), knobs, relief: host.impress(shown, shape, seen, { fine, boost, smooth, carved }) });
   }
 
   /** The solid made again from what there is now. */
   function build(): void {
     const mine = ++job;
     trouble = null;
-    busy(true);
+    // (while the pictures are set up there is no sign over the view: the window says they are being read)
+    busy(!setup);
     show();
     reading = reading.then(async () => {
       for (const which of WHICH) {
         const h = held[which];
         if (mine !== job) return;
         if (!h || h.depth !== undefined) continue;
-        const depth = h.drawing ? null : await host.depth(h.photo);
-        h.depth = depth; cut(h);
+        const depth = h.drawing ? null : await host.depth(h.photo, false);
+        h.depth = depth; cut(h); show();
+      }
+      // (the slow, sharp reading waits until a model is asked for)
+      if (!setup && held.front?.shape && held.side?.shape) for (const which of WHICH) {
+        const h = held[which];
+        if (mine !== job) return;
+        if (!h?.depth || h.fine !== undefined) continue;
+        const sharp = await host.depth(h.photo, true);
+        h.fine = sharp; delete h.surface;
       }
       if (mine !== job) return;
       // (while the pictures are being set up no model is made: that waits for "Make 3D")

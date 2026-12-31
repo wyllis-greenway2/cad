@@ -17694,3 +17694,8 @@ Light paint must not show the body through.
 On the models after the overnight work.
 
 > Things still look kind of blocky, are there any ways we could estimate how things round in to each other? Maybe after we get a block the ridge gets blended? Or maybe the depth at profile edges is set to deepen until it meets its neighbor nut is still balanced for once face more or less based off depth information? And maybe depth needs a cross check for example the depth of the side profile can go as deep as it wants until it disagrees with width of another profile like for example the side view of a sphinx cant have the face go deeper on that view then the face is wide in the front view.
+
+## in_4095 — 2026-12-31 — directive
+On the models after the ridges were blended.
+
+> That looks better but there are still some seam lines where the two impressions meet, maybe we can smooth them together a little better? Also it seems like we are losing a lot of the normal impression detail that you would get from a flat impression, maybe we need to do in two steps? So an initial rough cut and then another projection after the rough cut surface has arrived to put the finer detail and depth as an impression in that surface? Maybe this would make faces get lost less? Can you try a few different experiments? see how much you can make the final model look like in the images. IThe cross impression tool still seems to basically try to immediately make a model after getting the second image, then doesn't actually do anything. It seems to get like this sometimes if you rotate into 3d world view too fast after uploading an image maybe?
