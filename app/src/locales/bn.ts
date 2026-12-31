@@ -7465,7 +7465,7 @@ export const BN: Record<string, string> = {
   "Rebuild blend": "সংযোগ নতুন করে গড়ুন",
   "Wave length": "তরঙ্গদৈর্ঘ্য",
   "Polish whole body": "পুরো বডি পালিশ করুন",
-  "Magic": "ম্যাজিক",
+  "Magic smooth": "ম্যাজিক মসৃণ",
   "Polishing the whole body…": "পুরো বডি পালিশ হচ্ছে…",
   "Polish: brush the body first, then press again": "পালিশ: আগে বডিতে ব্রাশ করুন, তারপর আবার চাপুন",
   "The whole body is polished: press again for more": "পুরো বডি পালিশ হলো: আরও চাইলে আবার চাপুন",

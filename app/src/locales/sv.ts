@@ -7465,7 +7465,7 @@ export const SV: Record<string, string> = {
   "Rebuild blend": "Bygg om övergången",
   "Wave length": "Våglängd",
   "Polish whole body": "Polera hela kroppen",
-  "Magic": "Magisk",
+  "Magic smooth": "Magisk utjämning",
   "Polishing the whole body…": "Polerar hela kroppen…",
   "Polish: brush the body first, then press again": "Polering: pensla på kroppen först och tryck igen",
   "The whole body is polished: press again for more": "Hela kroppen polerad: tryck igen för mer",

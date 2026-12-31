@@ -7465,7 +7465,7 @@ export const HI: Record<string, string> = {
   "Rebuild blend": "जोड़ दोबारा बनाएँ",
   "Wave length": "तरंग लंबाई",
   "Polish whole body": "पूरी बॉडी पॉलिश करें",
-  "Magic": "जादू",
+  "Magic smooth": "जादुई स्मूद",
   "Polishing the whole body…": "पूरी बॉडी पॉलिश हो रही है…",
   "Polish: brush the body first, then press again": "पॉलिश: पहले बॉडी पर ब्रश करें, फिर दोबारा दबाएँ",
   "The whole body is polished: press again for more": "पूरी बॉडी पॉलिश हुई: और के लिए फिर दबाएँ",

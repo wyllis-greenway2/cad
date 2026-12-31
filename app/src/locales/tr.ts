@@ -7465,7 +7465,7 @@ export const TR: Record<string, string> = {
   "Rebuild blend": "Geçişi yeniden kur",
   "Wave length": "Dalga boyu",
   "Polish whole body": "Tüm gövdeyi cilala",
-  "Magic": "Sihirli",
+  "Magic smooth": "Sihirli yumuşatma",
   "Polishing the whole body…": "Tüm gövde cilalanıyor…",
   "Polish: brush the body first, then press again": "Cila: önce gövdeye fırça sürün, sonra yine basın",
   "The whole body is polished: press again for more": "Tüm gövde cilalandı: daha fazlası için yine basın",

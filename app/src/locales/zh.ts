@@ -7465,7 +7465,7 @@ export const ZH: Record<string, string> = {
   "Rebuild blend": "重建过渡面",
   "Wave length": "波长",
   "Polish whole body": "抛光整个实体",
-  "Magic": "魔法",
+  "Magic smooth": "魔法平滑",
   "Polishing the whole body…": "正在抛光整个实体…",
   "Polish: brush the body first, then press again": "抛光：请先在实体上刷一下，再按一次",
   "The whole body is polished: press again for more": "整个实体已抛光：再按可继续",

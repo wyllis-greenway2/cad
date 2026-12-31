@@ -7465,7 +7465,7 @@ export const DA: Record<string, string> = {
   "Rebuild blend": "Genopbyg overgang",
   "Wave length": "Bølgelængde",
   "Polish whole body": "Poler hele emnet",
-  "Magic": "Magisk",
+  "Magic smooth": "Magisk udglatning",
   "Polishing the whole body…": "Polerer hele emnet…",
   "Polish: brush the body first, then press again": "Polering: pensl først på emnet, og tryk igen",
   "The whole body is polished: press again for more": "Hele emnet er poleret: tryk igen for mere",

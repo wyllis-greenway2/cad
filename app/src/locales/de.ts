@@ -7465,7 +7465,7 @@ export const DE: Record<string, string> = {
   "Rebuild blend": "Übergang neu aufbauen",
   "Wave length": "Wellenlänge",
   "Polish whole body": "Ganzen Körper polieren",
-  "Magic": "Magie",
+  "Magic smooth": "Magisches Glätten",
   "Polishing the whole body…": "Ganzer Körper wird poliert…",
   "Polish: brush the body first, then press again": "Polieren: erst den Körper bepinseln, dann erneut drücken",
   "The whole body is polished: press again for more": "Ganzer Körper poliert: für mehr erneut drücken",

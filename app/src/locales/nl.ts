@@ -7465,7 +7465,7 @@ export const NL: Record<string, string> = {
   "Rebuild blend": "Overgang herbouwen",
   "Wave length": "Golflengte",
   "Polish whole body": "Heel lichaam polijsten",
-  "Magic": "Magisch",
+  "Magic smooth": "Magisch gladmaken",
   "Polishing the whole body…": "Heel lichaam wordt gepolijst…",
   "Polish: brush the body first, then press again": "Polijsten: borstel eerst het lichaam en druk opnieuw",
   "The whole body is polished: press again for more": "Heel lichaam gepolijst: druk opnieuw voor meer",

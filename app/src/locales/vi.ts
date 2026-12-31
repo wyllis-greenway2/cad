@@ -7465,7 +7465,7 @@ export const VI: Record<string, string> = {
   "Rebuild blend": "Dựng lại chỗ nối",
   "Wave length": "Độ dài sóng",
   "Polish whole body": "Đánh bóng cả khối",
-  "Magic": "Thần kỳ",
+  "Magic smooth": "Làm mịn thần kỳ",
   "Polishing the whole body…": "Đang đánh bóng cả khối…",
   "Polish: brush the body first, then press again": "Đánh bóng: quét lên khối trước rồi nhấn lại",
   "The whole body is polished: press again for more": "Đã đánh bóng cả khối: nhấn lại để thêm",

@@ -19,7 +19,7 @@ const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "tension", icon: "brushTension", label: "Surface tension" },
   { id: "polish", icon: "brushPolish", label: "Polish" },
   { id: "rebuild", icon: "brushRebuild", label: "Rebuild blend" },
-  { id: "magic", icon: "brushMagic", label: "Magic" },
+  { id: "magic", icon: "brushMagic", label: "Magic smooth" },
   { id: "grab", icon: "brushGrab", label: "Grab" }, { id: "inflate", icon: "brushInflate", label: "Inflate" },
   { id: "crease", icon: "brushCrease", label: "Crease" }, { id: "pinch", icon: "brushPinch", label: "Pinch" },
   { id: "line", icon: "brushLine", label: "Add line" },

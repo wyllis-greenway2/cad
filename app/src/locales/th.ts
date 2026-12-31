@@ -7465,7 +7465,7 @@ export const TH: Record<string, string> = {
   "Rebuild blend": "สร้างรอยต่อใหม่",
   "Wave length": "ความยาวคลื่น",
   "Polish whole body": "ขัดเงาทั้งชิ้น",
-  "Magic": "อัตโนมัติ",
+  "Magic smooth": "ปรับเรียบวิเศษ",
   "Polishing the whole body…": "กำลังขัดเงาทั้งชิ้น…",
   "Polish: brush the body first, then press again": "ขัดเงา: ใช้แปรงบนชิ้นงานก่อน แล้วกดอีกครั้ง",
   "The whole body is polished: press again for more": "ขัดเงาทั้งชิ้นแล้ว กดอีกครั้งเพื่อเพิ่ม",

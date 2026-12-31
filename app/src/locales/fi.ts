@@ -7465,7 +7465,7 @@ export const FI: Record<string, string> = {
   "Rebuild blend": "Rakenna liitos uudelleen",
   "Wave length": "Aallonpituus",
   "Polish whole body": "Kiillota koko kappale",
-  "Magic": "Taika",
+  "Magic smooth": "Taikatasoitus",
   "Polishing the whole body…": "Kiillotetaan koko kappaletta…",
   "Polish: brush the body first, then press again": "Kiillotus: sivele ensin kappaletta ja paina uudelleen",
   "The whole body is polished: press again for more": "Koko kappale kiillotettu: paina uudelleen lisää",

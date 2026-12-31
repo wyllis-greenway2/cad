@@ -17712,3 +17712,8 @@ With a screenshot of the Sculpt settings, Ridge protection and Edge rounding squ
 With two pictures: the flat impression beside the model after the second step.
 
 > okay but look at how much quality was still lost by the cross cut. Is there anyway to do this better? also dont we already have better depth information sometimes then the shadows and depth AI tells us? for example, from the front profile of the face, awe already know exactly how deep to cut it because the front view tells us how deep the side cut comes it to reach the cheeks the headress etc. And the same is true for the side profile, it tells us exactly how far things get cut it, how far the face is behind the start of the paws etc. So can't we use this information as our primary information, then project the shadows where they would land on that surface we know must be there form the cross profiles informing each other, then cut in all the depth and detail based off where we know it must be and can't we have that impression then be basically as high of quality as a single impression can be?
+
+## in_4097 — 2026-12-31 — directive
+After trying the brush with the two edge sliders.
+
+> The magic tool is still really slow, and it should be called Magic smooth

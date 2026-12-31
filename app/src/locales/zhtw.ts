@@ -7465,7 +7465,7 @@ export const ZHTW: Record<string, string> = {
   "Rebuild blend": "重建過渡面",
   "Wave length": "波長",
   "Polish whole body": "拋光整個實體",
-  "Magic": "魔法",
+  "Magic smooth": "魔法平滑",
   "Polishing the whole body…": "正在拋光整個實體…",
   "Polish: brush the body first, then press again": "拋光：請先在實體上刷一下，再按一次",
   "The whole body is polished: press again for more": "整個實體已拋光：再按可繼續",

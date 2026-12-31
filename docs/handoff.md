@@ -13421,3 +13421,7 @@ turning during upload, brush, lines, add, update, cancel. Not run: `npm test`, `
 
 `in_4096`: the person's way tried in `prototypes/face-from-profile/` (read its README): the front face alone keeps flat-impression quality, joined
 to the block it tears. The app is unchanged. Asked: whether to rebuild the method as joined picture surfaces.
+
+## Handoff 3625 — 2026-12-31
+
+`in_4097`: the brush is Magic smooth, translated. Faster: the edge step reads only what is near a touch (not the whole mesh each stroke), looks cells up by number, and fits a side once per 0.8 mm patch (2 mm left a tooth). Node on the owner's mug, rim drag: working touches 58 to 32 ms at 8 mm, 145 to 79 at 16, 293 to 163 at 28; first touch of a stroke 150-480 to 80-260 ms. Still slow with a large brush; running it off the main thread is the next step and was not done. **Not run in the page.** Typecheck, check_i18n, check_words, check_docs.

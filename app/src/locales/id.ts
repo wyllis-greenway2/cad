@@ -7465,7 +7465,7 @@ export const ID: Record<string, string> = {
   "Rebuild blend": "Bangun ulang peralihan",
   "Wave length": "Panjang gelombang",
   "Polish whole body": "Poles seluruh bodi",
-  "Magic": "Ajaib",
+  "Magic smooth": "Penghalus ajaib",
   "Polishing the whole body…": "Memoles seluruh bodi…",
   "Polish: brush the body first, then press again": "Poles: sapu bodi dulu, lalu tekan lagi",
   "The whole body is polished: press again for more": "Seluruh bodi sudah dipoles: tekan lagi untuk lebih",

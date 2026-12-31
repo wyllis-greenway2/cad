@@ -7465,7 +7465,7 @@ export const EN: readonly string[] = [
   "Rebuild blend",
   "Wave length",
   "Polish whole body",
-  "Magic",
+  "Magic smooth",
   "Polishing the whole body…",
   "Polish: brush the body first, then press again",
   "The whole body is polished: press again for more",

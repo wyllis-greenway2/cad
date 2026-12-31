@@ -7465,7 +7465,7 @@ export const JA: Record<string, string> = {
   "Rebuild blend": "つなぎ目を作り直す",
   "Wave length": "波の長さ",
   "Polish whole body": "全体を磨く",
-  "Magic": "おまかせ",
+  "Magic smooth": "マジックスムーズ",
   "Polishing the whole body…": "全体を磨いています…",
   "Polish: brush the body first, then press again": "磨き：先にボディをなぞってから、もう一度押してください",
   "The whole body is polished: press again for more": "全体を磨きました。もう一度押すと続けます",

@@ -7465,7 +7465,7 @@ export const CS: Record<string, string> = {
   "Rebuild blend": "Obnovit přechod",
   "Wave length": "Délka vln",
   "Polish whole body": "Vyleštit celé těleso",
-  "Magic": "Kouzelný",
+  "Magic smooth": "Kouzelné hlazení",
   "Polishing the whole body…": "Leštím celé těleso…",
   "Polish: brush the body first, then press again": "Leštění: nejdřív přejeďte štětcem po tělese a stiskněte znovu",
   "The whole body is polished: press again for more": "Celé těleso vyleštěno: pro víc stiskněte znovu",
