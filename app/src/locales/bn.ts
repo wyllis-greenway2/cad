@@ -7471,6 +7471,7 @@ export const BN: Record<string, string> = {
   "The whole body is polished: press again for more": "পুরো বডি পালিশ হলো: আরও চাইলে আবার চাপুন",
   "Rebuild blend: paint a smaller area": "সংযোগ নতুন করে গড়া: ছোট জায়গায় আঁকুন",
   "Zebra stripes": "জেব্রা ডোরা",
+  "Remove ridges": "শিরা মুছে ফেলুন",
   "Views to 3D model": "দৃশ্য থেকে 3D মডেল",
   "Straight-on pictures of one object, on a plain background.": "একটি বস্তুর সোজা তোলা ছবি, সাদামাটা পটভূমিতে।",
   "Side": "পাশ",

@@ -13317,6 +13317,16 @@ Sculpt says so while F is sizing the brush (`in_4075`), and takes the note away 
 
 ## Handoff 3609 — 2026-12-31
 
+Scan to impression: a slider’s value (such as 44.5 mm) wrapped onto a second line and changed the row’s height (`in_4079`). The value column is 8 characters and does not wrap. Typecheck only; not tried in a browser.
+
+## Handoff 3610 — 2026-12-31
+
+`in_4080`: run on the statue in headless Chromium: pins in either order, drags on both, opacity, Done, pins back on return, right-click delete on body and card, Cancel, a second picture and back, Ctrl+Z after Done, all as meant; no page or shader errors; the preview and the paint made at Done look the same. 10 moves of a pin 2.1 s on the body (4.1 s before), 1.9 s on the card; a frame alone is about 0.17 s there; Done 0.8 s; hover draws nothing. Not tried: touch, the viewer’s Pin to model, save and reload, a real graphics card.
+
+## Handoff 3611 — 2026-12-31
+
+`in_4081`: a "Remove ridges" switch in the brush settings for Magic, Smooth form and Polish (`wipe` in the brush's choice), off to begin with, translated. Off, Magic keeps a handle's ridge again (the last entry's rounding is now behind the switch). Simulated in Node on the owner's saved mug, six strokes: off, rim kept; on, handle hard edges 411 to 22 mm and the brushed rim rounded; mesh closed both ways. **Not run in the page.** Typecheck, check_i18n, check_words, check_docs.
+
 Scan screens, the overnight plan (the owner: "Yes, run checks", for targeted browser checks of the scan screens).
 
 - Checked in the browser and fixed: a scan's History row had no pencil (the numbers pencil took its place); reopening closed the History.

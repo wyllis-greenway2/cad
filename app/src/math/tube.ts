@@ -55,13 +55,13 @@ export function centreLine(middles: readonly P3[], half: number, soft: number): 
   };
 }
 
-/** The cross section along the piece: the radius as it goes round (up to three waves, so it may be oval or flat sided), changing gently along. */
-export function crossSection(points: readonly Along[], soft: number): ((p: Along) => number) | null {
+/** The cross section along the piece: the radius as it goes round (two waves make it oval; a third lets it have flat sides and ridges), changing gently along. */
+export function crossSection(points: readonly Along[], soft: number, waves: number): ((p: Along) => number) | null {
   const terms = (p: Along): number[] => {
     const out: number[] = [];
-    for (const k of [1, p.s, p.s * p.s]) { out.push(k); for (let h = 1; h <= 2; h++) out.push(k * Math.cos(h * p.th), k * Math.sin(h * p.th)); }
+    for (const k of [1, p.s, p.s * p.s]) { out.push(k); for (let h = 1; h <= waves; h++) out.push(k * Math.cos(h * p.th), k * Math.sin(h * p.th)); }
     return out;
   };
-  const found = robust(points.map(terms), points.map((p) => p.r), (x) => 2e-4 * (1 + (x % 5) ** 2), soft);
+  const found = robust(points.map(terms), points.map((p) => p.r), (x) => 2e-4 * (1 + (x % (2 * waves + 1)) ** 2), soft);
   return found && ((p) => terms(p).reduce((s, x, k) => s + x * found[k]!, 0));
 }

@@ -17609,3 +17609,19 @@ The viewer’s fit button should go into fitting; pinned pictures twist. (With t
 Pin picture: opacity, Done and Cancel, pins deleted in pairs and kept, several pictures, and much faster.
 
 > Can we have the texture pin have a slider to adjust the opacity of the texture. Can we have it not have a set sticker at all just a done and cancel button. Lets not have an undo last pin, lets just make it so pins and and their pair are deletable and delete together. Can we make it so that when you go back into the pin thing it brings back up the pins basically where you left it, also can we make it so you can open multiple images and have them in your pallet to work with? Each image can have its own pin map. Also it is still really really slow, it almost feels like the system is freezing sometimes, can you see if you can speed it up in any way? what can we do? maybe dont render things off screen etc?
+
+## in_4079 — 2026-12-31 — directive
+
+With a screen recording of the Scan to impression panel.
+
+> There is a small bug in the in the scan to impression menu where an adjusted number can flicker roll over and change the height of the row.
+
+## in_4080 — 2026-12-31 — directive
+A browser run on the statue of the new pinning.
+
+> Test on the statue
+
+## in_4081 — 2026-12-31 — directive
+Told the handle's teeth were a ridge the Magic brush had been keeping, and that it now rounds it off.
+
+> Oh that was probably the problem this hold time, maybe we should just give these tools a ridge mode sometimes so the user can just set when they want to wipe out ridges or not?

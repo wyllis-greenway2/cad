@@ -7471,6 +7471,7 @@ export const NL: Record<string, string> = {
   "The whole body is polished: press again for more": "Heel lichaam gepolijst: druk opnieuw voor meer",
   "Rebuild blend: paint a smaller area": "Overgang herbouwen: verf een kleiner gebied",
   "Zebra stripes": "Zebrastrepen",
+  "Remove ridges": "Ribbels verwijderen",
   "Views to 3D model": "Aanzichten naar 3D-model",
   "Straight-on pictures of one object, on a plain background.": "Rechte foto’s van één voorwerp, op een effen achtergrond.",
   "Side": "Zijkant",

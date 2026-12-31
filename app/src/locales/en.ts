@@ -7471,6 +7471,7 @@ export const EN: readonly string[] = [
   "The whole body is polished: press again for more",
   "Rebuild blend: paint a smaller area",
   "Zebra stripes",
+  "Remove ridges",
   "Views to 3D model",
   "Straight-on pictures of one object, on a plain background.",
   "Side",

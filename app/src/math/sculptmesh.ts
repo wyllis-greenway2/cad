@@ -12,7 +12,7 @@ export type Point = [number, number, number];
 /** What one touch does. The second of each pair is what Ctrl gives (`sub`, `deflate`, `ridge`, `spread`). Grab is not a touch but a drag (`grabStart`, `grabTo`). */
 export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "form" | "tension" | "polish" | "rebuild" | "magic" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
 /** What the Fit brush is to fit, and whether one stroke keeps the surface it began with. */
-export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number; /** Smooth form: how far round a point its patch looks, mm */ broad: number; /** Polish: waves in the bending shorter than this go, mm */ wave: number }
+export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number; /** Smooth form: how far round a point its patch looks, mm */ broad: number; /** Polish: waves in the bending shorter than this go, mm */ wave: number; /** Magic, Smooth form and Polish round ridges and edges off instead of keeping them */ wipe?: boolean }
 /** The brush's radius over the finest edge of the triangles it makes: more is finer. */
 export type Detail = number;
 
@@ -662,7 +662,7 @@ const PATCH = 140;
  * Smooth form: each point of `share` is drawn that far (0 to 1) onto a cubic patch fitted to the points within `reach` of it, all read before any is moved. A cubic follows the shape's own curve, so bumps go without the
  * shrinking that averaging brings. Where the patch holds a sharp edge only the point's own face is fitted, and a point on the edge stays.
  */
-export function smoothForm(m: SculptMesh, share: ReadonlyMap<number, number>, reach: number): void {
+export function smoothForm(m: SculptMesh, share: ReadonlyMap<number, number>, reach: number, edges = true): void {
   const joined = new Map<number, number[]>(), ways = new Map<number, Point>();
   const next = (v: number): number[] => { let n = joined.get(v); if (!n) joined.set(v, (n = neighbours(m, v))); return n; };
   const way = (v: number): Point => { let n = ways.get(v); if (!n) ways.set(v, (n = vertNormal(m, v))); return n; };
@@ -682,7 +682,7 @@ export function smoothForm(m: SculptMesh, share: ReadonlyMap<number, number>, re
       if (dot(way(u), own) > 0.2) patch.push(u); // (not the far side of a thin wall)
     }
     const step = Math.max(1, Math.floor(patch.length / PATCH)), some = patch.filter((_, i) => i % step === 0);
-    const sides = edgeUnder(m, [...new Set(some.flatMap((u) => m.vt[u]!))], faced);
+    const sides = edges ? edgeUnder(m, [...new Set(some.flatMap((u) => m.vt[u]!))], faced) : null;
     let mine = some, face: Point | null = null;
     if (sides) {
       const onSide = (u: number, s: Point): boolean => m.vt[u]!.every((t) => dot(faced(t), s) > OWN_SIDE);
@@ -710,10 +710,10 @@ export function smoothForm(m: SculptMesh, share: ReadonlyMap<number, number>, re
 }
 
 /** One pass of Smooth form over everything, as part of the stroke begun. */
-export function smoothWhole(m: SculptMesh, reach: number, strength: number): void {
+export function smoothWhole(m: SculptMesh, reach: number, strength: number, edges = true): void {
   const share = new Map<number, number>();
   for (let v = 0; v < m.vt.length; v++) if (m.vt[v]!.length) share.set(v, strength);
-  smoothForm(m, share, reach);
+  smoothForm(m, share, reach, edges);
 }
 
 /** How many rounds a dab of surface tension runs, and how many times the facings are run into one another in each. */
@@ -793,10 +793,10 @@ function draw(m: SculptMesh, v: number, to: Point): void {
 }
 
 /** Polish: each corner of `share` moved so that the surface bends evenly there (`fairing.ts`). */
-export function polishBend(m: SculptMesh, share: ReadonlyMap<number, number>, wave: number): void {
+export function polishBend(m: SculptMesh, share: ReadonlyMap<number, number>, wave: number, edges = true): void {
   const had = (m.polished ??= new Map());
   const mine = new Map([...share].filter(([v, by]) => by > 0 && m.vt[v]!.length));
-  for (const [v, to] of polishMoves(surfaceOf(m), mine, wave, (u) => rim(m, u))) {
+  for (const [v, to] of polishMoves(surfaceOf(m), mine, wave, (u) => rim(m, u), edges)) {
     const from = had.get(v) ?? pos(m, v), gone = sub(to, from), far = length(gone), k = far > POLISH_MOST ? POLISH_MOST / far : 1;
     had.set(v, from);
     draw(m, v, [from[0] + gone[0] * k, from[1] + gone[1] * k, from[2] + gone[2] * k]);
@@ -804,10 +804,10 @@ export function polishBend(m: SculptMesh, share: ReadonlyMap<number, number>, wa
 }
 
 /** One pass of Polish over everything, as part of the stroke begun. */
-export function polishWhole(m: SculptMesh, wave: number): void {
+export function polishWhole(m: SculptMesh, wave: number, edges = true): void {
   const share = new Map<number, number>();
   for (let v = 0; v < m.vt.length; v++) if (m.vt[v]!.length) share.set(v, 1);
-  for (let round = 0; round < 3; round++) polishBend(m, share, wave);
+  for (let round = 0; round < 3; round++) polishBend(m, share, wave, edges);
 }
 
 /** The triangles among the corners of `area` made about `size` across: long edges split, short ones joined, diagonals turned, corners spread. `area` follows the corners made and lost. */
@@ -835,9 +835,9 @@ const MAGIC_REACH = 5, MAGIC_WAVE = 18, THIN = 16, SOFTEN = 0.8, TOWARD = 0.4, E
 
 /**
  * The Magic brush: each corner of `share` is treated by what it is part of. A thin part (a handle) is laid on a tube (`tube.ts`); a thick one is drawn onto its smooth form and polished, both of which leave
- * sharp edges, a rim, as they are. In between, a share of each.
+ * sharp edges, a rim, as they are. In between, a share of each. With `wipe`, edges and ridges are rounded off instead.
  */
-export function magic(m: SculptMesh, c: Point, radius: number, strength: number, cap = MAX_SCULPT_TRIANGLES): void {
+export function magic(m: SculptMesh, c: Point, radius: number, strength: number, wipe: boolean, cap = MAX_SCULPT_TRIANGLES): void {
   const had = (m.magicked ??= ((u) => ({ u, ask: thicknessOf(m.P.slice(), m.T.slice(), u), thick: new Map<number, number>(), laid: new Set<number>(), at: [] as Point[] }))(measure(m.P)));
   // (its work is heavy and reaches the whole brush, so it is done each time the brush has moved half its radius, there or back; each mirrored touch moves along its own way)
   let near = -1;
@@ -860,10 +860,11 @@ export function magic(m: SculptMesh, c: Point, radius: number, strength: number,
     if (k > 0) slim = true;
     if (k < 1) thick.set(v, by * (1 - k));
   }
-  if (slim) { layTube(m, c, radius, strength); ease(m, c, radius, strength); }
+  if (slim) { layTube(m, c, radius, strength, wipe); ease(m, c, radius, strength, wipe); }
   if (thick.size) {
     for (const v of had.laid) thick.delete(v);
-    smoothForm(m, thick, MAGIC_REACH * had.u); polishBend(m, thick, MAGIC_WAVE * had.u);
+    smoothForm(m, thick, MAGIC_REACH * had.u, !wipe); polishBend(m, thick, MAGIC_WAVE * had.u, !wipe);
+    if (wipe) roundOff(m, [...thick.keys()], [...thick.values()]);
   }
 }
 
@@ -898,7 +899,7 @@ function evenThin(m: SculptMesh, c: Point, radius: number, cap: number): void {
 }
 
 /** A little smoothing of a thin part under the brush, in and then out again (Taubin's two steps), which takes the jagged places off its edges without making it any thinner. */
-function ease(m: SculptMesh, c: Point, radius: number, strength: number): void {
+function ease(m: SculptMesh, c: Point, radius: number, strength: number, wipe: boolean): void {
   const had = m.magicked!, verts = slimUnder(m, c, radius);
   const share = verts.map((v) => Math.min(1, Math.max(0, (1 - length(sub(pos(m, v), c)) / radius) * 2)) * Math.min(1, strength));
   const round = verts.map((v) => neighbours(m, v));
@@ -911,13 +912,13 @@ function ease(m: SculptMesh, c: Point, radius: number, strength: number): void {
     });
     verts.forEach((v, i) => put(m, v, ...next[i]!));
   }
-  roundOff(m, verts, share);
+  if (wipe) roundOff(m, verts, share);
   verts.forEach((v, i) => { if (share[i]! > 0) had.laid.add(v); });
 }
 
 /**
- * A crease along a thin part is rounded off: each corner on one is drawn toward the middle of its neighbours, the more the sharper it is. A handle has no edges of its own, and one that is left is drawn as
- * teeth, sharp where it is a little over the drawing's angle and soft where it is under.
+ * A crease is rounded off (`wipe`): each corner on one is drawn toward the middle of its neighbours, the more the sharper it is. A shallow one that is left is drawn as teeth, sharp where it is a little over
+ * the drawing's angle and soft where it is under.
  */
 function roundOff(m: SculptMesh, verts: readonly number[], share: readonly number[]): void {
   for (let pass = 0; pass < 2; pass++) {
@@ -946,7 +947,7 @@ function thickAt(m: SculptMesh, v: number): number {
  * The thin part by the brush eased toward a tube fitted to the piece of it there: each point goes a little of the way, to the middle of its neighbours and toward the tube, by as much as the strength says. So
  * the roughness softens first and the form comes out touch by touch, evenly spread; brushing on brings it all the way.
  */
-function layTube(m: SculptMesh, c: Point, radius: number, strength: number): void {
+function layTube(m: SculptMesh, c: Point, radius: number, strength: number, wipe: boolean): void {
   const had = m.magicked!, u = had.u, thin = THIN * u;
   const away = (v: number): number => length(sub(pos(m, v), c));
   const all: number[] = [];
@@ -967,7 +968,7 @@ function layTube(m: SculptMesh, c: Point, radius: number, strength: number): voi
   const members: { v: number; at: Along }[] = [];
   for (const v of reach) { const at = line(pos(m, v)); if (Math.abs(at.s) <= 1.1 && at.r < across) members.push({ v, at }); }
   if (members.length < 60) return;
-  const want = crossSection(members.map((x) => x.at), 0.3 * u);
+  const want = crossSection(members.map((x) => x.at), 0.3 * u, wipe ? 2 : 3);
   if (!want) return;
   // (only the thin part itself is moved, so that the flare where it meets the body is left; a spike's own thickness cannot be read, so it goes by its neighbours')
   const slim = (v: number): number => Math.max(0, Math.min(1, (thin - thickAt(m, v)) / (4 * u)));
@@ -1082,7 +1083,7 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
       const k = Math.min(1, Math.max(0, (1 - length(sub(pos(m, v), c)) / radius) * 2));
       if (k > 0) share.set(v, strength * k);
     }
-    return smoothForm(m, share, choice.broad);
+    return smoothForm(m, share, choice.broad, !choice.wipe);
   }
   if (brush === "tension") { // (the same: nothing is split or joined)
     const share = new Map<number, number>();
@@ -1092,14 +1093,14 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
     }
     return tension(m, share);
   }
-  if (brush === "magic") return magic(m, c, radius, strength, cap);
+  if (brush === "magic") return magic(m, c, radius, strength, !!choice.wipe, cap);
   if (brush === "polish") {
     const share = new Map<number, number>();
     for (const t of reached(m, c, radius)) for (const v of corners(m, t)) {
       const k = Math.min(1, Math.max(0, (1 - length(sub(pos(m, v), c)) / radius) * 2));
       if (k > 0) share.set(v, strength * k);
     }
-    return polishBend(m, share, choice.wave);
+    return polishBend(m, share, choice.wave, !choice.wipe);
   }
   if (brush === "rebuild") { // (only the painted places are taken down: it is all grown again when the stroke ends)
     (m.rebuilt ??= { spots: [], radius }).spots.push(c);

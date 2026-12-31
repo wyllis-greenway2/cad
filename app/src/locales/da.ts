@@ -7471,6 +7471,7 @@ export const DA: Record<string, string> = {
   "The whole body is polished: press again for more": "Hele emnet er poleret: tryk igen for mere",
   "Rebuild blend: paint a smaller area": "Genopbyg overgang: mal et mindre område",
   "Zebra stripes": "Zebrastriber",
+  "Remove ridges": "Fjern kamme",
   "Views to 3D model": "Visninger til 3D-model",
   "Straight-on pictures of one object, on a plain background.": "Lige billeder af én genstand mod en ensfarvet baggrund.",
   "Side": "Side",

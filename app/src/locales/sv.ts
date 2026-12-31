@@ -7471,6 +7471,7 @@ export const SV: Record<string, string> = {
   "The whole body is polished: press again for more": "Hela kroppen polerad: tryck igen för mer",
   "Rebuild blend: paint a smaller area": "Bygg om övergången: måla ett mindre område",
   "Zebra stripes": "Zebraränder",
+  "Remove ridges": "Ta bort åsar",
   "Views to 3D model": "Vyer till 3D-modell",
   "Straight-on pictures of one object, on a plain background.": "Raka bilder av ett föremål, mot enfärgad bakgrund.",
   "Side": "Sida",
