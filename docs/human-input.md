@@ -17737,3 +17737,10 @@ Full cover at full opacity; neon shadows as a toggle; no projecting through; no 
 To the offer to rebuild how the model is put together.
 
 > Why dont you try a few experiments first to make sure it is actually the better way to do it. Can you make a really really nice looking sphinx and maybe some other test models?
+
+## in_4101 — 2026-12-31 — directive
+To why the two pictures do not consult each other about the sphinx's cheeks, and the offer to test the front picture's inner edges.
+
+> Why dont the two images consult each other? So like I said the front already says exactly where the cheeks should stop for the perpendicular image
+
+> Test inner edges

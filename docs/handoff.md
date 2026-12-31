@@ -13440,3 +13440,9 @@ Sculpt and paint (`in_4099`). The stuck circle: a turn of the view drew Sculptâ€
 
 `in_4097`: experiment in `prototypes/parts-model/` (read its README): models made of hand-marked parts come out far better than the app's carved
 block. The app is unchanged. Asked: whether to bring marked parts into Cross Impression.
+
+## Handoff 3629 â€” 2026-12-31
+
+`in_4101`: the sphinx's cheeks are lost at Cross Impression's front depth cut (`tied()` in `scanviews/compiler/solid.ts`): one mm-per-step rate for the
+whole picture, far too steep within a face. Tried, not kept: limiting that cut by the width between the front picture's inner edges. The edges do
+trace the face, but the face at cheek height grew only 35 to 40 mm (about 70 with the cut off) and its surface tore along the edges. App unchanged.
