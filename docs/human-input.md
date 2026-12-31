@@ -17717,3 +17717,8 @@ With two pictures: the flat impression beside the model after the second step.
 After trying the brush with the two edge sliders.
 
 > The magic tool is still really slow, and it should be called Magic smooth
+
+## in_4098 — 2026-12-31 — directive
+Answering the offer to run the brush off the page's main thread.
+
+> Move it off main thread

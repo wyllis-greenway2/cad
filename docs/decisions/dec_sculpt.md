@@ -3,7 +3,7 @@ id: dec_sculpt
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669, in_3674, in_3676, in_3677, in_3680, in_3682, in_3719, in_3725, in_3729, in_3730, in_3995, in_4009, in_4012, in_4015, in_4020, in_4029, in_4043, in_4032, in_4054, in_4057, in_4061, in_4069, in_4070, in_4076, in_4081, in_4082, in_4091, in_4095, in_4097
+human_input: in_3565, in_3568, in_3577, in_3578, in_3583, in_3584, in_3590, in_3591, in_3595, in_3603, in_3606, in_3608, in_3609, in_3611, in_3612, in_3615, in_3616, in_3619, in_3621, in_3627, in_3628, in_3634, in_3641, in_3643, in_3649, in_3652, in_3666, in_3668, in_3669, in_3674, in_3676, in_3677, in_3680, in_3682, in_3719, in_3725, in_3729, in_3730, in_3995, in_4009, in_4012, in_4015, in_4020, in_4029, in_4043, in_4032, in_4054, in_4057, in_4061, in_4069, in_4070, in_4076, in_4081, in_4082, in_4091, in_4095, in_4097, in_4098
 date: 2026-12-25
 depends_on:
   - dec_mesh_bodies: a sculpted body is a mesh body; a change to what mesh bodies are changes this
@@ -139,3 +139,5 @@ to an earlier step does not change a body sculpted whole.
 **Ridge protection and Edge rounding (`in_4095`):** two sliders on Magic, Smooth form and Polish, in place of switches. Protection runs from none (ridges and edges are rounded off) to full (gentle ones are kept too), 60 at first. A protected edge along a long line is made clean: each side is read as its own gently curved sheet, the mesh goes onto it, and the two meet in a knife edge or go round into one another on Edge rounding's radius (none, or 1.8 to 4 mm; 2 at first). Thin parts and what is within a few millimetres of one are not reshaped, so the edges of a thin wall are only kept.
 
 The Magic brush is called **Magic smooth** (`in_4097`).
+
+**Heavy brushes on a thread (`in_4098`):** Magic smooth, Smooth form and Polish are worked off the page's thread, so the view stays live. The page keeps a stroke's touches until the answer is in, and works them itself if the result is needed first (Undo, Done, another brush) or no thread can be had.

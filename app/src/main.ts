@@ -169,6 +169,7 @@ import { createMoldingBar } from "./ui/moldingbar.ts";
 import { createSlashUi } from "./ui/slash.ts";
 import { pictureOf, savedPicture, onPacked } from "./interaction/picture.ts";
 import { startPicturePacker } from "./picture-thread.ts";
+import { startSculptThread } from "./sculpt-thread.ts";
 import { extremes } from "./interaction/extremes.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
 import type { Picture } from "./interaction/picture.ts";
@@ -2708,7 +2709,7 @@ function applied(command: Command | null): boolean {
   dirty = true;
   return next.history !== had;
 }
-function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; sculptPointer = null; view.setSculpt(null); view.setBrush([]); sizingOff(); sculptBar.hide(); dropDraft(); dirty = true; }
+function sculptEnd(): void { sculptJob?.close?.(); sculptJob = null; sculptStroke = null; sculptPress = null; sculptPointer = null; view.setSculpt(null); view.setBrush([]); sizingOff(); sculptBar.hide(); dropDraft(); dirty = true; }
 function sculptCancel(): void {
   if (sculptJob?.changed() && !window.confirm(t("Leave sculpting and lose the strokes?"))) return;
   const job = sculptJob;
@@ -3162,7 +3163,15 @@ function sculptOpen() {
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
   view.setBrush([]);
   sculptBar.show();
+  sculptJob.watch?.(sculptArrived);
   sculptDraw();
+}
+/** A picture, or a finished stroke, has come from the sculpting thread. */
+function sculptArrived(): void {
+  if (!sculptJob) return;
+  sculptDraw();
+  if (!sculptStroke && !sculptJob.pending?.()) keepDraft();
+  dirty = true;
 }
 /** Smooth cage (`dec_smooth_cage`): in hand it is Sculpt with a net in place of triangles. */
 function cageOpen(): void {
@@ -3253,7 +3262,7 @@ function sculptInput(raw: RawInput): boolean {
   if (raw.kind !== "down" && raw.kind !== "move" && raw.kind !== "up" && raw.kind !== "cancel") return false;
   if (sculptStroke && raw.id !== sculptStroke.id) { // (a second finger: it was not a stroke, and the two are the view's)
     if (sculptStroke.moved < 25) sculptJob.abort(); else sculptJob.end();
-    sculptStroke = null; sculptDraw(); sculptRingOff(); keepDraft();
+    sculptStroke = null; sculptDraw(); sculptRingOff(); if (!sculptJob.pending?.()) keepDraft();
     if (sculptPress) for (const i of recognizer.feed(sculptPress)) dispatch(i);
     sculptPress = null;
     return false;
@@ -3303,7 +3312,7 @@ function sculptInput(raw: RawInput): boolean {
     return true;
   }
   if (sculptStroke.hold && sculptStroke.moved < 3) sculptJob.abort(); else sculptJob.end(); // (a grab not drawn anywhere is nothing done)
-  sculptStroke = null; sculptPress = null; sculptDraw(); keepDraft();
+  sculptStroke = null; sculptPress = null; sculptDraw(); if (!sculptJob.pending?.()) keepDraft(); // (a stroke still on its thread is kept when it arrives)
   const unridged = sculptJob.why?.(); // (a ridge is worked only now, so only now can it be said that there was none)
   if (unridged) say(unridged === "wide" ? "Rebuild blend: paint a smaller area" : unridged === "short" ? "Ridge: drag further along it" : "Ridge: no two sides meet under the drag");
   if (raw.device === "touch") { sculptPointer = null; sculptRingOff(); }
@@ -4291,6 +4300,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 let keptHistory: unknown = null;
 let boxedHistory: unknown = null;
 startPicturePacker();
+startSculptThread();
 // a save that went without its picture (still being packed) is made again when it is there, unless the model has changed since (that change saves itself)
 onPacked(() => {
   const h = state.session.history;
