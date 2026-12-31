@@ -13239,3 +13239,8 @@ The Caryatid in headless Chromium (`in_4052`): 160,000 of 466,800 triangles whil
 ## Handoff 3590 — 2026-12-31
 
 Scan to Impression’s preview smeared shading across sharp edges (`in_4059`): `ui/view/trial.ts` averaged every face’s normal; it now splits corners at edges over 30 degrees (`ui/view/crease.ts`), but not for the shape that moves while the depth is read. Reproduced and seen mended in headless Chromium with the owner’s picture. No test written.
+
+## Handoff 3591 — 2026-12-31
+
+`in_4060`: **Scan Part** now opens a full screen of four cards (`app/src/ui/scanstart.ts`, pictures in `ui/scancards/`, `dec_scan_menu`); the small list and `ui/scanart.ts` are gone. Typecheck, i18n and words pass;
+**not opened in a browser**. `check_layers` still reports `shared/memory.ts` and `ui/sculptbar.ts`, neither touched here. Not built: the "Your scans" list (`q_scan_unified`).

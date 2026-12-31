@@ -17515,3 +17515,8 @@ Finer sizing; one plain light; undo from any state; the eye replaces Hide photo;
 With two screenshots and the source picture: the preview in Scan to Impression is shaded choppy beside sharp corners; the finished model is not.
 
 > There seems to be some sort of rendering problem in the scan to impression tool. During the tool process it shows meshes that have large triangles next to edge of sharp corners as all choppy and weird. But then when I click done it looks normal. See if you try this image you will see the same thing
+
+## in_4060 — 2026-12-31 — directive
+After the scan cards, asked whether to build the scan start screen with them.
+
+> Build the start screen
