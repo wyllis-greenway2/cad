@@ -20,6 +20,9 @@ drawing** (nearly no colour, mostly paper) is cut out by its outline, keeps what
 **Depth** at 0 leaves the depth readings out altogether: the outlines alone shape it, smoother and plainer (for a simple rounded thing, which
 a reading makes lumpy).
 
+Where two outlines meet, the ridge is blended (more with **Rounding**, over a reach that goes with the thickness there) and the block smoothed
+(**Smooth all**) before the pictures' detail is pressed on; a front reading cuts no deeper behind the side outline than the part is wide.
+
 ## Setting up
 A picture added stands in the world on its plane (front and back upright on XZ, the sides on YZ, top and bottom flat on XY), and the view faces it.
 Its corners are dragged to keep only the object; **Straighten** and **Quarter turn** turn it (turning lets the crop go back to the whole picture).

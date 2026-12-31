@@ -16,12 +16,16 @@ export interface Job {
   /** the object's front is at the right of the side picture */ flip: boolean;
   /** 0 a box's cross-section, 1 an ellipse's; null: not set by the person (`usual`; a turned part is round, its end blocks square) */ round: number | null;
   /** how deep the surface detail stands, mm (Impression's "Depth") */ deep: number;
+  /** Impression's "Smooth all", 0 to 1 */ smooth?: number;
 }
 export interface Made { positions: Float32Array; triangles: Uint32Array; width: number; depth: number; /** the rounding used */ round: number; /** how far the back's, the other side's and the top's or bottom's proportions are from the others', as a share */ apart: { back: number; side: number; ends: number } }
 
 // A depth reading may shape the solid only so far into what the outlines allow: front to back, this share of the side outline's length at
 // that height; sideways, down to this share of the front outline's half width. (Unbounded, two right-looking readings took a headdress away.)
 const INTO = 0.55, NARROWEST = 0.6;
+// the reach of the blend of a ridge, as a share of the half thickness there at full Rounding; and how far behind the side outline's front a
+// front reading may cut, as a multiple of the front outline's width there (a face is not deeper than it is wide)
+const BLEND = 0.75, DEEPER = 1;
 /** the rounding of a part that is not turned, unless the person says */
 export const USUAL_ROUND = 0.6;
 // cells along the longest side, and the most triangles kept
@@ -188,21 +192,24 @@ export function solidOf(asked: Job): Made {
     for (let i = 0; i < nx; i++) {
       const x = X(i), uf = (x + width / 2) / sf, fd = inFront(uf - 0.5, vf - 0.5) * sf, [a, rx] = within(rowF, uf);
       for (let j = 0; j < ny; j++) {
-        let f = Math.min(fd, sd[j]!);
+        // (where two of the things that bound the solid meet, the ridge is blended, over a reach that goes with the thickness there)
+        const k_ = BLEND * round * Math.min(rx * sf, sw[j]![1] * ss);
+        const sm = (p: number, q: number): number => { const h = k_ > 0 ? Math.max(k_ - Math.abs(p - q), 0) / k_ : 0; return Math.min(p, q) - h * h * k_ * 0.25; };
+        let f = sm(fd, sd[j]!);
         if (power && f > -limit) {
           const [b, ry] = sw[j]!, out = Math.max(a, b);
           const norm = out > 0 ? out * Math.pow(Math.pow(a / out, power) + Math.pow(b / out, power), 1 / power) : 0;
           f = Math.min(f, (1 - norm) * Math.min(rx * sf, ry * ss));
         }
         const y = Y(j);
-        if (seenFront) f = Math.min(f, y - Math.min(deepest, depth - frontY!(seenFront(uf - 0.5, vf - 0.5), vf - 0.5)));
-        if (seenBack) f = Math.min(f, Math.max(rearmost, backY!(seenBack((width / 2 - x) / (width / back!.w) - 0.5, vf * (back!.h / front.h) - 0.5), vf * (back!.h / front.h) - 0.5)) - y);
+        if (seenFront) f = sm(f, y - Math.min(deepest, first + DEEPER * 2 * rx * sf, depth - frontY!(seenFront(uf - 0.5, vf - 0.5), vf - 0.5)));
+        if (seenBack) f = sm(f, Math.max(rearmost, backY!(seenBack((width / 2 - x) / (width / back!.w) - 0.5, vf * (back!.h / front.h) - 0.5), vf * (back!.h / front.h) - 0.5)) - y);
         if (seenSide) {
           // (`middle`: the front view's middle of this row, about which the unpictured flank is the pictured one mirrored)
           const su = sideU(y) - 0.5, plus = !flip, out = nearFlank!(seenSide(su, vs - 0.5), vs - 0.5);
-          f = Math.min(f, plus ? Math.max(out, middle + floor) - x : x + Math.max(out, floor - middle));
+          f = sm(f, plus ? Math.max(out, middle + floor) - x : x + Math.max(out, floor - middle));
           const behind = seenOther ? farFlank!(seenOther(other!.w - 1 - su * (other!.w / side.w), vs * (other!.h / side.h) - 0.5), vs * (other!.h / side.h) - 0.5) : out + (plus ? -2 : 2) * middle;
-          f = Math.min(f, plus ? x + Math.max(behind, floor - middle) : Math.max(behind, middle + floor) - x);
+          f = sm(f, plus ? x + Math.max(behind, floor - middle) : Math.max(behind, middle + floor) - x);
         }
         f = inTops(x, y, f);
         field[(k * ny + j) * nx + i] = Math.max(-limit, Math.min(limit, f));
@@ -219,7 +226,10 @@ export function solidOf(asked: Job): Made {
     field = next;
   }
 
-  const { positions, triangles } = surface(field, nx, ny, nz, (i, j, k) => [X(i), Y(j), Z(k)]);
+  const { positions, triangles: all } = surface(field, nx, ny, nz, (i, j, k) => [X(i), Y(j), Z(k)]);
+  const triangles = whole(positions.length / 3, all);
+  // (the block is smoothed before the detail goes on, so that the detail stays)
+  relax(positions, triangles, Math.round(4 + 40 * (job.smooth ?? 0.1)));
   if (job.deep > 0) press(positions, triangles, job, width, depth);
   const slim = decimate({ vertices: positions, triangles }, TRIANGLES);
   const ratio = (v: View): number => v.w / v.h;
@@ -319,5 +329,31 @@ function press(positions: Float32Array, triangles: Uint32Array, { front, side, b
       Math.max(0, -n[1]!) ** 2 * read(front, u, v) + Math.max(0, n[1]!) ** 2 * read(back, 1 - u, v) + n[0]! ** 2 * seen +
       Math.max(0, n[2]!) ** 2 * read(top, u, 1 - y / depth) + Math.max(0, -n[2]!) ** 2 * read(bottom, u, y / depth));
     for (let k = 0; k < 3; k++) positions[p + k]! += n[k]! * by;
+  }
+}
+
+/** The triangles without the loose flakes: pieces under a twentieth of the largest (a blend can part a thin strip from the rest). */
+function whole(points: number, triangles: Uint32Array): Uint32Array {
+  const root = Int32Array.from({ length: points }, (_, i) => i);
+  const find = (i: number): number => { while (root[i] !== i) i = root[i] = root[root[i]!]!; return i; };
+  for (let t = 0; t < triangles.length; t += 3) for (const k of [1, 2]) root[find(triangles[t + k]!)] = find(triangles[t]!);
+  const size = new Int32Array(points);
+  for (let t = 0; t < triangles.length; t += 3) { const r = find(triangles[t]!); size[r] = size[r]! + 1; }
+  const least = size.reduce((a, b) => Math.max(a, b), 0) / 20;
+  return triangles.filter((_, t) => size[find(triangles[t - (t % 3)]!)]! >= least);
+}
+
+/** Smoothing that keeps the volume (Taubin's way): the points drawn towards their neighbours, then pushed a little back, `times` over. */
+function relax(positions: Float32Array, triangles: Uint32Array, times: number): void {
+  const count = positions.length / 3, sum = new Float32Array(positions.length), of = new Float32Array(count);
+  for (let n = 0; n < 2 * times; n++) {
+    sum.fill(0); of.fill(0);
+    for (let t = 0; t < triangles.length; t++) {
+      const a = triangles[t]!, b = triangles[t % 3 === 2 ? t - 2 : t + 1]!;
+      for (let k = 0; k < 3; k++) { sum[3 * a + k] = sum[3 * a + k]! + positions[3 * b + k]!; sum[3 * b + k] = sum[3 * b + k]! + positions[3 * a + k]!; }
+      of[a] = of[a]! + 1; of[b] = of[b]! + 1;
+    }
+    const by = n % 2 ? -0.64 : 0.62;
+    for (let p = 0; p < count; p++) if (of[p]) for (let k = 0; k < 3; k++) positions[3 * p + k] = positions[3 * p + k]! + by * (sum[3 * p + k]! / of[p]! - positions[3 * p + k]!);
   }
 }

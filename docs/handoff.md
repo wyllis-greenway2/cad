@@ -13390,3 +13390,9 @@ Cross Impression: brush and line editing, then an overnight run at model quality
 - Tried on: the owner's sphinx, a tee joint, a turned leg, a cabriole leg and a newel from old drawings, museum photos of five figures and a carved leg (sources in `docs/sources/README.md`; the files are not kept).
 - Checked in the browser (scan screens only): brush, lines, add, update, cancel. Not run: `npm test`, `npm run check`; no unit tests written.
 - Weak: a simple round thing (a frog) comes out lumpy from the depth reading; which way the side picture faces is still the person's tick; square or round blocks are a guess; very fine cuts are coarse; big models still crowd the browser's own copy of the project (roadmap).
+
+## Handoff 3621 — 2026-12-31
+
+Cross Impression, "still kind of blocky" (`in_4094`): ridges blended and the block smoothed before detail (`scanviews/compiler/solid.ts`: `BLEND`,
+`DEEPER`, `relax`, `whole`). Seen on the sphinx and three statues; `DEEPER` changed little on any of them. Flat tops of backs and slab-like parts no view shows are
+still guesses. Checked in the browser: brush, lines, add. Not run: `npm test`, `npm run check`.
