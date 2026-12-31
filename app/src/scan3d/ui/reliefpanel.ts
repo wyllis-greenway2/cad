@@ -59,7 +59,7 @@ export function createReliefPanel(host: HTMLElement, say: ReliefSays, looking: {
     const input = document.createElement("input");
     input.type = "range"; input.min = String(min); input.max = String(max); input.step = String(step);
     const row = panelRow(label, input, " ");
-    row.unit.style.width = "52px";
+    row.unit.style.cssText += ";width:8ch;flex:none;white-space:nowrap"; // (the longest value on one line, so the row keeps its height and the slider its length as it changes)
     const show_ = (): void => { row.unit.textContent = words(Number(input.value)); };
     input.addEventListener("input", show_);
     input.addEventListener("change", done);

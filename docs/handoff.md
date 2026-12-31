@@ -13314,3 +13314,7 @@ Sculpt says so while F is sizing the brush (`in_4075`), and takes the note away 
 ## Handoff 3608 — 2026-12-31
 
 `in_4078`: as `dec_spray_paint` says. A pin’s move now works no paint: `decalPainted` draws it, `settle` pastes it once at Done. Hovering with the pin card open no longer redraws the model. Sticker’s hover preview is still worked on the processor. **Not run: typecheck and read checks only; the new shader code has not been compiled by a graphics card.**
+
+## Handoff 3609 — 2026-12-31
+
+Scan to impression: a slider’s value (such as 44.5 mm) wrapped onto a second line and changed the row’s height (`in_4079`). The value column is 8 characters and does not wrap. Typecheck only; not tried in a browser.
