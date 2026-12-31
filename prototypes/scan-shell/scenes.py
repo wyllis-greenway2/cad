@@ -292,40 +292,52 @@ def impression_scene(theme):
                zip([(.02, .02), (.98, .02), (.98, .98), (.02, .98)], [(-.98, .98), (.98, .98), (.98, -.98), (-.98, -.98)])])
     s.save(f"impression-{theme}")
 
-def car():
-    """A toy car, its nose towards -y: (body, wheels, glass and hubs)."""
+def sphinx():
+    """A lying sphinx on its plinth, its face towards -y."""
     def rbox(X, Y, Z, c, half, r):
         q = [np.abs(V - o) - h + r for V, o, h in zip((X, Y, Z), c, half)]
         return np.sqrt(sum(np.maximum(a, 0) ** 2 for a in q)) + np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]), 0) - r
-    def prism(X, Y, Z, profile, half, r):
-        d = np.abs(X) - half + r
-        for (y0, z0), (y1, z1) in zip(profile, profile[1:] + profile[:1]):
-            n = np.array([z1 - z0, y0 - y1]); n = n / np.linalg.norm(n)
-            d = np.maximum(d, (Y - y0) * n[0] + (Z - z0) * n[1] + r)
-        return d - r
-    cabin = [(-.52, .70), (.92, .70), (.66, 1.34), (-.14, 1.34)]  # (round the cabin against the clock)
-    def body(X, Y, Z):
-        d = smin(rbox(X, Y, Z, (0, 0, .58), (.66, 1.30, .27), .2), prism(X, Y, Z, cabin, .57, .13), .07)
-        for y in (-.80, .80): d = np.maximum(d, .43 - np.hypot(Y - y, Z - .36))
-        return -d
-    V, F = implicit(body, (-.8, -1.42, .2), (.8, 1.42, 1.45), .022)
-    def wheels(X, Y, Z):
-        d = np.full_like(X, 9)
-        for y in (-.80, .80):
-            r = np.hypot(Y - y, Z - .36)
-            tyre = np.hypot(np.maximum(r - .27, 0), np.maximum(np.abs(np.abs(X) - .64) - .06, 0)) - .09
-            d = np.minimum(d, np.minimum(tyre, np.maximum(r - .2, np.abs(np.abs(X) - .63) - .11)))
-        return -d
-    W = implicit(wheels, (-.85, -1.25, -.05), (.85, 1.25, .8), .018)
-    caps = implicit(lambda X, Y, Z: -np.minimum.reduce([np.maximum(np.hypot(Y - y, Z - .36) - .11, np.abs(np.abs(X) - .75) - .035) for y in (-.80, .80)]), (-.85, -1.0, .2), (.85, 1.0, .52), .012)
-    lamps = implicit(lambda X, Y, Z: -np.minimum.reduce([ellipsoid(X, Y, Z, (x, -1.29, .62), (.11, .07, .09)) for x in (-.38, .38)]), (-.55, -1.42, .48), (.55, -1.18, .76), .012)
-    def windows(X, Y, Z):
-        side = np.maximum(prism(X, Y, Z, [(-.34, .84), (.20, .84), (.20, 1.22), (-.10, 1.22)], .60, .03), .5 - np.abs(X))
-        back = np.maximum(prism(X, Y, Z, [(.30, .84), (.74, .84), (.60, 1.22), (.30, 1.22)], .60, .03), .5 - np.abs(X))
-        screen = np.maximum(np.abs(X) - .45, np.maximum(np.abs((Y + .52) * .860 - (Z - .70) * .510 + .012) - .025, np.abs(Z - 1.04) - .19))
-        return -np.minimum(np.minimum(side, back), screen)
-    G = implicit(windows, (-.68, -.62, .76), (.68, .82, 1.32), .012)
-    return (V, F), W, caps, lamps, G
+    def capsule(X, Y, Z, a, b, r):
+        a, b = np.array(a, float), np.array(b, float); d = b - a
+        t = np.clip(((X - a[0]) * d[0] + (Y - a[1]) * d[1] + (Z - a[2]) * d[2]) / d.dot(d), 0, 1)
+        return np.sqrt((X - a[0] - t * d[0]) ** 2 + (Y - a[1] - t * d[1]) ** 2 + (Z - a[2] - t * d[2]) ** 2) - r
+    def f(X, Y, Z):
+        A = np.abs(X)  # (both sides alike)
+        d = smin(ellipsoid(X, Y, Z, (0, .22, .72), (.44, 1.0, .42)), ellipsoid(X, Y, Z, (0, -.40, .90), (.43, .40, .58)), .28)
+        d = smin(d, ellipsoid(A, Y, Z, (.37, .84, .68), (.25, .46, .44)), .09)                        # haunches
+        d = smin(d, capsule(A, Y, Z, (.50, .82, .37), (.52, .26, .37), .105), .05)                    # hind paws
+        d = smin(d, ellipsoid(A, Y, Z, (.37, -.46, .66), (.17, .25, .40)), .10)                       # shoulders
+        d = smin(d, capsule(A, Y, Z, (.36, -.50, .41), (.36, -1.22, .39), .12), .09)                  # forelegs
+        paw = ellipsoid(A, Y, Z, (.36, -1.28, .38), (.17, .24, .125))
+        for x in (.30, .36, .42): paw = np.maximum(paw, -capsule(A, Y, Z, (x, -1.56, .45), (x, -1.36, .50), .014))
+        d = smin(d, paw, .04)
+        d = smin(d, capsule(X, Y, Z, (.30, 1.22, .36), (.60, 1.02, .34), .075), .04)                  # the tail round the haunch
+        d = smin(d, capsule(X, Y, Z, (.60, 1.02, .34), (.66, .55, .34), .065), .03)
+        d = smin(d, capsule(X, Y, Z, (0, -.50, 1.20), (0, -.56, 1.55), .17), .12)                     # neck
+        # the headcloth: a dome, wings that flare to the shoulders, and two flaps on the chest, ribbed
+        drop = np.clip((1.95 - Z) / .6, 0, 1)
+        wing = .24 + .34 * drop
+        cloth = np.maximum.reduce([(A - wing) * .87, Z - 1.93, 1.36 - Z, np.abs(Y + .56 - .22 * drop) - (.19 - .07 * drop)]) - .045
+        cloth = smin(cloth, ellipsoid(X, Y, Z, (0, -.55, 1.87), (.34, .34, .28)), .14)
+        lap = rbox(A, Y - .16 * (Z - 1.2), Z, (.26, -.76, 1.20), (.115, .055, .30), .04)
+        cloth = smin(cloth, lap, .05)
+        cloth = np.maximum(cloth, -ellipsoid(X, Y, Z, (0, -.86, 1.66), (.255, .24, .33)))             # open for the face
+        cloth = cloth + .0045 * np.sin(Z * 62) * np.clip((1.95 - Z) * 5, 0, 1)
+        d = smin(d, cloth, .025)
+        face = ellipsoid(X, Y, Z, (0, -.68, 1.67), (.225, .235, .31))
+        face = np.maximum(face, -ellipsoid(A, Y, Z, (.092, -.915, 1.745), (.068, .05, .034)))
+        face = smin(face, ellipsoid(A, Y, Z, (.092, -.868, 1.742), (.045, .03, .022)), .008)          # eyes
+        face = smin(face, capsule(X, Y, Z, (0, -.905, 1.76), (0, -.945, 1.635), .028), .035)          # nose
+        face = smin(face, ellipsoid(X, Y, Z, (0, -.895, 1.555), (.07, .032, .022)), .015)             # lips
+        face = np.maximum(face, -capsule(X, Y, Z, (-.065, -.928, 1.553), (.065, -.928, 1.553), .007))
+        d = smin(d, face, .015)
+        d = smin(d, ellipsoid(A, Y, Z, (.245, -.64, 1.69), (.035, .06, .09)), .015)                   # ears
+        d = smin(d, np.maximum.reduce([A - .30, np.abs(Z - 1.91) - .028, ellipsoid(X, Y, Z, (0, -.60, 1.90), (.31, .31, .25))]), .008)  # band
+        d = smin(d, capsule(X, Y, Z, (0, -.88, 1.93), (0, -.92, 2.10), .033), .02)                    # the cobra
+        d = smin(d, capsule(X, Y, Z, (0, -.86, 1.40), (0, -.90, 1.17), .05), .02)                     # beard
+        plinth = np.minimum(rbox(X, Y, Z, (0, -.04, .14), (.72, 1.62, .14), .025), rbox(X, Y, Z, (0, -.04, .265), (.66, 1.56, .03), .01))
+        return -np.minimum(np.maximum(d, .27 - Z), plinth)
+    return implicit(f, (-.85, -1.78, -.04), (.85, 1.72, 2.2), .014)
 
 def outline(parts, axes):
     """The silhouette of the parts looked at along one axis, as loops in the two others."""
@@ -339,10 +351,10 @@ def outline(parts, axes):
     return [(x[:, ::-1] - 2) * step + lo for x in c if len(x) > 100]
 
 def views_scene(theme):
-    s = Scene(theme, Cam(38, 26, 12, (-.1, .1, .8)))
+    s = Scene(theme, Cam(35, 17, 12.2, (-.1, .05, 1.08)))
     s.grid()
-    body, wheels, caps, lamps, glass = car()
-    a, b, c = 2.0, 2.3, 2.1  # the cube: half width, half depth, height
+    body = sphinx()
+    a, b, c = 1.9, 2.3, 2.5  # the cube: half width, half depth, height
     corner = lambda i, j, k: np.array([a if i else -a, b if j else -b, c if k else 0])
     cube = s.t["cube"]
     # the two faces the outlines lie on: the back (front view) and the left (side view)
@@ -354,20 +366,16 @@ def views_scene(theme):
     for q in ((0, 1, 0), (0, 1, 1)): s.line([corner(*q), corner(1, q[1], q[2])], cube, 1.4)
     for k in (0, 1): s.line([corner(0, 0, k), corner(0, 1, k)], cube, 1.4)
     for i, j in ((0, 1), (1, 1), (0, 0)): s.line([corner(i, j, 0), corner(i, j, 1)], cube, 1.4)
-    parts = [body, wheels]
+    parts = [body]
     front = [np.c_[l[:, 0], np.full(len(l), b), l[:, 1]] for l in outline(parts, [0, 2])]
     side = [np.c_[np.full(len(l), -a), l[:, 0], l[:, 1]] for l in outline(parts, [1, 2])]
     for loop in front + side: s.line([*loop, loop[0]], s.t["sketch"], 2.4, glow=2.5)
-    for y, z in ((-1.3, .58), (.3, 1.34), (1.3, .58)):
+    for y, z in ((-1.5, .38), (-.55, 2.13), (1.24, .68)):
         s.line([(0, y, z), (-a, y, z)], s.t["teal"], 1, .75, dash=6); s.dot((-a, y, z), s.t["sketch"], 3)
-    for x, z in ((0, 1.34), (.66, .58), (-.66, .58)):
+    for x, z in ((0, 2.13), (.70, .14), (-.70, .14)):
         s.line([(x, .1, z), (x, b, z)], s.t["teal"], 1, .75, dash=6); s.dot((x, b, z), s.t["sketch"], 3)
     s.shadow(body[0], body[1][::5], soft=10)
-    s.mesh(*body, s.t["body"], shine=.3)
-    s.mesh(*wheels, "55575e", shine=.15)
-    s.mesh(*caps, s.t["body"], shine=.5)
-    s.mesh(*lamps, "eceef2", shine=.7)
-    s.mesh(*glass, "6b6f79", shine=.7)
+    s.mesh(*body, s.t["body"], shine=.18)
     # the near edges, over the model
     for k in (0, 1): s.line([corner(0, 0, k), corner(1, 0, k), corner(1, 1, k)], cube, 1.4, .9)
     s.line([corner(1, 0, 0), corner(1, 0, 1)], cube, 1.4, .9)
