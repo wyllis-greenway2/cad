@@ -11,3 +11,4 @@ recent scans, History. No page is looked for in a video. Files stay in the brows
 **Learned:** (waiting for the owner to try it)
 
 `looks.py` draws four looks for the start screen's cards as one picture (needs cairosvg). None is chosen yet.
+`scenes.py` draws the four cards as scenes of the world view, light and dark (the owner's description of each).
