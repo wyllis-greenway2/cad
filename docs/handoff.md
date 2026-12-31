@@ -13278,3 +13278,7 @@ pass; **not run in a browser, no tests written**. `check_layers` reports the sam
 ## Handoff 3599 — 2026-12-31
 
 The hover circle left behind (`in_4068`): a tool that covers the model (Sculpt and the others) takes the hover intents, and what was lit before stayed lit. `drawFrame` now drops it while such a tool is in hand. Found by reading; the file’s log has no hover after about 42 s, up to the sculpt step. Typecheck only; not reproduced or tried in a browser.
+
+## Handoff 3600 — 2026-12-31
+
+`in_4069`: the Magic brush no longer snaps a thin part onto the fitted tube (about all the way in one touch): a touch takes a share set by Strength, easing a point's unevenness against its neighbours faster than the form, and sliding only along the tube so nothing shrinks. Seen on simulated strokes in Node over the owner's scan at 1, 3 and 8 passes. **Not run in the page.** Typecheck and check_docs.
