@@ -34,6 +34,17 @@ type Preview = { segments: [Vec3, Vec3][]; faint?: number[]; construction?: true
 /** How long the view must be still before a large mesh is drawn in full again, ms. */
 const SETTLE_MS = 180;
 
+/** A picture thrown on to the painted body by the graphics card: a plane facing the body (`at`, `u`, `v`, `n`, `radius` mm to a unit), the bend that takes it to the picture, and the part of the picture put on. */
+export interface Decal {
+  picture: HTMLCanvasElement;
+  at: [number, number, number]; u: [number, number, number]; v: [number, number, number]; n: [number, number, number];
+  radius: number; wide: number; opacity: number; soft: number;
+  /** the part's middle and radius, and half the picture's sides, the longer one 1 */
+  part: [number, number, number]; half: [number, number];
+  straight: [number, number, number, number]; bumps: [number, number, number, number][];
+}
+const DECAL_BUMPS = 16;
+
 export function createView(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
   /** How many dots are drawn to a pixel of the screen, by the quality chosen (`dec_look_controls`). */
@@ -772,6 +783,7 @@ export function createView(host: HTMLElement) {
       uniforms: {
         dots: { value: texture }, picked: { value: 0 }, coat: { value: 0 }, see: { value: 0 }, bare: { value: new THREE.Vector3() },
         ringAt: { value: new THREE.Vector3() }, ringNormal: { value: new THREE.Vector3(0, 0, 1) }, ringRadius: { value: 0 }, ringWidth: { value: 0 }, ringFill: { value: new THREE.Vector3() }, ringFilled: { value: 0 }, ringSoft: { value: 0 },
+        decalOn: { value: 0 }, decalMap: { value: null }, decalAt: { value: new THREE.Vector3() }, decalU: { value: new THREE.Vector3() }, decalV: { value: new THREE.Vector3() }, decalN: { value: new THREE.Vector3() }, decalSize: { value: new THREE.Vector4() }, decalPart: { value: new THREE.Vector3() }, decalHalf: { value: new THREE.Vector2() }, decalStraight: { value: new THREE.Vector4() }, decalBumps: { value: Array.from({ length: DECAL_BUMPS }, () => new THREE.Vector4()) }, decalCount: { value: 0 },
       },
       vertexShader: `
 attribute uvec2 dotsAt;
@@ -791,6 +803,12 @@ precision highp sampler2DArray;
 uniform sampler2DArray dots;
 uniform float picked, ringRadius, ringWidth, ringFilled, ringSoft, coat, see;
 uniform vec3 ringAt, ringNormal, ringFill, bare;
+uniform float decalOn;
+uniform sampler2D decalMap;
+uniform vec3 decalAt, decalU, decalV, decalN, decalPart; // (a spot, the across, up and face of the plane; the middle and radius of the part of the picture)
+uniform vec4 decalSize, decalStraight, decalBumps[${DECAL_BUMPS}]; // (mm to a unit, how wide a bell, opacity, soft edge)
+uniform vec2 decalHalf;
+uniform int decalCount;
 varying vec3 n; varying vec3 place; varying vec3 faces; varying vec2 on; flat varying uvec2 mine;
 #include <logdepthbuf_pars_fragment>
 // the dot \`i\` steps to the second corner and \`j\` to the third
@@ -811,6 +829,23 @@ void main() {
   // (a light from the side shows every rise and hollow; to see the shape through the paint, the paint is faded towards the unpainted colour)
   vec3 facing = normalize(n) * (gl_FrontFacing ? 1.0 : -1.0);
   float sideways = 0.2 + 0.85 * max(0.0, dot(facing, normalize(vec3(-0.6, 0.55, 0.58))));
+  // (a picture being pinned: thrown straight on to the body and bent to its pins here, so a pin can move with no paint worked)
+  if (decalOn > 0.0) {
+    vec3 e = place - decalAt;
+    vec2 q = vec2(dot(e, decalU), dot(e, decalV)) / decalSize.x;
+    if (dot(faces, decalN) > -0.2 && abs(dot(e, decalN)) < 2.4 * decalSize.x) {
+      vec2 f = vec2(decalStraight.x * q.x - decalStraight.y * q.y, decalStraight.y * q.x + decalStraight.x * q.y) + decalStraight.zw;
+      for (int i = 0; i < decalCount; i++) { vec2 d = q - decalBumps[i].xy; f += exp(-dot(d, d) / (decalSize.y * decalSize.y)) * decalBumps[i].zw; }
+      float far = length(f);
+      if (far < 1.0) {
+        vec2 on2 = decalPart.xy + f * decalPart.z;
+        if (abs(on2.x) <= decalHalf.x && abs(on2.y) <= decalHalf.y) {
+          vec4 t = textureLod(decalMap, on2 / (2.0 * decalHalf) + 0.5, 0.0);
+          c = mix(c, t.rgb, t.a * decalSize.z * (1.0 - smoothstep(1.0 - max(0.02, decalSize.w), 1.0, far)));
+        }
+      }
+    }
+  }
   vec3 colour = mix(c, bare, see) * (coat > 0.0 ? 0.45 + 0.55 * abs(facing.z) : sideways); // (a coat, outside the tool, is lit as the body is)
   if (ringRadius > 0.0) {
     vec3 from = place - ringAt;
@@ -888,6 +923,24 @@ void main() {
     const mesh = paintedGroup.children[0] as THREE.Mesh | undefined;
     return mesh ? (mesh.material as THREE.ShaderMaterial).uniforms : null;
   };
+  let decalOf: HTMLCanvasElement | null = null, decalTexture: THREE.Texture | null = null;
+  /** A picture laid on the paint by the graphics card (`null`: none): nothing of the paint is changed. */
+  function decalPainted(d: Decal | null): void {
+    const u = paintedUniforms();
+    if (!u) return;
+    u.decalOn!.value = d ? 1 : 0;
+    if (!d) return;
+    if (decalOf !== d.picture) {
+      decalTexture?.dispose();
+      decalOf = d.picture; decalTexture = new THREE.CanvasTexture(d.picture);
+      decalTexture.generateMipmaps = false; decalTexture.minFilter = THREE.LinearFilter; decalTexture.colorSpace = THREE.SRGBColorSpace; // (as the dots are read)
+    }
+    u.decalMap!.value = decalTexture;
+    u.decalAt!.value.set(...d.at); u.decalU!.value.set(...d.u); u.decalV!.value.set(...d.v); u.decalN!.value.set(...d.n);
+    u.decalSize!.value.set(d.radius, d.wide, d.opacity, d.soft); u.decalPart!.value.set(...d.part); u.decalHalf!.value.set(...d.half); u.decalStraight!.value.set(...d.straight);
+    u.decalCount!.value = Math.min(DECAL_BUMPS, d.bumps.length);
+    d.bumps.slice(0, DECAL_BUMPS).forEach((b, k) => u.decalBumps!.value[k].set(...b));
+  }
   /** How far the paint is faded so the body's shape shows (0: not at all); `unpainted` is the colour it fades towards. */
   function ghostPainted(amount: number, unpainted: readonly number[]): void {
     const u = paintedUniforms();
@@ -1203,5 +1256,5 @@ void main() {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, ghostPainted, ringPainted, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setTrial: trial.set, trialMove: trial.move, trialLook: trial.look, setDoctor, doctorPick, graphicsName, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSculpt, setPainted, recolourPainted, setCoats, ghostPainted, ringPainted, decalPainted, setBrush, setTriangles, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

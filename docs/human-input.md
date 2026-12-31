@@ -17604,3 +17604,8 @@ With a screen recording of the Magic brush going over a toothed ridge along the 
 The viewer’s fit button should go into fitting; pinned pictures twist. (With three screenshots.)
 
 > When I open an image in the paint tool thing the fit button doesn't actually go into fit mode. Also picking different points seems to contort and twist the image pretty far across to other corners. See these examples.
+
+## in_4078 — 2026-12-31 — directive
+Pin picture: opacity, Done and Cancel, pins deleted in pairs and kept, several pictures, and much faster.
+
+> Can we have the texture pin have a slider to adjust the opacity of the texture. Can we have it not have a set sticker at all just a done and cancel button. Lets not have an undo last pin, lets just make it so pins and and their pair are deletable and delete together. Can we make it so that when you go back into the pin thing it brings back up the pins basically where you left it, also can we make it so you can open multiple images and have them in your pallet to work with? Each image can have its own pin map. Also it is still really really slow, it almost feels like the system is freezing sometimes, can you see if you can speed it up in any way? what can we do? maybe dont render things off screen etc?

@@ -35,6 +35,8 @@ The triangles’ edges are not shown through the paint (the owner, `in_4073`).
 
 A pinned picture is thrown straight on, along the way the pinned spots face, not wrapped along the surface, which twisted it (the AI’s, on the owner’s report, `in_4077`; unreviewed). The viewer has **Pin to model**.
 
+**Pinned pictures** (the owner, `in_4078`): an opacity slider; Done and Cancel, no Set sticker; a pin and its partner are deleted together; the pins come back when the tool is taken up again; several pictures are held, each with its own. To keep a pin’s move cheap, the graphics card lays the picture on while pinning and it becomes paint when done (the AI’s way of meeting “speed it up”; unreviewed). Pins last while the project is open and are not saved in it.
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).

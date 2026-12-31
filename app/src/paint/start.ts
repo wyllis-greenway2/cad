@@ -4,11 +4,12 @@ import type { RawInput } from "../shared/input.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Session } from "../interaction/session.ts";
+import type { Decal } from "../ui/view.ts";
 import { sculptTarget } from "../interaction/sculpt.ts";
 import { basis, projector, type Camera } from "../interaction/camera.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
-import { cageWarp, hitSkin, passesOf, patchAt, seenAlong, reachOf, reliefOf, skinOf, suited, treeOf, type Hit, type Patch, type Rgb as Colour, type Stamp, type V3 } from "./compiler/skin.ts";
+import { cageWarp, hitSkin, passesOf, patchAt, seenAlong, squareOn, reachOf, reliefOf, skinOf, suited, treeOf, type Hit, type Patch, type Rgb as Colour, type Stamp, type V3 } from "./compiler/skin.ts";
 import { ROWS, age, blend, detailed, drawOut, fill, grab, heightFade, lay, paste, pickAt, put, reshape, remember, restore, same, texelsOf, topLight, type Grab, type Kept, type Stroke as Sprayed, type Texels } from "./compiler/texels.ts";
 import { createHandles } from "./ui/handles.ts";
 import { createMatcher } from "./ui/matcher.ts";
@@ -43,6 +44,8 @@ export interface PaintHost {
   /** draw these painted bodies over the model */
   coats(list: (Coat & { picked: boolean })[], unpainted: readonly number[]): void;
   /** the paint in hand faded by this much, so the body's shape shows through it */
+  /** a picture laid on the paint by the graphics card, the paint itself untouched */
+  decal(d: Decal | null): void;
   ghost(amount: number, unpainted: readonly number[]): void;
   /** where the view stands on the page */
   origin(): [number, number];
@@ -62,6 +65,7 @@ export interface PaintHost {
   stale(): void;
 }
 
+const MOST_PINS = 16; // (as many bends as the graphics card is told)
 const BASE: [number, number, number] = [205, 204, 200];
 
 /** A step of Undo: the triangles it changed, and their dots before and after. */
@@ -80,8 +84,6 @@ interface Live {
   patch: Patch; kept: Kept;
   /** the sticker; without one it is the paint under the cage */
   stamp: Stamp | null; held?: Grab; opacity: number; soft: number;
-  /** the sticker fitted to matched points, in place of the net */
-  fit?: Fit;
 }
 type Drag = { id: number; point: number } | { id: number; point: null; off: [number, number] };
 
@@ -97,39 +99,82 @@ export function createPaint(host: PaintHost) {
   setButton.style.display = "none"; setButton.style.flex = "none"; setButton.style.whiteSpace = "nowrap";
   onPress(setButton, () => { commit(); cursor(); });
   let pointer: [number, number] | null = null;
-  /** points being matched: the pairs made; a picture's point or a spot of the body waiting for its partner; and the way of the patch */
-  let matching: { pairs: { on: Pt; hit: Hit }[]; next: Pt | null; spot: Hit | null; right: V3; /** how far round the pins the picture goes on, out of how far apart they are */ reach: number } | null = null;
-  /** the part of the picture last cut out to go on */
-  let part: { key: string; stamp: Stamp; c: Pt; r: number } | null = null;
-  /** a number on the model being dragged */
-  let pin: { id: number; i: number } | null = null;
-  let rematch = 0; // (dragged points are fitted once a frame)
-  let moving = false; // (a pin is being dragged: the picture is shown coarsely till it is let go)
+  /** A picture held for pinning, with its own pins: they stay when the tool is put down and taken up again. */
+  interface Pinned {
+    picture: HTMLCanvasElement; small: string;
+    pairs: { on: Pt; hit: Hit }[];
+    /** how far round the pins the picture goes on, out of how far apart they are */
+    reach: number;
+    opacity: number;
+    /** what it last put on the paint, and the body its pins are on */
+    set: Change | null; of: Texels["skin"] | null;
+  }
+  const pictures: Pinned[] = [];
+  let current = 0;
+  /** the pin tool in hand: a picture's point or a spot of the body waiting for its partner, the number chosen, and how it was when taken up */
+  let matching: { next: Pt | null; spot: Hit | null; sel: number; right: V3; was: { pairs: Pinned["pairs"]; reach: number; opacity: number } } | null = null;
+  /** the current picture's paint, taken off while its pins may move */
+  let lifted: { change: Change; inDone: boolean } | null = null;
+  /** a number on the model under the pointer's press */
+  let pin: { id: number; i: number; x: number; y: number; moved: boolean } | null = null;
+  let redo = 0; // (dragged points are shown once a frame)
   /** a press on the model while matching: a spot if let go where it was, else the view turned */
   let mark: { id: number; x: number; y: number } | null = null;
+  const entry = (): Pinned | null => pictures[current] ?? null;
   const matcher = createMatcher(document.body, {
     picked: (on) => {
-      if (!matching) return;
-      if (matching.spot) { matching.pairs.push({ on, hit: matching.spot }); matching.spot = null; } else matching.next = on;
-      matched();
+      const e = entry();
+      if (!matching || !e) return;
+      if (matching.spot) { pair(on, matching.spot); matching.spot = null; } else matching.next = on;
+      matching.sel = -1;
+      preview();
     },
     moved: (i, on) => {
-      if (!matching) return;
-      const pair = matching.pairs[i];
-      if (pair) { pair.on = on; moving = true; matchedSoon(); } else matching.next = on;
+      const e = entry();
+      if (!matching || !e) return;
+      const one = e.pairs[i];
+      if (one) one.on = on; else matching.next = on;
+      previewSoon();
     },
-    dropped: () => settle(),
-    set: () => { commit(); cursor(); },
-    back: () => unmatch(),
-    cancel: () => { discard(); endMatching(); palette.choice.empty = true; palette.refresh(); cursor(); host.stale(); },
-    open: () => void openPicture(false),
+    select: (i) => { if (matching) { matching.sel = i; preview(); } },
+    remove: (i) => remove(i),
+    choose: (k) => { if (!matching || k === current) return; settle(); current = k; takeUp(); },
+    add: () => void openPicture(false),
+    opacity: (v) => { const e = entry(); if (e) { e.opacity = v; preview(); } },
+    done: () => { finishPins(); cursor(); host.stale(); },
+    cancel: () => { cancelPins(); cursor(); host.stale(); },
     area: (px) => { if (!ctrl || !matching) return false; resizePart(px); return true; },
   });
   /** A wheel's way as a size: fine steps, so that a sticker can be fitted. */
   const grown = (px: number): number => Math.exp(-Math.max(-150, Math.min(150, px)) * 0.0005);
   function resizePart(px: number): void {
-    matching!.reach = Math.max(1.1, Math.min(12, matching!.reach * grown(px)));
-    matched();
+    const e = entry();
+    if (e) e.reach = Math.max(1.1, Math.min(12, e.reach * grown(px)));
+    preview();
+  }
+  function pair(on: Pt, hit: Hit): void {
+    const e = entry()!;
+    if (e.pairs.length >= MOST_PINS) return host.say("Paint: that is as many pins as one picture takes"); // i18n:ok experimental paint tool
+    e.pairs.push({ on, hit });
+  }
+  /** A number taken away, with both its ends. */
+  function remove(i: number): void {
+    const e = entry();
+    if (!matching || !e || i < 0) return;
+    if (i < e.pairs.length) e.pairs.splice(i, 1); else matching.next = matching.spot = null;
+    matching.sel = -1;
+    preview();
+  }
+  /** A picture added to those held (or found among them), and shown. */
+  function hold(picture: HTMLCanvasElement): void {
+    let k = pictures.findIndex((p) => p.picture === picture);
+    if (k < 0) {
+      const small = document.createElement("canvas"), m = 88 / Math.max(picture.width, picture.height);
+      small.width = Math.max(1, Math.round(picture.width * m)); small.height = Math.max(1, Math.round(picture.height * m));
+      small.getContext("2d")!.drawImage(picture, 0, 0, small.width, small.height);
+      k = pictures.push({ picture, small: small.toDataURL(), pairs: [], reach: 1.6, opacity: 1, set: null, of: null }) - 1;
+    }
+    current = k;
   }
   /** the wheel is held down: the paint is all but taken away */
   let peeking = false;
@@ -137,12 +182,72 @@ export function createPaint(host: PaintHost) {
     if (!job) return;
     untry();
     palette.raise(false);
-    matching = { pairs: [], next: null, spot: null, right: across(), reach: 1.6 };
-    matcher.open(palette.picture());
+    const shown = palette.picture();
+    if (!pictures.length && shown) hold(shown);
+    matching = { next: null, spot: null, sel: -1, right: across(), was: { pairs: [], reach: 1.6, opacity: 1 } };
+    takeUp();
+  }
+  /** The current picture is in hand: its pins come back, and what it had put on is taken off to be moved (when nothing was painted over it since). */
+  function takeUp(): void {
+    const m = matching!, e = entry(), x = job!.tex;
+    m.next = m.spot = null; m.sel = -1;
+    if (e) {
+      if (e.of !== x.skin) { e.pairs = []; e.set = null; e.of = x.skin; } // (pins are spots of one body's surface)
+      m.was = { pairs: e.pairs.map((p) => ({ ...p })), reach: e.reach, opacity: e.opacity };
+      const set = e.set;
+      if (set && set.triangles.every((t, i) => same(x, t, set.after[i]!))) {
+        const at = job!.done.indexOf(set);
+        if (at >= 0) job!.done.splice(at, 1);
+        lifted = { change: set, inDone: at >= 0 };
+        e.set = null;
+        write(set.triangles, set.before);
+      }
+    }
+    matcher.open({ picture: e?.picture ?? null, held: pictures.map((p) => p.small), now: current, opacity: e?.opacity ?? 1 });
+    preview();
     host.stale();
   }
+  /** The pins' picture is made paint: one step of Undo. */
+  function settle(): void {
+    const e = entry(), plan = planned(), m = matching, off = lifted;
+    lifted = null; // (made afresh from the pins, or gone with them)
+    host.decal(null);
+    if (!job || !m || !e || !plan) return;
+    // (pins only looked at, and paint since put over theirs: it is left so; taken back by Undo it is put on again)
+    const set = e.set, was = m.was, as = (l: Pinned["pairs"]): string => JSON.stringify(l.map((p) => [p.on, p.hit.at]));
+    if (!off && set && was.reach === e.reach && was.opacity === e.opacity && as(was.pairs) === as(e.pairs) && !set.triangles.every((t, i) => same(job!.tex, t, set.before[i]!))) return;
+    untry();
+    const { anchor, from, right, radius, wide, fit, circle } = plan;
+    const patch = seenAlong(job.tex.skin, anchor, from, right, wide + 2 * job.tex.long, e.pairs.map((p) => p.hit.triangle));
+    const kept: Kept = new Map(), last = job.done[job.done.length - 1];
+    shown(paste(job.tex, kept, patch, cutOut(e.picture, circle), 0, e.opacity, palette.choice.soft, radius, fit.warp, 0, fit.zoom));
+    push(kept);
+    const made = job.done[job.done.length - 1];
+    e.set = made && made !== last ? made : null;
+    host.redraw();
+  }
+  /** Done: the picture goes on, and the tool is put down. */
+  function finishPins(): void {
+    if (!matching) return;
+    settle(); endMatching();
+    if (palette.choice.tool === "pin") { palette.choice.empty = true; palette.refresh(); }
+  }
+  /** Cancel: the picture and its pins as they were when taken up. */
+  function cancelPins(): void {
+    const e = entry(), m = matching;
+    if (!m) return;
+    if (e) { e.pairs = m.was.pairs; e.reach = m.was.reach; e.opacity = m.was.opacity; }
+    if (lifted && job) {
+      write(lifted.change.triangles, lifted.change.after);
+      if (lifted.inDone) job.done.push(lifted.change);
+      if (e) e.set = lifted.change;
+    }
+    lifted = null;
+    endMatching();
+    palette.choice.empty = true; palette.refresh();
+  }
   /** how strongly a sticker is shown before it is set, out of its own opacity */
-  const faint = (): number => (peeking ? 0.08 : matching?.next ? 0.15 : palette.choice.see ? 0.3 : palette.choice.placing); // (waiting for its spot on the body, the body is to be seen)
+  const faint = (): number => (peeking ? 0.08 : palette.choice.see ? 0.3 : palette.choice.placing);
   /** The paint faded as far as it is now to be: nearly gone while the wheel is held down, part way to see the shape. */
   function fadeNow(): void {
     const fade = !job ? 0 : peeking ? 0.92 : matching?.next ? 0.8 : palette.choice.see ? 0.55 : 0;
@@ -166,7 +271,7 @@ export function createPaint(host: PaintHost) {
     detail: () => { if (!job) return; commit(); untry(); shown(detailed(job.tex, palette.choice.detail)); cursor(); },
     exit: () => { done(); },
     open: () => void openPicture(),
-    pin: () => { commit(); palette.choice.tool = "pin"; palette.refresh(); follow(); host.stale(); },
+    pin: () => { commit(); const p = palette.picture(); if (matching) settle(); if (p) hold(p); palette.choice.tool = "pin"; if (matching) takeUp(); palette.refresh(); follow(); host.stale(); },
     copied: (s) => { commit(); stamp = s; cursor(); host.stale(); },
   });
   addEventListener("blur", () => { ctrl = turning = peeking = false; });
@@ -180,8 +285,8 @@ export function createPaint(host: PaintHost) {
       const c = document.createElement("canvas");
       c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
       c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-      palette.setPicture(c, view);
-      if (matching) startMatching();
+      if (view) palette.setPicture(c);
+      else if (matching) { settle(); hold(c); takeUp(); }
     } catch { host.say(t("This picture cannot be read.")); }
   }
 
@@ -233,10 +338,12 @@ export function createPaint(host: PaintHost) {
   }
   /** The step that keeps what is painted now, or null when nothing differs from what the tool was opened with. */
   function made(): Command | null {
-    if (!job || (!job.done.length && !job.dropped && !live)) return null;
+    if (!job || (!job.done.length && !job.dropped && !live && !lifted)) return null;
     untry();
     if (live) shown(restore(job.tex, live.kept)); // (what is not yet set is not kept)
+    if (lifted) write(lifted.change.triangles, lifted.change.after); // (paint taken off only to move its pins is still the model's)
     const data = packPaint(job.tex, BASE);
+    if (lifted) write(lifted.change.triangles, lifted.change.before);
     if (live) render(live);
     return { type: "paintBody", ref: keyOf(job.body), data };
   }
@@ -330,7 +437,7 @@ export function createPaint(host: PaintHost) {
     if (!job) return;
     untry();
     const c = palette.choice, placing = !c.empty && c.tool === "sticker" && !!stamp;
-    if (matching) { host.ring(null); host.redraw(); return; }
+    if (matching) { host.ring(null); return; } // (nothing of it follows the pointer: nothing is drawn again)
     const hit = !c.empty && pointer && !host.listOpen() ? rayAt(...pointer) : null;
     if (!hit) { host.ring(null); host.redraw(); return; }
     const radius = radiusAt(hit.at), skin = job.tex.skin, n = 3 * hit.corner;
@@ -351,12 +458,6 @@ export function createPaint(host: PaintHost) {
 
   function render(l: Live, solid = false): void {
     const back = restore(job!.tex, l.kept), warp = cageWarp(l.n, l.pull);
-    if (l.stamp && l.fit) {
-      const changed = paste(job!.tex, l.kept, l.patch, solid ? l.stamp : onScreen(l.stamp), 0, l.opacity * (solid ? 1 : faint()), l.soft, l.radius, l.fit.warp, solid ? 0 : (moving ? 4 : 1) * radiusAt(l.hit.at) / palette.choice.size, l.fit.zoom);
-      shown(new Set([...back, ...changed]));
-      handles.hide(); host.redraw();
-      return;
-    }
     const changed = l.stamp ? paste(job!.tex, l.kept, l.patch, solid ? l.stamp : onScreen(l.stamp), l.angle, l.opacity * (solid ? 1 : faint()), l.soft, l.radius, warp, solid ? 0 : l.radius / palette.choice.size) : reshape(job!.tex, l.kept, l.held!, l.radius, warp);
     shown(new Set([...back, ...changed]));
     net();
@@ -383,14 +484,12 @@ export function createPaint(host: PaintHost) {
     if (l?.stamp && job) render(l, true); // (full strength from now)
     live = null; drag = null;
     setButton.style.display = "none"; handles.hide();
-    if (l?.fit) unpin();
     if (!l || !job) return;
     host.stale();
     push(l.kept);
   }
   function discard(): void {
     const l = live;
-    if (matching) unpin();
     if (!l || !job) return;
     shown(restore(job.tex, l.kept));
     live = null; drag = null;
@@ -398,19 +497,11 @@ export function createPaint(host: PaintHost) {
     host.stale();
     cursor();
   }
-  /** The pins are taken out; the card stays for the next. */
-  function unpin(): void {
-    if (!matching) return;
-    matching.pairs = []; matching.next = matching.spot = null; part = null;
-    matcher.update([], null, false, null);
-    matcher.spots([], false);
-  }
   /** The palette was changed: what is still live follows its size, turn, opacity and edge; another tool sets it. */
   function follow(): void {
     const c = palette.choice, l = live, pinning = c.tool === "pin" && !c.empty;
     if (l) {
-      if (c.empty || c.tool !== (l.fit ? "pin" : l.stamp ? "sticker" : "cage")) commit();
-      else if (l.fit) { l.opacity = c.strength; l.soft = c.soft; render(l); }
+      if (c.empty || c.tool !== (l.stamp ? "sticker" : "cage")) commit();
       else if (l.stamp) {
         l.angle = c.angle; l.opacity = c.strength; l.soft = c.soft;
         const size = c.size / l.size;
@@ -418,8 +509,9 @@ export function createPaint(host: PaintHost) {
         if (size !== 1) rehome(l, l.hit, l.radius * size); else render(l);
       }
     }
-    if (matching && !pinning) endMatching();
+    if (matching && !pinning) { settle(); endMatching(); }
     else if (!matching && pinning) startMatching();
+    else if (matching) preview();
     cursor();
   }
 
@@ -436,7 +528,7 @@ export function createPaint(host: PaintHost) {
   }
   function net(): void {
     const l = live;
-    if (!l || l.fit) return handles.hide();
+    if (!l) return handles.hide();
     handles.show(Array.from({ length: l.n * l.n }, (_, k) => onPage(l, k)), l.n, (i, j) => movable(l, i, j));
   }
   /** The patch's flat place under a point of the view, in radii; null off the patch. */
@@ -484,18 +576,11 @@ export function createPaint(host: PaintHost) {
 
   // ---------- matched points ----------
 
-  /** Where a spot of the body stands on a patch laid flat, mm; null off the patch. */
-  function flatOf(p: Patch, hit: Hit): Pt | null {
-    const { P, T } = job!.tex.skin, a = T[hit.triangle]!, b = T[hit.triangle + 1]!, c = T[hit.triangle + 2]!;
-    const i = p.ids.indexOf(a), j = p.ids.indexOf(b), k = p.ids.indexOf(c);
-    if (i < 0 || j < 0 || k < 0) return null;
-    // (by how much of each corner the spot is)
-    const d = (m: number): V3 => [P[3 * m]! - P[3 * a]!, P[3 * m + 1]! - P[3 * a + 1]!, P[3 * m + 2]! - P[3 * a + 2]!];
-    const e1 = d(b), e2 = d(c), w: V3 = [hit.at[0] - P[3 * a]!, hit.at[1] - P[3 * a + 1]!, hit.at[2] - P[3 * a + 2]!];
-    const by = (m: V3, n: V3): number => m[0] * n[0] + m[1] * n[1] + m[2] * n[2];
-    const d11 = by(e1, e1), d12 = by(e1, e2), d22 = by(e2, e2), r1 = by(w, e1), r2 = by(w, e2), den = d11 * d22 - d12 * d12 || 1;
-    const u = (d22 * r1 - d12 * r2) / den, v = (d11 * r2 - d12 * r1) / den;
-    return [p.x[i]! + u * (p.x[j]! - p.x[i]!) + v * (p.x[k]! - p.x[i]!), p.y[i]! + u * (p.y[j]! - p.y[i]!) + v * (p.y[k]! - p.y[i]!)];
+  /** The circle of the picture round the pins; in the card's measure, the picture's longer side from -1 to 1. */
+  function circleOf(on: readonly Pt[], reach: number): { c: Pt; r: number } | null {
+    if (on.length < 2) return null;
+    const c: Pt = [on.reduce((v, p) => v + p[0], 0) / on.length, on.reduce((v, p) => v + p[1], 0) / on.length];
+    return { c, r: Math.max(0.01, reach * Math.max(...on.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1])))) };
   }
   /** The picture in memory: a cut taken from the one on the graphics card brings the whole of it back every time. */
   let near: { of: HTMLCanvasElement; copy: HTMLCanvasElement } | null = null;
@@ -508,94 +593,76 @@ export function createPaint(host: PaintHost) {
     }
     return near.copy;
   }
-  /** The circle of the picture round the pins, cut out as a sticker is; `on` is in the card's measure, the picture's longer side from -1 to 1. */
-  function cutRound(on: readonly Pt[]): { stamp: Stamp; c: Pt; r: number } | null {
-    const picture = palette.picture();
-    if (!picture || on.length < 2) return null;
-    const c: Pt = [on.reduce((v, p) => v + p[0], 0) / on.length, on.reduce((v, p) => v + p[1], 0) / on.length];
-    const rad = Math.max(0.01, matching!.reach * Math.max(...on.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]))));
-    const long = Math.max(picture.width, picture.height), side = rad * long, size = Math.max(64, Math.min(1024, Math.round(side)));
-    const key = `${c[0]} ${c[1]} ${rad}`;
-    if (part?.key !== key) {
-      const out = document.createElement("canvas");
-      out.width = out.height = size;
-      const g = out.getContext("2d", { willReadFrequently: true })!;
-      g.drawImage(inMemory(picture), picture.width / 2 + ((c[0] - rad) * long) / 2, picture.height / 2 - ((c[1] + rad) * long) / 2, side, side, 0, 0, size, size);
-      part = { key, stamp: { size, data: g.getImageData(0, 0, size, size).data }, c, r: rad };
-    }
-    return part;
+  /** That circle cut out as a sticker is. */
+  function cutOut(picture: HTMLCanvasElement, { c, r }: { c: Pt; r: number }): Stamp {
+    const long = Math.max(picture.width, picture.height), side = r * long, size = Math.max(64, Math.min(1024, Math.round(side)));
+    const out = document.createElement("canvas");
+    out.width = out.height = size;
+    const g = out.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(inMemory(picture), picture.width / 2 + ((c[0] - r) * long) / 2, picture.height / 2 - ((c[1] + r) * long) / 2, side, side, 0, 0, size, size);
+    return { size, data: g.getImageData(0, 0, size, size).data };
   }
-  /** The surface round the pins, seen square on to where they are: the way their corners face, taken together. */
-  function facing(anchor: Hit, right: V3, wide: number): Patch {
-    const { N } = job!.tex.skin, from: V3 = [0, 0, 0], hits = matching!.pairs.map((p) => p.hit);
-    for (const hit of hits) for (let k = 0; k < 3; k++) from[k]! += N[3 * hit.corner + k]!;
-    return seenAlong(job!.tex.skin, anchor, from, right, wide + 2 * job!.tex.long, hits.map((h) => h.triangle));
-  }
-  /** The sticker as the pairs say it lies; nothing with fewer than two. */
-  function matched(): void {
-    if (!job || !matching) return;
-    if (live) { shown(restore(job.tex, live.kept)); live = null; }
-    const { pairs, right } = matching, c = palette.choice;
-    const cut = cutRound(pairs.map((p) => p.on));
-    matcher.update(pairs.map((p) => p.on), matching.next, !!matching.spot, cut);
-    spots();
-    fadeNow();
-    setButton.style.display = "none";
-    host.stale();
-    if (!cut) return host.redraw();
-    const inCut = pairs.map((p): Pt => [(p.on[0] - cut.c[0]) / cut.r, (p.on[1] - cut.c[1]) / cut.r]);
-    // (the patch is laid round the pair nearest the middle of the picture, as wide as the sticker is judged to come out)
+  /** How the pins say the picture lies: thrown on to the body along the way their spots face. Null with fewer than two, or when they do not say. */
+  function planned(): { anchor: Hit; from: V3; right: V3; radius: number; wide: number; fit: Fit; circle: { c: Pt; r: number } } | null {
+    const e = entry(), m = matching;
+    if (!job || !m || !e) return null;
+    const pairs = e.pairs, circle = circleOf(pairs.map((p) => p.on), e.reach);
+    if (!circle) return null;
+    const inCut = pairs.map((p): Pt => [(p.on[0] - circle.c[0]) / circle.r, (p.on[1] - circle.c[1]) / circle.r]);
     const anchor = pairs[inCut.reduce((best, p, i) => (Math.hypot(...p) < Math.hypot(...inCut[best]!) ? i : best), 0)]!.hit;
-    const gap = (a: readonly number[], b: readonly number[]): number => Math.hypot(...a.map((v, k) => v - b[k]!));
-    const sizes = pairs.flatMap((a, i) => pairs.slice(0, i).map((b) => gap(a.hit.at, b.hit.at) / Math.max(0.02, gap(a.on, b.on)))).sort((a, b) => a - b);
+    const { N } = job.tex.skin, from: V3 = [0, 0, 0];
+    for (const p of pairs) for (let k = 0; k < 3; k++) from[k]! += N[3 * p.hit.corner + k]!;
+    const { u, v } = squareOn(from, m.right);
+    const flat = pairs.map((p): Pt => { const d = [0, 1, 2].map((k) => p.hit.at[k]! - anchor.at[k]!); return [d[0]! * u[0] + d[1]! * u[1] + d[2]! * u[2], d[0]! * v[0] + d[1]! * v[1] + d[2]! * v[2]]; });
+    const gap = (a: readonly number[], b: readonly number[]): number => Math.hypot(...a.map((n, k) => n - b[k]!));
+    const sizes = pairs.flatMap((_, i) => pairs.slice(0, i).map((__, j) => gap(flat[i]!, flat[j]!) / Math.max(0.02, gap(pairs[i]!.on, pairs[j]!.on)))).sort((a, b) => a - b);
     let radius = Math.max(job.fine, sizes[sizes.length >> 1]!);
-    const far = Math.max(...pairs.map((p) => gap(p.hit.at, anchor.at)));
-    let wide = Math.max(2 * radius, 1.4 * far), patch = facing(anchor, right, wide);
-    const fitted = (): Fit | null => {
-      const at = pairs.map((p) => flatOf(patch, p.hit));
-      return at.some((q) => !q) ? null : fitPoints(at.map((q) => [q![0] / radius, q![1] / radius]), inCut);
-    };
+    const fitted = (): Fit | null => fitPoints(flat.map((q) => [q[0] / radius, q[1] / radius]), inCut);
     let fit = fitted();
     if (fit) {
       const extent = Math.hypot(...fit.middle) + 1 / fit.zoom; // (how far out the picture's rim comes, in radii)
-      if (extent > 1.2) {
-        radius *= extent / 1.2;
-        if (1.6 * radius > wide) { wide = 1.6 * radius; patch = facing(anchor, right, wide); }
-        fit = fitted();
-      }
+      if (extent > 1.2) { radius *= extent / 1.2; fit = fitted(); }
     }
-    if (!fit) { host.say("Paint: these points do not fit; try them further apart"); return host.redraw(); } // i18n:ok experimental paint tool
-    live = { hit: anchor, right, radius, angle: 0, size: c.size, n: 4, pull: new Float32Array(32), patch, kept: new Map(), stamp: cut.stamp, opacity: c.strength, soft: c.soft, fit };
-    setButton.style.display = "inline-flex";
-    render(live);
+    const wide = Math.max(1.6 * radius, 1.4 * Math.max(...flat.map((q) => Math.hypot(...q))));
+    return fit ? { anchor, from, right: m.right, radius, wide, fit, circle } : null;
   }
-  /** A dragged pin is let go: the picture is shown sharp again. */
-  function settle(): void { if (moving) { moving = false; matchedSoon(); } }
-  const matchedSoon = (): void => { rematch ||= requestAnimationFrame(() => { rematch = 0; matched(); }); };
+  /** The card, the numbers and the picture on the body as the pins now have it. The paint is not touched: the graphics card lays it on. */
+  function preview(): void {
+    if (!job || !matching) return;
+    const e = entry(), m = matching, plan = planned();
+    matcher.update(e?.pairs.map((p) => p.on) ?? [], m.next, !!m.spot, e ? circleOf(e.pairs.map((p) => p.on), e.reach) : null, m.sel);
+    spots();
+    fadeNow();
+    if (e && plan) {
+      const { anchor, from, right, radius, fit, circle } = plan, { n, u, v } = squareOn(from, right), long = Math.max(e.picture.width, e.picture.height);
+      host.decal({ picture: e.picture, at: anchor.at, u, v, n, radius, wide: fit.wide, opacity: e.opacity, soft: palette.choice.soft,
+        part: [circle.c[0], circle.c[1], circle.r], half: [e.picture.width / long, e.picture.height / long], straight: fit.straight, bumps: fit.bumps });
+    } else host.decal(null);
+    host.redraw();
+  }
+  const previewSoon = (): void => { redo ||= requestAnimationFrame(() => { redo = 0; preview(); }); };
   /** The body's spots of the numbers, on the view: the pairs', and one still waiting. */
   function onView(): [number, number][] {
     if (!matching) return [];
     const view = projector(host.camera(), host.size().w, host.size().h);
-    return [...matching.pairs.map((p) => p.hit), ...(matching.spot ? [matching.spot] : [])].map((hit) => { const at = view.project(hit.at); return [at[0], at[1]]; });
+    return [...(entry()?.pairs.map((p) => p.hit) ?? []), ...(matching.spot ? [matching.spot] : [])].map((hit) => { const at = view.project(hit.at); return [at[0], at[1]]; });
   }
   function spots(): void {
     if (!matching) return;
     const o = host.origin();
-    matcher.spots(onView().map(([x, y]) => [x + o[0], y + o[1]]), !!matching.spot);
+    matcher.spots(onView().map(([x, y]) => [x + o[0], y + o[1]]), !!matching.spot, matching.sel);
   }
   /** A press on the body while matching, let go where it was: a spot, paired with the picture's waiting point if there is one. */
   function spotAt(hit: Hit): void {
     const m = matching!;
-    if (m.next) { m.pairs.push({ on: m.next, hit }); m.next = null; } else m.spot = hit;
-    matched();
-  }
-  function unmatch(): void {
-    if (!matching) return;
-    if (matching.next || matching.spot) matching.next = matching.spot = null; else matching.pairs.pop();
-    matched();
+    if (!entry()) return;
+    if (m.next) { pair(m.next, hit); m.next = null; } else m.spot = hit;
+    m.sel = -1;
+    preview();
   }
   function endMatching(): void {
-    matching = null; mark = null; pin = null; part = null; moving = false;
+    if (matching) host.decal(null);
+    matching = null; mark = null; pin = null; lifted = null;
     matcher.close();
   }
 
@@ -646,7 +713,6 @@ export function createPaint(host: PaintHost) {
   }
   function step(which: "undo" | "redo"): void {
     if (!job || stroke || drag) return;
-    if (matching && (matching.pairs.length || matching.next || matching.spot)) { if (which === "undo") unmatch(); return; } // (with no pins, Undo is the paint's)
     if (live) { if (which === "undo") return discard(); commit(); } // (Undo takes away what is still live)
     untry();
     const change = (which === "undo" ? job.done : job.undone).pop();
@@ -748,7 +814,7 @@ export function createPaint(host: PaintHost) {
     if (raw.kind === "key") {
       if (!raw.down || listOpen) return false;
       if (raw.mods.ctrl && (raw.key.toLowerCase() === "z" || raw.key.toLowerCase() === "y")) { step(raw.key.toLowerCase() === "y" || raw.mods.shift ? "redo" : "undo"); return true; }
-      if (raw.key === "Delete" || raw.key === "Backspace") { discard(); return true; }
+      if (raw.key === "Delete" || raw.key === "Backspace") { if (matching) remove(matching.sel >= 0 ? matching.sel : matching.next || matching.spot ? entry()?.pairs.length ?? 0 : -1); else discard(); return true; }
       return false;
     }
     if (raw.kind === "leave") { pointer = null; cursor(); return false; }
@@ -764,20 +830,30 @@ export function createPaint(host: PaintHost) {
     // (the wheel pressed down all but takes the paint away, a sticker not yet set too, and the view still has it, to move by)
     const peek = raw.kind === "down" && raw.button === 1 ? true : raw.kind === "up" || raw.kind === "cancel" ? false : peeking;
     if (peek !== peeking) { peeking = peek; again(); fadeNow(); }
-    if (matching && raw.kind === "down" && raw.button === 0) {
+    if (matching && raw.kind === "down" && (raw.button === 0 || raw.button === 2)) {
       const i = onView().findIndex(([x, y]) => Math.hypot(x - raw.x, y - raw.y) < 14);
-      if (i >= 0) { pin = { id: raw.id, i }; return true; }
-      mark = { id: raw.id, x: raw.x, y: raw.y }; // (the view has the press too: a drag turns it)
+      if (i >= 0) {
+        pin = { id: raw.id, i: raw.button === 2 ? -1 : i, x: raw.x, y: raw.y, moved: false };
+        if (raw.button === 2) remove(i); // (a right click on a number takes it away, and does not put the tool down)
+        return true;
+      }
+      if (raw.button === 0) mark = { id: raw.id, x: raw.x, y: raw.y }; // (the view has the press too: a drag turns it)
       return false;
     }
     if (matching && pin?.id === raw.id && raw.kind !== "down") {
-      if (raw.kind !== "move") { pin = null; settle(); return true; }
+      if (raw.kind !== "move") {
+        if (pin.i >= 0 && !pin.moved && raw.kind === "up") { matching.sel = pin.i; preview(); }
+        pin = null;
+        return true;
+      }
+      if (pin.i < 0 || (!pin.moved && Math.hypot(raw.x - pin.x, raw.y - pin.y) <= 4)) return true;
+      pin.moved = true;
       const hit = rayAt(raw.x, raw.y);
       if (hit) {
-        const pair = matching.pairs[pin.i];
-        if (pair) pair.hit = hit; else matching.spot = hit;
-        spots(); // (the number goes with the pointer; the sticker follows at the next frame)
-        if (pair) { moving = true; matchedSoon(); }
+        const one = entry()?.pairs[pin.i];
+        if (one) one.hit = hit; else matching.spot = hit;
+        spots(); // (the number goes with the pointer; the picture follows at the next frame)
+        previewSoon();
       }
       return true;
     }
@@ -811,7 +887,7 @@ export function createPaint(host: PaintHost) {
 
   /** Done: what was painted is a step of the model, and the tool is put down. */
   function done(): boolean {
-    commit();
+    commit(); finishPins();
     const command = made();
     if (command && !host.apply(command)) return false;
     // (the coat is what is on the screen already: it is not cut a second time)
@@ -833,7 +909,7 @@ export function createPaint(host: PaintHost) {
   }
   function cancel(): void {
     if (!job) return;
-    commit();
+    commit(); finishPins();
     if (job.done.length && !confirm(LEAVE)) return;
     close();
   }
@@ -846,17 +922,17 @@ export function createPaint(host: PaintHost) {
       holding: () => !!job && !palette.choice.empty,
       icon: () => palette.icon(),
       over: (x, y) => !!matching || !!stroke || !!drag || palette.busy() || !!rayAt(x, y) || (!!live && nearNet(x, y)),
-      putDown: () => { commit(); endMatching(); palette.choice.empty = true; palette.refresh(); cursor(); host.stale(); },
+      putDown: () => { commit(); finishPins(); palette.choice.empty = true; palette.refresh(); cursor(); host.stale(); },
     },
     // (Esc puts an open card away, then the tool; painting is left by its own button)
-    escape: () => { if (palette.raise(false)) return; if (matching) { discard(); return; } if (hand.held!.holding()) hand.held!.putDown(); },
+    escape: () => { if (palette.raise(false)) return; if (matching) { cancelPins(); cursor(); host.stale(); return; } if (hand.held!.holding()) hand.held!.putDown(); },
     done,
     cancel,
-    drop: () => { endMatching(); live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); cut = null; close(); },
+    drop: () => { endMatching(); pictures.length = 0; current = 0; live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); cut = null; close(); },
     draft: () => made(),
-    changed: () => !!job?.done.length || !!live,
+    changed: () => !!job?.done.length || !!live || !!lifted,
     step,
-    canStep: () => ({ undo: !!job?.done.length || !!live || !!matching?.pairs.length || !!matching?.next || !!matching?.spot, redo: !!job?.undone.length }),
+    canStep: () => ({ undo: !!job?.done.length || !!live, redo: !!job?.undone.length }),
     busy: () => !!stroke || !!drag,
     input,
   };
