@@ -7491,4 +7491,8 @@ export const VI: Record<string, string> = {
   "Bottom (optional)": "Mặt dưới (tùy chọn)",
   "The two sides do not match. Are they straight on?": "Hai cạnh bên không khớp. Ảnh có thẳng không?",
   "The top or bottom does not match. Are they straight on?": "Mặt trên hoặc dưới không khớp. Ảnh có thẳng không?",
+  "One photo of a flat part makes a sketch.": "Một ảnh chi tiết phẳng tạo thành bản phác.",
+  "One photo of a carving makes a 3D panel.": "Một ảnh chạm khắc tạo thành tấm 3D.",
+  "Front and side photos make a simple solid.": "Ảnh mặt trước và mặt bên tạo thành khối đơn giản.",
+  "A video of an object on a printed page.": "Video vật thể đặt trên trang giấy in.",
 };

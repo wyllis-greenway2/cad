@@ -7491,4 +7491,8 @@ export const HI: Record<string, string> = {
   "Bottom (optional)": "नीचे (वैकल्पिक)",
   "The two sides do not match. Are they straight on?": "दोनों बगल मेल नहीं खातीं। क्या वे सीधी हैं?",
   "The top or bottom does not match. Are they straight on?": "ऊपर या नीचे का दृश्य मेल नहीं खाता। क्या वे सीधी हैं?",
+  "One photo of a flat part makes a sketch.": "एक चपटे पुर्ज़े की एक फ़ोटो से स्केच बनता है।",
+  "One photo of a carving makes a 3D panel.": "एक नक्काशी की एक फ़ोटो से 3D पैनल बनता है।",
+  "Front and side photos make a simple solid.": "सामने और बगल की फ़ोटो से सरल ठोस बनता है।",
+  "A video of an object on a printed page.": "छपे हुए पन्ने पर रखी वस्तु का वीडियो।",
 };

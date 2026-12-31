@@ -7491,4 +7491,8 @@ export const PL: Record<string, string> = {
   "Bottom (optional)": "Spód (opcjonalnie)",
   "The two sides do not match. Are they straight on?": "Oba boki nie pasują. Czy są na wprost?",
   "The top or bottom does not match. Are they straight on?": "Góra lub spód nie pasuje. Czy są na wprost?",
+  "One photo of a flat part makes a sketch.": "Jedno zdjęcie płaskiej części tworzy szkic.",
+  "One photo of a carving makes a 3D panel.": "Jedno zdjęcie rzeźbienia tworzy panel 3D.",
+  "Front and side photos make a simple solid.": "Zdjęcia z przodu i z boku tworzą prostą bryłę.",
+  "A video of an object on a printed page.": "Film przedmiotu na zadrukowanej kartce.",
 };

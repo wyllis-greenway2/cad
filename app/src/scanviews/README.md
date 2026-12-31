@@ -15,7 +15,7 @@ what the depth model finds standing out in each picture, on the face that pictur
 ## Taking it out
 1. Delete this folder.
 2. `app/src/main.ts`: the `createScanViews` import and block, the `scan:views` lines, and the `scanViews.active` lines.
-3. `app/src/interaction/appmenu.ts` (the row), `preferences.ts` (the row), `ui/scanart.ts` (its picture), `tools/check_layers.py` (`FEATURES`).
+3. `app/src/interaction/appmenu.ts` (the row), `preferences.ts` (the row), `ui/scanstart.ts` and `ui/scancards/` (its card), `tools/check_layers.py` (`FEATURES`).
 4. `npm run typecheck`, `python3 tools/check_layers.py`.
 
 It borrows Scan to Impression's depth model through `main.ts`; taking that folder out means giving `depth` something else there.

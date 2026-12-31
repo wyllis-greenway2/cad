@@ -7491,4 +7491,8 @@ export const TH: Record<string, string> = {
   "Bottom (optional)": "ด้านล่าง (ไม่บังคับ)",
   "The two sides do not match. Are they straight on?": "สองด้านข้างไม่ตรงกัน ถ่ายตรงหรือไม่",
   "The top or bottom does not match. Are they straight on?": "ด้านบนหรือล่างไม่ตรงกัน ถ่ายตรงหรือไม่",
+  "One photo of a flat part makes a sketch.": "ภาพถ่ายชิ้นส่วนแบนหนึ่งภาพสร้างเป็นแบบร่าง",
+  "One photo of a carving makes a 3D panel.": "ภาพถ่ายงานแกะสลักหนึ่งภาพสร้างเป็นแผง 3D",
+  "Front and side photos make a simple solid.": "ภาพด้านหน้าและด้านข้างสร้างเป็นทรงตันอย่างง่าย",
+  "A video of an object on a printed page.": "วิดีโอของวัตถุบนแผ่นกระดาษที่พิมพ์",
 };

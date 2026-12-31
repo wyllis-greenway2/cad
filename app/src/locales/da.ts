@@ -7491,4 +7491,8 @@ export const DA: Record<string, string> = {
   "Bottom (optional)": "Bund (valgfri)",
   "The two sides do not match. Are they straight on?": "De to sider passer ikke. Er de taget lige?",
   "The top or bottom does not match. Are they straight on?": "Top eller bund passer ikke. Er de taget lige?",
+  "One photo of a flat part makes a sketch.": "Et foto af en flad del bliver til en skitse.",
+  "One photo of a carving makes a 3D panel.": "Et foto af en udskæring bliver til et 3D-panel.",
+  "Front and side photos make a simple solid.": "Fotos forfra og fra siden bliver til et simpelt legeme.",
+  "A video of an object on a printed page.": "En video af en genstand på en trykt side.",
 };

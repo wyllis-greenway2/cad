@@ -7491,4 +7491,8 @@ export const ID: Record<string, string> = {
   "Bottom (optional)": "Bawah (opsional)",
   "The two sides do not match. Are they straight on?": "Kedua sisi tidak cocok. Apakah lurus?",
   "The top or bottom does not match. Are they straight on?": "Tampak atas atau bawah tidak cocok. Apakah lurus?",
+  "One photo of a flat part makes a sketch.": "Satu foto komponen datar menjadi sketsa.",
+  "One photo of a carving makes a 3D panel.": "Satu foto ukiran menjadi panel 3D.",
+  "Front and side photos make a simple solid.": "Foto depan dan samping menjadi solid sederhana.",
+  "A video of an object on a printed page.": "Video benda di atas halaman cetak.",
 };

@@ -109,7 +109,7 @@ import type { Kernel, KernelResult } from "./compiler/kernel/adapter.ts";
 import { drawRectangle, nextId, STANDIN_MS } from "./interaction/api.ts";
 import type { Ref, Command, Vec3 } from "./interaction/api.ts";
 import { createView } from "./ui/view.ts";
-import { SCAN_ART } from "./ui/scanart.ts";
+import { createScanStart } from "./ui/scanstart.ts";
 import { createMenu } from "./ui/menu.ts";
 import { createMouldings } from "./ui/mouldings.ts";
 import { CATALOG, savedMouldings, mouldingsText, mouldingOf, mouldingPick, type Moulding } from "./interaction/mouldings.ts";
@@ -637,7 +637,7 @@ function menuPick(id: string): void {
   else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scan3d.open(); } } // (`dec_scan3d`)
   else if (id === "scan:views") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanViews.open(); } } // (`dec_scan_views`)
   else if (id === "scan:fresh") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanVideo.open(); } } // (`dec_scan_fresh_link`)
-  else if (id === "scan") menu.again([], videoScan());
+  else if (id === "scan") { closeMenus(); scanStart.open(videoScan(), document.documentElement.style.colorScheme === "dark"); } // (the full screen of the scans, `dec_scan_menu`)
   else if (id === "mouldings") { closeMenus(); showMouldings(false); } // (`dec_moulding_catalog`)
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
@@ -655,7 +655,8 @@ function menuPick(id: string): void {
   else if (id === "groups" || id === "parameters") dispatch({ type: "panel", name: id });
   else dispatch({ type: "runAction", id });
 }
-const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runAction", id: `say:${why}` }), rowIcon, (id) => SCAN_ART[id], () => closeMenus());
+const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runAction", id: `say:${why}` }), rowIcon, () => closeMenus());
+const scanStart = createScanStart(document.body, { pick: (id) => menuPick(id), blocked: (why) => dispatch({ type: "runAction", id: `say:${why}` }) });
 
 /** The ring's items as rows of the ⋯ list: each category's items under it, one group each. */
 
@@ -3945,6 +3946,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "cancelWork" || i.type === "escape") sections.cancel(); // (a wheel's sections being worked out, `in_2475`)
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
+  if (scanStart.active) { if (i.type === "escape") scanStart.close(); return; } // (the start page of the scans covers the model: nothing under it is picked or changed)
   if (scan3d.active) { // (the model is out of sight while Scan 3's panel is up: looking goes on, nothing is picked or changed, `dec_scan3d`)
     if (i.type === "escape" && !menu.open && !ring.open) return scan3d.cancel();
     if (i.type === "fit" || i.type === "fitAll" || i.type === "resetView") return scan3d.frame();

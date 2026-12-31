@@ -7491,4 +7491,8 @@ export const SV: Record<string, string> = {
   "Bottom (optional)": "Undersida (valfritt)",
   "The two sides do not match. Are they straight on?": "De två sidorna stämmer inte. Är de raka?",
   "The top or bottom does not match. Are they straight on?": "Ovan- eller undersidan stämmer inte. Är de raka?",
+  "One photo of a flat part makes a sketch.": "Ett foto av en platt del blir en skiss.",
+  "One photo of a carving makes a 3D panel.": "Ett foto av en snidning blir en 3D-panel.",
+  "Front and side photos make a simple solid.": "Foton framifrån och från sidan blir en enkel solid.",
+  "A video of an object on a printed page.": "En video av ett föremål på en tryckt sida.",
 };

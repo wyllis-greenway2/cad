@@ -7491,4 +7491,8 @@ export const FI: Record<string, string> = {
   "Bottom (optional)": "Ala (valinnainen)",
   "The two sides do not match. Are they straight on?": "Sivut eivät täsmää. Onko kuvat otettu suoraan?",
   "The top or bottom does not match. Are they straight on?": "Ylä- tai alakuva ei täsmää. Onko kuvat otettu suoraan?",
+  "One photo of a flat part makes a sketch.": "Kuva litteästä osasta tuottaa luonnoksen.",
+  "One photo of a carving makes a 3D panel.": "Kuva puuleikkauksesta tuottaa 3D-paneelin.",
+  "Front and side photos make a simple solid.": "Kuvat edestä ja sivulta tuottavat yksinkertaisen kappaleen.",
+  "A video of an object on a printed page.": "Video esineestä painetulla sivulla.",
 };

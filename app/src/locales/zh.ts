@@ -7491,4 +7491,8 @@ export const ZH: Record<string, string> = {
   "Bottom (optional)": "底面（可选）",
   "The two sides do not match. Are they straight on?": "两个侧面不一致。是否正对拍摄？",
   "The top or bottom does not match. Are they straight on?": "顶面或底面不一致。是否正对拍摄？",
+  "One photo of a flat part makes a sketch.": "一张平面零件的照片生成草图。",
+  "One photo of a carving makes a 3D panel.": "一张雕刻的照片生成 3D 面板。",
+  "Front and side photos make a simple solid.": "正面和侧面照片生成简单实体。",
+  "A video of an object on a printed page.": "拍摄放在打印页上的物体的视频。",
 };

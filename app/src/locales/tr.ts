@@ -7491,4 +7491,8 @@ export const TR: Record<string, string> = {
   "Bottom (optional)": "Alt (isteğe bağlı)",
   "The two sides do not match. Are they straight on?": "İki yan uyuşmuyor. Tam karşıdan mı çekildiler?",
   "The top or bottom does not match. Are they straight on?": "Üst veya alt uyuşmuyor. Tam karşıdan mı çekildiler?",
+  "One photo of a flat part makes a sketch.": "Düz bir parçanın tek fotoğrafı bir eskiz oluşturur.",
+  "One photo of a carving makes a 3D panel.": "Bir oymanın tek fotoğrafı 3D panel oluşturur.",
+  "Front and side photos make a simple solid.": "Önden ve yandan fotoğraflar basit bir katı oluşturur.",
+  "A video of an object on a printed page.": "Basılı bir sayfadaki nesnenin videosu.",
 };

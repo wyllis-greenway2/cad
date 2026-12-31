@@ -7491,4 +7491,8 @@ export const EN: readonly string[] = [
   "Bottom (optional)",
   "The two sides do not match. Are they straight on?",
   "The top or bottom does not match. Are they straight on?",
+  "One photo of a flat part makes a sketch.",
+  "One photo of a carving makes a 3D panel.",
+  "Front and side photos make a simple solid.",
+  "A video of an object on a printed page.",
 ];

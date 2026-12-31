@@ -7491,4 +7491,8 @@ export const CS: Record<string, string> = {
   "Bottom (optional)": "Spodek (nepovinné)",
   "The two sides do not match. Are they straight on?": "Oba boky nesedí. Jsou snímky přímé?",
   "The top or bottom does not match. Are they straight on?": "Vršek nebo spodek nesedí. Jsou snímky přímé?",
+  "One photo of a flat part makes a sketch.": "Fotka plochého dílu vytvoří skicu.",
+  "One photo of a carving makes a 3D panel.": "Fotka řezby vytvoří 3D panel.",
+  "Front and side photos make a simple solid.": "Fotky zepředu a z boku vytvoří jednoduché těleso.",
+  "A video of an object on a printed page.": "Video předmětu na potištěné stránce.",
 };

@@ -7491,4 +7491,8 @@ export const KO: Record<string, string> = {
   "Bottom (optional)": "아랫면(선택)",
   "The two sides do not match. Are they straight on?": "양쪽 옆면이 맞지 않습니다. 정면으로 찍었나요?",
   "The top or bottom does not match. Are they straight on?": "윗면이나 아랫면이 맞지 않습니다. 정면으로 찍었나요?",
+  "One photo of a flat part makes a sketch.": "평평한 부품 사진 한 장으로 스케치를 만듭니다.",
+  "One photo of a carving makes a 3D panel.": "조각 사진 한 장으로 3D 패널을 만듭니다.",
+  "Front and side photos make a simple solid.": "앞면과 옆면 사진으로 간단한 솔리드를 만듭니다.",
+  "A video of an object on a printed page.": "인쇄한 종이 위에 놓은 물체의 영상입니다.",
 };

@@ -7491,4 +7491,8 @@ export const BN: Record<string, string> = {
   "Bottom (optional)": "নিচ (ঐচ্ছিক)",
   "The two sides do not match. Are they straight on?": "দুই পাশ মিলছে না। ছবিগুলো কি সোজা তোলা?",
   "The top or bottom does not match. Are they straight on?": "উপর বা নিচের দৃশ্য মিলছে না। ছবিগুলো কি সোজা তোলা?",
+  "One photo of a flat part makes a sketch.": "একটি সমতল অংশের একটি ছবি থেকে স্কেচ হয়।",
+  "One photo of a carving makes a 3D panel.": "একটি খোদাইয়ের একটি ছবি থেকে 3D প্যানেল হয়।",
+  "Front and side photos make a simple solid.": "সামনে ও পাশের ছবি থেকে সরল সলিড হয়।",
+  "A video of an object on a printed page.": "ছাপা পাতার উপর রাখা বস্তুর ভিডিও।",
 };
