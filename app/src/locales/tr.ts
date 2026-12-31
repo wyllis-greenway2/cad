@@ -7495,4 +7495,7 @@ export const TR: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "Bir oymanın tek fotoğrafı 3D panel oluşturur.",
   "Front and side photos make a simple solid.": "Önden ve yandan fotoğraflar basit bir katı oluşturur.",
   "A video of an object on a printed page.": "Basılı bir sayfadaki nesnenin videosu.",
+  "Impression": "Baskı izi",
+  "Cross Impression": "Çapraz baskı izi",
+  "Full Model": "Tam model",
 };

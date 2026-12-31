@@ -7495,4 +7495,7 @@ export const ZHTW: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "一張雕刻的照片產生 3D 面板。",
   "Front and side photos make a simple solid.": "正面和側面照片產生簡單實體。",
   "A video of an object on a printed page.": "拍攝放在列印頁上的物體的影片。",
+  "Impression": "壓印",
+  "Cross Impression": "交叉壓印",
+  "Full Model": "完整模型",
 };

@@ -7495,4 +7495,7 @@ export const BN: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "একটি খোদাইয়ের একটি ছবি থেকে 3D প্যানেল হয়।",
   "Front and side photos make a simple solid.": "সামনে ও পাশের ছবি থেকে সরল সলিড হয়।",
   "A video of an object on a printed page.": "ছাপা পাতার উপর রাখা বস্তুর ভিডিও।",
+  "Impression": "ছাপ",
+  "Cross Impression": "ক্রস ছাপ",
+  "Full Model": "পূর্ণ মডেল",
 };

@@ -7495,4 +7495,7 @@ export const EN: readonly string[] = [
   "One photo of a carving makes a 3D panel.",
   "Front and side photos make a simple solid.",
   "A video of an object on a printed page.",
+  "Impression",
+  "Cross Impression",
+  "Full Model",
 ];

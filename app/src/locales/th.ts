@@ -7495,4 +7495,7 @@ export const TH: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "ภาพถ่ายงานแกะสลักหนึ่งภาพสร้างเป็นแผง 3D",
   "Front and side photos make a simple solid.": "ภาพด้านหน้าและด้านข้างสร้างเป็นทรงตันอย่างง่าย",
   "A video of an object on a printed page.": "วิดีโอของวัตถุบนแผ่นกระดาษที่พิมพ์",
+  "Impression": "รอยพิมพ์",
+  "Cross Impression": "รอยพิมพ์ไขว้",
+  "Full Model": "โมเดลเต็ม",
 };

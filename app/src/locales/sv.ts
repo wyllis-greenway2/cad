@@ -7495,4 +7495,7 @@ export const SV: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "Ett foto av en snidning blir en 3D-panel.",
   "Front and side photos make a simple solid.": "Foton framifrån och från sidan blir en enkel solid.",
   "A video of an object on a printed page.": "En video av ett föremål på en tryckt sida.",
+  "Impression": "Avtryck",
+  "Cross Impression": "Korsavtryck",
+  "Full Model": "Hel modell",
 };

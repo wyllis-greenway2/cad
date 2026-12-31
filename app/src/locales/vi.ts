@@ -7495,4 +7495,7 @@ export const VI: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "Một ảnh chạm khắc tạo thành tấm 3D.",
   "Front and side photos make a simple solid.": "Ảnh mặt trước và mặt bên tạo thành khối đơn giản.",
   "A video of an object on a printed page.": "Video vật thể đặt trên trang giấy in.",
+  "Impression": "Dấu in",
+  "Cross Impression": "Dấu in chéo",
+  "Full Model": "Mô hình đầy đủ",
 };

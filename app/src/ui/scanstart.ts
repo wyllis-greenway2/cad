@@ -5,12 +5,12 @@ import { iconSvg } from "./icons.ts";
 import { C, LAYER, RADIUS, SHADOW, SPACE, fontOf, lineOf } from "../shared/style.ts";
 import type { AppRow } from "../interaction/appmenu.ts";
 
-/** A card's two pictures (the light and the dark theme's) and its line of words. */
-const CARDS: Record<string, { light: URL; dark: URL; takes: string }> = {
-  "scan:part": { light: new URL("./scancards/sketch-light.webp", import.meta.url), dark: new URL("./scancards/sketch-dark.webp", import.meta.url), takes: "One photo of a flat part makes a sketch." },
-  "scan:three": { light: new URL("./scancards/impression-light.webp", import.meta.url), dark: new URL("./scancards/impression-dark.webp", import.meta.url), takes: "One photo of a carving makes a 3D panel." },
-  "scan:views": { light: new URL("./scancards/views-light.webp", import.meta.url), dark: new URL("./scancards/views-dark.webp", import.meta.url), takes: "Front and side photos make a simple solid." },
-  "scan:fresh": { light: new URL("./scancards/video-light.webp", import.meta.url), dark: new URL("./scancards/video-dark.webp", import.meta.url), takes: "A video of an object on a printed page." },
+/** A card's title, its two pictures (the light and the dark theme's) and its line of words. */
+const CARDS: Record<string, { title: string; light: URL; dark: URL; takes: string }> = {
+  "scan:part": { title: "Sketch", light: new URL("./scancards/sketch-light.webp", import.meta.url), dark: new URL("./scancards/sketch-dark.webp", import.meta.url), takes: "One photo of a flat part makes a sketch." },
+  "scan:three": { title: "Impression", light: new URL("./scancards/impression-light.webp", import.meta.url), dark: new URL("./scancards/impression-dark.webp", import.meta.url), takes: "One photo of a carving makes a 3D panel." },
+  "scan:views": { title: "Cross Impression", light: new URL("./scancards/views-light.webp", import.meta.url), dark: new URL("./scancards/views-dark.webp", import.meta.url), takes: "Front and side photos make a simple solid." },
+  "scan:fresh": { title: "Full Model", light: new URL("./scancards/video-light.webp", import.meta.url), dark: new URL("./scancards/video-dark.webp", import.meta.url), takes: "A video of an object on a printed page." },
 };
 
 export function createScanStart(host: HTMLElement, say: { pick(id: string): void; blocked(why: string): void }): { open(rows: AppRow[], dark: boolean): void; close(): void; readonly active: boolean } {
@@ -43,7 +43,10 @@ export function createScanStart(host: HTMLElement, say: { pick(id: string): void
     takes.textContent = art.takes;
     takes.style.color = C.faded;
     words.append(name, takes);
-    b.append(picture, words);
+    const title = document.createElement("span");
+    title.textContent = art.title;
+    title.style.cssText = `font:${fontOf("page", "strong")};text-align:center;padding:${SPACE.loose}`;
+    b.append(title, picture, words);
     if (row.enabled) {
       b.addEventListener("pointerenter", () => { b.style.borderColor = C.teal; b.style.boxShadow = SHADOW.frame; });
       b.addEventListener("pointerleave", () => { b.style.borderColor = C.line; b.style.boxShadow = ""; });

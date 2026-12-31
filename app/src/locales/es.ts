@@ -7495,4 +7495,7 @@ export const ES: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "Una foto de una talla crea un panel 3D.",
   "Front and side photos make a simple solid.": "Fotos de frente y de lado crean un sólido simple.",
   "A video of an object on a printed page.": "Un vídeo de un objeto sobre una página impresa.",
+  "Impression": "Impresión",
+  "Cross Impression": "Impresión cruzada",
+  "Full Model": "Modelo completo",
 };

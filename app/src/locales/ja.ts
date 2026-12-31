@@ -7495,4 +7495,7 @@ export const JA: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "彫刻の写真1枚から3Dパネルを作ります。",
   "Front and side photos make a simple solid.": "正面と側面の写真から簡単なソリッドを作ります。",
   "A video of an object on a printed page.": "印刷したページに置いた物の動画を使います。",
+  "Impression": "型押し",
+  "Cross Impression": "クロス型押し",
+  "Full Model": "フルモデル",
 };

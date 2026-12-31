@@ -7495,4 +7495,7 @@ export const KO: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "조각 사진 한 장으로 3D 패널을 만듭니다.",
   "Front and side photos make a simple solid.": "앞면과 옆면 사진으로 간단한 솔리드를 만듭니다.",
   "A video of an object on a printed page.": "인쇄한 종이 위에 놓은 물체의 영상입니다.",
+  "Impression": "임프레션",
+  "Cross Impression": "교차 임프레션",
+  "Full Model": "전체 모델",
 };

@@ -7495,4 +7495,7 @@ export const HI: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "एक नक्काशी की एक फ़ोटो से 3D पैनल बनता है।",
   "Front and side photos make a simple solid.": "सामने और बगल की फ़ोटो से सरल ठोस बनता है।",
   "A video of an object on a printed page.": "छपे हुए पन्ने पर रखी वस्तु का वीडियो।",
+  "Impression": "छाप",
+  "Cross Impression": "क्रॉस छाप",
+  "Full Model": "पूरा मॉडल",
 };

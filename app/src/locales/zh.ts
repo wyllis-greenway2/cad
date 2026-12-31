@@ -7495,4 +7495,7 @@ export const ZH: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "一张雕刻的照片生成 3D 面板。",
   "Front and side photos make a simple solid.": "正面和侧面照片生成简单实体。",
   "A video of an object on a printed page.": "拍摄放在打印页上的物体的视频。",
+  "Impression": "压印",
+  "Cross Impression": "交叉压印",
+  "Full Model": "完整模型",
 };

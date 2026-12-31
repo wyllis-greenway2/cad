@@ -7495,4 +7495,7 @@ export const NL: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "Een foto van houtsnijwerk wordt een 3D-paneel.",
   "Front and side photos make a simple solid.": "Foto's van voren en opzij worden een eenvoudig lichaam.",
   "A video of an object on a printed page.": "Een video van een voorwerp op een bedrukte pagina.",
+  "Impression": "Afdruk",
+  "Cross Impression": "Kruisafdruk",
+  "Full Model": "Volledig model",
 };

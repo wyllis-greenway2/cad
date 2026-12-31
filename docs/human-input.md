@@ -17525,3 +17525,6 @@ After the scan cards, asked whether to build the scan start screen with them.
 After trying the Magic brush with the tube fit.
 
 > okay the magic tool is really slow, is there anything we can do to speed it up?
+
+## in_4062 — 2026-12-31 — directive
+> okay can each one have a title above it centered? Sketch, Impression, Cross Impression, Full Model

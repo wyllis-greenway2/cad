@@ -7495,4 +7495,7 @@ export const ID: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "Satu foto ukiran menjadi panel 3D.",
   "Front and side photos make a simple solid.": "Foto depan dan samping menjadi solid sederhana.",
   "A video of an object on a printed page.": "Video benda di atas halaman cetak.",
+  "Impression": "Cetakan",
+  "Cross Impression": "Cetakan silang",
+  "Full Model": "Model utuh",
 };

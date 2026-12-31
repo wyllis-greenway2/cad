@@ -7495,4 +7495,7 @@ export const FI: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "Kuva puuleikkauksesta tuottaa 3D-paneelin.",
   "Front and side photos make a simple solid.": "Kuvat edestä ja sivulta tuottavat yksinkertaisen kappaleen.",
   "A video of an object on a printed page.": "Video esineestä painetulla sivulla.",
+  "Impression": "Painauma",
+  "Cross Impression": "Ristipainauma",
+  "Full Model": "Koko malli",
 };

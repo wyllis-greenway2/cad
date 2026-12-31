@@ -7495,4 +7495,7 @@ export const CS: Record<string, string> = {
   "One photo of a carving makes a 3D panel.": "Fotka řezby vytvoří 3D panel.",
   "Front and side photos make a simple solid.": "Fotky zepředu a z boku vytvoří jednoduché těleso.",
   "A video of an object on a printed page.": "Video předmětu na potištěné stránce.",
+  "Impression": "Otisk",
+  "Cross Impression": "Křížový otisk",
+  "Full Model": "Úplný model",
 };

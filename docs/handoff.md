@@ -13248,3 +13248,7 @@ Scan to Impression’s preview smeared shading across sharp edges (`in_4059`): `
 ## Handoff 3592 — 2026-12-31
 
 `in_4061`: the Magic brush made faster: it works every half radius of a drag, a patch whose triangles all face one way skips the two-sides test and facings are worked out once a dab, and the thickness grid uses number keys. Timed in Node on a drag over the owner's scan, per touch: 27 to 12 ms (8 mm brush), 55 to 16 (14 mm), 135 to 39 (22 mm). **Not run in the page.** Typecheck and check_docs.
+
+## Handoff 3593 — 2026-12-31
+
+`in_4062`: a centred title above each scan card. Typecheck, i18n and words pass; not opened in a browser.
