@@ -22,6 +22,8 @@ along the way. They are not part of this.
 ## Texts only this folder uses
 
 - "Choose photo…"
+- "Correct camera tilt"
+- "The part is close in colour to what it lies on. Try a sheet of a very different colour."
 - "Cleanup"
 - "As measured"
 - "Tidy"

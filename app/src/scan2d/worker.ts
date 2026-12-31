@@ -11,7 +11,7 @@ import { lookFor, composed } from "./compiler/compose.ts";
 import type { Looked } from "./compiler/compose.ts";
 import type { PatternSeen } from "./ui/scanpanel.ts";
 
-export type ScanSettings = { as: "part"; level: number } | { as: LineSource; detail: number; erased: Dab[]; patterns?: PatternSettings } | { as: "filled"; dark: number; erased: Dab[] } | { as: "repeat"; box: CopyBox; removed: number[]; dark: number };
+export type ScanSettings = { as: "part"; level: number; tilt: boolean } | { as: LineSource; detail: number; erased: Dab[]; patterns?: PatternSettings } | { as: "filled"; dark: number; erased: Dab[] } | { as: "repeat"; box: CopyBox; removed: number[]; dark: number };
 /** Look for what repeats and mirrors, and put to use those ticked (`on`; null: those borne out well enough). */
 export interface PatternSettings { on: boolean[] | null; perfect: number; strict: number }
 /** Borne out over this much of the picture: ticked from the start. */
@@ -21,6 +21,7 @@ export interface ScanAnswer { id: number; result: ScanResult | (LineResult & { p
 
 let kept: ScanAsk["photo"];
 let part: ReturnType<typeof tracePhoto> | undefined;
+let partTilt = true;
 let lines: Partial<Record<LineSource, LinesTraced>> = {};
 let found: { box: string; copies: CopyBox[] } | undefined; // (the search is done once for a box)
 let looked: Partial<Record<LineSource, Looked>> = {};
@@ -31,7 +32,8 @@ self.addEventListener("message", (e: MessageEvent<ScanAsk>) => {
   let result: ScanAnswer["result"] = null;
   try {
     if (kept && settings.as === "part") {
-      part ??= tracePhoto(kept);
+      if (settings.tilt !== partTilt) { part = undefined; partTilt = settings.tilt; }
+      part ??= tracePhoto(kept, settings.tilt);
       if (part) result = cleanUp(part, settings.level);
     } else if (kept && settings.as === "repeat") {
       const key = settings.box.join();

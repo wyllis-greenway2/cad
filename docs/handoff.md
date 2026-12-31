@@ -13443,6 +13443,41 @@ block. The app is unchanged. Asked: whether to bring marked parts into Cross Imp
 
 ## Handoff 3629 — 2026-12-31
 
+`in_4101`: what Magic smooth, Smooth form and Polish protect is now the edge step's reading of ridges, not any sharp corner. A first try (tracing lines through sharp triangle sides) broke the raw scan's jagged rim and was dropped. In Node: a lone 1.5 mm shard is left 0.52 by Magic smooth (was 1.14), 0.90 by Polish (was 1.50); a box's edges all found; the mug's rim still comes out clean. Touches a few ms slower; the whole-body buttons take about 0.6 s more. **Not run in a browser.** Typecheck, check_docs.
+
+## Handoff 3630 — 2026-12-31
+
+`in_4102`: run in headless Chromium on the owner’s project: a test grid pinned with three pairs stayed on the face, nothing on the slab behind, no page or shader errors. Neon coloured tilted flat faces; its thresholds are raised. The card could not be right-dragged (the context menu event at the press dropped the drag): fixed, checked. Paint already in the project keeps its old gaps. Not tried: light paint on a dark body, a real graphics card.
+
+## Handoff 3631 — 2026-12-31
+
+Scan to Sketch, part outline, reworked overnight (`in_4103`, `in_4104`; `dec_scan_part`). New edge finder (`phototrace-mask.mjs`), new
+line/arc cutting (`phototrace-fit.mjs`), camera tilt from round holes (`phototrace-tilt.mjs`, a box to turn it off), parallel, square and
+in-line sides with sketch relations, read at 1600 px, faint-edge warning, cleanup 56 s down to 5 s at worst tried. Last mend: a cleanup
+change now keeps each piece to the edge as well as it did before (one bad spot elsewhere let sides overshoot on the owner's gasket).
+
+**Run** (as allowed, scan tool only): `prototypes/scan-bench` (drawn parts 0.06%, DXF 0.07% mean error), the scan screen in a headless
+browser (photo to sketch, tilt box), typecheck, check_i18n, check_words, check_docs. **Not run:** `npm test`, `npm run check`; no scan
+unit tests exist or were written. check_layers reports two older problems (`shared/memory.ts`, `ui/sculptbar.ts`), untouched.
+**Limits:** grey part on grey; tilt with fewer than two round holes; very small holes; thick parts seen at an angle show their sides;
+one real photo only, nothing checked against calipers. On branch `claude/happy-cerf-2ly2cw`, not merged.
+
+## Handoff 3632 — 2026-12-31
+
+`in_4105`: the part outline tried on real photos. Dark iron on a dark studio sweep (Cleveland Museum sword guards) was badly wrong;
+now the backdrop is read off the picture's edges when it is all but free of grain (`phototrace-mask.mjs`), a shaded corner at the
+picture's edge no longer wins over the part, and a sliver loop no longer crashes the cleanup (`phototrace.mjs`). By eye: 18 tuned on
+and 16 unseen are right but for small slips. Synthetic scores unchanged.
+
+**Run:** `prototypes/scan-bench`, the app's own sketch making on five traced photos, typecheck, check_docs, check_i18n, check_words.
+**Not run:** `npm test`, `npm run check`, the browser. Still not tried: ordinary phone photos of gaskets in number (the image search
+services refused after their limits), calipers.
+
+## Handoff 3633 — 2026-12-31
+
+`in_4106`: the part outline work (Handoffs 3631 and 3632) merged into the main line. **Run:** typecheck, check_docs, check_i18n,
+check_words. **Not run:** `npm test`, `npm run check`, the browser, the scan bench again (no scan code changed by the merge).
+
 `in_4101`: the sphinx's cheeks are lost at Cross Impression's front depth cut (`tied()` in `scanviews/compiler/solid.ts`): one mm-per-step rate for the
 whole picture, far too steep within a face. Tried, not kept: limiting that cut by the width between the front picture's inner edges. The edges do
 trace the face, but the face at cheek height grew only 35 to 40 mm (about 70 with the cut off) and its surface tore along the edges. App unchanged.

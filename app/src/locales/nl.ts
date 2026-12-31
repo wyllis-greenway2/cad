@@ -7514,4 +7514,6 @@ export const NL: Record<string, string> = {
   "Set up pictures": "Foto’s instellen",
   "Later sculpting may still show the old shape": "Later boetseren toont mogelijk nog de oude vorm",
   "This scan cannot be opened.": "Deze scan kan niet worden geopend.",
+  "Correct camera tilt": "Camerakanteling corrigeren",
+  "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Het onderdeel lijkt qua kleur op de ondergrond. Probeer een vel in een heel andere kleur.",
 };

@@ -41,6 +41,17 @@ function constraintsOf(pieces: ScanPiece[], refs: Ref[], centres: (Ref | undefin
     const same = pieces.findIndex((f, j) => j < i && f.k !== "seg" && near(f.r, e.r));
     if (same >= 0) add("equalRadius", refs[same]!, refs[i]!);
   });
+  // slanted sides: parallel to the first that runs their way, and that one square to the first it is square to
+  const leads: { i: number; way: V }[] = [];
+  pieces.forEach((e, i) => {
+    if (e.k !== "seg" || near(e.p[1], e.q[1]) || near(e.p[0], e.q[0])) return;
+    const len = dist(e.p, e.q), way: V = [(e.q[0] - e.p[0]) / len, (e.q[1] - e.p[1]) / len];
+    const along = leads.find((l) => Math.abs(l.way[0] * way[1] - l.way[1] * way[0]) < 1e-6);
+    if (along) return add("parallel", refs[along.i]!, refs[i]!);
+    const across = leads.find((l) => Math.abs(l.way[0] * way[0] + l.way[1] * way[1]) < 1e-6);
+    if (across) add("perpendicular", refs[across.i]!, refs[i]!);
+    leads.push({ i, way });
+  });
   for (const [axis, kind] of [[0, "sameAcross"], [1, "sameHeight"]] as const) {
     pieces.forEach((e, i) => {
       if (e.k !== "circle") return;
@@ -93,11 +104,21 @@ export function makeScanSketch(s: Session, result: ScanResult, lengthMm: number)
   const arcs = command.commands.flatMap((c) => (c.type === "addRelation" ? [c.relation] : []));
   const first = Math.max(scene.counter, ...arcs.map((r) => Number(/\d+$/.exec(r.id)?.[0] ?? 0))) + 1;
   const held = result.level ? constraintsOf(pieces, refs, drawn.map((p) => ("center" in p ? p.center : undefined)), first) : [];
-  const commands: Command[] = [...command.commands, ...held.map((relation): Command => ({ type: "addRelation", relation }))];
+  const adding = (relations: Relation[]): Command[] => relations.map((relation) => ({ type: "addRelation", relation }));
   const count = (x: Session): number => Object.keys(sceneOf(x).parts).length;
-  // the drawing with its constraints; if the model refuses one, the drawing alone
-  let done = run(s, { type: "batch", commands });
-  if (count(done) === count(s)) done = run(s, command);
+  // The drawing with its constraints. If the model refuses them together, the drawing goes in and they follow in halves, so that
+  // one it cannot hold costs only itself.
+  let done = run(s, { type: "batch", commands: [...command.commands, ...adding(held)] });
+  if (count(done) === count(s)) {
+    done = run(s, command);
+    const add = (relations: Relation[]): void => {
+      if (!relations.length || count(done) === count(s)) return;
+      const next = run(done, { type: "batch", commands: adding(relations) });
+      if (sceneOf(next).relations.length > sceneOf(done).relations.length) done = next;
+      else if (relations.length > 1) { add(relations.slice(0, relations.length >> 1)); add(relations.slice(relations.length >> 1)); }
+    };
+    add(held);
+  }
   return count(done) === count(s) ? { session: done, made: false } : { session: done, made: true };
 }
 

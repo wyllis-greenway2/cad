@@ -17739,6 +17739,35 @@ To the offer to rebuild how the model is put together.
 > Why dont you try a few experiments first to make sure it is actually the better way to do it. Can you make a really really nice looking sphinx and maybe some other test models?
 
 ## in_4101 — 2026-12-31 — directive
+On what Ridge protection takes to be a ridge, after trying the brushes on the scanned mug.
+
+> Okay now can we make the ridge thing smarter? can it understand that a ridge is a continuous peak? It seems to identify shards as ridges even when they are isolated shards not in a ridge line pattern with others. Or would that be too complicated and make it even slower?
+
+## in_4102 — 2026-12-31 — directive
+Test with the owner's project file.
+
+> Test with my file
+
+## in_4103 — 2026-12-31 — directive
+Scan to Sketch, part outline: make it accurate on real parts, over one night.
+
+> can you help me work on claude/exciting-ptolemy-rdfums please? Can you please try to perfect the scan to sketch tool? Particularily the part outline of that tool. The goal is to correctly extract outlines of real parts even if the scale is wrong, the relative shapes and sizes need to be probably right. Can you try finding a source of a bunch of stuff you can test? gaskets are particularly good, but anything you can get a sharp outline edge of a part would work. Please test it a bunch and refine it until you think it is accurately working as and you believe it captures the parts. The goal is to create a sketch. This is why it has all the rules about perfect circles straight edges parallel lines etc when it things it is close enough to snap to those things. Please check in with me what you need to get setup to run this tonight while I sleep so you dont need to checkin with me for a while
+
+## in_4104 — 2026-12-31 — approval
+Answers on the card: push to the session's branch `claude/happy-cerf-2ly2cw`; tests: "Scan tool only"; pictures: "Handheld phone"; photos: "I'll attach some now". Sent after it with one photo of a head gasket.
+
+> I only have one, use public drawings if you can find, please test it on a lot of different examples from public places to try to make sure it is working well
+
+## in_4105 — 2026-12-31 — directive
+After the report on the reworked part outline, asked whether to try it on their own parts.
+
+> I dont have a bunch of photos, do you think it is good now? or do you need to start fixing it more? maybe test with more photos you find online?
+
+## in_4106 — 2026-12-31 — approval
+After the report on the real-photo testing, asked whether to put the scan work on the main line.
+
+> can you merge it into claude/exciting-ptolemy-rdfums please?
+
 To why the two pictures do not consult each other about the sphinx's cheeks, and the offer to test the front picture's inner edges.
 
 > Why dont the two images consult each other? So like I said the front already says exactly where the cheeks should stop for the perpendicular image

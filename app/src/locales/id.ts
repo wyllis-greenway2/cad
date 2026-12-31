@@ -7514,4 +7514,6 @@ export const ID: Record<string, string> = {
   "Set up pictures": "Atur gambar",
   "Later sculpting may still show the old shape": "Pahatan sesudahnya mungkin masih menampilkan bentuk lama",
   "This scan cannot be opened.": "Pindaian ini tidak bisa dibuka.",
+  "Correct camera tilt": "Koreksi kemiringan kamera",
+  "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Warna komponen mirip dengan alasnya. Coba lembaran dengan warna yang sangat berbeda.",
 };
