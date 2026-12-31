@@ -7480,7 +7480,6 @@ export const EN: readonly string[] = [
   "How much of the background is cut away",
   "Remove",
   "Rounding",
-  "Surface detail",
   "Side picture: front on the right",
   "No plain background was found. Try the slider under the picture.",
   "Add a front and a side picture.",

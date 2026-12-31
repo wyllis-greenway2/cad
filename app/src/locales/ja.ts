@@ -7480,7 +7480,6 @@ export const JA: Record<string, string> = {
   "How much of the background is cut away": "背景をどこまで切り取るか",
   "Remove": "削除",
   "Rounding": "丸み",
-  "Surface detail": "表面の細部",
   "Side picture: front on the right": "側面画像：正面が右側",
   "No plain background was found. Try the slider under the picture.": "無地の背景が見つかりません。画像の下のスライダーを試してください。",
   "Add a front and a side picture.": "正面と側面の画像を追加してください。",

@@ -7480,7 +7480,6 @@ export const PL: Record<string, string> = {
   "How much of the background is cut away": "Ile tła jest odcinane",
   "Remove": "Usuń",
   "Rounding": "Zaokrąglenie",
-  "Surface detail": "Szczegóły powierzchni",
   "Side picture: front on the right": "Zdjęcie boczne: przód po prawej",
   "No plain background was found. Try the slider under the picture.": "Nie znaleziono gładkiego tła. Spróbuj suwaka pod zdjęciem.",
   "Add a front and a side picture.": "Dodaj zdjęcie z przodu i z boku.",

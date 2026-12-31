@@ -7480,7 +7480,6 @@ export const FI: Record<string, string> = {
   "How much of the background is cut away": "Kuinka paljon taustaa leikataan pois",
   "Remove": "Poista",
   "Rounding": "Pyöristys",
-  "Surface detail": "Pinnan yksityiskohdat",
   "Side picture: front on the right": "Sivukuva: etupuoli oikealla",
   "No plain background was found. Try the slider under the picture.": "Tasaista taustaa ei löytynyt. Kokeile kuvan alla olevaa liukua.",
   "Add a front and a side picture.": "Lisää kuva edestä ja sivulta.",

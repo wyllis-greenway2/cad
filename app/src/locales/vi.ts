@@ -7480,7 +7480,6 @@ export const VI: Record<string, string> = {
   "How much of the background is cut away": "Cắt bỏ bao nhiêu phần nền",
   "Remove": "Xóa",
   "Rounding": "Bo tròn",
-  "Surface detail": "Chi tiết bề mặt",
   "Side picture: front on the right": "Ảnh bên: mặt trước ở bên phải",
   "No plain background was found. Try the slider under the picture.": "Không thấy nền trơn. Thử thanh trượt dưới ảnh.",
   "Add a front and a side picture.": "Thêm một ảnh mặt trước và một ảnh mặt bên.",

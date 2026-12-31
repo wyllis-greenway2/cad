@@ -7480,7 +7480,6 @@ export const ID: Record<string, string> = {
   "How much of the background is cut away": "Berapa banyak latar yang dipotong",
   "Remove": "Hapus",
   "Rounding": "Pembulatan",
-  "Surface detail": "Detail permukaan",
   "Side picture: front on the right": "Gambar samping: depan di kanan",
   "No plain background was found. Try the slider under the picture.": "Latar polos tidak ditemukan. Coba penggeser di bawah gambar.",
   "Add a front and a side picture.": "Tambahkan gambar depan dan samping.",

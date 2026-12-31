@@ -7480,7 +7480,6 @@ export const BN: Record<string, string> = {
   "How much of the background is cut away": "পটভূমির কতটা কেটে ফেলা হবে",
   "Remove": "সরান",
   "Rounding": "গোলাকার ভাব",
-  "Surface detail": "পৃষ্ঠের খুঁটিনাটি",
   "Side picture: front on the right": "পাশের ছবি: সামনের দিক ডানে",
   "No plain background was found. Try the slider under the picture.": "সাদামাটা পটভূমি পাওয়া যায়নি। ছবির নিচের স্লাইডার দিয়ে দেখুন।",
   "Add a front and a side picture.": "সামনের ও পাশের একটি করে ছবি যোগ করুন।",

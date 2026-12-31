@@ -7480,7 +7480,6 @@ export const KO: Record<string, string> = {
   "How much of the background is cut away": "배경을 얼마나 잘라낼지",
   "Remove": "제거",
   "Rounding": "둥글기",
-  "Surface detail": "표면 디테일",
   "Side picture: front on the right": "옆면 사진: 앞쪽이 오른쪽",
   "No plain background was found. Try the slider under the picture.": "단순한 배경을 찾지 못했습니다. 사진 아래 슬라이더를 써 보세요.",
   "Add a front and a side picture.": "앞면과 옆면 사진을 추가하세요.",

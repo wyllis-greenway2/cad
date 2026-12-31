@@ -7480,7 +7480,6 @@ export const SV: Record<string, string> = {
   "How much of the background is cut away": "Hur mycket av bakgrunden som skärs bort",
   "Remove": "Ta bort",
   "Rounding": "Avrundning",
-  "Surface detail": "Ytdetalj",
   "Side picture: front on the right": "Sidobild: framsidan till höger",
   "No plain background was found. Try the slider under the picture.": "Ingen enfärgad bakgrund hittades. Prova reglaget under bilden.",
   "Add a front and a side picture.": "Lägg till en bild framifrån och en från sidan.",

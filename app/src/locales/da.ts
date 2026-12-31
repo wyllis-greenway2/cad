@@ -7480,7 +7480,6 @@ export const DA: Record<string, string> = {
   "How much of the background is cut away": "Hvor meget af baggrunden der skæres væk",
   "Remove": "Fjern",
   "Rounding": "Afrunding",
-  "Surface detail": "Overfladedetalje",
   "Side picture: front on the right": "Sidebillede: forsiden til højre",
   "No plain background was found. Try the slider under the picture.": "Ingen ensfarvet baggrund fundet. Prøv skyderen under billedet.",
   "Add a front and a side picture.": "Tilføj et billede forfra og et fra siden.",

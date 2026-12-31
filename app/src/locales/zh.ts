@@ -7480,7 +7480,6 @@ export const ZH: Record<string, string> = {
   "How much of the background is cut away": "背景裁掉多少",
   "Remove": "移除",
   "Rounding": "圆润度",
-  "Surface detail": "表面细节",
   "Side picture: front on the right": "侧面图：正面在右侧",
   "No plain background was found. Try the slider under the picture.": "未找到纯色背景。请试试图片下方的滑块。",
   "Add a front and a side picture.": "请添加一张正面图和一张侧面图。",

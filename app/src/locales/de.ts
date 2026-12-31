@@ -7480,7 +7480,6 @@ export const DE: Record<string, string> = {
   "How much of the background is cut away": "Wie viel vom Hintergrund weggeschnitten wird",
   "Remove": "Entfernen",
   "Rounding": "Rundung",
-  "Surface detail": "Oberflächendetail",
   "Side picture: front on the right": "Seitenbild: Vorderseite rechts",
   "No plain background was found. Try the slider under the picture.": "Kein schlichter Hintergrund gefunden. Probiere den Regler unter dem Bild.",
   "Add a front and a side picture.": "Füge ein Vorder- und ein Seitenbild hinzu.",

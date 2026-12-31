@@ -7480,7 +7480,6 @@ export const TR: Record<string, string> = {
   "How much of the background is cut away": "Arka planın ne kadarı kesilsin",
   "Remove": "Kaldır",
   "Rounding": "Yuvarlama",
-  "Surface detail": "Yüzey ayrıntısı",
   "Side picture: front on the right": "Yan resim: ön taraf sağda",
   "No plain background was found. Try the slider under the picture.": "Düz arka plan bulunamadı. Resmin altındaki kaydırıcıyı deneyin.",
   "Add a front and a side picture.": "Bir ön ve bir yan resim ekleyin.",

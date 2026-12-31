@@ -7480,7 +7480,6 @@ export const CS: Record<string, string> = {
   "How much of the background is cut away": "Kolik pozadí se ořízne",
   "Remove": "Odebrat",
   "Rounding": "Zaoblení",
-  "Surface detail": "Detail povrchu",
   "Side picture: front on the right": "Boční snímek: předek vpravo",
   "No plain background was found. Try the slider under the picture.": "Jednolité pozadí nenalezeno. Zkuste posuvník pod snímkem.",
   "Add a front and a side picture.": "Přidejte snímek zepředu a z boku.",

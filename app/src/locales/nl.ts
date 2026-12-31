@@ -7480,7 +7480,6 @@ export const NL: Record<string, string> = {
   "How much of the background is cut away": "Hoeveel achtergrond wordt weggeknipt",
   "Remove": "Verwijderen",
   "Rounding": "Afronding",
-  "Surface detail": "Oppervlaktedetail",
   "Side picture: front on the right": "Zijfoto: voorkant rechts",
   "No plain background was found. Try the slider under the picture.": "Geen effen achtergrond gevonden. Probeer de schuif onder de foto.",
   "Add a front and a side picture.": "Voeg een voor- en een zijfoto toe.",

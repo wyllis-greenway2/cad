@@ -7480,7 +7480,6 @@ export const TH: Record<string, string> = {
   "How much of the background is cut away": "ตัดพื้นหลังออกมากแค่ไหน",
   "Remove": "เอาออก",
   "Rounding": "ความมน",
-  "Surface detail": "รายละเอียดพื้นผิว",
   "Side picture: front on the right": "ภาพด้านข้าง: ด้านหน้าอยู่ขวา",
   "No plain background was found. Try the slider under the picture.": "ไม่พบพื้นหลังเรียบ ลองแถบเลื่อนใต้ภาพ",
   "Add a front and a side picture.": "เพิ่มภาพด้านหน้าและด้านข้าง",

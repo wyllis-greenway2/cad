@@ -7480,7 +7480,6 @@ export const ZHTW: Record<string, string> = {
   "How much of the background is cut away": "背景裁掉多少",
   "Remove": "移除",
   "Rounding": "圓潤度",
-  "Surface detail": "表面細節",
   "Side picture: front on the right": "側面圖：正面在右側",
   "No plain background was found. Try the slider under the picture.": "找不到單純的背景。請試試圖片下方的滑桿。",
   "Add a front and a side picture.": "請加入一張正面圖和一張側面圖。",

@@ -7480,7 +7480,6 @@ export const HI: Record<string, string> = {
   "How much of the background is cut away": "पृष्ठभूमि कितनी काटी जाए",
   "Remove": "हटाएँ",
   "Rounding": "गोलाई",
-  "Surface detail": "सतह का ब्योरा",
   "Side picture: front on the right": "बगल की तस्वीर: सामने का हिस्सा दाईं ओर",
   "No plain background was found. Try the slider under the picture.": "सादी पृष्ठभूमि नहीं मिली। तस्वीर के नीचे का स्लाइडर आज़माएँ।",
   "Add a front and a side picture.": "सामने और बगल की एक-एक तस्वीर जोड़ें।",
