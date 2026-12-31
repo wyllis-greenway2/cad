@@ -17486,3 +17486,8 @@ To checking the new lighter copy on the Caryatid model.
 
 ## in_4053 — 2026-12-31 — directive
 > okay that is pretty good, lets try a model that isn't a duck though, lets have the impression, and the model and the cup all be grey models. Lets have the video one a little simpler without the paper sheet under it
+
+## in_4054 — 2026-12-31 — directive
+After pressing Magic clean up on the scanned mug, with a picture of the handle still ragged and the project file.
+
+> It still has the handle pretty messed up. Also I was thinking that it would be a brush tool not auto apply to everything?

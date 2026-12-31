@@ -7,7 +7,7 @@ import { C, LAYER, SHADOW, SPACE, fontOf } from "../shared/style.ts";
 import { settings } from "../shared/settings.ts";
 import { t } from "../shared/i18n.ts";
 
-type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "fit" | "form" | "tension" | "polish" | "rebuild" | "line";
+type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "fit" | "form" | "tension" | "polish" | "rebuild" | "magic" | "line";
 /** `size`: the brush's radius on the screen, px; `over`: the brush's radius over the finest edge of its triangles (more is finer). */
 export interface BrushChoice { /** no brush in hand: the pointer only looks */ empty: boolean; brush: Tool; size: number; strength: number; over: number; mirror: [boolean, boolean, boolean]; wire: boolean; /** drawn in zebra stripes, to see how evenly it bends */ zebra: boolean; /** the Fit brush's own settings */ fit: FitChoice }
 
@@ -19,6 +19,7 @@ const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "tension", icon: "brushTension", label: "Surface tension" },
   { id: "polish", icon: "brushPolish", label: "Polish" },
   { id: "rebuild", icon: "brushRebuild", label: "Rebuild blend" },
+  { id: "magic", icon: "brushMagic", label: "Magic" },
   { id: "grab", icon: "brushGrab", label: "Grab" }, { id: "inflate", icon: "brushInflate", label: "Inflate" },
   { id: "crease", icon: "brushCrease", label: "Crease" }, { id: "pinch", icon: "brushPinch", label: "Pinch" },
   { id: "line", icon: "brushLine", label: "Add line" },
@@ -48,9 +49,9 @@ export function createClayButton(press: () => void) {
   };
 }
 
-export function createSculptBar(host: HTMLElement, say: { changed(): void; /** Smooth form, Polish or the clean up over the whole body */ wholeBody(brush: "form" | "polish" | "magic"): void; /** out of the mode, keeping what was made */ exit(): void }) {
+export function createSculptBar(host: HTMLElement, say: { changed(): void; /** Smooth form or Polish over the whole body */ wholeBody(brush: "form" | "polish"): void; /** out of the mode, keeping what was made */ exit(): void }) {
   let picked: Tool = "add";
-  const choice: BrushChoice = { empty: false, get brush() { return picked; }, set brush(v) { picked = v; this.empty = false; }, size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, zebra: false, fit: { shape: "auto", keep: false, round: 0, broad: 5, wave: 20, clean: 0.5 } };
+  const choice: BrushChoice = { empty: false, get brush() { return picked; }, set brush(v) { picked = v; this.empty = false; }, size: SIZE.start, strength: 0.4, over: OVER.start, mirror: [false, false, false], wire: false, zebra: false, fit: { shape: "auto", keep: false, round: 0, broad: 5, wave: 20 } };
 
   const panel = (): HTMLDivElement => {
     const el = document.createElement("div");
@@ -98,15 +99,6 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     grid.append(b);
     return { id: tool.id, b };
   });
-  // (not a brush: a press cleans up the whole body at once, with the Cleanness set in the settings. Listed here, since here it is looked for)
-  const magicPick = textButton("", {});
-  magicPick.innerHTML = iconSvg("brushMagic"); // i18n:ok markup
-  const magicName = document.createElement("span");
-  magicName.textContent = "Magic clean up";
-  magicPick.append(magicName);
-  magicPick.style.cssText += `;display:flex;align-items:center;gap:${SPACE.row};justify-content:flex-start`;
-  magicPick.addEventListener("click", () => { open(null); say.wholeBody("magic"); });
-  grid.append(magicPick);
   tools.append(grid);
 
   const slider = (label: string, min: number, max: number, value: (v: number) => void): HTMLInputElement => {
@@ -184,23 +176,6 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
   shine.addEventListener("click", () => say.wholeBody("polish"));
   polishRows.append(waves, shine);
   set.append(polishRows);
-  // the one-press clean up: whatever brush is in hand, over the whole body
-  const magicRows = document.createElement("div");
-  magicRows.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.close}`;
-  const how = document.createElement("label");
-  how.style.cssText = `display:flex;align-items:center;justify-content:space-between;gap:${SPACE.loose};min-height:${BAR_BTN}px`;
-  const howName = document.createElement("span");
-  howName.textContent = "Cleanness";
-  const cleanness = document.createElement("input");
-  cleanness.type = "range"; cleanness.min = "0"; cleanness.max = "100"; cleanness.step = "5"; cleanness.value = "50";
-  cleanness.style.cssText = `width:170px;accent-color:${C.teal}`;
-  cleanness.addEventListener("input", () => { choice.fit.clean = Number(cleanness.value) / 100; });
-  cleanness.addEventListener("pointerup", () => cleanness.blur());
-  how.append(howName, cleanness);
-  const wand = textButton("Magic clean up", {});
-  wand.addEventListener("click", () => say.wholeBody("magic"));
-  magicRows.append(how, wand);
-  set.append(magicRows);
   const mirror = document.createElement("div");
   mirror.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};min-height:${BAR_BTN}px`;
   const mirrorName = document.createElement("span");
@@ -262,8 +237,6 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
       if (noLines && choice.brush === "line") choice.brush = "grab";
       detail.parentElement!.style.display = cage ? "none" : "flex";
       count.style.display = cage ? "none" : "block";
-      magicRows.style.display = cage ? "none" : "flex";
-      magicPick.style.display = cage ? "none" : "flex";
       wireButton.title = t(cage ? "Show the net" : "Show triangles");
       wireButton.setAttribute("aria-label", wireButton.title);
       size.value = String(choice.size);

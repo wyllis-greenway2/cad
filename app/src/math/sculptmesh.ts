@@ -5,13 +5,13 @@
 import { polishMoves, rebuildMoves, type Surface } from "./fairing.ts";
 import { cubicAtMiddle, fitSurface, type FitShape, type Fitted } from "./fitsurface.ts";
 import { ridgeMoves, type RidgePoint } from "./ridge.ts";
-import { cleanedSkin, measure, near, thickness, type Plain } from "./magic.ts";
+import { measure, thicknessOf } from "./magic.ts";
 
 export type Point = [number, number, number];
 /** What one touch does. The second of each pair is what Ctrl gives (`sub`, `deflate`, `ridge`, `spread`). Grab is not a touch but a drag (`grabStart`, `grabTo`). */
-export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "form" | "tension" | "polish" | "rebuild" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
+export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "form" | "tension" | "polish" | "rebuild" | "magic" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
 /** What the Fit brush is to fit, and whether one stroke keeps the surface it began with. */
-export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number; /** Smooth form: how far round a point its patch looks, mm */ broad: number; /** Polish: waves in the bending shorter than this go, mm */ wave: number; /** the one-press clean up: 0 faithful to 1 clean */ clean?: number }
+export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number; /** Smooth form: how far round a point its patch looks, mm */ broad: number; /** Polish: waves in the bending shorter than this go, mm */ wave: number }
 /** The brush's radius over the finest edge of the triangles it makes: more is finer. */
 export type Detail = number;
 
@@ -43,6 +43,8 @@ export interface SculptMesh {
   rebuilt?: { spots: Point[]; radius: number };
   /** where the corners the polish stroke being made has moved stood when it began */
   polished?: Map<number, Point>;
+  /** how thin the part is at each corner the magic stroke being made has reached (0 thick to 1 thin), and what that is read with */
+  magicked?: { u: number; ask: (from: Point, out: Point) => number; thin: Map<number, number> };
   /** why the last ridge or rebuild stroke did nothing */
   unridged?: "short" | "nosides" | "wide";
   /** where each side of the pinch stroke being made touched last */
@@ -118,6 +120,7 @@ export function beginStroke(m: SculptMesh): void {
   m.ridged = undefined;
   m.rebuilt = undefined;
   m.polished = undefined;
+  m.magicked = undefined;
   m.unridged = undefined;
   m.journal = { P: new Map(), V: new Map(), T: new Map(), nV: m.vt.length, nT: m.T.length / 3, freeV: m.freeV.slice(), freeT: m.freeT.slice(), live: m.live };
 }
@@ -819,37 +822,25 @@ function evenTriangles(m: SculptMesh, area: Set<number>, size: number, passes: n
   }
 }
 
-/** The mesh with no gaps in its numbering, and which corner of the mesh each of its points is. */
-function plain(m: SculptMesh): { shape: Plain; ids: number[] } {
-  const ids: number[] = [], at = new Map<number, number>();
-  for (let v = 0; v < m.vt.length; v++) if (m.vt[v]!.length) { at.set(v, ids.length); ids.push(v); }
-  const tris: number[] = [], number = new Map<number, number>();
-  for (let t = 0; t < m.T.length / 3; t++) if (m.T[3 * t]! >= 0) { number.set(t, tris.length / 3); for (const v of corners(m, t)) tris.push(at.get(v)!); }
-  return { ids, shape: { points: ids.map((v) => pos(m, v)), tris, around: ids.map((v) => m.vt[v]!.map((t) => number.get(t)!)), next: ids.map((v) => neighbours(m, v).map((o) => at.get(o)!)) } };
-}
+/** How far round a point the Magic brush's patch looks, and the waves its Polish takes out, mm on a body about 108 across. */
+const MAGIC_REACH = 5, MAGIC_WAVE = 18;
 
 /**
- * The one-press clean up of a whole body, as part of the stroke begun: its triangles made even, its thin parts run out by surface tension, the skin solved for (`magic.ts`), then Polished. It stays within a
- * little of where it was. Not for the sheet of one face.
+ * The Magic brush: each corner of `share` is treated by what it is part of. A thin part (a handle) runs out as by surface tension, which makes it even all round; a thick one is drawn onto its smooth form and
+ * polished, both of which leave sharp edges, a rim, as they are. In between, a share of each.
  */
-export function cleanWhole(m: SculptMesh, clean: number): void {
-  if (m.up) return;
-  const every = (): number[] => m.vt.flatMap((list, v) => (list.length ? [v] : []));
-  const lengths: number[] = [];
-  for (const a of every()) for (const b of neighbours(m, a)) if (a < b) lengths.push(dist(m, a, b));
-  if (!lengths.length) return;
-  evenTriangles(m, new Set(every()), lengths.sort((x, y) => x - y)[lengths.length >> 1]!, 3);
-  // (thin parts only: the slivers and nicks of a scanned handle run out, the body is left)
-  const first = plain(m), u = measure(first.shape.points), slim = thickness(first.shape, u);
-  const share = new Map(first.ids.map((v, i) => [v, Math.max(0, Math.min(1, (16 * u - slim[i]!) / (4 * u)))] as const));
-  for (let k = 0; k < 3; k++) tension(m, share);
-  const { shape, ids } = plain(m), done = cleanedSkin(shape, clean);
-  ids.forEach((v, i) => put(m, v, ...done.points[i]!));
-  unfold(m, ids);
-  m.polished = undefined;
-  polishWhole(m, done.wave);
-  m.polished = undefined;
-  near(ids.map((v) => pos(m, v)), shape.points, done.keep).forEach((p, i) => put(m, ids[i]!, ...p));
+export function magic(m: SculptMesh, share: ReadonlyMap<number, number>): void {
+  const had = (m.magicked ??= ((u) => ({ u, ask: thicknessOf(m.P, m.T, u), thin: new Map<number, number>() }))(measure(m.P)));
+  const slim = new Map<number, number>(), thick = new Map<number, number>();
+  for (const [v, by] of share) {
+    if (!m.vt[v]!.length) continue;
+    let k = had.thin.get(v);
+    if (k === undefined) had.thin.set(v, (k = Math.max(0, Math.min(1, (16 * had.u - had.ask(pos(m, v), vertNormal(m, v))) / (4 * had.u)))));
+    if (k > 0) slim.set(v, by * k);
+    if (k < 1) thick.set(v, by * (1 - k));
+  }
+  if (slim.size) tension(m, slim);
+  if (thick.size) { smoothForm(m, thick, MAGIC_REACH * had.u); polishBend(m, thick, MAGIC_WAVE * had.u); }
 }
 
 /**
@@ -932,6 +923,14 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
       if (k > 0 && !rim(m, v)) share.set(v, strength * k);
     }
     return tension(m, share);
+  }
+  if (brush === "magic") { // (nothing is split or joined)
+    const share = new Map<number, number>();
+    for (const t of reached(m, c, radius)) for (const v of corners(m, t)) {
+      const k = Math.min(1, Math.max(0, (1 - length(sub(pos(m, v), c)) / radius) * 2));
+      if (k > 0 && !rim(m, v)) share.set(v, strength * k);
+    }
+    return magic(m, share);
   }
   if (brush === "polish") {
     const share = new Map<number, number>();
