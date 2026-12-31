@@ -79,9 +79,9 @@ function between(a, sa, b, sb, r) {
 }
 
 /** Sides that are not square: at a half or a third of a right angle if they all but are, else parallel or square to each other. */
-function aimLines(lines, tryIt) {
+function aimLines(lines, tryIt, tol) {
   const size = (pr) => hyp(pr.pts[pr.pts.length - 1][0] - pr.pts[0][0], pr.pts[pr.pts.length - 1][1] - pr.pts[0][1]);
-  const slant = lines.filter(([, pr]) => Math.abs(offSquare(pr.dir)) > 1e-9).map(([id, pr]) => ({ id, len: size(pr), angle: ((Math.atan2(pr.dir[1], pr.dir[0]) % Math.PI) + Math.PI) % Math.PI })).sort((a, b) => b.len - a.len);
+  const slant = lines.filter(([, pr]) => Math.abs(offSquare(pr.dir)) > 1e-9).map(([id, pr]) => ({ id, len: size(pr), angle: ((Math.atan2(pr.dir[1], pr.dir[0]) % Math.PI) + Math.PI) % Math.PI })).filter((o) => o.len >= 14 * tol).sort((a, b) => b.len - a.len);
   const apart = (a, b, period) => Math.abs(((a - b) % period + period * 1.5) % period - period / 2);
   const done = new Set();
   for (const step of [Math.PI / 4, Math.PI / 6]) for (const item of slant) {
@@ -91,7 +91,7 @@ function aimLines(lines, tryIt) {
   }
   for (const lead of slant) {
     if (done.has(lead.id)) continue;
-    const group = slant.filter((o) => !done.has(o.id) && apart(o.angle, lead.angle, Math.PI / 2) < 0.06);
+    const group = slant.filter((o) => !done.has(o.id) && apart(o.angle, lead.angle, Math.PI / 2) < 0.035);
     if (group.length < 2) continue;
     // the mean turn from the longest, each side counting by the square of its length
     let sum = 0, weight = 0;
@@ -241,17 +241,24 @@ function runs(lines) {
   }
   return out;
 }
-/** How far `pt` is from the nearest of the runs. Once it is known to be no more than `enough` the look stops: the caller keeps a largest. */
+/**
+ * How far `pt` is from the nearest of the runs. Once it is known to be no more than `enough` the look stops: the caller keeps a largest.
+ * The look starts at the run that answered last and works outward: the next point asked about is most often beside the last.
+ */
 function nearest(pt, boxes, enough) {
   let best = Infinity, square = Infinity;
-  for (const box of boxes) {
+  const n = boxes.length, from = boxes.last < n ? boxes.last : 0;
+  for (let step = 0; step < n; step++) {
+    let at = from + (step & 1 ? (step + 1) >> 1 : -(step >> 1));
+    at = at < 0 ? at + n : at >= n ? at - n : at;
+    const box = boxes[at];
     const ox = Math.max(box.x0 - pt[0], 0, pt[0] - box.x1), oy = Math.max(box.y0 - pt[1], 0, pt[1] - box.y1);
     if (ox * ox + oy * oy >= square) continue;
     for (let i = box.from; i < box.to; i++) {
       const a = box.line[i - 1], dx = box.line[i][0] - a[0], dy = box.line[i][1] - a[1];
       const t = Math.max(0, Math.min(1, ((pt[0] - a[0]) * dx + (pt[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
       const x = pt[0] - a[0] - t * dx, y = pt[1] - a[1] - t * dy, d = x * x + y * y;
-      if (d < square) { square = d; best = Math.sqrt(d); }
+      if (d < square) { square = d; best = Math.sqrt(d); boxes.last = at; }
     }
     if (best <= enough) break;
   }
@@ -358,10 +365,10 @@ function snap(shapes, tol, allow, released = new Set()) {
 
   // Position, first part: sides square, since corners and insets are measured from them.
   for (const [id, pr] of [...now()]) {
-    if (!free(id) || pr.k !== "line" || Math.abs(offSquare(pr.dir)) < 1e-9 || Math.abs(offSquare(pr.dir)) > 0.09) continue;
+    if (!free(id) || pr.k !== "line" || Math.abs(offSquare(pr.dir)) < 1e-9 || Math.abs(offSquare(pr.dir)) > (hyp(pr.pts[pr.pts.length - 1][0] - pr.pts[0][0], pr.pts[pr.pts.length - 1][1] - pr.pts[0][1]) < 14 * tol ? 0.05 : 0.09)) continue;
     tryIt({ type: "square", ids: [id], label: "a side is square" }, "position"); // i18n:ok a change's own note, not shown in the app
   }
-  aimLines([...now()].filter(([id, pr]) => free(id) && pr.k === "line"), tryIt);
+  aimLines([...now()].filter(([id, pr]) => free(id) && pr.k === "line"), tryIt, tol);
   // sides on one line are one line
   const straight = [...now()].filter(([id, pr]) => free(id) && pr.k === "line"), taken = new Set();
   const loopOf = (id) => where(id)[0];
