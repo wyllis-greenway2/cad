@@ -13414,3 +13414,8 @@ over and smoothed; faces and carving now show. Only a quick depth reading during
 reproduced here: the likely cause was that slow reading run early). Open: ledge under the sphinx's chin and ripples at its base come from the block;
 saved models are larger (autosave reached 4.2 MB of the browser's room after one edit, roadmap's overflow item). Checked in the browser: make,
 turning during upload, brush, lines, add, update, cancel. Not run: `npm test`, `npm run check`.
+
+## Handoff 3624 — 2026-12-31
+
+`in_4096`: the person's way tried in `prototypes/face-from-profile/` (read its README): the front face alone keeps flat-impression quality, joined
+to the block it tears. The app is unchanged. Asked: whether to rebuild the method as joined picture surfaces.
