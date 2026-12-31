@@ -175,50 +175,95 @@ def carving(x, y):
     return h
 
 
-# ---- the old instant print ----
-def aged(img):
-    """A picture as an old print would have it: warm, faded blacks, grain, dim corners."""
-    h, w = img.shape[:2]
-    g = cv2.GaussianBlur(cv2.cvtColor(np.clip(img, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY).astype(np.float32), (0, 0), 1.2) / 255
-    tone = (rgb("2e2118") + g[..., None] * (rgb("f0ddb8") - rgb("2e2118")))
-    tone = .8 * tone + .2 * np.clip(img, 0, 255)
-    yy, xx = np.mgrid[-1:1:h * 1j, -1:1:w * 1j]
-    tone *= (1 - .28 * np.clip(xx ** 2 + yy ** 2 - .35, 0, 1))[..., None]
-    tone += cv2.GaussianBlur(rng.normal(0, 1, (h, w)).astype(np.float32), (0, 0), .9)[..., None] * 16
-    return np.clip(tone, 0, 255)
+# ---- the colour prints ----
+N = 570  # the photo's side
+
+def noise(sigma, size=(N, N)):
+    n = ndimage.gaussian_filter(rng.normal(0, 1, size), sigma)
+    return (n / n.std()).astype(np.float32)
+
+def developed(img):
+    """A picture as a colour film print: warm, a little soft, lifted blacks, grain, dim corners, a date in the corner."""
+    img = cv2.GaussianBlur(np.clip(img, 0, 255).astype(np.float32), (0, 0), .8) / 255
+    img = img * img * (3 - 2 * img) * .35 + img * .65
+    img = img * np.array([.90, .99, 1.04], np.float32) + np.array([.055, .032, .02], np.float32)
+    yy, xx = np.mgrid[-1:1:N * 1j, -1:1:N * 1j]
+    img *= (1 - .30 * np.clip(xx ** 2 + yy ** 2 - .4, 0, 1))[..., None]
+    img = np.clip(img * 255 + noise(.8)[..., None] * 7, 0, 255)
+    stamp = np.zeros((N, N), np.uint8)
+    cv2.putText(stamp, "12 31 '26", (N - 200, N - 26), cv2.FONT_HERSHEY_DUPLEX, 1.05, 255, 2, cv2.LINE_AA)
+    m = stamp.astype(np.float32) / 255
+    img += (rgb("ff9a2e") - img) * np.clip(m + cv2.GaussianBlur(m, (0, 0), 3) * .6, 0, 1)[..., None]
+    return img
+
+def camera_mark(card, x, y, ink):
+    c = [float(v) for v in ink]
+    cv2.rectangle(card, (x, y + 9), (x + 58, y + 46), c, -1, cv2.LINE_AA)
+    cv2.rectangle(card, (x + 15, y), (x + 38, y + 10), c, -1, cv2.LINE_AA)
+    cv2.circle(card, (x + 29, y + 28), 13, [float(v) for v in rgb("efe4c8")], -1, cv2.LINE_AA)
+    cv2.circle(card, (x + 29, y + 28), 8, c, -1, cv2.LINE_AA)
+    cv2.circle(card, (x + 49, y + 17), 3, [float(v) for v in rgb("efe4c8")], -1, cv2.LINE_AA)
 
 def print_of(photo):
-    """The photo mounted on its paper: a wide foot, as instant prints have."""
+    """The photo mounted on its paper: a wide foot with the film's name and a camera."""
     h, w = 720, 660
-    card = np.full((h, w, 3), rgb("f2ead8"), np.float32)
-    card += cv2.GaussianBlur(rng.normal(0, 1, (h, w)).astype(np.float32), (0, 0), 1.5)[..., None] * 7
-    card[36:36 + 570, 45:45 + 570] = cv2.resize(photo, (570, 570))
-    return card
+    paper = rgb("e3d5b4") + noise(1.5, (h, w))[..., None] * 3
+    card = np.clip(paper, 0, 255).astype(np.uint8)
+    card[36:36 + N, 45:45 + N] = np.clip(cv2.resize(photo, (N, N)), 0, 255).astype(np.uint8)
+    cv2.rectangle(card, (43, 34), (46 + N, 37 + N), [float(v) for v in rgb("8c7a58")], 3, cv2.LINE_AA)
+    camera_mark(card, 50, 640, rgb("4a3b28"))
+    cv2.putText(card, "COLOR FILM  400", (130, 678), cv2.FONT_HERSHEY_DUPLEX, 1.15, [float(v) for v in rgb("4a3b28")], 2, cv2.LINE_AA)
+    for k, c in enumerate(("d9432f", "e8862a", "f0bd35")):
+        cv2.rectangle(card, (552 + k * 22, 642), (568 + k * 22, 688), [float(v) for v in rgb(c)], -1)
+    return card.astype(np.float32)
 
 def gasket_photo():
-    n = 570
-    g = np.linspace(-2.1, 2.1, n)
+    g = np.linspace(-2.1, 2.1, N)
     X, Y = np.meshgrid(g, -g)
-    paper = np.full((n, n, 3), rgb("d8cbb0"), np.float32) + cv2.GaussianBlur(rng.normal(0, 1, (n, n)).astype(np.float32), (0, 0), 2)[..., None] * 22
-    inside = np.clip(.5 - gasket(X, Y) / (4.2 / n), 0, 1)
-    shade = np.clip(.5 - gasket(X - .07, Y + .09) / .09, 0, 1)
-    paper *= (1 - .35 * shade * (1 - inside))[..., None]
-    part = np.full((n, n, 3), rgb("4a4643"), np.float32) + cv2.GaussianBlur(rng.normal(0, 1, (n, n)).astype(np.float32), (0, 0), 1)[..., None] * 24
-    edge = np.clip(.5 - gasket(X + .03, Y - .04) / (4.2 / n), 0, 1)
-    part += (inside * (1 - edge))[..., None] * 60
-    return aged(paper * (1 - inside[..., None]) + part * inside[..., None])
+    # a wooden bench under it
+    row = np.floor((Y + 2.1) / 1.05)
+    tone = .9 + .1 * np.sin(row * 2.6) + noise((1.2, 26)) * .07 + .08 * np.sin(Y * 23 + noise((9, 60)) * 2.2)
+    wood = rgb("c9874a") * tone[..., None]
+    seam = np.abs((Y + 2.1) / 1.05 - np.round((Y + 2.1) / 1.05)) * 1.05
+    wood *= (1 - .45 * np.clip(1 - seam / .018, 0, 1))[..., None]
+    wood *= (1.12 - .22 * np.clip((X - Y + 4.2) / 8.4, 0, 1))[..., None]
+    inside = np.clip(.5 - gasket(X, Y) / (4.2 / N), 0, 1)
+    shade = cv2.GaussianBlur(np.clip(.5 - gasket(X - .08, Y + .1) / .05, 0, 1).astype(np.float32), (0, 0), 7)
+    wood *= (1 - .5 * shade)[..., None]
+    part = rgb("33312f") + noise(1)[..., None] * 9
+    lit = np.clip(.5 - gasket(X + .035, Y - .045) / (4.2 / N), 0, 1)
+    part = part + (inside * (1 - lit))[..., None] * 75
+    return developed(wood * (1 - inside[..., None]) + part * inside[..., None])
+
+PANEL = 440  # the carving's side within its photo
 
 def carving_photo():
-    n = 570
-    g = np.linspace(-1, 1, n)
+    # the wall behind: brick
+    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
+    bh, bw = 78, 176
+    course = np.floor(yy / bh)
+    xs = xx + (course % 2) * bw / 2
+    tone = .9 + .16 * np.sin(course * 5.3 + np.floor(xs / bw) * 2.7)
+    brick = rgb("a9503a") * (tone + noise(4) * .07 + noise(.8) * .05)[..., None]
+    mortar = (np.minimum(yy % bh, bh - yy % bh) < 5) | (np.minimum(xs % bw, bw - xs % bw) < 5)
+    wall = np.where(mortar[..., None], rgb("c9bba6") + noise(1)[..., None] * 12, brick).astype(np.float32)
+    # the panel, in white house paint
+    g = np.linspace(-1, 1, PANEL)
     X, Y = np.meshgrid(g, -g)
-    h = carving(X, Y) * 1.0
-    dx, dy = np.gradient(h, g[1] - g[0], axis=1), -np.gradient(h, g[1] - g[0], axis=0)
-    N = np.stack([-dx, -dy, np.ones_like(h)], -1); N /= np.linalg.norm(N, axis=-1)[..., None]
-    L = np.array([-.6, .65, .45]); L /= np.linalg.norm(L)
-    lit = .25 + .95 * np.clip(N @ L, 0, 1) - .9 * np.clip(ndimage.gaussian_filter(h, 9) - h, 0, .2)
-    grain = ndimage.gaussian_filter(rng.normal(0, 1, (n, n)), (14, 1)) * 2.2
-    return aged(rgb("a9754a") * (lit + .10 * grain)[..., None])
+    h = carving(X, Y)
+    h_brushed = h + noise((.8, 7), h.shape) * .0012
+    dx, dy = np.gradient(h_brushed, g[1] - g[0], axis=1), -np.gradient(h_brushed, g[1] - g[0], axis=0)
+    n = np.stack([-dx, -dy, np.ones_like(h)], -1); n /= np.linalg.norm(n, axis=-1)[..., None]
+    L = np.array([-.6, .65, .5]); L /= np.linalg.norm(L)
+    lam = np.clip(n @ L, 0, 1)
+    ao = np.clip(ndimage.gaussian_filter(h, 7) - h, 0, .15)
+    lit = .50 + .56 * lam - 1.3 * ao + .10 * lam ** 24
+    panel = rgb("f1eee4") * lit[..., None]
+    o = (N - PANEL) // 2
+    shade = np.zeros((N, N), np.float32); shade[o + 22:o + PANEL + 22, o + 16:o + PANEL + 16] = 1
+    wall *= (1 - .55 * cv2.GaussianBlur(shade, (0, 0), 10))[..., None]
+    wall[o:o + PANEL, o:o + PANEL] = panel
+    return developed(wall)
 
 def standing_print(s, card, centre, size, turn, lean):
     """The print stood in the world, turned and leaned back. Returns a function: a place on the photo (0..1) to the world."""
@@ -231,7 +276,7 @@ def standing_print(s, card, centre, size, turn, lean):
     F = np.array([[0, 3, 2], [0, 2, 1]])
     s.shadow(V, F, soft=18)
     s.mesh(V, F, uv=np.array([[0, 0], [1, 0], [1, 1], [0, 1]], float), tex=card, smooth=False, flat=True)
-    s.line([*V, V[0]], "b9ae98", .8)
+    s.line([*V, V[0]], "77674a", 1.8)
     return lambda u, v: at((45 + u * 570) / 660, (36 + v * 570) / 720)
 
 def lasers(s, pairs):
@@ -289,55 +334,43 @@ def impression_scene(theme):
     s.mesh(V, F, grey, shine=.12)
     for v, f in walls: s.mesh(v, f, grey, smooth=False, shine=.05)
     lasers(s, [(at(u, v), place(x, z, carving(np.array(x), np.array(z)) * .9)) for (u, v), (x, z) in
-               zip([(.02, .02), (.98, .02), (.98, .98), (.02, .98)], [(-.98, .98), (.98, .98), (.98, -.98), (-.98, -.98)])])
+               zip([((N - PANEL) / 2 / N + i * PANEL / N, (N - PANEL) / 2 / N + j * PANEL / N) for i, j in ((.02, .02), (.98, .02), (.98, .98), (.02, .98))], [(-.98, .98), (.98, .98), (.98, -.98), (-.98, -.98)])])
     s.save(f"impression-{theme}")
 
-def sphinx():
-    """A lying sphinx on its plinth, its face towards -y."""
+def car():
+    """A toy car, its nose towards -y: (body, wheels, glass and hubs)."""
     def rbox(X, Y, Z, c, half, r):
         q = [np.abs(V - o) - h + r for V, o, h in zip((X, Y, Z), c, half)]
         return np.sqrt(sum(np.maximum(a, 0) ** 2 for a in q)) + np.minimum(np.maximum(np.maximum(q[0], q[1]), q[2]), 0) - r
-    def capsule(X, Y, Z, a, b, r):
-        a, b = np.array(a, float), np.array(b, float); d = b - a
-        t = np.clip(((X - a[0]) * d[0] + (Y - a[1]) * d[1] + (Z - a[2]) * d[2]) / d.dot(d), 0, 1)
-        return np.sqrt((X - a[0] - t * d[0]) ** 2 + (Y - a[1] - t * d[1]) ** 2 + (Z - a[2] - t * d[2]) ** 2) - r
-    def f(X, Y, Z):
-        A = np.abs(X)  # (both sides alike)
-        d = smin(ellipsoid(X, Y, Z, (0, .22, .72), (.44, 1.0, .42)), ellipsoid(X, Y, Z, (0, -.40, .90), (.43, .40, .58)), .28)
-        d = smin(d, ellipsoid(A, Y, Z, (.37, .84, .68), (.25, .46, .44)), .09)                        # haunches
-        d = smin(d, capsule(A, Y, Z, (.50, .82, .37), (.52, .26, .37), .105), .05)                    # hind paws
-        d = smin(d, ellipsoid(A, Y, Z, (.37, -.46, .66), (.17, .25, .40)), .10)                       # shoulders
-        d = smin(d, capsule(A, Y, Z, (.36, -.50, .41), (.36, -1.22, .39), .12), .09)                  # forelegs
-        paw = ellipsoid(A, Y, Z, (.36, -1.28, .38), (.17, .24, .125))
-        for x in (.30, .36, .42): paw = np.maximum(paw, -capsule(A, Y, Z, (x, -1.56, .45), (x, -1.36, .50), .014))
-        d = smin(d, paw, .04)
-        d = smin(d, capsule(X, Y, Z, (.30, 1.22, .36), (.60, 1.02, .34), .075), .04)                  # the tail round the haunch
-        d = smin(d, capsule(X, Y, Z, (.60, 1.02, .34), (.66, .55, .34), .065), .03)
-        d = smin(d, capsule(X, Y, Z, (0, -.50, 1.20), (0, -.56, 1.55), .17), .12)                     # neck
-        # the headcloth: a dome, wings that flare to the shoulders, and two flaps on the chest, ribbed
-        drop = np.clip((1.95 - Z) / .6, 0, 1)
-        wing = .24 + .34 * drop
-        cloth = np.maximum.reduce([(A - wing) * .87, Z - 1.93, 1.36 - Z, np.abs(Y + .56 - .22 * drop) - (.19 - .07 * drop)]) - .045
-        cloth = smin(cloth, ellipsoid(X, Y, Z, (0, -.55, 1.87), (.34, .34, .28)), .14)
-        lap = rbox(A, Y - .16 * (Z - 1.2), Z, (.26, -.76, 1.20), (.115, .055, .30), .04)
-        cloth = smin(cloth, lap, .05)
-        cloth = np.maximum(cloth, -ellipsoid(X, Y, Z, (0, -.86, 1.66), (.255, .24, .33)))             # open for the face
-        cloth = cloth + .0045 * np.sin(Z * 62) * np.clip((1.95 - Z) * 5, 0, 1)
-        d = smin(d, cloth, .025)
-        face = ellipsoid(X, Y, Z, (0, -.68, 1.67), (.225, .235, .31))
-        face = np.maximum(face, -ellipsoid(A, Y, Z, (.092, -.915, 1.745), (.068, .05, .034)))
-        face = smin(face, ellipsoid(A, Y, Z, (.092, -.868, 1.742), (.045, .03, .022)), .008)          # eyes
-        face = smin(face, capsule(X, Y, Z, (0, -.905, 1.76), (0, -.945, 1.635), .028), .035)          # nose
-        face = smin(face, ellipsoid(X, Y, Z, (0, -.895, 1.555), (.07, .032, .022)), .015)             # lips
-        face = np.maximum(face, -capsule(X, Y, Z, (-.065, -.928, 1.553), (.065, -.928, 1.553), .007))
-        d = smin(d, face, .015)
-        d = smin(d, ellipsoid(A, Y, Z, (.245, -.64, 1.69), (.035, .06, .09)), .015)                   # ears
-        d = smin(d, np.maximum.reduce([A - .30, np.abs(Z - 1.91) - .028, ellipsoid(X, Y, Z, (0, -.60, 1.90), (.31, .31, .25))]), .008)  # band
-        d = smin(d, capsule(X, Y, Z, (0, -.88, 1.93), (0, -.92, 2.10), .033), .02)                    # the cobra
-        d = smin(d, capsule(X, Y, Z, (0, -.86, 1.40), (0, -.90, 1.17), .05), .02)                     # beard
-        plinth = np.minimum(rbox(X, Y, Z, (0, -.04, .14), (.72, 1.62, .14), .025), rbox(X, Y, Z, (0, -.04, .265), (.66, 1.56, .03), .01))
-        return -np.minimum(np.maximum(d, .27 - Z), plinth)
-    return implicit(f, (-.85, -1.78, -.04), (.85, 1.72, 2.2), .014)
+    def prism(X, Y, Z, profile, half, r):
+        d = np.abs(X) - half + r
+        for (y0, z0), (y1, z1) in zip(profile, profile[1:] + profile[:1]):
+            n = np.array([z1 - z0, y0 - y1]); n = n / np.linalg.norm(n)
+            d = np.maximum(d, (Y - y0) * n[0] + (Z - z0) * n[1] + r)
+        return d - r
+    cabin = [(-.52, .70), (.92, .70), (.66, 1.34), (-.14, 1.34)]  # (round the cabin against the clock)
+    def body(X, Y, Z):
+        d = smin(rbox(X, Y, Z, (0, 0, .58), (.66, 1.30, .27), .2), prism(X, Y, Z, cabin, .57, .13), .07)
+        for y in (-.80, .80): d = np.maximum(d, .43 - np.hypot(Y - y, Z - .36))
+        return -d
+    V, F = implicit(body, (-.8, -1.42, .2), (.8, 1.42, 1.45), .022)
+    def wheels(X, Y, Z):
+        d = np.full_like(X, 9)
+        for y in (-.80, .80):
+            r = np.hypot(Y - y, Z - .36)
+            tyre = np.hypot(np.maximum(r - .27, 0), np.maximum(np.abs(np.abs(X) - .64) - .06, 0)) - .09
+            d = np.minimum(d, np.minimum(tyre, np.maximum(r - .2, np.abs(np.abs(X) - .63) - .11)))
+        return -d
+    W = implicit(wheels, (-.85, -1.25, -.05), (.85, 1.25, .8), .018)
+    caps = implicit(lambda X, Y, Z: -np.minimum.reduce([np.maximum(np.hypot(Y - y, Z - .36) - .11, np.abs(np.abs(X) - .75) - .035) for y in (-.80, .80)]), (-.85, -1.0, .2), (.85, 1.0, .52), .012)
+    lamps = implicit(lambda X, Y, Z: -np.minimum.reduce([ellipsoid(X, Y, Z, (x, -1.29, .62), (.11, .07, .09)) for x in (-.38, .38)]), (-.55, -1.42, .48), (.55, -1.18, .76), .012)
+    def windows(X, Y, Z):
+        side = np.maximum(prism(X, Y, Z, [(-.34, .84), (.20, .84), (.20, 1.22), (-.10, 1.22)], .60, .03), .5 - np.abs(X))
+        back = np.maximum(prism(X, Y, Z, [(.30, .84), (.74, .84), (.60, 1.22), (.30, 1.22)], .60, .03), .5 - np.abs(X))
+        screen = np.maximum(np.abs(X) - .45, np.maximum(np.abs((Y + .52) * .860 - (Z - .70) * .510 + .012) - .025, np.abs(Z - 1.04) - .19))
+        return -np.minimum(np.minimum(side, back), screen)
+    G = implicit(windows, (-.68, -.62, .76), (.68, .82, 1.32), .012)
+    return (V, F), W, caps, lamps, G
 
 def outline(parts, axes):
     """The silhouette of the parts looked at along one axis, as loops in the two others."""
@@ -351,10 +384,10 @@ def outline(parts, axes):
     return [(x[:, ::-1] - 2) * step + lo for x in c if len(x) > 100]
 
 def views_scene(theme):
-    s = Scene(theme, Cam(35, 17, 12.2, (-.1, .05, 1.08)))
+    s = Scene(theme, Cam(38, 26, 12, (-.1, .1, .8)))
     s.grid()
-    body = sphinx()
-    a, b, c = 1.9, 2.3, 2.5  # the cube: half width, half depth, height
+    body, wheels, caps, lamps, glass = car()
+    a, b, c = 2.0, 2.3, 2.1  # the cube: half width, half depth, height
     corner = lambda i, j, k: np.array([a if i else -a, b if j else -b, c if k else 0])
     cube = s.t["cube"]
     # the two faces the outlines lie on: the back (front view) and the left (side view)
@@ -366,16 +399,20 @@ def views_scene(theme):
     for q in ((0, 1, 0), (0, 1, 1)): s.line([corner(*q), corner(1, q[1], q[2])], cube, 1.4)
     for k in (0, 1): s.line([corner(0, 0, k), corner(0, 1, k)], cube, 1.4)
     for i, j in ((0, 1), (1, 1), (0, 0)): s.line([corner(i, j, 0), corner(i, j, 1)], cube, 1.4)
-    parts = [body]
+    parts = [body, wheels]
     front = [np.c_[l[:, 0], np.full(len(l), b), l[:, 1]] for l in outline(parts, [0, 2])]
     side = [np.c_[np.full(len(l), -a), l[:, 0], l[:, 1]] for l in outline(parts, [1, 2])]
     for loop in front + side: s.line([*loop, loop[0]], s.t["sketch"], 2.4, glow=2.5)
-    for y, z in ((-1.5, .38), (-.55, 2.13), (1.24, .68)):
+    for y, z in ((-1.3, .58), (.3, 1.34), (1.3, .58)):
         s.line([(0, y, z), (-a, y, z)], s.t["teal"], 1, .75, dash=6); s.dot((-a, y, z), s.t["sketch"], 3)
-    for x, z in ((0, 2.13), (.70, .14), (-.70, .14)):
+    for x, z in ((0, 1.34), (.66, .58), (-.66, .58)):
         s.line([(x, .1, z), (x, b, z)], s.t["teal"], 1, .75, dash=6); s.dot((x, b, z), s.t["sketch"], 3)
     s.shadow(body[0], body[1][::5], soft=10)
-    s.mesh(*body, s.t["body"], shine=.18)
+    s.mesh(*body, s.t["body"], shine=.3)
+    s.mesh(*wheels, "55575e", shine=.15)
+    s.mesh(*caps, s.t["body"], shine=.5)
+    s.mesh(*lamps, "eceef2", shine=.7)
+    s.mesh(*glass, "6b6f79", shine=.7)
     # the near edges, over the model
     for k in (0, 1): s.line([corner(0, 0, k), corner(1, 0, k), corner(1, 1, k)], cube, 1.4, .9)
     s.line([corner(1, 0, 0), corner(1, 0, 1)], cube, 1.4, .9)
