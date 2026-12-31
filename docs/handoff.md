@@ -13274,3 +13274,7 @@ pass; **not run in a browser, no tests written**. `check_layers` reports the sam
 ## Handoff 3598 — 2026-12-31
 
 `in_4067`: by reading, not timed: each cut read the whole photo back from the graphics card (now held in memory); triangles the bent picture misses were cut fine all the same (now left); a dragged pin shows the picture coarsely till let go. **Not run or timed: typecheck only.**
+
+## Handoff 3599 — 2026-12-31
+
+`in_4068`: timed in headless Chromium with software drawing (a frame alone about 165-190 ms there). The last fix (handoff before) changed nothing measurable. Profile: flattening the surface round the pins, about 100 ms at every move of a pin. It is now kept and reused: 10 moves of a pin on the body 4.1 s -> 3.0 s, on the card 2.9 s -> 2.5 s. Not timed on a real graphics card.

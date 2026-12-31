@@ -17551,3 +17551,8 @@ Asked whether to build the first step of the shared scan design: scans one can r
 Pin picture is too slow.
 
 > the pin picture tool is really really really slow
+
+## in_4068 — 2026-12-31 — directive
+A timing run of Pin picture on the statue.
+
+> Time it on the statue
