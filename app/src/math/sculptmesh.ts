@@ -151,7 +151,7 @@ const corners = (m: SculptMesh, t: number): Point => [m.T[3 * t]!, m.T[3 * t + 1
 const sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a: Point, b: Point): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Point, b: Point): Point => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const length = (a: Point): number => Math.hypot(a[0], a[1], a[2]);
+const length = (a: Point): number => Math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2]); // (Math.hypot is many times slower, and this is asked for everywhere)
 const unit = (a: Point): Point => { const l = length(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const dist = (m: SculptMesh, a: number, b: number): number => length(sub(pos(m, a), pos(m, b)));
 const triNormal = (m: SculptMesh, t: number): Point => { const [a, b, c] = corners(m, t); return unit(cross(sub(pos(m, b), pos(m, a)), sub(pos(m, c), pos(m, a)))); };
@@ -673,8 +673,11 @@ export function smoothForm(m: SculptMesh, share: ReadonlyMap<number, number>, re
   for (const [v, by] of share) {
     if (by <= 0 || !m.vt[v]!.length || rim(m, v)) continue;
     const at = pos(m, v), own = way(v), patch = [v], seen = new Set(patch);
+    const P = m.P, far = reach * reach;
     for (let k = 0; k < patch.length; k++) for (const u of next(patch[k]!)) {
-      if (seen.has(u) || length(sub(pos(m, u), at)) > reach) continue;
+      if (seen.has(u)) continue;
+      const dx = P[3 * u]! - at[0], dy = P[3 * u + 1]! - at[1], dz = P[3 * u + 2]! - at[2];
+      if (dx * dx + dy * dy + dz * dz > far) continue;
       seen.add(u);
       if (dot(way(u), own) > 0.2) patch.push(u); // (not the far side of a thin wall)
     }
@@ -1340,10 +1343,12 @@ export function buffers(m: SculptMesh): { vertices: Float32Array; triangles: Uin
   const vertices = new Float32Array(verts), normals = new Float32Array(vertices.length);
   for (let t = 0; t < tris.length; t += 3) {
     const a = 3 * tris[t]!, b = 3 * tris[t + 1]!, c = 3 * tris[t + 2]!;
-    const x = sub([vertices[b]!, vertices[b + 1]!, vertices[b + 2]!], [vertices[a]!, vertices[a + 1]!, vertices[a + 2]!]);
-    const y = sub([vertices[c]!, vertices[c + 1]!, vertices[c + 2]!], [vertices[a]!, vertices[a + 1]!, vertices[a + 2]!]);
-    const n = cross(x, y);
-    for (const v of [a, b, c]) { normals[v]! += n[0]; normals[v + 1]! += n[1]; normals[v + 2]! += n[2]; }
+    const ux = vertices[b]! - vertices[a]!, uy = vertices[b + 1]! - vertices[a + 1]!, uz = vertices[b + 2]! - vertices[a + 2]!;
+    const wx = vertices[c]! - vertices[a]!, wy = vertices[c + 1]! - vertices[a + 1]!, wz = vertices[c + 2]! - vertices[a + 2]!;
+    const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx;
+    normals[a]! += x; normals[a + 1]! += y; normals[a + 2]! += z;
+    normals[b]! += x; normals[b + 1]! += y; normals[b + 2]! += z;
+    normals[c]! += x; normals[c + 1]! += y; normals[c + 2]! += z;
   }
   return { vertices, triangles: tris, normals };
 }

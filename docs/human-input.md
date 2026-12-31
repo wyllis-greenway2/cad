@@ -17533,6 +17533,16 @@ After trying the Magic brush with the tube fit.
 > Old names are fine as a sub title. Okay now what do you need to do next? did you do the rest of the plan to unify the systems?
 
 ## in_4064 — 2026-12-31 — directive
+To "Should I keep hunting for Norse and Asian woodcarving books?"
+
+> Hunt Norse and Asian
+
+## in_4065 — 2026-12-31 — directive
+Offered a choice after the first speed-up of the Magic brush.
+
+> Make Magic faster
+
+## in_4066 — 2026-12-31 — directive
 Asked whether to build the first step of the shared scan design: scans one can reopen from History, starting with Impression.
 
 > Build that step

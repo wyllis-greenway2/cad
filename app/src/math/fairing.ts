@@ -17,6 +17,15 @@ const cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[
 const unit = (a: P3): P3 => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const SHARP = Math.cos((40 * Math.PI) / 180);
 
+/** Each corner's weighted neighbours end to end: those of corner i are entries `start[i]` to `start[i + 1]`. */
+function flat(rows: readonly (readonly [number, number])[][]) {
+  const start = new Int32Array(rows.length + 1);
+  rows.forEach((list, i) => { start[i + 1] = start[i]! + list.length; });
+  const to = new Int32Array(start[rows.length]!), w = new Float64Array(start[rows.length]!);
+  rows.forEach((list, i) => list.forEach(([j, by], k) => { to[start[i]! + k] = j; w[start[i]! + k] = by; }));
+  return { start, to, w, sum: (i: number): number => rows[i]!.reduce((s, [, by]) => s + by, 0) };
+}
+
 /** Conjugate gradients for a symmetric positive system given as a product, with its diagonal to precondition it; `x` is where it starts from, and the answer. */
 function solve(times: (x: Float64Array) => Float64Array, diagonal: Float64Array, b: Float64Array, most: number): Float64Array {
   const n = b.length, x = new Float64Array(n), r = Float64Array.from(b), z = r.map((v, i) => v / diagonal[i]!), p = Float64Array.from(z);
@@ -104,14 +113,35 @@ export function polishMoves(s: Surface, share: ReadonlyMap<number, number>, wave
   });
   // the bending, evened: twice through (area + t * stiffness) h = area * h, never across a sharp edge
   const t = (wave / (2 * Math.PI)) ** 2;
-  const open = near.map((list, i) => (sharp[i] ? [] : list.filter(([j]) => !sharp[j])));
-  const diag = Float64Array.from(area, (a, i) => a + t * open[i]!.reduce((sum, [, w]) => sum + w, 0));
-  const smooth = (x: Float64Array): Float64Array => x.map((v, i) => { let y = area[i]! * v; for (const [j, w] of open[i]!) y += t * w * (v - x[j]!); return y; });
+  const open = flat(near.map((list, i) => (sharp[i] ? [] : list.filter(([j]) => !sharp[j]))));
+  const diag = Float64Array.from(area, (a, i) => a + t * open.sum(i));
+  // (the two products are worked a great many times: on flat lists, with no call for each row)
+  const smooth = (x: Float64Array): Float64Array => {
+    const out = new Float64Array(n), { start, to, w } = open;
+    for (let i = 0; i < n; i++) {
+      const v = x[i]!;
+      let y = area[i]! * v;
+      for (let e = start[i]!; e < start[i + 1]!; e++) y += t * w[e]! * (v - x[to[e]!]!);
+      out[i] = y;
+    }
+    return out;
+  };
   let even: Float64Array = bend;
   for (let k = 0; k < 2; k++) even = solve(smooth, diag, even.map((h, i) => area[i]! * h), 200);
   // the move along the facing that bends the surface that way; `drift` stops it wandering off
   const free = Uint8Array.from(context, (v, i) => (share.has(v) && !sharp[i] && !held(v) ? 1 : 0)), drift = 1 / ((2 * wave) / (2 * Math.PI)) ** 2;
-  const stiff = (x: Float64Array): Float64Array => x.map((v, i) => { if (!free[i]) return v; let y = drift * area[i]! * v; for (const [j, w] of near[i]!) y += w * (v - (free[j] ? x[j]! : 0)); return y; });
+  const round = flat(near);
+  const stiff = (x: Float64Array): Float64Array => {
+    const out = new Float64Array(n), { start, to, w } = round;
+    for (let i = 0; i < n; i++) {
+      const v = x[i]!;
+      if (!free[i]) { out[i] = v; continue; }
+      let y = drift * area[i]! * v;
+      for (let e = start[i]!; e < start[i + 1]!; e++) { const j = to[e]!; y += w[e]! * (v - (free[j] ? x[j]! : 0)); }
+      out[i] = y;
+    }
+    return out;
+  };
   const own = Float64Array.from(context, (_, i) => (free[i] ? drift * area[i]! + near[i]!.reduce((sum, [, w]) => sum + w, 0) : 1));
   const move = solve(stiff, own, Float64Array.from({ length: n }, (_, i) => (free[i] ? -area[i]! * (even[i]! - bend[i]!) : 0)), 400);
   return context.flatMap((v, i): [number, P3][] => {

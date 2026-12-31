@@ -114,3 +114,19 @@ Sharp PDFs made from page images. Identifiers at `https://archive.org/details/<i
 | Art Nouveau | M. P. Verneuil, *Étude de la plante*, 1903 | `gri_33125005959479` |
 
 Still open: Norse (no good carving book found), Japanese and Chinese woodcarving, Art Deco, Arts and Crafts.
+
+## Norse and Asian woodwork (2026-12-31)
+
+| Style | Book | Id (`https://archive.org/details/<id>`) |
+|---|---|---|
+| Norse | L. Dietrichson, *De norske stavkirker*, 1892 | `in.gov.ignca.20088` |
+| Norse | A. W. Brøgger, *The Oseberg Ship*, 1921 (short booklet) | `osebergship00brog` |
+| Scandinavian folk | *Peasant Art in Sweden, Lapland and Iceland*, 1910 | `peasantartinswed00holm` |
+| Japanese transoms | *Shinpen ranma hinagata*, 1852, vols 1 and 2 | `shinpenranmahinv1ochi`, `shinpenranmahinv2ochi` |
+| Japanese patterns | *Karakusa moyō hinagata*, 1884 | `karakusamoyoyhi00taki` |
+| Japanese houses | E. S. Morse, *Japanese Homes and Their Surroundings*, 1886 | `japanesehomesthe00morsuoft` |
+| Chinese temples | E. Boerschmann, *Die Baukunst und religiöse Kultur der Chinesen*, vol. 2, 1911-1914 | `diebaukunstundre02boer` |
+| Chinese architecture | E. Boerschmann, *Picturesque China*, 1923 (photographs) | `picturesquechina00boer` |
+| Chinese furniture | sale catalogue, 1920 (much text) | `chinesefurniture00ande` |
+
+Norse and Asian are no longer empty. D. S. Dye's *Grammar of Chinese Lattice* (1937) is lending-only on Internet Archive: not taken.
