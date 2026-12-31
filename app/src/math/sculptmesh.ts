@@ -831,7 +831,7 @@ function evenTriangles(m: SculptMesh, area: Set<number>, size: number, passes: n
 }
 
 /** How far round a point the Magic brush's patch looks, and the waves its Polish takes out, mm on a body about 108 across; a part thinner than `THIN` is read as a tube. */
-const MAGIC_REACH = 5, MAGIC_WAVE = 18, THIN = 16;
+const MAGIC_REACH = 5, MAGIC_WAVE = 18, THIN = 16, SOFTEN = 0.8, TOWARD = 0.4, SLIDE = 0.5;
 
 /**
  * The Magic brush: each corner of `share` is treated by what it is part of. A thin part (a handle) is laid on a tube (`tube.ts`); a thick one is drawn onto its smooth form and polished, both of which leave
@@ -866,7 +866,10 @@ function thickAt(m: SculptMesh, v: number): number {
   return t;
 }
 
-/** The thin part by the brush laid on a tube fitted to the piece of it there: each point slid to the middle of its neighbours and put back on the tube, so that they end evenly spread on a smooth surface. */
+/**
+ * The thin part by the brush eased toward a tube fitted to the piece of it there: each point goes a little of the way, to the middle of its neighbours and toward the tube, by as much as the strength says. So
+ * the roughness softens first and the form comes out touch by touch, evenly spread; brushing on brings it all the way.
+ */
 function layTube(m: SculptMesh, c: Point, radius: number, strength: number): void {
   const had = m.magicked!, u = had.u, thin = THIN * u;
   const away = (v: number): number => length(sub(pos(m, v), c));
@@ -897,20 +900,27 @@ function layTube(m: SculptMesh, c: Point, radius: number, strength: number): voi
     const round = neighbours(m, v), among = round.filter((o) => slim(o) > 0.5).length / round.length, k = among > 0.6 ? 1 : slim(v);
     if (k > 0 && at.r < 1.6 * across) on.set(v, k);
   }
-  for (let pass = 0; pass < 3; pass++) {
-    const moves: [number, Point][] = [];
-    for (const [v, part] of on) {
-      const k = Math.min(1, Math.max(0, (1 - away(v) / radius) * 2)) * Math.min(1, 2 * strength) * part;
-      if (k <= 0 || rim(m, v)) continue;
-      const p = pos(m, v), round = neighbours(m, v), mid: Point = [0, 0, 0];
-      for (const o of round) { const q = pos(m, o); for (let i = 0; i < 3; i++) mid[i]! += q[i]! / round.length; }
-      const slid: Point = [p[0] + 0.6 * (mid[0] - p[0]), p[1] + 0.6 * (mid[1] - p[1]), p[2] + 0.6 * (mid[2] - p[2])];
-      const at = line(slid), by = want(at) - at.r;
-      if (at.r < 1e-6 || Math.abs(by) > 0.6 * across) continue;
-      moves.push([v, [p[0] + k * (slid[0] + at.out[0] * by - p[0]), p[1] + k * (slid[1] + at.out[1] * by - p[1]), p[2] + k * (slid[2] + at.out[2] * by - p[2])]]);
-    }
-    for (const [v, to] of moves) { put(m, v, ...to); had.laid.add(v); }
+  // how far each point stands proud of the tube (in or out), read for all before any is moved
+  const proud = new Map<number, number>();
+  const stands = (v: number): number => {
+    let d = proud.get(v);
+    if (d === undefined) { const at = line(pos(m, v)); proud.set(v, (d = at.r - want(at))); }
+    return d;
+  };
+  const moves: [number, Point][] = [];
+  for (const [v, part] of on) {
+    const k = Math.min(1, Math.max(0, (1 - away(v) / radius) * 2)) * part * Math.min(1, strength);
+    if (k <= 0 || rim(m, v)) continue;
+    const p = pos(m, v), at = line(p), own = stands(v);
+    if (at.r < 1e-6 || Math.abs(own) > 0.6 * across) continue;
+    const round = neighbours(m, v), mid: Point = [0, 0, 0];
+    let level = 0;
+    for (const o of round) { const q = pos(m, o); for (let i = 0; i < 3; i++) mid[i]! += q[i]! / round.length; level += stands(o) / round.length; }
+    // (the roughness, a point against its neighbours, goes first and the form slowly; sliding is along the tube only, so that nothing is shrunk)
+    const by = -(SOFTEN * (own - level) + TOWARD * own), slide = sub(mid, p), out = dot(slide, at.out);
+    moves.push([v, [0, 1, 2].map((i) => p[i]! + k * (SLIDE * (slide[i]! - out * at.out[i]!) + by * at.out[i]!)) as Point]);
   }
+  for (const [v, to] of moves) { put(m, v, ...to); had.laid.add(v); }
 }
 
 /** The end of a magic stroke: where points were laid on a tube, the triangles are made even again, which takes out the slivers they were left in. */
