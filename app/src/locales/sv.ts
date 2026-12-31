@@ -7502,6 +7502,8 @@ export const SV: Record<string, string> = {
   "Edit this scan": "Redigera den här skanningen",
   "The panel was updated": "Panelen uppdaterades",
   "The model was updated": "Modellen uppdaterades",
+  "Your scans": "Dina skanningar",
+  "Remove for good?": "Ta bort för gott?",
   "Drag the corners to keep only the object.": "Dra i hörnen så att bara föremålet är kvar.",
   "Straighten": "Räta upp",
   "Quarter turn": "Vrid 90°",

@@ -7502,6 +7502,8 @@ export const VI: Record<string, string> = {
   "Edit this scan": "Sửa bản quét này",
   "The panel was updated": "Đã cập nhật tấm",
   "The model was updated": "Đã cập nhật mô hình",
+  "Your scans": "Bản quét của bạn",
+  "Remove for good?": "Xóa vĩnh viễn?",
   "Drag the corners to keep only the object.": "Kéo các góc để chỉ giữ lại vật thể.",
   "Straighten": "Chỉnh thẳng",
   "Quarter turn": "Xoay 90°",

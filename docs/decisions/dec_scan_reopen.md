@@ -20,7 +20,10 @@ The AI's choices: keeping the photo in the project (a shared project file then h
 
 Cross Impression (Views to 3D model) opens again the same way, with all its pictures (the overnight plan, the AI's work, not reviewed).
 
-Not covered: scans added before this; Sketch and Full Model; a list of scans apart from the file (`q_scan_unified`).
+**Your scans** (under the cards on the Scan Part screen): every Impression and Cross Impression that made a part is also kept in the browser (IndexedDB), apart from any project.
+Choosing one opens it; Done adds a part to whatever project is open. Removing asks once. The owner said scans are their own thing; the rest of this paragraph is the AI's.
+
+Not covered: scans added before this; Sketch and Full Model; keeping the list anywhere but this browser.
 
 ## Rationale
 

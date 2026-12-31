@@ -1,6 +1,6 @@
 // Setting the pictures up (`dec_scan_views`): a picture turned, what is kept of it, and where it stands in the world. Pure.
 import type { Shape } from "./cut.ts";
-import type { Which } from "../ui/viewspanel.ts";
+type Which = "front" | "side" | "back" | "other" | "top" | "bottom";
 
 /** What is kept of a turned picture, as shares of its width and height: left, top, right, bottom. */
 export type Crop = [number, number, number, number];

@@ -7502,6 +7502,8 @@ export const EN: readonly string[] = [
   "Edit this scan",
   "The panel was updated",
   "The model was updated",
+  "Your scans",
+  "Remove for good?",
   "Drag the corners to keep only the object.",
   "Straighten",
   "Quarter turn",

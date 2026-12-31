@@ -7502,6 +7502,8 @@ export const NL: Record<string, string> = {
   "Edit this scan": "Deze scan bewerken",
   "The panel was updated": "Het paneel is bijgewerkt",
   "The model was updated": "Het model is bijgewerkt",
+  "Your scans": "Je scans",
+  "Remove for good?": "Definitief verwijderen?",
   "Drag the corners to keep only the object.": "Sleep de hoeken om alleen het voorwerp te houden.",
   "Straighten": "Rechtzetten",
   "Quarter turn": "90° draaien",

@@ -22,6 +22,8 @@ Since `in_4046` the owner leans to scans being their own thing, not tied to a fi
 file is open. The AI agrees, with the added part keeping a copy of its pictures and settings so it can be edited where the list is not. Four looks
 for the start cards were tried; the start screen with the owner's own pictures is built (`dec_scan_menu`). The rest here is not decided.
 
+Built meanwhile (`dec_scan_reopen`): reopening from History and "Your scans" for Impression and Cross Impression, and Cross Impression's setup on planes.
+
 ## Rationale
 
 The three scans each have their own window, state and way out today.

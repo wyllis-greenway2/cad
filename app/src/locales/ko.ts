@@ -7502,6 +7502,8 @@ export const KO: Record<string, string> = {
   "Edit this scan": "이 스캔 편집",
   "The panel was updated": "패널을 업데이트했습니다",
   "The model was updated": "모델을 업데이트했습니다",
+  "Your scans": "내 스캔",
+  "Remove for good?": "완전히 삭제할까요?",
   "Drag the corners to keep only the object.": "모서리를 끌어 물체만 남기세요.",
   "Straighten": "기울기 보정",
   "Quarter turn": "90° 회전",
