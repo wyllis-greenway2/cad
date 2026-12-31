@@ -7512,4 +7512,6 @@ export const FI: Record<string, string> = {
   "Set up pictures": "Säädä kuvat",
   "Later sculpting may still show the old shape": "Myöhempi muotoilu voi yhä näyttää vanhan muodon",
   "This scan cannot be opened.": "Tätä skannausta ei voi avata.",
+  "Correct camera tilt": "Korjaa kameran kallistus",
+  "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Osa on väriltään lähellä alustaa. Kokeile aivan eriväristä arkkia.",
 };

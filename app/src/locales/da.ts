@@ -7512,4 +7512,6 @@ export const DA: Record<string, string> = {
   "Set up pictures": "Indstil billeder",
   "Later sculpting may still show the old shape": "Senere skulptering viser måske stadig den gamle form",
   "This scan cannot be opened.": "Denne scanning kan ikke åbnes.",
+  "Correct camera tilt": "Ret kameraets hældning",
+  "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Emnet har næsten samme farve som underlaget. Prøv et ark i en helt anden farve.",
 };

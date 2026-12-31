@@ -7512,4 +7512,6 @@ export const TR: Record<string, string> = {
   "Set up pictures": "Resimleri ayarla",
   "Later sculpting may still show the old shape": "Sonraki heykel işlemi hâlâ eski şekli gösterebilir",
   "This scan cannot be opened.": "Bu tarama açılamıyor.",
+  "Correct camera tilt": "Kamera eğimini düzelt",
+  "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Parçanın rengi zemine yakın. Çok farklı renkte bir kâğıt deneyin.",
 };

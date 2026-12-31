@@ -7512,4 +7512,6 @@ export const KO: Record<string, string> = {
   "Set up pictures": "사진 설정",
   "Later sculpting may still show the old shape": "이후의 조각은 이전 모양으로 남을 수 있습니다",
   "This scan cannot be opened.": "이 스캔을 열 수 없습니다.",
+  "Correct camera tilt": "카메라 기울기 보정",
+  "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "부품과 바닥의 색이 비슷합니다. 색이 많이 다른 종이를 써 보세요.",
 };

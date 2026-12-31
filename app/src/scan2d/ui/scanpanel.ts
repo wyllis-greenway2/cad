@@ -13,8 +13,8 @@ export interface ScanRepeat { copies: { box: ScanBox; used: boolean }[]; combine
 export type ScanBox = [number, number, number, number];
 /** A found pattern as the screen lists it: how much of the picture bears it out, and whether it is used. */
 export interface PatternSeen { kind: "repeat" | "mirror" | "turn"; axis: string; order: number; share: number; on: boolean }
-export interface ScanSays { choose(): void; as(what: ScanAs): void; cleanup(level: number): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void; /** look for what repeats and mirrors */ find(): void; pattern(i: number, on: boolean): void; perfect(value: number): void; strict(value: number): void }
-export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null; /** null: not looked for */ patterns: PatternSeen[] | null; perfect: number; strict: number }
+export interface ScanSays { choose(): void; as(what: ScanAs): void; cleanup(level: number): void; /** take the camera's slant out, or leave it */ tilt(on: boolean): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void; /** look for what repeats and mirrors */ find(): void; pattern(i: number, on: boolean): void; perfect(value: number): void; strict(value: number): void }
+export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null; /** null: not looked for */ patterns: PatternSeen[] | null; perfect: number; strict: number; /** null: no slant was found; else whether it is taken out */ tilt: boolean | null }
 
 export function createScanPanel(host: HTMLElement, steps: readonly string[], say: ScanSays) {
   const veil = document.createElement("div");
@@ -34,6 +34,12 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const dialRow = panelRow(t("Cleanup"), dial);
   dial.addEventListener("input", () => { dialRow.hint.textContent = t(steps[Number(dial.value)]!); });
   dial.addEventListener("change", () => say.cleanup(Number(dial.value)));
+  const slant = document.createElement("label"), level = document.createElement("input"), slantSays = document.createElement("span");
+  slant.style.cssText = `display:flex;gap:${SPACE.loose};align-items:center;cursor:pointer`;
+  level.type = "checkbox";
+  level.addEventListener("change", () => say.tilt(level.checked));
+  slantSays.textContent = t("Correct camera tilt");
+  slant.append(level, slantSays);
   const kind = choiceSelect(() => say.as(kind.value as ScanAs));
   const kindRow = panelRow(t("Scan as"), kind);
   const detail = document.createElement("input");
@@ -128,7 +134,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
   const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Make sketch", click: () => say.make(width.value) });
-  card.append(panelTitle(t("Scan to Sketch")), note, choose, kindRow.el, areaPick, areaAll, dialRow.el, find, list, none, perfect.el, strict.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
+  card.append(panelTitle(t("Scan to Sketch")), note, choose, kindRow.el, areaPick, areaAll, dialRow.el, slant, find, list, none, perfect.el, strict.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
 
   // while the screen is open its keys and pointers are its own: nothing reaches the model
   const onKey = (e: KeyboardEvent): void => {
@@ -150,6 +156,8 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     areaAll.style.display = v.picture && v.area ? "block" : "none";
     dialRow.el.style.display = ready && !art ? "block" : "none";
     const repeat = v.as === "repeat";
+    slant.style.display = v.tilt !== null ? "flex" : "none";
+    level.checked = !!v.tilt;
     detailRow.el.style.display = v.picture && art && !filled && !repeat ? "block" : "none";
     detailRow.hint.textContent = ready ? String(v.lines.length) : "";
     darkRow.el.style.display = v.picture && (filled || (repeat && !!v.repeat)) ? "block" : "none";

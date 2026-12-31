@@ -7512,4 +7512,6 @@ export const PL: Record<string, string> = {
   "Set up pictures": "Ustaw zdjęcia",
   "Later sculpting may still show the old shape": "Późniejsze rzeźbienie może nadal pokazywać stary kształt",
   "This scan cannot be opened.": "Nie można otworzyć tego skanu.",
+  "Correct camera tilt": "Koryguj pochylenie aparatu",
+  "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Część ma kolor podobny do podłoża. Spróbuj kartki w zupełnie innym kolorze.",
 };

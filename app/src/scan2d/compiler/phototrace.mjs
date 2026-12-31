@@ -78,7 +78,33 @@ function between(a, sa, b, sb, r) {
   return [(u * nb[1] - v * na[1]) / det, (na[0] * v - nb[0] * u) / det];
 }
 
-const ORDER = ["straight", "square", "circle", "equal", "concentric", "place", "tangent"];
+/** Sides that are not square: at a half or a third of a right angle if they all but are, else parallel or square to each other. */
+function aimLines(lines, tryIt) {
+  const size = (pr) => hyp(pr.pts[pr.pts.length - 1][0] - pr.pts[0][0], pr.pts[pr.pts.length - 1][1] - pr.pts[0][1]);
+  const slant = lines.filter(([, pr]) => Math.abs(offSquare(pr.dir)) > 1e-9).map(([id, pr]) => ({ id, len: size(pr), angle: ((Math.atan2(pr.dir[1], pr.dir[0]) % Math.PI) + Math.PI) % Math.PI })).sort((a, b) => b.len - a.len);
+  const apart = (a, b, period) => Math.abs(((a - b) % period + period * 1.5) % period - period / 2);
+  const done = new Set();
+  for (const step of [Math.PI / 4, Math.PI / 6]) for (const item of slant) {
+    if (done.has(item.id)) continue;
+    const to = Math.round(item.angle / step) * step;
+    if (apart(item.angle, to, Math.PI) < 0.03 && tryIt({ type: "aim", ids: [item.id], angle: to, label: "a side at a round angle" }, "position")) done.add(item.id); // i18n:ok a change's own note, not shown in the app
+  }
+  for (const lead of slant) {
+    if (done.has(lead.id)) continue;
+    const group = slant.filter((o) => !done.has(o.id) && apart(o.angle, lead.angle, Math.PI / 2) < 0.06);
+    if (group.length < 2) continue;
+    // the mean turn from the longest, each side counting by the square of its length
+    let sum = 0, weight = 0;
+    for (const o of group) { const d = ((o.angle - lead.angle) % (Math.PI / 2) + Math.PI * 0.75) % (Math.PI / 2) - Math.PI / 4; sum += d * o.len ** 2; weight += o.len ** 2; }
+    const base = lead.angle + sum / weight;
+    for (const o of group) {
+      const quarter = Math.round((o.angle - base) / (Math.PI / 2));
+      if (tryIt({ type: "aim", ids: [o.id], angle: base + quarter * Math.PI / 2, label: "sides parallel or square to each other" }, "position")) done.add(o.id); // i18n:ok a change's own note, not shown in the app
+    }
+  }
+}
+
+const ORDER = ["straight", "square", "aim", "collinear", "circle", "equal", "concentric", "place", "tangent"];
 /** The changes the person asked for, laid over a copy of what was measured. */
 function apply(shapes, ops) {
   const S = deep(shapes), at = byId(S), all = ops.flatMap((op) => op.parts || [op]); // one change may have parts: a corner is a size and two smooth joins
@@ -98,6 +124,17 @@ function apply(shapes, ops) {
       if (pr.k !== "line") continue;
       const t = Math.atan2(pr.dir[1], pr.dir[0]) + offSquare(pr.dir);
       pr.dir = [Math.round(Math.cos(t)), Math.round(Math.sin(t))];
+    }
+    if (type === "aim") for (const pr of picked) {
+      if (pr.k !== "line") continue;
+      const u = [Math.cos(op.angle), Math.sin(op.angle)], way = dot(u, pr.dir) < 0 ? -1 : 1;
+      pr.dir = [u[0] * way, u[1] * way];
+    }
+    if (type === "collinear" && picked.length > 1) {
+      // one line: the offset across it the longer pieces say most
+      const n = normal(picked[0].dir), weight = picked.map((pr) => pr.pts.length);
+      const off = picked.reduce((t, pr, k) => t + dot(n, pr.at) * weight[k], 0) / weight.reduce((t, v) => t + v, 0);
+      for (const pr of picked) { const move = off - dot(n, pr.at); pr.at = [pr.at[0] + n[0] * move, pr.at[1] + n[1] * move]; }
     }
     if (type === "circle" && round.length > 1) {
       const pts = round.flatMap((pr) => pr.pts), fit = fitCircle(pts, 0, pts.length - 1);
@@ -249,8 +286,10 @@ function tracedLoops(shapes) {
 }
 
 /** How far a drawing strays from the traced edge, both ways. Past `limit` the answer is only that it is past. */
-function offTrace(shapes, pieces, limit = Infinity) {
-  const { loops, boxes } = tracedLoops(shapes), lines = pieces.map((e) => sample(e)), drawn = runs(lines);
+function offTrace(shapes, pieces, limit = Infinity, only = null) {
+  let { loops, boxes } = tracedLoops(shapes);
+  if (only) { loops = loops.filter((_, l) => only.has(String(l))); boxes = runs(loops); }
+  const lines = pieces.map((e) => sample(e)), drawn = runs(lines);
   let worst = 0;
   for (const l of loops) for (let i = 0; i < l.length; i += 2) {
     worst = Math.max(worst, nearest(l[i], drawn, worst));
@@ -272,11 +311,21 @@ function snap(shapes, tol, allow, released = new Set()) {
   const plain = build(shapes, [], tol), base = offTrace(shapes, plain), kept = [];
   let drawn = plain;
   const free = (id) => !released.has(id);
+  // Only the loops a change touches are measured again: the others are as they were.
+  const touched = (op) => {
+    const ids = [...(op.ids || []), ...(op.pairs || []).flat(), ...Object.keys(op.to || {}), ...(op.parts || []).flatMap((q) => [...(q.ids || []), ...(q.pairs || []).flat()])];
+    return new Set(ids.map((id) => id.split(":")[0]));
+  };
+  const onLoops = (pieces, loops) => pieces.filter((e) => loops.has(e.ids[0].split(":")[0]));
+  const within = (next, op, limit) => {
+    const loops = touched(op);
+    return offTrace(shapes, onLoops(next, loops), limit, loops) <= limit;
+  };
   const tryIt = (op, layer) => {
     if (!(allow[layer] > 0)) return false;
     const next = build(shapes, [...kept, op], tol);
-    if (offTrace(shapes, next, base + allow[layer]) > base + allow[layer]) return false;
-    const moves = deviation(drawn, next);
+    if (!within(next, op, base + allow[layer])) return false;
+    const loops = touched(op), moves = deviation(onLoops(drawn, loops), onLoops(next, loops));
     if (moves > 1e-6) { kept.push({ ...op, layer, moves }); drawn = next; }
     return true;
   };
@@ -309,8 +358,18 @@ function snap(shapes, tol, allow, released = new Set()) {
 
   // Position, first part: sides square, since corners and insets are measured from them.
   for (const [id, pr] of [...now()]) {
-    if (!free(id) || pr.k !== "line" || Math.abs(offSquare(pr.dir)) < 1e-9 || Math.abs(offSquare(pr.dir)) > 0.12) continue;
+    if (!free(id) || pr.k !== "line" || Math.abs(offSquare(pr.dir)) < 1e-9 || Math.abs(offSquare(pr.dir)) > 0.09) continue;
     tryIt({ type: "square", ids: [id], label: "a side is square" }, "position"); // i18n:ok a change's own note, not shown in the app
+  }
+  aimLines([...now()].filter(([id, pr]) => free(id) && pr.k === "line"), tryIt);
+  // sides on one line are one line
+  const straight = [...now()].filter(([id, pr]) => free(id) && pr.k === "line"), taken = new Set();
+  const loopOf = (id) => where(id)[0];
+  for (const [id, pr] of straight) {
+    if (taken.has(id)) continue;
+    const n = normal(pr.dir);
+    const same = straight.filter(([other, o]) => !taken.has(other) && loopOf(other) === loopOf(id) && Math.abs(dot(o.dir, n)) < 1e-6 && Math.abs(dot(n, o.at) - dot(n, pr.at)) <= tol + allow.position);
+    if (same.length > 1 && tryIt({ type: "collinear", ids: same.map(([i]) => i), label: "sides on one line" }, "position")) for (const [i] of same) taken.add(i); // i18n:ok a change's own note, not shown in the app
   }
 
   // Size: corner rounds (and stubs cut across a corner) between two straight sides, then holes and bores.
@@ -333,8 +392,8 @@ function snap(shapes, tol, allow, released = new Set()) {
     const lead = side[0], others = [...side.slice(1).sort((a, b) => Math.abs(a[1].r - lead[1].r) - Math.abs(b[1].r - lead[1].r)), ...corners.filter(([, pr]) => pr.k === "line")];
     let group = [lead[0]], best = null;
     for (const [id] of others) {
-      const ids = [...group, id], next = build(shapes, [...kept, cornerOp(ids)], tol);
-      if (offTrace(shapes, next, base + allow.size) <= base + allow.size) { group = ids; best = cornerOp(ids); }
+      const ids = [...group, id], op = cornerOp(ids), next = build(shapes, [...kept, op], tol);
+      if (within(next, op, base + allow.size)) { group = ids; best = cornerOp(ids); }
     }
     if (best) tryIt(best, "size");
   }
@@ -345,7 +404,7 @@ function snap(shapes, tol, allow, released = new Set()) {
     const close = () => { if (new Set(group.map(([id]) => circled.get(id) || id)).size > 1) tryIt({ type: "equal", ids: group.map(([id]) => id), label: `${group.length} radii equal (${group[0][1].toFixed(2)} to ${group[group.length - 1][1].toFixed(2)} mm)` }, "size"); }; // i18n:ok a change's own note, not shown in the app
     for (const item of side) {
       const ids = [...group, item].map(([id]) => id);
-      const fits = !group.length || (item[1] - group[0][1] <= 0.15 * item[1] && offTrace(shapes, build(shapes, [...kept, { type: "equal", ids }], tol), base + allow.size) <= base + allow.size);
+      const fits = !group.length || (item[1] - group[0][1] <= 0.15 * item[1] && within(build(shapes, [...kept, { type: "equal", ids }], tol), { ids }, base + allow.size));
       if (!fits) { close(); group = []; }
       group.push(item);
     }
@@ -434,7 +493,7 @@ function run({ data, w, h, click = null, widthMm, thrFactor = 1, tolPx = 2, tilt
     const [x, y] = rot(p, angle), at = [x / k / k0 + x0, y1 - y / k / k0];
     return view ? view.from(at) : at;
   };
-  return { shapes, pieces: build(shapes, [], tol * k), loops: found, toPhoto, tilted: !!view, tol: tol * k };
+  return { shapes, pieces: build(shapes, [], tol * k), loops: found, toPhoto, tilted: !!view, faint: found.ragged > 0.18, tol: tol * k };
 }
 
 export { run, build, snap, reach, sample, deviation };

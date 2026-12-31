@@ -234,10 +234,10 @@ export const inPoly = (pt, poly) => {
 };
 
 /** The part's outline and its holes: the loop round `click`, or the largest. */
-function pickPart(loops, frame, click) {
-  const all = loops.map((p) => ({ p, a: Math.abs(area(p)) })).filter((l) => l.a >= frame * 0.00004);
-  // a small loop is a hole only if it is round or compact; specks of glare and grain are ragged
-  const big = all.filter((l) => l.a >= frame * 0.0006 || 4 * Math.PI * l.a / length(l.p) ** 2 > 0.6);
+function pickPart(loops, frame, click, through) {
+  const all = loops.map((p) => ({ p, a: Math.abs(area(p)) })).filter((l) => l.a >= 28);
+  // a small loop is a hole if it is round or compact, or shows the background through it; specks of glare and grain do neither
+  const big = all.filter((l) => l.a >= frame * 0.0006 || 4 * Math.PI * l.a / length(l.p) ** 2 > 0.6 || (l.a >= 40 && through(l.p)));
   for (const l of big) l.parents = big.filter((o) => o !== l && o.a > l.a && inPoly(l.p[0], o.p));
   const solids = big.filter((l) => l.parents.length % 2 === 0 && l.a >= frame * 0.0006);
   let outer = click && solids.filter((l) => inPoly(click, l.p)).sort((a, b) => a.a - b.a)[0];
@@ -287,7 +287,7 @@ function sharpen(loop, grad, w, h) {
 
 /** The loops of the part in a photo (outline first), photo pixels; null when nothing stands out from the background. */
 export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
-  const fine = planesOf(data, w, h, 1), soft = planesOf(data, w, h, 3);
+  const fine = planesOf(data, w, h, 1), soft = planesOf(data, w, h, 2);
   const model = background(soft, w, h);
   const d = unlike(soft, w, h, model);
   const thr = Math.max(4, otsu(d) * factor);
@@ -299,7 +299,19 @@ export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
     const mask = guess.slice();
     for (let x = 0; x < w; x++) mask[x] = mask[w + x] = mask[(h - 1) * w + x] = mask[(h - 2) * w + x] = 0;
     for (let y = 0; y < h; y++) mask[y * w] = mask[y * w + 1] = mask[y * w + w - 1] = mask[y * w + w - 2] = 0;
-    const loops = pickPart(contours(mask, w, h), w * h, click);
+    // (the background shows through: the middle of what a loop holds is like the background)
+    const through = (loop) => {
+      let sum = 0, n = 0;
+      const ys = loop.map((v) => v[1]);
+      for (let y = Math.ceil(Math.min(...ys)); y <= Math.floor(Math.max(...ys)); y++) {
+        const cuts = [];
+        for (let i = 0; i < loop.length; i++) { const a = loop[i], b = loop[(i + 1) % loop.length]; if ((a[1] > y) !== (b[1] > y)) cuts.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
+        cuts.sort((a, b) => a - b);
+        for (let k = 0; k + 1 < cuts.length; k += 2) for (let x = Math.ceil(cuts[k] + 1); x <= cuts[k + 1] - 1; x++) { sum += Math.min(d[y * w + x], thr * 3); n++; }
+      }
+      return n > 3 && sum / n < thr * 0.6;
+    };
+    const loops = pickPart(contours(mask, w, h), w * h, click, through);
     return loops && loops.map((l) => sharpen(l, grad, w, h));
   };
   // Several readings of which pixels are the part; the one whose edge lies best on edges in the picture is taken.
@@ -307,15 +319,16 @@ export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
   const lit = unshadow(first, soft, model, w, h);
   const tries = [[plain, 1]];
   if (lit) tries.push([outline(settle(lit, d, thr, grad, w, h, reach)), 1.08]);
-  let best = null, score = -1;
+  let best = null, score = -1, worst = 0;
   const size = (loops) => Math.abs(area(loops[0]));
   for (const [loops, need] of tries) {
     if (!loops) continue;
-    const s = onEdge(loops, grad, w, h);
+    const { score: s, ragged } = onEdge(loops, grad, w, h);
     if (best && plain && loops !== plain && (size(loops) < 0.7 * size(plain) || size(loops) > 3 * size(plain))) continue;
-    if (s > score * need) { best = loops; score = s; }
+    if (s > score * need) { best = loops; score = s; worst = ragged; }
   }
-  return best;
+  // an edge that wanders is one the picture hardly shows: the part is nearly the colour of what it lies on
+  return best && Object.assign(best, { ragged: worst });
 }
 
 /** How well a set of loops lies on edges: the middle strength under them, less for a ragged run. */
@@ -335,5 +348,5 @@ function onEdge(loops, grad, w, h) {
   }
   v.sort((a, b) => a - b);
   const mean = (v[v.length >> 2] + v[v.length >> 1] + v[v.length >> 3]) / 3; // the weaker stretches tell the readings apart
-  return mean * (1 - ragged / all) ** 3;
+  return { score: mean * (1 - ragged / all) ** 3, ragged: ragged / all };
 }

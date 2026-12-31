@@ -7,15 +7,15 @@ type V = [number, number];
 /** The width the trace is worked in; the sketch is scaled to the width typed. */
 const TRACE_MM = 100;
 
-export interface ScanResult { pieces: ScanPiece[]; /** each piece as points on the photo, to draw over it */ lines: V[][]; level: number }
+export interface ScanResult { pieces: ScanPiece[]; /** each piece as points on the photo, to draw over it */ lines: V[][]; level: number; /** a slanted view was found and taken out */ tilted: boolean; /** the part is hardly told from what it lies on */ faint: boolean }
 
-export function tracePhoto(photo: { data: Uint8ClampedArray; w: number; h: number }): Traced | null {
-  return T.run({ data: photo.data, w: photo.w, h: photo.h, widthMm: TRACE_MM });
+export function tracePhoto(photo: { data: Uint8ClampedArray; w: number; h: number }, tilt = true): Traced | null {
+  return T.run({ data: photo.data, w: photo.w, h: photo.h, widthMm: TRACE_MM, tilt });
 }
 
 export function cleanUp(traced: Traced, level: number): ScanResult {
   const reach = T.reach(level, traced.tol);
   const ops = level ? T.snap(traced.shapes, traced.tol, { shape: reach, size: reach, position: reach }) : [];
   const pieces = T.build(traced.shapes, ops, traced.tol);
-  return { pieces, lines: pieces.map((p) => T.sample(p).map(traced.toPhoto)), level };
+  return { pieces, lines: pieces.map((p) => T.sample(p).map(traced.toPhoto)), level, tilted: traced.tilted, faint: traced.faint };
 }

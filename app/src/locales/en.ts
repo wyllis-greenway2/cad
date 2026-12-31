@@ -7512,4 +7512,6 @@ export const EN: readonly string[] = [
   "Set up pictures",
   "Later sculpting may still show the old shape",
   "This scan cannot be opened.",
+  "Correct camera tilt",
+  "The part is close in colour to what it lies on. Try a sheet of a very different colour.",
 ];

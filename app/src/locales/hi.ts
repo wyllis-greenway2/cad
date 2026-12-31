@@ -7512,4 +7512,6 @@ export const HI: Record<string, string> = {
   "Set up pictures": "चित्र सेट करें",
   "Later sculpting may still show the old shape": "बाद की स्कल्प्टिंग में अब भी पुराना आकार दिख सकता है",
   "This scan cannot be opened.": "यह स्कैन नहीं खुल सकता।",
+  "Correct camera tilt": "कैमरे का झुकाव ठीक करें",
+  "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "पुर्ज़े का रंग नीचे की सतह जैसा है। बहुत अलग रंग का कागज़ आज़माएँ।",
 };
