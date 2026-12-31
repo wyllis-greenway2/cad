@@ -33,7 +33,7 @@ const BLEND = 0.75, DEEPER = 1;
 const SEW = 2.5;
 // where the sheets empty a line of sight of the front picture's outline, how much of it is given back (mm), and how small a patch of such
 // lines is left alone (cells either way: a single row would come back as a stray rod)
-const GIVEN = 5, PATCH = 2;
+const GIVEN = 5, PATCH = 5;
 // rounds of smoothing along the seams between sheets
 const SEAM_ROUNDS = 10;
 /** the rounding of a part that is not turned, unless the person says */

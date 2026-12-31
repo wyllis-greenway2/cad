@@ -13560,6 +13560,6 @@ measured: a third (top) picture and settings variants. The benchmark scripts are
 
 ## Handoff 3648 — 2026-12-31
 
-Gave back the front outline where the sheets emptied it (`giveBack`): 50-part mean 9.7 to 9.4 mm; with a true top picture 8.0. Typecheck
+Gave back the front outline where the sheets emptied it (`giveBack`): 50-part mean 9.7 to 9.5 mm; with a true top picture about 8. Typecheck
 passes; no tests run; neither fix has been looked at by a person in the app. Next candidates: ask for a top picture in setup; round a turned
 body with a handle as a turned body plus a handle; unseen-part ambiguity (ghost legs) needs more pictures.
