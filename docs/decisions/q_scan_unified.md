@@ -24,6 +24,16 @@ for the start cards were tried; the start screen with the owner's own pictures i
 
 Built meanwhile (`dec_scan_reopen`): reopening from History and "Your scans" for Impression and Cross Impression, and Cross Impression's setup on planes.
 
+**The owner's direction (`in_4121`):** one flow for all four: one upload-or-take control (drag and drop and webcam on a desktop, camera or
+gallery on a phone) that becomes "change" once filled; pictures stand in the world on ZX (the views and video ways may differ); the model is
+made in a project of its own, the open one kept; set up, create, the world's loading notice, then adjust before closing; cleanup on by
+default over raw data that can still be chosen; undo for each stroke and knob change; an icon on the part reopens its scan, as gears do.
+
+The AI's suggestions on it, **not approved**: on a phone two buttons, Take photo first, through the phone's own camera (sharper than a
+picture taken inside a web page); after Done, a way to add the part to the project that was open; one Cleanup control whose first position is
+Raw; hand edits laid back over the cleanup when a knob changes; undo step by step while the menu is open and one history step after it;
+reopening replaces the part in place and later steps are replayed; video gets a file upload beside the camera.
+
 ## Rationale
 
 The three scans each have their own window, state and way out today.

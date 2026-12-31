@@ -13545,3 +13545,7 @@ pass. The stretch was tried on the sphinx's data in Node; **the window itself ha
 ## Handoff 3645 — 2026-12-31
 
 `in_4120`: Part outline can be told there is an A4 or Letter sheet under the part (`scan2d/compiler/sheet.ts`): the photo is laid flat by its corners and the length is measured. Details and the AI's unasked choices in `dec_scan_part`. Authorised checks only: `prototypes/scan-bench/sheet.py`, the scan screen in a headless browser, typecheck, check_docs, check_i18n, check_words. **Not tried on a photo of real paper; the full tests were not run.** On branch `claude/happy-cerf-2ly2cw`, not yet on the main line.
+
+## Handoff 3646 — 2026-12-31
+
+`in_4121`: the owner asks for one flow across the scanners. Discussed only; recorded in `q_scan_unified` with the AI's unapproved suggestions, no app change. Seen while reading: a file dropped on the Image to sketch screen opens the model import instead (`main.ts`, the drop listener has no scan2d branch); not fixed. The main line was merged into `claude/happy-cerf-2ly2cw` (typecheck, check_docs, check_i18n); the sheet-of-paper work is still not on the main line.
