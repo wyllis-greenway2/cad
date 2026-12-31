@@ -3,9 +3,9 @@ import { typedLength, lengthTypedText, unitName } from "../shared/units.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { readPhoto, cropPhoto, type Photo } from "../platform/photo.ts";
 import type { Session } from "../interaction/session.ts";
-import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
-import { run as runCommand, scene as sceneOf } from "../interaction/session.ts";
-import { packScan, unpackScan, bytesOfDataUrl } from "./compiler/saved.ts";
+import { scene as sceneOf } from "../interaction/session.ts";
+import { putScan } from "../interaction/scanstep.ts";
+import { packScan, unpackScan, bytesOfDataUrl } from "../compiler/scansaved.ts";
 import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels, type Relief } from "./compiler/relief.ts";
 import { cornered, TRIANGLES, type Fine, type Work } from "./compiler/build.ts";
 import { createPanelThread } from "./thread.ts";
@@ -746,25 +746,11 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (redoing && sharpening()) return show("Sharpening the detail");
     await building;
     if (!kept.mesh) return;
-    const session = host.session(), made = await importAny(session, "panel.stl", stlOf(kept.mesh), { ...IMPORT_DEFAULTS, units: "mm", place: "file", repair: false, as: "mesh" });
-    const step = made.ok ? sceneOf(made.session).steps.at(-1) : undefined;
-    if (!made.ok || !step) return show("The panel could not be added to the model.");
-    const steps = sceneOf(session).steps, at = steps.findIndex((s) => s.id === redoing), old = steps[at];
+    const put = await putScan(host.session(), redoing, { stl: stlOf(kept.mesh), label: "Impression", scan: written() });
     // (a change the model does not take leaves the panel open, so nothing is lost)
-    const refused = "The panel could not be added to the model.";
-    if (!old) {
-      const done = runCommand(session, { type: "addStep", step: { ...step, params: { ...step.params, label: "Impression", scan: written() } } });
-      if (done.history === session.history) return show(refused);
-      cancel();
-      return host.made({ ...done, message: "Panel added to the model" });
-    }
-    // (the mesh and the scan are replaced; what was set for the step since, its name and its place, stays. What belonged to the old mesh alone goes)
-    const { data: _d, orig: _o, restore: _r, off: _f, strict: _s, scan: _c, ...stays } = old.params;
-    const done = runCommand(session, { type: "setStepParams", id: old.id, replace: true, params: { ...step.params, ...stays, scan: written() } }, { watchAll: true });
-    if (done.history === session.history) return show(refused);
-    const after = steps.slice(at + 1).some((s) => s.type === "sculpt" || s.type === "carve" || s.type === "cage" || s.type === "deform");
+    if (!put) return show("The panel could not be added to the model.");
     cancel();
-    host.made({ ...done, message: after ? "Later sculpting may still show the old shape" : "The panel was updated" });
+    host.made({ ...put.session, message: !put.replaced ? "Panel added to the model" : put.sculpted ? "Later sculpting may still show the old shape" : "The panel was updated" });
   }
   /** The scan kept in a step, put back as it was when its panel was added. */
   async function edit(stepId: string): Promise<void> {

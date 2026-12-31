@@ -13,7 +13,9 @@ one door that guesses from what it is given, so that each can set expectations a
 
 The AI's choices, not reviewed: the name (the pattern of the other rows); front and side asked for, the rest optional (all six since the person asked); the cut-out by
 background colour with a slider under each picture; views matched by height, with no matching points; the cross-section rounded by a dial;
-surface detail from Scan to Impression's depth model; 200 mm high to start; "Done" adds a mesh body of up to 200,000 triangles.
+surface detail from Scan to Impression's depth model; 200 mm high to start; "Done" adds a mesh body of up to 80,000 triangles.
+
+Changed since, the AI's choices, not reviewed: the depth reading also cuts the object out where colour fails, and shapes the surface in depth, tied to the other views' outlines.
 
 ## Rationale
 

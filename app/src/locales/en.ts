@@ -7500,6 +7500,7 @@ export const EN: readonly string[] = [
   "Full Model",
   "Edit this scan",
   "The panel was updated",
+  "The model was updated",
   "Later sculpting may still show the old shape",
   "This scan cannot be opened.",
 ];

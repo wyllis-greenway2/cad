@@ -7500,6 +7500,7 @@ export const FR: Record<string, string> = {
   "Full Model": "Modèle complet",
   "Edit this scan": "Modifier ce scan",
   "The panel was updated": "Le panneau a été mis à jour",
+  "The model was updated": "Le modèle a été mis à jour",
   "Later sculpting may still show the old shape": "La sculpture ultérieure peut encore montrer l'ancienne forme",
   "This scan cannot be opened.": "Impossible d'ouvrir ce scan.",
 };

@@ -1,4 +1,4 @@
-// A scan written down inside the step it made (`dec_scan_reopen`): the photo and every setting, as one text, so the panel can be opened again. Typed arrays are kept as base64. Pure.
+// A scan written down inside the step it made (`dec_scan_reopen`): the photos and every setting, as one text, so the scan can be opened again. Typed arrays are kept as base64. Pure.
 
 const KINDS = { Float32Array, Float64Array, Int32Array, Uint32Array, Int16Array, Uint16Array, Int8Array, Uint8Array, Uint8ClampedArray };
 type Typed = InstanceType<(typeof KINDS)[keyof typeof KINDS]>;
@@ -19,6 +19,9 @@ export function packScan(work: object): string {
     return { typed: a.constructor.name, data: base64(new Uint8Array(a.buffer, a.byteOffset, a.byteLength)) };
   });
 }
+
+/** Which scan wrote the text: each but Impression, the first, says so at its head. */
+export const scanMethod = (text: string): "views" | "three" => (text.startsWith('{"v":1,"method":"views"') ? "views" : "three");
 
 /** What `packScan` wrote; null: the text cannot be read. */
 export function unpackScan<T>(text: string): T | null {

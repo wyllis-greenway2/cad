@@ -7500,6 +7500,7 @@ export const CS: Record<string, string> = {
   "Full Model": "Úplný model",
   "Edit this scan": "Upravit tento sken",
   "The panel was updated": "Panel byl aktualizován",
+  "The model was updated": "Model byl aktualizován",
   "Later sculpting may still show the old shape": "Pozdější modelování může stále ukazovat starý tvar",
   "This scan cannot be opened.": "Tento sken nelze otevřít.",
 };

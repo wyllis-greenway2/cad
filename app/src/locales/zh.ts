@@ -7500,6 +7500,7 @@ export const ZH: Record<string, string> = {
   "Full Model": "完整模型",
   "Edit this scan": "编辑此扫描",
   "The panel was updated": "面板已更新",
+  "The model was updated": "模型已更新",
   "Later sculpting may still show the old shape": "之后的雕刻可能仍显示旧形状",
   "This scan cannot be opened.": "无法打开此扫描。",
 };
