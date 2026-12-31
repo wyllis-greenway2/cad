@@ -7528,4 +7528,6 @@ export const ZH: Record<string, string> = {
   "Make round": "整圆",
   "Show raw": "显示原始",
   "Colour what was changed": "给改动处上色",
+  "Line up pictures": "对齐图片",
+  "Drag each line to the same feature in both pictures.": "将每条线在两张图片上拖到同一部位。",
 };

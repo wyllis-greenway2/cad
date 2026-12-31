@@ -33,6 +33,7 @@ no picture says is carried on from round about and smoothed. A turned part (lath
 set up only a quick depth reading is made (to cut the object out); the sharp one waits for **Make 3D**.
 
 ## Setting up
+**Line up pictures** sets the front and side level where they do not show the same total height: drag each line to the same feature in both.
 A picture added stands in the world on its plane (front and back upright on XZ, the sides on YZ, top and bottom flat on XY), and the view faces it.
 Its corners are dragged to keep only the object; **Straighten** and **Quarter turn** turn it (turning lets the crop go back to the whole picture).
 No model is made until **Make 3D**; after that every change shows at once, and **Set up pictures** goes back.

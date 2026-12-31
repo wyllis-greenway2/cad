@@ -7528,4 +7528,6 @@ export const JA: Record<string, string> = {
   "Make round": "丸くする",
   "Show raw": "元データを表示",
   "Colour what was changed": "変わった所に色を付ける",
+  "Line up pictures": "画像の位置を合わせる",
+  "Drag each line to the same feature in both pictures.": "各線を両方の画像の同じ部分にドラッグします。",
 };

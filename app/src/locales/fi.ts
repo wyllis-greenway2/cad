@@ -7528,4 +7528,6 @@ export const FI: Record<string, string> = {
   "Make round": "Tee pyöreäksi",
   "Show raw": "Näytä raaka",
   "Colour what was changed": "Väritä muutetut",
+  "Line up pictures": "Kohdista kuvat",
+  "Drag each line to the same feature in both pictures.": "Vedä jokainen viiva samaan kohtaan molemmissa kuvissa.",
 };

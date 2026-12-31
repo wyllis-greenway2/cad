@@ -7528,4 +7528,6 @@ export const DA: Record<string, string> = {
   "Make round": "Gør rund",
   "Show raw": "Vis rå",
   "Colour what was changed": "Farvelæg det ændrede",
+  "Line up pictures": "Ret billederne ind",
+  "Drag each line to the same feature in both pictures.": "Træk hver linje til samme detalje på begge billeder.",
 };

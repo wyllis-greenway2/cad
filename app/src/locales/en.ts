@@ -7528,4 +7528,6 @@ export const EN: readonly string[] = [
   "Make round",
   "Show raw",
   "Colour what was changed",
+  "Line up pictures",
+  "Drag each line to the same feature in both pictures.",
 ];

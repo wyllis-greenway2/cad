@@ -1,5 +1,6 @@
 // Setting the pictures up (`dec_scan_views`): a picture turned, what is kept of it, and where it stands in the world. Pure.
 import type { Shape } from "./cut.ts";
+import type { View } from "./solid.ts";
 type Which = "front" | "side" | "back" | "other" | "top" | "bottom";
 
 /** What is kept of a turned picture, as shares of its width and height: left, top, right, bottom. */
@@ -62,4 +63,53 @@ export function onStand({ o, u, v }: Stand, ray: { o: readonly [number, number, 
   const k = (dot(n, o) - dot(n, ray.o)) / along, p: V3 = [ray.o[0] + k * ray.d[0] - o[0], ray.o[1] + k * ray.d[1] - o[1], ray.o[2] + k * ray.d[2] - o[2]];
   // (across and down are square to each other)
   return [dot(p, u) / dot(u, u), dot(p, v) / dot(v, v)];
+}
+
+/** Level lines matched by the person: for each, how far down the front picture's object it is and how far down the side's (0 the head, 1 the
+ *  foot), top line first. */
+export type Lines = [number, number][];
+export const LEVEL: Lines = [[0.2, 0.2], [0.5, 0.5], [0.8, 0.8]];
+// (past the outer lines the outer stretch runs on, but no steeper or flatter than this: two lines set close say little of what is beyond)
+const SLOWEST = 0.7, FASTEST = 1.4;
+
+/** Where a height of the front's object (a share down) is in the side's. */
+function sideShare(lines: Lines, s: number): number {
+  const slope = (i: number): number => (lines[i + 1]![1] - lines[i]![1]) / Math.max(1e-6, lines[i + 1]![0] - lines[i]![0]);
+  const last = lines.length - 1, outer = (i: number): number => Math.min(FASTEST, Math.max(SLOWEST, slope(i)));
+  if (s <= lines[0]![0]) return lines[0]![1] + outer(0) * (s - lines[0]![0]);
+  if (s >= lines[last]![0]) return lines[last]![1] + outer(last - 1) * (s - lines[last]![0]);
+  let i = 0;
+  while (s > lines[i + 1]![0]) i++;
+  return lines[i]![1] + slope(i) * (s - lines[i]![0]);
+}
+
+/** The side view stretched so that its lines stand level with the front's: what runs past the front's head or foot is left out. */
+export function linedUp(view: View, lines: Lines): View {
+  if (lines.every(([s, t]) => Math.abs(s - t) < 1e-4)) return view;
+  const { w, h, mask, near, relief } = view;
+  // (as many rows as keep a pixel the size it was: across the picture the side's millimetres go by its rows)
+  const rows = Math.max(8, Math.round(h * (sideShare(lines, 1) - sideShare(lines, 0))));
+  const from = (s: number): number => Math.min(1, Math.max(0, sideShare(lines, s)));
+  const source = Array.from({ length: rows }, (_, y) => Math.min(h - 1, Math.floor(from((y + 0.5) / rows) * h)));
+  let left = w, right = -1;
+  for (const y of source) for (let x = 0; x < w; x++) if (mask[y * w + x]) { left = Math.min(left, x); right = Math.max(right, x); }
+  if (right < 0) return view;
+  const wide = right - left + 1, out = new Uint8Array(wide * rows), read = near ? new Float32Array(wide * rows) : null;
+  source.forEach((y, k) => {
+    out.set(mask.subarray(y * w + left, y * w + right + 1), k * wide);
+    read?.set(near!.subarray(y * w + left, y * w + right + 1), k * wide);
+  });
+  let surface = relief;
+  if (relief) {
+    const { nx, ny, height, inside } = relief, mx = Math.max(2, Math.round((nx * wide) / w)), my = Math.max(2, Math.round((ny * rows) / h));
+    const heights = new Float32Array((mx + 1) * (my + 1)), within_ = new Uint8Array((mx + 1) * (my + 1));
+    for (let j = 0; j <= my; j++) for (let i = 0; i <= mx; i++) {
+      const x = ((left + (i / mx) * wide) / w) * nx, y = from(j / my) * ny;
+      const x0 = Math.min(nx - 1, Math.floor(x)), y0 = Math.min(ny - 1, Math.floor(y)), fx = x - x0, fy = y - y0, at = y0 * (nx + 1) + x0, to = j * (mx + 1) + i;
+      heights[to] = (height[at]! * (1 - fx) + height[at + 1]! * fx) * (1 - fy) + (height[at + nx + 1]! * (1 - fx) + height[at + nx + 2]! * fx) * fy;
+      within_[to] = inside[Math.round(y) * (nx + 1) + Math.round(x)]!;
+    }
+    surface = { nx: mx, ny: my, height: heights, inside: within_ };
+  }
+  return { ...view, mask: out, w: wide, h: rows, near: read, relief: surface };
 }

@@ -7528,4 +7528,6 @@ export const IT: Record<string, string> = {
   "Make round": "Rendi rotondo",
   "Show raw": "Mostra grezzo",
   "Colour what was changed": "Colora le modifiche",
+  "Line up pictures": "Allinea le immagini",
+  "Drag each line to the same feature in both pictures.": "Trascina ogni linea sullo stesso dettaglio in entrambe le immagini.",
 };

@@ -17,6 +17,7 @@ export interface ViewsSays extends BrushSays {
   /** the height, as typed */ height(text: string): void; round(value: number): void; knob(which: "deep" | "fine" | "boost" | "smooth" | "carved", value: number): void; flip(on: boolean): void;
   /** setting up: a picture is chosen to be worked on; "Make 3D", and back again */ pick(which: Which): void; make(): void; setup(): void;
   /** degrees, clockwise */ turn(which: Which, deg: number): void; reset(which: Which): void;
+  /** the window that sets the front and side pictures level */ lineUp(): void;
   add(): void; close(): void;
 }
 /** Where the window stands: setting the pictures up (with the one worked on, or none yet), or looking at the model. */
@@ -111,6 +112,7 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
   );
   own.append(hint, straightRow.el, row);
   const setUp = textButton("Set up pictures", { click: () => say.setup() });
+  const level = textButton("Line up pictures", { click: () => say.lineUp() });
   const height = numberInput({ onInput: () => {}, onEnter: () => say.height(height.value), onEscape: () => {} });
   height.addEventListener("change", () => say.height(height.value));
   const heightRow = panelRow(t("Height"), height, unitName("mm"));
@@ -141,7 +143,7 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
   let making = false;
   add.addEventListener("click", (e) => { if (making) { e.stopImmediatePropagation(); say.make(); } }, true);
   const brushes = createBrushRows(say);
-  card.append(panelTitle(t("Views to 3D model")), note, help, own, setUp, grid, flipRow.el, heightRow.el, ...knobs.map((k) => k.el), brushes.el, buttons);
+  card.append(panelTitle(t("Views to 3D model")), note, help, own, setUp, level, grid, flipRow.el, heightRow.el, ...knobs.map((k) => k.el), brushes.el, buttons);
   return {
     open(): void { armed(); card.style.display = "block"; },
     close(): void { card.style.display = "none"; },
@@ -152,6 +154,7 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
       if (document.activeElement !== straight) { straight.value = String(fine); straightRow.unit.textContent = `${Math.round(fine * 2) / 2}°`; }
       for (const k of knobs) k.el.style.display = stage.setup ? "none" : "";
       setUp.style.display = !stage.setup && Object.values(slots).some(Boolean) ? "" : "none";
+      level.style.display = stage.setup && stage.can ? "" : "none";
       // (one height for the object in all the upright views: the widest of them sets it)
       const tall = Math.min(FOOT - TOP, ...(["front", "side", "back", "other"] as const).flatMap((w) => { const b = slots[w]?.box; return b ? [((W - 6) * b[3]) / b[2]] : []; }));
       for (const p of places) {

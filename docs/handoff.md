@@ -13518,3 +13518,8 @@ written or run, the back and other-side pictures never tried. Making a model tak
 
 `in_4114`: the sphinx's heights do not match by total (`prototypes/parts-model/align.py`, its README). App unchanged. Asked: whether to build
 lining-up into the setup stage (level lines across both pictures, placed by the app and draggable).
+
+## Handoff 3640 — 2026-12-31
+
+`in_4115`: built line-up lines (`scanviews/ui/lineup.ts`, `linedUp` in `compiler/setup.ts`; `dec_scan_views`). Typecheck, i18n and words checks
+pass. The stretch was tried on the sphinx's data in Node; **the window itself has never been opened in a browser**. No tests written or run.

@@ -51,6 +51,14 @@ unreviewed: the solid is made as one field, so there are no holes to fill; the f
 overrules them); the depth per unit of reading is a share of the object's width, and all reaches, set by eye on one sphinx and one seated
 statue. "Depth" now scales how deep the sheets run.
 
+## Line-up lines (`in_4115`)
+
+The front and side pictures were matched by total height alone, which is wrong when one shows less of the object. **Line up pictures** (setup
+stage) shows the two side by side with level lines dragged to the same feature in each; the side view is stretched to match before the model
+is made (`linedUp`, `compiler/setup.ts`), and the step keeps the lines. The AI's, unreviewed: three lines; they start level and are not placed
+by the app (an automatic match tried on the sphinx was too weak); another picture, turn or crop starts them again; the other views still match
+by total height.
+
 ## Rationale
 
 The person chose separate paths to set expectations properly and to guide each method properly.

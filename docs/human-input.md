@@ -17824,3 +17824,8 @@ To the fitted-sheets prototype and the offer to build it into Cross Impression.
 To the fitted sheets built into Cross Impression.
 
 > What do you think we could do to make it better? it looks like the whole front picture is offset too low relative to the side one? or it could be they are entirely different scales. How should we solve this? should we do more image adustment when they are still images? or take the surfaces they project and scale them and squish them slightly on different axis on order to arrive at the most agreement?
+
+## in_4115 — 2026-12-31 — directive
+To why the front picture sits low against the side one, and the offer to build line-up lines into picture setup.
+
+> Build line-up lines

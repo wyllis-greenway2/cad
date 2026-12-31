@@ -7528,4 +7528,6 @@ export const TR: Record<string, string> = {
   "Make round": "Yuvarlak yap",
   "Show raw": "Ham halini göster",
   "Colour what was changed": "Değişenleri renklendir",
+  "Line up pictures": "Resimleri hizala",
+  "Drag each line to the same feature in both pictures.": "Her çizgiyi iki resimde de aynı ayrıntıya sürükleyin.",
 };

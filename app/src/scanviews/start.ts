@@ -12,7 +12,8 @@ import { stlBytes } from "../compiler/stl.ts";
 import { objectIn, drawingIn, nearOf, type Shape, type Pixels, type Heights } from "./compiler/cut.ts";
 import type { Job, Made, View } from "./compiler/solid.ts";
 import type { Reply } from "./worker.ts";
-import { WHOLE, turnedSize, turnedDepth, within, standOf, placeOn, onStand, type Crop, type Stand } from "./compiler/setup.ts";
+import { WHOLE, LEVEL, linedUp, turnedSize, turnedDepth, within, standOf, placeOn, onStand, type Crop, type Stand, type Lines } from "./compiler/setup.ts";
+import { createLineUp } from "./ui/lineup.ts";
 import { createCropBox } from "./ui/cropbox.ts";
 import { createViewsPanel, WHICH, type Which, type Slot } from "./ui/viewspanel.ts";
 import { USUAL_TOOL, type Tool } from "./ui/brushrows.ts";
@@ -63,8 +64,8 @@ interface Held {
 }
 /** The scan as its step keeps it (`dec_scan_reopen`). The depth is not kept: it is read again. */
 interface Saved { v: 1; method: "views"; id?: string; views: Partial<Record<Which, { photo: string; tolerance: number; turn?: number; crop?: Crop }>>; set: Settings; /** brush strokes, their lengths in shares of the height */ marks?: Mark[]; edits?: LineEdit[] }
-interface Settings extends Knobs { height: number; /** below 0: not set by the person */ round: number; /** how deep the surface detail stands, mm */ deep: number; flip: boolean }
-const USUAL: Settings = { height: 200, round: -1, flip: false, deep: 20, fine: 0, boost: 1, smooth: 0.1, carved: 0 };
+interface Settings extends Knobs { height: number; /** below 0: not set by the person */ round: number; /** how deep the surface detail stands, mm */ deep: number; flip: boolean; /** level lines of the front and side pictures */ lines: Lines }
+const USUAL: Settings = { height: 200, round: -1, flip: false, deep: 20, fine: 0, boost: 1, smooth: 0.1, carved: 0, lines: LEVEL };
 
 export function createScanViews(host: ScanViewsHost): { open(): void; close(): void; edit(stepId: string): Promise<void>; again(scan: string): Promise<void>; drop(file: File): void; frame(): void; box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
   let active = false;
@@ -84,7 +85,9 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   let setup = true, chosen: Which | null = null;
   /** the pictures as they stand in the world, built again when one changes */
   let sheets: { key: string; part: TrialPart } | null = null;
-  const box = createCropBox(document.body);
+  const box = createCropBox(document.body), lineUp = createLineUp(document.body);
+  /** the lines belong to the front and side pictures as they are cut: another picture, turn or crop starts them again */
+  const relevel = (which: Which): void => { if (which === "front" || which === "side") set.lines = LEVEL; };
   /** each photo as it was written into a step, so that it is not compressed again and again */
   const urls = new WeakMap<Photo, string>();
   /** counts up at each change: an answer for an older one is not taken */
@@ -96,13 +99,19 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     pick: (which) => { if (!held[which]) return; const enter = !setup || chosen !== which; setup = true; chosen = which; show(); if (enter) look(); },
     make: () => { setup = false; chosen = null; part = null; build(); },
     setup: () => { setup = true; chosen ??= WHICH.find((w) => held[w]) ?? null; show(); look(); },
-    turn: (which, deg) => { const h = held[which]; if (!h) return; h.turn = deg; h.crop = [...WHOLE]; changed = true; turn(h); build(); },
-    reset: (which) => { const h = held[which]; if (!h) return; h.turn = 0; h.crop = [...WHOLE]; h.tolerance = 35; changed = true; turn(h); build(); },
+    turn: (which, deg) => { const h = held[which]; if (!h) return; relevel(which); h.turn = deg; h.crop = [...WHOLE]; changed = true; turn(h); build(); },
+    reset: (which) => { const h = held[which]; if (!h) return; relevel(which); h.turn = 0; h.crop = [...WHOLE]; h.tolerance = 35; changed = true; turn(h); build(); },
     tolerance: (which, value) => {
       const h = held[which];
       if (!h) return;
       h.tolerance = value; changed = true; cut(h);
       build();
+    },
+    lineUp: () => {
+      const { front, side } = held;
+      if (!front?.shape || !side?.shape) return;
+      const shown = (h: Held): Slot => ({ picture: h.shown.picture, box: h.shape!.box, mask: h.shape!.mask, tolerance: h.tolerance });
+      lineUp.open(shown(front), shown(side), set.lines, (lines) => { set.lines = lines; changed = true; build(); });
     },
     height: (text) => {
       const mm = typedLength(text);
@@ -412,7 +421,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     const h = setup && chosen ? held[chosen] : null;
     if (!h) return box.hide();
     const stand = standFor(chosen!);
-    box.show({ at: (a, b) => host.project(placeOn(stand, a, b)), under: (x, y) => onStand(stand, host.ray(x, y)), crop: h.crop, set: (crop) => { h.crop = crop; changed = true; cut(h); build(); } });
+    box.show({ at: (a, b) => host.project(placeOn(stand, a, b)), under: (x, y) => onStand(stand, host.ray(x, y)), crop: h.crop, set: (crop) => { relevel(chosen!); h.crop = crop; changed = true; cut(h); build(); } });
   }
   const busy = (on: boolean): void => {
     if (!on) { done?.(); done = null; }
@@ -424,7 +433,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     if (!active) return;
     if (!photo) { trouble = "This picture cannot be read."; return show(); }
     const h: Held = { photo, tolerance: 35, shape: null, turn: 0, crop: [...WHOLE], shown: photo };
-    held[which] = h; changed = true; turn(h);
+    held[which] = h; changed = true; relevel(which); turn(h);
     if (setup) chosen = which;
     build();
     if (setup) look();
@@ -472,7 +481,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
 
   function send(mine: number): void {
     const view = (h: Held | null): View | null => (h?.shape ? { mask: h.shape.mask, w: h.shape.box[2], h: h.shape.box[3], relief: surfaceOf(h)?.relief ?? null, near: surfaceOf(h)?.near ?? null, drawn: !!h.drawing } : null);
-    const ask: Job = { front: view(held.front)!, side: view(held.side)!, back: view(held.back), other: view(held.other), top: view(held.top), bottom: view(held.bottom), height: set.height, flip: set.flip, round: set.round < 0 ? null : set.round / 100, deep: set.deep, smooth: set.smooth };
+    const ask: Job = { front: view(held.front)!, side: linedUp(view(held.side)!, set.lines), back: view(held.back), other: view(held.other), top: view(held.top), bottom: view(held.bottom), height: set.height, flip: set.flip, round: set.round < 0 ? null : set.round / 100, deep: set.deep, smooth: set.smooth };
     const failed = (why: unknown): void => { console.warn("Views to 3D model:", why); part = null; trouble = "The model could not be made."; busy(false); show(); }; // i18n:ok only logged
     worker?.terminate();
     worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
@@ -498,7 +507,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   function close(): void {
     if (parked) { Object.assign(held, parked.held); Object.assign(set, parked.set); ({ marks, edits } = parked); parked = null; part = null; }
     redoing = null; scanId = null;
-    box.hide();
+    box.hide(); lineUp.close();
     tool.on = false; editing = false; face = null; chosenLine = -1; stroke = null;
     brush.set(false); lineMarks.hide(); drawn = [];
     if (!active) return;
