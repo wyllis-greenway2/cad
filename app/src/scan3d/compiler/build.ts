@@ -5,7 +5,8 @@ import { reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixel
 import type { Filters } from "./filters.ts";
 import { plateOf, findShapes, rebuilt, type Plate, type Shapes } from "./shapes.ts";
 import { findLines, raised, type Line } from "./lines.ts";
-import { painted, type Stroke } from "./paint.ts";
+import { painted, type Stroke, type Setting } from "./paint.ts";
+import { localized, ENDS } from "./local.ts";
 
 /** The first reading at the panel's own size, and what the larger ones add to it. */
 export interface Fine { whole: Depth; add: Float32Array }
@@ -31,13 +32,14 @@ export function cornered(mesh: PanelMesh): PanelMesh {
 export function createBuilder() {
   // the depth as measured points, and the depth with the shapes put to use: each worked out once
   const plates = new WeakMap<Depth, Plate>();
-  let shaped: { depth: Depth; shapes: Shapes; full: Depth } | null = null;
-  let sharpened: { fine: Fine; sharp: number; depth: Depth } | null = null;
+  // (a few of each are held: a brushed setting asks for the same panel at other values, and what was made must stay the same object)
+  const shaped: { depth: Depth; shapes: Shapes; full: Depth; much: number; at: Depth }[] = [];
+  const sharpened: { fine: Fine; sharp: number; depth: Depth }[] = [];
+  const keep = <T>(held: T[], made: T): T => { held.push(made); if (held.length > 4) held.shift(); return made; };
   /** The depth with what the larger readings add. */
   function seenDepth({ depth, fine, sharp }: Work): Depth {
     if (!fine || !sharp) return depth!;
-    if (sharpened?.fine !== fine || sharpened.sharp !== sharp) sharpened = { fine, sharp, depth: { ...fine.whole, data: fine.whole.data.map((v, i) => v + sharp * fine.add[i]!) } };
-    return sharpened.depth;
+    return (sharpened.find((h) => h.fine === fine && h.sharp === sharp) ?? keep(sharpened, { fine, sharp, depth: { ...fine.whole, data: fine.whole.data.map((v, i) => v + sharp * fine.add[i]!) } })).depth;
   }
   function plate(work: Work): Plate {
     const depth = seenDepth(work);
@@ -50,9 +52,10 @@ export function createBuilder() {
     if (!work.depth) return null;
     const depth = seenDepth(work);
     if (!shapes || !shapes.zones.some((z) => z.on) || !much) return depth;
-    if (shaped?.depth !== depth || shaped.shapes !== shapes) shaped = { depth, shapes, full: rebuilt(plate(work), shapes, 1) };
-    const { full } = shaped, asRead = plate(work).z;
-    return much === 1 ? full : { ...full, data: full.data.map((v, i) => asRead[i]! + much * (v - asRead[i]!)) };
+    const held = shaped.find((h) => h.depth === depth && h.shapes === shapes && h.much === much);
+    if (held) return held.at;
+    const full = shaped.find((h) => h.depth === depth && h.shapes === shapes)?.full ?? rebuilt(plate(work), shapes, 1), asRead = plate(work).z;
+    return keep(shaped, { depth, shapes, much, full, at: much === 1 ? full : { ...full, data: full.data.map((v, i) => asRead[i]! + much * (v - asRead[i]!)) } }).at;
   }
   /** the last surface made, kept while only the mesh or its size changes */
   let surface: { of: unknown[]; relief: Relief } | null = null;
@@ -66,11 +69,35 @@ export function createBuilder() {
     if (brushed?.base !== made || brushed.paint !== work.paint) brushed = { base: made, paint: work.paint, relief: painted(made, work.paint) };
     return brushed.relief;
   }
+  /** the surface with the brushed settings, and the surfaces it takes them from */
+  let local: { base: Relief; fine: Fine | null; paint: Stroke[]; relief: Relief } | null = null;
+  let others: { base: Relief; fine: Fine | null; made: Map<string, Relief> } | null = null;
+  /** The surface with one setting at another value. */
+  function otherwise(work: Work, long: number, setting: Exclude<Setting, "depth" | "mesh">, value: number): Relief {
+    const changed: Work = setting === "edges" || setting === "ground" || setting === "crisp" || setting === "even" ? { ...work, filters: { ...work.filters, [setting]: value } } : { ...work, [setting]: value };
+    return reliefOf(changed.source, changed.found, long, changed.smoothing, depthNow(changed), changed.detail, changed.boost, changed.filters, changed.carved);
+  }
+  function localNow(work: Work, long: number, base: Relief): Relief {
+    if (!work.paint) return base;
+    // (the larger readings can arrive with the surface unchanged, when Sharp detail is only brushed on)
+    if (local?.base === base && local.fine === work.fine && local.paint === work.paint) return local.relief;
+    if (others?.base !== base || others.fine !== work.fine) others = { base, fine: work.fine, made: new Map() };
+    const { made } = others;
+    const relief = localized(base, work.paint, (setting, sign) => {
+      const key = `${setting} ${sign}`;
+      let got = made.get(key);
+      if (!got) made.set(key, (got = otherwise(work, long, setting, ENDS[setting][sign > 0 ? 1 : 0])));
+      return got;
+    });
+    local = { base, fine: work.fine, paint: work.paint, relief };
+    return relief;
+  }
   function linedNow(work: Work, long: number): Relief {
     const depth = depthNow(work), of = [work.source, work.found, long, work.smoothing, depth, work.detail, work.boost, JSON.stringify(work.filters), work.carved];
     if (!surface || of.some((v, i) => v !== surface!.of[i])) surface = { of, relief: reliefOf(work.source, work.found, long, work.smoothing, depth, work.detail, work.boost, work.filters, work.carved) };
-    if (!work.lines) return surface.relief;
-    if (edited?.base !== surface.relief || edited.lines !== work.lines) edited = { base: surface.relief, lines: work.lines, relief: raised(surface.relief, work.lines) };
+    const made = localNow(work, long, surface.relief);
+    if (!work.lines) return made;
+    if (edited?.base !== made || edited.lines !== work.lines) edited = { base: made, lines: work.lines, relief: raised(made, work.lines) };
     return edited.relief;
   }
   return {

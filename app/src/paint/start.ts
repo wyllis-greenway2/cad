@@ -10,7 +10,7 @@ import { basis, projector, type Camera } from "../interaction/camera.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
 import { cageWarp, hitSkin, passesOf, patchAt, seenAlong, squareOn, frontOf, reachOf, reliefOf, skinOf, suited, treeOf, type Front, type Hit, type Patch, type Rgb as Colour, type Stamp, type V3 } from "./compiler/skin.ts";
-import { ROWS, age, blend, detailed, drawOut, fill, grab, heightFade, lay, paste, pickAt, put, reshape, remember, restore, same, texelsOf, topLight, type Grab, type Kept, type Stroke as Sprayed, type Texels } from "./compiler/texels.ts";
+import { ROWS, age, blend, detailed, drawOut, fill, grab, heightFade, lay, paste, closeGaps, pickAt, put, reshape, remember, restore, same, texelsOf, topLight, type Grab, type Kept, type Stroke as Sprayed, type Texels } from "./compiler/texels.ts";
 import { createHandles } from "./ui/handles.ts";
 import { createMatcher } from "./ui/matcher.ts";
 import { fitPoints, type Fit, type Pt } from "./compiler/match.ts";
@@ -143,7 +143,7 @@ export function createPaint(host: PaintHost) {
     choose: (k) => { if (!matching || k === current) return; settle(); current = k; takeUp(); },
     add: () => void openPicture(false),
     opacity: (v) => { const e = entry(); if (e) { e.opacity = v; preview(); } },
-    done: () => { finishPins(); cursor(); host.stale(); },
+    done: () => donePins(),
     cancel: () => { cancelPins(); cursor(); host.stale(); },
     area: (px) => { if (!ctrl || !matching) return false; resizePart(px); return true; },
   });
@@ -217,13 +217,22 @@ export function createPaint(host: PaintHost) {
     if (!job || !m || !e || !plan) return;
     // (pins only looked at, and paint since put over theirs: it is left so; taken back by Undo it is put on again)
     const set = e.set, was = m.was, as = (l: Pinned["pairs"]): string => JSON.stringify(l.map((p) => [p.on, p.hit.at]));
-    if (!off && set && was.reach === e.reach && was.opacity === e.opacity && as(was.pairs) === as(e.pairs) && !set.triangles.every((t, i) => same(job!.tex, t, set.before[i]!))) return;
+    if (!off && set && was.reach === e.reach && as(was.pairs) === as(e.pairs) && !set.triangles.every((t, i) => same(job!.tex, t, set.before[i]!))) return;
     untry();
     const { anchor, from, right, radius, wide, fit, circle } = plan;
     const patch = seenAlong(job.tex.skin, anchor, from, right, wide + 2 * job.tex.long, e.pairs.map((p) => p.hit.triangle));
     patch.front = front(anchor, from, right, wide);
     const kept: Kept = new Map(), last = job.done[job.done.length - 1];
-    shown(paste(job.tex, kept, patch, cutOut(e.picture, circle), 0, e.opacity, palette.choice.soft, radius, fit.warp, 0, fit.zoom));
+    // (the card's opacity is for seeing through while pinning: what goes on is whole)
+    const stamp = cutOut(e.picture, circle), reached = paste(job.tex, kept, patch, stamp, 0, 1, palette.choice.soft, radius, fit.warp, 0, fit.zoom);
+    const { u, v } = squareOn(from, right);
+    // (what the picture could not reach among what it painted, behind an ear or on a side turned away, takes the colour round it)
+    const filled = closeGaps(job.tex, kept, reached, (px, py, pz) => {
+      const d = [px - anchor.at[0], py - anchor.at[1], pz - anchor.at[2]];
+      const [fx, fy] = fit.warp((d[0]! * u[0] + d[1]! * u[1] + d[2]! * u[2]) / radius, (d[0]! * v[0] + d[1]! * v[1] + d[2]! * v[2]) / radius);
+      return fx * fx + fy * fy < 0.92;
+    }, 0.4 * radius);
+    shown(new Set([...reached, ...filled]));
     push(kept);
     const made = job.done[job.done.length - 1];
     e.set = made && made !== last ? made : null;
@@ -234,6 +243,13 @@ export function createPaint(host: PaintHost) {
     if (!matching) return;
     settle(); endMatching();
     if (palette.choice.tool === "pin") { palette.choice.empty = true; palette.refresh(); }
+  }
+  /** The card's Done: the words first, on the screen (the picture stays as previewed until the paint is under it), then the work. */
+  function donePins(): void {
+    const m = matching;
+    if (!m) return;
+    const end = host.wait("Painting the picture on"); // i18n:ok experimental paint tool
+    requestAnimationFrame(() => setTimeout(() => { try { if (matching === m) { finishPins(); cursor(); host.stale(); } } finally { end(); } }, 0));
   }
   /** Cancel: the picture and its pins as they were when taken up. */
   function cancelPins(): void {
@@ -276,12 +292,22 @@ export function createPaint(host: PaintHost) {
     detail: () => { if (!job) return; commit(); untry(); shown(detailed(job.tex, palette.choice.detail)); cursor(); },
     exit: () => { done(); },
     open: () => void openPicture(),
-    pin: () => { commit(); const p = palette.picture(); if (matching) settle(); if (p) hold(p); palette.choice.tool = "pin"; if (matching) takeUp(); palette.refresh(); follow(); host.stale(); },
+    pin: () => pinPicture(),
     copied: (s) => { commit(); stamp = s; cursor(); host.stale(); },
   });
   addEventListener("blur", () => { ctrl = turning = peeking = false; });
 
-  /** `view`: opened full screen, to cut from; else it goes to the card of pins. */
+  /** The picture in hand goes to the card of pins. */
+  function pinPicture(): void {
+    commit();
+    const p = palette.picture();
+    if (matching) settle();
+    if (p) hold(p);
+    palette.choice.tool = "pin"; palette.choice.empty = false;
+    if (matching) takeUp();
+    palette.refresh(); follow(); host.stale();
+  }
+  /** `view`: opened from the palette; else it goes to the card of pins. */
   async function openPicture(view = true): Promise<void> {
     const file = await webFiles.pick("image/*");
     if (!file) return;
@@ -290,7 +316,10 @@ export function createPaint(host: PaintHost) {
       const c = document.createElement("canvas");
       c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
       c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-      if (view) palette.setPicture(c);
+      if (view) {
+        palette.setPicture(c, palette.choice.tool === "pick"); // (to pick a colour it is opened full screen; else it goes straight to the card of pins)
+        if (palette.choice.tool !== "pick" && job) pinPicture();
+      }
       else if (matching) { settle(); hold(c); takeUp(); }
     } catch { host.say(t("This picture cannot be read.")); }
   }

@@ -3,7 +3,7 @@
 
 import { filtered, NO_FILTERS, type Filters } from "./filters.ts";
 import { cleaned, shadows, carvedLines } from "./detail.ts";
-import { netOf } from "./tin.ts";
+import { netOf, CLOSE } from "./tin.ts";
 
 export interface Pixels { data: Uint8ClampedArray; w: number; h: number }
 /** The panel found in the picture: its box in the picture's pixels, and which pixels of the box are panel (1). */
@@ -99,7 +99,7 @@ function fineOf(picture: Pixels, key: string, form: Float32Array, light: Float32
 }
 
 /** The panel sampled on a grid of cells: a height (from 0; 1 is the depth asked for) and whether it is panel, at each corner of a cell. */
-export interface Relief { nx: number; ny: number; height: Float32Array; inside: Uint8Array }
+export interface Relief { nx: number; ny: number; height: Float32Array; inside: Uint8Array; /** where Mesh detail was brushed up or down, -1 to 1 */ mesh?: Float32Array }
 
 /** What the depth model says of the panel's box: a number for each of its points, larger is nearer, in no unit (`depth.ts`). */
 export interface Depth { data: Float32Array; w: number; h: number }
@@ -225,16 +225,23 @@ export function panelMesh(r: Relief, width: number, depth: number, thickness: nu
   // a whole rectangle's triangles are placed by the shape itself; one cut to an outline keeps to the grid
   if (limit && whole) return netted(r, limit, width, depth, thickness);
   // flat stretches take larger cells; if that is still too many triangles for `limit`, the surface is let stray further
-  for (let loose = limit ? LOOSE : -1; ; loose *= 1.7) {
-    const mesh = triangulated(r, on, whole, loose, width, depth, thickness);
+  for (let loose = limit ? LOOSE : -1, largest = limit ? Math.min(LARGEST, sizeFor(r, limit)) : LARGEST; ; loose *= 1.7, largest *= 1.25) {
+    const mesh = triangulated(r, on, whole, loose, width, depth, thickness, largest);
     if (!limit || loose > 1 || mesh.triangles.length / 3 <= limit) return mesh;
   }
 }
 
+// the share of `limit` that even triangles over the whole panel may take; the rest goes where the shape needs more
+const EVEN = 0.6;
+/** The longest side, in cells, a triangle may have where the shape asks for nothing: it follows Mesh detail, or flat places stay coarse at any setting. */
+const sizeFor = ({ nx, ny }: Relief, limit: number): number => Math.max(2, Math.ceil(Math.sqrt((2 * nx * ny) / (EVEN * limit))));
+// above this many triangles the surface is followed more closely too
+const FOLLOWS = 165000;
+
 /** The closed surface over a whole rectangle with its top as a net of triangles (`tin.ts`), no more than `limit` in all. */
 function netted(r: Relief, limit: number, width: number, depth: number, thickness: number): PanelMesh {
   const { nx, ny } = r, w = nx + 1, step = width / nx, tall = step * ny;
-  const net = netOf(r.height, nx, ny, limit);
+  const net = netOf(r.height, nx, ny, limit, { size: sizeFor(r, limit), close: CLOSE * Math.min(1, FOLLOWS / limit), finer: r.mesh });
   const positions: number[] = [], uvs: number[] = [], triangles: number[] = [];
   const made = new Int32Array(2 * w * (ny + 1)).fill(-1);
   const corner = (i: number, j: number, top: boolean): number => {
@@ -269,7 +276,7 @@ type Leaf = [x0: number, y0: number, x1: number, y1: number];
 
 /** The stretches the cells `on` are meshed in: each cell by itself (`loose` below 0), else quartered until every height within is within `loose` of
  *  the flat stretch through its corners. */
-function leavesOf({ nx, ny, height }: Relief, on: (i: number, j: number) => boolean, loose: number): Leaf[] {
+function leavesOf({ nx, ny, height, mesh }: Relief, on: (i: number, j: number) => boolean, loose: number, largest: number): Leaf[] {
   const w = nx + 1, leaves: Leaf[] = [];
   if (loose < 0) {
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) if (on(i, j)) leaves.push([i, j, i + 1, j + 1]);
@@ -278,11 +285,13 @@ function leavesOf({ nx, ny, height }: Relief, on: (i: number, j: number) => bool
   const flat = (x0: number, y0: number, x1: number, y1: number): boolean => {
     for (let j = y0; j < y1; j++) for (let i = x0; i < x1; i++) if (!on(i, j)) return false;
     if (x1 - x0 === 1 && y1 - y0 === 1) return true;
+    const finer = mesh ? 4 ** mesh[((y0 + y1) >> 1) * w + ((x0 + x1) >> 1)]! : 1;
+    if (Math.max(x1 - x0, y1 - y0) > largest / finer) return false;
     const a = height[y0 * w + x0]!, b = height[y0 * w + x1]!, c = height[y1 * w + x0]!, d = height[y1 * w + x1]!;
-    if (Math.abs(a + d - b - c) / 4 > loose) return false;
+    if (Math.abs(a + d - b - c) / 4 > loose / finer) return false;
     for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
       const u = (i - x0) / (x1 - x0), v = (j - y0) / (y1 - y0);
-      if (Math.abs(height[j * w + i]! - ((a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v)) > loose) return false;
+      if (Math.abs(height[j * w + i]! - ((a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v)) > loose / finer) return false;
     }
     return true;
   };
@@ -292,15 +301,17 @@ function leavesOf({ nx, ny, height }: Relief, on: (i: number, j: number) => bool
     const xs = x1 - x0 > 1 ? [x0, (x0 + x1) >> 1, x1] : [x0, x1], ys = y1 - y0 > 1 ? [y0, (y0 + y1) >> 1, y1] : [y0, y1];
     for (let b = 0; b + 1 < ys.length; b++) for (let a = 0; a + 1 < xs.length; a++) split(xs[a]!, ys[b]!, xs[a + 1]!, ys[b + 1]!);
   };
-  for (let j = 0; j < ny; j += LARGEST) for (let i = 0; i < nx; i += LARGEST) split(i, j, Math.min(nx, i + LARGEST), Math.min(ny, j + LARGEST));
+  // (room for stretches larger than usual where fewer triangles were asked for)
+  const most = mesh ? 4 * LARGEST : LARGEST;
+  for (let j = 0; j < ny; j += most) for (let i = 0; i < nx; i += most) split(i, j, Math.min(nx, i + most), Math.min(ny, j + most));
   return leaves;
 }
 
 /** The closed surface over these cells. Every corner of a stretch that lies on a neighbour's side is a corner of the neighbour's triangles too,
  *  so nothing is left open where large cells meet small ones. */
-function triangulated(r: Relief, on: (i: number, j: number) => boolean, whole: boolean, loose: number, width: number, depth: number, thickness: number): PanelMesh {
+function triangulated(r: Relief, on: (i: number, j: number) => boolean, whole: boolean, loose: number, width: number, depth: number, thickness: number, largest: number): PanelMesh {
   const { nx, ny } = r, w = nx + 1, step = width / nx, tall = step * ny;
-  const leaves = leavesOf(r, on, loose);
+  const leaves = leavesOf(r, on, loose, largest);
   const used = new Uint8Array(w * (ny + 1));
   for (const [x0, y0, x1, y1] of leaves) used[y0 * w + x0] = used[y0 * w + x1] = used[y1 * w + x0] = used[y1 * w + x1] = 1;
   const positions: number[] = [], uvs: number[] = [], triangles: number[] = [];
