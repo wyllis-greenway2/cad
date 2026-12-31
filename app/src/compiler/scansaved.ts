@@ -12,6 +12,9 @@ export const bytesOfBase64 = (text: string): Uint8Array => Uint8Array.from(atob(
 /** The bytes of a `data:` address. */
 export const bytesOfDataUrl = (url: string): Uint8Array => bytesOfBase64(url.slice(url.indexOf(",") + 1));
 
+/** A name for a scan, so that "Your scans" knows the same one again. */
+export const newScanId = (): string => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
 export function packScan(work: object): string {
   return JSON.stringify(work, (_, v: unknown) => {
     if (!ArrayBuffer.isView(v)) return v;

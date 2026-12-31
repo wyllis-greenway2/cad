@@ -7502,6 +7502,8 @@ export const ZHTW: Record<string, string> = {
   "Edit this scan": "編輯此掃描",
   "The panel was updated": "面板已更新",
   "The model was updated": "模型已更新",
+  "Your scans": "你的掃描",
+  "Remove for good?": "永久移除？",
   "Drag the corners to keep only the object.": "拖曳四角，只保留物體。",
   "Straighten": "拉直",
   "Quarter turn": "旋轉 90°",

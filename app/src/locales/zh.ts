@@ -7502,6 +7502,8 @@ export const ZH: Record<string, string> = {
   "Edit this scan": "编辑此扫描",
   "The panel was updated": "面板已更新",
   "The model was updated": "模型已更新",
+  "Your scans": "你的扫描",
+  "Remove for good?": "永久移除？",
   "Drag the corners to keep only the object.": "拖动四角，只保留物体。",
   "Straighten": "校正",
   "Quarter turn": "旋转 90°",

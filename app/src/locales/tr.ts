@@ -7502,6 +7502,8 @@ export const TR: Record<string, string> = {
   "Edit this scan": "Bu taramayı düzenle",
   "The panel was updated": "Panel güncellendi",
   "The model was updated": "Model güncellendi",
+  "Your scans": "Taramalarınız",
+  "Remove for good?": "Kalıcı olarak kaldırılsın mı?",
   "Drag the corners to keep only the object.": "Yalnızca nesne kalacak şekilde köşeleri sürükleyin.",
   "Straighten": "Düzelt",
   "Quarter turn": "90° döndür",

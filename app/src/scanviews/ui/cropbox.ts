@@ -1,14 +1,14 @@
 // The frame round what is kept of a picture as it stands in the world (`dec_scan_views`): drawn over the view, follows it, and is dragged by its corners.
 import { C, LAYER } from "../../shared/style.ts";
-import { placeOn, onStand, type Crop, type Stand } from "../compiler/setup.ts";
 
-export interface Seen {
-  /** where on the page a point of the world is */ project(p: [number, number, number]): [number, number];
-  /** the line of sight under a place on the page */ ray(x: number, y: number): { o: readonly [number, number, number]; d: readonly [number, number, number] };
+type Crop = [number, number, number, number];
+export interface Framed {
+  /** where on the page a place of the picture is, in shares across and down */ at(a: number, b: number): [number, number];
+  /** the place of the picture under a place on the page; null: none */ under(x: number, y: number): [number, number] | null;
+  crop: Crop; /** a corner was let go */ set(crop: Crop): void;
 }
-export interface Framed { stand: Stand; crop: Crop; /** a corner was let go */ set(crop: Crop): void }
 
-export function createCropBox(host: HTMLElement, seen: Seen) {
+export function createCropBox(host: HTMLElement) {
   const NS = "http://www.w3.org/2000/svg";
   const make = <K extends keyof SVGElementTagNameMap>(name: K, css: string, into: Element): SVGElementTagNameMap[K] => {
     const el = document.createElementNS(NS, name);
@@ -33,7 +33,7 @@ export function createCropBox(host: HTMLElement, seen: Seen) {
     g.addEventListener("pointerdown", (e) => { e.stopPropagation(); e.preventDefault(); dragged = n; g.setPointerCapture(e.pointerId); });
     g.addEventListener("pointermove", (e) => {
       if (dragged !== n || !framed) return;
-      const at = onStand(framed.stand, seen.ray(e.clientX, e.clientY));
+      const at = framed.under(e.clientX, e.clientY);
       if (!at) return;
       // (never past the other side: a sliver is always left)
       const place = (i: number, v: number): void => { crop[i] = i < 2 ? Math.min(crop[i + 2]! - 0.05, Math.max(0, v)) : Math.max(crop[i - 2]! + 0.05, Math.min(1, v)); };
@@ -45,7 +45,7 @@ export function createCropBox(host: HTMLElement, seen: Seen) {
   function draw(): void {
     if (!framed) return;
     frame = requestAnimationFrame(draw);
-    const at = (a: number, b: number): [number, number] => seen.project(placeOn(framed!.stand, a, b));
+    const { at } = framed;
     const [l, t, r, b] = crop, kept = [at(l, t), at(r, t), at(r, b), at(l, b)], whole = [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], key = `${kept} ${whole}`;
     if (key === drawn) return;
     drawn = key;

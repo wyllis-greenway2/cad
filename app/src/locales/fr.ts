@@ -7502,6 +7502,8 @@ export const FR: Record<string, string> = {
   "Edit this scan": "Modifier ce scan",
   "The panel was updated": "Le panneau a été mis à jour",
   "The model was updated": "Le modèle a été mis à jour",
+  "Your scans": "Vos scans",
+  "Remove for good?": "Retirer pour de bon ?",
   "Drag the corners to keep only the object.": "Faites glisser les coins pour ne garder que l’objet.",
   "Straighten": "Redresser",
   "Quarter turn": "Pivoter de 90°",

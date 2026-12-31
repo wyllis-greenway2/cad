@@ -7502,6 +7502,8 @@ export const BN: Record<string, string> = {
   "Edit this scan": "এই স্ক্যান সম্পাদনা করুন",
   "The panel was updated": "প্যানেল আপডেট হয়েছে",
   "The model was updated": "মডেল আপডেট হয়েছে",
+  "Your scans": "আপনার স্ক্যান",
+  "Remove for good?": "স্থায়ীভাবে সরাবেন?",
   "Drag the corners to keep only the object.": "শুধু বস্তুটি রাখতে কোণগুলি টানুন।",
   "Straighten": "সোজা করুন",
   "Quarter turn": "৯০° ঘোরান",

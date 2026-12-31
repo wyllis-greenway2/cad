@@ -6,13 +6,14 @@ import { readPhoto, type Photo } from "../platform/photo.ts";
 import type { Session } from "../interaction/session.ts";
 import { scene as sceneOf } from "../interaction/session.ts";
 import { putScan } from "../interaction/scanstep.ts";
-import { packScan, unpackScan, bytesOfDataUrl } from "../compiler/scansaved.ts";
+import { packScan, unpackScan, bytesOfDataUrl, newScanId } from "../compiler/scansaved.ts";
+import { keepScan, thumbOf } from "../platform/scan-shelf.ts";
 import { stlBytes } from "../compiler/stl.ts";
 import { objectIn, nearOf, reliefOf, type Shape, type Pixels } from "./compiler/cut.ts";
 import type { Job, Made, View } from "./compiler/solid.ts";
 import type { Reply } from "./worker.ts";
-import { WHOLE, turnedSize, turnedDepth, within, standOf, placeOn, type Crop, type Stand } from "./compiler/setup.ts";
-import { createCropBox, type Seen } from "./ui/cropbox.ts";
+import { WHOLE, turnedSize, turnedDepth, within, standOf, placeOn, onStand, type Crop, type Stand } from "./compiler/setup.ts";
+import { createCropBox } from "./ui/cropbox.ts";
 import { createViewsPanel, WHICH, type Which, type Slot } from "./ui/viewspanel.ts";
 import type { TrialPart } from "../ui/view/trial.ts";
 
@@ -21,7 +22,8 @@ export interface ScanViewsHost {
   session(): Session; made(session: Session): void;
   /** the solid drawn in the world view in place of the model; null gives the model back */ show(part: TrialPart | null): void;
   /** the view comes to a part of this radius round this point, from the front or from the side named */ lookAt(at: [number, number, number], radius: number, from?: "front" | "back" | "left" | "right" | "top" | "bottom"): void;
-  project: Seen["project"]; ray: Seen["ray"];
+  /** where on the page a point of the world is */ project(p: [number, number, number]): [number, number];
+  /** the line of sight under a place on the page */ ray(x: number, y: number): { o: readonly [number, number, number]; d: readonly [number, number, number] };
   wait(label: string): () => void;
   /** the depth model's reading of a whole picture (`main.ts` lends Scan to Impression's); null: it could not run */
   depth(picture: Pixels): Promise<{ data: Float32Array; w: number; h: number } | null>;
@@ -35,20 +37,22 @@ interface Held {
   /** what is made of the shape and the reading, until either changes */ surface?: { near: Float32Array; relief: Float32Array } | null;
 }
 /** The scan as its step keeps it (`dec_scan_reopen`). The depth is not kept: it is read again. */
-interface Saved { v: 1; method: "views"; views: Partial<Record<Which, { photo: string; tolerance: number; turn?: number; crop?: Crop }>>; set: { height: number; round: number; detail: number; flip: boolean } }
+interface Saved { v: 1; method: "views"; id?: string; views: Partial<Record<Which, { photo: string; tolerance: number; turn?: number; crop?: Crop }>>; set: { height: number; round: number; detail: number; flip: boolean } }
 
-export function createScanViews(host: ScanViewsHost): { open(): void; close(): void; edit(stepId: string): Promise<void>; drop(file: File): void; frame(): void; box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
+export function createScanViews(host: ScanViewsHost): { open(): void; close(): void; edit(stepId: string): Promise<void>; again(scan: string): Promise<void>; drop(file: File): void; frame(): void; box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
   let active = false;
   const held: Record<Which, Held | null> = { front: null, side: null, back: null, other: null, top: null, bottom: null };
   const set = { height: 200, round: 60, detail: 40, flip: false };
   let part: (TrialPart & { made: Made }) | null = null, trouble: string | null = null;
   /** the step opened again, what was there before it, and whether anything has been changed since */
   let redoing: string | null = null, parked: { held: typeof held; set: typeof set } | null = null, changed = false;
+  /** the name in "Your scans" of the scan opened again */
+  let scanId: string | null = null;
   /** setting the pictures up, and the one worked on */
   let setup = true, chosen: Which | null = null;
   /** the pictures as they stand in the world, built again when one changes */
   let sheets: { key: string; part: TrialPart } | null = null;
-  const box = createCropBox(document.body, host);
+  const box = createCropBox(document.body);
   /** each photo as it was written into a step, so that it is not compressed again and again */
   const urls = new WeakMap<Photo, string>();
   /** counts up at each change: an answer for an older one is not taken */
@@ -163,7 +167,8 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     host.show(setup ? standing() : part);
     const h = setup && chosen ? held[chosen] : null;
     if (!h) return box.hide();
-    box.show({ stand: standFor(chosen!), crop: h.crop, set: (crop) => { h.crop = crop; changed = true; cut(h); build(); } });
+    const stand = standFor(chosen!);
+    box.show({ at: (a, b) => host.project(placeOn(stand, a, b)), under: (x, y) => onStand(stand, host.ray(x, y)), crop: h.crop, set: (crop) => { h.crop = crop; changed = true; cut(h); build(); } });
   }
   const busy = (on: boolean): void => {
     if (!on) { done?.(); done = null; }
@@ -237,7 +242,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   /** The window shut; after a step opened again, what was there before comes back. */
   function close(): void {
     if (parked) { Object.assign(held, parked.held); Object.assign(set, parked.set); parked = null; part = null; }
-    redoing = null;
+    redoing = null; scanId = null;
     box.hide();
     if (!active) return;
     active = false; job++;
@@ -253,29 +258,32 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     return url;
   }
   /** The scan as it stands, to be written into its step. */
-  function written(): string {
+  function written(id: string): string {
     const views: Saved["views"] = {};
     for (const which of WHICH) {
       const h = held[which];
       if (!h) continue;
       views[which] = { photo: urlOf(h.photo), tolerance: h.tolerance, turn: h.turn, crop: h.crop };
     }
-    return packScan({ v: 1, method: "views", views, set } satisfies Saved);
+    return packScan({ v: 1, method: "views", id, views, set } satisfies Saved);
   }
 
   async function add(): Promise<void> {
     // (opened again and nothing changed: the step stays exactly as it is)
     if (redoing && !changed) return close();
     if (!part || done) return;
-    const put = await putScan(host.session(), redoing, { stl: stlBytes(part.positions, part.triangles, "views"), label: "Cross Impression", scan: written() });
+    const id = scanId ?? newScanId(), scan = written(id), thumb = thumbOf(held.front!.shown.picture);
+    const put = await putScan(host.session(), redoing, { stl: stlBytes(part.positions, part.triangles, "views"), label: "Cross Impression", scan });
     if (!put) { trouble = "The model could not be added."; return show(); }
     close();
+    void keepScan({ id, method: "views", at: Date.now(), thumb, scan });
     host.made({ ...put.session, message: !put.replaced ? "Model added" : put.sculpted ? "Later sculpting may still show the old shape" : "The model was updated" });
   }
 
   /** The scan kept in a step, put back as it was when its model was added. */
-  async function edit(stepId: string): Promise<void> {
-    const text = sceneOf(host.session()).steps.find((s) => s.id === stepId)?.params.scan;
+  const edit = (stepId: string): Promise<void> => reopen(sceneOf(host.session()).steps.find((s) => s.id === stepId)?.params.scan, stepId);
+  /** A kept scan put back: into its step, or (`stepId` null) to be added to the model anew. */
+  async function reopen(text: unknown, stepId: string | null): Promise<void> {
     const saved = typeof text === "string" ? unpackScan<Saved>(text) : null;
     const back: typeof held = { front: null, side: null, back: null, other: null, top: null, bottom: null };
     let whole = saved?.v === 1;
@@ -293,7 +301,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     if (!whole) { trouble = "This scan cannot be opened."; return show(); }
     parked = { held: { ...held }, set: { ...set } };
     Object.assign(held, back); Object.assign(set, saved!.set);
-    redoing = stepId; changed = false; part = null; setup = false; chosen = null;
+    redoing = stepId; scanId = saved!.id ?? null; changed = false; part = null; setup = false; chosen = null;
     build();
   }
 
@@ -301,6 +309,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     open(): void { close(); active = true; panel.open(); setup = !(held.front && held.side); chosen = setup ? WHICH.find((w) => held[w]) ?? null : null; build(); frame(); },
     close,
     edit,
+    again: (scan) => reopen(scan, null),
     drop: (file) => {
       // (a dropped picture takes the first empty place)
       const which = WHICH.find((w) => !held[w]);

@@ -7502,6 +7502,8 @@ export const CS: Record<string, string> = {
   "Edit this scan": "Upravit tento sken",
   "The panel was updated": "Panel byl aktualizován",
   "The model was updated": "Model byl aktualizován",
+  "Your scans": "Vaše skeny",
+  "Remove for good?": "Odebrat natrvalo?",
   "Drag the corners to keep only the object.": "Tažením rohů ponechte jen předmět.",
   "Straighten": "Narovnat",
   "Quarter turn": "Otočit o 90°",
