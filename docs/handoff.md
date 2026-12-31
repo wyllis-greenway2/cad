@@ -13207,3 +13207,7 @@ The lighter copy drawn while the view moves is now made by meshoptimizer (`in_40
 Collection only (another Claude has the recipe). Thirteen books for the thin and missing styles made into sharp PDFs and sent in chat
 (`docs/catalog/renaissance_sources.md`, which lists what is still open); ten Internet Archive hosts added to the `cad` environment
 (approved on the card). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3583 — 2026-12-31
+
+The Caryatid in headless Chromium (`in_4052`): 160,000 of 466,800 triangles while the view moves, made once in about 0.6 s; no visible difference from the full mesh in the view compared. Frame rate not measured. No code changed.

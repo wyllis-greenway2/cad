@@ -17477,3 +17477,9 @@ After being told the magic clean up was in Sculpt.
 On the gap brainstorm's question of what comes first.
 
 > No I want to focus on just material collection now because I have another Claude working on the recipie
+
+## in_4052 — 2026-12-31 — directive
+
+To checking the new lighter copy on the Caryatid model.
+
+> Check the Caryatid
