@@ -4,10 +4,12 @@
 // Axes: X right as seen from the front, Y from the front (0) to the back, Z up from 0. Millimetres.
 
 import { decimate } from "../../compiler/meshrepair.ts";
+import { project, type Look } from "./project.ts";
+import { finerOf, type Heights } from "./cut.ts";
 import { ringsOf, loft } from "./turned.ts";
 
 /** One view, cut to the object's box: which pixels are object, and what stands out on it (shares of the picture's height), if read. */
-export interface View { mask: Uint8Array; w: number; h: number; /** the surface detail, over the box on a grid of its own */ relief: { data: Float32Array; w: number; h: number } | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null; /** a line drawing */ drawn?: boolean }
+export interface View { mask: Uint8Array; w: number; h: number; /** Impression's whole surface of the object, over the box on a grid of its own */ relief: Heights | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null; /** a line drawing */ drawn?: boolean }
 /** The six views: the back as seen from behind; the other side from across from the side; the top with the front at its picture's foot, the
  *  bottom with the front at its picture's head. */
 export interface Job {
@@ -16,16 +18,22 @@ export interface Job {
   /** the object's front is at the right of the side picture */ flip: boolean;
   /** 0 a box's cross-section, 1 an ellipse's; null: not set by the person (`usual`; a turned part is round, its end blocks square) */ round: number | null;
   /** how deep the surface detail stands, mm (Impression's "Depth") */ deep: number;
+  /** Impression's "Smooth all", 0 to 1 */ smooth?: number;
 }
 export interface Made { positions: Float32Array; triangles: Uint32Array; width: number; depth: number; /** the rounding used */ round: number; /** how far the back's, the other side's and the top's or bottom's proportions are from the others', as a share */ apart: { back: number; side: number; ends: number } }
 
 // A depth reading may shape the solid only so far into what the outlines allow: front to back, this share of the side outline's length at
 // that height; sideways, down to this share of the front outline's half width. (Unbounded, two right-looking readings took a headdress away.)
 const INTO = 0.55, NARROWEST = 0.6;
+// the reach of the blend of a ridge, as a share of the half thickness there at full Rounding; and how far behind the side outline's front a
+// front reading may cut, as a multiple of the front outline's width there (a face is not deeper than it is wide)
+const BLEND = 0.75, DEEPER = 1;
 /** the rounding of a part that is not turned, unless the person says */
 export const USUAL_ROUND = 0.6;
 // cells along the longest side, and the most triangles kept
-const CELLS = 200, TRIANGLES = 80_000; // (more, and two edits of one scan no longer fit the browser's own copy of the project)
+const CELLS = 280, TRIANGLES = 100_000;
+// (how far the Impression's surfaces stand on the block, as a multiple of "Depth": the block's rounding takes some of it from the eye)
+const STAND = 1.3; // (more, and two edits of one scan no longer fit the browser's own copy of the project)
 
 /** The squared distance from each point to the nearest one where `is` (Felzenszwalb's two passes). */
 function squared(mask: Uint8Array, w: number, h: number, is: number): Float64Array {
@@ -188,21 +196,24 @@ export function solidOf(asked: Job): Made {
     for (let i = 0; i < nx; i++) {
       const x = X(i), uf = (x + width / 2) / sf, fd = inFront(uf - 0.5, vf - 0.5) * sf, [a, rx] = within(rowF, uf);
       for (let j = 0; j < ny; j++) {
-        let f = Math.min(fd, sd[j]!);
+        // (where two of the things that bound the solid meet, the ridge is blended, over a reach that goes with the thickness there)
+        const k_ = BLEND * round * Math.min(rx * sf, sw[j]![1] * ss);
+        const sm = (p: number, q: number): number => { const h = k_ > 0 ? Math.max(k_ - Math.abs(p - q), 0) / k_ : 0; return Math.min(p, q) - h * h * k_ * 0.25; };
+        let f = sm(fd, sd[j]!);
         if (power && f > -limit) {
           const [b, ry] = sw[j]!, out = Math.max(a, b);
           const norm = out > 0 ? out * Math.pow(Math.pow(a / out, power) + Math.pow(b / out, power), 1 / power) : 0;
           f = Math.min(f, (1 - norm) * Math.min(rx * sf, ry * ss));
         }
         const y = Y(j);
-        if (seenFront) f = Math.min(f, y - Math.min(deepest, depth - frontY!(seenFront(uf - 0.5, vf - 0.5), vf - 0.5)));
-        if (seenBack) f = Math.min(f, Math.max(rearmost, backY!(seenBack((width / 2 - x) / (width / back!.w) - 0.5, vf * (back!.h / front.h) - 0.5), vf * (back!.h / front.h) - 0.5)) - y);
+        if (seenFront) f = sm(f, y - Math.min(deepest, first + DEEPER * 2 * rx * sf, depth - frontY!(seenFront(uf - 0.5, vf - 0.5), vf - 0.5)));
+        if (seenBack) f = sm(f, Math.max(rearmost, backY!(seenBack((width / 2 - x) / (width / back!.w) - 0.5, vf * (back!.h / front.h) - 0.5), vf * (back!.h / front.h) - 0.5)) - y);
         if (seenSide) {
           // (`middle`: the front view's middle of this row, about which the unpictured flank is the pictured one mirrored)
           const su = sideU(y) - 0.5, plus = !flip, out = nearFlank!(seenSide(su, vs - 0.5), vs - 0.5);
-          f = Math.min(f, plus ? Math.max(out, middle + floor) - x : x + Math.max(out, floor - middle));
+          f = sm(f, plus ? Math.max(out, middle + floor) - x : x + Math.max(out, floor - middle));
           const behind = seenOther ? farFlank!(seenOther(other!.w - 1 - su * (other!.w / side.w), vs * (other!.h / side.h) - 0.5), vs * (other!.h / side.h) - 0.5) : out + (plus ? -2 : 2) * middle;
-          f = Math.min(f, plus ? x + Math.max(behind, floor - middle) : Math.max(behind, middle + floor) - x);
+          f = sm(f, plus ? x + Math.max(behind, floor - middle) : Math.max(behind, middle + floor) - x);
         }
         f = inTops(x, y, f);
         field[(k * ny + j) * nx + i] = Math.max(-limit, Math.min(limit, f));
@@ -219,8 +230,11 @@ export function solidOf(asked: Job): Made {
     field = next;
   }
 
-  const { positions, triangles } = surface(field, nx, ny, nz, (i, j, k) => [X(i), Y(j), Z(k)]);
-  if (job.deep > 0) press(positions, triangles, job, width, depth);
+  const { positions, triangles: all } = surface(field, nx, ny, nz, (i, j, k) => [X(i), Y(j), Z(k)]);
+  const triangles = whole(positions.length / 3, all);
+  // (the block is smoothed before the detail goes on, so that the detail stays)
+  relax(positions, triangles, Math.round(4 + 40 * (job.smooth ?? 0.1)));
+  if (job.deep > 0) lay(positions, triangles, job, width, depth);
   const slim = decimate({ vertices: positions, triangles }, TRIANGLES);
   const ratio = (v: View): number => v.w / v.h;
   return {
@@ -293,7 +307,23 @@ function surface(field: Float32Array, nx: number, ny: number, nz: number, at: (i
   return { positions: Float32Array.from(points), triangles: Uint32Array.from(triangles) };
 }
 
-/** The views' surface detail pressed on: each point moves along its normal by what stands out where it is seen, by how squarely it is seen. */
+/** Each picture's Impression surface laid on the face of the block it saw (`project.ts`), and the seams between them smoothed. */
+function lay(positions: Float32Array, triangles: Uint32Array, { front, side, back, other, top, bottom, height, flip, deep }: Job, width: number, depth: number): void {
+  const looks: Look[] = [];
+  const add = (view: View | null, from: number, place: Look["place"], towards: Look["towards"]): void => { if (view?.relief) looks.push({ relief: view.relief, place, towards, from }); };
+  // (`along`: how far across the side picture a point at y stands; `near`: which way along X its flank lies)
+  const along = (y: number): number => (flip ? (depth - y) / depth : y / depth), near = flip ? -1 : 1, down = (z: number): number => (height - z) / height;
+  // (front and back first, down to surfaces well turned from them; a flank only where it is seen squarely, or its picture runs on to the face)
+  add(front, 0.35, (x, y, z) => [(x + width / 2) / width, down(z), y], [0, -1, 0]);
+  add(back, 0.35, (x, y, z) => [(width / 2 - x) / width, down(z), -y], [0, 1, 0]);
+  add(side, 0.6, (x, y, z) => [along(y), down(z), -near * x], [near, 0, 0]);
+  add(other ?? side, 0.6, (x, y, z) => [other ? 1 - along(y) : along(y), down(z), near * x], [-near, 0, 0]);
+  add(top, 0.6, (x, y, z) => [(x + width / 2) / width, 1 - y / depth, -z], [0, 0, 1]);
+  add(bottom, 0.6, (x, y, z) => [(x + width / 2) / width, y / depth, z], [0, 0, -1]);
+  relax(positions, triangles, 4, project(positions, triangles, looks, STAND * deep, height));
+}
+
+/** The views' surface detail pressed on a turned part: each point moves along its normal by what stands out where it is seen, by how squarely it is seen. */
 function press(positions: Float32Array, triangles: Uint32Array, { front, side, back, other, top, bottom, height, flip, deep }: Job, width: number, depth: number): void {
   const normals = new Float32Array(positions.length);
   for (let t = 0; t < triangles.length; t += 3) {
@@ -302,9 +332,11 @@ function press(positions: Float32Array, triangles: Uint32Array, { front, side, b
     const n = [u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!];
     for (const p of [a, b, c]) for (let k = 0; k < 3; k++) normals[p + k]! += n[k]!;
   }
+  const finer = new Map([front, side, back, other, top, bottom].flatMap((view) => (view?.relief ? [[view, finerOf(view.relief)] as const] : [])));
   const read = (view: View | null, u: number, v: number): number => {
-    if (!view?.relief) return 0;
-    const { data, w, h } = view.relief, x = Math.min(w - 1.001, Math.max(0, u * (w - 1))), y = Math.min(h - 1.001, Math.max(0, v * (h - 1)));
+    const pressed = view && finer.get(view);
+    if (!pressed) return 0;
+    const { data, w, h } = pressed, x = Math.min(w - 1.001, Math.max(0, u * (w - 1))), y = Math.min(h - 1.001, Math.max(0, v * (h - 1)));
     const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, at = y0 * w + x0;
     return (data[at]! * (1 - fx) + data[at + 1]! * fx) * (1 - fy) + (data[at + w]! * (1 - fx) + data[at + w + 1]! * fx) * fy;
   };
@@ -319,5 +351,31 @@ function press(positions: Float32Array, triangles: Uint32Array, { front, side, b
       Math.max(0, -n[1]!) ** 2 * read(front, u, v) + Math.max(0, n[1]!) ** 2 * read(back, 1 - u, v) + n[0]! ** 2 * seen +
       Math.max(0, n[2]!) ** 2 * read(top, u, 1 - y / depth) + Math.max(0, -n[2]!) ** 2 * read(bottom, u, y / depth));
     for (let k = 0; k < 3; k++) positions[p + k]! += n[k]! * by;
+  }
+}
+
+/** The triangles without the loose flakes: pieces under a twentieth of the largest (a blend can part a thin strip from the rest). */
+function whole(points: number, triangles: Uint32Array): Uint32Array {
+  const root = Int32Array.from({ length: points }, (_, i) => i);
+  const find = (i: number): number => { while (root[i] !== i) i = root[i] = root[root[i]!]!; return i; };
+  for (let t = 0; t < triangles.length; t += 3) for (const k of [1, 2]) root[find(triangles[t + k]!)] = find(triangles[t]!);
+  const size = new Int32Array(points);
+  for (let t = 0; t < triangles.length; t += 3) { const r = find(triangles[t]!); size[r] = size[r]! + 1; }
+  const least = size.reduce((a, b) => Math.max(a, b), 0) / 20;
+  return triangles.filter((_, t) => size[find(triangles[t - (t % 3)]!)]! >= least);
+}
+
+/** Smoothing that keeps the volume (Taubin's way): the points drawn towards their neighbours, then pushed a little back, `times` over. */
+function relax(positions: Float32Array, triangles: Uint32Array, times: number, where?: Float32Array): void {
+  const count = positions.length / 3, sum = new Float32Array(positions.length), of = new Float32Array(count);
+  for (let n = 0; n < 2 * times; n++) {
+    sum.fill(0); of.fill(0);
+    for (let t = 0; t < triangles.length; t++) {
+      const a = triangles[t]!, b = triangles[t % 3 === 2 ? t - 2 : t + 1]!;
+      for (let k = 0; k < 3; k++) { sum[3 * a + k] = sum[3 * a + k]! + positions[3 * b + k]!; sum[3 * b + k] = sum[3 * b + k]! + positions[3 * a + k]!; }
+      of[a] = of[a]! + 1; of[b] = of[b]! + 1;
+    }
+    const by = n % 2 ? -0.64 : 0.62;
+    for (let p = 0; p < count; p++) if (of[p]) for (let k = 0; k < 3; k++) positions[3 * p + k] = positions[3 * p + k]! + (where ? where[p]! : 1) * by * (sum[3 * p + k]! / of[p]! - positions[3 * p + k]!);
   }
 }

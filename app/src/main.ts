@@ -140,7 +140,7 @@ import { listScans, dropScan } from "./platform/scan-shelf.ts";
 import { createPaintBrush } from "./scan3d/ui/paintbrush.ts";
 import { createLineMarks } from "./scan3d/ui/linemarks.ts";
 import { findLines } from "./scan3d/compiler/lines.ts";
-import { readSharp } from "./scan3d/compiler/depth.ts";
+import { readSharp, inputOf, resized } from "./scan3d/compiler/depth.ts";
 import { reliefOf as impressionRelief } from "./scan3d/compiler/relief.ts";
 import { NO_FILTERS } from "./scan3d/compiler/filters.ts";
 import { createDoctor } from "./doctor-page.ts";
@@ -169,6 +169,7 @@ import { createMoldingBar } from "./ui/moldingbar.ts";
 import { createSlashUi } from "./ui/slash.ts";
 import { pictureOf, savedPicture, onPacked } from "./interaction/picture.ts";
 import { startPicturePacker } from "./picture-thread.ts";
+import { startSculptThread } from "./sculpt-thread.ts";
 import { extremes } from "./interaction/extremes.ts";
 setZip({ deflate: (bytes, level) => deflateSync(bytes, { level: level as 4 }), inflate: (bytes) => inflateSync(bytes) });
 import type { Picture } from "./interaction/picture.ts";
@@ -1030,7 +1031,11 @@ const scanViews = createScanViews({
   paintBrush: (say) => createPaintBrush(document.body, (el) => el instanceof HTMLCanvasElement && host.contains(el), say),
   lineMarks: () => createLineMarks(document.body, (p) => { const r = host.getBoundingClientRect(), q = projector(state.cam, view.size().w, view.size().h).project(p); return [q[0] + r.left, q[1] + r.top]; }),
   lines: (picture, box) => findLines(picture, box),
-  depth: (picture) => readSharp((input) => viewsDepth.read(input), picture, 770),
+  depth: async (picture, sharp) => {
+    if (sharp) return readSharp((input) => viewsDepth.read(input), picture, 770);
+    const got = await viewsDepth.read(inputOf(picture, [0, 0, picture.w, picture.h], 518));
+    return got && resized(got, picture.w, picture.h);
+  },
   impress: (picture, { box, mask }, depth, { fine, boost, smooth, carved }) => {
     const [bx, by, bw, bh] = box, data = new Float32Array(bw * bh); // (Impression takes the reading of the object's box)
     for (let y = 0; y < bh; y++) data.set(depth.data.subarray((by + y) * depth.w + bx, (by + y) * depth.w + bx + bw), y * bw);
@@ -2704,7 +2709,7 @@ function applied(command: Command | null): boolean {
   dirty = true;
   return next.history !== had;
 }
-function sculptEnd(): void { sculptJob = null; sculptStroke = null; sculptPress = null; sculptPointer = null; view.setSculpt(null); view.setBrush([]); sizingOff(); sculptBar.hide(); dropDraft(); dirty = true; }
+function sculptEnd(): void { sculptJob?.close?.(); sculptJob = null; sculptStroke = null; sculptPress = null; sculptPointer = null; view.setSculpt(null); view.setBrush([]); sizingOff(); sculptBar.hide(); dropDraft(); dirty = true; }
 function sculptCancel(): void {
   if (sculptJob?.changed() && !window.confirm(t("Leave sculpting and lose the strokes?"))) return;
   const job = sculptJob;
@@ -2731,7 +2736,7 @@ const sculptHand: Hand = {
   held: {
     holding: () => !sculptBar.choice.empty,
     icon: () => sculptBar.icon(),
-    over: (x, y) => !!sculptStroke || !!sculptSizing || !!sculptAt(x, y),
+    over: (x, y) => !!sculptStroke || !!sculptSizing || sculptBar.busy() || !!sculptAt(x, y), // (a press beside an open window closes it and no more)
     putDown: () => { sizingOff(); sculptBar.putDown(); sculptRingOff(); dirty = true; },
   },
   done: sculptDone,
@@ -2794,6 +2799,7 @@ const paint = createPaint({
   coats: (list, unpainted) => { view.setCoats(list, unpainted); },
   ghost: (amount, unpainted) => { view.ghostPainted(amount, unpainted); },
   decal: (d) => { view.decalPainted(d); },
+  neon: (on) => { view.neonPainted(on); },
   show: (mesh) => { view.setPainted(mesh); dirty = true; },
   recolour: (triangles, colors) => { view.recolourPainted(triangles, colors); },
   ring: (ring) => { view.ringPainted(ring); },
@@ -3158,7 +3164,15 @@ function sculptOpen() {
   state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: [] } } };
   view.setBrush([]);
   sculptBar.show();
+  sculptJob.watch?.(sculptArrived);
   sculptDraw();
+}
+/** A picture, or a finished stroke, has come from the sculpting thread. */
+function sculptArrived(): void {
+  if (!sculptJob) return;
+  sculptDraw();
+  if (!sculptStroke && !sculptJob.pending?.()) keepDraft();
+  dirty = true;
 }
 /** Smooth cage (`dec_smooth_cage`): in hand it is Sculpt with a net in place of triangles. */
 function cageOpen(): void {
@@ -3187,6 +3201,7 @@ function brushRadius(at: Vec3): number {
 }
 /** The brush's disc where the pointer is (and across the middle, when mirrored). */
 function sculptRing(x: number, y: number): void {
+  if (sculptBar.choice.empty) return sculptRingOff(); // (put down: a turn of the view asks for the disc again, and it must not come back where the pointer last was)
   sculptPointer = [x, y];
   const drawn = sculptJob!.still;
   const at = sculptAt(x, y);
@@ -3227,6 +3242,7 @@ function sculptDrag(x: number, y: number): void {
 function sculptInput(raw: RawInput): boolean {
   if (!sculptJob) return false;
   const listOpen = menu.open || ring.open;
+  if (raw.kind === "down") sculptBar.close(); // (a press on the view puts an open window away, whatever is in hand)
   if (sculptBar.choice.empty && !sculptStroke && raw.kind !== "key") return false; // (an empty hand only looks; its keys are still the mode's)
   // (Ctrl and the wheel size the brush. A trackpad's pinch also says Ctrl, with no key down: it goes on zooming)
   if (raw.kind === "key" && (raw.key === "Control" || raw.key === "Meta")) { sculptCtrl = raw.down; return false; }
@@ -3240,7 +3256,7 @@ function sculptInput(raw: RawInput): boolean {
   }
   if (raw.kind === "key") {
     if (!raw.down || listOpen) return false; // (an open list takes its own keys)
-    if (raw.key.toLowerCase() === "f" && !raw.mods.ctrl && !raw.mods.alt) { if (sculptSizing) sizingOff(); else if (sculptPointer && !sculptStroke) { sculptSizing = { x: sculptPointer[0], from: sculptBar.choice.size }; say(t(SIZING)); } }
+    if (raw.key.toLowerCase() === "f" && !raw.mods.ctrl && !raw.mods.alt) { if (sculptSizing) sizingOff(); else if (sculptPointer && !sculptStroke && !sculptBar.choice.empty) { sculptSizing = { x: sculptPointer[0], from: sculptBar.choice.size }; say(t(SIZING)); } }
     else if (!raw.mods.ctrl && !raw.mods.alt && ["+", "=", "-", "_"].includes(raw.key)) say(t("Brush strength: {0}%", sculptBar.strengthen(raw.key === "-" || raw.key === "_" ? -1 : 1)));
     else if (raw.mods.ctrl && (raw.key.toLowerCase() === "z" || raw.key.toLowerCase() === "y")) sculptStep(raw.key.toLowerCase() === "y" || raw.mods.shift ? "redo" : "undo");
     else return raw.key === "Delete" || raw.key === "Backspace";
@@ -3249,7 +3265,7 @@ function sculptInput(raw: RawInput): boolean {
   if (raw.kind !== "down" && raw.kind !== "move" && raw.kind !== "up" && raw.kind !== "cancel") return false;
   if (sculptStroke && raw.id !== sculptStroke.id) { // (a second finger: it was not a stroke, and the two are the view's)
     if (sculptStroke.moved < 25) sculptJob.abort(); else sculptJob.end();
-    sculptStroke = null; sculptDraw(); sculptRingOff(); keepDraft();
+    sculptStroke = null; sculptDraw(); sculptRingOff(); if (!sculptJob.pending?.()) keepDraft();
     if (sculptPress) for (const i of recognizer.feed(sculptPress)) dispatch(i);
     sculptPress = null;
     return false;
@@ -3263,7 +3279,6 @@ function sculptInput(raw: RawInput): boolean {
     }
   }
   if (raw.kind === "down") {
-    sculptBar.close(); // (a press on the view puts an open list away, and brushes)
     if (sculptPress || listOpen || raw.button !== 0 || !sculptAt(raw.x, raw.y)) return false; // (with a list open, a press beside it closes it)
     const chosen = sculptBar.choice.brush;
     const grabbing = chosen === "grab" && !raw.mods.shift;
@@ -3299,7 +3314,7 @@ function sculptInput(raw: RawInput): boolean {
     return true;
   }
   if (sculptStroke.hold && sculptStroke.moved < 3) sculptJob.abort(); else sculptJob.end(); // (a grab not drawn anywhere is nothing done)
-  sculptStroke = null; sculptPress = null; sculptDraw(); keepDraft();
+  sculptStroke = null; sculptPress = null; sculptDraw(); if (!sculptJob.pending?.()) keepDraft(); // (a stroke still on its thread is kept when it arrives)
   const unridged = sculptJob.why?.(); // (a ridge is worked only now, so only now can it be said that there was none)
   if (unridged) say(unridged === "wide" ? "Rebuild blend: paint a smaller area" : unridged === "short" ? "Ridge: drag further along it" : "Ridge: no two sides meet under the drag");
   if (raw.device === "touch") { sculptPointer = null; sculptRingOff(); }
@@ -4287,6 +4302,7 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 let keptHistory: unknown = null;
 let boxedHistory: unknown = null;
 startPicturePacker();
+startSculptThread();
 // a save that went without its picture (still being packed) is made again when it is there, unless the model has changed since (that change saves itself)
 onPacked(() => {
   const h = state.session.history;

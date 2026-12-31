@@ -1,7 +1,7 @@
 # Scan bench: how well Scan to Sketch's part outline matches the part
 
 Meant to learn: how far the traced outline is from the true one, on many parts and photo conditions, so changes to
-`app/src/scan2d/compiler/` can be compared (`dec_scan_part`, `in_4094`). Pictures and results go outside the repository
+`app/src/scan2d/compiler/` can be compared (`dec_scan_part`, `in_4102`). Pictures and results go outside the repository
 (`SCAN_BENCH`, default `/tmp/scan-bench`). Needs Python with numpy, scipy, pillow, opencv and ezdxf, and Node 22.
 
 - `python3 bench.py tag=NAME`: 14 drawn parts photographed (synthetically) in 11 conditions. `cmp.py A B` lists cases that changed.

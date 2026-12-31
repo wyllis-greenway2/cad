@@ -31,6 +31,17 @@ Impression's brush and line editing work on the made solid (the person's ask). T
 (or line drawings with one stretch a row) are built as rings, round with sharp shoulders, with square blocks at the ends; a drawing all in
 straight uprights is square throughout; a line drawing is cut by its outline and has no depth read; "Depth" 0 leaves the readings out.
 
+## Blending (`in_4094`)
+
+The person's ideas: blend the ridge where views meet; let depth at an outline run on to its neighbour, balanced by the depth reading; check a depth
+against the width another view shows. Done as a blend over a reach that goes with the local thickness, a volume-keeping smoothing before the detail
+is pressed, a cap on how deep a front reading cuts (the part's width), and loose flakes dropped. The reaches are the AI's, set by eye, unreviewed.
+
+## Two steps (`in_4095`)
+
+The person's idea: a rough cut, then the Impression laid onto the surface that results. Done so (`compiler/project.ts`). The reaches and
+thresholds were set by eye on a few models and are the AI's, unreviewed. The mesh is 100,000 triangles (was 80,000).
+
 ## Rationale
 
 The person chose separate paths to set expectations properly and to guide each method properly.

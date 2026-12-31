@@ -358,3 +358,24 @@ export function scrollCue(row: HTMLElement, fade = 18): () => void {
   window.addEventListener("resize", look);
   return look;
 }
+
+/** A tool's own windows of settings over the view: each gets a button at its top that puts it away, and a press anywhere else in the page puts it away too. A press on the view is the tool's to hear (it closes the window
+ * and keeps the tool in hand), and the buttons that open the windows are left to do so. */
+export function toolWindows(panels: readonly HTMLElement[], openers: readonly HTMLElement[], close: () => void): void {
+  for (const p of panels) {
+    const top = document.createElement("div");
+    top.style.cssText = "display:flex;justify-content:flex-end;position:sticky;top:0;height:0;overflow:visible;z-index:1";
+    const b = roundButton({ icon: "minus", size: 24, tone: "light", title: t("Minimize") });
+    b.setAttribute("aria-label", t("Minimize"));
+    b.style.margin = "-8px -8px 0 0";
+    onPress(b, close);
+    top.append(b);
+    p.prepend(top);
+    p.style.paddingTop = "22px"; // (room for the button above the first row)
+  }
+  window.addEventListener("pointerdown", (e) => {
+    const at = e.target;
+    if (!(at instanceof Element) || at instanceof HTMLCanvasElement || !panels.some((p) => p.style.display !== "none")) return;
+    if (![...panels, ...openers].some((el) => el.contains(at))) close();
+  }, { capture: true });
+}

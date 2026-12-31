@@ -5,9 +5,10 @@ import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { DAB_SPACING, beginStroke, buffers, dab, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, polishWhole, smoothWhole, undoStroke, MAX_SCULPT_TRIANGLES, type Brush, type Detail, type FitChoice, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
+import { DAB_SPACING, beginStroke, buffers, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, polishWhole, smoothWhole, undoStroke, MAX_SCULPT_TRIANGLES, PROTECT, keeping, type Brush, type Detail, type FitChoice, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
 import { ROUGH_SHARP, sharpEdged } from "../math/rounded.ts";
 import { packShells, unpackShells } from "./enginefiles.ts";
+import { meshData, openSculptThread, touch, THREADED, type FromThread, type Picture, type Thread, type Touch } from "./sculptwork.ts";
 
 export const SCULPT_ID = "tool:sculpt";
 export type { Brush, Detail, FitChoice, Point };
@@ -93,6 +94,11 @@ export interface Sculpting {
   /** the axes it cannot mirror across */
   readonly noMirror?: MirrorAxes;
   changed(): boolean;
+  /** a stroke is still being worked off the page's thread; `watch` is told as its pictures and its end come */
+  pending?(): boolean;
+  watch?(told: () => void): void;
+  /** the job is over: its thread is let go */
+  close?(): void;
   count(): { triangles: number; most: number; full: boolean };
   /** the step to make or change, or null when nothing was sculpted */
   command(s: Scene): Command | null;
@@ -120,22 +126,76 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
   let changed = 0;
   /** what the grab being made does with a drag: one move, or two when mirrored */
   let held: (by: Point) => Point[] = (by) => [by];
-  const end = (): boolean => { polish(mesh); const j = endStroke(mesh); if (!j || !j.P.size) return false; strokes.push(j); if (strokes.length > 50) strokes.shift(); undone.length = 0; changed++; return true; };
+  // The heavy brushes are worked off the page's thread (`sculptwork.ts`). Until a stroke's answer is in, the page's mesh is as it was and the stroke's touches are kept here, so that whatever needs the result at
+  // once (Undo, Done, another brush) works them on the page instead.
+  let thread: Thread | null = null, synced = false, ids = 0, told: () => void = () => {};
+  let waiting: { id: number; touches: Touch[]; ended: boolean }[] = [];
+  let seen: { picture: Picture; live: number; capped: boolean } | null = null;
+  const keep = (j: Stroke): void => { strokes.push(j); if (strokes.length > 50) strokes.shift(); changed++; };
+  const onPage = (): boolean => { polish(mesh); const j = endStroke(mesh); if (!j || !j.P.size) return false; keep(j); undone.length = 0; return true; };
+  const letGo = (): void => { thread?.close(); thread = null; synced = false; seen = null; };
+  /** works on the page whatever the thread has not answered for, and lets the thread go (it is behind) */
+  const settle = (): void => {
+    if (!waiting.length) return;
+    const left = waiting;
+    waiting = [];
+    letGo();
+    for (const w of left) { beginStroke(mesh); for (const t of w.touches) touch(mesh, t); onPage(); }
+  };
+  const hear = (a: FromThread): void => {
+    const first = waiting[0];
+    if (!first || a.id < first.id) return;
+    seen = { picture: a.picture, live: a.live, capped: a.capped };
+    if (a.done && a.id === first.id) {
+      waiting.shift();
+      if (a.done.stroke) keep(undoStroke(mesh, a.done.stroke));
+      mesh.capped = a.capped;
+      if (!waiting.length) seen = null;
+    }
+    told();
+  };
+  /** sends a touch to the thread; false when there is none to be had */
+  const send = (t: Touch): boolean => {
+    thread ??= openSculptThread(hear, () => { thread = null; settle(); told(); });
+    if (!thread) return false;
+    let w = waiting[waiting.length - 1];
+    if (!w || w.ended) {
+      // (the thread has its own copy of the mesh, taken again after anything was done on the page)
+      if (!synced && !waiting.length) { thread.send({ mesh: meshData(mesh), rough: isMesh }); synced = true; }
+      waiting.push((w = { id: ++ids, touches: [], ended: false }));
+      undone.length = 0;
+    }
+    w.touches.push(t);
+    thread.send({ id: w.id, touch: t });
+    return true;
+  };
+  const end = (): boolean => {
+    const w = waiting[waiting.length - 1];
+    if (w && !w.ended) { w.ended = true; thread?.send({ id: w.id, end: true }); endStroke(mesh); return true; }
+    return onPage();
+  };
+  /** before the page changes its own mesh */
+  const own = (): void => { settle(); synced = false; if (!mesh.journal) beginStroke(mesh); };
   const mirrored = (p: Point, radius: number, mirror: MirrorAxes): Point[] => images(p, centre, radius, mirror).map((i) => i.at);
   const others = isMesh && answer.bodies!.length === 1 ? null : trianglesOf(all, (answer.faces ?? []).filter((f) => !mine.includes(f)));
   return {
     still: others ? { vertices: Float32Array.from(all.vertices), normals: Float32Array.from(all.normals), triangles: Uint32Array.from(others) } : null,
     half: Math.max(1, ...[0, 1, 2].map((k) => (hi[k]! - lo[k]!) / 2)),
     // (drawn as it is, which is what goes on the body: cutting only the bent triangles finer bunched small ones among large ones)
-    buffers: () => { const b = buffers(mesh); return sharpEdged(b.vertices, b.triangles, isMesh ? ROUGH_SHARP : undefined); },
+    buffers: () => { if (waiting.length && seen) return seen.picture; const b = buffers(mesh); return sharpEdged(b.vertices, b.triangles, isMesh ? ROUGH_SHARP : undefined); },
     pick: (eye, dir) => pick(mesh, eye, dir),
     stroke: () => { end(); beginStroke(mesh); },
     dab(brush, p, radius, strength, detail, mirror, fit) {
-      dab(mesh, brush, p, radius, strength, detail, MAX_SCULPT_TRIANGLES, fit);
-      for (const other of mirrored(p, radius, mirror)) dab(mesh, brush, other, radius, strength, detail, MAX_SCULPT_TRIANGLES, fit);
+      for (const at of [p, ...mirrored(p, radius, mirror)]) {
+        const t: Touch = { brush, at, radius, strength, detail, choice: fit ? { ...fit } : undefined };
+        if (THREADED.has(brush) && send(t)) continue;
+        own();
+        touch(mesh, t);
+      }
     },
     mirrored,
     grab(p, radius, detail, mirror) {
+      own();
       const to = images(p, centre, radius, mirror);
       held = (by) => moved(by, p, centre, radius, mirror, to);
       grabStart(mesh, [p, ...to.map((i) => i.at)], radius, detail);
@@ -143,33 +203,42 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
     drag(by) { grabTo(mesh, held(by)); },
     why: () => mesh.unridged,
     wholeBody(brush, strength, choice) {
-      end(); beginStroke(mesh);
-      if (brush === "polish") polishWhole(mesh, choice.wave, !choice.wipe); else smoothWhole(mesh, choice.broad, strength, !choice.wipe);
+      end(); settle(); synced = false; beginStroke(mesh);
+      if (brush === "polish") polishWhole(mesh, choice.wave, keeping(mesh, choice.protect ?? PROTECT)); else smoothWhole(mesh, choice.broad, strength, keeping(mesh, choice.protect ?? PROTECT));
       return end();
     },
     end: () => end(),
-    abort() { const again = undone.slice(); if (end()) { undoStroke(mesh, strokes.pop()!); changed--; } undone.splice(0, undone.length, ...again); }, // (a touch given up, as for a zoom with two fingers, leaves Redo as it was)
+    abort() {
+      // (a stroke on the thread is dropped where it is; the thread's copy has its touches, so it is let go)
+      if (waiting.length && !waiting[waiting.length - 1]!.ended) { waiting.pop(); settle(); letGo(); endStroke(mesh); return; }
+      settle();
+      const again = undone.slice(); if (end()) { undoStroke(mesh, strokes.pop()!); changed--; } undone.splice(0, undone.length, ...again);
+    }, // (a touch given up, as for a zoom with two fingers, leaves Redo as it was)
     undo() {
-      end();
+      end(); settle(); synced = false;
       const j = strokes.pop();
       if (!j) return false;
       undone.push(undoStroke(mesh, j));
       changed--;
       return true;
     },
-    canUndo: () => strokes.length > 0,
+    canUndo: () => strokes.length > 0 || waiting.length > 0,
     redo() {
       const j = undone.pop();
       if (!j) return false;
+      settle(); synced = false;
       strokes.push(undoStroke(mesh, j));
       changed++;
       return true;
     },
     canRedo: () => undone.length > 0,
-    changed: () => changed > 0,
-    count: () => ({ triangles: mesh.live, most: MAX_SCULPT_TRIANGLES, full: mesh.capped || mesh.live >= MAX_SCULPT_TRIANGLES }),
+    changed: () => changed > 0 || waiting.length > 0,
+    pending: () => waiting.length > 0,
+    watch(f) { told = f; },
+    close() { settle(); letGo(); },
+    count: () => { const at = waiting.length && seen ? seen : mesh; return { triangles: at.live, most: MAX_SCULPT_TRIANGLES, full: at.capped || at.live >= MAX_SCULPT_TRIANGLES }; },
     command(now) {
-      end();
+      end(); settle();
       if (changed <= 0) return null;
       const after = buffers(mesh);
       // (the same body sculpted again right after is the same step: an exact body keeps what it was before the first of them)
@@ -199,6 +268,7 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined, open
   const strokes: Sculpting[][] = [], undone: Sculpting[][] = [];
   let stroke: Set<Sculpting> | null = null;
   let still: Shape | null = null;
+  let told: () => void = () => {};
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < vertices.length; i++) { const k = i % 3; lo[k] = Math.min(lo[k]!, vertices[i]!); hi[k] = Math.max(hi[k]!, vertices[i]!); }
 
@@ -266,6 +336,7 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined, open
         job = openBody(id!);
         if (!job) return null;
         open.set(id!, job);
+        job.watch?.(told);
         still = null;
       }
       current = job;
@@ -290,7 +361,7 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined, open
       end();
       // (the body the brush was last on, or the only one there is)
       let job = current;
-      if (!job && answer.bodies!.length === 1) { job = openBody(answer.bodies![0]!.id); if (job) { open.set(answer.bodies![0]!.id, job); current = job; still = null; } }
+      if (!job && answer.bodies!.length === 1) { job = openBody(answer.bodies![0]!.id); if (job) { job.watch?.(told); open.set(answer.bodies![0]!.id, job); current = job; still = null; } }
       if (!job?.wholeBody?.(brush, strength, choice)) return false;
       locked = job;
       strokes.push([job]); undone.length = 0;
@@ -318,6 +389,9 @@ export function sculptAnywhere(s: Scene, answer: Answer | null | undefined, open
     canRedo: () => undone.length > 0,
     mirrored: (p, radius, mirror) => current?.mirrored(p, radius, mirror) ?? [],
     changed: () => [...open.values()].some((j) => j.changed()),
+    pending: () => [...open.values()].some((j) => j.pending?.()),
+    watch(f) { told = f; for (const j of open.values()) j.watch?.(f); },
+    close() { for (const j of open.values()) j.close?.(); },
     count: () => current?.count() ?? { triangles: 0, most: MAX_SCULPT_TRIANGLES, full: false },
     command(now) {
       end();

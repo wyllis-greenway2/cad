@@ -18,7 +18,7 @@ export interface Ridge { push: number; width: number; path: Spot[] }
 export const STEP = 0.15;
 const felt = (k: number): number => (k >= 1 ? 0 : (1 - k * k) ** 2);
 // the most triangles a mesh is split into for narrow cuts (the browser's own copy of the project holds only so much)
-const MOST = 108_000;
+const MOST = 200_000;
 
 /** The way a picture's face looks out of the solid. */
 export function outOf(face: Face, flip: boolean): V3 {

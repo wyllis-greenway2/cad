@@ -58,7 +58,7 @@ function widened(s: Surface, list: readonly number[], rings: number): number[] {
 }
 
 /** The area of each corner of `list`, its facing, its cotangent weights to the others, and whether it lies on a sharp edge. */
-function survey(s: Surface, list: readonly number[], edges = true) {
+function survey(s: Surface, list: readonly number[], edges: boolean | ((v: number) => boolean) = true) {
   const at = new Map(list.map((v, i) => [v, i])), n = list.length;
   const area = new Float64Array(n), sharp = new Uint8Array(n);
   const faces = new Map<number, { v: P3; p: P3[]; twice: number; n: P3 }>();
@@ -83,7 +83,7 @@ function survey(s: Surface, list: readonly number[], edges = true) {
       }
     }
     normal[i] = unit(sum);
-    for (let a = 0; edges && a < round.length && !sharp[i]; a++) for (let b = a + 1; b < round.length; b++) {
+    for (let a = 0; (edges === true || (edges !== false && edges(v))) && a < round.length && !sharp[i]; a++) for (let b = a + 1; b < round.length; b++) {
       if (dot(round[a]!.n, round[b]!.n) < SHARP && round[a]!.v.filter((u) => round[b]!.v.includes(u)).length === 2) { sharp[i] = 1; break; }
     }
     area[i] = Math.max(area[i]!, 1e-6);
@@ -97,7 +97,7 @@ function survey(s: Surface, list: readonly number[], edges = true) {
 /**
  * Where Polish puts the corners of `share` (each taking that much, 0 to 1): waves in the bending shorter than `wave` mm go. Corners `held` says stay are not moved, nor, with `edges`, those on a sharp edge.
  */
-export function polishMoves(s: Surface, share: ReadonlyMap<number, number>, wave: number, held: (v: number) => boolean, edges = true): [number, P3][] {
+export function polishMoves(s: Surface, share: ReadonlyMap<number, number>, wave: number, held: (v: number) => boolean, edges: boolean | ((v: number) => boolean) = true): [number, P3][] {
   const brushed = [...share.keys()];
   if (!brushed.length) return [];
   const first = s.near(brushed[0]!)[0]!;

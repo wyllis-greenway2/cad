@@ -13393,7 +13393,61 @@ Cross Impression: brush and line editing, then an overnight run at model quality
 
 ## Handoff 3621 — 2026-12-31
 
-Scan to Sketch, part outline, reworked overnight (`in_4094`, `in_4095`; `dec_scan_part`). New edge finder (`phototrace-mask.mjs`), new
+Books of plans and survey drawings collected overnight (`in_4090`), sent to the owner as PDFs; list, weak ones and gaps in
+`docs/catalog/plans_sources.md`. Scripts: `prototypes/pattern-books/` (`measured.py` new). No app code changed. **Run:** check_docs.
+**Not run:** no tests.
+
+## Handoff 3622 — 2026-12-31
+
+`in_4094`: outside the tool a dot’s cover was read from how far its colour was from the grey of the paint mode, so light colours showed the body. Cover is now the dot’s fourth byte, kept in PNT4; older paint counts as covering wherever it is not that grey (its soft edges may show a grey rim). **Not run: typecheck only; the changed shader has not been compiled by a graphics card.**
+
+Cross Impression, "still kind of blocky" (`in_4094`): ridges blended and the block smoothed before detail (`scanviews/compiler/solid.ts`: `BLEND`,
+`DEEPER`, `relax`, `whole`). Seen on the sphinx and three statues; `DEEPER` changed little on any of them. Flat tops of backs and slab-like parts no view shows are
+still guesses. Checked in the browser: brush, lines, add. Not run: `npm test`, `npm run check`.
+
+## Handoff 3623 — 2026-12-31
+
+`in_4095`: Remove ridges, Crisp edges and Edge angle are gone; Magic, Smooth form and Polish have **Ridge protection** and **Edge rounding**. Teeth: the edge step skipped anything over 3 mm off the corner (now 6) and left folds (now unfolded). Simulated in Node on the owner's mug: mesh closed, undo exact, handle untouched; a few nicks remain on the raw scan, more with Polish than Magic. Rounding under 1.8 mm came out ragged and is not offered. Cutting finer triangles for rounding ran away and was removed. **Not run in the page.** The owner's recording had no project file, so their exact teeth were not reproduced. Typecheck, check_i18n, check_words, check_docs.
+
+Cross Impression (`in_4095`): a second step lays each picture's Impression surface on the block (`scanviews/compiler/project.ts`), seams carried
+over and smoothed; faces and carving now show. Only a quick depth reading during setup, the sharp one at Make 3D (the reported stall could not be
+reproduced here: the likely cause was that slow reading run early). Open: ledge under the sphinx's chin and ripples at its base come from the block;
+saved models are larger (autosave reached 4.2 MB of the browser's room after one edit, roadmap's overflow item). Checked in the browser: make,
+turning during upload, brush, lines, add, update, cancel. Not run: `npm test`, `npm run check`.
+
+## Handoff 3624 — 2026-12-31
+
+`in_4096`: the two new slider rows were shown with `display: ""`, which dropped their row layout; now `flex`, so each has its own line like the rest. **Not looked at in the page.** Typecheck, check_docs.
+
+`in_4096`: the person's way tried in `prototypes/face-from-profile/` (read its README): the front face alone keeps flat-impression quality, joined
+to the block it tears. The app is unchanged. Asked: whether to rebuild the method as joined picture surfaces.
+
+## Handoff 3625 — 2026-12-31
+
+`in_4097`: the brush is Magic smooth, translated. Faster: the edge step reads only what is near a touch (not the whole mesh each stroke), looks cells up by number, and fits a side once per 0.8 mm patch (2 mm left a tooth). Node on the owner's mug, rim drag: working touches 58 to 32 ms at 8 mm, 145 to 79 at 16, 293 to 163 at 28; first touch of a stroke 150-480 to 80-260 ms. Still slow with a large brush; running it off the main thread is the next step and was not done. **Not run in the page.** Typecheck, check_i18n, check_words, check_docs.
+
+## Handoff 3626 — 2026-12-31
+
+`in_4098`: Magic smooth, Smooth form and Polish run on a thread (`interaction/sculptwork.ts`, `sculpt-worker.ts`, `sculpt-thread.ts`). In Node, with a stand-in thread copying messages: same mesh as on the page, undo/redo exact, whether it answers per stroke, late or never; a cancelled stroke is dropped. **Not run in a browser**, so the real worker has never started; not built with Vite. The Smooth form and Polish whole-body buttons still run on the page, and a first stroke copies the mesh across. Typecheck, check_docs.
+
+## Handoff 3627 — 2026-12-31
+
+Sculpt and paint (`in_4099`). The stuck circle: a turn of the view drew Sculpt’s disc again at the pointer’s last place after the tool was put down; `sculptRing` now draws nothing with an empty hand, and F does nothing then. The windows of settings (Sculpt, cage, paint) have a minimize button, and a press outside closes them; a press beside one no longer also puts the tool down. The tool button is dim with an empty hand. Other modes do not use the disc (paint’s ring already checked the hand). Typecheck, i18n, words; not tried in a browser.
+
+## Handoff 3628 — 2026-12-31
+
+`in_4100`: `frontOf` gives the depth a projected picture meets first, used by the shader and by `paste`, so nothing lands behind; the depth band that cut holes in deep relief is gone. Neon shadows button. The owner’s project file was not opened. Read "at extreme low transparency" as full opacity, and its not showing fully as the holes: not confirmed. **Not run: typecheck and read checks only; the changed shader has not been compiled by a graphics card.**
+
+`in_4097`: experiment in `prototypes/parts-model/` (read its README): models made of hand-marked parts come out far better than the app's carved
+block. The app is unchanged. Asked: whether to bring marked parts into Cross Impression.
+
+## Handoff 3629 — 2026-12-31
+
+`in_4101`: what Magic smooth, Smooth form and Polish protect is now the edge step's reading of ridges, not any sharp corner. A first try (tracing lines through sharp triangle sides) broke the raw scan's jagged rim and was dropped. In Node: a lone 1.5 mm shard is left 0.52 by Magic smooth (was 1.14), 0.90 by Polish (was 1.50); a box's edges all found; the mug's rim still comes out clean. Touches a few ms slower; the whole-body buttons take about 0.6 s more. **Not run in a browser.** Typecheck, check_docs.
+
+## Handoff 3630 — 2026-12-31
+
+Scan to Sketch, part outline, reworked overnight (`in_4102`, `in_4103`; `dec_scan_part`). New edge finder (`phototrace-mask.mjs`), new
 line/arc cutting (`phototrace-fit.mjs`), camera tilt from round holes (`phototrace-tilt.mjs`, a box to turn it off), parallel, square and
 in-line sides with sketch relations, read at 1600 px, faint-edge warning, cleanup 56 s down to 5 s at worst tried. Last mend: a cleanup
 change now keeps each piece to the edge as well as it did before (one bad spot elsewhere let sides overshoot on the owner's gasket).
@@ -13404,9 +13458,9 @@ unit tests exist or were written. check_layers reports two older problems (`shar
 **Limits:** grey part on grey; tilt with fewer than two round holes; very small holes; thick parts seen at an angle show their sides;
 one real photo only, nothing checked against calipers. On branch `claude/happy-cerf-2ly2cw`, not merged.
 
-## Handoff 3630 — 2026-12-31
+## Handoff 3631 — 2026-12-31
 
-`in_4102`: the part outline tried on real photos. Dark iron on a dark studio sweep (Cleveland Museum sword guards) was badly wrong;
+`in_4104`: the part outline tried on real photos. Dark iron on a dark studio sweep (Cleveland Museum sword guards) was badly wrong;
 now the backdrop is read off the picture's edges when it is all but free of grain (`phototrace-mask.mjs`), a shaded corner at the
 picture's edge no longer wins over the part, and a sliver loop no longer crashes the cleanup (`phototrace.mjs`). By eye: 18 tuned on
 and 16 unseen are right but for small slips. Synthetic scores unchanged.
