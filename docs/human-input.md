@@ -17742,3 +17742,8 @@ To the offer to rebuild how the model is put together.
 On what Ridge protection takes to be a ridge, after trying the brushes on the scanned mug.
 
 > Okay now can we make the ridge thing smarter? can it understand that a ridge is a continuous peak? It seems to identify shards as ridges even when they are isolated shards not in a ridge line pattern with others. Or would that be too complicated and make it even slower?
+
+## in_4102 — 2026-12-31 — directive
+Test with the owner's project file.
+
+> Test with my file

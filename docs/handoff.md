@@ -13444,3 +13444,7 @@ block. The app is unchanged. Asked: whether to bring marked parts into Cross Imp
 ## Handoff 3629 — 2026-12-31
 
 `in_4101`: what Magic smooth, Smooth form and Polish protect is now the edge step's reading of ridges, not any sharp corner. A first try (tracing lines through sharp triangle sides) broke the raw scan's jagged rim and was dropped. In Node: a lone 1.5 mm shard is left 0.52 by Magic smooth (was 1.14), 0.90 by Polish (was 1.50); a box's edges all found; the mug's rim still comes out clean. Touches a few ms slower; the whole-body buttons take about 0.6 s more. **Not run in a browser.** Typecheck, check_docs.
+
+## Handoff 3630 — 2026-12-31
+
+`in_4102`: run in headless Chromium on the owner’s project: a test grid pinned with three pairs stayed on the face, nothing on the slab behind, no page or shader errors. Neon coloured tilted flat faces; its thresholds are raised. The card could not be right-dragged (the context menu event at the press dropped the drag): fixed, checked. Paint already in the project keeps its old gaps. Not tried: light paint on a dark body, a real graphics card.
