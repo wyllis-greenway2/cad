@@ -17665,3 +17665,8 @@ Widening the collection from ornament to things customers can make.
 After trying Cross Impression with the two sphinx pictures (with a screenshot and the project file).
 
 > I tried it and it doesn't seem to work? it just keeps showing my two images? Or maybe the loading signal drops? But if I close the scanning tool, then go back to opening it again it seems to complete? Also it shouldn't start making the model immediately, it should wait for you to scan to 3D. Anyway it is a good start, but it seems to do weird stuff, it seems to cut the headress off, and the face doesn't look like in the image, and there is deep gouging in the front where the words used to be. Also shouldn't this to some extent basically be an extension of the impression tool we already have and reuse its methods for detail and depth and have the same knobs to get the image impressions on the surface right? This tool is just adding extra on it by cutting it and overlaying the impressions, making mirrors and rounding etc
+
+## in_4090 — 2026-12-31 — directive
+After the brainstorm of plans for things customers can make.
+
+> Can you get up to collect this material overnight while I sleep without too much further input from me?

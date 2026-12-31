@@ -13371,3 +13371,8 @@ Cross Impression after the owner's first try (`in_4082`).
 - The added model no longer shows through the standing pictures (`ui/view.ts`, `trial.hold()`; shared with Impression).
 - Checked in the browser with the owner's pictures and settings, and Impression's add, reopen, update and undo again. Not run: `npm test`, `npm run check`.
 - Still weak: the face is soft, the back is guessed without a back picture, the plinth's words are faint; other objects untried.
+
+## Handoff 3618 — 2026-12-31
+
+Overnight collection of books of plans started (`in_4090`): `prototypes/pattern-books/` (build script and list). PDFs go to the session's
+scratchpad and chat, not the repository. **Run:** check_docs. **Not run:** no tests.
