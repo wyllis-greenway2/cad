@@ -113,19 +113,21 @@ function away(x: number, y: number, z: number, a: Spot, b: Spot): [number, numbe
   return [Math.hypot(x - a[0] - k * dx, y - a[1] - k * dy, z - a[2] - k * dz), k];
 }
 
-/** The mesh with the edges near the narrow cuts halved until they are short enough to show them, both sides of a halved edge alike. */
-function refined(mesh: Mesh, paths: { path: Spot[]; width: number }[]): Mesh {
+/** Where a stroke needs the mesh fine: within `reach` of the path, no edge much longer than `target`. */
+interface Fine { path: Spot[]; reach: number; target: number }
+/** The mesh with the edges near the strokes halved until they are short enough to show them (a turned part's rings lie far apart), both sides
+ *  of a halved edge alike. */
+function refined(mesh: Mesh, paths: Fine[]): Mesh {
   if (!paths.length) return mesh;
   const points = Array.from(mesh.positions);
   let tris = Array.from(mesh.triangles);
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < 8; pass++) {
     const halves = new Map<number, number>(), total = points.length / 3;
     const key = (a: number, b: number): number => Math.min(a, b) * total + Math.max(a, b);
     let room = (MOST - tris.length / 3) / 2;
-    for (const { path, width } of paths) {
-      const target = Math.max(0.7, width / 2);
+    for (const { path, reach, target } of paths) {
       for (let s = 0; s < Math.max(1, path.length - 1) && room > 0; s++) {
-        const a = path[s]!, b = path[s + 1] ?? a, reach = width / 2 + 1.5;
+        const a = path[s]!, b = path[s + 1] ?? a;
         const lo = [0, 1, 2].map((k) => Math.min(a[k]!, b[k]!) - reach), hi = [0, 1, 2].map((k) => Math.max(a[k]!, b[k]!) + reach);
         for (let n = 0; n < tris.length && room > 0; n++) {
           const i = tris[n]!, j = tris[n % 3 === 2 ? n - 2 : n + 1]!;
@@ -164,7 +166,10 @@ function refined(mesh: Mesh, paths: { path: Spot[]; width: number }[]): Mesh {
  *  nothing. `deep` is Impression's "Depth": what a brush's push is a share of. The mesh given is not changed. */
 export function retouched(base: Mesh, marks: Mark[], ridges: Ridge[], deep: number): Mesh {
   if (!marks.length && !ridges.length) return base;
-  const fine = refined(base, [...ridges, ...marks.flatMap((m) => ("paths" in m ? m.paths.map((path) => ({ path, width: m.width })) : []))]);
+  const narrow = (path: Spot[], width: number): Fine => ({ path, reach: width / 2 + 1.5, target: Math.max(0.7, width / 2) });
+  const fine = refined(base, [...ridges.map(({ path, width }) => narrow(path, width)), ...marks.flatMap((m) => ("paths" in m
+    ? m.paths.map((path) => narrow(path, m.width))
+    : m.dabs.map(([x, y, z, nx, ny, nz, r]): Fine => ({ path: [[x, y, z, nx, ny, nz]], reach: r, target: Math.max(1.2, r / 4) }))))]);
   const positions = fine.positions === base.positions ? base.positions.slice() : fine.positions, mesh = { positions, triangles: fine.triangles };
   let normals = normalsOf(mesh);
   const count = positions.length / 3, mask = new Float32Array(count);
