@@ -17551,3 +17551,9 @@ Asked whether to build the first step of the shared scan design: scans one can r
 Pin picture is too slow.
 
 > the pin picture tool is really really really slow
+
+## in_4068 — 2026-12-31 — directive
+
+With a saved file: the circle under the pointer stopped following it.
+
+> I dont know if you can tell anymore but the blue cursor hover circle just divorced from the cursor and and stopped following the cursor here

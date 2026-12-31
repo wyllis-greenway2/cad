@@ -13274,3 +13274,7 @@ pass; **not run in a browser, no tests written**. `check_layers` reports the sam
 ## Handoff 3598 — 2026-12-31
 
 `in_4067`: by reading, not timed: each cut read the whole photo back from the graphics card (now held in memory); triangles the bent picture misses were cut fine all the same (now left); a dragged pin shows the picture coarsely till let go. **Not run or timed: typecheck only.**
+
+## Handoff 3599 — 2026-12-31
+
+The hover circle left behind (`in_4068`): a tool that covers the model (Sculpt and the others) takes the hover intents, and what was lit before stayed lit. `drawFrame` now drops it while such a tool is in hand. Found by reading; the file’s log has no hover after about 42 s, up to the sculpt step. Typecheck only; not reproduced or tried in a browser.

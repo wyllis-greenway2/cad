@@ -20,7 +20,7 @@ import { sendHelp } from "./platform/help-send.ts";
 import { readEnvironment, readLayout } from "./platform/environment.ts";
 import { attachInput } from "./platform/dom-input.ts";
 import { createRecognizer } from "./interaction/recognizer.ts";
-import { createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, drafted, settleSession, run, scene, selection, refresh, goToCursor, dropRedo } from "./interaction/session.ts";
+import { hoverOn, createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, drafted, settleSession, run, scene, selection, refresh, goToCursor, dropRedo } from "./interaction/session.ts";
 import type { Session } from "./interaction/session.ts";
 import type { ReceiverValues, ReceiverPlan } from "./interaction/addpart.ts";
 import { pickPlace, dragTarget, rowOf, movedBy, movedTarget } from "./interaction/holemove.ts";
@@ -4318,6 +4318,8 @@ function frame(now: number) {
   try { drawFrame(now); } catch (e) { if (isMemoryError(e)) requestAnimationFrame(frame); throw e; }
 }
 function drawFrame(now: number) {
+  // a tool that covers the model keeps the pointer's moves to itself (`interaction/inhand.ts`): what was lit under the pointer when it was taken up would stay where it was
+  if ((state.session.hover !== undefined || state.hoverPoint) && inHand()?.covers) { state = { ...state, session: hoverOn(state.session, undefined), hoverPoint: null }; dirty = true; }
   settleHistory();
   putJoints();
   if (speedFrameAt !== null) { // (the frame before drew: how long until this one, `dec_speed_check`)
