@@ -17775,6 +17775,15 @@ To why the two pictures do not consult each other about the sphinx's cheeks, and
 > Test inner edges
 
 ## in_4107 — 2026-12-31 — directive
+Narrowing the video scan's next work to the object on the paper.
+
+> Lets forget all the other use cases for now, non paper rotating objects, cars chairs etc, lets just try to make our current object really good. So maybe what we should do is first just work on capturing the body and then having some auto cleanup tools so you can at least get good shapes, and then we can do the impressions later. What should we have for auto cleanup? and how can we present it to the user? maybe we auto set some things but let them go back to raw if they want? and maybe we offer knobs to dial in their settings like we have with the impression tool?
+
+## in_4108 — 2026-12-31 — directive
+Answering the AI's proposed list of cleanups, which had a flat base on by default.
+
+> I don't know if we should always flat base. What if it is a spoon on the paper? or a round ball knob? I think we should not stray too far from the real scanned surface, and we should only try to perfect things informed from the surface, like clicking the surface into place where it seems like it wants to be perfect, smooth some things, if it is really really close to round then maybe revolve it or just make the mesh perfect. I think we should basically have a mesh cleanup stage, and then a turn into real cad model option which is a different kind of cleanup
+
 To the offer to take the sphinx's face straight from the front Impression, sized by its inner edges.
 
 > Test face from edges

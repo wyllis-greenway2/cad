@@ -13484,6 +13484,8 @@ trace the face, but the face at cheek height grew only 35 to 40 mm (about 70 wit
 
 ## Handoff 3634 — 2026-12-31
 
+Discussion only, no code: the person's direction for the video scan's cleanup recorded (`in_4107`, `in_4108`, `dec_scan_fresh_link`). Next, if asked: the mesh cleanup stage. check_docs.
+
 `in_4107`: tried the face from the front Impression between its inner edges (`prototypes/parts-model/`): a small gain only; app unchanged. A
 correction to the Cross Impression finding before it: the head's "about 70 mm with the front cut off" counted the headdress; the face itself is
 about 50 mm wide, so the cut costs less of it than that figure said.
