@@ -13513,3 +13513,8 @@ results on the sphinx than Cross Impression, with nothing marked. App unchanged.
 `in_4112`: built the fitted sheets into Cross Impression (`app/src/scanviews/compiler/fitted.ts`, `solid.ts`; `dec_scan_views` "Fitted
 Impressions"). Typecheck passes. Looked at only by running the compiler in Node on the sphinx and the seated statue: no browser check, no tests
 written or run, the back and other-side pictures never tried. Making a model takes about 41 s there (was 23), most of it mesh thinning.
+
+## Handoff 3639 — 2026-12-31
+
+`in_4114`: the sphinx's heights do not match by total (`prototypes/parts-model/align.py`, its README). App unchanged. Asked: whether to build
+lining-up into the setup stage (level lines across both pictures, placed by the app and draggable).

@@ -17819,3 +17819,8 @@ Answering the AI's two-stage proposal (mesh cleanup that stays within a set dist
 To the fitted-sheets prototype and the offer to build it into Cross Impression.
 
 > Okay lets build it, and then think about creative ways about resolving disagreements and merging and sewing their two edges together, a simple plane might be to just intersect it where they first cross, at their boundry, let each sheet remain dominant for its surface, so for example the side profile doesn't ptrorude through the face surface because it is dominant within that degree range, and the 45 ish ranges are where they seam, then we might need to fill holes left after the seam, then possible smooth and blend the seam in properly
+
+## in_4114 — 2026-12-31 — directive
+To the fitted sheets built into Cross Impression.
+
+> What do you think we could do to make it better? it looks like the whole front picture is offset too low relative to the side one? or it could be they are entirely different scales. How should we solve this? should we do more image adustment when they are still images? or take the surfaces they project and scale them and squish them slightly on different axis on order to arrive at the most agreement?
