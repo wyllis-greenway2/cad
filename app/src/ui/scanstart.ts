@@ -17,6 +17,8 @@ export function createScanStart(host: HTMLElement, say: { pick(id: string): void
   const page = document.createElement("div");
   page.style.cssText = `position:fixed;inset:0;display:none;overflow-y:auto;background:${C.paper};color:${C.ink};font:${fontOf("page")};z-index:${LAYER.page};user-select:none;-webkit-user-select:none`;
   windowScroll(page);
+  page.tabIndex = -1; // (it takes the keys when opened, with no card looking chosen)
+  page.style.outline = "none";
   host.appendChild(page);
   const armed = guardOpenClicks(page); // (the press that opened the page does not choose a card)
   let active = false;
@@ -84,7 +86,7 @@ export function createScanStart(host: HTMLElement, say: { pick(id: string): void
       armed();
       active = true;
       page.style.display = "block";
-      cards[0]?.focus({ preventScroll: true });
+      page.focus({ preventScroll: true });
     },
     close,
     get active(): boolean { return active; },

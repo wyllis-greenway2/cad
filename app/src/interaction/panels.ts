@@ -386,7 +386,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
       const offBefore = scene.steps.slice(0, i).filter((x) => isSuppressed(x)).map((x) => scene.names?.[x.id] ?? stepLabel(x));
       const bad = mates.map((m) => errors[m]).find((e) => !!e);
       const why = bad && !off ? afterSuppressed(bad, offBefore) : undefined;
-      const fields = !off && mates.length < 2 && !isExplosionStep(st) && (atEnd || history.inserting) ? stepFields(st) : []; // (at an earlier step gone to from the list too, `in_1992`)
+      const fields = !off && mates.length < 2 && !isExplosionStep(st) && (atEnd || history.inserting) && typeof st.params.scan !== "string" /* (a scan's one pencil opens the scan, `dec_scan_reopen`) */ ? stepFields(st) : []; // (at an earlier step gone to from the list too, `in_1992`)
       const kids: PanelRow[] = [
         ...(sketchesOfStep(scene, st).length ? [] : sketchRows(scene, shown).filter((r) => r.id === st.id).map((r, j, all): PanelRow => ({ ...r, label: all.length > 1 ? `Figure ${j + 1}` : "Figure" /* (not "Sketch N": it is of no sketch, and its number was another count than the sketches', so two rows read "Sketch 3" and the numbers changed with every step put in, `in_2689`, `change-history-rows-cannot-be-told-apart`) */, child: "pick" as const, detail: r.detail?.split(" · ").slice(1).join(" · ") }))), // (a step whose figures belong to no sketch, made before sketches were things of their own: its figures, as before)
       ];
