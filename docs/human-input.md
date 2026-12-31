@@ -17640,3 +17640,8 @@ After the Norse and Asian books.
 An idea for edges, raised after the Remove ridges switch and the teeth fix; not yet decided.
 
 > Maybe some tools just need to have a protect ridge slider? So you can set it to values you want? Also should we make a crease or edge tool that pinches or basically scrapes and flattens to smooth two surfaces to a point? so a wall for example could have its to walls straighted and flattened to a perfect corner, the rim of a cylinder could be flattened and straitened to a crisp clean edge without deforming the surfaces that describe the corner, just basically cage smooth them as if they where continuous and make them arrive at a corner? and maybe this shouldn't be a new tool? maybe what the slider means is actually that it starts treating a new surface as a different surface in which case the tool splits into two operations on two surfaces to arrive at a corner where the two surfaces intersect? So for example in the magic tool, at the top corner of the cup, it would be the same as brushing on the top surface with no spill over the corner, and brushing on the side wall at the same time with no spill over on the top, and then the corner creases to a smooth clean corner?
+
+## in_4085 — 2026-12-31 — directive
+The picture on the pin card can no longer be panned.
+
+> in the pin image to model tool I can no longer pan the little image in the window anymore.

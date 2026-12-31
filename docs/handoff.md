@@ -13345,3 +13345,7 @@ Scan screens, the overnight plan (the owner: "Yes, run checks", for targeted bro
 
 Eleven books on grotesques, caryatids and figure ornament made into sharp PDFs and sent in chat (`docs/catalog/renaissance_sources.md`);
 six Internet Archive hosts added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3614 — 2026-12-31
+
+`in_4085`: the last change left only the left button moving the card’s picture; middle and right drags move it again. That this is what was met is a reading, not reproduced. **Not run: typecheck only.**

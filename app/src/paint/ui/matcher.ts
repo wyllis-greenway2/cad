@@ -90,9 +90,12 @@ export function createMatcher(host: HTMLElement, say: {
   const under = (e: MouseEvent): number => { const [x, y] = at(e); return all().findIndex((p) => { const [px, py] = onView(p); return Math.hypot(px - x, py - y) < 28; }); };
   view.addEventListener("contextmenu", (e) => { e.preventDefault(); const i = under(e); held = null; if (i >= 0) say.remove(i); });
   view.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+    // (any button's drag moves the picture; the left one on a number drags that; a right press on a number takes it away, above)
+    const hit = under(e);
+    if (e.button === 2 && hit >= 0) return;
+    e.preventDefault(); // (the middle button does not start the browser's own scrolling)
     const [x, y] = at(e);
-    held = { id: e.pointerId, x, y, mid: [...mid], moved: false, pin: under(e) };
+    held = { id: e.pointerId, x, y, mid: [...mid], moved: false, pin: e.button === 0 ? hit : -1 };
     view.setPointerCapture(e.pointerId);
   });
   view.addEventListener("pointermove", (e) => {
@@ -111,7 +114,7 @@ export function createMatcher(host: HTMLElement, say: {
   view.addEventListener("pointerup", (e) => {
     const was = held;
     held = null;
-    if (was?.id !== e.pointerId || was.moved) return;
+    if (was?.id !== e.pointerId || was.moved || e.button !== 0) return;
     if (was.pin >= 0) return say.select(was.pin);
     const p = fromView(...at(e));
     if (Math.abs(p[0]) > half()[0] || Math.abs(p[1]) > half()[1]) return;
