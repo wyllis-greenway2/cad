@@ -7519,4 +7519,13 @@ export const BN: Record<string, string> = {
   "This scan cannot be opened.": "এই স্ক্যান খোলা যাচ্ছে না।",
   "Correct camera tilt": "ক্যামেরার হেলে থাকা ঠিক করুন",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "যন্ত্রাংশের রং নিচের তলের কাছাকাছি। খুব আলাদা রঙের কাগজ ব্যবহার করে দেখুন।",
+  "Clean up": "পরিষ্কার করুন",
+  "Stay within": "সীমার মধ্যে থাকুক",
+  "Flat faces: {0}": "সমতল তল: {0}",
+  "Made round: {0}%": "গোল করা হয়েছে: {0}%",
+  "Not round enough to make round.": "গোল করার মতো যথেষ্ট গোল নয়।",
+  "Flat faces": "সমতল তল",
+  "Make round": "গোল করুন",
+  "Show raw": "মূল দেখান",
+  "Colour what was changed": "যা বদলেছে তা রঙে দেখান",
 };

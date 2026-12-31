@@ -7519,4 +7519,13 @@ export const SV: Record<string, string> = {
   "This scan cannot be opened.": "Den här skanningen kan inte öppnas.",
   "Correct camera tilt": "Korrigera kamerans lutning",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Delen har nästan samma färg som underlaget. Prova ett ark i en helt annan färg.",
+  "Clean up": "Rensa",
+  "Stay within": "Håll inom",
+  "Flat faces: {0}": "Plana ytor: {0}",
+  "Made round: {0}%": "Gjord rund: {0} %",
+  "Not round enough to make round.": "Inte rund nog att göra rund.",
+  "Flat faces": "Plana ytor",
+  "Make round": "Gör rund",
+  "Show raw": "Visa rådata",
+  "Colour what was changed": "Färga det ändrade",
 };

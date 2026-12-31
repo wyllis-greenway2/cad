@@ -17810,7 +17810,12 @@ To the offer to build part marking.
 
 > okay what if we did this, what if we just fully did the impression of each piece alone, using a depth informed from the side profile, and then once we have our surface pieces in 3d, then we see how they can best fit together?
 
-## in_4112 — 2026-12-31 — directive
+## in_4112 — 2026-12-31 — approval
+Answering the AI's two-stage proposal (mesh cleanup that stays within a set distance of the scan, then turning into CAD) and "Should I build the mesh cleanup stage first?".
+
+> Build mesh cleanup
+
+## in_4113 — 2026-12-31 — directive
 To the fitted-sheets prototype and the offer to build it into Cross Impression.
 
 > Okay lets build it, and then think about creative ways about resolving disagreements and merging and sewing their two edges together, a simple plane might be to just intersect it where they first cross, at their boundry, let each sheet remain dominant for its surface, so for example the side profile doesn't ptrorude through the face surface because it is dominant within that degree range, and the 45 ish ranges are where they seam, then we might need to fill holes left after the seam, then possible smooth and blend the seam in properly

@@ -7519,4 +7519,13 @@ export const PL: Record<string, string> = {
   "This scan cannot be opened.": "Nie można otworzyć tego skanu.",
   "Correct camera tilt": "Koryguj pochylenie aparatu",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Część ma kolor podobny do podłoża. Spróbuj kartki w zupełnie innym kolorze.",
+  "Clean up": "Wyczyść",
+  "Stay within": "Najwyżej o",
+  "Flat faces: {0}": "Płaskie ściany: {0}",
+  "Made round: {0}%": "Zaokrąglono: {0}%",
+  "Not round enough to make round.": "Za mało okrągłe, by zaokrąglić.",
+  "Flat faces": "Płaskie ściany",
+  "Make round": "Zrób okrągłe",
+  "Show raw": "Pokaż surowe",
+  "Colour what was changed": "Pokoloruj zmiany",
 };

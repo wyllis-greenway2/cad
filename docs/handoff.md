@@ -13508,6 +13508,8 @@ results on the sphinx than Cross Impression, with nothing marked. App unchanged.
 
 ## Handoff 3638 — 2026-12-31
 
+`in_4112`: mesh cleanup for video scans (`scanvideo/compiler/clean.ts`, `thread.ts`, `worker.ts`, a panel in `ui/capturepage.ts`); also a layer fix in `ui/sculptbar.ts`. In Node: noisy box and brick get 6 flat faces and 5 to 10 times less error, a ball is made round, an egg is left; the user's mug scan gets a clean rim, about 73% made round, about 11 s. **Not run in a browser**: the panel, worker and preview colours are unseen. Choices are not saved with the scan; a model added is not re-openable for cleanup except from the scan list. Pinned: `check_layers` reports `shared/memory.ts` (navigator), not from this work.
+
 `in_4112`: built the fitted sheets into Cross Impression (`app/src/scanviews/compiler/fitted.ts`, `solid.ts`; `dec_scan_views` "Fitted
 Impressions"). Typecheck passes. Looked at only by running the compiler in Node on the sphinx and the seated statue: no browser check, no tests
 written or run, the back and other-side pictures never tried. Making a model takes about 41 s there (was 23), most of it mesh thinning.

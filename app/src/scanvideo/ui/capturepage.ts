@@ -2,16 +2,20 @@
 // a new one stand in the left window, beside the world view, where a scan is shown before it is added. While filming, the camera's picture lies
 // where a drawing's sheet does: over the model, under every button and window of the page. It shows what it is told and says what the person did.
 import { textButton, pillShape, pillCss, pulsePill, badgeCss, cardCss, ruledRowCss, choiceRow, guardOpenClicks, ICON_AT, BAR_BTN } from "../../ui/look.ts";
-import { dressBox, panelShell, panelTitle } from "../../ui/panelkit.ts";
+import { dressBox, panelShell, panelTitle, panelRow, panelButtons } from "../../ui/panelkit.ts";
 import { C, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
 import { boardPicture, objectPicture, turnPicture, heightPicture } from "./coach.ts";
 
 export interface PageSays {
   close(): void; home(): void; fresh(): void; sheet(): void; custom(on: boolean): void; long(text: string): void; camera(): void;
+  clean(change: Partial<Choices>): void; add(): void;
   main(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; look(id: string): void; keepOn(): void; anyway(): void;
 }
 export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; action: string | null; /** 0 to 1; null: none */ bar: number | null; /** there is a model to look at in the world view */ look: boolean; /** it is the one shown now */ shown: boolean }
+/** The cleanup as chosen: how far a point may move (mm), what is done, and how it is looked at. */
+export interface Choices { within: number; smooth: boolean; flat: boolean; round: boolean; raw: boolean; colour: boolean }
+export interface Tidy { choices: Choices; /** the limit as written */ within: string; working: boolean; /** what was made of it */ found: string[] }
 export interface Dome { cells: { row: number; sector: number; count: number }[]; turned: number; now: { row: number; sector: number } | null; words: string }
 export interface Filming {
   /** which of the two steps */ step: string;
@@ -26,6 +30,7 @@ export interface Filming {
 }
 export type Screen =
   | { screen: "home"; rows: Row[]; note: string; /** the model shown is the rough one */ rough: boolean }
+  | ({ screen: "tidy" } & Tidy)
   | { screen: "prepare"; custom: boolean; long: string; unit: string }
   | ({ screen: "camera" } & Filming);
 
@@ -173,6 +178,41 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
     });
   }
 
+  // the cleanup's rows are made once and then only told the values: a slider made again while held would be let go
+  let tidying: { box: HTMLDivElement; set(v: Tidy): void } | null = null;
+  function tidyRows(): NonNullable<typeof tidying> {
+    const box = make("div", `display:flex;flex-direction:column;gap:${SPACE.tight}`);
+    const slider = make("input");
+    slider.type = "range"; slider.min = "0"; slider.max = "3"; slider.step = "0.1";
+    const limit = panelRow(t("Stay within"), slider, " ");
+    limit.unit.style.cssText += ";width:8ch;flex:none;white-space:nowrap";
+    slider.addEventListener("change", () => say.clean({ within: Number(slider.value) }));
+    box.appendChild(limit.el);
+    const tick = (label: string, key: "smooth" | "flat" | "round" | "raw" | "colour"): HTMLInputElement => {
+      const el = make("input");
+      el.type = "checkbox";
+      el.addEventListener("change", () => say.clean({ [key]: el.checked }));
+      box.appendChild(panelRow(t(label), el).el);
+      return el;
+    };
+    const ticks = { smooth: tick("Smooth", "smooth"), flat: tick("Flat faces", "flat"), round: tick("Make round", "round"), raw: tick("Show raw", "raw"), colour: tick("Colour what was changed", "colour") };
+    const found = make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded};min-height:2.6em;white-space:pre-line`);
+    found.setAttribute("role", "status");
+    const buttons = panelButtons({ label: t("Back"), click: () => say.home() }, { label: t("Add to model"), click: () => say.add() });
+    box.append(found, buttons);
+    const add = buttons.lastElementChild as HTMLButtonElement;
+    return {
+      box,
+      set(v) {
+        if (document.activeElement !== slider) slider.value = String(v.choices.within);
+        limit.unit.textContent = v.within;
+        for (const [key, el] of Object.entries(ticks)) el.checked = v.choices[key as keyof typeof ticks];
+        found.textContent = v.working ? t("Working…") : v.found.join("\n");
+        add.disabled = v.working;
+      },
+    };
+  }
+
   const camera = (on: boolean): void => {
     cam.style.display = on ? "block" : "none";
     top.style.display = low.style.display = on ? "flex" : "none";
@@ -187,6 +227,11 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
       panel.style.display = v.screen === "camera" ? "none" : "block";
       if (v.screen === "camera") { drawn.delete(column); filming(v); return; }
       drawn.delete(over);
+      if (v.screen === "tidy") {
+        tidying ??= tidyRows();
+        if (tidying.box.parentNode !== column) { drawn.delete(column); column.replaceChildren(tidying.box); }
+        return tidying.set(v);
+      }
       redraw(column, v.screen === "prepare" ? [v.screen, v.custom, v.unit] : v, () => (v.screen === "home" ? list(v) : prepare(v)));
     },
   };

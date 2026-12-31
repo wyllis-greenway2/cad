@@ -7519,4 +7519,13 @@ export const CS: Record<string, string> = {
   "This scan cannot be opened.": "Tento sken nelze otevřít.",
   "Correct camera tilt": "Opravit náklon fotoaparátu",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Díl má podobnou barvu jako podklad. Zkuste list výrazně jiné barvy.",
+  "Clean up": "Vyčistit",
+  "Stay within": "Zůstat do",
+  "Flat faces: {0}": "Rovné plochy: {0}",
+  "Made round: {0}%": "Zaobleno: {0} %",
+  "Not round enough to make round.": "Není dost kulaté na zaoblení.",
+  "Flat faces": "Rovné plochy",
+  "Make round": "Udělat kulaté",
+  "Show raw": "Zobrazit surové",
+  "Colour what was changed": "Obarvit, co se změnilo",
 };

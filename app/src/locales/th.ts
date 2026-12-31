@@ -7519,4 +7519,13 @@ export const TH: Record<string, string> = {
   "This scan cannot be opened.": "เปิดการสแกนนี้ไม่ได้",
   "Correct camera tilt": "แก้ความเอียงของกล้อง",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "ชิ้นงานมีสีใกล้กับพื้นรอง ลองใช้กระดาษสีที่ต่างกันมาก",
+  "Clean up": "ทำความสะอาด",
+  "Stay within": "คลาดได้ไม่เกิน",
+  "Flat faces: {0}": "ผิวเรียบ: {0}",
+  "Made round: {0}%": "ทำให้กลม: {0}%",
+  "Not round enough to make round.": "ยังกลมไม่พอที่จะทำให้กลม",
+  "Flat faces": "ผิวเรียบ",
+  "Make round": "ทำให้กลม",
+  "Show raw": "ดูต้นฉบับ",
+  "Colour what was changed": "ลงสีส่วนที่เปลี่ยน",
 };

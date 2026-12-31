@@ -7519,4 +7519,13 @@ export const KO: Record<string, string> = {
   "This scan cannot be opened.": "이 스캔을 열 수 없습니다.",
   "Correct camera tilt": "카메라 기울기 보정",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "부품과 바닥의 색이 비슷합니다. 색이 많이 다른 종이를 써 보세요.",
+  "Clean up": "정리",
+  "Stay within": "허용 범위",
+  "Flat faces: {0}": "평면: {0}",
+  "Made round: {0}%": "둥글게 만든 비율: {0}%",
+  "Not round enough to make round.": "둥글게 만들 만큼 둥글지 않습니다.",
+  "Flat faces": "평면",
+  "Make round": "둥글게 만들기",
+  "Show raw": "원본 보기",
+  "Colour what was changed": "바뀐 곳 색칠",
 };

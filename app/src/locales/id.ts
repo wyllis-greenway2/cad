@@ -7519,4 +7519,13 @@ export const ID: Record<string, string> = {
   "This scan cannot be opened.": "Pindaian ini tidak bisa dibuka.",
   "Correct camera tilt": "Koreksi kemiringan kamera",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Warna komponen mirip dengan alasnya. Coba lembaran dengan warna yang sangat berbeda.",
+  "Clean up": "Bersihkan",
+  "Stay within": "Tetap dalam batas",
+  "Flat faces: {0}": "Permukaan datar: {0}",
+  "Made round: {0}%": "Dibuat bulat: {0}%",
+  "Not round enough to make round.": "Kurang bulat untuk dibulatkan.",
+  "Flat faces": "Permukaan datar",
+  "Make round": "Buat bulat",
+  "Show raw": "Tampilkan mentah",
+  "Colour what was changed": "Warnai yang diubah",
 };

@@ -7519,4 +7519,13 @@ export const HI: Record<string, string> = {
   "This scan cannot be opened.": "यह स्कैन नहीं खुल सकता।",
   "Correct camera tilt": "कैमरे का झुकाव ठीक करें",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "पुर्ज़े का रंग नीचे की सतह जैसा है। बहुत अलग रंग का कागज़ आज़माएँ।",
+  "Clean up": "साफ़ करें",
+  "Stay within": "इस सीमा में रहें",
+  "Flat faces: {0}": "सपाट सतहें: {0}",
+  "Made round: {0}%": "गोल किया गया: {0}%",
+  "Not round enough to make round.": "गोल करने लायक पर्याप्त गोल नहीं है।",
+  "Flat faces": "सपाट सतहें",
+  "Make round": "गोल बनाएँ",
+  "Show raw": "मूल दिखाएँ",
+  "Colour what was changed": "बदले हिस्से रंगें",
 };
