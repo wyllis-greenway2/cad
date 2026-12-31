@@ -13414,3 +13414,7 @@ over and smoothed; faces and carving now show. Only a quick depth reading during
 reproduced here: the likely cause was that slow reading run early). Open: ledge under the sphinx's chin and ripples at its base come from the block;
 saved models are larger (autosave reached 4.2 MB of the browser's room after one edit, roadmap's overflow item). Checked in the browser: make,
 turning during upload, brush, lines, add, update, cancel. Not run: `npm test`, `npm run check`.
+
+## Handoff 3624 — 2026-12-31
+
+`in_4096`: the two new slider rows were shown with `display: ""`, which dropped their row layout; now `flex`, so each has its own line like the rest. **Not looked at in the page.** Typecheck, check_docs.

@@ -17703,3 +17703,8 @@ With a screen recording of jagged teeth left along a corner after brushing with 
 On the models after the ridges were blended.
 
 > That looks better but there are still some seam lines where the two impressions meet, maybe we can smooth them together a little better? Also it seems like we are losing a lot of the normal impression detail that you would get from a flat impression, maybe we need to do in two steps? So an initial rough cut and then another projection after the rough cut surface has arrived to put the finer detail and depth as an impression in that surface? Maybe this would make faces get lost less? Can you try a few different experiments? see how much you can make the final model look like in the images. IThe cross impression tool still seems to basically try to immediately make a model after getting the second image, then doesn't actually do anything. It seems to get like this sometimes if you rotate into 3d world view too fast after uploading an image maybe?
+
+## in_4096 — 2026-12-31 — directive
+With a screenshot of the Sculpt settings, Ridge protection and Edge rounding squeezed side by side on one line.
+
+> The menu is kind messed up now, shouldn't edge rounding just be under edge protection and then we only have one column of settings with their sliders to the right of them?
