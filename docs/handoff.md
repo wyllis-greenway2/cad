@@ -13223,3 +13223,7 @@ The Caryatid in headless Chromium (`in_4052`): 160,000 of 466,800 triangles whil
 ## Handoff 3586 — 2026-12-31
 
 `in_4055`: the Views scan card shows a sphinx. The app is unchanged.
+
+## Handoff 3587 — 2026-12-31
+
+`in_4056`: scan cards: the truck back on Views; the two photographs in colour (gasket on wood, white-painted panel on brick), darker paper edge, a made-up film name, camera mark and date stamp. The app is unchanged.

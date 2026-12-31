@@ -17494,3 +17494,6 @@ After pressing Magic clean up on the scanned mug, with a picture of the handle s
 
 ## in_4055 — 2026-12-31 — directive
 > can we try a sphinx instead of a truck?
+
+## in_4056 — 2026-12-31 — directive
+> I am sorry I think your truck was better actually because it shows a blocky shape which is probably a better expectation to set for that tool, also one more edit, can we make the photographs look more like photographs? maybe could have like a little film text thing written in their corner and a little camera logo or something? also can we try color photographs to make it more obvious they are pictures? maybe the gasket could just be dark like it is though, maybe the impression should be like white house paint? I think the photographs need a little bit darker boarders so they show up in light mode better
