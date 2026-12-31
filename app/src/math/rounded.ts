@@ -85,8 +85,11 @@ export function rounded(vertices: ArrayLike<number>, triangles: ArrayLike<number
 
 const SHARP = Math.cos((25 * Math.PI) / 180); // (a crease is some 44 degrees from side to side: at a wider angle it is shaded sharp in some places and soft in others, and looks saw-toothed)
 
+/** On a mesh from outside (a scan) a bend of 25 to 45 degrees between two triangles is its roughness, not an edge: drawn hard it shows as teeth along every shallow ridge. */
+export const ROUGH_SHARP = Math.cos((45 * Math.PI) / 180);
+
 /** For drawing: a corner on a sharp edge is given once for each side, each with that side's own normal, so the light does not run on over the edge (the rim of a round wall, the edge of a block). */
-export function sharpEdged(vertices: ArrayLike<number>, triangles: ArrayLike<number>): Rounded {
+export function sharpEdged(vertices: ArrayLike<number>, triangles: ArrayLike<number>, sharp = SHARP): Rounded {
   // (on flat arrays and making nothing per corner: it runs after every touch of a sculpt brush)
   const count = triangles.length / 3, n = vertices.length / 3;
   const face = new Float64Array(3 * count), size = new Float64Array(count), start = new Int32Array(n + 1);
@@ -116,7 +119,7 @@ export function sharpEdged(vertices: ArrayLike<number>, triangles: ArrayLike<num
     for (let i = from; i < to; i++) {
       const t = round[i]!, x = face[3 * t]!, y = face[3 * t + 1]!, z = face[3 * t + 2]!, l = size[t]! || 1;
       let s = 0;
-      while (s < at.length && !(way[3 * s]! * (x / l) + way[3 * s + 1]! * (y / l) + way[3 * s + 2]! * (z / l) > SHARP)) s++;
+      while (s < at.length && !(way[3 * s]! * (x / l) + way[3 * s + 1]! * (y / l) + way[3 * s + 2]! * (z / l) > sharp)) s++;
       if (s === at.length) {
         way.push(x / l, y / l, z / l); at.push(V.length / 3);
         V.push(vertices[3 * v]!, vertices[3 * v + 1]!, vertices[3 * v + 2]!); N.push(0, 0, 0);

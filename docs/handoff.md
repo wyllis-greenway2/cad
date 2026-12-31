@@ -13336,3 +13336,7 @@ Scan screens, the overnight plan (the owner: "Yes, run checks", for targeted bro
 - Checks run: typecheck, check_docs, check_i18n, check_words, and browser scripts for these screens only. `npm test` / `npm run check` not run; no unit tests written. check_layers reports two problems in files these changes did not touch (`shared/memory.ts`, `ui/sculptbar.ts`).
 - Pinned in the roadmap: the browser's copy of a project (localStorage) overflows after repeated edits of a big scan or mesh.
 - Not tried: Full Model; a real photo of a real object in Cross Impression (only the owner's two sphinx pictures); crop/turn on back, top, bottom and other-side pictures; the dark theme; a touch screen.
+
+## Handoff 3612 — 2026-12-31
+
+`in_4082`: the lone teeth on the owner's handle are mostly drawing: rendering the saved mesh untouched with the hard-edge angle at 45 instead of 25 removes nearly all. Sculpting a mesh body now draws at 45 (`ROUGH_SHARP`); modelled bodies stay at 25. Also in Magic: `mend` (three-triangle corners taken away, diagonals turned), shallow bends rounded with Remove ridges off, spikes no longer read as thick. Simulated in Node: mesh closed, undo restores it exactly. **Not run in the page.** Crease lines on a mesh body will look softer; not tried. How the body is drawn after leaving Sculpt was not looked at. Typecheck and check_docs.
