@@ -324,14 +324,33 @@ function snap(shapes, tol, allow, released = new Set()) {
     return new Set(ids.map((id) => id.split(":")[0]));
   };
   const onLoops = (pieces, loops) => pieces.filter((e) => loops.has(e.ids[0].split(":")[0]));
-  const within = (next, op, limit) => {
-    const loops = touched(op);
+  // How far one piece lies from the traced edge of its own loop; the measured drawing's worst per measured id.
+  const { boxes: edges } = tracedLoops(shapes), ofLoop = new Map();
+  const stray = (e, limit = Infinity) => {
+    const l = Number(e.ids[0].split(":")[0]);
+    let boxes = ofLoop.get(l);
+    if (!boxes) ofLoop.set(l, (boxes = edges.filter((b) => b.line === tracedLoops(shapes).loops[l])));
+    let worst = 0;
+    for (const pt of sample(e)) { worst = Math.max(worst, nearest(pt, boxes, worst)); if (worst > limit) break; }
+    return worst;
+  };
+  const own = new Map(plain.flatMap((e) => { const d = stray(e); return e.ids.map((id) => [id, d]); }));
+  const shape = (e) => [e.k, e.p, e.q, e.c, e.r].join();
+  const within = (next, op, slack) => {
+    const loops = touched(op), limit = base + slack;
+    // A bad spot elsewhere gives no leave: each piece a change moves keeps to the edge as well as it did before, or nearly.
+    const unmoved = new Set(drawn.map(shape));
+    for (const e of next) {
+      if (unmoved.has(shape(e))) continue;
+      const room = Math.max(tol, ...e.ids.map((id) => own.get(id) ?? 0)) + slack;
+      if (stray(e, room) > room) return false;
+    }
     return offTrace(shapes, onLoops(next, loops), limit, loops) <= limit;
   };
   const tryIt = (op, layer) => {
     if (!(allow[layer] > 0)) return false;
     const next = build(shapes, [...kept, op], tol);
-    if (!within(next, op, base + allow[layer])) return false;
+    if (!within(next, op, allow[layer])) return false;
     const loops = touched(op), moves = deviation(onLoops(drawn, loops), onLoops(next, loops));
     if (moves > 1e-6) { kept.push({ ...op, layer, moves }); drawn = next; }
     return true;
@@ -400,7 +419,7 @@ function snap(shapes, tol, allow, released = new Set()) {
     let group = [lead[0]], best = null;
     for (const [id] of others) {
       const ids = [...group, id], op = cornerOp(ids), next = build(shapes, [...kept, op], tol);
-      if (within(next, op, base + allow.size)) { group = ids; best = cornerOp(ids); }
+      if (within(next, op, allow.size)) { group = ids; best = cornerOp(ids); }
     }
     if (best) tryIt(best, "size");
   }
@@ -411,7 +430,7 @@ function snap(shapes, tol, allow, released = new Set()) {
     const close = () => { if (new Set(group.map(([id]) => circled.get(id) || id)).size > 1) tryIt({ type: "equal", ids: group.map(([id]) => id), label: `${group.length} radii equal (${group[0][1].toFixed(2)} to ${group[group.length - 1][1].toFixed(2)} mm)` }, "size"); }; // i18n:ok a change's own note, not shown in the app
     for (const item of side) {
       const ids = [...group, item].map(([id]) => id);
-      const fits = !group.length || (item[1] - group[0][1] <= 0.15 * item[1] && within(build(shapes, [...kept, { type: "equal", ids }], tol), { ids }, base + allow.size));
+      const fits = !group.length || (item[1] - group[0][1] <= 0.15 * item[1] && within(build(shapes, [...kept, { type: "equal", ids }], tol), { ids }, allow.size));
       if (!fits) { close(); group = []; }
       group.push(item);
     }

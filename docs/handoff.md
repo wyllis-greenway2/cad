@@ -13376,3 +13376,16 @@ Cross Impression after the owner's first try (`in_4082`).
 
 Overnight collection of books of plans started (`in_4090`): `prototypes/pattern-books/` (build script and list). PDFs go to the session's
 scratchpad and chat, not the repository. **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3619 — 2026-12-31
+
+Scan to Sketch, part outline, reworked overnight (`in_4091`, `in_4092`; `dec_scan_part`). New edge finder (`phototrace-mask.mjs`), new
+line/arc cutting (`phototrace-fit.mjs`), camera tilt from round holes (`phototrace-tilt.mjs`, a box to turn it off), parallel, square and
+in-line sides with sketch relations, read at 1600 px, faint-edge warning, cleanup 56 s down to 5 s at worst tried. Last mend: a cleanup
+change now keeps each piece to the edge as well as it did before (one bad spot elsewhere let sides overshoot on the owner's gasket).
+
+**Run** (as allowed, scan tool only): `prototypes/scan-bench` (drawn parts 0.06%, DXF 0.07% mean error), the scan screen in a headless
+browser (photo to sketch, tilt box), typecheck, check_i18n, check_words, check_docs. **Not run:** `npm test`, `npm run check`; no scan
+unit tests exist or were written. check_layers reports two older problems (`shared/memory.ts`, `ui/sculptbar.ts`), untouched.
+**Limits:** grey part on grey; tilt with fewer than two round holes; very small holes; thick parts seen at an angle show their sides;
+one real photo only, nothing checked against calipers. On branch `claude/happy-cerf-2ly2cw`, not merged.

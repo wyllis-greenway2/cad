@@ -13,8 +13,7 @@ shown over the photo, one **Cleanup** dial sets how much is put right, and **Mak
 (`scan2d/interaction/scan.ts`, `scan2d/compiler/phototrace.mjs`). Everything after that is sketching.
 
 The AI's choices while building, **not asked** (to be said to the owner): the longest length of the part is typed (default 100 mm; its width until 2026-12-26, which was wrong on a part with slanted sides, since the trace is turned level); the dial starts
-at Tidy; the sketch goes on the selected plane or face, else XY; the photo is not kept in the project; the camera is taken to look straight
-down (no tilt correction). Never tried on real parts with caliper sizes (`q_photo_to_cad`).
+at Tidy; the sketch goes on the selected plane or face, else XY; the photo is not kept in the project. Never tried on real parts with caliper sizes (`q_photo_to_cad`).
 
 **Tried 2026-12-25** (page run, the owner's gasket and crops of four Commons photos): flange and cork gasket good; a tab gasket and a
 square gasket fair; a thin glossy ring poor (glare); a pale-middled ring wrong (its grey taken for background). Also: the Cleanup step
@@ -25,6 +24,13 @@ gasket can hold it past 30 s; only the largest object of a photo is taken; the v
 distance checks skip what cannot change the answer (`scan2d/compiler/phototrace.mjs`). The drawings are the same as before; the page no longer stalls while
 tracing (at most 53 ms). The cleanup went from 2 to 58 s down to 0.1 to 1.5 s on the parts tried. Still slow, in the background: a whole
 head gasket photo (19 s, a dial change 13 s) and a busy line drawing (54 s, 57 s); Make sketch holds the page about 1 s on those two.
+
+**Reworked 2026-12-31** (`in_4091`, photos from a hand-held phone `in_4092`). How it works now is the AI's own, **not asked**: the edge is
+found against a model of the background and placed between pixels; it is read at 1600 px; corners are found first and the rest cut into
+lines and arcs; sides all but parallel, square, at 30 or 45 degrees or in line are made so; camera tilt is corrected from two or more
+round holes, with a box to turn it off; a part close in colour to what it lies on gets a warning. Measured on drawn and public laser-cut
+shapes photographed synthetically (`prototypes/scan-bench/README.md`: about 0.07% of the part's size; grey on grey and tilt without round
+holes are not solved) and looked at on one real gasket photo. Never compared with caliper sizes.
 
 ## Rationale
 

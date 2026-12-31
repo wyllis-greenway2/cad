@@ -778,3 +778,13 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
 | Internet Archive: eleven books, 1572-1881, page images (https://archive.org/details/oevvredeladivers00samb) | downloaded, sampled | public domain by date; statements vary | reference for figurative ornament | `docs/catalog/renaissance_sources.md` |
+
+## Part outline test pictures (`dec_scan_part`, 2026-12-31)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Greta Tjaden, *80 2D laser cutting geometries* (https://zenodo.org/records/10991360) | downloaded, not kept | CC BY 4.0 | true outlines for synthetic photos | `prototypes/scan-bench/README.md` |
+| Mübarek Mazhar Çakır, *Mechanical Parts Dataset 2022* (https://zenodo.org/records/7504801) | downloaded, looked over, not kept | CC BY 4.0 | photos of parts, by eye | `dec_scan_part` |
+| MSherbinii/mvtec-ad-metal-nut (https://huggingface.co/datasets/MSherbinii/mvtec-ad-metal-nut) | a few pictures, not kept | listed MIT there; the original MVTec AD is CC BY-NC-SA 4.0 | grey metal on grey, by eye | `dec_scan_part` |
+| teal-clover-8/stamped-parts (https://huggingface.co/datasets/teal-clover-8/stamped-parts) | looked at, not used (not flat parts), not kept | none stated | nothing | |
+| Wikimedia Commons, one gasket picture (search; the API refused most requests) | looked at, not kept | per file page | by eye | `dec_scan_part` |
