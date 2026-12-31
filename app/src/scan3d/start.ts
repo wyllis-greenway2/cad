@@ -463,7 +463,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     drawBrush();
     if (kept.marking) { host.show(flatPhoto().part); return worn(1); }
     if (!mesh || !kept.picture) return host.show(null);
-    host.show({ positions: mesh.positions, uvs: mesh.uvs, triangles: mesh.triangles, picture: kept.picture });
+    host.show({ positions: mesh.positions, uvs: mesh.uvs, triangles: mesh.triangles, picture: kept.picture, moves: !!kept.loading });
     worn(seen);
     if (framed !== kept.picture) { framed = kept.picture; frame(); }
   }

@@ -17502,3 +17502,9 @@ After pressing Magic clean up on the scanned mug, with a picture of the handle s
 After trying the Magic brush on the scanned mug's handle.
 
 > The handle still looks pretty spiky, why dont the spline lines fix that? isn't it basically a tube and shouldn't it smooth into a nice tube?
+
+## in_4058 — 2026-12-31 — directive
+
+With two screenshots and the source picture: the preview in Scan to Impression is shaded choppy beside sharp corners; the finished model is not.
+
+> There seems to be some sort of rendering problem in the scan to impression tool. During the tool process it shows meshes that have large triangles next to edge of sharp corners as all choppy and weird. But then when I click done it looks normal. See if you try this image you will see the same thing

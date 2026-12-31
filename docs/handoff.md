@@ -13231,3 +13231,7 @@ The Caryatid in headless Chromium (`in_4052`): 160,000 of 466,800 triangles whil
 ## Handoff 3588 — 2026-12-31
 
 `in_4057`: the Magic brush fits a tube to thin parts (`math/tube.ts`, `layTube` in `sculptmesh.ts`). Tried by calling the app's sculpt functions in Node on the owner's scan with simulated strokes: the handle is a clean tube after about three passes, mesh closed. The joins keep the scan's own unevenness. **Not run in the page.** Typecheck and check_docs.
+
+## Handoff 3589 — 2026-12-31
+
+Scan to Impression’s preview smeared shading across sharp edges (`in_4058`): `ui/view/trial.ts` averaged every face’s normal; it now splits corners at edges over 30 degrees (`ui/view/crease.ts`), but not for the shape that moves while the depth is read. Reproduced and seen mended in headless Chromium with the owner’s picture. No test written.
