@@ -5,7 +5,7 @@ import type { Command } from "../operation/commands.ts";
 import type { Scene } from "../operation/scene.ts";
 import { bumpCounter, nextId } from "../operation/scene.ts";
 import type { Ref } from "../shared/ref.ts";
-import { DAB_SPACING, beginStroke, buffers, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, polishWhole, smoothWhole, undoStroke, MAX_SCULPT_TRIANGLES, PROTECT, type Brush, type Detail, type FitChoice, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
+import { DAB_SPACING, beginStroke, buffers, endStroke, evenOut, grabStart, grabTo, pick, polish, sculptMesh, polishWhole, smoothWhole, undoStroke, MAX_SCULPT_TRIANGLES, PROTECT, keeping, type Brush, type Detail, type FitChoice, type Point, type SculptMesh, type Stroke } from "../math/sculptmesh.ts";
 import { ROUGH_SHARP, sharpEdged } from "../math/rounded.ts";
 import { packShells, unpackShells } from "./enginefiles.ts";
 import { meshData, openSculptThread, touch, THREADED, type FromThread, type Picture, type Thread, type Touch } from "./sculptwork.ts";
@@ -204,7 +204,7 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
     why: () => mesh.unridged,
     wholeBody(brush, strength, choice) {
       end(); settle(); synced = false; beginStroke(mesh);
-      if (brush === "polish") polishWhole(mesh, choice.wave, (choice.protect ?? PROTECT) > 0); else smoothWhole(mesh, choice.broad, strength, (choice.protect ?? PROTECT) > 0);
+      if (brush === "polish") polishWhole(mesh, choice.wave, keeping(mesh, choice.protect ?? PROTECT)); else smoothWhole(mesh, choice.broad, strength, keeping(mesh, choice.protect ?? PROTECT));
       return end();
     },
     end: () => end(),

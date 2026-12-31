@@ -1,7 +1,7 @@
 // An edge on a scanned mesh, which arrives rounded and ragged: the surface on each side of it is read on its own, as a gently curved sheet, and the edge is where the two sheets cross. (`sculptmesh.ts`: Magic's Crisp edges.)
 import type { Point } from "./sculptmesh.ts";
 
-const SPAN = 2.5, FIT = 9, BESIDE = 2, PATCH = 0.8; // mm: the turn is measured over SPAN; a side is read over FIT; what is this near a turn goes onto its sheet
+const SPAN = 2.5, FIT = 9, BESIDE = 2, PATCH = 0.8, LINE = 3; // mm: the turn is measured over SPAN; a side is read over FIT; what is this near a turn goes onto its sheet
 
 const add = (a: Point, b: Point): Point => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a: Point, b: Point): Point => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const mul = (a: Point, k: number): Point => [a[0] * k, a[1] * k, a[2] * k], dot = (a: Point, b: Point): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -69,8 +69,11 @@ export class Corner {
   }
 }
 
-/** Reads the edges of a mesh as it is now (positions `P`, triangles `T`, a dead one marked -1); `u` is the mesh's millimetre. For a touch at `c`, gives what finds the corner at a point, or nothing where there is no edge. */
-export function edgeReader(P: ArrayLike<number>, T: ArrayLike<number>, u: number): (c: Point, radius: number, turned: number) => ((p: Point) => Corner | null) | null {
+/** What a touch finds: whether a point is on a ridge (a long, narrow turn of the surface, not a shard by itself), and what finds the corner there, where the ridge parts two surfaces. */
+export interface Found { on: (p: Point) => boolean; corner: ((p: Point) => Corner | null) | null }
+
+/** Reads the edges of a mesh as it is now (positions `P`, triangles `T`, a dead one marked -1); `u` is the mesh's millimetre. For a touch at `c`, gives what is found there, or nothing where there is no ridge. A ridge has to run `least` far. */
+export function edgeReader(P: ArrayLike<number>, T: ArrayLike<number>, u: number): (c: Point, radius: number, turned: number, least?: number) => Found | null {
   const at = (v: number): Point => [P[3 * v]!, P[3 * v + 1]!, P[3 * v + 2]!];
   // (a face is read the first time a touch comes near it, and kept for the rest of the stroke)
   const count = T.length / 3;
@@ -91,7 +94,7 @@ export function edgeReader(P: ArrayLike<number>, T: ArrayLike<number>, u: number
     return out;
   };
 
-  return (c, radius, turned) => {
+  return (c, radius, turned, least = Math.max(8 * u, radius)) => {
     const reach = radius + FIT * u, around = boxed(c, reach + 2 * SPAN * u);
     for (const i of around) read(i);
     const found = grid(around.map((i) => centres[i]!), SPAN * u), near = (p: Point, r: number): number[] => found(p, r).map((j) => around[j]!);
@@ -110,22 +113,37 @@ export function edgeReader(P: ArrayLike<number>, T: ArrayLike<number>, u: number
       }
       return out;
     };
+    /** Long and narrow, as an edge is: a patch of rough triangles as large as that is as wide as it is long. */
+    const isLine = (g: readonly number[]): boolean => {
+      const mine = new Set(g), along = (from: number): [number, number] => {
+        const gone = new Map([[from, 0]]), queue = [from];
+        let far = from;
+        for (let h = 0; h < queue.length; h++) {
+          const i = queue[h]!;
+          for (const j of beside(i)) if (mine.has(j) && !gone.has(j)) { gone.set(j, gone.get(i)! + length(sub(centres[j]!, centres[i]!))); queue.push(j); if (gone.get(j)! > gone.get(far)!) far = j; }
+        }
+        return [far, gone.get(far)!];
+      };
+      const long = along(along(g[0]!)[0])[1];
+      return long * long >= LINE * g.reduce((s, i) => s + length(areas[i]!) / 2, 0);
+    };
     // (the turns, only long ones: a lone ugly triangle is roughness, not an edge. Carried on over what turns a little less, and widened by a triangle, so that there are no gaps)
     const band = new Set<number>();
     for (const g of groups(new Set(local.filter((i) => turn(i) > turned)))) {
       const lo: Point = [Infinity, Infinity, Infinity], hi: Point = [-Infinity, -Infinity, -Infinity];
       for (const i of g) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, centres[i]![k]!); hi[k] = Math.max(hi[k]!, centres[i]![k]!); }
-      if (length(sub(hi, lo)) >= Math.max(8 * u, radius)) for (const i of g) band.add(i);
+      if (length(sub(hi, lo)) >= least && isLine(g)) for (const i of g) band.add(i);
     }
     if (!band.size) return null;
     for (const i of band) for (const j of beside(i)) if (inside.has(j) && turn(j) > 0.6 * turned) band.add(j);
     for (const i of [...band]) for (const j of beside(i)) band.add(j);
+    const banded = [...band].flatMap((i) => corners[i]!.map(at)), nearBand = grid(banded, BESIDE * u);
+    const on = (p: Point): boolean => nearBand(p, BESIDE * u).length > 0;
     const surfaces = groups(new Set(local.filter((i) => !band.has(i)))).filter((g) => g.reduce((s, i) => s + length(areas[i]!) / 2, 0) > 20 * u * u);
-    if (surfaces.length < 2) return null;
+    if (surfaces.length < 2) return { on, corner: null };
     const normals = new Map<number, Point>();
     for (const i of local) for (const v of corners[i]!) normals.set(v, add(normals.get(v) ?? [0, 0, 0], areas[i]!));
     const sides = surfaces.map((g) => { const ids = [...new Set(g.flatMap((i) => corners[i]!))], points = ids.map(at); return { ids, points, find: grid(points, 3 * u) }; });
-    const banded = [...band].flatMap((i) => corners[i]!.map(at)), nearBand = grid(banded, BESIDE * u);
 
     const sheet = (side: (typeof sides)[number], p: Point): Sheet | null => {
       const ids = side.find(p, FIT * u);
@@ -164,8 +182,8 @@ export function edgeReader(P: ArrayLike<number>, T: ArrayLike<number>, u: number
       }
       return got;
     };
-    return (p) => {
-      if (!nearBand(p, BESIDE * u).length) return null;
+    return { on, corner: (p) => {
+      if (!on(p)) return null;
       const got = patch(p);
       if (!got) return null;
       const [a, b] = got;
@@ -173,6 +191,6 @@ export function edgeReader(P: ArrayLike<number>, T: ArrayLike<number>, u: number
       if (!a || !b || dot(a.n, b.n) > 0.87) return null;
       // (an outward corner or an inward one: whether what is between them lies behind each sheet or in front of it)
       return new Corner(a, b, a.at(p).d + b.at(p).d <= 0 ? 1 : -1);
-    };
+    } };
   };
 }

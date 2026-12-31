@@ -13440,3 +13440,7 @@ Sculpt and paint (`in_4099`). The stuck circle: a turn of the view drew Sculptâ€
 
 `in_4097`: experiment in `prototypes/parts-model/` (read its README): models made of hand-marked parts come out far better than the app's carved
 block. The app is unchanged. Asked: whether to bring marked parts into Cross Impression.
+
+## Handoff 3629 â€” 2026-12-31
+
+`in_4101`: what Magic smooth, Smooth form and Polish protect is now the edge step's reading of ridges, not any sharp corner. A first try (tracing lines through sharp triangle sides) broke the raw scan's jagged rim and was dropped. In Node: a lone 1.5 mm shard is left 0.52 by Magic smooth (was 1.14), 0.90 by Polish (was 1.50); a box's edges all found; the mug's rim still comes out clean. Touches a few ms slower; the whole-body buttons take about 0.6 s more. **Not run in a browser.** Typecheck, check_docs.
