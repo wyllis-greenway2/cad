@@ -13277,4 +13277,16 @@ pass; **not run in a browser, no tests written**. `check_layers` reports the sam
 
 ## Handoff 3599 — 2026-12-31
 
-`in_4068`: timed in headless Chromium with software drawing (a frame alone about 165-190 ms there). The last fix (handoff before) changed nothing measurable. Profile: flattening the surface round the pins, about 100 ms at every move of a pin. It is now kept and reused: 10 moves of a pin on the body 4.1 s -> 3.0 s, on the card 2.9 s -> 2.5 s. Not timed on a real graphics card.
+The hover circle left behind (`in_4068`): a tool that covers the model (Sculpt and the others) takes the hover intents, and what was lit before stayed lit. `drawFrame` now drops it while such a tool is in hand. Found by reading; the file’s log has no hover after about 42 s, up to the sculpt step. Typecheck only; not reproduced or tried in a browser.
+
+## Handoff 3600 — 2026-12-31
+
+`in_4069`: the Magic brush no longer snaps a thin part onto the fitted tube (about all the way in one touch): a touch takes a share set by Strength, easing a point's unevenness against its neighbours faster than the form, and sliding only along the tube so nothing shrinks. Seen on simulated strokes in Node over the owner's scan at 1, 3 and 8 passes. **Not run in the page.** Typecheck and check_docs.
+
+## Handoff 3601 — 2026-12-31
+
+`in_4070`: the Magic brush on a thin part now runs `evenTriangles` under the brush at each touch (target: the median edge found there at the stroke's start) and a light Taubin smoothing (`ease`); the tube step no longer slides points. Thickness is read from a copy of the shape at the stroke's start. Simulated on the owner's scan in Node: after one pass the kink between neighbouring triangles on the thin part, worst hundredth, 50 to 33 degrees; mesh closed. A handle touch costs more (about 14 to 24 ms). **Not run in the page**, undo of such a stroke not tried. Typecheck and check_docs.
+
+## Handoff 3602 — 2026-12-31
+
+`in_4072`: timed in headless Chromium with software drawing (a frame alone about 165-190 ms there). The last fix (handoff before) changed nothing measurable. Profile: flattening the surface round the pins, about 100 ms at every move of a pin. It is now kept and reused: 10 moves of a pin on the body 4.1 s -> 3.0 s, on the card 2.9 s -> 2.5 s. Not timed on a real graphics card.

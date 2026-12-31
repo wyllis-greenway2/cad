@@ -20,7 +20,7 @@ import { sendHelp } from "./platform/help-send.ts";
 import { readEnvironment, readLayout } from "./platform/environment.ts";
 import { attachInput } from "./platform/dom-input.ts";
 import { createRecognizer } from "./interaction/recognizer.ts";
-import { createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, drafted, settleSession, run, scene, selection, refresh, goToCursor, dropRedo } from "./interaction/session.ts";
+import { hoverOn, createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, drafted, settleSession, run, scene, selection, refresh, goToCursor, dropRedo } from "./interaction/session.ts";
 import type { Session } from "./interaction/session.ts";
 import type { ReceiverValues, ReceiverPlan } from "./interaction/addpart.ts";
 import { pickPlace, dragTarget, rowOf, movedBy, movedTarget } from "./interaction/holemove.ts";
@@ -635,7 +635,7 @@ function menuPick(id: string): void {
   else if (id === "export") void exportDialogFlow();
   else if (id === "scan:part") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan2d.open(); } // (`dec_scan_part`)
   else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scan3d.open(); } } // (`dec_scan3d`)
-  else if (id.startsWith("scanagain:")) { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); void scan3d.edit(id.slice(10)); } } // (the pencil of a scan's row in the History, `dec_scan_reopen`)
+  else if (id.startsWith("scanagain:")) { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else void scan3d.edit(id.slice(10)); } // (the pencil of a scan's row in the History, `dec_scan_reopen`; the History stays under the scan's panel and is there again after it)
   else if (id === "scan:views") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanViews.open(); } } // (`dec_scan_views`)
   else if (id === "scan:fresh") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanVideo.open(); } } // (`dec_scan_fresh_link`)
   else if (id === "scan") { closeMenus(); scanStart.open(videoScan(), document.documentElement.style.colorScheme === "dark"); } // (the full screen of the scans, `dec_scan_menu`)
@@ -4318,6 +4318,8 @@ function frame(now: number) {
   try { drawFrame(now); } catch (e) { if (isMemoryError(e)) requestAnimationFrame(frame); throw e; }
 }
 function drawFrame(now: number) {
+  // a tool that covers the model keeps the pointer's moves to itself (`interaction/inhand.ts`): what was lit under the pointer when it was taken up would stay where it was
+  if ((state.session.hover !== undefined || state.hoverPoint) && inHand()?.covers) { state = { ...state, session: hoverOn(state.session, undefined), hoverPoint: null }; dirty = true; }
   settleHistory();
   putJoints();
   if (speedFrameAt !== null) { // (the frame before drew: how long until this one, `dec_speed_check`)

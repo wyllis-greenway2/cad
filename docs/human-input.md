@@ -17553,6 +17553,27 @@ Pin picture is too slow.
 > the pin picture tool is really really really slow
 
 ## in_4068 — 2026-12-31 — directive
+
+With a saved file: the circle under the pointer stopped following it.
+
+> I dont know if you can tell anymore but the blue cursor hover circle just divorced from the cursor and and stopped following the cursor here
+
+## in_4069 — 2026-12-31 — directive
+After using the Magic brush on the handle.
+
+> okay there are some situations especially on the handle where there is roughness and it seems to almost grow a tube out of it instead of softening and moving the triangles to it? does it do that? why does it seem to grow a perfect cylinder out of the roughness instead of gently moving them into a more and more perfect form?
+
+## in_4070 — 2026-12-31 — directive
+After using the gentler Magic brush.
+
+> it is still really hard to fix rough spots on the edges of the handles. Maybe we should have the tool also do a little bit of curve smoothing? Also are these new tools we developed using the proper mesh splitting and merging techniques that our other tools use? Maybe part of the problem is that it needs to either split or merge the mesh sometimes? we dont want it to get carried away, lets see if we can just reuse the mesh handling we already have for that and make it smooth a little better
+
+## in_4071 — 2026-12-31 — directive
+Asked whether targeted browser checks may be run on the scan screens while working through the night on the shared scan plan (after asking: "Do you have what you need to work on this tonight without further input from me for a while?").
+
+> Yes, run checks
+
+## in_4072 — 2026-12-31 — directive
 A timing run of Pin picture on the statue.
 
 > Time it on the statue

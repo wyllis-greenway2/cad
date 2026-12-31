@@ -45,7 +45,7 @@ export interface SculptMesh {
   /** where the corners the polish stroke being made has moved stood when it began */
   polished?: Map<number, Point>;
   /** how thick the part is at each corner the magic stroke being made has read, what that is read with, and the corners it has laid on a tube */
-  magicked?: { u: number; ask: (from: Point, out: Point) => number; thick: Map<number, number>; laid: Set<number>; at: Point[] };
+  magicked?: { u: number; ask: (from: Point, out: Point) => number; thick: Map<number, number>; laid: Set<number>; at: Point[]; size?: number };
   /** why the last ridge or rebuild stroke did nothing */
   unridged?: "short" | "nosides" | "wide";
   /** where each side of the pinch stroke being made touched last */
@@ -831,18 +831,24 @@ function evenTriangles(m: SculptMesh, area: Set<number>, size: number, passes: n
 }
 
 /** How far round a point the Magic brush's patch looks, and the waves its Polish takes out, mm on a body about 108 across; a part thinner than `THIN` is read as a tube. */
-const MAGIC_REACH = 5, MAGIC_WAVE = 18, THIN = 16;
+const MAGIC_REACH = 5, MAGIC_WAVE = 18, THIN = 16, SOFTEN = 0.8, TOWARD = 0.4, EASE = 3;
 
 /**
  * The Magic brush: each corner of `share` is treated by what it is part of. A thin part (a handle) is laid on a tube (`tube.ts`); a thick one is drawn onto its smooth form and polished, both of which leave
  * sharp edges, a rim, as they are. In between, a share of each.
  */
-export function magic(m: SculptMesh, share: ReadonlyMap<number, number>, c: Point, radius: number, strength: number): void {
-  const had = (m.magicked ??= ((u) => ({ u, ask: thicknessOf(m.P, m.T, u), thick: new Map<number, number>(), laid: new Set<number>(), at: [] as Point[] }))(measure(m.P)));
+export function magic(m: SculptMesh, c: Point, radius: number, strength: number, cap = MAX_SCULPT_TRIANGLES): void {
+  const had = (m.magicked ??= ((u) => ({ u, ask: thicknessOf(m.P.slice(), m.T.slice(), u), thick: new Map<number, number>(), laid: new Set<number>(), at: [] as Point[] }))(measure(m.P)));
   // (its work is heavy and reaches the whole brush, so a touch next to one of the last few is passed over; a mirrored touch counts as its own)
   if (had.at.some((p) => length(sub(p, c)) < 0.5 * radius)) return;
   had.at.push(c);
   if (had.at.length > 4) had.at.shift();
+  evenThin(m, c, radius, cap);
+  const share = new Map<number, number>();
+  for (const t of reached(m, c, radius)) for (const v of corners(m, t)) {
+    const k = Math.min(1, Math.max(0, (1 - length(sub(pos(m, v), c)) / radius) * 2));
+    if (k > 0 && !rim(m, v)) share.set(v, strength * k);
+  }
   const thick = new Map<number, number>();
   let slim = false;
   for (const [v, by] of share) {
@@ -851,11 +857,58 @@ export function magic(m: SculptMesh, share: ReadonlyMap<number, number>, c: Poin
     if (k > 0) slim = true;
     if (k < 1) thick.set(v, by * (1 - k));
   }
-  if (slim) layTube(m, c, radius, strength);
+  if (slim) { layTube(m, c, radius, strength); ease(m, c, radius, strength); }
   if (thick.size) {
     for (const v of had.laid) thick.delete(v);
     smoothForm(m, thick, MAGIC_REACH * had.u); polishBend(m, thick, MAGIC_WAVE * had.u);
   }
+}
+
+/** The corners of a thin part under the brush. */
+function slimUnder(m: SculptMesh, c: Point, radius: number): number[] {
+  const had = m.magicked!, out = new Set<number>();
+  for (const t of reached(m, c, radius)) for (const v of corners(m, t)) if (!rim(m, v) && length(sub(pos(m, v), c)) < radius && thickAt(m, v) < THIN * had.u) out.add(v);
+  return [...out];
+}
+
+/**
+ * The triangles of a thin part under the brush made about as large as they are there to begin with, by the splitting, joining and turning the other brushes use: a long sliver is cut and a crowded spot thinned,
+ * so that there are points where the form wants them. Nothing goes finer or coarser than that size, however long it is brushed.
+ */
+function evenThin(m: SculptMesh, c: Point, radius: number, cap: number): void {
+  const had = m.magicked!, area = new Set(slimUnder(m, c, radius));
+  if (area.size < 3 || m.live >= cap) return;
+  if (had.size === undefined) {
+    const lengths: number[] = [];
+    for (const a of area) for (const b of neighbours(m, a)) lengths.push(dist(m, a, b));
+    had.size = lengths.sort((x, y) => x - y)[lengths.length >> 1]!;
+  }
+  const before = new Set(area);
+  evenTriangles(m, area, had.size, 1);
+  for (const v of before) if (!area.has(v) || !m.vt[v]!.length) { had.thick.delete(v); had.laid.delete(v); }
+  // (a corner just made is as thick as those round it: its own reading would be of a shape that has changed)
+  for (const v of area) if (!before.has(v) && m.vt[v]!.length) {
+    const round = neighbours(m, v).filter((o) => before.has(o));
+    if (round.length) had.thick.set(v, round.reduce((sum, o) => sum + thickAt(m, o), 0) / round.length);
+    had.laid.add(v);
+  }
+}
+
+/** A little smoothing of a thin part under the brush, in and then out again (Taubin's two steps), which takes the jagged places off its edges without making it any thinner. */
+function ease(m: SculptMesh, c: Point, radius: number, strength: number): void {
+  const had = m.magicked!, verts = slimUnder(m, c, radius);
+  const share = verts.map((v) => Math.min(1, Math.max(0, (1 - length(sub(pos(m, v), c)) / radius) * 2)) * Math.min(1, strength));
+  const round = verts.map((v) => neighbours(m, v));
+  for (let step = 0; step < 2 * EASE; step++) {
+    const by = step % 2 ? -0.64 : 0.6;
+    const next = verts.map((v, i): Point => {
+      const p = pos(m, v), mid: Point = [0, 0, 0];
+      for (const o of round[i]!) { const q = pos(m, o); for (let k = 0; k < 3; k++) mid[k]! += q[k]! / round[i]!.length; }
+      return [p[0] + by * share[i]! * (mid[0] - p[0]), p[1] + by * share[i]! * (mid[1] - p[1]), p[2] + by * share[i]! * (mid[2] - p[2])];
+    });
+    verts.forEach((v, i) => put(m, v, ...next[i]!));
+  }
+  verts.forEach((v, i) => { if (share[i]! > 0) had.laid.add(v); });
 }
 
 /** How thick the part is under a corner, read once a stroke. */
@@ -866,7 +919,10 @@ function thickAt(m: SculptMesh, v: number): number {
   return t;
 }
 
-/** The thin part by the brush laid on a tube fitted to the piece of it there: each point slid to the middle of its neighbours and put back on the tube, so that they end evenly spread on a smooth surface. */
+/**
+ * The thin part by the brush eased toward a tube fitted to the piece of it there: each point goes a little of the way, to the middle of its neighbours and toward the tube, by as much as the strength says. So
+ * the roughness softens first and the form comes out touch by touch, evenly spread; brushing on brings it all the way.
+ */
 function layTube(m: SculptMesh, c: Point, radius: number, strength: number): void {
   const had = m.magicked!, u = had.u, thin = THIN * u;
   const away = (v: number): number => length(sub(pos(m, v), c));
@@ -897,20 +953,27 @@ function layTube(m: SculptMesh, c: Point, radius: number, strength: number): voi
     const round = neighbours(m, v), among = round.filter((o) => slim(o) > 0.5).length / round.length, k = among > 0.6 ? 1 : slim(v);
     if (k > 0 && at.r < 1.6 * across) on.set(v, k);
   }
-  for (let pass = 0; pass < 3; pass++) {
-    const moves: [number, Point][] = [];
-    for (const [v, part] of on) {
-      const k = Math.min(1, Math.max(0, (1 - away(v) / radius) * 2)) * Math.min(1, 2 * strength) * part;
-      if (k <= 0 || rim(m, v)) continue;
-      const p = pos(m, v), round = neighbours(m, v), mid: Point = [0, 0, 0];
-      for (const o of round) { const q = pos(m, o); for (let i = 0; i < 3; i++) mid[i]! += q[i]! / round.length; }
-      const slid: Point = [p[0] + 0.6 * (mid[0] - p[0]), p[1] + 0.6 * (mid[1] - p[1]), p[2] + 0.6 * (mid[2] - p[2])];
-      const at = line(slid), by = want(at) - at.r;
-      if (at.r < 1e-6 || Math.abs(by) > 0.6 * across) continue;
-      moves.push([v, [p[0] + k * (slid[0] + at.out[0] * by - p[0]), p[1] + k * (slid[1] + at.out[1] * by - p[1]), p[2] + k * (slid[2] + at.out[2] * by - p[2])]]);
-    }
-    for (const [v, to] of moves) { put(m, v, ...to); had.laid.add(v); }
+  // how far each point stands proud of the tube (in or out), read for all before any is moved
+  const proud = new Map<number, number>();
+  const stands = (v: number): number => {
+    let d = proud.get(v);
+    if (d === undefined) { const at = line(pos(m, v)); proud.set(v, (d = at.r - want(at))); }
+    return d;
+  };
+  const moves: [number, Point][] = [];
+  for (const [v, part] of on) {
+    const k = Math.min(1, Math.max(0, (1 - away(v) / radius) * 2)) * part * Math.min(1, strength);
+    if (k <= 0 || rim(m, v)) continue;
+    const p = pos(m, v), at = line(p), own = stands(v);
+    if (at.r < 1e-6 || Math.abs(own) > 0.6 * across) continue;
+    const round = neighbours(m, v);
+    let level = 0;
+    for (const o of round) level += stands(o) / round.length;
+    // (the roughness, a point against its neighbours, goes first and the form slowly)
+    const by = -k * (SOFTEN * (own - level) + TOWARD * own);
+    moves.push([v, [0, 1, 2].map((i) => p[i]! + by * at.out[i]!) as Point]);
   }
+  for (const [v, to] of moves) { put(m, v, ...to); had.laid.add(v); }
 }
 
 /** The end of a magic stroke: where points were laid on a tube, the triangles are made even again, which takes out the slivers they were left in. */
@@ -1006,14 +1069,7 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
     }
     return tension(m, share);
   }
-  if (brush === "magic") { // (nothing is split or joined)
-    const share = new Map<number, number>();
-    for (const t of reached(m, c, radius)) for (const v of corners(m, t)) {
-      const k = Math.min(1, Math.max(0, (1 - length(sub(pos(m, v), c)) / radius) * 2));
-      if (k > 0 && !rim(m, v)) share.set(v, strength * k);
-    }
-    return magic(m, share, c, radius, strength);
-  }
+  if (brush === "magic") return magic(m, c, radius, strength, cap);
   if (brush === "polish") {
     const share = new Map<number, number>();
     for (const t of reached(m, c, radius)) for (const v of corners(m, t)) {
