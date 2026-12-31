@@ -13545,3 +13545,7 @@ pass. The stretch was tried on the sphinx's data in Node; **the window itself ha
 `in_4118`: scored Cross Impression on 50 known shapes (41 Google Scanned Objects, 9 own parts) through the app in a headless browser. Fixed the
 cut-out on flat backgrounds (`flatGround`): mean error 12.1 to 9.7 mm, better on 29, worse on 3. Typecheck passes; no tests run. Still being
 measured: a third (top) picture and settings variants. The benchmark scripts are in the session's scratch folder, not in the repository.
+
+## Handoff 3645 — 2026-12-31
+
+`in_4120`: the picture library (`addPictures`, `copyPicture`, `discardPicture`, `palette.setLibrary`; `webFiles.pickMany`). A "layer" here is a held picture with its own pins: what is applied last lies on top; no reordering or hiding (not asked in so many words; the message has a half sentence, "clicking the", asked about). Deleting a picture keeps its paint. Done still paints at full strength. **Not run: typecheck and read checks only.**

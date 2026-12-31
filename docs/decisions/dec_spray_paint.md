@@ -45,6 +45,8 @@ A pinned picture lands only on what it meets first, never through the part, and 
 
 A pinned picture goes on at full strength (the opacity is for pinning only), gaps it cannot reach take the colour round them, and a picture opened goes straight to the pin tool (the owner, `in_4109`).
 
+The pictures are held together (added several at a time, copied, deleted): the colour card shows them and opens one full screen, the bar's picture button pins the current one, and pinning starts at half opacity (the owner, `in_4120`).
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).

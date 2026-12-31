@@ -17857,3 +17857,8 @@ Video to 3D model: the cleanup, and a ghost of the mug's handle on its wall (wit
 To the line-up lines built into Cross Impression.
 
 > Okay what else do you think we could do to make it better? and can we now try it on a bunch of examples you can find online so we arent just optimizing for sphinxes? Can you try on say maybe 50 parts and then research what we can do to arrive at the best looking representation of the underlying part
+
+## in_4120 — 2026-12-31 — directive
+Pictures in the palette, the bar button pins, layers by copy and add, several at once, pinning at 50%.
+
+> Okay that is pretty good, now can we have it so that the color pallet just shows the image and lets you click on it to get to the full image interface, and the image that naturally just shows in the default view along with the other buttons is the way to get to the pin image interface. Can we have it so that the pin image interface and make layers, so it can copy the image or add a new image, clicking the Once there is an image loaded in then it should show it in the pallet and allow you to upload another image to with a plus symbol or a manage images button that lets you upload several at a time and delete or add new ones. The pin image mode should default to 50% opacity.

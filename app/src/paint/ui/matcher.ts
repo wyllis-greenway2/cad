@@ -18,7 +18,7 @@ export function createMatcher(host: HTMLElement, say: {
   /** the number `i` was pressed (-1: none) */
   select(i: number): void;
   remove(i: number): void;
-  choose(k: number): void; add(): void; opacity(v: number): void;
+  choose(k: number): void; add(): void; copy(): void; discard(): void; opacity(v: number): void;
   done(): void; cancel(): void;
   /** Ctrl and the wheel over the card: the part that goes on, larger or smaller; false when Ctrl is not down */
   area(px: number): boolean;
@@ -38,8 +38,11 @@ export function createMatcher(host: HTMLElement, say: {
   slider.addEventListener("input", () => say.opacity(Number(slider.value)));
   clear.append(label, slider);
   const strip = line();
-  const add = textButton("Add picture…", {}); // i18n:ok experimental paint tool
+  const add = textButton("+ Add pictures…", {}); // i18n:ok experimental paint tool
   add.addEventListener("click", () => say.add()); // (on the click itself: a file window opens only from one)
+  const copy = textButton("Copy", {}), discard = textButton("Delete picture", {}); // i18n:ok experimental paint tool
+  onPress(copy, () => say.copy());
+  onPress(discard, () => say.discard());
   const done = textButton("Done", {}), cancel = textButton("Cancel", {});
   const drop = textButton("Delete pin", {}); // i18n:ok experimental paint tool
   onPress(done, () => say.done());
@@ -147,7 +150,7 @@ export function createMatcher(host: HTMLElement, say: {
           b.append(img);
           onPress(b, () => say.choose(k));
           return b;
-        }), add);
+        }), add, copy, discard);
       }
       card.style.display = "block";
       draw();

@@ -9,6 +9,8 @@ export interface FileService {
   open(): Promise<string | null>;
   /** Let the user choose a file of the kinds in `accept` (extensions, comma separated); resolves to its name and bytes, or null if they cancel. */
   pick(accept: string): Promise<{ name: string; bytes: Uint8Array } | null>;
+  /** Several files at once; none chosen, an empty list. */
+  pickMany(accept: string): Promise<{ name: string; bytes: Uint8Array }[]>;
 }
 export interface KeyValueStore {
   get(key: string): string | null;
@@ -39,6 +41,19 @@ export const webFiles: FileService = {
         void f.arrayBuffer().then((b) => resolve({ name: f.name, bytes: new Uint8Array(b) }), () => resolve(null));
       });
       input.addEventListener("cancel", () => resolve(null));
+      input.click();
+    });
+  },
+  pickMany(accept) {
+    return new Promise((resolve) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = accept;
+      input.multiple = true;
+      input.addEventListener("change", () => {
+        void Promise.all(Array.from(input.files ?? ([] as File[]), (f: File) => f.arrayBuffer().then((b) => ({ name: f.name, bytes: new Uint8Array(b) })))).then(resolve, () => resolve([]));
+      });
+      input.addEventListener("cancel", () => resolve([]));
       input.click();
     });
   },

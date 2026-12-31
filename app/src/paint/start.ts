@@ -140,8 +140,10 @@ export function createPaint(host: PaintHost) {
     },
     select: (i) => { if (matching) { matching.sel = i; preview(); } },
     remove: (i) => remove(i),
-    choose: (k) => { if (!matching || k === current) return; settle(); current = k; takeUp(); },
-    add: () => void openPicture(false),
+    choose: (k) => { if (!matching || k === current) return; settle(); current = k; takeUp(); library(); },
+    add: () => void addPictures(),
+    copy: () => copyPicture(),
+    discard: () => discardPicture(current),
     opacity: (v) => { const e = entry(); if (e) { e.opacity = v; preview(); } },
     done: () => donePins(),
     cancel: () => { cancelPins(); cursor(); host.stale(); },
@@ -174,7 +176,7 @@ export function createPaint(host: PaintHost) {
       const small = document.createElement("canvas"), m = 88 / Math.max(picture.width, picture.height);
       small.width = Math.max(1, Math.round(picture.width * m)); small.height = Math.max(1, Math.round(picture.height * m));
       small.getContext("2d")!.drawImage(picture, 0, 0, small.width, small.height);
-      k = pictures.push({ picture, small: small.toDataURL(), pairs: [], reach: 1.6, opacity: 1, set: null, of: null }) - 1;
+      k = pictures.push({ picture, small: small.toDataURL(), pairs: [], reach: 1.6, opacity: 0.5, set: null, of: null }) - 1;
     }
     current = k;
   }
@@ -186,7 +188,7 @@ export function createPaint(host: PaintHost) {
     palette.raise(false);
     const shown = palette.picture();
     if (!pictures.length && shown) hold(shown);
-    matching = { next: null, spot: null, sel: -1, right: across(), was: { pairs: [], reach: 1.6, opacity: 1 } };
+    matching = { next: null, spot: null, sel: -1, right: across(), was: { pairs: [], reach: 1.6, opacity: 0.5 } };
     takeUp();
   }
   /** The current picture is in hand: its pins come back, and what it had put on is taken off to be moved (when nothing was painted over it since). */
@@ -205,7 +207,7 @@ export function createPaint(host: PaintHost) {
         write(set.triangles, set.before);
       }
     }
-    matcher.open({ picture: e?.picture ?? null, held: pictures.map((p) => p.small), now: current, opacity: e?.opacity ?? 1 });
+    matcher.open({ picture: e?.picture ?? null, held: pictures.map((p) => p.small), now: current, opacity: e?.opacity ?? 0.5 });
     preview();
     host.stale();
   }
@@ -291,37 +293,80 @@ export function createPaint(host: PaintHost) {
     changed: () => { follow(); host.stale(); }, // (the icon by the pointer may be another)
     detail: () => { if (!job) return; commit(); untry(); shown(detailed(job.tex, palette.choice.detail)); cursor(); },
     exit: () => { done(); },
-    open: () => void openPicture(),
+    open: () => void addPictures(),
+    look: (k) => { if (!pictures[k]) return; if (matching && k !== current) { settle(); current = k; takeUp(); } else current = k; library(); palette.view(); },
+    discard: (k) => discardPicture(k),
     pin: () => pinPicture(),
     copied: (s) => { commit(); stamp = s; cursor(); host.stale(); },
   });
   addEventListener("blur", () => { ctrl = turning = peeking = false; });
 
+  /** The pictures held, shown on the palette: its cards, and the button that pins the current one. */
+  function library(): void { palette.setLibrary(pictures.map((p) => p.small), current, entry()?.picture ?? null); }
   /** The picture in hand goes to the card of pins. */
   function pinPicture(): void {
-    commit();
     const p = palette.picture();
+    if (matching && entry()?.picture === p) return;
+    commit();
     if (matching) settle();
-    if (p) hold(p);
+    if (p && entry()?.picture !== p) hold(p);
     palette.choice.tool = "pin"; palette.choice.empty = false;
     if (matching) takeUp();
     palette.refresh(); follow(); host.stale();
   }
-  /** `view`: opened from the palette; else it goes to the card of pins. */
-  async function openPicture(view = true): Promise<void> {
-    const file = await webFiles.pick("image/*");
-    if (!file) return;
-    try {
-      const bmp = await createImageBitmap(new Blob([file.bytes as BlobPart])), k = Math.min(1, 4096 / Math.max(bmp.width, bmp.height));
-      const c = document.createElement("canvas");
-      c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-      c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-      if (view) {
-        palette.setPicture(c, palette.choice.tool === "pick"); // (to pick a colour it is opened full screen; else it goes straight to the card of pins)
-        if (palette.choice.tool !== "pick" && job) pinPicture();
+  /** Picture files, as many as are chosen, added to those held; the first of them is taken in hand. */
+  async function addPictures(): Promise<void> {
+    const files = await webFiles.pickMany("image/*");
+    const read: HTMLCanvasElement[] = [];
+    for (const file of files) {
+      try {
+        const bmp = await createImageBitmap(new Blob([file.bytes as BlobPart])), k = Math.min(1, 4096 / Math.max(bmp.width, bmp.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+        read.push(c);
+      } catch { host.say(t("This picture cannot be read.")); }
+    }
+    if (!read.length) return;
+    const pinning = !!matching;
+    if (pinning) settle();
+    const before = pictures.length;
+    for (const c of read) hold(c);
+    current = before;
+    if (pinning) takeUp();
+    library();
+    if (palette.choice.tool === "pick") palette.view(); // (to pick a colour it is opened full screen)
+    else if (!pinning && job) pinPicture(); // (else it goes straight to the card of pins)
+  }
+  /** The current picture once more, as a layer of its own with no pins yet; what was pinned goes on first. */
+  function copyPicture(): void {
+    const e = entry();
+    if (!matching || !e) return;
+    settle();
+    pictures.splice(current + 1, 0, { ...e, pairs: [], set: null, of: null });
+    current++;
+    takeUp(); library();
+  }
+  /** A picture let go of. What it has painted stays (Undo takes that back). */
+  function discardPicture(k: number): void {
+    if (!pictures[k]) return;
+    const inHand = !!matching && k === current;
+    if (inHand) {
+      host.decal(null);
+      if (lifted && job) { // (its paint, taken off to move the pins, is put back)
+        write(lifted.change.triangles, lifted.change.after);
+        if (lifted.inDone) job.done.push(lifted.change);
       }
-      else if (matching) { settle(); hold(c); takeUp(); }
-    } catch { host.say(t("This picture cannot be read.")); }
+      lifted = null;
+    }
+    pictures.splice(k, 1);
+    if (k < current || current >= pictures.length) current = Math.max(0, current - 1);
+    if (matching) {
+      if (!pictures.length) { endMatching(); palette.choice.empty = true; palette.refresh(); }
+      else if (inHand) takeUp();
+      else matcher.open({ picture: entry()!.picture, held: pictures.map((p) => p.small), now: current, opacity: entry()!.opacity });
+    }
+    library(); cursor(); host.stale();
   }
 
   const keyOf = (body: string): Ref => `b/${body}/o` as Ref;
@@ -969,7 +1014,7 @@ export function createPaint(host: PaintHost) {
     escape: () => { if (palette.raise(false)) return; if (matching) { cancelPins(); cursor(); host.stale(); return; } if (hand.held!.holding()) hand.held!.putDown(); },
     done,
     cancel,
-    drop: () => { endMatching(); pictures.length = 0; current = 0; live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); cut = null; close(); },
+    drop: () => { endMatching(); pictures.length = 0; current = 0; library(); live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); cut = null; close(); },
     draft: () => made(),
     changed: () => !!job?.done.length || !!live || !!lifted,
     step,
