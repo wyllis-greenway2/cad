@@ -366,7 +366,7 @@ export function createPaint(host: PaintHost) {
     const had = cut && cut.shape === answer.mesh.vertices && cut.body === target.body ? cut.tex : null;
     const tex = had ?? texelsOf(skinOf(answer.mesh.vertices, list), BASE);
     cut = { shape: answer.mesh.vertices, body: target.body, tex };
-    if (had) new Uint32Array(tex.C.buffer).fill((255 << 24) | (BASE[2] << 16) | (BASE[1] << 8) | BASE[0]);
+    if (had) new Uint32Array(tex.C.buffer).fill((BASE[2] << 16) | (BASE[1] << 8) | BASE[0]);
     detailed(tex, palette.choice.detail);
     const data = host.scene().bodyPaint?.[keyOf(target.body)];
     if (data && !paintOnto(tex, data)) host.say("The body has changed shape since it was painted: the paint starts afresh"); // i18n:ok experimental paint tool

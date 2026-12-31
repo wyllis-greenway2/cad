@@ -17685,3 +17685,8 @@ On Cross Impression.
 Before going to bed.
 
 > Okay I need to go to bed, do you think you have what you need to work on this overnight while I sleep to try to perfect it? the goal is to make models that look like what the drawings say, real nice models that look 3d and round and smooth and well put together, with all the detail. Do you need me to give you network access to some stuff before I go to bed so you have what you need?
+
+## in_4094 — 2026-12-31 — directive
+Light paint must not show the body through.
+
+> The paint tool seems to interpret white in the image as transparent? if you paint a mostly light texture on a black model it mostly just shows through the black surface underneath
