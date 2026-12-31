@@ -13451,6 +13451,7 @@ block. The app is unchanged. Asked: whether to bring marked parts into Cross Imp
 
 ## Handoff 3631 — 2026-12-31
 
+`in_4103` (`dec_scan_local_brush`): brush buttons on the Impression sliders (`scan3d/compiler/local.ts`), an edit icon on a selected or pointed-at scan's part (`interaction/scanchip.ts`), and Mesh detail now bounds triangle size (`compiler/tin.ts`). **Not run in a browser or tests**: typecheck, check_docs, check_i18n, check_words. The new strings' translations are machine made. `npm run layers` and `manufacturing` report problems in files this did not touch. The work is on `claude/festive-lovelace-82qq85`, fast-forwarded from `claude/exciting-ptolemy-rdfums`.
 Scan to Sketch, part outline, reworked overnight (`in_4103`, `in_4104`; `dec_scan_part`). New edge finder (`phototrace-mask.mjs`), new
 line/arc cutting (`phototrace-fit.mjs`), camera tilt from round holes (`phototrace-tilt.mjs`, a box to turn it off), parallel, square and
 in-line sides with sketch relations, read at 1600 px, faint-edge warning, cleanup 56 s down to 5 s at worst tried. Last mend: a cleanup
@@ -13493,3 +13494,11 @@ about 50 mm wide, so the cut costs less of it than that figure said.
 ## Handoff 3635 — 2026-12-31
 
 `in_4109`: `closeGaps` carries the colour round a gap across it (within 0.4 radius over the surface, inside the picture). Done shows a wait label; speed-ups in `paste` (the bend read from a net, no closure a dot) and `refine` (one-colour triangles). The preview still shows gaps until Done. Opening a picture goes to the pin tool, except with Pick colour in hand. **Not run: typecheck and read checks only; the speed gain is not measured.**
+
+## Handoff 3636 — 2026-12-31
+
+`in_4110`: the screenshot has no brush buttons, so it is taken to be of the app without `in_4103`'s commit. Merged the main line into `claude/festive-lovelace-82qq85`; no code change. **Whether the new meshing clears the facets has not been looked at.** If it does not: the mesher puts points on the depth's noisy peaks, and the view hardens any bend over 30 degrees (`ui/view/crease.ts`). Typecheck, check_docs, check_i18n.
+
+## Handoff 3637 — 2026-12-31
+
+`in_4111`: `in_4103`'s Impression work is merged into `claude/exciting-ptolemy-rdfums`, and this session works on that branch from here. Still **not looked at in a browser**. Typecheck, check_docs, check_i18n, check_words.

@@ -5,12 +5,16 @@
 /** A triangle of the net: its three corners (grid point numbers), anticlockwise. */
 export interface Net { triangles: number[] }
 
-// the surface is close enough when no point is further off than this share of the depth; and a turned edge leaves no sliver thinner than this
-const CLOSE = 0.0015, THIN = 0.03;
+// the surface is close enough when no point is further off than this share of the depth (less at a high Mesh detail); and a turned edge leaves no sliver thinner than this
+export const CLOSE = 0.0015, THIN = 0.03;
 // how many times every edge is looked at for turning
 const TURNS = 2;
 
-export function netOf(height: Float32Array, nx: number, ny: number, limit: number): Net {
+/** How big a triangle may be: `size` cells a side, the surface no further off than `close`; `finer`, -1 to 1 at each grid point, is where the person
+ *  asked for more or fewer (each step of 1 is four times). */
+export interface Grain { size: number; close: number; finer?: Float32Array | undefined }
+
+export function netOf(height: Float32Array, nx: number, ny: number, limit: number, grain: Grain = { size: Infinity, close: CLOSE }): Net {
   const w = nx + 1;
   const X = (p: number): number => p % w, Y = (p: number): number => -((p / w) | 0);
   const area = (a: number, b: number, c: number): number => (X(b) - X(a)) * (Y(c) - Y(a)) - (Y(b) - Y(a)) * (X(c) - X(a));
@@ -56,12 +60,33 @@ export function netOf(height: Float32Array, nx: number, ny: number, limit: numbe
       see(p, height[p]! - (wa * ha + wb * hb + wc * hc) / whole);
     }
   };
+  const weight = (p: number): number => (grain.finer ? 4 ** grain.finer[p]! : 1);
+  /** A point to split a triangle that is bigger than allowed there, and how many times too big; null: it is small enough, or holds no other point. */
+  const tooBig = (a: number, b: number, c: number): [at: number, times: number] | null => {
+    const mx = (X(a) + X(b) + X(c)) / 3, my = (Y(a) + Y(b) + Y(c)) / 3;
+    const size = grain.size / weight(Math.round(-my) * w + Math.round(mx));
+    let long = 0, from = a, to = b;
+    for (const [p, q] of [[a, b], [b, c], [c, a]] as const) { const d = Math.hypot(X(p) - X(q), Y(p) - Y(q)); if (d > long) { long = d; from = p; to = q; } }
+    if (!(long > 1.5 * Math.max(1, size))) return null; // (a side of one cell has no point to halve it at)
+    const times = long / size;
+    // (on the panel's edge the long side itself is halved: a point inside would leave it as long as it was)
+    if ((X(from) === X(to) && (X(from) === 0 || X(from) === nx)) || (Y(from) === Y(to) && (Y(from) === 0 || Y(from) === -ny))) {
+      return [Math.round(-(Y(from) + Y(to)) / 2) * w + Math.round((X(from) + X(to)) / 2), times];
+    }
+    let near = Infinity, at = -1;
+    over(a, b, c, (p) => { const d = Math.hypot(X(p) - mx, Y(p) - my); if (d < near && p !== a && p !== b && p !== c) { near = d; at = p; } });
+    return at < 0 ? null : [at, times];
+  };
   const look = (): void => {
     for (const t of dirty) {
       const a = tri[3 * t]!, b = tri[3 * t + 1]!, c = tri[3 * t + 2]!;
-      let far = CLOSE, at = -1;
-      over(a, b, c, (p, off) => { if (Math.abs(off) > far && p !== a && p !== b && p !== c) { far = Math.abs(off); at = p; } });
-      worst[t] = at; version[t] = (version[t] ?? 0) + 1;
+      version[t] = (version[t] ?? 0) + 1;
+      // (the oversized go before any that are merely off: the errors are all far below this)
+      const big = tooBig(a, b, c);
+      if (big) { worst[t] = big[0]; push([1000 + big[1], t, version[t]!]); continue; }
+      let far = grain.close, at = -1;
+      over(a, b, c, (p, off) => { const by = Math.abs(off) * weight(p); if (by > far && p !== a && p !== b && p !== c) { far = by; at = p; } });
+      worst[t] = at;
       if (at >= 0) push([far, t, version[t]!]);
     }
     dirty.clear();
