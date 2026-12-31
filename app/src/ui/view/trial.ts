@@ -2,8 +2,9 @@
 import * as THREE from "three";
 import { settings, plainNow } from "../../shared/settings.ts";
 import { bodyMaterial, worn } from "./content.ts";
+import { creased } from "./crease.ts";
 
-export interface TrialPart { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array; /** worn on the surface in place of the body's colour */ picture: HTMLCanvasElement | null }
+export interface TrialPart { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array; /** worn on the surface in place of the body's colour */ picture: HTMLCanvasElement | null; /** its corners are to be moved (`move`): lit smoothly. Else sharp edges are kept sharp */ moves?: boolean }
 
 export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: () => THREE.Object3D[]) {
   const group = new THREE.Group();
@@ -26,10 +27,23 @@ export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: 
       shown = part;
       drop();
       const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.BufferAttribute(part.positions, 3));
-      g.setAttribute("uv", new THREE.BufferAttribute(part.uvs, 2));
-      g.setIndex(new THREE.BufferAttribute(part.triangles, 1));
-      g.computeVertexNormals();
+      if (part.moves) {
+        g.setAttribute("position", new THREE.BufferAttribute(part.positions, 3));
+        g.setAttribute("uv", new THREE.BufferAttribute(part.uvs, 2));
+        g.setIndex(new THREE.BufferAttribute(part.triangles, 1));
+        g.computeVertexNormals();
+      } else {
+        const sharp = creased(part.positions, part.triangles);
+        const of = (values: Float32Array, size: number): THREE.BufferAttribute => {
+          const out = new Float32Array(sharp.from.length * size);
+          sharp.from.forEach((v, i) => { for (let k = 0; k < size; k++) out[i * size + k] = values[v * size + k]!; });
+          return new THREE.BufferAttribute(out, size);
+        };
+        g.setAttribute("position", of(part.positions, 3));
+        g.setAttribute("uv", of(part.uvs, 2));
+        g.setAttribute("normal", new THREE.BufferAttribute(sharp.normals, 3));
+        g.setIndex(new THREE.BufferAttribute(sharp.index, 1));
+      }
       const material = bodyMaterial(envMap);
       if (part.picture) {
         if (pictured !== part.picture) {

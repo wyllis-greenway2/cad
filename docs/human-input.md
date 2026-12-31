@@ -17511,6 +17511,43 @@ Finer sizing; one plain light; undo from any state; the eye replaces Hide photo;
 > Also ctrl z seems to not work if you are in some operations. For example if I put a sticker down, then click match points on the next sticker, then ctrl z doesn't undo the last sticker. Also I think we can get rid of the hide photo button and instead just use the eye icon button we already have, but it should show the image with a little bit less transparency. Also I think that the sticker tool and the pin image to part should be separate tools. I think that the pin image to body should basically be the same little window thing but allow you to zoom and pan on it to any particular part of the image, also I think that in the pairs when it is waiting for a pin on the part then it should auto go to the eye icon thingie that hides the texture mostly to show the part behind it.
 
 ## in_4059 — 2026-12-31 — directive
+
+With two screenshots and the source picture: the preview in Scan to Impression is shaded choppy beside sharp corners; the finished model is not.
+
+> There seems to be some sort of rendering problem in the scan to impression tool. During the tool process it shows meshes that have large triangles next to edge of sharp corners as all choppy and weird. But then when I click done it looks normal. See if you try this image you will see the same thing
+
+## in_4060 — 2026-12-31 — directive
+After the scan cards, asked whether to build the scan start screen with them.
+
+> Build the start screen
+
+## in_4061 — 2026-12-31 — question
+After trying the Magic brush with the tube fit.
+
+> okay the magic tool is really slow, is there anything we can do to speed it up?
+
+## in_4062 — 2026-12-31 — directive
+> okay can each one have a title above it centered? Sketch, Impression, Cross Impression, Full Model
+
+## in_4063 — 2026-12-31 — directive
+> Old names are fine as a sub title. Okay now what do you need to do next? did you do the rest of the plan to unify the systems?
+
+## in_4064 — 2026-12-31 — directive
+To "Should I keep hunting for Norse and Asian woodcarving books?"
+
+> Hunt Norse and Asian
+
+## in_4065 — 2026-12-31 — directive
+Offered a choice after the first speed-up of the Magic brush.
+
+> Make Magic faster
+
+## in_4066 — 2026-12-31 — directive
+Asked whether to build the first step of the shared scan design: scans one can reopen from History, starting with Impression.
+
+> Build that step
+
+## in_4067 — 2026-12-31 — directive
 Pin picture is too slow.
 
 > the pin picture tool is really really really slow

@@ -13238,4 +13238,39 @@ The Caryatid in headless Chromium (`in_4052`): 160,000 of 466,800 triangles whil
 
 ## Handoff 3590 — 2026-12-31
 
-`in_4059`: by reading, not timed: each cut read the whole photo back from the graphics card (now held in memory); triangles the bent picture misses were cut fine all the same (now left); a dragged pin shows the picture coarsely till let go. **Not run or timed: typecheck only.**
+Scan to Impression’s preview smeared shading across sharp edges (`in_4059`): `ui/view/trial.ts` averaged every face’s normal; it now splits corners at edges over 30 degrees (`ui/view/crease.ts`), but not for the shape that moves while the depth is read. Reproduced and seen mended in headless Chromium with the owner’s picture. No test written.
+
+## Handoff 3591 — 2026-12-31
+
+`in_4060`: **Scan Part** now opens a full screen of four cards (`app/src/ui/scanstart.ts`, pictures in `ui/scancards/`, `dec_scan_menu`); the small list and `ui/scanart.ts` are gone. Typecheck, i18n and words pass;
+**not opened in a browser**. `check_layers` still reports `shared/memory.ts` and `ui/sculptbar.ts`, neither touched here. Not built: the "Your scans" list (`q_scan_unified`).
+
+## Handoff 3592 — 2026-12-31
+
+`in_4061`: the Magic brush made faster: it works every half radius of a drag, a patch whose triangles all face one way skips the two-sides test and facings are worked out once a dab, and the thickness grid uses number keys. Timed in Node on a drag over the owner's scan, per touch: 27 to 12 ms (8 mm brush), 55 to 16 (14 mm), 135 to 39 (22 mm). **Not run in the page.** Typecheck and check_docs.
+
+## Handoff 3593 — 2026-12-31
+
+`in_4062`: a centred title above each scan card. Typecheck, i18n and words pass; not opened in a browser.
+
+## Handoff 3594 — 2026-12-31
+
+`in_4063`: on the scan cards the old names sit under the titles as subtitles. Told the owner only the start screen of the unifying plan is built (`q_scan_unified`). Typecheck passes; not opened in a browser.
+
+## Handoff 3595 — 2026-12-31
+
+Ten Norse and Asian woodwork books made into sharp PDFs and sent in chat (`docs/catalog/renaissance_sources.md`); six Internet Archive hosts
+added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3596 — 2026-12-31
+
+`in_4065`: the larger cost was the redraw after a touch, which the last timing had left out: `sharpEdged` took about 90 ms on the owner's scan and now takes about 13 (same output, compared value for value), for every sculpt brush. The Magic brush's two fits work on flat arrays (result unchanged on the simulated strokes; about 10 to 15 per cent faster). Timed in Node, **not run in the page**. Typecheck and check_docs. Next step if still slow: run the brush in a worker.
+
+## Handoff 3597 — 2026-12-31
+
+`in_4066`: an added Impression panel can be opened again (`dec_scan_reopen`): the step keeps photo and settings (`scan3d/compiler/saved.ts`), a History pencil opens it, Done replaces the mesh. Typecheck, i18n and words
+pass; **not run in a browser, no tests written**. `check_layers` reports the same two old problems. Next: the same for the other scans, setup on the planes, then "Your scans".
+
+## Handoff 3598 — 2026-12-31
+
+`in_4067`: by reading, not timed: each cut read the whole photo back from the graphics card (now held in memory); triangles the bent picture misses were cut fine all the same (now left); a dragged pin shows the picture coarsely till let go. **Not run or timed: typecheck only.**

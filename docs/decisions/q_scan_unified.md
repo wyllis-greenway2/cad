@@ -20,7 +20,7 @@ The person asks how the picture, views and video scans can share their parts. Th
 
 Since `in_4046` the owner leans to scans being their own thing, not tied to a file: a list of one's scans, from which a part is added to whatever
 file is open. The AI agrees, with the added part keeping a copy of its pictures and settings so it can be edited where the list is not. Four looks
-for the start cards are in `prototypes/scan-shell/looks.py`, none chosen.
+for the start cards were tried; the start screen with the owner's own pictures is built (`dec_scan_menu`). The rest here is not decided.
 
 ## Rationale
 

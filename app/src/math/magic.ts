@@ -23,7 +23,8 @@ export function measure(points: readonly number[]): number {
  * -1 first for none) are sorted into boxes once; the answer is then asked point by point.
  */
 export function thicknessOf(P: readonly number[], T: readonly number[], u: number): (from: P3, out: P3) => number {
-  const most = 20 * u, cell = 3 * u, grid = new Map<string, number[]>();
+  const most = 20 * u, cell = 3 * u, grid = new Map<number, number[]>();
+  const key = (x: number, y: number, z: number): number => x + 4096 * (y + 4096 * z);
   const at = (v: number): P3 => [P[3 * v]!, P[3 * v + 1]!, P[3 * v + 2]!];
   const box = (x: number): number => Math.floor(x / cell);
   for (let t = 0; t < T.length / 3; t++) {
@@ -31,7 +32,7 @@ export function thicknessOf(P: readonly number[], T: readonly number[], u: numbe
     const a = at(T[3 * t]!), b = at(T[3 * t + 1]!), c = at(T[3 * t + 2]!);
     const lo = [0, 1, 2].map((k) => box(Math.min(a[k]!, b[k]!, c[k]!))), hi = [0, 1, 2].map((k) => box(Math.max(a[k]!, b[k]!, c[k]!)));
     for (let x = lo[0]!; x <= hi[0]!; x++) for (let y = lo[1]!; y <= hi[1]!; y++) for (let z = lo[2]!; z <= hi[2]!; z++) {
-      const k = `${x},${y},${z}`, list = grid.get(k);
+      const k = key(x, y, z), list = grid.get(k);
       if (list) list.push(t); else grid.set(k, [t]);
     }
   }
@@ -40,7 +41,7 @@ export function thicknessOf(P: readonly number[], T: readonly number[], u: numbe
     let best = Infinity;
     for (let far = 0; far <= most && best === Infinity; far += cell / 2) {
       const here = add(from, way, far);
-      for (const t of grid.get(`${box(here[0])},${box(here[1])},${box(here[2])}`) ?? []) {
+      for (const t of grid.get(key(box(here[0]), box(here[1]), box(here[2]))) ?? []) {
         if (tried.has(t)) continue;
         tried.add(t);
         const a = at(T[3 * t]!), e1 = sub(at(T[3 * t + 1]!), a), e2 = sub(at(T[3 * t + 2]!), a), facing = cross(e1, e2);

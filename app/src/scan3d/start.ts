@@ -4,6 +4,8 @@ import { webFiles } from "../platform/web-files.ts";
 import { readPhoto, cropPhoto, type Photo } from "../platform/photo.ts";
 import type { Session } from "../interaction/session.ts";
 import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
+import { run as runCommand, scene as sceneOf } from "../interaction/session.ts";
+import { packScan, unpackScan, bytesOfDataUrl } from "./compiler/saved.ts";
 import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels, type Relief } from "./compiler/relief.ts";
 import { cornered, TRIANGLES, type Fine, type Work } from "./compiler/build.ts";
 import { createPanelThread } from "./thread.ts";
@@ -55,6 +57,8 @@ const MODEL = 770;
 // (less when the halves are read after it: only its broad shape is kept then)
 const FIRST = 518;
 // (a half's larger reading has the size `largeSide`, `compiler/depth.ts`)
+/** A scan as its step keeps it (`dec_scan_reopen`). */
+interface Saved { v: 1; photo: string; corners: Corners | null; cut: boolean; sizes: [number, number, number]; smoothing: number; detail: number; boost: number; carved: number; share: number; filters: Filters; shapes: Shapes | null; much: number; sharp: number; lines: Line[] | null; paint: Stroke[] | null; colour: boolean; finish: { photo: number; plain: number | null } }
 const MARK_HELP = "Drag the four round marks around the part you want, then press Make 3D.";
 
 /** The stretches of `lines` under the places touched, each place a middle in shares and a radius as a share of the longer side. */
@@ -79,7 +83,7 @@ function within(lines: [number, number][][], dabs: [number, number, number][], n
   return out;
 }
 
-export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** closed, and the part being made dropped */ cancel(): void; /** a picture dropped on the page */ drop(file: File): void; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; /** the box round what is shown; null: nothing is */ box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
+export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** closed, and the part being made dropped */ cancel(): void; /** a picture dropped on the page */ drop(file: File): void; /** the scan kept in this step, opened again (`dec_scan_reopen`) */ edit(stepId: string): Promise<void>; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; /** the box round what is shown; null: nothing is */ box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
   // a panel not yet begun
   const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0, boost: 1, carved: 0, share: 20, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 1, lines: null, paint: null });
   const kept: {
@@ -101,6 +105,10 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     /** the brush's strokes, in the order made. Changed by replacing */ paint: Stroke[] | null;
   } = fresh();
   const model = createDepthFrame();
+  /** the step whose scan is open again (null: a new panel), and the unfinished new one set aside meanwhile */
+  let redoing: string | null = null, parked: typeof kept | null = null;
+  /** each photo as it was written into a step, so that it is not compressed again and again */
+  const urls = new WeakMap<Photo, string>();
   const thread = createPanelThread();
   /** the surface of the mesh shown, for the strokes to lie on */
   let shown: Relief | null = null;
@@ -463,11 +471,16 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     drawBrush();
     if (kept.marking) { host.show(flatPhoto().part); return worn(1); }
     if (!mesh || !kept.picture) return host.show(null);
-    host.show({ positions: mesh.positions, uvs: mesh.uvs, triangles: mesh.triangles, picture: kept.picture });
+    host.show({ positions: mesh.positions, uvs: mesh.uvs, triangles: mesh.triangles, picture: kept.picture, moves: !!kept.loading });
     worn(seen);
     if (framed !== kept.picture) { framed = kept.picture; frame(); }
   }
+  /** Put away: a new panel waits where it is; a scan opened again is left as its step has it. */
   function close(): void {
+    if (redoing) cancel();
+    else shut();
+  }
+  function shut(): void {
     active = false;
     run++;
     waits(false);
@@ -479,7 +492,9 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   }
   /** Cancel, or the panel added to the model: the part and its history are dropped and the model stops reading it, so the next one starts clean. */
   function cancel(): void {
-    close();
+    shut();
+    const back = parked;
+    redoing = null; parked = null;
     job++;
     model.stop();
     thread.stop();
@@ -496,6 +511,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     panel.set({ width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
     panel.sharp(kept.sharp);
     panel.carved(kept.carved);
+    if (back) Object.assign(kept, back); // (the new panel that was set aside)
   }
   /** Whether the depth model's answer is still to come. */
   const pending = (): boolean => !!kept.source && !kept.depth && !kept.failed;
@@ -687,13 +703,16 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     // (the photo goes as the shape comes up; Show photo brings it back)
     void read();
   }
-  function use(corners: Corners | null): void {
-    const { source, found } = taken(corners, kept.cut);
-    const [, , w, h] = found.box;
-    const picture = document.createElement("canvas");
+  /** The part of the photo the panel wears. */
+  function pictureOf(source: Pixels, found: Found): HTMLCanvasElement {
+    const [, , w, h] = found.box, picture = document.createElement("canvas");
     picture.width = w; picture.height = h;
     picture.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(cropPhoto(source, found.box).data), w, h), 0, 0);
-    Object.assign(kept, { corners, source, found, picture, mesh: null, depth: null, fine: null, failed: false, loading: null, shapes: null, lines: null, paint: null });
+    return picture;
+  }
+  function use(corners: Corners | null): void {
+    const { source, found } = taken(corners, kept.cut);
+    Object.assign(kept, { corners, source, found, picture: pictureOf(source, found), mesh: null, depth: null, fine: null, failed: false, loading: null, shapes: null, lines: null, paint: null });
     editing = false; chosen = -1;
     make();
   }
@@ -711,13 +730,68 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     fading++; fadeDue = false; seen = 1; colour = true; panel.photo(true);
     mark();
   }
+  /** The scan as it stands, to be written into its step. */
+  function written(): string {
+    const photo = kept.photo!;
+    let url = urls.get(photo);
+    if (!url) urls.set(photo, (url = photo.picture.toDataURL("image/jpeg", 0.92)));
+    const { corners, cut, sizes, smoothing, detail, boost, carved, share, filters, shapes, much, sharp, lines, paint } = kept;
+    const saved: Saved = { v: 1, photo: url, corners, cut, sizes, smoothing, detail, boost, carved, share, filters, shapes, much, sharp, lines, paint, colour, finish: { ...finish } };
+    return packScan(saved);
+  }
   async function add(): Promise<void> {
+    // (opened again and nothing changed: the step stays exactly as it is)
+    if (redoing && !past.length) return cancel();
+    // (not before its finer detail is back: the step would get a coarser panel than it has)
+    if (redoing && sharpening()) return show("Sharpening the detail");
     await building;
     if (!kept.mesh) return;
-    const done = await importAny(host.session(), "panel.stl", stlOf(kept.mesh), { ...IMPORT_DEFAULTS, units: "mm", place: "file", repair: false, as: "mesh" });
-    if (!done.ok) return show("The panel could not be added to the model.");
+    const session = host.session(), made = await importAny(session, "panel.stl", stlOf(kept.mesh), { ...IMPORT_DEFAULTS, units: "mm", place: "file", repair: false, as: "mesh" });
+    const step = made.ok ? sceneOf(made.session).steps.at(-1) : undefined;
+    if (!made.ok || !step) return show("The panel could not be added to the model.");
+    const steps = sceneOf(session).steps, at = steps.findIndex((s) => s.id === redoing), old = steps[at];
+    // (a change the model does not take leaves the panel open, so nothing is lost)
+    const refused = "The panel could not be added to the model.";
+    if (!old) {
+      const done = runCommand(session, { type: "addStep", step: { ...step, params: { ...step.params, label: "Impression", scan: written() } } });
+      if (done.history === session.history) return show(refused);
+      cancel();
+      return host.made({ ...done, message: "Panel added to the model" });
+    }
+    // (the mesh and the scan are replaced; what was set for the step since, its name and its place, stays. What belonged to the old mesh alone goes)
+    const { data: _d, orig: _o, restore: _r, off: _f, strict: _s, scan: _c, ...stays } = old.params;
+    const done = runCommand(session, { type: "setStepParams", id: old.id, replace: true, params: { ...step.params, ...stays, scan: written() } }, { watchAll: true });
+    if (done.history === session.history) return show(refused);
+    const after = steps.slice(at + 1).some((s) => s.type === "sculpt" || s.type === "carve" || s.type === "cage" || s.type === "deform");
     cancel();
-    host.made({ ...done.session, message: "Panel added to the model" });
+    host.made({ ...done, message: after ? "Later sculpting may still show the old shape" : "The panel was updated" });
+  }
+  /** The scan kept in a step, put back as it was when its panel was added. */
+  async function edit(stepId: string): Promise<void> {
+    const text = sceneOf(host.session()).steps.find((s) => s.id === stepId)?.params.scan;
+    const saved = typeof text === "string" ? unpackScan<Saved>(text) : null;
+    const photo = saved?.v === 1 ? await readPhoto(bytesOfDataUrl(saved.photo)) : null;
+    if (redoing) cancel();
+    if (!saved || !photo) { api.open(); return show("This scan cannot be opened."); }
+    const aside = kept.photo ? { ...kept, reading: false, loading: null } : null;
+    cancel();
+    parked = aside;
+    active = true; framed = null;
+    const [width, depth, thickness] = saved.sizes;
+    panel.open({ width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) });
+    redoing = stepId;
+    urls.set(photo, saved.photo);
+    const { corners, cut, sizes, smoothing, detail, boost, carved, share, filters, shapes, much, sharp, lines, paint } = saved;
+    Object.assign(kept, { photo, corners, cut, sizes, smoothing, detail, boost, carved, share, filters, much, sharp });
+    const { source, found } = taken(corners, cut);
+    Object.assign(kept, { source, found, picture: pictureOf(source, found), shapes, lines, paint });
+    colour = saved.colour; seen = colour ? 1 : 0;
+    Object.assign(finish, saved.finish);
+    panel.sharp(sharp);
+    panel.carved(carved);
+    panel.set({ width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, smoothing, detail, boost, share, filters, colour);
+    make();
+    void read();
   }
   async function save(): Promise<void> {
     await building;
@@ -728,11 +802,13 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (!made) return;
     webFiles.saveBytes("panel.glb", glbOf(made.mesh, new Uint8Array(await blob.arrayBuffer()), "image/jpeg"), "model/gltf-binary");
   }
-  return {
+  const api = {
     step,
     /** The sliders show what is set now (another window may have moved the light). */
     sync: () => { if (active) panel.sync(); },
+    edit,
     open(): void {
+      if (redoing) cancel();
       const [width, depth, thickness] = kept.sizes;
       active = true; framed = null;
       panel.open(kept.typed ?? { width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) });
@@ -742,7 +818,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     },
     close,
     cancel,
-    drop: (file) => void file.arrayBuffer().then((b) => take(new Uint8Array(b))),
+    drop: (file: File) => void file.arrayBuffer().then((b) => take(new Uint8Array(b))),
     frame,
     box() {
       const mesh = kept.marking ? flatPhoto().part : kept.loading ?? kept.mesh;
@@ -753,4 +829,5 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     },
     get active(): boolean { return active; },
   };
+  return api;
 }

@@ -6,7 +6,7 @@ import { iconSvg } from "./icons.ts";
 import { rightSlot } from "./slot.ts";
 export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string; /** the id a small trash can at the row's end reports (the row's own press opens it as before) */ trash?: string; /** an icon of the app's set at the row's start; `detail`: words at its end; `warn`: the icon stands on the amber warning badge and the words are strong (`in_2759`) */ icon?: string; detail?: string; warn?: boolean }
 
-export function createMenu(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (why: string) => void = () => {}, iconOf: (id: string) => string | undefined = () => undefined, artOf: (id: string) => string | undefined = () => undefined, onClose: () => void = () => {}) {
+export function createMenu(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (why: string) => void = () => {}, iconOf: (id: string) => string | undefined = () => undefined, onClose: () => void = () => {}) {
   const el = document.createElement("div");
   el.style.cssText = "position:fixed;display:none;min-width:180px;" + WINDOW + `;z-index:${LAYER.menu};max-height:calc(100vh - 16px);user-select:none;-webkit-user-select:none`;
   host.appendChild(el);
@@ -30,13 +30,7 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
         if (i > 0 && (i === list.length || (rows[i - 1]!.group ?? "") !== (r.group ?? ""))) { const hr = document.createElement("div"); hr.style.cssText = `height:1px;background:${C.line};margin:${SPACE.tight} ${SPACE.close}`; body.appendChild(hr); }
         const b = document.createElement("div");
         const icon = r.icon ?? iconOf(r.id), anyIcon = rows.some((x) => (x.icon ?? iconOf(x.id)) !== undefined);
-        const art = artOf(r.id);
-        if (art) { // (a picture of what the row does, before its words)
-          b.style.display = "flex"; b.style.alignItems = "center"; b.style.gap = SPACE.loose;
-          const i = document.createElement("span"); i.style.cssText = `display:inline-flex;flex:none;color:${C.ink}`; i.innerHTML = art;
-          const t = document.createElement("span"); t.textContent = tr(r.label); t.style.cssText = "flex:1;min-width:0";
-          b.append(i, t);
-        } else if (anyIcon || r.detail) { // (an icon at the start of every row of a list that has any, so the words line up; the words of the row's state at its end)
+        if (anyIcon || r.detail) { // (an icon at the start of every row of a list that has any, so the words line up; the words of the row's state at its end)
           b.style.display = "flex"; b.style.alignItems = "center"; b.style.gap = SPACE.loose;
           const i = document.createElement("span");
           i.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none;color:${C.ink}`;

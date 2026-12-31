@@ -12,7 +12,7 @@ const forContext = (rows: AppRow[], context: Context): AppRow[] => rows.map((r) 
 export const appRows = (build = "", can: { export?: boolean; /** how the work stands, shown on the Save row (`in_2759`); `warn`: the browser cannot keep it */ save?: { text: string; warn: boolean }; /** replies from support not read yet, said on the Help row (`in_2851`) */ helpNew?: number; /** a drawing is open (`dec_drawings`): the row that opens drawings is the way back to the model */ drawing?: boolean; /** Learn mode is on (`dec_learn_guide`) */ learn?: boolean; /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean; /** served by the dev server, which processes video scans (`dec_scan_fresh_link`) */ } = {}): AppRow[] => forContext([
   { id: "import", label: "Open…", enabled: true, why: null }, // (the projects kept in this browser, to open, and a way to browse the file system for a file: a project or a model to bring in; it takes the place of Import… and of Projects…, `in_2728`)
   { id: "export", label: "Save…", enabled: can.export ?? true, why: "nothing to save yet", ...(can.save ? { detail: can.save.text, ...(can.save.warn ? { icon: "warn", warn: true } : {}) } : {}) }, // (every file going out, a project first: Export…, renamed `in_2728`)
-  { id: "scan", label: "Scan Part", enabled: true, why: null }, // (a list of its own: what is scanned and what it becomes, `scanRows`, `dec_scan_menu`)
+  { id: "scan", label: "Scan Part", enabled: true, why: null }, // (a full screen of its own: what is scanned and what it becomes, `scanRows`, `dec_scan_menu`)
   { id: "drawings", label: can.drawing ? "3D modeling" : "Drawings", enabled: true, why: null, icon: can.drawing ? "body" : "insertfile" }, // (sheets of views of the model: the front, top and right of a part with its title block; worked on with the panel and the ring, `dec_drawings`)
   { id: "fabricate", label: "Fabricate", enabled: true, why: null }, // (a list of its own: the laser, `in_1083`)
   { id: "mouldings", label: "Mouldings", enabled: true, why: null }, // (the catalog of trim sections and one's own, `dec_moulding_catalog`)
@@ -21,7 +21,7 @@ export const appRows = (build = "", can: { export?: boolean; /** how the work st
   { id: "settings", label: "Settings", enabled: true, why: null }, // (the options of the view, the mouse and the keyboard, and the number system are on their own page, `in_661`; the list of shortcuts is the Keyboard part of that page and has no row of its own here: "lets move shortcuts under settings", `in_2704`)
   { id: "build", label: build ? `Build ${build}` : "Build", enabled: false, why: "which version of the app this page is running" },
 ], can.drawing ? "drawing" : "model");
-/** The list under Scan Part (`dec_scan_menu`): each row has its picture (`ui/scanart.ts`). `video`: the video trial is in this build (the dev server and the `BUILD=1` preview, `dec_scan_fresh_link`). */
+/** The kinds of scan (`dec_scan_menu`): the cards of the Scan Part screen (`ui/scanstart.ts`). `video`: the video trial is in this build (the dev server and the `BUILD=1` preview, `dec_scan_fresh_link`). */
 export const scanRows = (can: { video?: boolean } = {}): AppRow[] => [
   { id: "scan:part", label: "Image to sketch", enabled: true, why: null }, // (a photo of a flat part becomes a sketch, `dec_scan_part`)
   { id: "scan:three", label: "Image to 3D impression", enabled: true, why: null }, // (a photo of a carving becomes a 3D panel, `dec_scan3d`)

@@ -1,0 +1,25 @@
+---
+id: dec_scan_reopen
+kind: decision
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_4066
+date: 2026-12-31
+depends_on:
+  - dec_scan_menu: the scans this opens again are the ones that screen offers
+---
+# A scan can be opened again from History
+
+The person asked for scans that can be edited afterwards as gears are (`in_4040`) and approved this first step (`in_4066`), starting with Image to 3D impression.
+
+- The part added is the same mesh step as before; the step also keeps the scan (the photo and every setting).
+- A pencil on its History row opens the scan again. Done replaces that step's mesh; Cancel, or Done with nothing changed, leaves it.
+- A new, unfinished panel is set aside meanwhile.
+
+The AI's choices: keeping the photo in the project (a shared project file then holds the picture); not keeping the depth, so it is read again on each opening; no new kind of step.
+
+Not covered: panels added before this; the other three scans; a list of scans apart from the file (`q_scan_unified`).
+
+## Rationale
+
+The person wants to go back into a scan and change it without starting over.
