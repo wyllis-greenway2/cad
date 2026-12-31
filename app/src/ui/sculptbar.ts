@@ -98,6 +98,15 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     grid.append(b);
     return { id: tool.id, b };
   });
+  // (not a brush: a press cleans up the whole body at once, with the Cleanness set in the settings. Listed here, since here it is looked for)
+  const magicPick = textButton("", {});
+  magicPick.innerHTML = iconSvg("brushMagic"); // i18n:ok markup
+  const magicName = document.createElement("span");
+  magicName.textContent = "Magic clean up";
+  magicPick.append(magicName);
+  magicPick.style.cssText += `;display:flex;align-items:center;gap:${SPACE.row};justify-content:flex-start`;
+  magicPick.addEventListener("click", () => { open(null); say.wholeBody("magic"); });
+  grid.append(magicPick);
   tools.append(grid);
 
   const slider = (label: string, min: number, max: number, value: (v: number) => void): HTMLInputElement => {
@@ -254,6 +263,7 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
       detail.parentElement!.style.display = cage ? "none" : "flex";
       count.style.display = cage ? "none" : "block";
       magicRows.style.display = cage ? "none" : "flex";
+      magicPick.style.display = cage ? "none" : "flex";
       wireButton.title = t(cage ? "Show the net" : "Show triangles");
       wireButton.setAttribute("aria-label", wireButton.title);
       size.value = String(choice.size);

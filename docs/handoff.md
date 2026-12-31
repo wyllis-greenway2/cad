@@ -13189,3 +13189,11 @@ The lighter copy drawn while the view moves is now made by meshoptimizer (`in_40
 ## Handoff 3578 — 2026-12-31
 
 `in_4047`: matched pairs are made from either side first; pins drag on the card and on the body; the wheel held down fades all the paint (it faded only a sticker not yet set before). **Not run: typecheck and read checks only.**
+
+## Handoff 3579 — 2026-12-31
+
+`in_4048`: run on the statue in headless Chromium: model-first and picture-first pairs, pin drags on the card and on the body, and the wheel held down (before and after Set) all work; no page errors. Seen: at the nose tip the dot sat about 8 px off its pin with three pairs; the faded view is dark on the side away from the light, and triangle edges do not show at that distance.
+
+## Handoff 3580 — 2026-12-31
+
+`in_4049`: **Magic clean up** was only in Sculpt's brush settings; it is now in the tool list too. Typecheck and text checks only; not run.

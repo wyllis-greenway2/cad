@@ -17459,3 +17459,13 @@ To "Should I try the better simplification method?" (meshoptimizer, a new depend
 Pairs in either order; pins can be dragged; the wheel pressed down makes the paint all but transparent.
 
 > Okay that is a lot better, but first I think we should make it so that you can either click on the model first or the picture or vise versa, it just makes pairs either way. Also I think we need to make it so that you can fine tune drag the position of already placed pins on the image or the model. Also I thought we were going to make it so that the texture skin gets almost entirely transparent on scroll wheel click?
+
+## in_4048 — 2026-12-31 — directive
+A browser run on the statue of pairs in either order, dragged pins and the wheel fade.
+
+> Test on the statue
+
+## in_4049 — 2026-12-31 — question
+After being told the magic clean up was in Sculpt.
+
+> I dont see a magic tool in sculpt?
