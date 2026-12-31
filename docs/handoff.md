@@ -13204,4 +13204,14 @@ The lighter copy drawn while the view moves is now made by meshoptimizer (`in_40
 
 ## Handoff 3582 — 2026-12-31
 
-`in_4051`: scan cards: a toy car in place of the duck, the panel, car and mug grey, no page under the mug. The app is unchanged.
+Collection only (another Claude has the recipe). Thirteen books for the thin and missing styles made into sharp PDFs and sent in chat
+(`docs/catalog/renaissance_sources.md`, which lists what is still open); ten Internet Archive hosts added to the `cad` environment
+(approved on the card). **Run:** check_docs. **Not run:** no tests.
+
+## Handoff 3583 — 2026-12-31
+
+The Caryatid in headless Chromium (`in_4052`): 160,000 of 466,800 triangles while the view moves, made once in about 0.6 s; no visible difference from the full mesh in the view compared. Frame rate not measured. No code changed.
+
+## Handoff 3584 — 2026-12-31
+
+`in_4053`: scan cards: a toy car in place of the duck, the panel, car and mug grey, no page under the mug. The app is unchanged.

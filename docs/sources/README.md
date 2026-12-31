@@ -760,3 +760,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
 | Internet Archive: Ware, Gibbs 1753, Chambers 1791, page images (https://archive.org/details/gri_33125008699452) | downloaded, sampled | NOT_IN_COPYRIGHT | reference for columns and pillars | `docs/catalog/renaissance_sources.md` |
+
+## Celtic, Islamic, Baroque, Asian and Art Nouveau books (`q_carving_catalog`, 2026-12-31)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Internet Archive: thirteen books, 1757-1914, page images (https://archive.org/details/celticartpagan00alleiala) | downloaded, sampled | published before 1930; statements vary | reference for the thin and missing styles | `docs/catalog/renaissance_sources.md` |
