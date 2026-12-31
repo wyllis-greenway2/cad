@@ -13298,3 +13298,7 @@ The hover circle left behind (`in_4068`): a tool that covers the model (Sculpt a
 ## Handoff 3604 — 2026-12-31
 
 Browser check of the hover circle (`in_4074`). The last entry’s fix clears a stale hover state, but no circle showed in Sculpt with or without it, so it was not what was seen. Sculpt’s brush disc follows the pointer, also after an orbit and a stroke. F (size the brush) keeps the disc in place while the mouse moves, with nothing said; a likely cause, not confirmed. Nothing changed; the user is asked.
+
+## Handoff 3605 — 2026-12-31
+
+Sculpt says so while F is sizing the brush (`in_4075`), and takes the note away when sizing ends. Typecheck, i18n and words checks; not tried in a browser.

@@ -7072,6 +7072,7 @@ export const KO: Record<string, string> = {
   "Raised": "돋움",
   "This body has no faces a cage can take": "이 바디에는 케이지를 만들 면이 없습니다",
   "Brush strength: {0}%": "브러시 강도: {0}%",
+  "Sizing the brush: move sideways, click to keep": "브러시 크기: 좌우로 움직이고 클릭하여 확정",
   "Select faces of one body": "한 바디의 면들을 선택하세요",
   "Smooth cage": "스무스 케이지",
   "Detail mesh": "디테일 메시",

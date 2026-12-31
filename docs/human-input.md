@@ -17588,3 +17588,9 @@ The triangle edges are no longer shown through the paint.
 Asked whether to try the hover circle fix in the browser with their file.
 
 > Check it in browser
+
+## in_4075 — 2026-12-31 — directive
+
+Asked whether they pressed F, and whether Sculpt should show a note while the brush is being resized.
+
+> okay lets fix that

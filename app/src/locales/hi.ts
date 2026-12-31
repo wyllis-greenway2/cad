@@ -7072,6 +7072,7 @@ export const HI: Record<string, string> = {
   "Raised": "उभरी",
   "This body has no faces a cage can take": "इस बॉडी में पिंजरे लायक कोई फलक नहीं",
   "Brush strength: {0}%": "ब्रश की ताकत: {0}%",
+  "Sizing the brush: move sideways, click to keep": "ब्रश का आकार: बगल में ले जाएँ, रखने के लिए क्लिक करें",
   "Select faces of one body": "एक ही बॉडी के फलक चुनें",
   "Smooth cage": "चिकना पिंजरा",
   "Detail mesh": "बारीक मेश",

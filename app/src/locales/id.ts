@@ -7072,6 +7072,7 @@ export const ID: Record<string, string> = {
   "Raised": "Timbul",
   "This body has no faces a cage can take": "Benda ini tak punya muka untuk sangkar",
   "Brush strength: {0}%": "Kekuatan kuas: {0}%",
+  "Sizing the brush: move sideways, click to keep": "Ukuran kuas: geser ke samping, klik untuk menyimpan",
   "Select faces of one body": "Pilih muka dari satu benda",
   "Smooth cage": "Sangkar halus",
   "Detail mesh": "Mesh detail",

@@ -7072,6 +7072,7 @@ export const TH: Record<string, string> = {
   "Raised": "นูนขึ้น",
   "This body has no faces a cage can take": "ชิ้นนี้ไม่มีผิวที่ทำกรงได้",
   "Brush strength: {0}%": "ความแรงของแปรง: {0}%",
+  "Sizing the brush: move sideways, click to keep": "ขนาดแปรง: เลื่อนไปด้านข้าง คลิกเพื่อยืนยัน",
   "Select faces of one body": "เลือกผิวจากชิ้นเดียวกัน",
   "Smooth cage": "กรงผิวเรียบ",
   "Detail mesh": "เมชรายละเอียด",

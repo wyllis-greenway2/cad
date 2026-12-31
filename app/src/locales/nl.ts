@@ -7072,6 +7072,7 @@ export const NL: Record<string, string> = {
   "Raised": "Verhoogd",
   "This body has no faces a cage can take": "Deze body heeft geen vlakken voor een kooi",
   "Brush strength: {0}%": "Penseelsterkte: {0}%",
+  "Sizing the brush: move sideways, click to keep": "Penseelgrootte: beweeg opzij, klik om te bewaren",
   "Select faces of one body": "Selecteer vlakken van één body",
   "Smooth cage": "Gladde kooi",
   "Detail mesh": "Detailmesh",

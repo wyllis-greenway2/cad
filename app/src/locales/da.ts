@@ -7072,6 +7072,7 @@ export const DA: Record<string, string> = {
   "Raised": "Hævet",
   "This body has no faces a cage can take": "Legemet har ingen flader, et bur kan tage",
   "Brush strength: {0}%": "Penselstyrke: {0} %",
+  "Sizing the brush: move sideways, click to keep": "Penselstørrelse: flyt sidelæns, klik for at beholde",
   "Select faces of one body": "Vælg flader på ét legeme",
   "Smooth cage": "Glat bur",
   "Detail mesh": "Detaljenet",
