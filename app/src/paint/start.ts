@@ -106,6 +106,7 @@ export function createPaint(host: PaintHost) {
   /** a number on the model being dragged */
   let pin: { id: number; i: number } | null = null;
   let rematch = 0; // (dragged points are fitted once a frame)
+  let moving = false; // (a pin is being dragged: the picture is shown coarsely till it is let go)
   /** a press on the model while matching: a spot if let go where it was, else the view turned */
   let mark: { id: number; x: number; y: number } | null = null;
   const matcher = createMatcher(document.body, {
@@ -117,8 +118,9 @@ export function createPaint(host: PaintHost) {
     moved: (i, on) => {
       if (!matching) return;
       const pair = matching.pairs[i];
-      if (pair) { pair.on = on; matchedSoon(); } else matching.next = on;
+      if (pair) { pair.on = on; moving = true; matchedSoon(); } else matching.next = on;
     },
+    dropped: () => settle(),
     set: () => { commit(); cursor(); },
     back: () => unmatch(),
     cancel: () => { discard(); endMatching(); palette.choice.empty = true; palette.refresh(); cursor(); host.stale(); },
@@ -355,7 +357,7 @@ export function createPaint(host: PaintHost) {
   function render(l: Live, solid = false): void {
     const back = restore(job!.tex, l.kept), warp = cageWarp(l.n, l.pull);
     if (l.stamp && l.fit) {
-      const changed = paste(job!.tex, l.kept, l.patch, solid ? l.stamp : onScreen(l.stamp), 0, l.opacity * (solid ? 1 : faint()), l.soft, l.radius, l.fit.warp, solid ? 0 : radiusAt(l.hit.at) / palette.choice.size, l.fit.zoom);
+      const changed = paste(job!.tex, l.kept, l.patch, solid ? l.stamp : onScreen(l.stamp), 0, l.opacity * (solid ? 1 : faint()), l.soft, l.radius, l.fit.warp, solid ? 0 : (moving ? 4 : 1) * radiusAt(l.hit.at) / palette.choice.size, l.fit.zoom);
       shown(new Set([...back, ...changed]));
       if (!solid) host.wire(l.hit.at, 1.3 * l.radius * Math.max(1, Math.hypot(...l.fit.middle) + 1 / l.fit.zoom));
       handles.hide(); host.redraw();
@@ -503,6 +505,17 @@ export function createPaint(host: PaintHost) {
     const u = (d22 * r1 - d12 * r2) / den, v = (d11 * r2 - d12 * r1) / den;
     return [p.x[i]! + u * (p.x[j]! - p.x[i]!) + v * (p.x[k]! - p.x[i]!), p.y[i]! + u * (p.y[j]! - p.y[i]!) + v * (p.y[k]! - p.y[i]!)];
   }
+  /** The picture in memory: a cut taken from the one on the graphics card brings the whole of it back every time. */
+  let near: { of: HTMLCanvasElement; copy: HTMLCanvasElement } | null = null;
+  function inMemory(of: HTMLCanvasElement): HTMLCanvasElement {
+    if (near?.of !== of) {
+      const copy = document.createElement("canvas");
+      copy.width = of.width; copy.height = of.height;
+      copy.getContext("2d", { willReadFrequently: true })!.drawImage(of, 0, 0);
+      near = { of, copy };
+    }
+    return near.copy;
+  }
   /** The circle of the picture round the pins, cut out as a sticker is; `on` is in the card's measure, the picture's longer side from -1 to 1. */
   function cutRound(on: readonly Pt[]): { stamp: Stamp; c: Pt; r: number } | null {
     const picture = palette.picture();
@@ -515,7 +528,7 @@ export function createPaint(host: PaintHost) {
       const out = document.createElement("canvas");
       out.width = out.height = size;
       const g = out.getContext("2d", { willReadFrequently: true })!;
-      g.drawImage(picture, picture.width / 2 + ((c[0] - rad) * long) / 2, picture.height / 2 - ((c[1] + rad) * long) / 2, side, side, 0, 0, size, size);
+      g.drawImage(inMemory(picture), picture.width / 2 + ((c[0] - rad) * long) / 2, picture.height / 2 - ((c[1] + rad) * long) / 2, side, side, 0, 0, size, size);
       part = { key, stamp: { size, data: g.getImageData(0, 0, size, size).data }, c, r: rad };
     }
     return part;
@@ -558,6 +571,8 @@ export function createPaint(host: PaintHost) {
     setButton.style.display = "inline-flex";
     render(live);
   }
+  /** A dragged pin is let go: the picture is shown sharp again. */
+  function settle(): void { if (moving) { moving = false; matchedSoon(); } }
   const matchedSoon = (): void => { rematch ||= requestAnimationFrame(() => { rematch = 0; matched(); }); };
   /** The body's spots of the numbers, on the view: the pairs', and one still waiting. */
   function onView(): [number, number][] {
@@ -582,7 +597,7 @@ export function createPaint(host: PaintHost) {
     matched();
   }
   function endMatching(): void {
-    matching = null; mark = null; pin = null; part = null;
+    matching = null; mark = null; pin = null; part = null; moving = false;
     matcher.close();
   }
 
@@ -758,13 +773,13 @@ export function createPaint(host: PaintHost) {
       return false;
     }
     if (matching && pin?.id === raw.id && raw.kind !== "down") {
-      if (raw.kind !== "move") { pin = null; return true; }
+      if (raw.kind !== "move") { pin = null; settle(); return true; }
       const hit = rayAt(raw.x, raw.y);
       if (hit) {
         const pair = matching.pairs[pin.i];
         if (pair) pair.hit = hit; else matching.spot = hit;
         spots(); // (the number goes with the pointer; the sticker follows at the next frame)
-        if (pair) matchedSoon();
+        if (pair) { moving = true; matchedSoon(); }
       }
       return true;
     }

@@ -305,6 +305,13 @@ export function blend(x: Texels, kept: Kept, hit: Hit, radius: number, strength:
   return [...changed];
 }
 
+/** Whether a bent picture misses triangle `t` altogether: every corner lands further off it than the triangle is wide there. */
+function outside(x: Texels, p: Patch, t: number, radius: number, warp: Warp): boolean {
+  const [a, b, c] = [0, 1, 2].map((k) => { const i = x.slot[x.skin.T[3 * t + k]!]! - 1; return warp(p.x[i]! / radius, p.y[i]! / radius); });
+  const gap = (u: number[], v: number[]): number => Math.hypot(u[0]! - v[0]!, u[1]! - v[1]!);
+  const wide = Math.max(gap(a!, b!), gap(b!, c!), gap(c!, a!));
+  return Math.min(Math.hypot(...a!), Math.hypot(...b!), Math.hypot(...c!)) > 1 + wide;
+}
 /** The sticker laid on the patch, `radius` mm from its middle to its rim, turned by `angle`. The triangles it reached. */
 export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number, radius: number, warp?: Warp, finest = 0, zoom = 1): number[] {
   const c = Math.cos(angle), s = Math.sin(angle), { size, data } = stamp, out: number[] = [], reach = (1.5 * radius) ** 2;
@@ -314,6 +321,7 @@ export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: numb
     const i = x.slot[x.skin.T[3 * t]!]! - 1;
     if (!warp && p.x[i]! ** 2 + p.y[i]! ** 2 > (radius + x.long) ** 2) continue;
     if (warp && p.x[i]! ** 2 + p.y[i]! ** 2 > reach + x.long ** 2) continue;
+    if (warp && outside(x, p, t, radius, warp)) continue;
     remember(x, kept, t);
     sharpen(x, kept, t, spacing);
     out.push(t);

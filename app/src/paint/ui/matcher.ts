@@ -5,7 +5,7 @@ import { C, LAYER, SHADOW, SPACE, fontOf } from "../../shared/style.ts";
 
 type Pt = [number, number];
 
-export function createMatcher(host: HTMLElement, say: { picked(on: Pt): void; /** the picture's point `i` was dragged */ moved(i: number, on: Pt): void; set(): void; back(): void; cancel(): void; open(): void; /** Ctrl and the wheel over the card: the part that goes on, larger or smaller; false when Ctrl is not down */ area(px: number): boolean }) {
+export function createMatcher(host: HTMLElement, say: { picked(on: Pt): void; /** the picture's point `i` was dragged */ moved(i: number, on: Pt): void; /** a dragged point of the picture was let go */ dropped(): void; set(): void; back(): void; cancel(): void; open(): void; /** Ctrl and the wheel over the card: the part that goes on, larger or smaller; false when Ctrl is not down */ area(px: number): boolean }) {
   const card = document.createElement("div");
   card.style.cssText = cardCss(`position:fixed;right:${SPACE.loose};top:64px;display:none;z-index:${LAYER.window};box-shadow:${SHADOW.frame};font:${fontOf("body")};width:min(380px,46vw);box-sizing:border-box;user-select:none;-webkit-user-select:none`);
   for (const ev of ["pointerdown", "pointerup", "pointermove", "wheel", "click", "contextmenu"]) card.addEventListener(ev, (e) => e.stopPropagation()); // (the view behind does not take them)
@@ -85,12 +85,13 @@ export function createMatcher(host: HTMLElement, say: { picked(on: Pt): void; /*
   view.addEventListener("pointerup", (e) => {
     const was = held;
     held = null;
+    if (was && was.pin >= 0) say.dropped();
     if (was?.id !== e.pointerId || was.moved || was.pin >= 0) return;
     const p = fromView(...at(e));
     if (Math.abs(p[0]) > half()[0] || Math.abs(p[1]) > half()[1]) return;
     waiting = p; draw(); say.picked(p);
   });
-  view.addEventListener("pointercancel", () => { held = null; });
+  view.addEventListener("pointercancel", () => { held = null; say.dropped(); });
   view.addEventListener("wheel", (e) => {
     e.preventDefault();
     if (e.ctrlKey && say.area(e.deltaY)) return;

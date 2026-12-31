@@ -13235,3 +13235,7 @@ The Caryatid in headless Chromium (`in_4052`): 160,000 of 466,800 triangles whil
 ## Handoff 3589 — 2026-12-31
 
 `in_4058`: finer Ctrl+scroll (also written on the brush card); the paint mode lit from one side as with the wheel held; Undo reaches the paint from the pin card; Hide photo gone, the eye does it; **Pin picture** its own tool, the whole picture on its card, a dashed circle for the part that goes on (Ctrl+scroll). **Not run: typecheck and read checks only; the changed shader has not been compiled.**
+
+## Handoff 3590 — 2026-12-31
+
+`in_4059`: by reading, not timed: each cut read the whole photo back from the graphics card (now held in memory); triangles the bent picture misses were cut fine all the same (now left); a dragged pin shows the picture coarsely till let go. **Not run or timed: typecheck only.**
