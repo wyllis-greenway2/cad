@@ -2628,21 +2628,16 @@ let sculptStroke: { id: number; x: number; y: number; brush: Brush; moved: numbe
 let sculptSizing: { x: number; from: number } | null = null; // (F pressed: the pointer's way across sets the brush's size until a press or F again)
 let sculptPress: Extract<RawInput, { id: number }> | null = null; // (a press beside the mesh, or under the other finger: the view's)
 const sculptBar = createSculptBar(document.body, { changed: () => sculptDraw(), wholeBody: (brush) => sculptWholeBody(brush), exit: () => { sculptDone(); } });
-/** Smooth form, Polish or the clean up over the whole body: said first, since it takes some seconds, in which the page does not answer. */
-function sculptWholeBody(brush: "form" | "polish" | "magic"): void {
+/** Smooth form or Polish over the whole body: said first, since a large one takes some seconds, in which the page does not answer. */
+function sculptWholeBody(brush: "form" | "polish"): void {
   if (!sculptJob || sculptStroke) return;
-  const said = {
-    form: ["Smoothing the whole body…", "Smooth form: brush the body first, then press again", "The whole body is smoothed once: press again for more"],
-    polish: ["Polishing the whole body…", "Polish: brush the body first, then press again", "The whole body is polished: press again for more"],
-    magic: ["Cleaning up the whole body…", "Magic clean up: brush the body first, then press again", "The body is cleaned up: Undo takes it back"],
-  }[brush] as [string, string, string];
-  say(said[0]);
+  say(brush === "form" ? "Smoothing the whole body…" : "Polishing the whole body…");
   setTimeout(() => {
     if (!sculptJob || sculptStroke) return;
     const c = sculptBar.choice;
-    if (!sculptJob.wholeBody?.(brush, c.strength, c.fit)) return say(said[1]);
+    if (!sculptJob.wholeBody?.(brush, c.strength, c.fit)) return say(brush === "form" ? "Smooth form: brush the body first, then press again" : "Polish: brush the body first, then press again");
     sculptDraw(); keepDraft(); dirty = true;
-    say(said[2]);
+    say(brush === "form" ? "The whole body is smoothed once: press again for more" : "The whole body is polished: press again for more");
   }, 50);
 }
 /** Where the pointer last was over the view (for the brush's disc, which follows a zoom too), and the radius on the model of the stroke being made. */

@@ -13215,3 +13215,7 @@ The Caryatid in headless Chromium (`in_4052`): 160,000 of 466,800 triangles whil
 ## Handoff 3584 — 2026-12-31
 
 `in_4053`: scan cards: a toy car in place of the duck, the panel, car and mug grey, no page under the mug. The app is unchanged.
+
+## Handoff 3585 — 2026-12-31
+
+`in_4054`: the one-press **Magic clean up** is gone; **Magic** is a brush (`magic` in `sculptmesh.ts`, thickness in `math/magic.ts`). Tried by calling the app's sculpt functions in Node on the owner's scan, with simulated dabs and renders: handle and body come out clean, the rim keeps the scan's own small zigzag. **Not run in the page.** Typecheck and text checks. The prototype's one-press tool is unchanged.
