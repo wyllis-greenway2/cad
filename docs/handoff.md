@@ -13549,3 +13549,7 @@ measured: a third (top) picture and settings variants. The benchmark scripts are
 ## Handoff 3645 — 2026-12-31
 
 `in_4120`: the picture library (`addPictures`, `copyPicture`, `discardPicture`, `palette.setLibrary`; `webFiles.pickMany`). A "layer" here is a held picture with its own pins: what is applied last lies on top; no reordering or hiding (not asked in so many words; the message has a half sentence, "clicking the", asked about). Deleting a picture keeps its paint. Done still paints at full strength. **Not run: typecheck and read checks only.**
+
+## Handoff 3646 — 2026-12-31
+
+`in_4121`: one rule for the card’s preview and `paste` (`thrownOn`, `AWAY` -0.75): the hidden-surface depth and `closeGaps` are gone. Surfaces behind others that face the thrower now take the picture, and faces seen edge on smear. Graphics card for Done: `dec_compute_offload` allows a new job (a name in `CardJob`, a processor version, a self-test; WebGL2 for work on what is drawn); not built, the owner asked. **Not run: typecheck and read checks only; the speed is not measured.**

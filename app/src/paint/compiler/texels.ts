@@ -1,7 +1,7 @@
 // The paint itself (`dec_spray_paint`): each triangle of the skin holds its own small lattice of colour dots, n steps along each side, so a picture's detail does not depend on how far the
 // mesh's corners stand apart. n is each triangle's own: it starts the same everywhere (the body's `Detail`), and a triangle is cut finer where something finer lands on it (`sharpen`). The skin's corners still give the shape: a dot's place, on the body or on a patch laid flat, is found between those of its triangle's three corners, so dots that two
 // triangles share along an edge come out alike in both. Pure data; nothing is drawn here.
-import { around, falloff, inFront, type Hit, type Patch, type Rgb, type Skin, type Stamp, type V3, type Warp } from "./skin.ts";
+import { around, AWAY, falloff, type Hit, type Patch, type Rgb, type Skin, type Stamp, type V3, type Warp } from "./skin.ts";
 
 /** the colours are laid out in a picture this many dots across, cut into layers (`ui/view.ts` reads them the same way) */
 export const WIDE = 2048;
@@ -338,131 +338,26 @@ function bent(warp: Warp): (x: number, y: number) => void {
   };
 }
 
-/**
- * Gaps in what was just painted: places that carry no paint, with paint all round them over the surface, within `most` mm of it and inside what `covers` says the paint was meant for,
- * take the colour of the new paint round them, drawn across from corner to corner. The triangles changed.
- */
-export function closeGaps(x: Texels, kept: Kept, painted: readonly number[], covers: (x: number, y: number, z: number) => boolean, most: number): number[] {
-  const { P, T, start, near } = x.skin, corners = P.length / 3, far = new Float64Array(corners).fill(Infinity), queue: number[] = [];
-  for (const t of painted) for (let k = 0; k < 3; k++) { const i = T[3 * t + k]!; if (far[i] !== 0) { far[i] = 0; queue.push(i); } }
-  // (a painted triangle's corner may itself be bare: the distance is counted from the triangles reached)
-  const reached: number[] = queue.slice();
-  for (let q = 0; q < queue.length; q++) {
-    const i = queue[q]!;
-    for (let e = start[i]!; e < start[i + 1]!; e++) {
-      const j = near[e]!, to = far[i]! + Math.hypot(P[3 * j]! - P[3 * i]!, P[3 * j + 1]! - P[3 * i + 1]!, P[3 * j + 2]! - P[3 * i + 2]!);
-      if (to > most || to >= far[j]! || !covers(P[3 * j]!, P[3 * j + 1]!, P[3 * j + 2]!)) continue;
-      if (far[j] === Infinity) reached.push(j);
-      far[j] = to; queue.push(j);
-    }
-  }
-  // (where a corner's own dot stands in a block of `n` steps)
-  const own = (t: number, i: number, n: number): number => (T[3 * t] === i ? 0 : T[3 * t + 1] === i ? n : per(n) - 1);
-  /** A corner's standing: bare, or painted before and untouched now, or painted by this picture (whose colour is then in `of`). */
-  const of = new Float64Array(4 * corners), has = new Uint8Array(corners), standing = new Int8Array(corners).fill(-1), BARE = 0, OLD = 1, NEW = 2;
-  const stand = (i: number): number => {
-    if (standing[i]! >= 0) return standing[i]!;
-    let found = BARE;
-    for (let e = x.first[i]!; e < x.first[i + 1]! && found !== NEW; e++) {
-      const t = x.tris[e]!, n = x.at[2 * t + 1]!, at = 4 * (x.at[2 * t]! + own(t, i, n));
-      if (x.C[at + 3]! < 128) continue;
-      found = OLD;
-      const was = kept.get(t);
-      if (!was) continue;
-      const q = 4 * own(t, i, stepsFor(was.length / 4));
-      if ([0, 1, 2, 3].every((k) => was[q + k] === x.C[at + k])) continue;
-      found = NEW;
-      has[i] = 1;
-      for (let k = 0; k < 4; k++) of[4 * i + k] = x.C[at + k]!;
-    }
-    return (standing[i] = found);
-  };
-  const out: number[] = [], C = x.C, within = new Set<number>();
-  for (const i of reached) if (covers(P[3 * i]!, P[3 * i + 1]!, P[3 * i + 2]!)) within.add(i);
-  // a gap is bare corners joined together with paint all round them: one that runs on beyond what was reached is no gap, and is left (so nothing spills on to what lies behind)
-  const open = new Uint8Array(corners), met = new Uint8Array(corners), gaps: number[] = [];
-  for (const first of within) {
-    if (met[first] || stand(first) !== BARE) continue;
-    const part = [first];
-    let leaks = false;
-    met[first] = 1;
-    for (let q = 0; q < part.length; q++) {
-      const i = part[q]!;
-      for (let e = start[i]!; e < start[i + 1]!; e++) {
-        const j = near[e]!;
-        if (stand(j) !== BARE) continue;
-        if (!within.has(j)) leaks = true;
-        else if (!met[j]) { met[j] = 1; part.push(j); }
-      }
-    }
-    for (const i of part) if (leaks) open[i] = 1; else gaps.push(i);
-  }
-  // the gaps are given their neighbours' colours, ring by ring
-  for (const i of within) stand(i);
-  let left = gaps;
-  while (left.length) {
-    const next: number[] = [], still: number[] = [];
-    for (const i of left) {
-      let n = 0, r = 0, g = 0, b = 0, p = 0;
-      for (let e = start[i]!; e < start[i + 1]!; e++) { const j = near[e]!; stand(j); if (has[j] === 1) { r += of[4 * j]!; g += of[4 * j + 1]!; b += of[4 * j + 2]!; p += of[4 * j + 3]!; n++; } }
-      if (!n) { still.push(i); continue; }
-      of[4 * i] = r / n; of[4 * i + 1] = g / n; of[4 * i + 2] = b / n; of[4 * i + 3] = p / n;
-      next.push(i);
-    }
-    if (!next.length) break;
-    for (const i of next) has[i] = 1; // (only after the ring: each is made from what stood before it)
-    left = still;
-  }
-  const corner = new Float64Array(12), known = [false, false, false];
-  for (const t of touching(x, Int32Array.from(within))) {
-    const a = T[3 * t]!, b = T[3 * t + 1]!, c = T[3 * t + 2]!;
-    // (only a triangle wholly among those reached: a great flat one that merely starts here is not a gap)
-    if (!within.has(a) || !within.has(b) || !within.has(c) || open[a] || open[b] || open[c]) continue;
-    const from = 4 * x.at[2 * t]!, end = from + 4 * per(x.at[2 * t + 1]!);
-    let at = from;
-    while (at < end && C[at + 3]! >= 128) at += 4;
-    if (at === end) continue;
-    for (let j = 0; j < 3; j++) {
-      const i = j === 0 ? a : j === 1 ? b : c;
-      known[j] = has[i] === 1;
-      for (let k = 0; k < 4; k++) corner[4 * j + k] = of[4 * i + k]!;
-    }
-    if (!known[0] && !known[1] && !known[2]) continue;
-    remember(x, kept, t);
-    out.push(t);
-    const uv = lattice(x.at[2 * t + 1]!);
-    for (at = from; at < end; at += 4) {
-      if (C[at + 3]! >= 128) continue;
-      const d = (at - from) / 4, u = uv[2 * d]!, v = uv[2 * d + 1]!, wa = known[0] ? 1 - u - v : 0, wb = known[1] ? u : 0, wc = known[2] ? v : 0, share = wa + wb + wc;
-      if (share < 1e-6) continue;
-      for (let k = 0; k < 4; k++) C[at + k] = (wa * corner[k]! + wb * corner[4 + k]! + wc * corner[8 + k]!) / share + 0.5;
-    }
-  }
-  return out;
-}
-
 /** The sticker laid on the patch, `radius` mm from its middle to its rim, turned by `angle`. The triangles it reached. */
 export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number, radius: number, warp?: Warp, finest = 0, zoom = 1): number[] {
-  const c = Math.cos(angle), s = Math.sin(angle), { size, data } = stamp, out: number[] = [], reach = (1.5 * radius) ** 2;
+  const c = Math.cos(angle), s = Math.sin(angle), { size, data } = stamp, out: number[] = [];
   const spacing = Math.max(finest, (2 * radius) / (size * zoom)), bend = warp && bent(warp); // (`zoom`: how many times smaller than the circle the picture lands)
   // // (the dots as close as the picture's own pixels: no finer is wanted, and no coarser loses any; while it is only shown, no finer than the screen)
   for (const t of within(x, p)) {
     const i = x.slot[x.skin.T[3 * t]!]! - 1;
     if (!warp && p.x[i]! ** 2 + p.y[i]! ** 2 > (radius + x.long) ** 2) continue;
-    if (warp && p.x[i]! ** 2 + p.y[i]! ** 2 > reach + x.long ** 2) continue;
+    const facing = p.facing, ids = facing || warp ? [0, 1, 2].map((k) => x.slot[x.skin.T[3 * t + k]!]! - 1) : [];
+    if (warp && [p.x, p.y].some((q) => ids.every((i) => q[i]! > 1.7 * radius) || ids.every((i) => q[i]! < -1.7 * radius))) continue; // (nowhere near: the bend need not be asked)
+    if (facing && ids.every((i) => facing[i]! <= AWAY)) continue;
     if (warp && outside(x, p, t, radius, warp)) continue;
-    // (a picture thrown along a way lands only on what it meets first: nothing behind)
-    const front = p.front, deep = p.deep, ids = front ? [0, 1, 2].map((k) => x.slot[x.skin.T[3 * t + k]!]! - 1) : [];
-    if (front && !ids.some((i) => inFront(front, p.x[i]!, p.y[i]!, deep![i]!))
-      && !inFront(front, (p.x[ids[0]!]! + p.x[ids[1]!]! + p.x[ids[2]!]!) / 3, (p.y[ids[0]!]! + p.y[ids[1]!]! + p.y[ids[2]!]!) / 3, (deep![ids[0]!]! + deep![ids[1]!]! + deep![ids[2]!]!) / 3)) continue;
     remember(x, kept, t);
     sharpen(x, kept, t, spacing);
     out.push(t);
     const C = x.C, uv = lattice(x.at[2 * t + 1]!);
     flat(x, p, t, (at, k, px, py) => {
-      if (front) {
-        const a = deep![ids[0]!]!;
-        if (!inFront(front, px, py, a + uv[2 * k]! * (deep![ids[1]!]! - a) + uv[2 * k + 1]! * (deep![ids[2]!]! - a))) return;
+      if (facing) { // (turned nearly straight away, as the card has it between the corners)
+        const a = facing[ids[0]!]!;
+        if (a + uv[2 * k]! * (facing[ids[1]!]! - a) + uv[2 * k + 1]! * (facing[ids[2]!]! - a) <= AWAY) return;
       }
       let fx = px / radius, fy = py / radius;
       if (bend) { bend(fx, fy); fx = BENT[0]!; fy = BENT[1]!; }

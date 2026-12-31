@@ -9,8 +9,8 @@ import { sculptTarget } from "../interaction/sculpt.ts";
 import { basis, projector, type Camera } from "../interaction/camera.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
-import { cageWarp, hitSkin, passesOf, patchAt, seenAlong, squareOn, frontOf, reachOf, reliefOf, skinOf, suited, treeOf, type Front, type Hit, type Patch, type Rgb as Colour, type Stamp, type V3 } from "./compiler/skin.ts";
-import { ROWS, age, blend, detailed, drawOut, fill, grab, heightFade, lay, paste, closeGaps, pickAt, put, reshape, remember, restore, same, texelsOf, topLight, type Grab, type Kept, type Stroke as Sprayed, type Texels } from "./compiler/texels.ts";
+import { cageWarp, hitSkin, passesOf, patchAt, thrownOn, squareOn, reachOf, reliefOf, skinOf, suited, treeOf, type Hit, type Patch, type Rgb as Colour, type Stamp, type V3 } from "./compiler/skin.ts";
+import { ROWS, age, blend, detailed, drawOut, fill, grab, heightFade, lay, paste, pickAt, put, reshape, remember, restore, same, texelsOf, topLight, type Grab, type Kept, type Stroke as Sprayed, type Texels } from "./compiler/texels.ts";
 import { createHandles } from "./ui/handles.ts";
 import { createMatcher } from "./ui/matcher.ts";
 import { fitPoints, type Fit, type Pt } from "./compiler/match.ts";
@@ -222,19 +222,10 @@ export function createPaint(host: PaintHost) {
     if (!off && set && was.reach === e.reach && as(was.pairs) === as(e.pairs) && !set.triangles.every((t, i) => same(job!.tex, t, set.before[i]!))) return;
     untry();
     const { anchor, from, right, radius, wide, fit, circle } = plan;
-    const patch = seenAlong(job.tex.skin, anchor, from, right, wide + 2 * job.tex.long, e.pairs.map((p) => p.hit.triangle));
-    patch.front = front(anchor, from, right, wide);
+    const patch = thrownOn(job.tex.skin, anchor, from, right, wide);
     const kept: Kept = new Map(), last = job.done[job.done.length - 1];
     // (the card's opacity is for seeing through while pinning: what goes on is whole)
-    const stamp = cutOut(e.picture, circle), reached = paste(job.tex, kept, patch, stamp, 0, 1, palette.choice.soft, radius, fit.warp, 0, fit.zoom);
-    const { u, v } = squareOn(from, right);
-    // (what the picture could not reach among what it painted, behind an ear or on a side turned away, takes the colour round it)
-    const filled = closeGaps(job.tex, kept, reached, (px, py, pz) => {
-      const d = [px - anchor.at[0], py - anchor.at[1], pz - anchor.at[2]];
-      const [fx, fy] = fit.warp((d[0]! * u[0] + d[1]! * u[1] + d[2]! * u[2]) / radius, (d[0]! * v[0] + d[1]! * v[1] + d[2]! * v[2]) / radius);
-      return fx * fx + fy * fy < 0.92;
-    }, 0.4 * radius);
-    shown(new Set([...reached, ...filled]));
+    shown(paste(job.tex, kept, patch, cutOut(e.picture, circle), 0, 1, palette.choice.soft, radius, fit.warp, 0, fit.zoom));
     push(kept);
     const made = job.done[job.done.length - 1];
     e.set = made && made !== last ? made : null;
@@ -705,13 +696,6 @@ export function createPaint(host: PaintHost) {
     const wide = Math.max(1.6 * radius, 1.4 * Math.max(...flat.map((q) => Math.hypot(...q))));
     return fit ? { anchor, from, right: m.right, radius, wide, fit, circle } : null;
   }
-  /** What the picture meets first, kept while the way and the spot stay. */
-  let fronted: { key: string; skin: Texels["skin"]; front: Front } | null = null;
-  function front(anchor: Hit, from: V3, right: V3, wide: number): Front {
-    const { n, u, v } = squareOn(from, right), skin = job!.tex.skin, key = `${anchor.at.join()} ${n.join()} ${wide}`;
-    if (fronted?.key !== key || fronted.skin !== skin) fronted = { key, skin, front: frontOf(skin, anchor.at, u, v, n, wide) };
-    return fronted.front;
-  }
   /** The card, the numbers and the picture on the body as the pins now have it. The paint is not touched: the graphics card lays it on. */
   function preview(): void {
     if (!job || !matching) return;
@@ -720,9 +704,9 @@ export function createPaint(host: PaintHost) {
     spots();
     fadeNow();
     if (e && plan) {
-      const { anchor, from, right, radius, wide, fit, circle } = plan, { n, u, v } = squareOn(from, right), long = Math.max(e.picture.width, e.picture.height);
+      const { anchor, from, right, radius, fit, circle } = plan, { n, u, v } = squareOn(from, right), long = Math.max(e.picture.width, e.picture.height);
       host.decal({ picture: e.picture, at: anchor.at, u, v, n, radius, wide: fit.wide, opacity: e.opacity, soft: palette.choice.soft,
-        part: [circle.c[0], circle.c[1], circle.r], half: [e.picture.width / long, e.picture.height / long], straight: fit.straight, bumps: fit.bumps, front: front(anchor, from, right, wide) });
+        part: [circle.c[0], circle.c[1], circle.r], half: [e.picture.width / long, e.picture.height / long], straight: fit.straight, bumps: fit.bumps });
     } else host.decal(null);
     host.redraw();
   }

@@ -17862,3 +17862,8 @@ To the line-up lines built into Cross Impression.
 Pictures in the palette, the bar button pins, layers by copy and add, several at once, pinning at 50%.
 
 > Okay that is pretty good, now can we have it so that the color pallet just shows the image and lets you click on it to get to the full image interface, and the image that naturally just shows in the default view along with the other buttons is the way to get to the pin image interface. Can we have it so that the pin image interface and make layers, so it can copy the image or add a new image, clicking the Once there is an image loaded in then it should show it in the pallet and allow you to upload another image to with a plus symbol or a manage images button that lets you upload several at a time and delete or add new ones. The pin image mode should default to 50% opacity.
+
+## in_4121 — 2026-12-31 — directive
+The preview shows what Done makes; rips always filled; faster, the graphics card if the rules allow. (With two screenshots.)
+
+> The preview while in the pin image tool shows rips in the texture that sometimes later get filled after clicking done and sometimes dont. See the rip above the head never gets filled, and the one between the arms does. Can we make the preview the same as what the finished product will be? and can we make it always fill rips? Also can we make it faster at all? maybe if we use our graphics card? see if there are rules in the cad system already about using the graphics card. It takes a really long time after clicking done.

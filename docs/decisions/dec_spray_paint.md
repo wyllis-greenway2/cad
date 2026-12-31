@@ -41,11 +41,13 @@ A pin bends the picture only round itself (the owner, `in_4086`): all the pins s
 
 Light paint covers a dark body (the owner, `in_4094`): each dot keeps how much of it is paint, apart from its colour, and the project keeps it (PNT4).
 
-A pinned picture lands only on what it meets first, never through the part, and a button makes the shadows glow neon through the paint (the owner, `in_4100`).
+A button makes the shadows glow neon through the paint (the owner, `in_4100`).
 
-A pinned picture goes on at full strength (the opacity is for pinning only), gaps it cannot reach take the colour round them, and a picture opened goes straight to the pin tool (the owner, `in_4109`).
+A pinned picture goes on at full strength (the opacity is for pinning only), and a picture opened goes straight to the pin tool (the owner, `in_4109`).
 
 The pictures are held together (added several at a time, copied, deleted): the colour card shows them and opens one full screen, the bar's picture button pins the current one, and pinning starts at half opacity (the owner, `in_4120`).
+
+A pinned picture covers everything it is thrown over but what is turned nearly straight away, hidden places too, so that there are no rips and the preview is what Done makes (the owner, `in_4121`; the one rule is the AI’s way, unreviewed: it gives up keeping the picture off surfaces that lie behind others and face the same way, which `in_4100` objected to seeing doubled).
 
 ## Rationale
 
