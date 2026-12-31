@@ -17787,3 +17787,8 @@ Answering the AI's proposed list of cleanups, which had a flat base on by defaul
 To the offer to take the sphinx's face straight from the front Impression, sized by its inner edges.
 
 > Test face from edges
+
+## in_4109 — 2026-12-31 — directive
+To the offer to build part marking.
+
+> okay what if we did this, what if we just fully did the impression of each piece alone, using a depth informed from the side profile, and then once we have our surface pieces in 3d, then we see how they can best fit together?

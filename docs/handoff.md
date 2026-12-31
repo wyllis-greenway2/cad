@@ -13489,3 +13489,8 @@ Discussion only, no code: the person's direction for the video scan's cleanup re
 `in_4107`: tried the face from the front Impression between its inner edges (`prototypes/parts-model/`): a small gain only; app unchanged. A
 correction to the Cross Impression finding before it: the head's "about 70 mm with the front cut off" counted the headdress; the face itself is
 about 50 mm wide, so the cut costs less of it than that figure said.
+
+## Handoff 3635 — 2026-12-31
+
+`in_4109`: tried in `prototypes/parts-model/` (`pieces.py`, `fit.py`; read its README): two whole Impressions fitted into one solid give far better
+results on the sphinx than Cross Impression, with nothing marked. App unchanged. Asked: whether to build it into Cross Impression.

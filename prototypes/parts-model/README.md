@@ -17,3 +17,12 @@ The pictures and jobs are not kept here.
 replaced by the front Impression, never deeper than the side picture's first inner edge. It finds the face's sides without marking. Learned: the
 cheeks come out a little fuller (head width at cheek height 35 to 39 mm), the face stays far softer than the parts version, and smoothing is not
 the reason. The rows the face spans ran on into the chest.
+
+## Two whole Impressions, fitted (`pieces.py`, `fit.py`; the human's idea, 2026-12-31)
+
+Each picture's Impression is made alone as a whole surface, its depth placed row by row on the other picture's outline (smoothly, or it
+stripes). Then one solid: inside both outlines, the front piece cutting the front, the side piece cutting the flanks behind it.
+**Learned:** the best result yet with **nothing marked by hand**: the face is near the flat Impression's quality, paws, ribs, tail and the
+base's carving are kept. Cutting each picture's whole depth at once, at full picture resolution, is what the app's carving loses.
+**Open:** the mm per step of each reading (110 front, 70 side) and the joining margins were set by eye on this one sphinx; a thin ridge where
+the pieces meet; legs are not free of the body; the back, which no picture shows, is plain.
