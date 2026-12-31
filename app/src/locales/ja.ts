@@ -7527,7 +7527,6 @@ export const JA: Record<string, string> = {
   "Flat faces": "平らな面",
   "Make round": "丸くする",
   "Show raw": "元データを表示",
-  "Colour what was changed": "変わった所に色を付ける",
   "Line up pictures": "画像の位置を合わせる",
   "Drag each line to the same feature in both pictures.": "各線を両方の画像の同じ部分にドラッグします。",
   "Show flat and round parts": "平らな部分と丸い部分を表示",

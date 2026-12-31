@@ -7527,7 +7527,6 @@ export const TH: Record<string, string> = {
   "Flat faces": "ผิวเรียบ",
   "Make round": "ทำให้กลม",
   "Show raw": "ดูต้นฉบับ",
-  "Colour what was changed": "ลงสีส่วนที่เปลี่ยน",
   "Line up pictures": "จัดรูปให้ตรงกัน",
   "Drag each line to the same feature in both pictures.": "ลากแต่ละเส้นไปยังจุดเดียวกันในทั้งสองรูป",
   "Show flat and round parts": "แสดงส่วนเรียบและกลม",

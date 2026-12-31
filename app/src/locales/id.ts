@@ -7527,7 +7527,6 @@ export const ID: Record<string, string> = {
   "Flat faces": "Permukaan datar",
   "Make round": "Buat bulat",
   "Show raw": "Tampilkan mentah",
-  "Colour what was changed": "Warnai yang diubah",
   "Line up pictures": "Sejajarkan gambar",
   "Drag each line to the same feature in both pictures.": "Seret tiap garis ke bagian yang sama pada kedua gambar.",
   "Show flat and round parts": "Tampilkan bagian datar dan bulat",

@@ -7527,7 +7527,6 @@ export const FR: Record<string, string> = {
   "Flat faces": "Faces planes",
   "Make round": "Rendre rond",
   "Show raw": "Voir le brut",
-  "Colour what was changed": "Colorer ce qui a changé",
   "Line up pictures": "Aligner les images",
   "Drag each line to the same feature in both pictures.": "Faites glisser chaque ligne sur le même détail dans les deux images.",
   "Show flat and round parts": "Voir les parties planes et rondes",

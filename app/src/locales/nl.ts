@@ -7527,7 +7527,6 @@ export const NL: Record<string, string> = {
   "Flat faces": "Vlakke zijden",
   "Make round": "Rond maken",
   "Show raw": "Ruw tonen",
-  "Colour what was changed": "Wijzigingen inkleuren",
   "Line up pictures": "Foto's uitlijnen",
   "Drag each line to the same feature in both pictures.": "Sleep elke lijn in beide foto's naar hetzelfde detail.",
   "Show flat and round parts": "Vlakke en ronde delen tonen",
