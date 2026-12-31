@@ -23,6 +23,10 @@ a reading makes lumpy).
 Where two outlines meet, the ridge is blended (more with **Rounding**, over a reach that goes with the thickness there) and the block smoothed
 (**Smooth all**) before the pictures are laid on; a front reading cuts no deeper behind the side outline than the part is wide.
 
+When the front and the side both have their Impression, the solid is instead **fitted** from them (`compiler/fitted.ts`): each picture's whole
+Impression is a sheet placed on the other view's outline, the solid lies behind every sheet, a front or back sheet overrules the flanks where
+it faces its viewer, and the seams are smoothed. The carving above and the second step below are for the rest.
+
 Then, a second step (`compiler/project.ts`): on each face of that block a picture saw, the picture's own Impression surface is laid, so what
 is seen takes Impression's shape in all but its broadest part, which stays the block's. Front and back first, the flanks only where seen squarely; what
 no picture says is carried on from round about and smoothed. A turned part (lathe-like) has its detail pressed on instead. While the pictures are
