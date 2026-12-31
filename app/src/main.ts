@@ -659,7 +659,7 @@ function menuPick(id: string): void {
   else dispatch({ type: "runAction", id });
 }
 const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runAction", id: `say:${why}` }), rowIcon, () => closeMenus());
-const scanStart = createScanStart(document.body, { pick: (id) => menuPick(id), again: (scan) => { if (state.exploded !== null) return say(EXPLODED_SAYS); scan3d.close(); scanViews.close(); dispatch({ type: "escape" }); void (scan.method === "views" ? scanViews : scan3d).again(scan.scan); }, remove: (id) => void dropScan(id), blocked: (why) => dispatch({ type: "runAction", id: `say:${why}` }) });
+const scanStart = createScanStart(document.body, { pick: (id) => menuPick(id), again: (scan) => { if (state.exploded !== null) return say(EXPLODED_SAYS); scan3d.close(); scanViews.close(); dispatch({ type: "escape" }); void (scan.method === "sketch" ? scan2d : scan.method === "views" ? scanViews : scan3d).again(scan.scan); }, remove: (id) => void dropScan(id), blocked: (why) => dispatch({ type: "runAction", id: `say:${why}` }) });
 
 /** The ring's items as rows of the ⋯ list: each category's items under it, one group each. */
 

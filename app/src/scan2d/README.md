@@ -4,10 +4,12 @@ A photo of something flat or carved becomes a sketch: **⋯ → Scan to Sketch**
 A trial (`dec_scan_part`, `dec_scan_line_art`, `dec_scan_area_filled`, `dec_scan_repeat`): kept in this one folder so it can be taken out.
 The folders inside are the app's layers, and `tools/check_layers.py` holds them to the same rules; only `main.ts` may import from here.
 
+**Your scans** (`dec_scan_reopen`): Make sketch also keeps the picture and settings in the browser; the Scan Part screen opens them again, and Make sketch then draws a new sketch.
+
 ## Taking it out
 
 1. Delete this folder.
-2. `app/src/main.ts`: the `createScan2d` import and line, the `scan:part` branch, and `"scan:part"` in `MENU_KEYS`.
+2. `app/src/main.ts`: the `createScan2d` import and line, the `scan:part` branch, `scan2d` in the `again:` of `createScanStart`, and `"scan:part"` in `MENU_KEYS`.
 3. `app/src/interaction/appmenu.ts`: the `scan:part` row, icon and place. `app/src/interaction/preferences.ts`: the `scanPart` row.
 4. `tools/check_layers.py`: `"scan2d"` in `FEATURES`.
 5. The throwaway experiments behind it: `prototypes/photo-outline`, `photo-solve`, `line-art`, `enhance-repeats`.

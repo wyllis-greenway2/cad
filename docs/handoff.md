@@ -13314,3 +13314,15 @@ Sculpt says so while F is sizing the brush (`in_4075`), and takes the note away 
 ## Handoff 3608 — 2026-12-31
 
 `in_4078`: as `dec_spray_paint` says. A pin’s move now works no paint: `decalPainted` draws it, `settle` pastes it once at Done. Hovering with the pin card open no longer redraws the model. Sticker’s hover preview is still worked on the processor. **Not run: typecheck and read checks only; the new shader code has not been compiled by a graphics card.**
+
+## Handoff 3609 — 2026-12-31
+
+Scan screens, the overnight plan (the owner: "Yes, run checks", for targeted browser checks of the scan screens).
+
+- Checked in the browser and fixed: a scan's History row had no pencil (the numbers pencil took its place); reopening closed the History.
+- Cross Impression: the object is cut out by the depth reading where colour fails (wood on wood); the depth readings also shape the surface, tied to the other views' outlines. The sphinx now has paws, headdress and base. It reopens from History.
+- Cross Impression setup: each picture stands on its plane with crop corners, Straighten and Quarter turn; "Make 3D" then builds.
+- "Your scans" (IndexedDB) on the Scan Part screen, for Sketch, Impression and Cross Impression.
+- Checks run: typecheck, check_docs, check_i18n, check_words, and browser scripts for these screens only. `npm test` / `npm run check` not run; no unit tests written. check_layers reports two problems in files these changes did not touch (`shared/memory.ts`, `ui/sculptbar.ts`).
+- Pinned in the roadmap: the browser's copy of a project (localStorage) overflows after repeated edits of a big scan or mesh.
+- Not tried: Full Model; a real photo of a real object in Cross Impression (only the owner's two sphinx pictures); crop/turn on back, top, bottom and other-side pictures; the dark theme; a touch screen.

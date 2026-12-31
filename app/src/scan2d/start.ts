@@ -8,14 +8,21 @@ import { cropPhoto, readPhoto, type Photo } from "../platform/photo.ts";
 import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult } from "./interaction/scan.ts";
 import { createScanTracer } from "./async.ts";
 import type { PatternSettings } from "./worker.ts";
+import { packScan, unpackScan, bytesOfDataUrl, newScanId } from "../compiler/scansaved.ts";
+import { keepScan, thumbOf } from "../platform/scan-shelf.ts";
 
 /** What the 2D system needs of the app: the work as it is, and somewhere to put the work with the new sketch in it. */
 export interface Scan2dHost { session(): Session; made(session: Session): void }
 
-export function createScan2d(host: Scan2dHost): { open(): void } {
+/** A scan as "Your scans" keeps it (`dec_scan_reopen`): the picture and every setting; the width in mm. */
+interface Saved { v: 1; id: string; photo: string; as: ScanAs; level: number; detail: number; dark: number; area: ScanBox | null; erased: { x: number; y: number; r: number }[]; removed: number[]; patterns: PatternSettings | null; width: number }
+
+export function createScan2d(host: Scan2dHost): { open(): void; /** a scan from "Your scans" */ again(text: string): Promise<void> } {
   // Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the page is, so the screen comes back as it was left
   const scan: { photo: Photo | null; result: ScanResult | LineResult | RepeatResult | null; /** the copies of a repeated shape left out by hand */ removed: number[]; as: ScanAs; level: number; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean; /** patterns asked for in line art: which are used and how far (`dec_scan_compose`) */ patterns: PatternSettings | null } = { photo: null, result: null, removed: [], as: "part", level: 1, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false, patterns: null };
   const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
+  /** the name in "Your scans" of the one opened again, and what was on the screen before it */
+  let scanId: string | null = null, parked: typeof scan | null = null;
   const SCAN_HELP = "A flat part on a plain background, shot from above.";
   const ERASE_HELP = "Paint over the picture to erase lines.";
   const repeatOf = (): RepeatResult | null => (scan.result && "copies" in scan.result ? scan.result : null);
@@ -64,8 +71,25 @@ export function createScan2d(host: Scan2dHost): { open(): void } {
     erase: (x, y, r) => { scan.erased.push({ x, y, r }); },
     unerase: () => { scan.erased = []; scanAgain(); },
     make: (width) => scanMake(width),
-    close: () => scanPanel.close(),
+    close: () => shut(),
   });
+  /** The screen shut; after a scan opened again, what was there before comes back. */
+  function shut(): void {
+    scanPanel.close();
+    scanId = null;
+    if (parked) { Object.assign(scan, parked, { busy: false }); parked = null; }
+  }
+  async function again(text: string): Promise<void> {
+    const saved = unpackScan<Saved>(text);
+    const photo = saved?.v === 1 ? await readPhoto(bytesOfDataUrl(saved.photo)) : null;
+    if (!saved || !photo) { scanOpen(); scan.note = "This scan cannot be opened."; return scanPanel.show(scanShown()); }
+    parked ??= { ...scan };
+    scanId = saved.id;
+    const { as, level, detail, dark, area, erased, removed, patterns } = saved;
+    Object.assign(scan, { photo, result: null, as, level, detail, dark, area, erased, removed, patterns, width: lengthTypedText(saved.width), note: null, busy: false });
+    scanOpen();
+    scanTrace();
+  }
   function scanOpen(): void {
     scan.note = scan.busy ? "Tracing the photo…" : scanHelp();
     scanPanel.open(scan.level, scan.detail, scan.dark, scan.width || lengthTypedText(100));
@@ -101,7 +125,10 @@ export function createScan2d(host: Scan2dHost): { open(): void } {
     const done = "curves" in scan.result ? makeLineSketch(host.session(), scan.result, mm) : makeScanSketch(host.session(), scan.result, mm);
     if (!done.made) { scan.note = "The sketch could not be made."; return scanPanel.show(scanShown()); }
     host.made({ ...done.session, message: "Sketch made from the photo" });
-    scanPanel.close();
+    const id = scanId ?? newScanId(), { as, level, detail, dark, area, erased, removed, patterns } = scan, picture = scan.photo!.picture;
+    const saved: Saved = { v: 1, id, photo: picture.toDataURL("image/jpeg", 0.92), as, level, detail, dark, area, erased, removed, patterns, width: mm };
+    void keepScan({ id, method: "sketch", at: Date.now(), thumb: thumbOf(picture), scan: packScan(saved) });
+    shut();
   }
-  return { open: scanOpen };
+  return { open: () => { if (parked) shut(); scanOpen(); }, again };
 }

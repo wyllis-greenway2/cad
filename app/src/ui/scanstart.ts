@@ -16,7 +16,7 @@ const CARDS: Record<string, { title: string; light: URL; dark: URL; takes: strin
 };
 
 /** The card's id of each kind of scan kept in "Your scans". */
-const OF_METHOD: Record<ShelfScan["method"], string> = { three: "scan:three", views: "scan:views" };
+const OF_METHOD: Record<ShelfScan["method"], string> = { sketch: "scan:part", three: "scan:three", views: "scan:views" };
 
 export function createScanStart(host: HTMLElement, say: { pick(id: string): void; blocked(why: string): void; again(scan: ShelfScan): void; remove(id: string): void }): { open(rows: AppRow[], dark: boolean): void; shelf(scans: ShelfScan[]): void; close(): void; readonly active: boolean } {
   const page = document.createElement("div");
