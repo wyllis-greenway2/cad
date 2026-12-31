@@ -17562,3 +17562,8 @@ With a saved file: the circle under the pointer stopped following it.
 After using the Magic brush on the handle.
 
 > okay there are some situations especially on the handle where there is roughness and it seems to almost grow a tube out of it instead of softening and moving the triangles to it? does it do that? why does it seem to grow a perfect cylinder out of the roughness instead of gently moving them into a more and more perfect form?
+
+## in_4070 — 2026-12-31 — directive
+After using the gentler Magic brush.
+
+> it is still really hard to fix rough spots on the edges of the handles. Maybe we should have the tool also do a little bit of curve smoothing? Also are these new tools we developed using the proper mesh splitting and merging techniques that our other tools use? Maybe part of the problem is that it needs to either split or merge the mesh sometimes? we dont want it to get carried away, lets see if we can just reuse the mesh handling we already have for that and make it smooth a little better
