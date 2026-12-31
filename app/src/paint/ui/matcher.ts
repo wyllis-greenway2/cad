@@ -1,10 +1,11 @@
-// Matching points (`dec_spray_paint`): the sticker stands beside the model; a feature is pressed on it, then where it belongs on the body. Each pair carries a number, shown on both.
+// Matching points (`dec_spray_paint`): the sticker stands beside the model; a feature is pressed on it and on the body, in either order. Each pair carries a number, shown on both, and can be
+// dragged to where it belongs better.
 import { onPress, cardCss, textButton } from "../../ui/look.ts";
 import { C, LAYER, SHADOW, SPACE, fontOf } from "../../shared/style.ts";
 
 type Pt = [number, number];
 
-export function createMatcher(host: HTMLElement, say: { picked(on: Pt): void; set(): void; back(): void; cancel(): void }) {
+export function createMatcher(host: HTMLElement, say: { picked(on: Pt): void; /** the picture's point `i` was dragged */ moved(i: number, on: Pt): void; set(): void; back(): void; cancel(): void }) {
   const card = document.createElement("div");
   card.style.cssText = cardCss(`position:fixed;right:${SPACE.loose};top:64px;display:none;z-index:${LAYER.window};box-shadow:${SHADOW.frame};font:${fontOf("body")};width:min(380px,46vw);box-sizing:border-box;user-select:none;-webkit-user-select:none`);
   for (const ev of ["pointerdown", "pointerup", "pointermove", "wheel", "click", "contextmenu"]) card.addEventListener(ev, (e) => e.stopPropagation()); // (the view behind does not take them)
@@ -28,6 +29,8 @@ export function createMatcher(host: HTMLElement, say: { picked(on: Pt): void; se
 
   const picture = document.createElement("canvas");
   let marks: Pt[] = [], waiting: Pt | null = null;
+  /** a spot of the body waits for its feature on the picture */
+  let spotted = false;
   // (the part of the picture seen: its middle, and how far it is magnified)
   let zoom = 1, mid: Pt = [0, 0];
   const g = view.getContext("2d")!;
@@ -45,21 +48,33 @@ export function createMatcher(host: HTMLElement, say: { picked(on: Pt): void; se
       g.beginPath(); g.arc(x, y, 12, 0, 7); g.moveTo(x - 20, y); g.lineTo(x - 5, y); g.moveTo(x + 5, y); g.lineTo(x + 20, y); g.moveTo(x, y - 20); g.lineTo(x, y - 5); g.moveTo(x, y + 5); g.lineTo(x, y + 20); g.stroke();
       g.strokeStyle = "#000"; g.fillStyle = "#fff"; g.strokeText(String(i + 1), x + 14, y - 14); g.fillText(String(i + 1), x + 14, y - 14);
     });
-    words.textContent = waiting ? "Now click the same spot on the model" : marks.length < 2 ? "Click a feature on the picture (2 points or more)" : "Click another feature, or set the sticker"; // i18n:ok experimental paint tool
+    words.textContent = waiting ? "Now click the same spot on the model" : spotted ? "Now click the same feature on the picture" : marks.length < 2 ? "Click a feature on the picture or the model (2 pairs or more)" : "Click another, drag a number to adjust, or set the sticker"; // i18n:ok experimental paint tool
   }
-  let held: { id: number; x: number; y: number; mid: Pt; moved: boolean } | null = null;
+  let held: { id: number; x: number; y: number; mid: Pt; moved: boolean; /** the point under the press: dragged, not the picture */ pin: number } | null = null;
   const at = (e: PointerEvent): [number, number] => { const r = view.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 760, ((e.clientY - r.top) / r.height) * 760]; };
-  view.addEventListener("pointerdown", (e) => { const [x, y] = at(e); held = { id: e.pointerId, x, y, mid: [...mid], moved: false }; view.setPointerCapture(e.pointerId); });
+  view.addEventListener("pointerdown", (e) => {
+    const [x, y] = at(e), all = waiting ? [...marks, waiting] : marks;
+    const pin = all.findIndex((p) => { const [px, py] = onView(p); return Math.hypot(px - x, py - y) < 28; });
+    held = { id: e.pointerId, x, y, mid: [...mid], moved: false, pin };
+    view.setPointerCapture(e.pointerId);
+  });
   view.addEventListener("pointermove", (e) => {
     if (held?.id !== e.pointerId) return;
     const [x, y] = at(e);
     if (Math.hypot(x - held.x, y - held.y) > 10) held.moved = true;
-    if (held.moved) { mid = [held.mid[0] - (x - held.x) / 380 / zoom, held.mid[1] + (y - held.y) / 380 / zoom]; draw(); }
+    if (!held.moved) return;
+    if (held.pin < 0) mid = [held.mid[0] - (x - held.x) / 380 / zoom, held.mid[1] + (y - held.y) / 380 / zoom];
+    else {
+      const [u, v] = fromView(x, y), p: Pt = [Math.max(-1, Math.min(1, u)), Math.max(-1, Math.min(1, v))];
+      if (held.pin < marks.length) marks[held.pin] = p; else waiting = p;
+      say.moved(held.pin, p);
+    }
+    draw();
   });
   view.addEventListener("pointerup", (e) => {
     const was = held;
     held = null;
-    if (was?.id !== e.pointerId || was.moved) return;
+    if (was?.id !== e.pointerId || was.moved || was.pin >= 0) return;
     const p = fromView(...at(e));
     if (Math.abs(p[0]) > 1 || Math.abs(p[1]) > 1) return;
     waiting = p; draw(); say.picked(p);
@@ -77,19 +92,22 @@ export function createMatcher(host: HTMLElement, say: { picked(on: Pt): void; se
     open(stamp: { size: number; data: Uint8ClampedArray }): void {
       picture.width = picture.height = stamp.size;
       picture.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(stamp.data), stamp.size, stamp.size), 0, 0);
-      zoom = 1; mid = [0, 0]; marks = []; waiting = null;
+      zoom = 1; mid = [0, 0]; marks = []; waiting = null; spotted = false;
       card.style.display = "block";
       draw();
     },
-    /** the pairs made, and the point of the picture still waiting for its spot */
-    update(on: readonly Pt[], next: Pt | null): void { marks = [...on]; waiting = next; draw(); },
+    /** the pairs made, the picture's point waiting for its spot, and whether a spot of the body waits for its point */
+    update(on: readonly Pt[], next: Pt | null, spot: boolean): void { marks = [...on]; waiting = next; spotted = spot; draw(); },
     /** the numbers on the model, at these places of the page */
-    spots(list: readonly Pt[]): void {
-      dots.replaceChildren(...list.map(([x, y], i) => {
-        const d = document.createElement("div");
-        d.textContent = String(i + 1);
-        d.style.cssText = `position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:${C.teal};color:#fff;border:2px solid #fff;box-shadow:0 0 0 1px #0006;display:flex;align-items:center;justify-content:center;font:bold 12px sans-serif`;
-        return d;
+    spots(list: readonly Pt[], lastWaits: boolean): void {
+      // (a small ring at the very spot, the number off to one side: the feature stays to be seen)
+      dots.replaceChildren(...list.flatMap(([x, y], i) => {
+        const ring = document.createElement("div"), tag = document.createElement("div");
+        const tint = lastWaits && i === list.length - 1 ? "#d9a400" : C.teal;
+        ring.style.cssText = `position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);width:8px;height:8px;box-sizing:border-box;border-radius:50%;border:2px solid ${tint};box-shadow:0 0 0 1px #fff`;
+        tag.textContent = String(i + 1);
+        tag.style.cssText = `position:absolute;left:${x + 9}px;top:${y - 25}px;min-width:16px;height:16px;border-radius:8px;background:${tint};color:#fff;box-shadow:0 0 0 1px #fff;display:flex;align-items:center;justify-content:center;font:bold 11px sans-serif`;
+        return [ring, tag];
       }));
     },
     close(): void { card.style.display = "none"; dots.replaceChildren(); },

@@ -1,4 +1,4 @@
-// The window of Views to 3D model (`dec_scan_views`): four places for pictures, the size and two dials, beside the world view where the solid
+// The window of Views to 3D model (`dec_scan_views`): six places for pictures, the size and two dials, beside the world view where the solid
 // is drawn. It shows what it is told and says what the person did.
 import { textButton, guardOpenClicks } from "../../ui/look.ts";
 import { panelShell, panelTitle, panelRow, numberInput, noteBox, setNote, panelButtons } from "../../ui/panelkit.ts";
@@ -6,9 +6,9 @@ import { C, RADIUS, SPACE, lineOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
 import { unitName } from "../../shared/units.ts";
 
-export type Which = "front" | "side" | "back" | "top";
-export const WHICH: readonly Which[] = ["front", "side", "back", "top"];
-const NAMES: Record<Which, string> = { front: "Front", side: "Side", back: "Back (optional)", top: "Top (optional)" };
+export type Which = "front" | "side" | "back" | "other" | "top" | "bottom";
+export const WHICH: readonly Which[] = ["front", "side", "back", "other", "top", "bottom"];
+const NAMES: Record<Which, string> = { front: "Front", side: "Side", back: "Back (optional)", other: "Other side (optional)", top: "Top (optional)", bottom: "Bottom (optional)" };
 /** A place's picture: the whole of it, the object's box in it and the mask of the box; null box: nothing was told apart. */
 export interface Slot { picture: HTMLCanvasElement; box: [number, number, number, number] | null; mask: Uint8Array | null; tolerance: number }
 export interface ViewsSays {
@@ -107,10 +107,10 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
     close(): void { card.style.display = "none"; },
     show(slots: Record<Which, Slot | null>, typed: { height: string; round: number; detail: number; flip: boolean }, words: string | null, made: boolean): void {
       // (one height for the object in all the upright views: the widest of them sets it)
-      const tall = Math.min(FOOT - TOP, ...(["front", "side", "back"] as const).flatMap((w) => { const b = slots[w]?.box; return b ? [((W - 6) * b[3]) / b[2]] : []; }));
+      const tall = Math.min(FOOT - TOP, ...(["front", "side", "back", "other"] as const).flatMap((w) => { const b = slots[w]?.box; return b ? [((W - 6) * b[3]) / b[2]] : []; }));
       for (const p of places) {
         const slot = slots[p.which];
-        draw(p.canvas, slot, p.which === "top" ? null : tall);
+        draw(p.canvas, slot, p.which === "top" || p.which === "bottom" ? null : tall);
         p.cut.style.display = p.gone.style.display = slot ? "" : "none";
         if (slot) p.cut.value = String(slot.tolerance);
       }

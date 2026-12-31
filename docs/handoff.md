@@ -13141,7 +13141,68 @@ design has yet gone from a plate into the app or onto a machine. Nothing decided
 
 `in_4035`, `dec_scan_views`: **⋯ → Scan Part → Views to 3D model**, new, in `app/src/scanviews/` (README there). Typecheck, i18n, words pass; **never run in a browser and the solid never computed**, no tests. `check_layers` reports two problems that are not this folder's (`shared/memory.ts`, `ui/sculptbar.ts`). Next: the owner tries it with a front and side picture.
 
-## Handoff 3567 — 2026-12-31
+## Handoff 3567 — 2026-12-30
+
+`in_4036`: point matching run on the statue in headless Chromium (software drawing). A dotted test picture lands its three dots on the three spots; drag turns the view with the numbers following; Undo point and right click work; Set took 0.6 s; no page errors. **Fixed from the run:** triangle edges washed the sticker teal when tiny (now none under 5 px a triangle); the hollow/ridge effect broke up into facets and bleached the nose (removed, the side light stays, preview brighter); the numbers covered their features (now a small ring and a number beside). Open: the edges show only zoomed close; a sticker carries its picture's background. Not tried: Detail Fine/Finest, save and reload.
+
+## Handoff 3568 — 2026-12-30
+
+`in_4037`: a one-press clean up in `prototypes/fit-brush/magic.js`, tried on the mug in Node with renders (README there). **The page was not opened.** No tests. Nothing in `app/`.
+
+## Handoff 3569 — 2026-12-30
+
+`in_4038`: Views to 3D model takes all six views (other side and bottom added; top and bottom now give surface detail too). Typecheck and checks pass; still never run in a browser.
+
+## Handoff 3570 — 2026-12-30
+
+`in_4039`: `prototypes/fit-brush/magic.js` holds the whole rim (lower line angle, thin parts left out before length). Tried in Node with renders on the mug; mesh closed. **The page was not opened.** No tests. Nothing in `app/`.
+
+## Handoff 3571 — 2026-12-30
+
+`in_4040`: the owner found Views to 3D model's result on the sphinx pictures bad (not seen here), and asked for a unified design of the scans: proposed in `q_scan_unified`, not approved, nothing built.
+
+## Handoff 3572 — 2026-12-30
+
+The lighter copy drawn while the view moves is finer (`in_4041`): the mug’s 401,254 triangles become 168,516 (were 123,994); meshes up to 200,000 are drawn in full. Counted in node; not run in a browser.
+
+## Handoff 3573 — 2026-12-30
+
+`in_4042`: `prototypes/scan-shell/index.html`, a clickable mock of `q_scan_unified`. Its script was syntax-checked only; not run in a browser. The app is unchanged.
+
+
+## Handoff 3574 — 2026-12-30
+
+`in_4043`: the magic tool is in Sculpt (`app/src/math/magic.ts`, `cleanWhole` in `sculptmesh.ts`, **Magic clean up** and a Cleanness slider in the settings panel). Typecheck, check_i18n, check_words, check_docs only. **The app's version has never run**: it is a rewrite of the prototype using Sculpt's own triangle, tension and Polish steps, so its result can differ from the prototype's renders. The page does not answer while it works (about 10 s on the mug in the prototype); no limit on the body's size. No tests.
+
+## Handoff 3575 — 2026-12-30
+
+The finer moving copy seen in headless Chromium (`in_4044`): a little better than before; the rim is still scalloped and the fine carving faceted. The joining by grid cells is the limit; a shape-keeping simplifier (for example meshoptimizer, MIT) is the AI’s suggestion, not decided. No code changed.
+
+## Handoff 3576 — 2026-12-30
+
+The lighter copy drawn while the view moves is now made by meshoptimizer (`in_4045`, `docs/licenses.md`). On the mug: 160,000 of 401,254 triangles, made once in about 0.4 s (node), and in headless Chromium it looks all but the same as the full mesh. Typecheck clean; no test written or run; not tried on the Caryatid.
+
+## Handoff 3577 — 2026-12-30
+
+`in_4046`: whether scans keep their own list, and four looks for the start cards (`q_scan_unified`); waiting for the owner's choice. The app is unchanged.
+
+## Handoff 3578 — 2026-12-31
+
+`in_4047`: matched pairs are made from either side first; pins drag on the card and on the body; the wheel held down fades all the paint (it faded only a sticker not yet set before). **Not run: typecheck and read checks only.**
+
+## Handoff 3579 — 2026-12-31
+
+`in_4048`: run on the statue in headless Chromium: model-first and picture-first pairs, pin drags on the card and on the body, and the wheel held down (before and after Set) all work; no page errors. Seen: at the nose tip the dot sat about 8 px off its pin with three pairs; the faded view is dark on the side away from the light, and triangle edges do not show at that distance.
+
+## Handoff 3580 — 2026-12-31
+
+`in_4049`: **Magic clean up** was only in Sculpt's brush settings; it is now in the tool list too. Typecheck and text checks only; not run.
+
+## Handoff 3581 — 2026-12-31
+
+`in_4050`: the four scan cards as the owner described them, light and dark (`prototypes/scan-shell/scenes.py`); waiting for their word. The app is unchanged.
+
+## Handoff 3582 — 2026-12-31
 
 Collection only (another Claude has the recipe). Thirteen books for the thin and missing styles made into sharp PDFs and sent in chat
 (`docs/catalog/renaissance_sources.md`, which lists what is still open); ten Internet Archive hosts added to the `cad` environment

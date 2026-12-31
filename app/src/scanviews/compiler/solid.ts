@@ -7,14 +7,16 @@ import { decimate } from "../../compiler/meshrepair.ts";
 
 /** One view, cut to the object's box: which pixels are object, and what stands out on it (shares of the picture's height), if read. */
 export interface View { mask: Uint8Array; w: number; h: number; relief: Float32Array | null }
+/** The six views: the back as seen from behind; the other side from across from the side; the top with the front at its picture's foot, the
+ *  bottom with the front at its picture's head. */
 export interface Job {
-  front: View; side: View; back: View | null; top: View | null;
+  front: View; side: View; back: View | null; other: View | null; top: View | null; bottom: View | null;
   /** mm */ height: number;
   /** the object's front is at the right of the side picture */ flip: boolean;
   /** 0 a box's cross-section, 1 an ellipse's */ round: number;
   /** how much of the surface detail, 0 to 1 */ detail: number;
 }
-export interface Made { positions: Float32Array; triangles: Uint32Array; width: number; depth: number; /** how far the back and top views' proportions are from the others', as a share */ apart: { back: number; top: number } }
+export interface Made { positions: Float32Array; triangles: Uint32Array; width: number; depth: number; /** how far the back's, the other side's and the top's or bottom's proportions are from the others', as a share */ apart: { back: number; side: number; ends: number } }
 
 // cells along the longest side, and the most triangles kept
 const CELLS = 150, TRIANGLES = 200_000;
@@ -76,13 +78,13 @@ function within(row: [number, number][], u: number): [number, number] {
 }
 
 export function solidOf(job: Job): Made {
-  const { front, side, back, top, height, flip, round, detail } = job;
+  const { front, side, back, other, top, bottom, height, flip, round, detail } = job;
   const sf = height / front.h, ss = height / side.h; // mm per pixel
   const width = front.w * sf, depth = side.w * ss;
   const cell = Math.max(width, depth, height) / CELLS;
   const nx = Math.ceil(width / cell) + 5, ny = Math.ceil(depth / cell) + 5, nz = Math.ceil(height / cell) + 5;
   const X = (i: number): number => (i - (nx - 1) / 2) * cell, Y = (j: number): number => depth / 2 + (j - (ny - 1) / 2) * cell, Z = (k: number): number => height / 2 + (k - (nz - 1) / 2) * cell;
-  const inFront = distances(front), inSide = distances(side), inTop = top && distances(top);
+  const inFront = distances(front), inSide = distances(side), inTop = top && distances(top), inBottom = bottom && distances(bottom);
   const fr = runs(front), sr = runs(side);
   const sideU = (y: number): number => (flip ? (depth - y) / ss : y / ss);
   // how square the cross-section is: the power of its superellipse
@@ -105,6 +107,7 @@ export function solidOf(job: Job): Made {
           f = Math.min(f, (1 - norm) * Math.min(rx * sf, ry * ss));
         }
         if (inTop) f = Math.min(f, inTop(((x + width / 2) / width) * top!.w - 0.5, ((depth - Y(j)) / depth) * top!.h - 0.5) * (width / top!.w));
+        if (inBottom) f = Math.min(f, inBottom(((x + width / 2) / width) * bottom!.w - 0.5, (Y(j) / depth) * bottom!.h - 0.5) * (width / bottom!.w));
         field[(k * ny + j) * nx + i] = Math.max(-limit, Math.min(limit, f));
       }
     }
@@ -125,7 +128,10 @@ export function solidOf(job: Job): Made {
   const ratio = (v: View): number => v.w / v.h;
   return {
     positions: Float32Array.from(slim.vertices), triangles: Uint32Array.from(slim.triangles), width, depth,
-    apart: { back: back ? Math.abs(ratio(back) / ratio(front) - 1) : 0, top: top ? Math.abs(ratio(top) / (width / depth) - 1) : 0 },
+    apart: {
+      back: back ? Math.abs(ratio(back) / ratio(front) - 1) : 0, side: other ? Math.abs(ratio(other) / ratio(side) - 1) : 0,
+      ends: Math.max(0, ...[top, bottom].map((v) => (v ? Math.abs(ratio(v) / (width / depth) - 1) : 0))),
+    },
   };
 }
 
@@ -179,7 +185,7 @@ function surface(field: Float32Array, nx: number, ny: number, nz: number, at: (i
 }
 
 /** The views' surface detail pressed on: each point moves along its normal by what stands out where it is seen, by how squarely it is seen. */
-function press(positions: Float32Array, triangles: Uint32Array, { front, side, back, height, flip, detail }: Job, width: number, depth: number): void {
+function press(positions: Float32Array, triangles: Uint32Array, { front, side, back, other, top, bottom, height, flip, detail }: Job, width: number, depth: number): void {
   const normals = new Float32Array(positions.length);
   for (let t = 0; t < triangles.length; t += 3) {
     const [a, b, c] = [3 * triangles[t]!, 3 * triangles[t + 1]!, 3 * triangles[t + 2]!];
@@ -197,9 +203,11 @@ function press(positions: Float32Array, triangles: Uint32Array, { front, side, b
     const n = [normals[p]! / long, normals[p + 1]! / long, normals[p + 2]! / long];
     const [x, y, z] = [positions[p]!, positions[p + 1]!, positions[p + 2]!], v = (height - z) / height;
     const u = (x + width / 2) / width, along = flip ? (depth - y) / depth : y / depth;
-    // (one side picture serves both sides: the far one is its mirror)
+    // (the side picture shows the flank it was taken from; the other flank takes its own picture, or the side's, mirrored)
+    const seen = (flip ? n[0]! < 0 : n[0]! > 0) || !other ? read(side, along, v) : read(other, 1 - along, v);
     const by = detail * 0.25 * height * (
-      Math.max(0, -n[1]!) ** 2 * read(front, u, v) + Math.max(0, n[1]!) ** 2 * read(back, 1 - u, v) + n[0]! ** 2 * read(side, along, v));
+      Math.max(0, -n[1]!) ** 2 * read(front, u, v) + Math.max(0, n[1]!) ** 2 * read(back, 1 - u, v) + n[0]! ** 2 * seen +
+      Math.max(0, n[2]!) ** 2 * read(top, u, 1 - y / depth) + Math.max(0, -n[2]!) ** 2 * read(bottom, u, y / depth));
     for (let k = 0; k < 3; k++) positions[p + k]! += n[k]! * by;
   }
 }

@@ -26,7 +26,7 @@ interface Held { photo: Photo; tolerance: number; shape: Shape | null; /** undef
 
 export function createScanViews(host: ScanViewsHost): { open(): void; close(): void; drop(file: File): void; frame(): void; box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
   let active = false;
-  const held: Record<Which, Held | null> = { front: null, side: null, back: null, top: null };
+  const held: Record<Which, Held | null> = { front: null, side: null, back: null, other: null, top: null, bottom: null };
   const set = { height: 200, round: 60, detail: 40, flip: false };
   let part: (TrialPart & { made: Made }) | null = null, trouble: string | null = null;
   /** counts up at each change: an answer for an older one is not taken */
@@ -60,14 +60,15 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     if (!held.front || !held.side) return "Add a front and a side picture.";
     if (!part) return null;
     if (part.made.apart.back > 0.1) return "Front and back do not match. Are they straight on?";
-    if (part.made.apart.top > 0.12) return "The top does not match. Are all pictures straight on?";
+    if (part.made.apart.side > 0.1) return "The two sides do not match. Are they straight on?";
+    if (part.made.apart.ends > 0.12) return "The top or bottom does not match. Are they straight on?";
     return null;
   }
   function show(): void {
     if (!active) return;
     const slot = (h: Held | null): Slot | null => h && { picture: h.photo.picture, box: h.shape?.box ?? null, mask: h.shape?.mask ?? null, tolerance: h.tolerance };
     const note = words();
-    panel.show({ front: slot(held.front), side: slot(held.side), back: slot(held.back), top: slot(held.top) }, { ...set, height: lengthTypedText(set.height) }, note && t(note), !!part);
+    panel.show(Object.fromEntries(WHICH.map((w) => [w, slot(held[w])])) as Record<Which, Slot | null>, { ...set, height: lengthTypedText(set.height) }, note && t(note), !!part);
     host.show(part);
   }
   const busy = (on: boolean): void => {
@@ -100,7 +101,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     show();
     busy(true);
     reading = reading.then(async () => {
-      if (set.detail > 0) for (const which of ["front", "side", "back"] as const) {
+      if (set.detail > 0) for (const which of WHICH) {
         const h = held[which];
         if (mine === job && h?.shape && h.relief === undefined) await read(h);
       }
@@ -110,7 +111,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
 
   function send(mine: number): void {
     const view = (h: Held | null): View | null => (h?.shape ? { mask: h.shape.mask, w: h.shape.box[2], h: h.shape.box[3], relief: h.relief ?? null } : null);
-    const ask: Job = { front: view(held.front)!, side: view(held.side)!, back: view(held.back), top: view(held.top), height: set.height, flip: set.flip, round: set.round / 100, detail: set.detail / 100 };
+    const ask: Job = { front: view(held.front)!, side: view(held.side)!, back: view(held.back), other: view(held.other), top: view(held.top), bottom: view(held.bottom), height: set.height, flip: set.flip, round: set.round / 100, detail: set.detail / 100 };
     const failed = (why: unknown): void => { console.warn("Views to 3D model:", why); part = null; trouble = "The model could not be made."; busy(false); show(); }; // i18n:ok only logged
     worker?.terminate();
     worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
