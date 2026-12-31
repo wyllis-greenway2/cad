@@ -17464,3 +17464,8 @@ Pairs in either order; pins can be dragged; the wheel pressed down makes the pai
 A browser run on the statue of pairs in either order, dragged pins and the wheel fade.
 
 > Test on the statue
+
+## in_4049 — 2026-12-31 — question
+After being told the magic clean up was in Sculpt.
+
+> I dont see a magic tool in sculpt?
