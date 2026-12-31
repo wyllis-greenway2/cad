@@ -766,3 +766,9 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
 | Internet Archive: thirteen books, 1757-1914, page images (https://archive.org/details/celticartpagan00alleiala) | downloaded, sampled | published before 1930; statements vary | reference for the thin and missing styles | `docs/catalog/renaissance_sources.md` |
+
+## Norse and Asian woodwork books (`q_carving_catalog`, 2026-12-31)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Internet Archive: ten books, 1852-1923, page images (https://archive.org/details/shinpenranmahinv1ochi) | downloaded, sampled | published before 1930; statements vary | reference for Norse and Asian woodwork | `docs/catalog/renaissance_sources.md` |

@@ -13256,3 +13256,8 @@ Scan to Impression’s preview smeared shading across sharp edges (`in_4059`): `
 ## Handoff 3594 — 2026-12-31
 
 `in_4063`: on the scan cards the old names sit under the titles as subtitles. Told the owner only the start screen of the unifying plan is built (`q_scan_unified`). Typecheck passes; not opened in a browser.
+
+## Handoff 3595 — 2026-12-31
+
+Ten Norse and Asian woodwork books made into sharp PDFs and sent in chat (`docs/catalog/renaissance_sources.md`); six Internet Archive hosts
+added to the `cad` environment (approved on the card). **Run:** check_docs. **Not run:** no tests.
