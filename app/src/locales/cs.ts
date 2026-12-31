@@ -7471,6 +7471,7 @@ export const CS: Record<string, string> = {
   "The whole body is polished: press again for more": "Celé těleso vyleštěno: pro víc stiskněte znovu",
   "Rebuild blend: paint a smaller area": "Obnovit přechod: natřete menší plochu",
   "Zebra stripes": "Zebra pruhy",
+  "Remove ridges": "Odstranit hřebeny",
   "Views to 3D model": "Pohledy na 3D model",
   "Straight-on pictures of one object, on a plain background.": "Přímé snímky jednoho předmětu na jednolitém pozadí.",
   "Side": "Bok",

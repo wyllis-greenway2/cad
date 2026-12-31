@@ -17620,3 +17620,8 @@ With a screen recording of the Scan to impression panel.
 A browser run on the statue of the new pinning.
 
 > Test on the statue
+
+## in_4081 — 2026-12-31 — directive
+Told the handle's teeth were a ridge the Magic brush had been keeping, and that it now rounds it off.
+
+> Oh that was probably the problem this hold time, maybe we should just give these tools a ridge mode sometimes so the user can just set when they want to wipe out ridges or not?

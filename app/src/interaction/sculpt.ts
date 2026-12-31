@@ -144,7 +144,7 @@ export function sculpting(s: Scene, answer: Answer | null | undefined, target: T
     why: () => mesh.unridged,
     wholeBody(brush, strength, choice) {
       end(); beginStroke(mesh);
-      if (brush === "polish") polishWhole(mesh, choice.wave); else smoothWhole(mesh, choice.broad, strength);
+      if (brush === "polish") polishWhole(mesh, choice.wave, !choice.wipe); else smoothWhole(mesh, choice.broad, strength, !choice.wipe);
       return end();
     },
     end: () => end(),

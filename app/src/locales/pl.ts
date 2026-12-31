@@ -7471,6 +7471,7 @@ export const PL: Record<string, string> = {
   "The whole body is polished: press again for more": "Cała bryła wypolerowana: naciśnij ponownie po więcej",
   "Rebuild blend: paint a smaller area": "Odbuduj przejście: pomaluj mniejszy obszar",
   "Zebra stripes": "Paski zebra",
+  "Remove ridges": "Usuń grzbiety",
   "Views to 3D model": "Widoki na model 3D",
   "Straight-on pictures of one object, on a plain background.": "Zdjęcia jednego przedmiotu na wprost, na gładkim tle.",
   "Side": "Bok",

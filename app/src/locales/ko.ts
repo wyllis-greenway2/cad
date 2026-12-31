@@ -7471,6 +7471,7 @@ export const KO: Record<string, string> = {
   "The whole body is polished: press again for more": "바디 전체를 광냈습니다. 더 하려면 다시 누르세요",
   "Rebuild blend: paint a smaller area": "이음부 다시 만들기: 더 작은 영역을 칠하세요",
   "Zebra stripes": "지브라 줄무늬",
+  "Remove ridges": "능선 없애기",
   "Views to 3D model": "여러 면 사진으로 3D 모델",
   "Straight-on pictures of one object, on a plain background.": "단순한 배경에서 한 물체를 정면으로 찍은 사진.",
   "Side": "옆면",

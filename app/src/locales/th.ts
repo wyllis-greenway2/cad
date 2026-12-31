@@ -7471,6 +7471,7 @@ export const TH: Record<string, string> = {
   "The whole body is polished: press again for more": "ขัดเงาทั้งชิ้นแล้ว กดอีกครั้งเพื่อเพิ่ม",
   "Rebuild blend: paint a smaller area": "สร้างรอยต่อใหม่: ทาบริเวณที่เล็กลง",
   "Zebra stripes": "ลายม้าลาย",
+  "Remove ridges": "ลบสันนูน",
   "Views to 3D model": "มุมมองเป็นโมเดล 3 มิติ",
   "Straight-on pictures of one object, on a plain background.": "ภาพถ่ายตรงของวัตถุชิ้นเดียว บนพื้นหลังเรียบ",
   "Side": "ด้านข้าง",

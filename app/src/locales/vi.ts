@@ -7471,6 +7471,7 @@ export const VI: Record<string, string> = {
   "The whole body is polished: press again for more": "Đã đánh bóng cả khối: nhấn lại để thêm",
   "Rebuild blend: paint a smaller area": "Dựng lại chỗ nối: tô một vùng nhỏ hơn",
   "Zebra stripes": "Sọc ngựa vằn",
+  "Remove ridges": "Xóa đường gờ",
   "Views to 3D model": "Hình chiếu thành mô hình 3D",
   "Straight-on pictures of one object, on a plain background.": "Ảnh chụp thẳng một vật, trên nền trơn.",
   "Side": "Cạnh bên",

@@ -176,6 +176,10 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
   shine.addEventListener("click", () => say.wholeBody("polish"));
   polishRows.append(waves, shine);
   set.append(polishRows);
+  // Magic, Smooth form and Polish keep sharp edges unless this is on
+  const wipe = textButton("Remove ridges", {});
+  wipe.addEventListener("click", () => { choice.fit.wipe = !choice.fit.wipe; refresh(); });
+  set.append(wipe);
   const mirror = document.createElement("div");
   mirror.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};min-height:${BAR_BTN}px`;
   const mirrorName = document.createElement("span");
@@ -205,6 +209,8 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     formRows.style.display = choice.brush === "form" ? "flex" : "none";
     polishRows.style.display = choice.brush === "polish" ? "flex" : "none";
     drawShapes();
+    lit(wipe, !!choice.fit.wipe);
+    wipe.style.display = choice.brush === "magic" || choice.brush === "form" || choice.brush === "polish" ? "" : "none";
     lit(keep, choice.fit.keep);
     const ridge = choice.fit.shape === "ridge";
     keep.style.display = ridge ? "none" : "";
