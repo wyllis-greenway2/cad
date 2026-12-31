@@ -30,6 +30,8 @@ export interface Choice {
   /** how far the sticker is turned, radians anticlockwise */
   angle: number;
   /** the paint is faded and the body lit from the side, so that its shape is what is seen */
+  /** the shadows glow through the paint */
+  neon: boolean;
   see: boolean;
 }
 
@@ -59,7 +61,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
   const worked: Record<PaintTool, [strength: number, soft: number]> = { spray: [0.8, 0.4], sticker: [1, 0.06], pin: [1, 0.06], cage: [1, 0], stretch: [1, 0], blend: [0.6, 0.5], pick: [1, 0] };
   let inHand: PaintTool = "spray";
   const choice: Choice = {
-    empty: false, get tool() { return inHand; }, set tool(v) { inHand = v; this.empty = false; }, colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, depth: 0, spread: 0.35, see: false, detail: 0, placing: 0.5,
+    empty: false, get tool() { return inHand; }, set tool(v) { inHand = v; this.empty = false; }, colour: rgb("#c0392b"), size: SIZE.start, angle: 0, build: false, depth: 0, spread: 0.35, see: false, neon: false, detail: 0, placing: 0.5,
     get strength() { return worked[this.tool][0]; }, set strength(v) { worked[this.tool][0] = v; },
     get soft() { return worked[this.tool][1]; }, set soft(v) { worked[this.tool][1] = v; },
   };
@@ -174,7 +176,8 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
   const exit = textButton("Exit paint", {}); // i18n:ok experimental paint tool
   exit.style.display = "none"; exit.style.flex = "none"; exit.style.whiteSpace = "nowrap";
   onPress(exit, () => say.exit());
-  const buttons = [toolButton, brushButton, colourButton, seeButton];
+  const neonButton = button("paintNeon", "Neon shadows", () => { choice.neon = !choice.neon; refresh(); say.changed(); }); // i18n:ok experimental paint tool
+  const buttons = [toolButton, brushButton, colourButton, seeButton, neonButton];
   toolWindows(panels, [toolButton, brushButton, colourButton], () => open(null));
 
   /** What the circle holds, `r` of the picture's own pixels round `x, y`: a sticker in hand, or the colour there. */
@@ -215,7 +218,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     const tool = tools.find((x) => x.id === choice.tool)!;
     if (toolButton.dataset.tool !== tool.id) { toolButton.dataset.tool = tool.id; toolButton.innerHTML = iconSvg(tool.icon); toolButton.title = tool.name; }
     for (const x of tools) lit(x.b, !choice.empty && x.id === choice.tool);
-    lit(toolButton, opened(toolPanel)); lit(brushButton, opened(brushPanel)); lit(colourButton, opened(colourPanel)); lit(seeButton, choice.see);
+    lit(toolButton, opened(toolPanel)); lit(brushButton, opened(brushPanel)); lit(colourButton, opened(colourPanel)); lit(seeButton, choice.see); lit(neonButton, choice.neon);
     toolButton.style.opacity = choice.empty ? "0.45" : "1"; // (dim with an empty hand)
     details.forEach((b, level) => lit(b, level === choice.detail));
     colourNow.style.background = hex(choice.colour);
@@ -229,7 +232,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
   remember(choice.colour);
 
   return {
-    els: [...buttons.slice(0, 3), pictureButton, seeButton, exit] as HTMLElement[],
+    els: [...buttons.slice(0, 3), pictureButton, seeButton, neonButton, exit] as HTMLElement[],
     /** the colour used before this one: the far end of a fade */
     /** the icon of the tool chosen */
     icon: (): string => TOOLS.find(([id]) => id === choice.tool)![1],

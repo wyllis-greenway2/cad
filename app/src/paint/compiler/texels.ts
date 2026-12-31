@@ -1,7 +1,7 @@
 // The paint itself (`dec_spray_paint`): each triangle of the skin holds its own small lattice of colour dots, n steps along each side, so a picture's detail does not depend on how far the
 // mesh's corners stand apart. n is each triangle's own: it starts the same everywhere (the body's `Detail`), and a triangle is cut finer where something finer lands on it (`sharpen`). The skin's corners still give the shape: a dot's place, on the body or on a patch laid flat, is found between those of its triangle's three corners, so dots that two
 // triangles share along an edge come out alike in both. Pure data; nothing is drawn here.
-import { around, falloff, type Hit, type Patch, type Rgb, type Skin, type Stamp, type V3, type Warp } from "./skin.ts";
+import { around, falloff, inFront, type Hit, type Patch, type Rgb, type Skin, type Stamp, type V3, type Warp } from "./skin.ts";
 
 /** the colours are laid out in a picture this many dots across, cut into layers (`ui/view.ts` reads them the same way) */
 export const WIDE = 2048;
@@ -326,11 +326,19 @@ export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: numb
     if (!warp && p.x[i]! ** 2 + p.y[i]! ** 2 > (radius + x.long) ** 2) continue;
     if (warp && p.x[i]! ** 2 + p.y[i]! ** 2 > reach + x.long ** 2) continue;
     if (warp && outside(x, p, t, radius, warp)) continue;
+    // (a picture thrown along a way lands only on what it meets first: nothing behind)
+    const front = p.front, deep = p.deep, ids = front ? [0, 1, 2].map((k) => x.slot[x.skin.T[3 * t + k]!]! - 1) : [];
+    if (front && !ids.some((i) => inFront(front, p.x[i]!, p.y[i]!, deep![i]!))
+      && !inFront(front, (p.x[ids[0]!]! + p.x[ids[1]!]! + p.x[ids[2]!]!) / 3, (p.y[ids[0]!]! + p.y[ids[1]!]! + p.y[ids[2]!]!) / 3, (deep![ids[0]!]! + deep![ids[1]!]! + deep![ids[2]!]!) / 3)) continue;
     remember(x, kept, t);
     sharpen(x, kept, t, spacing);
     out.push(t);
-    const C = x.C;
-    flat(x, p, t, (at, _k, px, py) => {
+    const C = x.C, uv = lattice(x.at[2 * t + 1]!);
+    flat(x, p, t, (at, k, px, py) => {
+      if (front) {
+        const a = deep![ids[0]!]!;
+        if (!inFront(front, px, py, a + uv[2 * k]! * (deep![ids[1]!]! - a) + uv[2 * k + 1]! * (deep![ids[2]!]! - a))) return;
+      }
       let fx = px / radius, fy = py / radius;
       if (warp) [fx, fy] = warp(fx, fy);
       if (fx * fx + fy * fy >= 1) return;

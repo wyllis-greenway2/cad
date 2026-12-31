@@ -13433,3 +13433,7 @@ to the block it tears. The app is unchanged. Asked: whether to rebuild the metho
 ## Handoff 3627 — 2026-12-31
 
 Sculpt and paint (`in_4099`). The stuck circle: a turn of the view drew Sculpt’s disc again at the pointer’s last place after the tool was put down; `sculptRing` now draws nothing with an empty hand, and F does nothing then. The windows of settings (Sculpt, cage, paint) have a minimize button, and a press outside closes them; a press beside one no longer also puts the tool down. The tool button is dim with an empty hand. Other modes do not use the disc (paint’s ring already checked the hand). Typecheck, i18n, words; not tried in a browser.
+
+## Handoff 3628 — 2026-12-31
+
+`in_4100`: `frontOf` gives the depth a projected picture meets first, used by the shader and by `paste`, so nothing lands behind; the depth band that cut holes in deep relief is gone. Neon shadows button. The owner’s project file was not opened. Read "at extreme low transparency" as full opacity, and its not showing fully as the holes: not confirmed. **Not run: typecheck and read checks only; the changed shader has not been compiled by a graphics card.**

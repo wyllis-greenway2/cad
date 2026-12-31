@@ -2799,6 +2799,7 @@ const paint = createPaint({
   coats: (list, unpainted) => { view.setCoats(list, unpainted); },
   ghost: (amount, unpainted) => { view.ghostPainted(amount, unpainted); },
   decal: (d) => { view.decalPainted(d); },
+  neon: (on) => { view.neonPainted(on); },
   show: (mesh) => { view.setPainted(mesh); dirty = true; },
   recolour: (triangles, colors) => { view.recolourPainted(triangles, colors); },
   ring: (ring) => { view.ringPainted(ring); },
