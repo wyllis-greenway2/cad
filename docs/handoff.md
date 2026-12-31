@@ -13294,3 +13294,7 @@ The hover circle left behind (`in_4068`): a tool that covers the model (Sculpt a
 ## Handoff 3603 — 2026-12-31
 
 `in_4073`: the triangle edges round a sticker are gone, from the shader and the wiring. No speed gain expected (a few sums per pixel). **Not run: typecheck only.**
+
+## Handoff 3604 — 2026-12-31
+
+Browser check of the hover circle (`in_4074`). The last entry’s fix clears a stale hover state, but no circle showed in Sculpt with or without it, so it was not what was seen. Sculpt’s brush disc follows the pointer, also after an orbit and a stroke. F (size the brush) keeps the disc in place while the mouse moves, with nothing said; a likely cause, not confirmed. Nothing changed; the user is asked.

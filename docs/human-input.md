@@ -17582,3 +17582,9 @@ A timing run of Pin picture on the statue.
 The triangle edges are no longer shown through the paint.
 
 > I think we can stop showing triangle edges through, will that help it be faster?
+
+## in_4074 — 2026-12-31 — directive
+
+Asked whether to try the hover circle fix in the browser with their file.
+
+> Check it in browser
