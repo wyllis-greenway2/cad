@@ -13302,3 +13302,7 @@ Browser check of the hover circle (`in_4074`). The last entry’s fix clears a s
 ## Handoff 3605 — 2026-12-31
 
 Sculpt says so while F is sizing the brush (`in_4075`), and takes the note away when sizing ends. Typecheck, i18n and words checks; not tried in a browser.
+
+## Handoff 3606 — 2026-12-31
+
+`in_4076`: the teeth on the owner's handle are a shallow ridge drawn hard above 25 degrees and soft below (`rounded.ts`), reproduced by rendering the saved mesh with the app's own normals. The Magic brush kept the ridge: its tube cross section allowed three waves. Now two waves, a `roundOff` step on thin parts, and a fix to the touch skipping (scrubbing back and forth over one place worked only the first time in a stroke). Simulated drags in Node, ten strokes: hard edges on the handle 411 mm to 2 to 24 mm by brush size. **Not run in the page.** The drawing's 25 degree rule is unchanged (it is what keeps Crease's lines sharp): owner to say if it should change. Typecheck and check_docs.

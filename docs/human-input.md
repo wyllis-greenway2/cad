@@ -17594,3 +17594,8 @@ Asked whether to try the hover circle fix in the browser with their file.
 Asked whether they pressed F, and whether Sculpt should show a note while the brush is being resized.
 
 > okay lets fix that
+
+## in_4076 — 2026-12-31 — question
+With a screen recording of the Magic brush going over a toothed ridge along the handle, and the saved project.
+
+> No they are still not fixable really, see I use the magic tool and keep brushing over these rough spots and they dont get fixed. Do we need to sometimes allow the tool to split the mesh finer? do we ever allow that or do tools just split the mesh into a standard coarseness?
