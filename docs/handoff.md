@@ -13219,3 +13219,7 @@ The Caryatid in headless Chromium (`in_4052`): 160,000 of 466,800 triangles whil
 ## Handoff 3585 — 2026-12-31
 
 `in_4054`: the one-press **Magic clean up** is gone; **Magic** is a brush (`magic` in `sculptmesh.ts`, thickness in `math/magic.ts`). Tried by calling the app's sculpt functions in Node on the owner's scan, with simulated dabs and renders: handle and body come out clean, the rim keeps the scan's own small zigzag. **Not run in the page.** Typecheck and text checks. The prototype's one-press tool is unchanged.
+
+## Handoff 3586 — 2026-12-31
+
+`in_4055`: the Views scan card shows a sphinx. The app is unchanged.

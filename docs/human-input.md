@@ -17491,3 +17491,6 @@ To checking the new lighter copy on the Caryatid model.
 After pressing Magic clean up on the scanned mug, with a picture of the handle still ragged and the project file.
 
 > It still has the handle pretty messed up. Also I was thinking that it would be a brush tool not auto apply to everything?
+
+## in_4055 — 2026-12-31 — directive
+> can we try a sphinx instead of a truck?
