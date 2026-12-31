@@ -13417,5 +13417,7 @@ turning during upload, brush, lines, add, update, cancel. Not run: `npm test`, `
 
 ## Handoff 3624 — 2026-12-31
 
+`in_4096`: the two new slider rows were shown with `display: ""`, which dropped their row layout; now `flex`, so each has its own line like the rest. **Not looked at in the page.** Typecheck, check_docs.
+
 `in_4096`: the person's way tried in `prototypes/face-from-profile/` (read its README): the front face alone keeps flat-impression quality, joined
 to the block it tears. The app is unchanged. Asked: whether to rebuild the method as joined picture surfaces.

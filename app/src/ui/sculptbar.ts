@@ -211,8 +211,8 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     polishRows.style.display = choice.brush === "polish" ? "flex" : "none";
     drawShapes();
     const edged = choice.brush === "magic" || choice.brush === "form" || choice.brush === "polish";
-    protect.parentElement!.style.display = edged ? "" : "none";
-    rounding.parentElement!.style.display = edged && (choice.fit.protect ?? PROTECT) > 0 ? "" : "none";
+    protect.parentElement!.style.display = edged ? "flex" : "none";
+    rounding.parentElement!.style.display = edged && (choice.fit.protect ?? PROTECT) > 0 ? "flex" : "none";
     lit(keep, choice.fit.keep);
     const ridge = choice.fit.shape === "ridge";
     keep.style.display = ridge ? "none" : "";
