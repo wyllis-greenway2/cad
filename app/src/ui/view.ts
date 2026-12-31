@@ -1149,6 +1149,7 @@ void main() {
   let viewWas = "", settle = 0;
   /** Draw the frame. */
   function render(cam: Camera, grid: Grid | null) {
+    trial.hold();
     const view = `${cam.target.join(",")}|${cam.distance}|${cam.azimuth}|${cam.elevation}|${cam.straight}|${cam.mix}`;
     const moving = viewWas !== "" && view !== viewWas && !clips.length && !toolPass.through();
     viewWas = view;

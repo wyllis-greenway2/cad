@@ -77,3 +77,18 @@ export function fineShape(whole: Depth): { add(box: [number, number, number, num
     done: () => sum.map((v, i) => v / Math.max(1e-9, weight[i]!)),
   };
 }
+
+/** A whole picture read as a panel is when it is sharpened: once whole, then in two larger halves. The reading is at the picture's own size.
+ *  (For another tool that wants Impression's reading; `main.ts` lends it.) */
+export async function readSharp(read: (input: ModelInput) => Promise<Depth | null>, picture: Pixels, first: number): Promise<Depth | null> {
+  const { w, h } = picture, whole = await read(inputOf(picture, [0, 0, w, h], first));
+  if (!whole) return null;
+  const at = resized(whole, w, h), shape = fineShape(at);
+  for (const box of halves(w, h)) {
+    const got = await read(inputOf(picture, box, largeSide(box[2], box[3])));
+    if (!got) return at;
+    shape.add(box, got);
+  }
+  const add = shape.done();
+  return { ...at, data: at.data.map((v, i) => v + add[i]!) };
+}

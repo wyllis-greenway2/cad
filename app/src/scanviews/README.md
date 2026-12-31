@@ -2,11 +2,12 @@
 
 **⋯ → Views to 3D model** (`dec_scan_views`). A front and a side picture are needed; a back, the other side, a top and a bottom can be added, each on a plain background. The top is
 taken with the front at the picture's foot, the bottom with the front at its head. The
-solid is what the outlines allow; **Rounding** says how round its cross-section is (0 a box, 100 an ellipse), and **Surface detail** presses on
-what the depth model finds standing out in each picture, on the face that picture shows. **Done** adds it as a mesh body; the step keeps the pictures and settings, and the pencil on its History row opens it again (`dec_scan_reopen`).
+solid is what the outlines allow; **Rounding** says how round its cross-section is (0 a box, 100 an ellipse), and **Done** adds it as a mesh body; the step keeps the pictures and settings, and the pencil on its History row opens it again (`dec_scan_reopen`).
 
-The depth model's reading of each whole picture does two jobs: it finds the object where colour cannot (a wood or cloth background), and it says how far
-each part stands out, scaled by the outlines of the other views, so that paws, a head or a handle stand apart instead of one rounded slab.
+The detail is Impression's (`main.ts` lends its sharpened reading and its surface): **Depth**, **Detail depth**, **Fine detail**, **Smooth all** and
+**Carved lines** work as they do there, and what is finer than the broad shape is pressed onto each pictured face. The reading also cuts the object
+out where colour cannot, and gives the broad shape front to back and side to side, never cutting far into what the outlines allow.
+Not here yet: Impression's brush, line editing, filters and Mesh detail.
 
 ## Setting up
 A picture added stands in the world on its plane (front and back upright on XZ, the sides on YZ, top and bottom flat on XY), and the view faces it.
@@ -26,4 +27,4 @@ No model is made until **Make 3D**; after that every change shows at once, and *
 3. `app/src/interaction/appmenu.ts` (the row), `preferences.ts` (the row), `ui/scanstart.ts` and `ui/scancards/` (its card), `tools/check_layers.py` (`FEATURES`).
 4. `npm run typecheck`, `python3 tools/check_layers.py`.
 
-It borrows Scan to Impression's depth model through `main.ts`; taking that folder out means giving `depth` something else there.
+It borrows Scan to Impression's depth model and surface through `main.ts`; taking that folder out means giving `depth` and `impress` something else there.

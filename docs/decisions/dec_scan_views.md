@@ -18,6 +18,13 @@ surface detail from Scan to Impression's depth model; 200 mm high to start; "Don
 Changed since, the AI's choices, not reviewed: the depth reading also cuts the object out where colour fails, and shapes the surface in depth, tied to the other views' outlines.
 Also the AI's, from the approved overnight plan: a setup stage with each picture standing on its plane (crop, straighten, quarter turn) before "Make 3D".
 
+## Built on Impression (`in_4082`, the person)
+
+The person's direction: this is an extension of Impression. Impression's methods and knobs make the detail on the surface (Depth, Detail depth, Fine
+detail, Smooth all, Carved lines, its sharpened reading); this tool adds the cutting out, laying the faces on, mirroring and rounding. No model is
+made until "Make 3D". The AI's choices: the outlines are hard limits and a depth reading only shapes so far into them; Sharp detail is always on;
+Impression's brush, line editing, filters and Mesh detail are not here yet.
+
 ## Rationale
 
 The person chose separate paths to set expectations properly and to guide each method properly.

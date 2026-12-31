@@ -6,7 +6,7 @@
 import { decimate } from "../../compiler/meshrepair.ts";
 
 /** One view, cut to the object's box: which pixels are object, and what stands out on it (shares of the picture's height), if read. */
-export interface View { mask: Uint8Array; w: number; h: number; relief: Float32Array | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null }
+export interface View { mask: Uint8Array; w: number; h: number; /** the surface detail, over the box on a grid of its own */ relief: { data: Float32Array; w: number; h: number } | null; /** the depth reading's broad shape, 0 farthest to 1 nearest (`nearOf`) */ near?: Float32Array | null }
 /** The six views: the back as seen from behind; the other side from across from the side; the top with the front at its picture's foot, the
  *  bottom with the front at its picture's head. */
 export interface Job {
@@ -14,12 +14,15 @@ export interface Job {
   /** mm */ height: number;
   /** the object's front is at the right of the side picture */ flip: boolean;
   /** 0 a box's cross-section, 1 an ellipse's */ round: number;
-  /** how much of the surface detail, 0 to 1 */ detail: number;
+  /** how deep the surface detail stands, mm (Impression's "Depth") */ deep: number;
 }
 export interface Made { positions: Float32Array; triangles: Uint32Array; width: number; depth: number; /** how far the back's, the other side's and the top's or bottom's proportions are from the others', as a share */ apart: { back: number; side: number; ends: number } }
 
+// A depth reading may shape the solid only so far into what the outlines allow: front to back, this share of the side outline's length at
+// that height; sideways, down to this share of the front outline's half width. (Unbounded, two right-looking readings took a headdress away.)
+const INTO = 0.55, NARROWEST = 0.6;
 // cells along the longest side, and the most triangles kept
-const CELLS = 150, TRIANGLES = 80_000; // (more, and two edits of one scan no longer fit the browser's own copy of the project)
+const CELLS = 200, TRIANGLES = 80_000; // (more, and two edits of one scan no longer fit the browser's own copy of the project)
 
 /** The squared distance from each point to the nearest one where `is` (Felzenszwalb's two passes). */
 function squared(mask: Uint8Array, w: number, h: number, is: number): Float64Array {
@@ -77,41 +80,31 @@ function within(row: [number, number][], u: number): [number, number] {
   return best;
 }
 
-/** A depth reading tied to millimetres: in each row the reading's nearest place is where the other view's outline ends on that side, so the
- *  rows together say what reading lies how far. `reach[row]` is that end, growing towards the camera (NaN: the row says nothing). The
- *  answer never falls as the reading grows. Null: too few rows. */
-function tied({ mask, w, h, near }: View, reach: (row: number) => number): ((d: number) => number) | null {
+/** A depth reading tied to millimetres. `reach[row]` is where the other view's outline ends on the side the camera is on, growing towards
+ *  the camera (NaN: the row says nothing). One straight line over all the rows says how many mm a step of the reading is; each row is then
+ *  moved so that its nearest place lands on the outline, so that the reading only shapes within the outlines and never cuts into one.
+ *  Null: too few rows, or the reading says nothing. */
+function tied({ mask, w, h, near }: View, reach: (row: number) => number): ((d: number, row: number) => number) | null {
   if (!near) return null;
-  const pairs: [number, number][] = [];
+  const top = new Float64Array(h).fill(NaN), end = new Float64Array(h).fill(NaN);
   for (let y = 0; y < h; y++) {
     const row: number[] = [];
     for (let x = 0; x < w; x++) if (mask[y * w + x]) row.push(near[y * w + x]!);
     const to = reach(y);
     if (row.length < 3 || Number.isNaN(to)) continue;
     row.sort((a, b) => a - b);
-    pairs.push([row[Math.floor(row.length * 0.96)]!, to]);
+    top[y] = row[Math.floor(row.length * 0.96)]!; end[y] = to;
   }
-  if (pairs.length < 8) return null;
-  pairs.sort((a, b) => a[0] - b[0]);
-  // (pooled neighbours: the nearest rising line through them in the least-squares sense)
-  const pools: { d: number; v: number; n: number }[] = [];
-  for (const [d, v] of pairs) {
-    pools.push({ d, v, n: 1 });
-    while (pools.length > 1 && pools.at(-2)!.v >= pools.at(-1)!.v) {
-      const b = pools.pop()!, a = pools.pop()!, n = a.n + b.n;
-      pools.push({ d: (a.d * a.n + b.d * b.n) / n, v: (a.v * a.n + b.v * b.n) / n, n });
-    }
-  }
-  if (pools.length < 2) return null;
-  const first = pools[0]!, last = pools.at(-1)!, slope = (last.v - first.v) / Math.max(1e-6, last.d - first.d);
-  return (d) => {
-    if (d <= first.d) return first.v - (first.d - d) * slope;
-    if (d >= last.d) return last.v;
-    let k = 1;
-    while (pools[k]!.d < d) k++;
-    const a = pools[k - 1]!, b = pools[k]!;
-    return a.v + ((b.v - a.v) * (d - a.d)) / Math.max(1e-6, b.d - a.d);
-  };
+  const rows = [...top.keys()].filter((y) => !Number.isNaN(top[y]!));
+  if (rows.length < 8) return null;
+  const mean = (of: Float64Array): number => rows.reduce((s, y) => s + of[y]!, 0) / rows.length, md = mean(top), mv = mean(end);
+  let dd = 0, dv = 0;
+  for (const y of rows) { dd += (top[y]! - md) ** 2; dv += (top[y]! - md) * (end[y]! - mv); }
+  if (!(dd > 1e-9) || !(dv > 0)) return null;
+  const slope = dv / dd, moved = new Float64Array(h).map((_, y) => (Number.isNaN(top[y]!) ? 0 : end[y]! - slope * top[y]!));
+  // (a row that says nothing takes the nearest one's)
+  for (let y = 0, last = moved[rows[0]!]!; y < h; y++) { if (Number.isNaN(top[y]!)) moved[y] = last; else last = moved[y]!; }
+  return (d, row) => slope * d + moved[Math.min(h - 1, Math.max(0, Math.round(row)))]!;
 }
 
 /** A view's depth reading at a place (pixels of its box), taken from the nearest object pixel of the row when off the object. */
@@ -125,7 +118,7 @@ function reading({ mask, w, h, near }: View): (u: number, v: number) => number {
 }
 
 export function solidOf(job: Job): Made {
-  const { front, side, back, other, top, bottom, height, flip, round, detail } = job;
+  const { front, side, back, other, top, bottom, height, flip, round } = job;
   const sf = height / front.h, ss = height / side.h; // mm per pixel
   const width = front.w * sf, depth = side.w * ss;
   const cell = Math.max(width, depth, height) / CELLS;
@@ -160,6 +153,12 @@ export function solidOf(job: Job): Made {
   const power = round > 0 ? Math.min(24, 2 / (carved ? round / 2 : round)) : 0;
 
   const limit = 3 * cell;
+  /** what the top and bottom pictures' outlines leave */
+  const inTops = (x: number, y: number, f: number): number => {
+    if (inTop) f = Math.min(f, inTop(((x + width / 2) / width) * top!.w - 0.5, ((depth - y) / depth) * top!.h - 0.5) * (width / top!.w));
+    if (inBottom) f = Math.min(f, inBottom(((x + width / 2) / width) * bottom!.w - 0.5, (y / depth) * bottom!.h - 0.5) * (width / bottom!.w));
+    return f;
+  };
   let field = new Float32Array(nx * ny * nz);
   for (let k = 0; k < nz; k++) {
     const z = Z(k), vf = (height - z) / sf, vs = (height - z) / ss;
@@ -167,7 +166,11 @@ export function solidOf(job: Job): Made {
     const sd = Array.from({ length: ny }, (_, j) => inSide(sideU(Y(j)) - 0.5, vs - 0.5) * ss);
     const sw = Array.from({ length: ny }, (_, j) => within(rowS, sideU(Y(j))));
     const across = rowF.length ? [rowF[0]![0] - rowF[0]![1], rowF.at(-1)![0] + rowF.at(-1)![1]] : [0, front.w];
-    const middle = ((across[0]! + across[1]!) / 2) * sf - width / 2;
+    const middle = ((across[0]! + across[1]!) / 2) * sf - width / 2, floor = NARROWEST * ((across[1]! - across[0]!) / 2) * sf;
+    // where the side outline begins and ends at this height, front to back
+    const run = rowS.length ? [(rowS[0]![0] - rowS[0]![1]) * ss, (rowS.at(-1)![0] + rowS.at(-1)![1]) * ss] : [0, depth];
+    const [first, last] = flip ? [depth - run[1]!, depth - run[0]!] : [run[0]!, run[1]!];
+    const deepest = first + INTO * (last - first), rearmost = last - INTO * (last - first);
     for (let i = 0; i < nx; i++) {
       const x = X(i), uf = (x + width / 2) / sf, fd = inFront(uf - 0.5, vf - 0.5) * sf, [a, rx] = within(rowF, uf);
       for (let j = 0; j < ny; j++) {
@@ -178,17 +181,16 @@ export function solidOf(job: Job): Made {
           f = Math.min(f, (1 - norm) * Math.min(rx * sf, ry * ss));
         }
         const y = Y(j);
-        if (seenFront) f = Math.min(f, y - (depth - frontY!(seenFront(uf - 0.5, vf - 0.5))));
-        if (seenBack) f = Math.min(f, backY!(seenBack((width / 2 - x) / (width / back!.w) - 0.5, vf * (back!.h / front.h) - 0.5)) - y);
+        if (seenFront) f = Math.min(f, y - Math.min(deepest, depth - frontY!(seenFront(uf - 0.5, vf - 0.5), vf - 0.5)));
+        if (seenBack) f = Math.min(f, Math.max(rearmost, backY!(seenBack((width / 2 - x) / (width / back!.w) - 0.5, vf * (back!.h / front.h) - 0.5), vf * (back!.h / front.h) - 0.5)) - y);
         if (seenSide) {
           // (`middle`: the front view's middle of this row, about which the unpictured flank is the pictured one mirrored)
-          const su = sideU(y) - 0.5, plus = !flip, out = nearFlank!(seenSide(su, vs - 0.5));
-          f = Math.min(f, plus ? out - x : x + out);
-          const behind = seenOther ? farFlank!(seenOther(other!.w - 1 - su * (other!.w / side.w), vs * (other!.h / side.h) - 0.5)) : out + (plus ? -2 : 2) * middle;
-          f = Math.min(f, plus ? x + behind : behind - x);
+          const su = sideU(y) - 0.5, plus = !flip, out = nearFlank!(seenSide(su, vs - 0.5), vs - 0.5);
+          f = Math.min(f, plus ? Math.max(out, middle + floor) - x : x + Math.max(out, floor - middle));
+          const behind = seenOther ? farFlank!(seenOther(other!.w - 1 - su * (other!.w / side.w), vs * (other!.h / side.h) - 0.5), vs * (other!.h / side.h) - 0.5) : out + (plus ? -2 : 2) * middle;
+          f = Math.min(f, plus ? x + Math.max(behind, floor - middle) : Math.max(behind, middle + floor) - x);
         }
-        if (inTop) f = Math.min(f, inTop(((x + width / 2) / width) * top!.w - 0.5, ((depth - Y(j)) / depth) * top!.h - 0.5) * (width / top!.w));
-        if (inBottom) f = Math.min(f, inBottom(((x + width / 2) / width) * bottom!.w - 0.5, (Y(j) / depth) * bottom!.h - 0.5) * (width / bottom!.w));
+        f = inTops(x, y, f);
         field[(k * ny + j) * nx + i] = Math.max(-limit, Math.min(limit, f));
       }
     }
@@ -204,7 +206,7 @@ export function solidOf(job: Job): Made {
   }
 
   const { positions, triangles } = surface(field, nx, ny, nz, (i, j, k) => [X(i), Y(j), Z(k)]);
-  if (detail > 0) press(positions, triangles, job, width, depth);
+  if (job.deep > 0) press(positions, triangles, job, width, depth);
   const slim = decimate({ vertices: positions, triangles }, TRIANGLES);
   const ratio = (v: View): number => v.w / v.h;
   return {
@@ -266,7 +268,7 @@ function surface(field: Float32Array, nx: number, ny: number, nz: number, at: (i
 }
 
 /** The views' surface detail pressed on: each point moves along its normal by what stands out where it is seen, by how squarely it is seen. */
-function press(positions: Float32Array, triangles: Uint32Array, { front, side, back, other, top, bottom, height, flip, detail }: Job, width: number, depth: number): void {
+function press(positions: Float32Array, triangles: Uint32Array, { front, side, back, other, top, bottom, height, flip, deep }: Job, width: number, depth: number): void {
   const normals = new Float32Array(positions.length);
   for (let t = 0; t < triangles.length; t += 3) {
     const [a, b, c] = [3 * triangles[t]!, 3 * triangles[t + 1]!, 3 * triangles[t + 2]!];
@@ -276,8 +278,9 @@ function press(positions: Float32Array, triangles: Uint32Array, { front, side, b
   }
   const read = (view: View | null, u: number, v: number): number => {
     if (!view?.relief) return 0;
-    const x = Math.min(view.w - 1, Math.max(0, Math.round(u * view.w - 0.5))), y = Math.min(view.h - 1, Math.max(0, Math.round(v * view.h - 0.5)));
-    return view.relief[y * view.w + x]!;
+    const { data, w, h } = view.relief, x = Math.min(w - 1.001, Math.max(0, u * (w - 1))), y = Math.min(h - 1.001, Math.max(0, v * (h - 1)));
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, at = y0 * w + x0;
+    return (data[at]! * (1 - fx) + data[at + 1]! * fx) * (1 - fy) + (data[at + w]! * (1 - fx) + data[at + w + 1]! * fx) * fy;
   };
   for (let p = 0; p < positions.length; p += 3) {
     const long = Math.hypot(normals[p]!, normals[p + 1]!, normals[p + 2]!) || 1;
@@ -286,7 +289,7 @@ function press(positions: Float32Array, triangles: Uint32Array, { front, side, b
     const u = (x + width / 2) / width, along = flip ? (depth - y) / depth : y / depth;
     // (the side picture shows the flank it was taken from; the other flank takes its own picture, or the side's, mirrored)
     const seen = (flip ? n[0]! < 0 : n[0]! > 0) || !other ? read(side, along, v) : read(other, 1 - along, v);
-    const by = detail * 0.25 * height * (
+    const by = deep * (
       Math.max(0, -n[1]!) ** 2 * read(front, u, v) + Math.max(0, n[1]!) ** 2 * read(back, 1 - u, v) + n[0]! ** 2 * seen +
       Math.max(0, n[2]!) ** 2 * read(top, u, 1 - y / depth) + Math.max(0, -n[2]!) ** 2 * read(bottom, u, y / depth));
     for (let k = 0; k < 3; k++) positions[p + k]! += n[k]! * by;

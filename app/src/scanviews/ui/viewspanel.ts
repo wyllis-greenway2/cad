@@ -13,7 +13,7 @@ const NAMES: Record<Which, string> = { front: "Front", side: "Side", back: "Back
 export interface Slot { picture: HTMLCanvasElement; box: [number, number, number, number] | null; mask: Uint8Array | null; tolerance: number }
 export interface ViewsSays {
   choose(which: Which): void; remove(which: Which): void; tolerance(which: Which, value: number): void;
-  /** the height, as typed */ height(text: string): void; round(value: number): void; detail(value: number): void; flip(on: boolean): void;
+  /** the height, as typed */ height(text: string): void; round(value: number): void; knob(which: "deep" | "fine" | "boost" | "smooth" | "carved", value: number): void; flip(on: boolean): void;
   /** setting up: a picture is chosen to be worked on; "Make 3D", and back again */ pick(which: Which): void; make(): void; setup(): void;
   /** degrees, clockwise */ turn(which: Which, deg: number): void; reset(which: Which): void;
   add(): void; close(): void;
@@ -109,37 +109,46 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
     textButton("Start over", { click: () => { if (chosen) say.reset(chosen); } }),
   );
   own.append(hint, straightRow.el, row);
-  const makeIt = textButton("Make 3D", { click: () => say.make() }), setUp = textButton("Set up pictures", { click: () => say.setup() });
+  const setUp = textButton("Set up pictures", { click: () => say.setup() });
   const height = numberInput({ onInput: () => {}, onEnter: () => say.height(height.value), onEscape: () => {} });
   height.addEventListener("change", () => say.height(height.value));
   const heightRow = panelRow(t("Height"), height, unitName("mm"));
-  const slider = (label: string, done: (v: number) => void) => {
+  const slider = (label: string, min: number, max: number, step: number, done: (v: number) => void, words = (v: string): string => `${v}%`) => {
     const input = document.createElement("input");
-    input.type = "range"; input.min = "0"; input.max = "100"; input.step = "5";
+    input.type = "range"; input.min = String(min); input.max = String(max); input.step = String(step);
     const row = panelRow(t(label), input, " ");
-    row.unit.style.width = "38px";
-    input.addEventListener("input", () => { row.unit.textContent = `${input.value}%`; });
+    row.unit.style.cssText += ";width:8ch;flex:none;white-space:nowrap";
+    input.addEventListener("input", () => { row.unit.textContent = words(input.value); });
     input.addEventListener("change", () => done(Number(input.value)));
-    return { el: row.el, set: (v: number): void => { input.value = String(v); row.unit.textContent = `${v}%`; } };
+    return { el: row.el, set: (v: number, text?: string): void => { input.value = String(v); row.unit.textContent = text ?? words(input.value); } };
   };
-  const round = slider("Rounding", (v) => say.round(v)), detail = slider("Surface detail", (v) => say.detail(v));
+  const round = slider("Rounding", 0, 100, 5, (v) => say.round(v));
+  // (Impression's knobs, by its names and over its ranges)
+  const deep = slider("Depth", 0, 60, 1, (v) => say.knob("deep", v), (v) => `${v} ${unitName("mm")}`);
+  const deeper = slider("Detail depth", 50, 300, 10, (v) => say.knob("boost", v / 100));
+  const fineness = slider("Fine detail", 0, 200, 10, (v) => say.knob("fine", v / 100));
+  const smooth = slider("Smooth all", 0, 100, 5, (v) => say.knob("smooth", v / 100));
+  const lines = slider("Carved lines", 0, 200, 10, (v) => say.knob("carved", v / 100));
+  const knobs = [round, deep, deeper, fineness, smooth, lines];
   const flip = document.createElement("input");
   flip.type = "checkbox";
   flip.addEventListener("change", () => say.flip(flip.checked));
   const flipRow = panelRow(t("Side picture: front on the right"), flip);
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Done", click: () => say.add() });
   const add = buttons.lastElementChild as HTMLElement;
-  card.append(panelTitle(t("Views to 3D model")), note, help, own, makeIt, setUp, grid, flipRow.el, heightRow.el, round.el, detail.el, buttons);
+  // (the last button says what it will do: while the pictures are set up it makes the model, afterwards it adds it)
+  let making = false;
+  add.addEventListener("click", (e) => { if (making) { e.stopImmediatePropagation(); say.make(); } }, true);
+  card.append(panelTitle(t("Views to 3D model")), note, help, own, setUp, grid, flipRow.el, heightRow.el, ...knobs.map((k) => k.el), buttons);
   return {
     open(): void { armed(); card.style.display = "block"; },
     close(): void { card.style.display = "none"; },
-    show(slots: Record<Which, Slot | null>, typed: { height: string; round: number; detail: number; flip: boolean }, words: string | null, made: boolean, stage: Stage): void {
+    show(slots: Record<Which, Slot | null>, typed: { height: string; round: number; deep: number; deepText: string; boost: number; fine: number; smooth: number; carved: number; flip: boolean }, words: string | null, made: boolean, stage: Stage): void {
       chosen = stage.chosen; turned = stage.turn;
       own.style.display = stage.setup && chosen ? "flex" : "none";
       const fine = turned - quarters();
       if (document.activeElement !== straight) { straight.value = String(fine); straightRow.unit.textContent = `${Math.round(fine * 2) / 2}°`; }
-      round.el.style.display = detail.el.style.display = stage.setup ? "none" : "";
-      makeIt.style.display = stage.setup && stage.can ? "" : "none";
+      for (const k of knobs) k.el.style.display = stage.setup ? "none" : "";
       setUp.style.display = !stage.setup && Object.values(slots).some(Boolean) ? "" : "none";
       // (one height for the object in all the upright views: the widest of them sets it)
       const tall = Math.min(FOOT - TOP, ...(["front", "side", "back", "other"] as const).flatMap((w) => { const b = slots[w]?.box; return b ? [((W - 6) * b[3]) / b[2]] : []; }));
@@ -153,9 +162,12 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
       }
       if (document.activeElement !== height) height.value = typed.height;
       heightRow.unit.textContent = unitName("mm");
-      round.set(typed.round); detail.set(typed.detail); flip.checked = typed.flip;
+      round.set(typed.round); deep.set(typed.deep, typed.deepText); flip.checked = typed.flip;
+      deeper.set(Math.round(typed.boost * 100)); fineness.set(Math.round(typed.fine * 100)); smooth.set(Math.round(typed.smooth * 100)); lines.set(Math.round(typed.carved * 100));
       setNote(note, words);
-      add.style.display = made ? "" : "none";
+      making = stage.setup;
+      add.textContent = t(making ? "Make 3D" : "Done");
+      add.style.display = (making ? stage.can : made) ? "" : "none";
     },
   };
 }

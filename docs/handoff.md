@@ -13336,3 +13336,14 @@ Scan screens, the overnight plan (the owner: "Yes, run checks", for targeted bro
 - Checks run: typecheck, check_docs, check_i18n, check_words, and browser scripts for these screens only. `npm test` / `npm run check` not run; no unit tests written. check_layers reports two problems in files these changes did not touch (`shared/memory.ts`, `ui/sculptbar.ts`).
 - Pinned in the roadmap: the browser's copy of a project (localStorage) overflows after repeated edits of a big scan or mesh.
 - Not tried: Full Model; a real photo of a real object in Cross Impression (only the owner's two sphinx pictures); crop/turn on back, top, bottom and other-side pictures; the dark theme; a touch screen.
+
+## Handoff 3612 — 2026-12-31
+
+Cross Impression after the owner's first try (`in_4082`).
+
+- Why "it keeps showing my two images": reading the pictures was labelled "Making the model" and ended with them still standing; reopening the tool then built at once. Now the label is "Reading the pictures", "Make 3D" is the footer button, and opening from the menu always waits for it.
+- The lost headdress and the gouges came from the depth shaping: two depth limits together removed parts the outlines showed. Each may now reach only a share into the outlines (`INTO`, `NARROWEST` in `scanviews/compiler/solid.ts`, set by eye on the sphinx only).
+- Detail is Impression's own, with its knobs and sharpened reading. Brush, line editing, filters, Mesh detail: not yet.
+- The added model no longer shows through the standing pictures (`ui/view.ts`, `trial.hold()`; shared with Impression).
+- Checked in the browser with the owner's pictures and settings, and Impression's add, reopen, update and undo again. Not run: `npm test`, `npm run check`.
+- Still weak: the face is soft, the back is guessed without a back picture, the plinth's words are faint; other objects untried.

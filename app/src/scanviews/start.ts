@@ -1,5 +1,5 @@
 // The wiring of Views to 3D model (`dec_scan_views`): the one thing the app calls. It may use every layer, as `main.ts` does.
-import { typedLength, lengthTypedText } from "../shared/units.ts";
+import { typedLength, lengthTypedText, unitName } from "../shared/units.ts";
 import { t } from "../shared/i18n.ts";
 import { webFiles } from "../platform/web-files.ts";
 import { readPhoto, type Photo } from "../platform/photo.ts";
@@ -9,7 +9,7 @@ import { putScan } from "../interaction/scanstep.ts";
 import { packScan, unpackScan, bytesOfDataUrl, newScanId } from "../compiler/scansaved.ts";
 import { keepScan, thumbOf } from "../platform/scan-shelf.ts";
 import { stlBytes } from "../compiler/stl.ts";
-import { objectIn, nearOf, reliefOf, type Shape, type Pixels } from "./compiler/cut.ts";
+import { objectIn, nearOf, finerOf, type Shape, type Pixels, type Heights, type Pressed } from "./compiler/cut.ts";
 import type { Job, Made, View } from "./compiler/solid.ts";
 import type { Reply } from "./worker.ts";
 import { WHOLE, turnedSize, turnedDepth, within, standOf, placeOn, onStand, type Crop, type Stand } from "./compiler/setup.ts";
@@ -25,24 +25,31 @@ export interface ScanViewsHost {
   /** where on the page a point of the world is */ project(p: [number, number, number]): [number, number];
   /** the line of sight under a place on the page */ ray(x: number, y: number): { o: readonly [number, number, number]; d: readonly [number, number, number] };
   wait(label: string): () => void;
-  /** the depth model's reading of a whole picture (`main.ts` lends Scan to Impression's); null: it could not run */
+  /** the surface Impression would make of this object of a picture, with its knobs (`main.ts` lends it) */
+  impress(picture: Pixels, shape: Shape, depth: Depth, knobs: Knobs): Heights;
+  /** the depth model's reading of a whole picture, sharpened (`main.ts` lends Scan to Impression's); null: it could not run */
   depth(picture: Pixels): Promise<{ data: Float32Array; w: number; h: number } | null>;
 }
 
 type Depth = { data: Float32Array; w: number; h: number };
+/** Impression's knobs: how much fine detail of the picture's light, how many times as deep the relief within each area, how much all is
+ *  smoothed, how deep the thin dark lines are cut. */
+export interface Knobs { fine: number; boost: number; smooth: number; carved: number }
 interface Held {
   photo: Photo; tolerance: number; shape: Shape | null;
   /** how the person set it up: turned (degrees, clockwise), what is kept of it, and the picture as turned */ turn: number; crop: Crop; shown: Photo;
   /** the depth model's reading of the whole picture; undefined: not read yet; null: could not be */ depth?: Depth | null;
-  /** what is made of the shape and the reading, until either changes */ surface?: { near: Float32Array; relief: Float32Array } | null;
+  /** what is made of the shape and the reading, until either changes, or a knob */ surface?: { near: Float32Array; knobs: string; relief: Pressed } | null;
 }
 /** The scan as its step keeps it (`dec_scan_reopen`). The depth is not kept: it is read again. */
-interface Saved { v: 1; method: "views"; id?: string; views: Partial<Record<Which, { photo: string; tolerance: number; turn?: number; crop?: Crop }>>; set: { height: number; round: number; detail: number; flip: boolean } }
+interface Saved { v: 1; method: "views"; id?: string; views: Partial<Record<Which, { photo: string; tolerance: number; turn?: number; crop?: Crop }>>; set: Settings }
+interface Settings extends Knobs { height: number; round: number; /** how deep the surface detail stands, mm */ deep: number; flip: boolean }
+const USUAL: Settings = { height: 200, round: 60, flip: false, deep: 20, fine: 0, boost: 1, smooth: 0.1, carved: 0 };
 
 export function createScanViews(host: ScanViewsHost): { open(): void; close(): void; edit(stepId: string): Promise<void>; again(scan: string): Promise<void>; drop(file: File): void; frame(): void; box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
   let active = false;
   const held: Record<Which, Held | null> = { front: null, side: null, back: null, other: null, top: null, bottom: null };
-  const set = { height: 200, round: 60, detail: 40, flip: false };
+  const set: Settings = { ...USUAL };
   let part: (TrialPart & { made: Made }) | null = null, trouble: string | null = null;
   /** the step opened again, what was there before it, and whether anything has been changed since */
   let redoing: string | null = null, parked: { held: typeof held; set: typeof set } | null = null, changed = false;
@@ -62,7 +69,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     choose: (which) => void webFiles.pick("image/*").then((file) => (file ? take(which, file.bytes) : undefined)),
     remove: (which) => { held[which] = null; changed = true; if (chosen === which) chosen = WHICH.find((w) => held[w]) ?? null; if (!held.front || !held.side) setup = true; build(); look(); },
     pick: (which) => { if (!held[which]) return; const enter = !setup || chosen !== which; setup = true; chosen = which; show(); if (enter) look(); },
-    make: () => { setup = false; chosen = null; build(); if (part) frame(); },
+    make: () => { setup = false; chosen = null; part = null; build(); },
     setup: () => { setup = true; chosen ??= WHICH.find((w) => held[w]) ?? null; show(); look(); },
     turn: (which, deg) => { const h = held[which]; if (!h) return; h.turn = deg; h.crop = [...WHOLE]; changed = true; turn(h); build(); },
     reset: (which) => { const h = held[which]; if (!h) return; h.turn = 0; h.crop = [...WHOLE]; h.tolerance = 35; changed = true; turn(h); build(); },
@@ -78,7 +85,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
       set.height = mm; changed = true; build();
     },
     round: (value) => { set.round = value; changed = true; build(); },
-    detail: (value) => { set.detail = value; changed = true; build(); },
+    knob: (which, value) => { set[which] = value; changed = true; build(); },
     flip: (on) => { set.flip = on; changed = true; build(); },
     add: () => void add(),
     close: () => close(),
@@ -151,7 +158,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     const uncut = WHICH.find((w) => held[w] && !held[w]!.shape && held[w]!.depth !== undefined);
     if (uncut) return "No plain background was found. Try the slider under the picture.";
     if (!held.front || !held.side) return "Add a front and a side picture.";
-    if (!part) return null;
+    if (!part) return setup ? null : "Making the model";
     if (part.made.apart.back > 0.1) return "Front and back do not match. Are they straight on?";
     if (part.made.apart.side > 0.1) return "The two sides do not match. Are they straight on?";
     if (part.made.apart.ends > 0.12) return "The top or bottom does not match. Are they straight on?";
@@ -163,8 +170,9 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     const note = words();
     // (no Done while the model is being made: it would add what the window no longer shows)
     const stage = { setup, chosen, turn: (chosen && held[chosen]?.turn) || 0, can: !!held.front?.shape && !!held.side?.shape };
-    panel.show(Object.fromEntries(WHICH.map((w) => [w, slot(held[w])])) as Record<Which, Slot | null>, { ...set, height: lengthTypedText(set.height) }, note && t(note), !setup && !!part && !done, stage);
-    host.show(setup ? standing() : part);
+    panel.show(Object.fromEntries(WHICH.map((w) => [w, slot(held[w])])) as Record<Which, Slot | null>, { ...set, height: lengthTypedText(set.height), deepText: `${lengthTypedText(set.deep)} ${unitName("mm")}` }, note && t(note), !setup && !!part && !done, stage);
+    // (the pictures stay standing until there is a model to show)
+    host.show(setup || !part ? standing() : part);
     const h = setup && chosen ? held[chosen] : null;
     if (!h) return box.hide();
     const stand = standFor(chosen!);
@@ -172,7 +180,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   }
   const busy = (on: boolean): void => {
     if (!on) { done?.(); done = null; }
-    else done ??= host.wait("Making the model");
+    else done ??= host.wait(setup ? "Reading the pictures" : "Making the model");
   };
 
   async function take(which: Which, bytes: Uint8Array): Promise<void> {
@@ -190,8 +198,10 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   function surfaceOf(h: Held): NonNullable<Held["surface"]> | null {
     const { shown, shape, depth } = h;
     if (!shape || !depth) return null;
-    const near = nearOf(shape, shown.w, shown.h, turnedDepth(depth, h.turn));
-    return (h.surface ??= { near, relief: reliefOf(shape, { data: near, w: shape.box[2], h: shape.box[3] }) });
+    const { fine, boost, smooth, carved } = set, knobs = JSON.stringify([fine, boost, smooth, carved]);
+    if (h.surface?.knobs === knobs) return h.surface;
+    const seen = turnedDepth(depth, h.turn);
+    return (h.surface = { near: h.surface?.near ?? nearOf(shape, shown.w, shown.h, seen), knobs, relief: finerOf(host.impress(shown, shape, seen, { fine, boost, smooth, carved })) });
   }
 
   /** The solid made again from what there is now. */
@@ -217,7 +227,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
 
   function send(mine: number): void {
     const view = (h: Held | null): View | null => (h?.shape ? { mask: h.shape.mask, w: h.shape.box[2], h: h.shape.box[3], relief: surfaceOf(h)?.relief ?? null, near: surfaceOf(h)?.near ?? null } : null);
-    const ask: Job = { front: view(held.front)!, side: view(held.side)!, back: view(held.back), other: view(held.other), top: view(held.top), bottom: view(held.bottom), height: set.height, flip: set.flip, round: set.round / 100, detail: set.detail / 100 };
+    const ask: Job = { front: view(held.front)!, side: view(held.side)!, back: view(held.back), other: view(held.other), top: view(held.top), bottom: view(held.bottom), height: set.height, flip: set.flip, round: set.round / 100, deep: set.deep };
     const failed = (why: unknown): void => { console.warn("Views to 3D model:", why); part = null; trouble = "The model could not be made."; busy(false); show(); }; // i18n:ok only logged
     worker?.terminate();
     worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
@@ -300,13 +310,14 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     active = true; panel.open();
     if (!whole) { trouble = "This scan cannot be opened."; return show(); }
     parked = { held: { ...held }, set: { ...set } };
-    Object.assign(held, back); Object.assign(set, saved!.set);
+    Object.assign(held, back); Object.assign(set, USUAL, saved!.set);
     redoing = stepId; scanId = saved!.id ?? null; changed = false; part = null; setup = false; chosen = null;
     build();
   }
 
   return {
-    open(): void { close(); active = true; panel.open(); setup = !(held.front && held.side); chosen = setup ? WHICH.find((w) => held[w]) ?? null : null; build(); frame(); },
+    // (opened from the menu, the pictures stand to be set up: no model is made until "Make 3D")
+    open(): void { close(); active = true; panel.open(); setup = true; chosen = WHICH.find((w) => held[w]) ?? null; part = null; build(); frame(); },
     close,
     edit,
     again: (scan) => reopen(scan, null),

@@ -61,6 +61,10 @@ export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: 
       mesh = new THREE.Mesh(g, material);
       group.add(mesh);
     },
+    /** Before each frame: what the app has shown again meanwhile is put out of sight again. */
+    hold(): void {
+      if (shown) for (const o of others()) if (o.visible) { o.visible = false; if (!putAway.includes(o)) putAway.push(o); }
+    },
     /** The quality has changed: the clear coat follows it, as the model's own material does when it is built again. */
     refresh(): void {
       const material = mesh?.material as THREE.MeshPhysicalMaterial | undefined;

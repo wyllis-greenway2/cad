@@ -137,7 +137,9 @@ import { createScanViews } from "./scanviews/start.ts";
 import { createDepthFrame } from "./scan3d/platform/depthframe.ts";
 import { scanMethod } from "./compiler/scansaved.ts";
 import { listScans, dropScan } from "./platform/scan-shelf.ts";
-import { inputOf } from "./scan3d/compiler/depth.ts";
+import { readSharp } from "./scan3d/compiler/depth.ts";
+import { reliefOf as impressionRelief } from "./scan3d/compiler/relief.ts";
+import { NO_FILTERS } from "./scan3d/compiler/filters.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { doctorData, REPAIR_ID, repairTarget } from "./interaction/doctormesh.ts";
 import { deflateSync, inflateSync } from "fflate";
@@ -1021,7 +1023,12 @@ const scanViews = createScanViews({
   project: (p) => { const r = host.getBoundingClientRect(), q = projector(state.cam, view.size().w, view.size().h).project(p); return [q[0] + r.left, q[1] + r.top]; },
   ray: (x, y) => { const r = host.getBoundingClientRect(); return projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top); },
   wait: (label) => spinner.begin(label, { delayMs: 0 }),
-  depth: (picture) => viewsDepth.read(inputOf(picture, [0, 0, picture.w, picture.h], 770)),
+  depth: (picture) => readSharp((input) => viewsDepth.read(input), picture, 770),
+  impress: (picture, { box, mask }, depth, { fine, boost, smooth, carved }) => {
+    const [bx, by, bw, bh] = box, data = new Float32Array(bw * bh); // (Impression takes the reading of the object's box)
+    for (let y = 0; y < bh; y++) data.set(depth.data.subarray((by + y) * depth.w + bx, (by + y) * depth.w + bx + bw), y * bw);
+    return impressionRelief(picture, { box, mask }, 400, smooth, { data, w: bw, h: bh }, fine, boost, NO_FILTERS, carved);
+  },
 });
 // Video to 3D model: the camera page and what it brings in, all of it in `scanvideo/` (`dec_scan_fresh_link`)
 const scanVideo = createScanVideo({

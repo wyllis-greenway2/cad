@@ -117,6 +117,9 @@ export function objectIn(picture: Pixels, depth: { data: Float32Array; w: number
 export function nearOf({ box: [bx, by, bw, bh], mask }: Shape, w: number, h: number, depth: { data: Float32Array; w: number; h: number }): Float32Array {
   const at = reader(depth, w, h), out = new Float32Array(bw * bh);
   for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) out[y * bw + x] = at(bx + x, by + y);
+  // (smoothed within the object: this says only the broad shape, and a groove must not dig into the solid)
+  const r = Math.max(1, Math.round(bh / 60)), weight = blur(Float32Array.from(mask), bw, bh, r), sum = blur(out.map((v, i) => (mask[i] ? v : 0)), bw, bh, r);
+  for (let i = 0; i < out.length; i++) if (mask[i]) out[i] = sum[i]! / Math.max(1e-6, weight[i]!);
   const inside = out.filter((_, i) => mask[i]).sort();
   const low = inside[Math.floor(inside.length * 0.01)] ?? 0, span = Math.max(1e-6, (inside[Math.floor(inside.length * 0.99)] ?? 1) - low);
   return out.map((v, i) => (mask[i] ? Math.min(1, Math.max(0, (v - low) / span)) : 0));
@@ -136,19 +139,17 @@ function blur(a: Float32Array, w: number, h: number, r: number): Float32Array {
   return pass(pass(a, h, w, 1, w), w, h, w, 1);
 }
 
-/** What of a depth reading of the object's box is finer than its broad shape, positive towards the viewer, as shares of the object's height
- *  (the depth model's numbers are no measure of distance, only of what stands out). Faded out at the outline. */
-export function reliefOf({ box: [, , w, h], mask }: Shape, depth: { data: Float32Array; w: number; h: number }): Float32Array {
-  const at = new Float32Array(w * h);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const u = Math.min(depth.w - 1, Math.max(0, ((x + 0.5) * depth.w) / w - 0.5)), v = Math.min(depth.h - 1, Math.max(0, ((y + 0.5) * depth.h) / h - 0.5));
-    const x0 = Math.floor(u), y0 = Math.floor(v), x1 = Math.min(depth.w - 1, x0 + 1), y1 = Math.min(depth.h - 1, y0 + 1), fx = u - x0, fy = v - y0, d = depth.data;
-    at[y * w + x] = (d[y0 * depth.w + x0]! * (1 - fx) + d[y0 * depth.w + x1]! * fx) * (1 - fy) + (d[y1 * depth.w + x0]! * (1 - fx) + d[y1 * depth.w + x1]! * fx) * fy;
-  }
-  const inside = at.filter((_, i) => mask[i]).sort();
-  const span = Math.max(1e-6, (inside[Math.floor(inside.length * 0.98)] ?? 1) - (inside[Math.floor(inside.length * 0.02)] ?? 0));
-  const r = Math.max(2, Math.round(h / 40));
-  const weight = blur(Float32Array.from(mask), w, h, r), sum = blur(at.map((v, i) => (mask[i] ? v / span : 0)), w, h, r);
-  // (the share of object round about tells how near the outline a pixel is: at the outline it is about half)
-  return at.map((v, i) => (mask[i] ? Math.min(0.08, Math.max(-0.08, v / span - sum[i]! / Math.max(1e-6, weight[i]!))) * Math.min(1, Math.max(0, weight[i]! * 2 - 1)) : 0));
+/** A surface as Impression makes it for a view's object (`main.ts` lends it): heights on a grid of `nx` by `ny` cells, 1 the depth asked
+ *  for, and which corners are object. */
+export interface Heights { nx: number; ny: number; height: Float32Array; inside: Uint8Array }
+/** What is pressed onto the solid: `w` by `h` points over the object's box. */
+export interface Pressed { data: Float32Array; w: number; h: number }
+
+/** The part of those heights finer than the broad shape, positive towards the viewer (the broad shape is the other views' to say). Faded out
+ *  at the outline. */
+export function finerOf({ nx, ny, height, inside }: Heights): Pressed {
+  const w = nx + 1, h = ny + 1, r = Math.max(2, Math.round(h / 20));
+  const weight = blur(Float32Array.from(inside), w, h, r), sum = blur(height.map((v, i) => (inside[i] ? v : 0)), w, h, r);
+  // (the share of object round about tells how near the outline a point is: at the outline it is about half)
+  return { w, h, data: height.map((v, i) => (inside[i] ? Math.min(0.25, Math.max(-0.25, v - sum[i]! / Math.max(1e-6, weight[i]!))) * Math.min(1, Math.max(0, weight[i]! * 2 - 1)) : 0)) };
 }
