@@ -99,12 +99,24 @@ export function createPaint(host: PaintHost) {
   setButton.style.display = "none"; setButton.style.flex = "none"; setButton.style.whiteSpace = "nowrap";
   onPress(setButton, () => { commit(); cursor(); });
   let pointer: [number, number] | null = null;
-  /** points being matched: the pairs made, the picture's point waiting for its spot, and the way of the patch */
-  let matching: { pairs: { on: Pt; hit: Hit }[]; next: Pt | null; right: V3 } | null = null;
+  /** points being matched: the pairs made; a picture's point or a spot of the body waiting for its partner; and the way of the patch */
+  let matching: { pairs: { on: Pt; hit: Hit }[]; next: Pt | null; spot: Hit | null; right: V3 } | null = null;
+  /** a number on the model being dragged */
+  let pin: { id: number; i: number } | null = null;
+  let rematch = 0; // (dragged points are fitted once a frame)
   /** a press on the model while matching: a spot if let go where it was, else the view turned */
   let mark: { id: number; x: number; y: number } | null = null;
   const matcher = createMatcher(document.body, {
-    picked: (on) => { if (matching) { matching.next = on; matcher.update(matching.pairs.map((p) => p.on), on); } },
+    picked: (on) => {
+      if (!matching) return;
+      if (matching.spot) { matching.pairs.push({ on, hit: matching.spot }); matching.spot = null; } else matching.next = on;
+      matched();
+    },
+    moved: (i, on) => {
+      if (!matching) return;
+      const pair = matching.pairs[i];
+      if (pair) { pair.on = on; matchedSoon(); } else matching.next = on;
+    },
     set: () => { commit(); cursor(); },
     back: () => unmatch(),
     cancel: () => discard(),
@@ -115,7 +127,7 @@ export function createPaint(host: PaintHost) {
     if (!job || !stamp) return;
     commit(); untry();
     palette.raise(false);
-    matching = { pairs: [], next: null, right: across() };
+    matching = { pairs: [], next: null, spot: null, right: across() };
     matcher.open(stamp);
     host.wire(null, 0);
     host.stale();
@@ -128,6 +140,11 @@ export function createPaint(host: PaintHost) {
   onPress(photoButton, () => { hidden = !hidden; photoButton.textContent = t(hidden ? "Show photo" : "Hide photo"); again(); });
   /** how strongly a sticker is shown before it is set, out of its own opacity */
   const faint = (): number => (hidden || peeking ? 0.08 : palette.choice.placing);
+  /** The paint faded as far as it is now to be: nearly gone while the wheel is held down, part way to see the shape. */
+  function fadeNow(): void {
+    const fade = !job ? 0 : peeking ? 0.92 : palette.choice.see ? 0.6 : 0;
+    if (job && fade !== ghosted) { ghosted = fade; host.ghost(fade, BASE); host.redraw(); }
+  }
   /** What is not yet set is drawn afresh. */
   function again(): void { if (live) render(live); cursor(); }
   let tried: Kept = new Map(); // (the dots a sticker not yet put down is shown on: put back before anything else is done)
@@ -476,7 +493,7 @@ export function createPaint(host: PaintHost) {
     if (!job || !matching || !stamp) return;
     if (live) { shown(restore(job.tex, live.kept)); live = null; host.wire(null, 0); }
     const { pairs, right } = matching, c = palette.choice;
-    matcher.update(pairs.map((p) => p.on), matching.next);
+    matcher.update(pairs.map((p) => p.on), matching.next, !!matching.spot);
     spots();
     setButton.style.display = "none";
     host.stale();
@@ -506,18 +523,31 @@ export function createPaint(host: PaintHost) {
     setButton.style.display = "inline-flex";
     render(live);
   }
+  const matchedSoon = (): void => { rematch ||= requestAnimationFrame(() => { rematch = 0; matched(); }); };
+  /** The body's spots of the numbers, on the view: the pairs', and one still waiting. */
+  function onView(): [number, number][] {
+    if (!matching) return [];
+    const view = projector(host.camera(), host.size().w, host.size().h);
+    return [...matching.pairs.map((p) => p.hit), ...(matching.spot ? [matching.spot] : [])].map((hit) => { const at = view.project(hit.at); return [at[0], at[1]]; });
+  }
   function spots(): void {
     if (!matching) return;
-    const view = projector(host.camera(), host.size().w, host.size().h), o = host.origin();
-    matcher.spots(matching.pairs.map((p) => { const at = view.project(p.hit.at); return [at[0] + o[0], at[1] + o[1]]; }));
+    const o = host.origin();
+    matcher.spots(onView().map(([x, y]) => [x + o[0], y + o[1]]), !!matching.spot);
+  }
+  /** A press on the body while matching, let go where it was: a spot, paired with the picture's waiting point if there is one. */
+  function spotAt(hit: Hit): void {
+    const m = matching!;
+    if (m.next) { m.pairs.push({ on: m.next, hit }); m.next = null; } else m.spot = hit;
+    matched();
   }
   function unmatch(): void {
     if (!matching) return;
-    if (matching.next) matching.next = null; else matching.pairs.pop();
+    if (matching.next || matching.spot) matching.next = matching.spot = null; else matching.pairs.pop();
     matched();
   }
   function endMatching(): void {
-    matching = null; mark = null;
+    matching = null; mark = null; pin = null;
     matcher.close();
   }
 
@@ -681,15 +711,30 @@ export function createPaint(host: PaintHost) {
       press = null;
       return false;
     }
-    // (the wheel pressed down hides the sticker not yet set, and the view still has it, to move by)
+    // (the wheel pressed down all but takes the paint away, a sticker not yet set too, and the view still has it, to move by)
     const peek = raw.kind === "down" && raw.button === 1 ? true : raw.kind === "up" || raw.kind === "cancel" ? false : peeking;
-    if (peek !== peeking) { peeking = peek; again(); }
-    if (matching && raw.kind === "down" && raw.button === 0) { mark = { id: raw.id, x: raw.x, y: raw.y }; return false; } // (the view has the press too: a drag turns it)
+    if (peek !== peeking) { peeking = peek; again(); fadeNow(); }
+    if (matching && raw.kind === "down" && raw.button === 0) {
+      const i = onView().findIndex(([x, y]) => Math.hypot(x - raw.x, y - raw.y) < 14);
+      if (i >= 0) { pin = { id: raw.id, i }; return true; }
+      mark = { id: raw.id, x: raw.x, y: raw.y }; // (the view has the press too: a drag turns it)
+      return false;
+    }
+    if (matching && pin?.id === raw.id && raw.kind !== "down") {
+      if (raw.kind !== "move") { pin = null; return true; }
+      const hit = rayAt(raw.x, raw.y);
+      if (hit) {
+        const pair = matching.pairs[pin.i];
+        if (pair) pair.hit = hit; else matching.spot = hit;
+        spots(); // (the number goes with the pointer; the sticker follows at the next frame)
+        if (pair) matchedSoon();
+      }
+      return true;
+    }
     if (matching && raw.kind === "up" && mark?.id === raw.id) {
       const still = Math.hypot(raw.x - mark.x, raw.y - mark.y) <= 5, hit = still ? rayAt(raw.x, raw.y) : null;
       mark = null;
-      if (hit && matching.next) { matching.pairs.push({ on: matching.next, hit }); matching.next = null; matched(); }
-      else if (hit) host.say("Paint: first click the feature on the picture"); // i18n:ok experimental paint tool
+      if (hit) spotAt(hit);
       return false;
     }
     if (raw.kind === "down") {
@@ -762,7 +807,7 @@ export function createPaint(host: PaintHost) {
     draft: () => made(),
     changed: () => !!job?.done.length || !!live,
     step,
-    canStep: () => ({ undo: !!job?.done.length || !!live || !!matching?.pairs.length || !!matching?.next, redo: !!job?.undone.length }),
+    canStep: () => ({ undo: !!job?.done.length || !!live || !!matching?.pairs.length || !!matching?.next || !!matching?.spot, redo: !!job?.undone.length }),
     busy: () => !!stroke || !!drag,
     input,
   };
@@ -775,8 +820,7 @@ export function createPaint(host: PaintHost) {
     /** each frame: the view turned or zoomed, and the circle keeps its size on the screen */
     sync(): void {
       if (job && host.camera() !== seen) { seen = host.camera(); cursor(); net(); spots(); }
-      const fade = job && palette.choice.see ? 0.6 : 0;
-      if (job && fade !== ghosted) { ghosted = fade; host.ghost(fade, BASE); host.redraw(); }
+      fadeNow();
       coats();
     },
   };

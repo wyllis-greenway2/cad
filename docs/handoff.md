@@ -13185,3 +13185,7 @@ The lighter copy drawn while the view moves is now made by meshoptimizer (`in_40
 ## Handoff 3577 — 2026-12-30
 
 `in_4046`: whether scans keep their own list, and four looks for the start cards (`q_scan_unified`); waiting for the owner's choice. The app is unchanged.
+
+## Handoff 3578 — 2026-12-31
+
+`in_4047`: matched pairs are made from either side first; pins drag on the card and on the body; the wheel held down fades all the paint (it faded only a sticker not yet set before). **Not run: typecheck and read checks only.**

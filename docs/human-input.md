@@ -17454,3 +17454,8 @@ To "Should I try the better simplification method?" (meshoptimizer, a new depend
 
 ## in_4046 — 2026-12-30 — question
 > Do you think we should have a history for recent scans for you to go back into flow and pickup where you left off? or should it be strictly tied to the part file itself? so only a history for that particular part file? I am inclined to think of scan flows as their own thing you can go into any one and add parts from then to whatever file you have open. Can we try better visuals for the different flows? I am not sure exactly what I want, can you just try a few different examples and I will choose one?
+
+## in_4047 — 2026-12-31 — directive
+Pairs in either order; pins can be dragged; the wheel pressed down makes the paint all but transparent.
+
+> Okay that is a lot better, but first I think we should make it so that you can either click on the model first or the picture or vise versa, it just makes pairs either way. Also I think we need to make it so that you can fine tune drag the position of already placed pins on the image or the model. Also I thought we were going to make it so that the texture skin gets almost entirely transparent on scroll wheel click?
