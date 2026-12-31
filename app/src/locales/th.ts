@@ -7503,6 +7503,7 @@ export const TH: Record<string, string> = {
   "Edit this scan": "แก้ไขการสแกนนี้",
   "The panel was updated": "อัปเดตแผงแล้ว",
   "The model was updated": "อัปเดตโมเดลแล้ว",
+  "Reading the pictures": "กำลังอ่านรูป",
   "Your scans": "สแกนของคุณ",
   "Remove for good?": "ลบถาวรหรือไม่",
   "Drag the corners to keep only the object.": "ลากมุมให้เหลือเฉพาะวัตถุ",

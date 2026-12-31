@@ -7503,6 +7503,7 @@ export const PL: Record<string, string> = {
   "Edit this scan": "Edytuj ten skan",
   "The panel was updated": "Panel został zaktualizowany",
   "The model was updated": "Model został zaktualizowany",
+  "Reading the pictures": "Odczytywanie zdjęć",
   "Your scans": "Twoje skany",
   "Remove for good?": "Usunąć na zawsze?",
   "Drag the corners to keep only the object.": "Przeciągnij rogi, aby zostawić tylko przedmiot.",

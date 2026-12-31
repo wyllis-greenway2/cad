@@ -7503,6 +7503,7 @@ export const ID: Record<string, string> = {
   "Edit this scan": "Edit pindaian ini",
   "The panel was updated": "Panel diperbarui",
   "The model was updated": "Model diperbarui",
+  "Reading the pictures": "Membaca gambar",
   "Your scans": "Pindaian Anda",
   "Remove for good?": "Hapus permanen?",
   "Drag the corners to keep only the object.": "Seret sudut agar hanya bendanya yang tersisa.",

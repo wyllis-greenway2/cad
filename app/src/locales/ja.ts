@@ -7503,6 +7503,7 @@ export const JA: Record<string, string> = {
   "Edit this scan": "このスキャンを編集",
   "The panel was updated": "パネルを更新しました",
   "The model was updated": "モデルを更新しました",
+  "Reading the pictures": "画像を読み取り中",
   "Your scans": "あなたのスキャン",
   "Remove for good?": "完全に削除しますか？",
   "Drag the corners to keep only the object.": "角をドラッグして、対象だけを残します。",

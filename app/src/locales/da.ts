@@ -7503,6 +7503,7 @@ export const DA: Record<string, string> = {
   "Edit this scan": "Rediger denne scanning",
   "The panel was updated": "Panelet blev opdateret",
   "The model was updated": "Modellen blev opdateret",
+  "Reading the pictures": "Læser billederne",
   "Your scans": "Dine scanninger",
   "Remove for good?": "Fjern for altid?",
   "Drag the corners to keep only the object.": "Træk i hjørnerne, så kun genstanden er med.",

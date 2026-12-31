@@ -7503,6 +7503,7 @@ export const HI: Record<string, string> = {
   "Edit this scan": "इस स्कैन को संपादित करें",
   "The panel was updated": "पैनल अपडेट हो गया",
   "The model was updated": "मॉडल अपडेट हो गया",
+  "Reading the pictures": "चित्र पढ़े जा रहे हैं",
   "Your scans": "आपके स्कैन",
   "Remove for good?": "हमेशा के लिए हटाएँ?",
   "Drag the corners to keep only the object.": "केवल वस्तु रखने के लिए कोने खींचें।",

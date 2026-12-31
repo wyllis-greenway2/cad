@@ -7503,6 +7503,7 @@ export const FI: Record<string, string> = {
   "Edit this scan": "Muokkaa tätä skannausta",
   "The panel was updated": "Paneeli päivitettiin",
   "The model was updated": "Malli päivitettiin",
+  "Reading the pictures": "Luetaan kuvia",
   "Your scans": "Omat skannaukset",
   "Remove for good?": "Poistetaanko pysyvästi?",
   "Drag the corners to keep only the object.": "Vedä kulmista niin, että vain esine jää.",
