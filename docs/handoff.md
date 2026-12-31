@@ -13518,3 +13518,7 @@ written or run, the back and other-side pictures never tried. Making a model tak
 
 `in_4114`: the sphinx's heights do not match by total (`prototypes/parts-model/align.py`, its README). App unchanged. Asked: whether to build
 lining-up into the setup stage (level lines across both pictures, placed by the app and draggable).
+
+## Handoff 3640 — 2026-12-31
+
+`in_4115`: headless Chromium (software drawing), the owner’s project, before and after. Done is not faster: about 3.1 to 3.5 s before, 3.4 to 4.3 s now with a large pinned area (the painting step alone about 2.2 to 2.5 s before, 1.9 to 2.4 s now; the gap fill costs about what the speed-ups save). A picture opens into the pin tool and Done paints at full strength. The gap fill closes the gaps on the headdress but **also spills onto the top of the slab behind the head and drags old brown paint into some gaps**; with it off, neither happens and the gaps stay. Tried against the spill and not kept: a size limit on the triangles (no effect), leaving edge-on faces out of `paste` (ragged headdress). `closeGaps` rewritten on flat arrays.

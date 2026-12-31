@@ -343,55 +343,67 @@ function bent(warp: Warp): (x: number, y: number) => void {
  * take the colour round them, drawn across from corner to corner. The triangles changed.
  */
 export function closeGaps(x: Texels, kept: Kept, painted: readonly number[], covers: (x: number, y: number, z: number) => boolean, most: number): number[] {
-  const { P, T, start, near } = x.skin, far = new Map<number, number>(), queue: number[] = [];
-  for (const t of painted) for (let k = 0; k < 3; k++) { const i = T[3 * t + k]!; if (!far.has(i)) { far.set(i, 0); queue.push(i); } }
+  const { P, T, start, near } = x.skin, corners = P.length / 3, far = new Float64Array(corners).fill(Infinity), queue: number[] = [];
+  for (const t of painted) for (let k = 0; k < 3; k++) { const i = T[3 * t + k]!; if (far[i] !== 0) { far[i] = 0; queue.push(i); } }
   // (a painted triangle's corner may itself be bare: the distance is counted from the triangles reached)
+  const reached: number[] = queue.slice();
   for (let q = 0; q < queue.length; q++) {
     const i = queue[q]!;
     for (let e = start[i]!; e < start[i + 1]!; e++) {
-      const j = near[e]!, to = far.get(i)! + Math.hypot(P[3 * j]! - P[3 * i]!, P[3 * j + 1]! - P[3 * i + 1]!, P[3 * j + 2]! - P[3 * i + 2]!);
-      if (to > most || to >= (far.get(j) ?? Infinity) || !covers(P[3 * j]!, P[3 * j + 1]!, P[3 * j + 2]!)) continue;
-      far.set(j, to); queue.push(j);
+      const j = near[e]!, to = far[i]! + Math.hypot(P[3 * j]! - P[3 * i]!, P[3 * j + 1]! - P[3 * i + 1]!, P[3 * j + 2]! - P[3 * i + 2]!);
+      if (to > most || to >= far[j]! || !covers(P[3 * j]!, P[3 * j + 1]!, P[3 * j + 2]!)) continue;
+      if (far[j] === Infinity) reached.push(j);
+      far[j] = to; queue.push(j);
     }
   }
   // each corner's colour, from the dot that stands on it; the bare ones are given their neighbours', ring by ring
-  const of = new Map<number, number[]>(), bare: number[] = [];
-  for (const i of far.keys()) {
-    let found: number[] | null = null;
-    for (let e = x.first[i]!; e < x.first[i + 1]! && !found; e++) {
+  const of = new Float64Array(4 * corners), has = new Uint8Array(corners);
+  let left: number[] = [];
+  for (const i of reached) {
+    for (let e = x.first[i]!; e < x.first[i + 1]! && !has[i]; e++) {
       const t = x.tris[e]!, n = x.at[2 * t + 1]!, at = 4 * (x.at[2 * t]! + (T[3 * t] === i ? 0 : T[3 * t + 1] === i ? n : per(n) - 1));
-      if (x.C[at + 3]! >= 128) found = [x.C[at]!, x.C[at + 1]!, x.C[at + 2]!, x.C[at + 3]!];
+      if (x.C[at + 3]! >= 128) { has[i] = 1; for (let k = 0; k < 4; k++) of[4 * i + k] = x.C[at + k]!; }
     }
-    if (found) of.set(i, found); else bare.push(i);
+    if (!has[i]) left.push(i);
   }
-  let left = bare;
   while (left.length) {
-    const next: [number, number[]][] = [], still: number[] = [];
+    const next: number[] = [], still: number[] = [];
     for (const i of left) {
-      const sum = [0, 0, 0, 0]; let n = 0;
-      for (let e = start[i]!; e < start[i + 1]!; e++) { const c = of.get(near[e]!); if (c) { for (let k = 0; k < 4; k++) sum[k]! += c[k]!; n++; } }
-      if (n) next.push([i, sum.map((v) => v / n)]); else still.push(i);
+      let n = 0, r = 0, g = 0, b = 0, p = 0;
+      for (let e = start[i]!; e < start[i + 1]!; e++) { const j = near[e]!; if (has[j] === 1) { r += of[4 * j]!; g += of[4 * j + 1]!; b += of[4 * j + 2]!; p += of[4 * j + 3]!; n++; } }
+      if (!n) { still.push(i); continue; }
+      of[4 * i] = r / n; of[4 * i + 1] = g / n; of[4 * i + 2] = b / n; of[4 * i + 3] = p / n;
+      next.push(i);
     }
     if (!next.length) break;
-    for (const [i, c] of next) of.set(i, c);
+    for (const i of next) has[i] = 1; // (only after the ring: each is made from what stood before it)
     left = still;
   }
-  const out: number[] = [], C = x.C;
-  for (const t of touching(x, Int32Array.from(far.keys()))) {
-    const ids = [T[3 * t]!, T[3 * t + 1]!, T[3 * t + 2]!], corner = ids.map((i) => of.get(i));
-    if (!corner.some(Boolean)) continue;
+  const out: number[] = [], C = x.C, within = new Set<number>();
+  for (const i of reached) if (covers(P[3 * i]!, P[3 * i + 1]!, P[3 * i + 2]!)) within.add(i);
+  const corner = new Float64Array(12), known = [false, false, false];
+  for (const t of touching(x, Int32Array.from(within))) {
+    const a = T[3 * t]!, b = T[3 * t + 1]!, c = T[3 * t + 2]!;
+    // (only a triangle wholly among those reached: a great flat one that merely starts here is not a gap)
+    if (!within.has(a) || !within.has(b) || !within.has(c)) continue;
+    const from = 4 * x.at[2 * t]!, end = from + 4 * per(x.at[2 * t + 1]!);
+    let at = from;
+    while (at < end && C[at + 3]! >= 128) at += 4;
+    if (at === end) continue;
+    for (let j = 0; j < 3; j++) {
+      const i = j === 0 ? a : j === 1 ? b : c;
+      known[j] = has[i] === 1;
+      for (let k = 0; k < 4; k++) corner[4 * j + k] = of[4 * i + k]!;
+    }
+    if (!known[0] && !known[1] && !known[2]) continue;
+    remember(x, kept, t);
+    out.push(t);
     const uv = lattice(x.at[2 * t + 1]!);
-    let changed = false;
-    for (let k = 0, at = 4 * x.at[2 * t]!, end = per(x.at[2 * t + 1]!); k < end; k++, at += 4) {
+    for (at = from; at < end; at += 4) {
       if (C[at + 3]! >= 128) continue;
-      const u = uv[2 * k]!, v = uv[2 * k + 1]!, w = [1 - u - v, u, v];
-      const where = [0, 1, 2].map((a) => w[0]! * P[3 * ids[0]! + a]! + w[1]! * P[3 * ids[1]! + a]! + w[2]! * P[3 * ids[2]! + a]!);
-      if (!covers(where[0]!, where[1]!, where[2]!)) continue;
-      const sum = [0, 0, 0, 0]; let share = 0;
-      for (let j = 0; j < 3; j++) if (corner[j]) { for (let a = 0; a < 4; a++) sum[a]! += w[j]! * corner[j]![a]!; share += w[j]!; }
+      const d = (at - from) / 4, u = uv[2 * d]!, v = uv[2 * d + 1]!, wa = known[0] ? 1 - u - v : 0, wb = known[1] ? u : 0, wc = known[2] ? v : 0, share = wa + wb + wc;
       if (share < 1e-6) continue;
-      if (!changed) { changed = true; remember(x, kept, t); out.push(t); }
-      for (let a = 0; a < 4; a++) C[at + a] = sum[a]! / share + 0.5;
+      for (let k = 0; k < 4; k++) C[at + k] = (wa * corner[k]! + wb * corner[4 + k]! + wc * corner[8 + k]!) / share + 0.5;
     }
   }
   return out;
