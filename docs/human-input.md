@@ -17630,3 +17630,8 @@ Told the handle's teeth were a ridge the Magic brush had been keeping, and that 
 With a screen recording of the Magic brush going over lone ugly triangles on the handle, and the saved project.
 
 > It still can be really hard to get rid of a few ugly triangles now, but they dont seem to be sharp in ridge terms. See these ones.
+
+## in_4083 — 2026-12-31 — directive
+After the Norse and Asian books.
+
+> Excellent excellent thank you! So there is a style in renaissance italy called something I cant remember, I think grottocheche? or something like that? The italian word for grotesque, but anyway, it was a style that had a lot of mythical fantastic creatures drawn in, some from imagination and old roman greek mythology. Can you see if you can find a bit more sources on that? Also caryatids, allegorical, and other figurative ornamentals.
