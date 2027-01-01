@@ -13632,3 +13632,7 @@ password; usage statistics are on by default. Asked the human whether to untick 
 
 `in_4137`: design only, nothing built. Feedback never goes through email; it goes to our server for dashboard staff (`q_server_design`,
 `dec_feedback_and_friction`). New `dec_proprietary_files`: a mark on a file that stops it being shared or attached on its own.
+
+## Handoff 3664 — 2027-01-01
+
+`in_4138` with `in_4134`: Image to sketch now makes the real sketch live over its picture, open to draw in; hand edits are kept and replacing them is asked (`dec_scan_live_sketch`). Typecheck, check_i18n, check_words, check_docs only: **none of it has been run**, nor looked at in a browser. Start there: the sketch opening and the view, drawing over the picture, the picture lying under the lines (tilted and sheet photos), the question after an edit, Done, Cancel, reopening.

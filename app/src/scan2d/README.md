@@ -4,7 +4,7 @@ A photo of something flat or carved becomes a sketch: **⋯ → Scan to Sketch**
 A trial (`dec_scan_part`, `dec_scan_line_art`, `dec_scan_area_filled`, `dec_scan_repeat`): kept in this one folder so it can be taken out.
 The folders inside are the app's layers, and `tools/check_layers.py` holds them to the same rules; only `main.ts` may import from here.
 
-The picture and its trace stand in the world view on ZX (`dec_scan_world`); the host's `show`, `lookAt`, `onWall` and `inView` in `main.ts` are for that, with its lines that hold the model while the window is up.
+The picture stands in the world view (`dec_scan_world`) and the scan's sketch is made for real over it and left open to draw in (`dec_scan_live_sketch`); the host's `show`, `lookAt`, `onPlane`, `sketch` and `inView` in `main.ts` are for that.
 
 **Your scans** (`dec_scan_reopen`): Make sketch also keeps the picture and settings in the browser; the Scan Part screen opens them again, and Make sketch then draws a new sketch.
 

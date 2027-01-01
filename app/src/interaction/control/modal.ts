@@ -1658,7 +1658,7 @@ function otherSketch(s: AppState): { id: string; plane: Ref } | null {
   return k && k.id !== (s.sketchOn?.edit?.id ?? (s.sketchOn ? s.session.sketchNow?.id : undefined)) ? k : null;
 }
 function keepTool(before: AppState, after: AppState): AppState { return before.tool && after.sketchOn?.edit && !after.tool ? { ...after, tool: { ...before.tool, plane: after.sketchOn.ref, points: [] } } : after; }
-function doSketchEdit(s: AppState, kid: string, now: number): AppState {
+export function doSketchEdit(s: AppState, kid: string, now: number): AppState {
   const sc = sceneOf(s.session);
   const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
   if (s.op || s.repeat) return say("finish or cancel what is open first");

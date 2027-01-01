@@ -120,21 +120,39 @@ function replaced(s: Session, sketch: string | null): Session {
   return run(s, { type: "deleteParts", refs });
 }
 
+/** Where a trace goes: the plane, and the way from its own numbers (a part's millimetres, line art's pixels) to places on that plane. */
+export function scanPlacing(before: Session, result: ScanResult | LineResult, mm: number, replace: string | null = null): { plane: Plane; free: boolean; chosen: Ref; k: number; to: (p: V) => V } | null {
+  // (a scan opened again stays on its sketch's plane)
+  const scene = sceneOf(before), own = replace ? Object.values(scene.parts).find((p) => p.kind === "corner" && p.sketch === replace) : undefined;
+  const chosen = (own?.kind === "corner" && own.plane) || scanPlane(scene, selection(before)), free = chosen === worldRef("XZ") && selection(before)[0] !== chosen;
+  const plane = scene.parts[chosen] as Plane | undefined;
+  const all = ("curves" in result ? result.lines.flat() : result.pieces.flatMap((p) => photoTrace.sample(p, 64))) as V[];
+  if (!plane || plane.kind !== "plane" || !all.length) return null;
+  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of all) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const k = "curves" in result ? mm / (x1 - x0 || 1) : mm / longest(all);
+  const left = free ? scanSpot(before, (x1 - x0) * k, replace) : 0, up = "curves" in result ? -1 : 1, foot = up < 0 ? y1 : y0; // (a picture's y runs down)
+  const to = free ? ([x, y]: V): V => [left + (x - x0) * k, (y - foot) * up * k] : ([x, y]: V): V => [(x - (x0 + x1) / 2) * k, (y - (y0 + y1) / 2) * up * k];
+  return { plane, free, chosen, k, to };
+}
+
+/** The sketch a made scan began: the one its first new corner is of. */
+const sketchOfNew = (done: Session, commands: readonly Command[]): string | null => {
+  const first = commands.find((c) => c.type === "addPart" && c.part.kind === "corner");
+  const part = first?.type === "addPart" ? sceneOf(done).parts[first.part.ref] : undefined;
+  return part && "sketch" in part ? part.sketch ?? null : null;
+};
+
 /** The traced drawing as a sketch, its longest length `lengthMm`, its lower left corner on the origin of ZX or beside what is there (`scanSpot`); with a plane or face selected, on that, middle at its origin.
  *  (Not its width: the trace is turned so that long sides lie level, so "across" is not what the person measured on a slanted part.) */
 export interface Kept { /** the scan, to be opened again from the sketch */ scan?: string; /** the sketch it was opened from */ replace?: string | null }
 
-export function makeScanSketch(before: Session, result: ScanResult, lengthMm: number, keep: Kept = {}): { session: Session; made: boolean } {
-  const chosen = scanPlane(sceneOf(before), selection(before)), free = chosen === worldRef("XZ") && selection(before)[0] !== chosen;
-  const x0 = free ? scanSpot(before, lengthMm, keep.replace ?? null) : 0;
+export function makeScanSketch(before: Session, result: ScanResult, lengthMm: number, keep: Kept = {}): { session: Session; made: boolean; sketch?: string | null } {
+  const placing = scanPlacing(before, result, lengthMm, keep.replace ?? null);
+  if (!placing) return { session: before, made: false };
   // (a scan begins a sketch of its own, also beside another on the same plane)
   const s: Session = { ...replaced(before, keep.replace ?? null), sketchNow: null };
-  const all = result.pieces.flatMap((p) => photoTrace.sample(p, 64)) as V[];
-  if (!all.length) return { session: before, made: false };
-  const low: V = [Math.min(...all.map((p) => p[0])), Math.min(...all.map((p) => p[1]))];
-  const high: V = [Math.max(...all.map((p) => p[0])), Math.max(...all.map((p) => p[1]))];
-  const k = lengthMm / longest(all);
-  const at = (p: V): V => (free ? [x0 + (p[0] - low[0]) * k, (p[1] - low[1]) * k] : [(p[0] - (low[0] + high[0]) / 2) * k, (p[1] - (low[1] + high[1]) / 2) * k]);
+  const { k, to: at, chosen } = placing;
   const pieces = result.pieces.map((p): ScanPiece => (p.k === "seg" ? { ...p, p: at(p.p), q: at(p.q) } : p.k === "circle" ? { ...p, c: at(p.c), r: p.r * k } : { ...p, c: at(p.c), r: p.r * k, p: at(p.p), q: at(p.q) }));
   const scene = sceneOf(s);
   const drawing = sketchCommand(scene, pieces, chosen);
@@ -163,20 +181,16 @@ export function makeScanSketch(before: Session, result: ScanResult, lengthMm: nu
     };
     add(held);
   }
-  return count(done) === count(s) ? { session: before, made: false } : { session: done, made: true };
+  return count(done) === count(s) ? { session: before, made: false } : { session: done, made: true, sketch: sketchOfNew(done, command.commands) };
 }
 
 /** Line art as a sketch, `widthMm` wide, placed as a part's is: each curve is one spline through its points (two points, a
  *  straight line). Nothing is constrained. */
-export function makeLineSketch(before: Session, result: LineResult, widthMm: number, keep: Kept = {}): { session: Session; made: boolean } {
-  const all = result.lines.flat();
-  if (!all.length) return { session: before, made: false };
-  const chosen = scanPlane(sceneOf(before), selection(before)), free = chosen === worldRef("XZ") && selection(before)[0] !== chosen;
-  const left = free ? scanSpot(before, widthMm, keep.replace ?? null) : 0;
+export function makeLineSketch(before: Session, result: LineResult, widthMm: number, keep: Kept = {}): { session: Session; made: boolean; sketch?: string | null } {
+  const placing = scanPlacing(before, result, widthMm, keep.replace ?? null);
+  if (!placing) return { session: before, made: false };
+  const { chosen } = placing;
   const s: Session = { ...replaced(before, keep.replace ?? null), sketchNow: null };
-  let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
-  for (const [x, y] of all) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
-  const k = widthMm / (x1 - x0 || 1);
   const scene = sceneOf(s);
   const draw = planeForDrawing(scene, chosen);
   const withPlane = draw.command ? apply(scene, draw.command) : null;
@@ -187,8 +201,7 @@ export function makeLineSketch(before: Session, result: LineResult, widthMm: num
   const base = { origin: "drawn" as const, plane: draw.plane, movable: true };
   const commands: Command[] = draw.command ? [draw.command] : [];
   const at = new Map<string, Ref>();
-  // (the picture's y runs down, the sketch's up)
-  const lift = ([x, y]: V) => liftOf(pl, free ? [left + (x - x0) * k, (y1 - y) * k] : [(x - (x0 + x1) / 2) * k, ((y0 + y1) / 2 - y) * k]);
+  const lift = (p: V) => liftOf(pl, placing.to(p));
   const corner = (p: V): Ref => {
     const key = `${Math.round(p[0] * 100)},${Math.round(p[1] * 100)}`;
     const known = at.get(key);
@@ -210,5 +223,5 @@ export function makeLineSketch(before: Session, result: LineResult, widthMm: num
   if (keep.scan && first?.type === "addPart") commands.push({ type: "sketchScan", ref: first.part.ref, scan: keep.scan });
   const done = run(s, { type: "batch", commands });
   const count = (x: Session): number => Object.keys(sceneOf(x).parts).length;
-  return count(done) === count(s) ? { session: before, made: false } : { session: done, made: true };
+  return count(done) === count(s) ? { session: before, made: false } : { session: done, made: true, sketch: sketchOfNew(done, commands) };
 }
