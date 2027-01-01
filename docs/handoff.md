@@ -13928,4 +13928,9 @@ not run on the sphinx or anything else.
 
 ## Handoff 3718 — 2027-01-01
 
-Light sweep (`in_4217`): 279 pictures ship with the Catalogue (`app/public/catalogue/`, about 48 MB), loaded beside the person's own (`catalog/platform/shipped.ts`); the list keeps its place on the way back. How to add more: `docs/catalog/recipe.md`, pointed to from `CLAUDE.md`; the pick list and export are in cad-catalog (`tools/sweep.tsv`, `tools/export.py`). Typecheck, `check_i18n`, `check_words` clean. **Not tried in a browser; no tests run.** Most pictures are as cut from their books, not straightened or made seamless.
+**Filming in any orientation, an easier low view, Restart (`in_4217`, `dec_scan_flow`).** Typecheck and text checks only; not run on a phone. The
+turn measurement and the height bands changed, so their tests may be out of date in the next testing session.
+
+## Handoff 3719 — 2027-01-01
+
+Light sweep (`in_4218`): 279 pictures ship with the Catalogue (`app/public/catalogue/`, about 48 MB), loaded beside the person's own (`catalog/platform/shipped.ts`); the list keeps its place on the way back. How to add more: `docs/catalog/recipe.md`, pointed to from `CLAUDE.md`; the pick list and export are in cad-catalog (`tools/sweep.tsv`, `tools/export.py`). Typecheck, `check_i18n`, `check_words` clean. **Not tried in a browser; no tests run.** Most pictures are as cut from their books, not straightened or made seamless.

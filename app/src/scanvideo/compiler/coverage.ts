@@ -1,6 +1,6 @@
 // What has been filmed (the dome's cells) and what the person is told to do next (`dec_scan_fresh_link`).
 /** The three rows of the dome: the angle is how far the phone looks down. */
-export const BANDS = [{ from: 5, to: 30 }, { from: 30, to: 52 }, { from: 52, to: 80 }] as const;
+export const BANDS = [{ from: 5, to: 38 }, { from: 38, to: 56 }, { from: 56, to: 80 }] as const;
 export const SECTORS = 12, PER_CELL = 2, BARE_NEEDS = 12;
 export const DARK = 55, MOVING = 14, DIFFERENT = 3, BLURRY = 0.6;
 

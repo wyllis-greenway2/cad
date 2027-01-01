@@ -19,7 +19,7 @@ export interface PageSays {
   /** the pages before the camera: the paper chosen, the sheet saved, the two pages about it, and a step back */
   paper(paper: Paper): void; sheet(): void; toSheet(): void; toMake(): void; back(): void; yourScans(): void; /** a scan with no good sheet seen */ scanAnyway(): void;
   clean(change: Partial<Choices>): void; add(): void;
-  main(): void; /** the empty page is filmed again */ again(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; rename(id: string, name: string): void; retry(id: string): void; keepOn(): void; anyway(): void;
+  main(): void; /** the empty page is filmed again */ again(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; rename(id: string, name: string): void; retry(id: string): void; keepOn(): void; anyway(): void; restart(): void; restartNow(): void;
 }
 export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; /** 0 to 1; null: none */ bar: number | null; /** it can be made again */ retry: boolean; /** a warning about the shape */ doubt: string | null; /** what would make the next scan better */ better: string[] }
 /** The cleanup as chosen: how far a point may move and how wide a bump goes (mm), what is done, and how it is looked at. */
@@ -29,6 +29,8 @@ export interface Dome { cells: { row: number; sector: number; count: number }[];
 /** How the picture is, said by three signs: 0 good, 1 poor, 2 bad. */
 export interface Quality { kind: "light" | "steady" | "sharp"; level: 0 | 1 | 2 }
 export interface Filming {
+  /** the scan can be started again; and that is what is being asked */ restart: boolean; restarting: boolean;
+  /** how far the phone is held turned from the screen's up, degrees: what points up or down turns with it */ upright: number;
   /** the sheet as seen, in the camera picture's own small copy */ seen: { w: number; h: number; corners: [number, number][]; marks: [number, number][]; good: boolean } | null;
   /** the sheet to turn, where it is in the picture */ cue: Cue | null;
   /** help with the sheet */ help: { words: string; draw: boolean; create: boolean; anyway: boolean } | null;
@@ -121,7 +123,8 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
     el.addEventListener("click", () => { if (!opened.delete(kind)) opened.add(kind); draw(now); });
     return { kind, el, set(level: number | null) { el.style.display = level == null ? "none" : "inline-flex"; if (level != null) { now = level; draw(level); } } };
   });
-  foot.append(...signs.map((q) => q.el), height, main);
+  const restart = textButton("Restart", { click: () => say.restart() });
+  foot.append(...signs.map((q) => q.el), restart, height, main);
   low.append(advice, line, bar, foot);
   const over = centred(LAYER.window, `top:50%;transform:translate(-50%,-50%);width:min(92vw, 380px);${cardCss(`box-shadow:${SHADOW.frame};text-align:center;max-height:70vh;overflow-y:auto`)}`);
   const cue = createTurnCue();
@@ -267,6 +270,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   function filming(v: Filming): void {
     cue.set(v.coach || v.ask ? null : v.cue);
     set(main, v.main); set(height, v.height);
+    restart.style.display = v.restart ? "" : "none";
     redraw(line, [v.say, v.warn], () => { line.replaceChildren(...(v.warn ? [warnMark()] : []), v.say); line.style.display = v.say ? "flex" : "none"; });
     for (const q of signs) q.set(v.quality.find((x) => x.kind === q.kind)?.level ?? null);
     redraw(main, ["urge", v.urge], () => { if (v.urge) pulsePill(main); else main.style.animation = ""; });
@@ -288,11 +292,13 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
     bar.style.display = v.bar == null ? "none" : "";
     if (v.bar != null) fill.style.width = `${Math.round(100 * Math.min(1, v.bar))}%`;
     redraw(dome, v.dome, () => { dome.innerHTML = v.dome ? domeSvg(v.dome) : ""; });
+    dome.style.transform = `rotate(${v.upright}deg)`;
     redraw(helper, v.coach || v.ask ? null : v.helper, () => {
       const kind = v.coach || v.ask ? null : v.helper;
       helper.style.cssText = `position:absolute;pointer-events:none;${kind === "turn" ? "left:15%;right:15%;bottom:220px" : "right:16px;top:40%;width:56px"}`;
       helper.innerHTML = kind === "turn" ? turnPicture() : kind ? heightPicture(kind === "up") : "";
     });
+    helper.style.transform = v.helper === "turn" ? "" : `rotate(${v.upright}deg)`;
     over.style.display = v.coach || v.ask || v.place ? "" : "none";
     redraw(over, [v.coach, v.ask, v.place, v.advice], () => {
       over.replaceChildren();
@@ -302,6 +308,9 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
         picture.innerHTML = v.coach.kind === "board" ? boardPicture() : objectPicture();
         over.append(picture, ...v.coach.lines.map((words) => make("p", `margin:${SPACE.row} 0 0`, words)));
         under.append(primary("Got it", () => say.gotIt()));
+      } else if (v.ask && v.restarting) {
+        over.append(make("div", `font-weight:${WEIGHT.strong}`, v.ask));
+        under.append(quiet("Restart", () => say.restartNow()), primary("Keep filming", () => say.keepOn()));
       } else if (v.ask) {
         over.append(make("div", `font-weight:${WEIGHT.strong}`, v.ask));
         const on = textButton("Use it anyway", { click: () => say.anyway() });
@@ -414,7 +423,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
 
 /** A see-through dome over the object, the person at the front. It turns as the board turns. */
 function domeSvg(d: Dome): string {
-  const lean = 40 * Math.PI / 180, edge = [0, 24, 46, 64]; // (above the last: the face on top, seen straight down)
+  const lean = 40 * Math.PI / 180, edge = [0, 25, 49, 70]; // (above the last: the face on top, seen straight down)
   const at = (turn: number, up: number): [number, number, number] => {
     const a = (turn - 90) * Math.PI / 180, e = up * Math.PI / 180;
     const x = Math.cos(e) * Math.cos(a), y = Math.cos(e) * Math.sin(a), z = Math.sin(e);

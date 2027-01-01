@@ -18358,6 +18358,11 @@ To the question whether the cut-out should remove stray pieces under an object b
 > Fix the cut-out
 
 ## in_4217 — 2027-01-01 — directive
+More notes on filming a scan, while a test scan was being made.
+
+> Okay while it is working on another scan to test, I have a few more notes, so can we make it so that it can work with the camera in any orientation? like what if the user flips the camera sidways? then the half dome thing doesn't match so well, and the up down arrows point sidways. It can still be hard to get low enough to make it happy sometimes, and when I do it can then be hard for it to detect rotation. The message should say Keep rotating the sheet and part instead of the not saying to rotate a little. The surface on the top of the dome is too big now, it should be a little smaller. We should have a restart button if you feel like the scan was going bad you can restart it.
+
+## in_4218 — 2027-01-01 — directive
 After the Catalogue with Add to catalogue was built.
 
 > Okay so why don't we do this, we make the catalog, we save a file to our app and put a reference to it somwhere we can find it if I ask you to do more stuff like this in the future so we remember our recipe and how to do processing. So to start, can you do a light sweep? Enough to get some content in each category? maybe 200 300 pieces? what do you think?
