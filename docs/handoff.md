@@ -13883,3 +13883,7 @@ Catalog (`in_4204`), in `cad-catalog`: a second straightening stage flattens eve
 ## Handoff 3709 — 2027-01-01
 
 **Each scan has its own window (`in_4206`, `dec_scan_flow`).** Typecheck and text checks only; not seen in a browser.
+
+## Handoff 3710 — 2027-01-01
+
+Catalog (`in_4207` to `in_4209`): the person wants a reusable processing system and only a light first sweep; proposal in `q_source_pipeline` (open). Nothing processed, no app code changed, no tests run.

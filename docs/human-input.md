@@ -18306,3 +18306,18 @@ For the video scan: moving guidance over the camera picture while filming.
 For the video scan: each scan watched and cleaned in its own window beside the world view.
 
 > Okay can we have it so that all scans as they render do so in the world view with the loading feedback thing, it has the scan menu open on the left, and the menus show the current scan with its knobs and status inputs etc, but it also has a back to scans button which if pressed goes back to the list of scans for that operation. It shows the the most recent you just did on the top and its loading process, clicking on it brings it back to the thing with the object showing in the world view or loading and the settings
+
+## in_4207 — 2027-01-01 — directive
+On the catalog, after the second straightening stage.
+
+> Okay that is looking a lot better, so what are we ready to process and what to we still need to prepare for? dont process anything just yet
+
+## in_4208 — 2027-01-01 — question
+On preparing the whole catalog and the recipe for what to extract.
+
+> Okay would it make sense to prepare everything needed in order to process it all at once so we dont have to search through the pdfs multiple times? also you know the things we need to prepare for AI to process to make a 3D version of also needs the same cleanup steps are we going to do that? Ortho, straighten edges, fix any repeats etc? Also how about other art we need to pickup on like panels? or sketches of statues and things that could be processed through the cross impression tool? what is our recipe for what we will extract and what we will leave behind?
+
+## in_4209 — 2027-01-01 — preference
+On making the processing a reusable system instead of processing every source now.
+
+> Okay this sounds pretty good, so here is my idea we are going to have this problem over and over as we get more and more books and sources in the future, so maybe it would make more sense, rather than processing everything now, instead we make a really good processing architecture and process so that we can reuse the system to process further things we find. For now we can only process a limited light sweep to get things started. First how should we think about that system? should it actually be coded into the app as a pathway to input material? What if a user has their own book or scans they want to extract and use in their projects? Or what if we just want to reserve it for admin use but we dont want to have to re-invent the process every-time? And even then maybe the processes are reusable for other things too? For example the image to sketch tool could probably use some of these image cleanup processes for customer so make things symmetric, straighten crooked things etc.
