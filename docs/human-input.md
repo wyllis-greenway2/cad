@@ -17941,3 +17941,8 @@ With two screenshots (the sketch scan's picture of a head gasket, and the sketch
 After being told what sending users' pictures to Tripo would mean for proprietary designs.
 
 > wow okay then lets not do that for now, do we have this problem anywhere else in our cad app so far?
+
+## in_4136 — 2027-01-01 — directive
+A mark left on the mug's wall under the rim after the automatic cleanup (with a screenshot).
+
+> What is it already using? When I just loaded the cleanup cup it seems to already have a clean edge but with a mark left on the wall what is that from?

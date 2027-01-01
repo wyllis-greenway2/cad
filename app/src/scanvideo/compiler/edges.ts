@@ -175,39 +175,79 @@ export function cleanBorders(m: Net, X: Float64Array, flats: readonly FlatFace[]
     };
     for (const loop of loopsOf(m, ids)) {
       const line = loop.map(flat), drawn = clean(line, 1.5, width, Math.min(within, 1.2), within);
+      // (the corners are spaced out evenly along the clean line: bunched ones leave a saw's teeth in the shading under it)
+      let on = line.map((p) => nearestOn(drawn, p));
+      for (let it = 0; it < 12; it++) on = on.map((q, i) => { const a = on[(i + on.length - 1) % on.length]!, b = on[(i + 1) % on.length]!; return nearestOn(drawn, [(a[0] + 2 * q[0] + b[0]) / 4, (a[1] + 2 * q[1] + b[1]) / 4]); });
       loop.forEach((v, i) => {
-        const p = line[i]!, q = nearestOn(drawn, p), far = Math.hypot(q[0] - p[0], q[1] - p[1]);
-        if (far > within) return;
+        const p = line[i]!, q = on[i]!, off = nearestOn(drawn, p);
+        if (Math.hypot(off[0] - p[0], off[1] - p[1]) > within) return;
         for (let k = 0; k < 3; k++) move[3 * v + k] = (q[0] - p[0]) * e[k]! + (q[1] - p[1]) * g[k]!;
         held[v] = 1;
       });
     }
   }
-  // (what is near follows, less the further off: six corners out, nothing moves)
-  const ring = new Uint8Array(n);
-  for (let v = 0; v < n; v++) if (held[v]) ring[v] = 1;
-  const near: number[] = [];
-  for (let pass = 2; pass <= 7; pass++) for (let v = 0; v < n; v++) if (!ring[v]) for (let e = start[v]!; e < start[v + 1]!; e++) if (ring[to[e]!] && ring[to[e]!]! < pass) { ring[v] = pass; if (pass < 7) near.push(v); break; }
-  for (let it = 0; it < 30; it++) for (const v of near) {
-    const count = start[v + 1]! - start[v]!;
-    for (let k = 0; k < 3; k++) {
-      let sum = 0;
-      for (let e = start[v]!; e < start[v + 1]!; e++) sum += move[3 * to[e]! + k]!;
-      move[3 * v + k] = sum / count;
+  follow(m, X, move, held, within, onto);
+}
+
+/**
+ * What is near the moved borders follows: wholly beside them, less and less further off, coming to nothing so gradually that no line is left on the wall where it stops (a fade over a few triangle rows left one).
+ */
+function follow(m: Net, X: Float64Array, move: Float64Array, held: Uint8Array, within: number, onto: () => void): void {
+  const { n, start, to } = m, moved: number[] = [];
+  for (let v = 0; v < n; v++) if (held[v]) moved.push(v);
+  if (!moved.length) return;
+  const far = moved.map((v) => Math.hypot(move[3 * v]!, move[3 * v + 1]!, move[3 * v + 2]!)).sort((a, b) => a - b);
+  // (the further the borders went, the wider the ground over which the walls come to meet them)
+  const reach = Math.max(8, Math.min(Math.max(12, 5 * within), 8 * far[Math.floor(0.9 * (far.length - 1))]!));
+  const cell = (x: number, y: number, z: number): string => `${Math.floor(x / reach)},${Math.floor(y / reach)},${Math.floor(z / reach)}`;
+  const grid = new Map<string, number[]>();
+  for (const v of moved) { const k = cell(X[3 * v]!, X[3 * v + 1]!, X[3 * v + 2]!), list = grid.get(k); if (list) list.push(v); else grid.set(k, [v]); }
+  const gap = (a: number, b: number): number => Math.hypot(X[3 * a]! - X[3 * b]!, X[3 * a + 1]! - X[3 * b + 1]!, X[3 * a + 2]! - X[3 * b + 2]!);
+  // (reached along the surface, so that a border is not felt through a wall)
+  const source = new Int32Array(n).fill(-1), queue = [...moved], near: number[] = [], share = new Float64Array(n);
+  for (const v of moved) source[v] = v;
+  for (let at = 0; at < queue.length; at++) {
+    const v = queue[at]!;
+    for (let e = start[v]!; e < start[v + 1]!; e++) {
+      const u = to[e]!;
+      if (source[u]! >= 0 || gap(u, source[v]!) >= reach) continue;
+      source[u] = source[v]!; queue.push(u); near.push(u);
     }
+  }
+  for (const v of near) {
+    const x = X[3 * v]!, y = X[3 * v + 1]!, z = X[3 * v + 2]!, round: number[] = [];
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) for (const u of grid.get(cell(x + i * reach, y + j * reach, z + k * reach)) ?? []) round.push(u);
+    let least = gap(v, source[v]!);
+    for (const u of round) least = Math.min(least, gap(v, u));
+    // (the nearest part of the border counts; further off, a longer stretch of it, so that its teeth are not copied down the wall)
+    const spread = Math.max(1.5, 0.8 * least), sum = [0, 0, 0];
+    let weight = 0;
+    for (const u of round) {
+      const d = gap(v, u);
+      if (d > least + 2.5 * spread) continue;
+      const w = Math.exp(-(d * d - least * least) / (spread * spread));
+      weight += w;
+      for (let k = 0; k < 3; k++) sum[k]! += w * move[3 * u + k]!;
+    }
+    const t = Math.max(0, 1 - least / reach), fade = t * t * t * (t * (6 * t - 15) + 10);
+    share[v] = fade;
+    for (let k = 0; k < 3; k++) move[3 * v + k] = weight > 0 ? (fade * sum[k]!) / weight : 0;
   }
   for (let i = 0; i < 3 * n; i++) X[i]! += move[i]!;
   onto();
-  // (and evened out among themselves, the border itself left where it was drawn, so that no triangle is folded over)
-  for (let it = 0; it < 8; it++) {
-    for (const v of near) {
-      const count = start[v + 1]! - start[v]!;
+  // (and the teeth right under a border evened out, in and out by turns so that a curved wall does not shrink; the border itself is left where it was drawn)
+  const close = near.filter((v) => share[v]! > 0.6), next = new Float64Array(3 * close.length);
+  for (let it = 0; it < 40; it++) {
+    const by = it < 8 ? 0.6 : it % 2 ? -0.53 : 0.5;
+    close.forEach((v, i) => {
+      const count = start[v + 1]! - start[v]!, w = by * Math.min(1, (share[v]! - 0.6) / 0.3);
       for (let k = 0; k < 3; k++) {
         let sum = 0;
         for (let e = start[v]!; e < start[v + 1]!; e++) sum += X[3 * to[e]! + k]!;
-        X[3 * v + k]! += 0.5 * (sum / count - X[3 * v + k]!);
+        next[3 * i + k] = X[3 * v + k]! + w * (sum / count - X[3 * v + k]!);
       }
-    }
+    });
+    close.forEach((v, i) => { for (let k = 0; k < 3; k++) X[3 * v + k] = next[3 * i + k]!; });
     onto();
   }
 }

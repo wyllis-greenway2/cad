@@ -13623,3 +13623,7 @@ Not done: the owner's live sketch in place over the picture (the next piece of w
 endpoints empty, fonts and depth model bundled). To settle before launch: a help request has the project and a picture ticked by default;
 Video to 3D model and the depth reading send to the server that serves the app; with `LAN=1` only, `tools/preview.sh` serves to the local network with no
 password; usage statistics are on by default. Asked the human whether to untick the project by default.
+
+## Handoff 3662 — 2027-01-01
+
+`in_4136`: the automatic cleanup left a stepped line under the mug's rim. Cause: `cleanBorders` (`scanvideo/compiler/edges.ts`) spread the rim's shift over six rows of triangles only. It now fades with distance (`follow`). Seen by running the cleanup code in Node on the owner's mug and rendering it: the line is gone, a fine sawtooth stays in the row right under the rim. On made noisy shapes the average distance from the true surface is the same or a little less than before (mm): bracket 0.11, 0.11; steps 0.13, 0.12; hexagon 0.17, 0.17; peg 0.17, 0.15; figure 0.36, 0.36; remote 0.27, 0.27. Not tried in the app. A scan already cleaned keeps its old result until cleaned again. Typecheck passes. No tests run.

@@ -26,7 +26,7 @@ It is a tool of the app, not a page over it (`in_3979`): the list and the prepar
 
 **The cleanup is generic (`in_4122`, the person: it works on any shape, round parts are an extra where they are detected, the other parts are cleaned too, and the limit is adjustable and reported).** This replaces the Smooth form of `in_4118`. Built, the method and every number the AI's: `compiler/fair.ts` finds the surface nearest the scan that bends most evenly (bumps narrower than **Smooth bumps up to** go), smooths a thin part over less, holds flat faces flat with sharp borders; Make round runs after it. **Stay within** is in millimetres, 0 to 10 (more for a large object), and the panel says how far points moved and what share is held at the limit.
 
-**Edges drawn clean (`in_4130`, the person asked for a way to clean the ragged edges of the top and base).** Built, the method and every number the AI's (`compiler/edges.ts`): the border of each flat face is made a circle where it all but is one, straight between its corners where it all but is straight, and evenly curving otherwise.
+**Edges drawn clean (`in_4130`, the person asked for a way to clean the ragged edges of the top and base).** Built, the method and every number the AI's (`compiler/edges.ts`): the border of each flat face is made a circle where it all but is one, straight between its corners where it all but is straight, and evenly curving otherwise. The walls ease into the drawn border gradually (`in_4136`, the person saw a line left on the wall under the rim): the shift fades with the distance from the border, over 8 mm or more, instead of stopping after a few rows of triangles.
 
 ## Rationale
 
