@@ -17956,3 +17956,13 @@ To what a help request with a project file risks, and the offer to note in the s
 To the question whether the scan tool, run again after hand edits to its sketch, should keep them.
 
 > I think it should keep edits but probably ask if you want to override your edits or not.
+
+## in_4139 — 2027-01-01 — directive
+Asks for rules for the automatic cleanup, and whether to measure a recipe.
+
+> Okay, what if the auto step needs to cleanup and edge that is neither a perfect circle or straight edge? Also How can we have rules to know when and how to clean up what in the auto cleanup step? And is it primarily using our sculpt tools or doing its own things? For example I noticed for some reason that the smooth curve tool works best on the cup body, the magic smooth works far better on the handle and the handle joins, It also seems to be best to clean the edges first, then smooth the body, then clean the handle for whatever reason. I am not sure if these are one off things for this particular model only, but regardless I am wondering if we should measure and try to isolate a recipe to when and where and how much to do what operation such that it always cleans up well on any file?
+
+## in_4140 — 2027-01-01 — approval
+To the offer to run that comparison of cleanup methods.
+
+> Run the comparison

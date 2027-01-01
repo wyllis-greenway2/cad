@@ -13636,3 +13636,7 @@ password; usage statistics are on by default. Asked the human whether to untick 
 ## Handoff 3664 — 2027-01-01
 
 `in_4138` with `in_4134`: Image to sketch now makes the real sketch live over its picture, open to draw in; hand edits are kept and replacing them is asked (`dec_scan_live_sketch`). Typecheck, check_i18n, check_words, check_docs only: **none of it has been run**, nor looked at in a browser. Start there: the sketch opening and the view, drawing over the picture, the picture lying under the lines (tilted and sheet photos), the question after an edit, Done, Cancel, reopening.
+
+## Handoff 3665 — 2027-01-01
+
+`in_4139`, `in_4140`: compared the automatic scan cleanup with the Sculpt brushes (`prototypes/cleanup-recipe/README.md`, results there). The automatic cleanup is far ahead overall; it does not get the mug's handle closer than the raw scan, which Magic smooth alone does. Proposed, not built, not answered: fit thin parts as tubes inside the automatic cleanup. No product code changed; no tests run.
