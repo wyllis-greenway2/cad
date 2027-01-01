@@ -13679,3 +13679,18 @@ Verdict given to the owner: not ready for the public, close for invited testers;
 ## Handoff 3672 — 2027-01-01
 
 `in_4152`: merged `claude/dazzling-hawking-85bz9o` (the stress test and its repairs) into `claude/exciting-ptolemy-rdfums`. Both branches had used `in_4147`, `in_4148` and Handoff 3668: the stress test's are now `in_4150`, `in_4151` and Handoff 3671. One code conflict (`scan2d/start.ts`, the same line added twice). Added "Before launch" at the top of `docs/roadmap.md` and a pointer to it in `CLAUDE.md`. No tests run; the stress test's repairs still need a testing session.
+
+
+## Handoff 3673 — 2027-01-01
+
+`in_4153`, `in_4154` (overnight, owner asleep, "Go with defaults"): **Make CAD** is built, `dec_mesh_to_cad` **provisional**, for the owner to approve or reject. Folder `app/src/meshcad/` (engine in `compiler/`, removable), one ring item beside Repair mesh; Repair mesh's files are not edited.
+
+What it does: a mesh body is measured and up to four plans are offered, best first: exact shapes (turned, pulled, exact faces), smooth skin, stays a mesh. Perfecting snaps (upright, parallel, square, equal sizes, round numbers, round, mirror, repeats) are listed with what each moved and can be turned off; knobs: Stay within, angle, round size, detail, level. Make CAD is one history command (import suppressed, Undo brings the mesh back).
+
+Measured, made parts with known truth (`prototypes/mesh-cad/bench.ts`, 48 parts, mean mm from the true surface, input then result): exact 0.014, 0.007; fine noise 0.034, 0.012; scan-like noise 0.257, 0.118 (turned 0.093, pulled 0.072, skin 0.161, mixed 0.173, free 0.234). Expected level reached: 43, 43, 40 of 48. 1 to 3 s typical, 7 s worst. 292 odd meshes and extreme knobs (`check-odd.ts`): 276 ok, 15 warn, 1 slow.
+
+The scanner's own meshes (12 rendered videos): a CAD plan comes first on 8 of 12 in 1 to 3 s, **none nearer to the true part than the scan** (the scan itself is 1 to 5 mm off).
+
+Video straight to CAD, prototype only (`prototypes/video-cad/direct.py`): 0.5 to 1.0 mm where the scanner's mesh is 1.1 to 5.0 mm (block 0.63, 1.66; bracket 0.59, 4.70; tee 0.52, 4.98; shaft 0.54, 1.11). Found in the scanner and pinned, not changed: world 1.25 % too large, cutouts 0.43 px too large.
+
+**Run:** my own Node checks of the new code (`prototypes/mesh-cad/check-*.ts`, benches), typecheck, check_docs, check_i18n, check_words, check_layers (one problem, `shared/memory.ts`, pinned before), and one targeted page check of Make CAD twice (`prototypes/mesh-cad/page-check.mjs`: noisy cylinder to a revolve, plate with holes to an extrude, Undo, Repair mesh bar still opens; passed). **Not run:** `npm test`, `npm run check`, any existing suite, a real scan video, a phone. Open points: roadmap, first two lines. Five stray files of mine stay in the container's root (`/real_*.txt`, `/sw2.done`); nothing in the repository.
