@@ -66,6 +66,9 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
     },
     kind: () => (MediaRecorder.isTypeSupported("video/webm") ? "webm" : "mp4"),
     async record(piece) {
+      // (the picture keeps one shape for the whole film: the screen is held as it is, where the browser allows that)
+      const held = window.screen.orientation as (ScreenOrientation & { lock?: (type: string) => Promise<void> }) | undefined;
+      void held?.lock?.(held.type)?.catch(() => {});
       const type = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((x) => MediaRecorder.isTypeSupported(x));
       const film = stream.getVideoTracks()[0]!.clone();
       await film.applyConstraints({ frameRate: { max: FILM_FPS } }).catch(() => {});
@@ -89,6 +92,7 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
       return new Promise((done) => c.toBlob(done, "image/jpeg", 0.7));
     },
     off() {
+      try { window.screen.orientation?.unlock(); } catch { /* it was not held */ }
       removeEventListener("deviceorientation", turned);
       if (recorder && recorder.state !== "inactive") { recorder.onstop = null; recorder.stream.getTracks().forEach((x) => x.stop()); recorder.stop(); }
       stream.getTracks().forEach((x) => x.stop());

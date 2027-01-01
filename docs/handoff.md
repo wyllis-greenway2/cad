@@ -13925,3 +13925,8 @@ pictures) were black because a canvas does not read CSS variables.
 
 `in_4216`: the cut-out now takes off a stray piece under the object (`withoutStub`, `tidy` in `scanviews/start.ts`). Typecheck and file checks only;
 not run on the sphinx or anything else.
+
+## Handoff 3718 — 2027-01-01
+
+**Filming in any orientation, an easier low view, Restart (`in_4217`, `dec_scan_flow`).** Typecheck and text checks only; not run on a phone. The
+turn measurement and the height bands changed, so their tests may be out of date in the next testing session.

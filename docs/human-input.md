@@ -18356,3 +18356,8 @@ To the question whether to run the new automatic line-up on the sphinx pictures.
 To the question whether the cut-out should remove stray pieces under an object by itself.
 
 > Fix the cut-out
+
+## in_4217 — 2027-01-01 — directive
+More notes on filming a scan, while a test scan was being made.
+
+> Okay while it is working on another scan to test, I have a few more notes, so can we make it so that it can work with the camera in any orientation? like what if the user flips the camera sidways? then the half dome thing doesn't match so well, and the up down arrows point sidways. It can still be hard to get low enough to make it happy sometimes, and when I do it can then be hard for it to detect rotation. The message should say Keep rotating the sheet and part instead of the not saying to rotate a little. The surface on the top of the dome is too big now, it should be a little smaller. We should have a restart button if you feel like the scan was going bad you can restart it.
