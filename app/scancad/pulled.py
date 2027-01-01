@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 from views import arc_points
-from revolve import arc_of, circle_fit, split_run
+from turned import arc_of, circle_fit, split_run
 
 FINE = 4  # the cut is traced on a grid this many times finer than the hull's
 

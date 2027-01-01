@@ -18251,3 +18251,8 @@ Build stage 1 of video to CAD (`docs/video_to_cad_plan.md`): the program in `app
 To the proposed design: front and side required, a top picture switching on the outline method, the other three pictures for surface detail; asked whether to build it that way.
 
 > Build it
+
+## in_4196 — 2027-01-01 — directive
+Run check A of `docs/video_to_cad_plan.md` on the stage 1 program (a testing session for that check only).
+
+> Run the accuracy check
