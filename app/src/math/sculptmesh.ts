@@ -7,11 +7,12 @@ import { cubicAtMiddle, fitSurface, type FitShape, type Fitted } from "./fitsurf
 import { ridgeMoves, type RidgePoint } from "./ridge.ts";
 import { edgeReader, type Corner } from "./edge.ts";
 import { measure, thicknessOf } from "./magic.ts";
+import { edgeMoves, type EdgePoint } from "./cleanedge.ts";
 import { centreLine, crossSection, type Along } from "./tube.ts";
 
 export type Point = [number, number, number];
 /** What one touch does. The second of each pair is what Ctrl gives (`sub`, `deflate`, `ridge`, `spread`). Grab is not a touch but a drag (`grabStart`, `grabTo`). */
-export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "form" | "tension" | "polish" | "rebuild" | "magic" | "line"; // ("line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
+export type Brush = "add" | "sub" | "smooth" | "flat" | "inflate" | "deflate" | "crease" | "ridge" | "pinch" | "spread" | "fit" | "form" | "tension" | "polish" | "rebuild" | "magic" | "edge" | "line"; // ("edge": a drag along a ragged edge, worked when it ends; "line": a line added to a smooth cage's net, which `interaction/cage.ts` takes)
 /** What the Fit brush is to fit, and whether one stroke keeps the surface it began with. */
 export interface FitChoice { /** `ridge`: a drag along a ridge, worked when it ends */ shape: FitShape | "ridge"; keep: boolean; /** how round a ridge's crest is left, mm */ round: number; /** Smooth form: how far round a point its patch looks, mm */ broad: number; /** Polish: waves in the bending shorter than this go, mm */ wave: number; /** Magic, Smooth form and Polish: how much ridges and edges are protected, 0 (rounded off) to 100 (gentle ones kept too) */ protect?: number; /** ... and the radius a protected edge is rounded to, mm; 0 is a knife edge */ soft?: number }
 /** The brush's radius over the finest edge of the triangles it makes: more is finer. */
@@ -41,6 +42,8 @@ export interface SculptMesh {
   fitted?: { at: Point; surface: Fitted }[];
   /** the drags of the ridge stroke being made, one a side */
   ridged?: { paths: Point[][]; radius: number; strength: number; round: number };
+  /** the drags of the edge stroke being made, one a side */
+  edged?: { paths: Point[][]; radius: number; strength: number; round: number };
   /** where the rebuild stroke being made has painted */
   rebuilt?: { spots: Point[]; radius: number };
   /** where the corners the polish stroke being made has moved stood when it began */
@@ -120,6 +123,7 @@ export function beginStroke(m: SculptMesh): void {
   m.pinched = undefined;
   m.fitted = undefined;
   m.ridged = undefined;
+  m.edged = undefined;
   m.rebuilt = undefined;
   m.polished = undefined;
   m.magicked = undefined;
@@ -628,6 +632,7 @@ function lineUp(m: SculptMesh, lay: Laying, edges: () => [number, number][], ins
 /** The end of a stroke: each corner it reached is laid again by the whole way the brush went, and the triangles there are made even. Nothing is averaged with its neighbours' heights: on uneven triangles that itself makes lumps. */
 export function polish(m: SculptMesh): void {
   if (m.ridged) return layRidge(m);
+  if (m.edged) return layEdge(m);
   if (m.rebuilt) return rebuildBlend(m);
   if (m.magicked) return tidyTube(m);
   let lay = m.laying;
@@ -1219,6 +1224,50 @@ function rebuildBlend(m: SculptMesh): void {
   unfold(m, free);
 }
 
+/** The points within `wide` of a dragged line, as a list with which of them are joined. */
+function along(m: SculptMesh, path: readonly Point[], wide: number): { list: number[]; points: EdgePoint[] } {
+  const lo = [0, 1, 2].map((k) => Math.min(...path.map((p) => p[k]!)) - wide), hi = [0, 1, 2].map((k) => Math.max(...path.map((p) => p[k]!)) + wide);
+  const list: number[] = [], place = new Map<number, number>();
+  for (let v = 0; v < m.vt.length; v++) {
+    if (!m.vt[v]!.length || [0, 1, 2].some((k) => m.P[3 * v + k]! < lo[k]! || m.P[3 * v + k]! > hi[k]!)) continue;
+    const p = pos(m, v);
+    let close = length(sub(p, path[0]!));
+    for (let i = 1; i < path.length; i++) {
+      const d = sub(path[i]!, path[i - 1]!), t = Math.max(0, Math.min(1, dot(sub(p, path[i - 1]!), d) / (dot(d, d) || 1)));
+      close = Math.min(close, length(sub(p, [path[i - 1]![0] + t * d[0], path[i - 1]![1] + t * d[1], path[i - 1]![2] + t * d[2]])));
+    }
+    if (close < wide) { place.set(v, list.length); list.push(v); }
+  }
+  return { list, points: list.map((v) => ({ at: pos(m, v), facing: vertNormal(m, v), next: neighbours(m, v).flatMap((u) => place.get(u) ?? []) })) };
+}
+
+/** The end of an edge stroke: the edge under each drag is read and drawn clean (`cleanedge.ts`). */
+function layEdge(m: SculptMesh): void {
+  const { paths, radius, strength, round } = m.edged!;
+  m.edged = undefined;
+  for (const path of paths) {
+    // (twice: the second reads the sides of an edge that is already nearly clean, and takes what was left)
+    for (let pass = 0; pass < 2; pass++) {
+      const { list, points } = along(m, path, radius * 1.5);
+      const found = edgeMoves(points, path, radius, round, strength);
+      if ("why" in found) { if (!pass) m.unridged = found.why; break; }
+      const moved: number[] = [];
+      found.to.forEach((to, i) => {
+        const v = list[i]!;
+        if (!to || rim(m, v)) return;
+        put(m, v, to[0], to[1], to[2]);
+        moved.push(v);
+      });
+      // (the slivers the move has squeezed together are drawn into one: they would show as specks along the edge)
+      let typical = 0, n = 0;
+      for (const v of moved) for (const u of neighbours(m, v)) { typical += dist(m, v, u); n++; }
+      typical /= n || 1;
+      for (const v of moved) for (const u of m.vt[v]!.length ? neighbours(m, v) : []) if (m.vt[v]!.length && m.vt[u]!.length && dist(m, v, u) < 0.3 * typical) join(m, v, u, 2 * typical, true);
+      unfold(m, moved);
+    }
+  }
+}
+
 /** The end of a ridge stroke: the corners near each drag are laid on the two sides it was read to have. */
 function layRidge(m: SculptMesh): void {
   const { paths, radius, strength, round } = m.ridged!;
@@ -1296,6 +1345,13 @@ export function dab(m: SculptMesh, brush: Brush, c: Point, radius: number, stren
   }
   if (brush === "rebuild") { // (only the painted places are taken down: it is all grown again when the stroke ends)
     (m.rebuilt ??= { spots: [], radius }).spots.push(c);
+    return;
+  }
+  if (brush === "edge") { // (the triangles are made fine enough to carry a clean edge, and the way is taken down)
+    fit(m, c, radius, Math.max(FINEST, radius / Math.min(12, detail * 1.5)), cap, true);
+    const e = (m.edged ??= { paths: [], radius, strength, round: choice.round });
+    const path = e.paths.find((x) => length(sub(x[x.length - 1]!, c)) < radius * 0.9);
+    if (path) path.push(c); else e.paths.push([c]);
     return;
   }
   const near = fit(m, c, radius, fine, cap, pushing || brush === "inflate" || brush === "deflate" || brush === "pinch" || brush === "spread");

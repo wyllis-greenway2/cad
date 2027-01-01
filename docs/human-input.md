@@ -17926,3 +17926,8 @@ To the offer to look at the sketch scan's picture in the world in a headless bro
 Move Done onto the graphics card and test it.
 
 > Build and test it
+
+## in_4133 — 2027-01-01 — directive
+Ragged edges: asks for an edge cleaning tool the customer can use, that leaves the walls alone or unmarked.
+
+> It seems like there are lots of issues with raggedy edges, maybe we should make an edge cleaner tool and apply it? Whatever we make should probably be a real tool the customer could use. How can we clean the edges? It would be nice if the edge cleaner didn't touch the walls too much, it mostly just focused on the edge, and if it did touch the walls then it smoothed in so nicely that you couldn't really see and mark left behind on the walls as you drag

@@ -7,7 +7,7 @@ import { C, LAYER, SHADOW, SPACE, fontOf } from "../shared/style.ts";
 import { settings } from "../shared/settings.ts";
 import { t } from "../shared/i18n.ts";
 
-type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "fit" | "form" | "tension" | "polish" | "rebuild" | "magic" | "line";
+type Tool = "add" | "sub" | "smooth" | "flat" | "grab" | "inflate" | "crease" | "pinch" | "fit" | "form" | "tension" | "polish" | "rebuild" | "magic" | "edge" | "line";
 /** `size`: the brush's radius on the screen, px; `over`: the brush's radius over the finest edge of its triangles (more is finer). */
 export interface BrushChoice { /** no brush in hand: the pointer only looks */ empty: boolean; brush: Tool; size: number; strength: number; over: number; mirror: [boolean, boolean, boolean]; wire: boolean; /** drawn in zebra stripes, to see how evenly it bends */ zebra: boolean; /** the Fit brush's own settings */ fit: FitChoice }
 
@@ -19,6 +19,7 @@ const TOOLS: readonly { id: Tool; icon: string; label: string }[] = [
   { id: "tension", icon: "brushTension", label: "Surface tension" },
   { id: "polish", icon: "brushPolish", label: "Polish" },
   { id: "rebuild", icon: "brushRebuild", label: "Rebuild blend" },
+  { id: "edge", icon: "brushEdge", label: "Clean edge" },
   { id: "magic", icon: "brushMagic", label: "Magic smooth" },
   { id: "grab", icon: "brushGrab", label: "Grab" }, { id: "inflate", icon: "brushInflate", label: "Inflate" },
   { id: "crease", icon: "brushCrease", label: "Crease" }, { id: "pinch", icon: "brushPinch", label: "Pinch" },
@@ -208,7 +209,9 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     lit(toolButton, opened(tools)); lit(setButton, opened(set)); lit(wireButton, choice.wire); lit(zebra, choice.zebra);
     axes.forEach((b, k) => lit(b, choice.mirror[k]! && !b.disabled));
     for (const p of picks) lit(p.b, !choice.empty && p.id === choice.brush);
-    fitRows.style.display = choice.brush === "fit" ? "flex" : "none";
+    const edges = choice.brush === "edge"; // (its one setting of its own is the ridge's roundness)
+    fitRows.style.display = choice.brush === "fit" || edges ? "flex" : "none";
+    shapes.style.display = edges ? "none" : "flex";
     formRows.style.display = choice.brush === "form" ? "flex" : "none";
     polishRows.style.display = choice.brush === "polish" ? "flex" : "none";
     toolButton.style.opacity = choice.empty ? "0.45" : "1"; // (dim with an empty hand: its picture is still the last brush's)
@@ -217,7 +220,7 @@ export function createSculptBar(host: HTMLElement, say: { changed(): void; /** S
     protect.parentElement!.style.display = edged ? "flex" : "none";
     rounding.parentElement!.style.display = edged && (choice.fit.protect ?? PROTECT) > 0 ? "flex" : "none";
     lit(keep, choice.fit.keep);
-    const ridge = choice.fit.shape === "ridge";
+    const ridge = edges || choice.fit.shape === "ridge";
     keep.style.display = ridge ? "none" : "";
     soft.style.display = ridge ? "flex" : "none";
     if (drawnTool === choice.brush) return;

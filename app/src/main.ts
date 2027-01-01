@@ -3247,7 +3247,7 @@ function sculptRing(x: number, y: number): void {
   if (!at) return sculptRingOff();
   const radius = sculptStroke?.radius ?? brushRadius(at);
   const others = sculptJob!.mirrored(at as [number, number, number], radius, sculptBar.choice.mirror);
-  const painted = sculptStroke?.brush === "rebuild" ? (sculptStroke.trail ??= []) : null;
+  const painted = sculptStroke?.brush === "rebuild" || sculptStroke?.brush === "edge" ? (sculptStroke.trail ??= []) : null;
   if (painted && (!painted.length || Math.hypot(...painted[painted.length - 1]!.map((x, k) => x - at[k]!)) > radius * 0.5)) painted.push([...at] as [number, number, number]);
   // (there are discs for eight places: along a longer painted way, ones spread over it are shown)
   const shown = painted ? painted.filter((_, i) => i % Math.max(1, Math.ceil(painted.length / 7)) === 0) : [];
@@ -3351,10 +3351,12 @@ function sculptInput(raw: RawInput): boolean {
     sculptRing(raw.x, raw.y);
     return true;
   }
+  const edging = sculptStroke.brush === "edge";
   if (sculptStroke.hold && sculptStroke.moved < 3) sculptJob.abort(); else sculptJob.end(); // (a grab not drawn anywhere is nothing done)
   sculptStroke = null; sculptPress = null; sculptDraw(); if (!sculptJob.pending?.()) keepDraft(); // (a stroke still on its thread is kept when it arrives)
   const unridged = sculptJob.why?.(); // (a ridge is worked only now, so only now can it be said that there was none)
-  if (unridged) say(unridged === "wide" ? "Rebuild blend: paint a smaller area" : unridged === "short" ? "Ridge: drag further along it" : "Ridge: no two sides meet under the drag");
+  if (unridged && edging) say(unridged === "short" ? "Clean edge: drag further along the edge" : "Clean edge: no edge found under the drag");
+  else if (unridged) say(unridged === "wide" ? "Rebuild blend: paint a smaller area" : unridged === "short" ? "Ridge: drag further along it" : "Ridge: no two sides meet under the drag");
   if (raw.device === "touch") { sculptPointer = null; sculptRingOff(); }
   return true;
 }
