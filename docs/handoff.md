@@ -13775,3 +13775,7 @@ Catalog (`in_4175` and the processing question after it): proposals in `docs/cat
 ## Handoff 3687 — 2027-01-01
 
 `in_4186`: why the gasket lines sit 1 mm off. Investigation only, no app code changed. Cleanup is the cause (roadmap has the figures and the candidate fix); ask the owner which Cleanup level they used and whether to change it. No test suite was run.
+
+## Handoff 3688 — 2027-01-01
+
+Catalog, "Tag and run the pilot": all 7,308 pictures tagged (`tags.csv`, `TAGS.md`) and 30 processed (`pilot/`, rebuilt by `tools/process.py`) in the `cad-catalog` repository; `pilot/README.md` says what worked and what failed. Judged by eye; nothing tried in the app, a cutter or an image model. No app code changed; no tests run. Next: the owner's view of the pilot.
