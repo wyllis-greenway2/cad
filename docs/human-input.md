@@ -17976,3 +17976,8 @@ Deleting a picture: Undo, and ask first when it is on the model; neon leaves the
 To the offer to build tube fitting for thin parts: test first, on far more than the one mug; asks to brainstorm a stress test.
 
 > wouldn't tube fitting mostly only help with coffee cup handles? Its not a bad idea but lets test first, I am worried that we optimized too much for this one model I can scan. How can we get you a bunch of data to practice on, I don't have a bunch of objects to scan, and also you probably don't have videos of objects being rotated on papers online, so can you help me brainstorm how we can stress test this? Maybe we make a bunch of our own models in a computer render, and rotate and video? Basically make our own video with the known true model to compare with after? we would need to set it up properly to have all kinds of real world noise. Camera lensing of random and different amounts, lighting changes, blur, poor lighting, shadows, shaking, unknown camera position or error, moving papers with bent torn edges sometimes, hard to see marks on the paper, really odd objects or maybe objecst that move like rubber or soft dolls etc. What else can you think of? How can we really stress test it?
+
+## in_4143 — 2026-12-31 — directive
+Try the pin tool and find what keeps the paint from being solid.
+
+> I am not sure exactly if it was the neon that did it, can you try using the tool and see if you can get it to bet stuck non fully color? Or maybe it is always like this when in pin mode? it looks like I just cant set it to full solid color in pin mode.
