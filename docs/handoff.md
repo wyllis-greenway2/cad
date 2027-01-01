@@ -13750,3 +13750,12 @@ Video straight to CAD, prototype only (`prototypes/video-cad/direct.py`): 0.5 to
 ## Handoff 3681 — 2027-01-01
 
 `in_4174`: merged `claude/sweet-maxwell-wemnyp` (Make CAD, in the app; `dec_mesh_to_cad` still provisional), `claude/relaxed-heisenberg-fxkwwp` (scan depth prototypes), `claude/festive-lovelace-82qq85` (scan stress run, prototypes), `claude/confident-faraday-wxbqi1` (cup scan prototypes) and `claude/elegant-turing-n4rt4z` (competitor research). Each branch's new record numbers were changed so none clash: its inputs now run from `in_4153` to `in_4173`, its handoffs from 3673 to 3680. Conflicts were only additions side by side in the record. Typecheck, check_docs, check_i18n and check_words pass. No tests run: Make CAD and the repairs of Handoff 3671 still need a testing session.
+
+
+## Handoff 3682 — 2027-01-01
+
+`in_4176`, `in_4177`: the build plan for video to CAD is written, `docs/video_to_cad_plan.md`, for a session that did not make the prototype: the program (`app/scancad/`, from `prototypes/video-cad/`), the server route and the link (two scanner files, owner to allow), the rows in Make CAD, what must not change, three checks with pass numbers from the twelve rendered videos. **Nothing built; the plan is the AI's own, not reviewed.** Start there: its section 2, six questions with defaults. Also sent to the owner: two picture sheets of the tested parts (not in the repository). Run: check_docs only.
+
+## Handoff 3683 — 2027-01-01
+
+`in_4178`: merged the video to CAD build plan (`docs/video_to_cad_plan.md`) from `claude/sweet-maxwell-wemnyp`; its new entries are now `in_4176`, `in_4177` and Handoff 3682. Checked by reading: the files and functions it names exist. Its numbers were measured before the scanner changes of Handoff 3675 (carving, trim, lens), so they need measuring again on the current scanner. Nothing built; the owner decides. No tests run.

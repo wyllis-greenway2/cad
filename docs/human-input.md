@@ -18151,3 +18151,19 @@ Merge the five branches with unmerged work (`sweet-maxwell`, `relaxed-heisenberg
 ## in_4175 — 2027-01-01 — question
 After the overnight extraction into cad-catalog: keep the repository as it is; asks how app users can pick catalog entries for their projects.
 > Fantastic work thank you! Please keep it as is, so now how can we make this a catalog that an app users can select them to use in their projects?
+
+
+## in_4176 — 2027-01-01 — question
+After seeing pictures of the tested parts: whether the video to CAD design is specified well enough for a Sonnet session to build it; they want to save Fable credits.
+
+> okay is the video to cad design fully specced out so I could have a sonnet claude build it? or would you need to build it? I am trying to save Fable credits
+
+## in_4177 — 2027-01-01 — directive
+To the AI's offer to write the build plan for video to CAD in this session so that another session can build it.
+
+> yes write the spec
+
+## in_4178 — 2027-01-01 — directive
+Pull `claude/sweet-maxwell-wemnyp` again and say whether its video to CAD spec is ready to build from; building waits for the owner's word.
+
+> can you pull from claude/sweet-maxwell-wemnyp one more time, it is supposed to have a design and spec to build a video to cad model system, can you see if that is there and ready for you to start building? if so let me know and I will decide if we should start building
