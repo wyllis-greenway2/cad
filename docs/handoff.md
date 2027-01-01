@@ -13910,4 +13910,22 @@ Built the Catalogue with Add to catalogue (`dec_picture_catalogue`, `in_4213`, `
 
 ## Handoff 3715 — 2027-01-01
 
-Light sweep (`in_4214`): 279 pictures ship with the Catalogue (`app/public/catalogue/`, about 48 MB), loaded beside the person's own (`catalog/platform/shipped.ts`); the list keeps its place on the way back. How to add more: `docs/catalog/recipe.md`, pointed to from `CLAUDE.md`; the pick list and export are in cad-catalog (`tools/sweep.tsv`, `tools/export.py`). Typecheck, `check_i18n`, `check_words` clean. **Not tried in a browser; no tests run.** Most pictures are as cut from their books, not straightened or made seamless.
+**Scan list rows, the origin dot, and the Dec 30 processing first again (`in_4214`, `dec_scan_flow`).** Typecheck and text checks only; neither
+the processing order nor the screens have been run. Open: confirm on the person's videos that the models are good again; if they are not, the
+cause is in what is filmed (the camera flow changed the same day), not the processing.
+
+## Handoff 3716 — 2027-01-01
+
+`in_4215`: ran the sphinx pictures through the app in a headless browser. The automatic lines land on brow, chin, block top and the block's lower
+groove. Cause of much of the misalignment: the side picture's cut keeps a stray piece of wood under the base (about 6 % of its height);
+cropping it off gives a clean base. Not mended. Fixed: the line-up window sat under the panel, and its lines (and the dashed lines of the small
+pictures) were black because a canvas does not read CSS variables.
+
+## Handoff 3717 — 2027-01-01
+
+`in_4216`: the cut-out now takes off a stray piece under the object (`withoutStub`, `tidy` in `scanviews/start.ts`). Typecheck and file checks only;
+not run on the sphinx or anything else.
+
+## Handoff 3718 — 2027-01-01
+
+Light sweep (`in_4217`): 279 pictures ship with the Catalogue (`app/public/catalogue/`, about 48 MB), loaded beside the person's own (`catalog/platform/shipped.ts`); the list keeps its place on the way back. How to add more: `docs/catalog/recipe.md`, pointed to from `CLAUDE.md`; the pick list and export are in cad-catalog (`tools/sweep.tsv`, `tools/export.py`). Typecheck, `check_i18n`, `check_words` clean. **Not tried in a browser; no tests run.** Most pictures are as cut from their books, not straightened or made seamless.

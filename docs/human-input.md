@@ -18343,6 +18343,21 @@ Answering the AI's proposal of a processing pipeline for catalog sources.
 > Okay for now lets just make an Add to Catalogue step in the catalogue in the app, and we can gate to admins when we launch later. Also how much of this can be done programatically in this processing tool verses how much of it relies on you ? because if it relies on you then we probably cant have this full flow pathway, instead it would make more sense for it to just be an instruction set or Claude.md file that you follow so you dont need to relearn all the steps and prefferences each time we find new catalog content?
 
 ## in_4214 — 2027-01-01 — directive
+With a screenshot of the scan list and a project holding a lumpy scanned mug.
+
+> Also the scan history thing should just show the thumbnail, and the name (which should be rename able if clicked on in the same fashion as bodies or sketches in the history menu, same code mechanism for that) and it could have a progress bar under the name if it is still processing. Then the whole row is clickable to go into the menu. We dont need the show or cleanup buttons. The cleanup can be done in the menu after you click into it, and clicking it already shows in its little preview thing in the world view. Also there is a slight problem where the video to scan flow shows the world origin point through the page in the first few setup pages and it even shows it through the video too. Also I think we did something horribly bad to our video to model system? see it used to make good models, but now it is making extremely extremely terrible models?
+
+## in_4215 — 2027-01-01 — directive
+To the question whether to run the new automatic line-up on the sphinx pictures.
+
+> Run it on my sphinx
+
+## in_4216 — 2027-01-01 — directive
+To the question whether the cut-out should remove stray pieces under an object by itself.
+
+> Fix the cut-out
+
+## in_4217 — 2027-01-01 — directive
 After the Catalogue with Add to catalogue was built.
 
 > Okay so why don't we do this, we make the catalog, we save a file to our app and put a reference to it somwhere we can find it if I ask you to do more stuff like this in the future so we remember our recipe and how to do processing. So to start, can you do a light sweep? Enough to get some content in each category? maybe 200 300 pieces? what do you think?

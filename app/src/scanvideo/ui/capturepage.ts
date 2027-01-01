@@ -3,8 +3,8 @@
 // the camera's picture lies where a drawing's sheet does: over the model, under every button and window of the page. It shows what it is told and says what the person did.
 import { createUploadBox } from "../../ui/uploadbox.ts";
 import { iconSvg } from "../../ui/icons.ts";
-import { textButton, pillCss, pulsePill, badgeCss, cardCss, WHITE_PILL, warnMark, ruledRowCss, choiceRow, guardOpenClicks, ICON_AT, BAR_BTN } from "../../ui/look.ts";
-import { panelShell, panelTitle, panelRow, panelButtons } from "../../ui/panelkit.ts";
+import { textButton, pillCss, pulsePill, badgeCss, cardCss, WHITE_PILL, warnMark, ruledRowCss, choiceRow, guardOpenClicks, ICON_AT, BAR_BTN, COARSE } from "../../ui/look.ts";
+import { panelShell, panelTitle, panelRow, panelButtons, renameBox } from "../../ui/panelkit.ts";
 import { C, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
 import { boardPicture, objectPicture, turnPicture, heightPicture, overviewPicture, placePicture, markerPicture } from "./coach.ts";
@@ -19,7 +19,7 @@ export interface PageSays {
   /** the pages before the camera: the paper chosen, the sheet saved, the two pages about it, and a step back */
   paper(paper: Paper): void; sheet(): void; toSheet(): void; toMake(): void; back(): void; yourScans(): void; /** a scan with no good sheet seen */ scanAnyway(): void;
   clean(change: Partial<Choices>): void; add(): void;
-  main(): void; /** the empty page is filmed again */ again(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; retry(id: string): void; keepOn(): void; anyway(): void;
+  main(): void; /** the empty page is filmed again */ again(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; rename(id: string, name: string): void; retry(id: string): void; keepOn(): void; anyway(): void;
 }
 export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; /** 0 to 1; null: none */ bar: number | null; /** it can be made again */ retry: boolean; /** a warning about the shape */ doubt: string | null; /** what would make the next scan better */ better: string[] }
 /** The cleanup as chosen: how far a point may move and how wide a bump goes (mm), what is done, and how it is looked at. */
@@ -132,7 +132,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
 
   // in this view the History icon's place is Back and the XYZ button's is "?"; the buttons that look along an axis are put away
   const look = make("style");
-  look.textContent = `html[data-scanview] [data-guide-part="history"],html[data-scanview] [data-guide-part="barMore"]{visibility:hidden!important}html[data-scanview] [data-guide-part="normalTo"]{display:none!important}`;
+  look.textContent = `html[data-scanview] [data-guide-part="history"],html[data-scanview] [data-guide-part="barMore"]{visibility:hidden!important}html[data-scanview] [data-guide-part="normalTo"],html[data-scanview] [data-world-orb]{display:none!important}`;
   const round = (words: string, press: () => void): HTMLButtonElement => {
     const b = make("button", `${pillCss("light")};position:fixed;display:none;width:${ICON_AT.size}px;height:${ICON_AT.size}px;min-height:0;padding:0;align-items:center;justify-content:center;border-radius:50%;z-index:${LAYER.topButton};box-shadow:${SHADOW.control}`, words);
     b.type = "button";
@@ -156,17 +156,19 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   /** How far a scan has got, as its words and its line. */
   function standing(r: Row): HTMLElement[] {
     const out: HTMLElement[] = [make("span", badgeCss(r.tone, "white-space:normal;height:auto;min-height:16px;align-self:flex-start"), r.status)];
-    if (r.bar != null) {
-      const track = make("div", `width:100%;height:6px;border-radius:${RADIUS.small};background:${C.pale};overflow:hidden`);
-      track.appendChild(make("div", `height:100%;width:${Math.round(100 * r.bar)}%;background:${C.teal}`));
-      out.push(track);
-    }
+    if (r.bar != null) out.push(progress(r.bar));
     return out;
+  }
+  function progress(share: number): HTMLElement {
+    const track = make("div", `width:100%;height:6px;border-radius:${RADIUS.small};background:${C.pale};overflow:hidden`);
+    track.appendChild(make("div", `height:100%;width:${Math.round(100 * share)}%;background:${C.teal}`));
+    return track;
   }
 
   function list(v: Extract<Screen, { screen: "home" }>): void {
     const start = make("div", `${ROW_OF};justify-content:center`);
     start.append(primary("New scan", () => say.fresh()));
+    if (column.querySelector("input[type=text]")) return; // (a name is being typed: it is not drawn over)
     const rows = make("div");
     if (!v.rows.length) rows.append(make("div", `color:${C.faded}`, v.note));
     for (const r of v.rows) {
@@ -178,7 +180,14 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
       const picture = make(r.picture ? "img" : "div", `width:56px;height:42px;flex:none;object-fit:contain;border-radius:${RADIUS.small};background:${C.pale}`);
       if (r.picture) (picture as HTMLImageElement).src = r.picture;
       const words = make("div", `flex:1;min-width:0;display:flex;flex-direction:column;gap:${SPACE.tight}`);
-      words.append(make("div", `font-weight:${WEIGHT.strong}`, r.when), ...standing(r));
+      // (the picture, the name, and how far it is while it is made; the rest is in the scan's own window)
+      const name = make("div", `font-weight:${WEIGHT.strong};overflow-wrap:anywhere;align-self:flex-start;max-width:100%;touch-action:manipulation`, r.when);
+      // (renamed as a body or a sketch is in the History menu: a double click on the name; a single one opens the scan, a moment later)
+      let opening = 0;
+      name.title = COARSE ? t("Double tap to rename") : t("Double click to rename");
+      name.addEventListener("click", (e) => { e.stopPropagation(); clearTimeout(opening); if (e.detail < 2) opening = window.setTimeout(() => say.row(r.id), 300); });
+      name.addEventListener("dblclick", (e) => { e.stopPropagation(); clearTimeout(opening); renameBox(name, r.when, (to) => say.rename(r.id, to)); });
+      words.append(name, ...(r.bar != null ? [progress(r.bar)] : []));
       row.append(picture, words);
       rows.appendChild(row);
     }

@@ -279,3 +279,8 @@ them are at the foot of `notes.py`.
   patch could not be told from a pale part, so it is not reported.
 - `low_views`, `high_views`, `sides`, `lost`, `small`: read from the camera positions and outlines.
 - Dropped: a "washed out in some views" measure (good and bad films overlap).
+
+## The processing of 2026-12-30 comes first again (`in_4214`, 2027-01-01)
+The person reported that real scans had become much worse after the stress run, which was tuned on rendered videos. `run.py` makes the model
+with `classic/` (the scripts as they were then) and uses the later ones only where that cannot finish. Not yet compared on the same videos:
+which later change did the harm is not known, and the later ones should earn their way back one at a time on real videos.
