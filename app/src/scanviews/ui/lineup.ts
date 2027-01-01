@@ -1,7 +1,7 @@
 // The window that sets the front and side pictures level (`dec_scan_views`): the two objects side by side at one height, with level lines that
 // are dragged, in each picture, to the same feature. It only says where the lines were put.
 import { textButton, WINDOW } from "../../ui/look.ts";
-import { C, LAYER, SPACE } from "../../shared/style.ts";
+import { LAYER, SPACE, V } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
 import type { Slot } from "./viewspanel.ts";
 
@@ -12,7 +12,7 @@ const TALL = 560, GAP = 60, SIDE = 24, REACH = 22, APART = 0.04;
 
 export function createLineUp(host: HTMLElement) {
   const back = document.createElement("div");
-  back.style.cssText = `position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:${LAYER.window}`;
+  back.style.cssText = `position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:${LAYER.dialog}`;
   const card = document.createElement("div");
   card.style.cssText = `${WINDOW};display:flex;flex-direction:column;align-items:center;gap:${SPACE.row};padding:${SPACE.wide};user-select:none;-webkit-user-select:none`;
   const hint = document.createElement("div");
@@ -56,12 +56,12 @@ export function createLineUp(host: HTMLElement) {
     g.font = "bold 13px sans-serif"; g.textAlign = "center"; g.textBaseline = "middle";
     lines.forEach(([s, v], i) => {
       // (slanted between the pictures: a level line says the two already agree there)
-      for (const [colour, width] of [[C.paper, 5], [C.teal, 2]] as const) {
+      for (const [colour, width] of [[V.paper, 5], [V.teal, 2]] as const) {
         g.strokeStyle = colour; g.lineWidth = width; g.beginPath();
         g.moveTo(a.x, s * tall); g.lineTo(a.x + a.w, s * tall); g.lineTo(b.x, v * tall); g.lineTo(b.x + b.w, v * tall);
         g.stroke();
       }
-      g.fillStyle = C.teal;
+      g.fillStyle = V.teal;
       g.fillText(String(i + 1), a.x - SIDE / 2, s * tall);
       g.fillText(String(i + 1), b.x + b.w + SIDE / 2, v * tall);
     });

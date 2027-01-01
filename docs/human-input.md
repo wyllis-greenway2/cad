@@ -18346,3 +18346,8 @@ Answering the AI's proposal of a processing pipeline for catalog sources.
 With a screenshot of the scan list and a project holding a lumpy scanned mug.
 
 > Also the scan history thing should just show the thumbnail, and the name (which should be rename able if clicked on in the same fashion as bodies or sketches in the history menu, same code mechanism for that) and it could have a progress bar under the name if it is still processing. Then the whole row is clickable to go into the menu. We dont need the show or cleanup buttons. The cleanup can be done in the menu after you click into it, and clicking it already shows in its little preview thing in the world view. Also there is a slight problem where the video to scan flow shows the world origin point through the page in the first few setup pages and it even shows it through the video too. Also I think we did something horribly bad to our video to model system? see it used to make good models, but now it is making extremely extremely terrible models?
+
+## in_4215 — 2027-01-01 — directive
+To the question whether to run the new automatic line-up on the sphinx pictures.
+
+> Run it on my sphinx

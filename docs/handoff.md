@@ -13913,3 +13913,10 @@ Built the Catalogue with Add to catalogue (`dec_picture_catalogue`, `in_4213`, `
 **Scan list rows, the origin dot, and the Dec 30 processing first again (`in_4214`, `dec_scan_flow`).** Typecheck and text checks only; neither
 the processing order nor the screens have been run. Open: confirm on the person's videos that the models are good again; if they are not, the
 cause is in what is filmed (the camera flow changed the same day), not the processing.
+
+## Handoff 3716 — 2027-01-01
+
+`in_4215`: ran the sphinx pictures through the app in a headless browser. The automatic lines land on brow, chin, block top and the block's lower
+groove. Cause of much of the misalignment: the side picture's cut keeps a stray piece of wood under the base (about 6 % of its height);
+cropping it off gives a clean base. Not mended. Fixed: the line-up window sat under the panel, and its lines (and the dashed lines of the small
+pictures) were black because a canvas does not read CSS variables.
