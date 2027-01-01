@@ -25,6 +25,7 @@ const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.
 
 export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
   const el = panelShell(host, "drawing", () => h.close());
+  el.dataset.fullNarrow = "list"; // (the History list's place on a sheet)
   let sig = "";
   let title: HTMLElement | null = null;
   const setters: ((r: PanelRow) => void)[] = []; // (one for each row, in order: puts a row's value into what was made for it)

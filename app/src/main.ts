@@ -193,7 +193,7 @@ import { createWorldOrb } from "./ui/worldorb.ts";
 import { createHardMarks } from "./ui/hardmarks.ts";
 import { createPanel } from "./ui/panel.ts";
 import { movePlan, REORDER_WORDS } from "./interaction/reorder.ts";
-import { slot, rightSlot, SLOT } from "./ui/slot.ts";
+import { slot, rightSlot, narrowPage } from "./ui/slot.ts";
 import { createControls } from "./ui/controls.ts";
 import { createKeypad } from "./ui/keypad.ts";
 import { createGearBox } from "./ui/gearbox.ts";
@@ -1187,7 +1187,10 @@ window.addEventListener("blur", ctrlLet);
 for (const el of [backButton, groupButtons, isolateButtons, lookCard, exitExploded, reassemble, selectBar].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
 toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.repick || state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
 const controls = createControls(document.body, {
-  menu: (x, y) => { if (rightSlot.closeTop()) return; dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
+  menu: (x, y) => { if (rightSlot.closeTop()) return;
+    // on a narrow page the History list is put away BEFORE the ⋯ list opens: closed after, its closing is an intent like any other, and shut the ⋯ list that had just opened (it flickered and the second press worked, `in_4220`)
+    if (narrowPage()) { if (dctx.open) { if (dctx.panel) { dctx.panel = false; drawingRender(); } } else { slot.closeAll(); if (state.panel) dispatch({ type: "panel", name: state.panel }); } }
+    dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
   look: (plane) => dispatch({ type: "look", plane, view: true }),
   step: (which) => stepHistory(which), // (Undo and Redo, either side of X Y Z, `in_2122`)
   key: (which) => dispatch({ type: "latch", key: which }), // (the phone's Shift key beside them, `in_2815`)
@@ -4773,7 +4776,7 @@ function drawFrame(now: number) {
     controls.hint(f.lookHint);
     { // (the History list and the ⋯ list are never open together when the page has no room for both side by side: the one opened last stays, `in_2773`)
       const left = dctx.open ? dctx.panel : !!slot.top || !!state.panel, right = menu.open || !!rightSlot.top;
-      if (left && right && innerWidth < 2 * (SLOT.width + SLOT.left) + 3 * SLOT.left) {
+      if (left && right && narrowPage()) {
         if (sides.left && !sides.right) { if (dctx.open) { dctx.panel = false; drawingRender(); } else { slot.closeAll(); if (state.panel) dispatch({ type: "panel", name: state.panel }); } dirty = true; } // (the ⋯ list was opened after: the History list goes)
         else { if (menu.open) closeMenus(); rightSlot.closeAll(); dirty = true; } // (the History list was opened after, or both at once: the ⋯ list goes)
       }

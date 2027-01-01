@@ -31,6 +31,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
   el.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;display:none;width:${SLOT.width}px;max-width:calc(100vw - ${SLOT.left + SLOT.clear}px);max-height:${SLOT.maxHeight};` + WINDOW + `;z-index:${LAYER.window};user-select:none;-webkit-user-select:none`; // (every window on the left is this one, `in_2074`)
   host.appendChild(el);
+  el.dataset.fullNarrow = "list";
   let sig = "";
   let madeWas = ""; // (the row last brought into view as the step that made the selected face or edge)
   /** The mark of a row that is shown as the maker of the selection, not chosen: a line down its left edge (`dec_feature_face_to_step`). */
@@ -122,11 +123,13 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
           label.replaceWith(box); box.focus(); box.select();
         });
         name.appendChild(label);
+        name.dataset.farPad = "1";
         head.appendChild(name);
       }
       closeDrop();
       if (p.tabs?.length) {
         const bar = document.createElement("div");
+        if (p.file === undefined) bar.dataset.farPad = "1"; // (the top row, beside the far corner's icon)
         bar.style.cssText = `display:flex;flex-wrap:nowrap;gap:${SPACE.tight};align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 ${SPACE.tight} ${SPACE.tight} ${lists && p.file === undefined ? `${ICON_AT.size + 2}px` : SPACE.tight}`;
         for (const t of p.tabs.filter((x) => !x.more)) { const b = btn(t.label, ({ history: "Every step, with the sketches and the bodies it is made of", sketches: "Only the sketches", bodies: "Only the bodies" } as Record<string, string>)[t.id] ?? "" /* (they had no words on the pointer, `in_2689`, `onshape-history-names-duplicate-and-cut-called-extrude`) */, () => { if (!t.on) h.tab(t.id); }, { state: t.on ? "lit" : "plain", height: CONTROL.square, min: 0, pad: SPACE_PX.tight }, "flex:1 1 0;overflow:hidden;text-overflow:ellipsis"); b.dataset.guidePart = `tab:${t.id}`; bar.appendChild(b); }
         const rest = p.tabs.filter((x) => x.more);

@@ -18371,3 +18371,8 @@ After the Catalogue with Add to catalogue was built.
 To the question whether to try the depth model as a shadow check in the scanner.
 
 > Try the depth model
+
+## in_4220 — 2027-01-01 — directive
+The History list and the ⋯ list on a small screen: full width, one covering the other, the History list limited in height.
+
+> The menus on mobile get a little weird, so on small screens, if the history menu is open, and you try to open the ... menu, it flickers and fails to open but the second attempt works with its normal procedure of closing the other menu and opening the ... menu. Can we make it so that on small screens the menus just take up the full width and incorporate the other side into it? so if the history is open it extends full screen and puts the ... in its upper right corner, pushing its content narrow to accept it rather than covering content etc. Opening one should always cover the other. Lets have the history side menu have a limit on the height it can be on small screens because that menu needs to be open at the same time as you work in the world view sometimes, so it needs to leave enough space to see the world view. It has a limited height and becomes scroll-able. The ... menu can open full height.

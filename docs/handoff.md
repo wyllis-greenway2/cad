@@ -13938,3 +13938,7 @@ Light sweep (`in_4218`): 279 pictures ship with the Catalogue (`app/public/catal
 ## Handoff 3720 — 2027-01-01
 
 `in_4219`: Scan to Sketch now asks the depth model which side of an outline is shadow, after the first trace (`dec_scan_depth_shadow`, provisional). Typecheck and a scratch score on drawn pictures; not seen in a browser.
+
+## Handoff 3721 — 2027-01-01
+
+`in_4220`: below 700 px wide the History list and the ⋯ list take the whole width (`data-full-narrow`, `app/src/ui/slot.ts`), the other's icon in the far corner; the History list is at most 45 % of the height there. The flicker: closing the History list is a `panel` intent, and an intent closes the ⋯ list; the ⋯ button now puts the History list away first. typecheck and check_docs run; not seen in a page. Opening one still closes the other (the History list does not come back by itself).

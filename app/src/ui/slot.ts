@@ -6,6 +6,11 @@ import { C, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf, SPA
 
 /** Where and how large the window is: the History list's own size. */
 export const SLOT = { left: ICON_AT.side, top: ICON_AT.top, width: 320, maxHeight: "min(70vh, calc(100vh - 24px - var(--keypad-h, 0px)))", /** the room kept at the far side, so a window never covers the icon of the corner across (the icon, its gap and the margin) `in_2773` */ clear: ICON_AT.size + 2 * ICON_AT.side };
+/** Below this width the History list and the ⋯ list have no room side by side (`in_2773`): each takes the whole width, with the other's icon in its far corner, and one is open at a time (`in_4220`). */
+const NARROW = 2 * (SLOT.width + SLOT.left) + 3 * SLOT.left;
+export const narrowPage = (): boolean => typeof innerWidth === "number" && innerWidth < NARROW;
+/** The History list's greatest height on a narrow page: the model is worked on while it is open, so it leaves room to see it, and scrolls. */
+const NARROW_LIST_HEIGHT = "min(45vh, calc(100vh - 24px - var(--keypad-h, 0px)))";
 /** The place and size of the window, as styles. */
 export const slotCss = (side: "left" | "right" = "left"): string => `position:fixed;${side}:${SLOT.left}px;top:${SLOT.top}px;width:min(${SLOT.width}px,calc(100vw - ${SLOT.left + SLOT.clear}px));max-height:${SLOT.maxHeight};box-sizing:border-box;overflow-y:auto`;
 
@@ -59,6 +64,7 @@ const open = (t: Taker): void => {
 return {
   /** A window is open and stands in the slot (again, if it was: it goes on top). `el` is what is folded when another is on top; `close` is what the corner's cross does while it is on top. */
   take(id: string, el: HTMLElement, close: () => void): void {
+    ensureStyle();
     const was = stack.findIndex((t) => t.id === id);
     if (was === stack.length - 1 && was >= 0) { stack[was]!.close = close; return; }
     if (was >= 0) stack.splice(was, 1);
@@ -99,7 +105,9 @@ const ensureStyle = (): void => {
   const st = document.createElement("style");
   // (a window that stands in a clear full-page veil, as a dialog does: the veil lets the page through while the window is folded)
   // a folded window shows only what holds its fold button (its header row): the rest is hidden, not taken away, so what is typed and chosen in it is still there when it is opened again (`in_2779`)
-  st.textContent = `[data-slot-window][data-collapsed]{overflow:hidden!important;padding-bottom:${SPACE.tight}!important;max-height:none!important}[data-slot-window][data-collapsed]>:not(:has([data-collapse-btn])){display:none!important}[data-slot-window][data-collapsed] [data-collapse-btn] svg{transform:rotate(180deg)}[data-slot-window]{pointer-events:auto}[data-veil]:has(>[data-slot-window][data-collapsed]){pointer-events:none}[data-collapse-btn]:hover{background:${C.tealHover}}`;
+  st.textContent = `[data-slot-window][data-collapsed]{overflow:hidden!important;padding-bottom:${SPACE.tight}!important;max-height:none!important}[data-slot-window][data-collapsed]>:not(:has([data-collapse-btn])){display:none!important}[data-slot-window][data-collapsed] [data-collapse-btn] svg{transform:rotate(180deg)}[data-slot-window]{pointer-events:auto}[data-veil]:has(>[data-slot-window][data-collapsed]){pointer-events:none}[data-collapse-btn]:hover{background:${C.tealHover}}`
+    // on a narrow page (`data-full-narrow`: "list" the History's windows, "menu" the ⋯ list): the whole width, the header's words clear of the icon in the far corner, the History's kept low (`in_4220`)
+    + `@media (max-width:${NARROW - 0.02}px){[data-full-narrow]{width:calc(100vw - ${2 * SLOT.left}px)!important;max-width:none!important}[data-full-narrow="list"]:not([data-collapsed]){max-height:${NARROW_LIST_HEIGHT}!important}[data-full-narrow] [data-far-pad],[data-full-narrow] [data-slot-title]{padding-right:${ICON_AT.size + SPACE_PX.close}px!important}}`;
   document.head.appendChild(st);
 };
 /** Fold a window to its header, or open it again, without closing it: what it is doing (an operation, a tool, what is typed) goes on, and the model can be seen whole (`in_2779`). */
