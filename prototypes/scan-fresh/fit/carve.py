@@ -232,11 +232,15 @@ def covered(verts, tris, views, K, dist):
 def trim(verts, tris, views, K, dist):
     views = views[::3]
     full = covered(verts, tris, views, K, dist)
+    # a false cap comes of never looking from near the side: with such a view the top is already bounded, and only a
+    # lighter trim is safe (the full one took 2 mm off most parts)
+    low_view = coverage(views, (verts.max(0) + verts.min(0)) / 2)[1]
+    allowed = ALLOWED if low_view < 30 else max(ALLOWED, 0.003)
     low, high = 0.5 * -verts[:, 2].min(), -verts[:, 2].min()  # heights; height is -z
     for _ in range(8):
         mid = (low + high) / 2
         cut = np.c_[verts[:, :2], np.maximum(verts[:, 2], -mid)]
-        if full - covered(cut, tris, views, K, dist) > ALLOWED:
+        if full - covered(cut, tris, views, K, dist) > allowed:
             low = mid
         else:
             high = mid

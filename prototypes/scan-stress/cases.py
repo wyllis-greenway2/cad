@@ -84,6 +84,9 @@ def main():
     for i, c in enumerate(cases):
         c["id"] = i
         c["set"] = "work" if i % 5 in (0, 2) or i == 66 else "held"  # (66 was looked at while fixing)
+    for c in cases:  # held-back films are a little shorter, so that both the old and the new scan fit in a night
+        if c["set"] == "held":
+            c["how"].setdefault("frames", 100)
     json.dump(cases, open(W + "/cases.json", "w"), indent=0)
     print(len(cases), "cases;", sum(c["set"] == "work" for c in cases), "to work on")
 

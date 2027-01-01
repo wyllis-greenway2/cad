@@ -260,7 +260,7 @@ def main(work, videos):
     print("sheet shape", round(ratio, 3), "lens about", round(focal))
     reference = best_reference(videos[0])
     if reference is None:
-        sys.exit("The sheet of paper was not found in the film of the bare page: put it on a darker table, with all four corners in view")
+        sys.exit("The sheet of paper was not found in the film of the bare page: put it on a plain darker table, with all four corners in view")
     cv2.imwrite(f"{work}/reference.png", reference)
     ref_pts, ref_d = features(sift, reference)
     found, sizes = [], []
