@@ -14023,3 +14023,7 @@ default. Next: do models get better with it on long lenses (rendered, needs a go
 `in_4239`: offline trial, nothing changed in the app. Blending a shared corner into the sheets made posts on the corners: dropped. The lip at the
 sphinx's base comes from the Rounding setting (its superellipse pulls the flanks in while the owned front face keeps full width); at Rounding 0
 it is gone. Not a safe default: 48 parts, two pictures, mean error 9.73 at the usual rounding and 9.79 at 0, median 6.90 and 8.02.
+
+## Handoff 3740 — 2027-01-01
+
+`in_4240`: the Catalogue's pictures are made square on export (cad-catalog `tools/square.py`: turn and gutter bend, by long ruled lines). 139 of 279 changed, looked at before and after; those with slanted lines meant as drawn are marked `no` in `sweep.tsv`. Pictures with no ruled lines are as scanned. No app code changed; not seen in a page.

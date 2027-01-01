@@ -18481,3 +18481,8 @@ Mesh to CAD is to be a generic tool, not mug recognition; it sits under Sculpt; 
 To the offer to try a shared corner for the front and side surfaces and show before and after.
 
 > Try shared corners
+
+## in_4240 — 2027-01-01 — directive
+With two catalogue pictures: a capital from Didyma and a chimneypiece.
+
+> Okay a few things, some of them don't seem oriented properly horizontal and vertical, also is this capital supposed to be tilting on the left side or is it a skewed perspective problem?
