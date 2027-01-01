@@ -7519,6 +7519,7 @@ export const NL: Record<string, string> = {
   "Correct camera tilt": "Camerakanteling corrigeren",
   "Picture": "Afbeelding",
   "Picture over the sketch": "Afbeelding over de schets",
+  "Or click a circle or line.": "Of klik op een cirkel of lijn.",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Het onderdeel lijkt qua kleur op de ondergrond. Probeer een vel in een heel andere kleur.",
   "Sheet under the part": "Vel onder het onderdeel",
   "No sheet": "Geen vel",

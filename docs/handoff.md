@@ -13847,3 +13847,7 @@ Check A of video to CAD run as asked (2 cores, the twelve rendered parts already
 ## Handoff 3701 — 2027-01-01
 
 The rescoring after the polygon change (evenness check included) is done: on 432 pictures no set is worse, DXF parts slightly better, no errors. The picture controls are still not seen in a browser; no test suite run.
+
+## Handoff 3702 — 2027-01-01
+
+`in_4199`: in Scan to Sketch a clicked circle, arc or straight line of the sketch turns the length box into its size, and typing there scales the whole (`dec_scan_size_by_part`). Typecheck and read checks only; not seen in a browser.

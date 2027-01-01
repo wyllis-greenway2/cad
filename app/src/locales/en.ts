@@ -7519,6 +7519,7 @@ export const EN: readonly string[] = [
   "Correct camera tilt",
   "Picture",
   "Picture over the sketch",
+  "Or click a circle or line.",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.",
   "Sheet under the part",
   "No sheet",

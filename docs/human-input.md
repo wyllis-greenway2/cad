@@ -18266,3 +18266,8 @@ With picture 09 (hex holes) and screenshots of its scan.
 On the catalog's repeating strips, with screenshots of the straightened grotesque border, the Celtic interlace and the iris frieze.
 
 > What can we do to straighten better? this is still pretty bent. Also it seems like for our pattern repeats, some of them probably just want to be cut to a symmetrical repeating pattern cut at a symmetry point. Maybe we should look for that first, then cut to an organic repeating point that disrupts the pattern least as we already do. Here are a few that are close to symmetry. Symmetry is useful because then it can be inset as a one off patter all on its own because it is centered, or it can be repeated so it is a more useful pattern overall
+
+## in_4199 — 2027-01-01 — directive
+With a screenshot of the scan of a dented three-hole flange.
+
+> Are there some tools we should use to help detect edges better? our scan to impression tool might have some reusable helpful goodies, for example the depth model there which might help. Okay so I think we need another feature too, I don't think the thing to set the scale is actually very good, I think that it would be better if you could individually set part sizes, but you could also set any one of them as a method to set the scale of the whole thing. For example you could set the diameter of this center hole in this part in order to set the scale of the whole thing, it would be the same thing that setting the longest side would do, but longest side is not always obvious and there isn't always a way to measure it well.

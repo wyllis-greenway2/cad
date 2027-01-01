@@ -7519,6 +7519,7 @@ export const CS: Record<string, string> = {
   "Correct camera tilt": "Opravit náklon fotoaparátu",
   "Picture": "Obrázek",
   "Picture over the sketch": "Obrázek nad skicou",
+  "Or click a circle or line.": "Nebo klikněte na kružnici či čáru.",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Díl má podobnou barvu jako podklad. Zkuste list výrazně jiné barvy.",
   "Sheet under the part": "List pod dílem",
   "No sheet": "Bez listu",

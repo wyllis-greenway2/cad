@@ -7519,6 +7519,7 @@ export const ID: Record<string, string> = {
   "Correct camera tilt": "Koreksi kemiringan kamera",
   "Picture": "Gambar",
   "Picture over the sketch": "Gambar di atas sketsa",
+  "Or click a circle or line.": "Atau klik lingkaran atau garis.",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Warna komponen mirip dengan alasnya. Coba lembaran dengan warna yang sangat berbeda.",
   "Sheet under the part": "Lembar di bawah komponen",
   "No sheet": "Tanpa lembar",

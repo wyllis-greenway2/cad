@@ -7519,6 +7519,7 @@ export const TH: Record<string, string> = {
   "Correct camera tilt": "แก้ความเอียงของกล้อง",
   "Picture": "ภาพ",
   "Picture over the sketch": "ภาพอยู่เหนือสเก็ตช์",
+  "Or click a circle or line.": "หรือคลิกวงกลมหรือเส้น",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "ชิ้นงานมีสีใกล้กับพื้นรอง ลองใช้กระดาษสีที่ต่างกันมาก",
   "Sheet under the part": "กระดาษใต้ชิ้นงาน",
   "No sheet": "ไม่มีกระดาษ",

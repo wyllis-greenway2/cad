@@ -7519,6 +7519,7 @@ export const FI: Record<string, string> = {
   "Correct camera tilt": "Korjaa kameran kallistus",
   "Picture": "Kuva",
   "Picture over the sketch": "Kuva luonnoksen päällä",
+  "Or click a circle or line.": "Tai napsauta ympyrää tai viivaa.",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Osa on väriltään lähellä alustaa. Kokeile aivan eriväristä arkkia.",
   "Sheet under the part": "Arkki osan alla",
   "No sheet": "Ei arkkia",

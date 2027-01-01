@@ -7519,6 +7519,7 @@ export const ZHTW: Record<string, string> = {
   "Correct camera tilt": "校正相機傾斜",
   "Picture": "圖片",
   "Picture over the sketch": "圖片蓋在草圖上",
+  "Or click a circle or line.": "或點一下圓或線。",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "零件與底面顏色相近。請換一張顏色差別大的紙。",
   "Sheet under the part": "零件下方的紙",
   "No sheet": "無紙",

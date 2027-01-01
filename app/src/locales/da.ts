@@ -7519,6 +7519,7 @@ export const DA: Record<string, string> = {
   "Correct camera tilt": "Ret kameraets hældning",
   "Picture": "Billede",
   "Picture over the sketch": "Billede over skitsen",
+  "Or click a circle or line.": "Eller klik på en cirkel eller linje.",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Emnet har næsten samme farve som underlaget. Prøv et ark i en helt anden farve.",
   "Sheet under the part": "Ark under emnet",
   "No sheet": "Intet ark",

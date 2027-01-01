@@ -7519,6 +7519,7 @@ export const HI: Record<string, string> = {
   "Correct camera tilt": "कैमरे का झुकाव ठीक करें",
   "Picture": "चित्र",
   "Picture over the sketch": "चित्र स्केच के ऊपर",
+  "Or click a circle or line.": "या किसी वृत्त या रेखा पर क्लिक करें।",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "पुर्ज़े का रंग नीचे की सतह जैसा है। बहुत अलग रंग का कागज़ आज़माएँ।",
   "Sheet under the part": "पुर्ज़े के नीचे की शीट",
   "No sheet": "कोई शीट नहीं",

@@ -7519,6 +7519,7 @@ export const TR: Record<string, string> = {
   "Correct camera tilt": "Kamera eğimini düzelt",
   "Picture": "Resim",
   "Picture over the sketch": "Resim eskizin üstünde",
+  "Or click a circle or line.": "Veya bir daireye ya da çizgiye tıklayın.",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Parçanın rengi zemine yakın. Çok farklı renkte bir kâğıt deneyin.",
   "Sheet under the part": "Parçanın altındaki kâğıt",
   "No sheet": "Kâğıt yok",
