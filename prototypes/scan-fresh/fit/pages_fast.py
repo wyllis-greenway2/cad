@@ -225,6 +225,33 @@ def follow(video, reference, located):
     return new
 
 
+def by_corners(im, flat):
+    """Where the page is, from its four corners, for a frame whose print is too small or noisy to be recognised: the
+    print still says which way round the sheet lies. None unless one way fits clearly better than the other three."""
+    quad = page_corners(im)
+    if quad is None:
+        return None
+
+    def print_of(g):  # the print and the marks, whatever the light
+        g = cv2.GaussianBlur(g.astype(np.float32), (0, 0), 1.2)
+        return g - cv2.GaussianBlur(g, (0, 0), 7)
+
+    h, w = flat.shape
+    at = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+    seen = print_of(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY))
+    inside = cv2.erode(cv2.fillConvexPoly(np.zeros(seen.shape, np.uint8), quad.astype(np.int32), 1), np.ones((9, 9), np.uint8)) > 0
+    if inside.sum() < 5000:
+        return None
+    fits = []
+    for turn in range(4):
+        H = cv2.getPerspectiveTransform(at, np.roll(quad, -turn, axis=0))
+        drawn = print_of(cv2.warpPerspective(cv2.GaussianBlur(flat, (0, 0), 2), H, seen.shape[::-1]))
+        a, b = seen[inside], drawn[inside]
+        fits.append((float(a @ b / np.sqrt((a @ a) * (b @ b) + 1e-9)), turn, H))
+    fits.sort(key=lambda x: -x[0])
+    return fits[0][2] if fits[0][0] > 0.15 and fits[0][0] - fits[1][0] > 0.05 else None
+
+
 def main(work, videos):
     sift = cv2.SIFT_create(6000, contrastThreshold=0.02)
     global PAGE_H
@@ -271,6 +298,24 @@ def main(work, videos):
         for i, (_, obj, img) in []:
             if i % 3 == 0:
                 found.append((v, i, np.c_[obj, np.zeros(len(obj))].astype(np.float32), img.astype(np.float32)))
+        if sum(f[0] == v for f in found) < 6:  # too few to work from: ask the sheet's corners
+            again, i = cv2.VideoCapture(f"{work}/v{v}.mp4"), -1
+            flat = cv2.cvtColor(reference, cv2.COLOR_BGR2GRAY)
+            xs, ys = np.meshgrid(np.linspace(8, PAGE_W - 8, 8), np.linspace(8, PAGE_H - 8, 10))
+            grid = np.c_[xs.ravel(), ys.ravel()].astype(np.float32)
+            while True:
+                ok, im = again.read()
+                if not ok:
+                    break
+                i += 1
+                if i % (2 * STEP) or i in located:
+                    continue
+                H = by_corners(im, flat)
+                if H is None:
+                    continue
+                img = cv2.perspectiveTransform((grid * PX)[None], H)[0]
+                found.append((v, i, np.c_[grid, np.zeros(len(grid))].astype(np.float32), img.astype(np.float32)))
+                located[i] = H @ np.diag([PX, PX, 1])
         print(f"video {v}: {sum(f[0] == v for f in found)} frames located")
         if not any(f[0] == v for f in found):  # say what is wrong, rather than fall over two steps later
             sys.exit("The sheet's print was not recognised in the film of " + ("the object: the object hides too much of it. Use a smaller object or a larger sheet"
