@@ -1,6 +1,7 @@
 // Views to 3D model (`dec_scan_views`): straight-on views of one object into one solid. Pure: masks in, triangles out.
 // The object is what every view's outline allows. An outline says nothing about the cross-section, so it is rounded by a dial: each
 // stretch of the front outline against each stretch of the side outline, from a box to an ellipse. The depth readings add surface detail.
+// With a top picture the three outlines shape it (`byOutlines`): no fitted sheets, no carving by depth readings, hardly any rounding.
 // Axes: X right as seen from the front, Y from the front (0) to the back, Z up from 0. Millimetres.
 
 import { decimate } from "../../compiler/meshrepair.ts";
@@ -38,6 +39,8 @@ const GIVEN = 5, PATCH = 5;
 const SEAM_ROUNDS = 10;
 /** the rounding of a part that is not turned, unless the person says */
 export const USUAL_ROUND = 0.6;
+// the rounding with a top picture, unless the person says: three outlines give the cross-sections, and rounding would take from them
+const OUTLINES_ROUND = 0.01;
 // cells along the longest side (more for fitted sheets, whose detail is in the field), and the most triangles kept
 const CELLS = 280, SHEET_CELLS = 340, TRIANGLES = 100_000;
 // (how far the Impression's surfaces stand on the block, as a multiple of "Depth": the block's rounding takes some of it from the eye)
@@ -143,16 +146,18 @@ function reading({ mask, w, h, near }: View): (u: number, v: number) => number {
 export function solidOf(asked: Job): Made {
   // ("Depth" at 0: the depth readings say nothing, and the outlines alone shape it, smooth)
   const bare = (v: View | null): View | null => v && { ...v, near: null };
-  const job = asked.deep > 0 ? asked : { ...asked, front: bare(asked.front)!, side: bare(asked.side)!, back: bare(asked.back), other: bare(asked.other) };
+  // (a top picture is the third outline: then the outlines alone shape it, and a depth reading cannot take away what they show)
+  const byOutlines = !!asked.top;
+  const job = asked.deep > 0 && !byOutlines ? asked : { ...asked, front: bare(asked.front)!, side: bare(asked.side)!, back: bare(asked.back), other: bare(asked.other) };
   const { front, side, back, other, top, bottom, height, flip } = job;
   // (two outlines alike, each mirror alike: a turned part, built from its rings)
   const rings = !top && !bottom ? ringsOf(job) : null;
   if (rings) return turnedPart(job, rings);
-  const round = job.round ?? USUAL_ROUND;
+  const round = job.round ?? (byOutlines ? OUTLINES_ROUND : USUAL_ROUND);
   const sf = height / front.h, ss = height / side.h; // mm per pixel
   const width = front.w * sf, depth = side.w * ss;
   // (both upright views with their Impression: their sheets shape the solid, and the carving by depth readings is left out)
-  const sheets = sheetsOf(job, width, depth), cuts = new Float64Array(sheets?.count ?? 0);
+  const sheets = byOutlines ? null : sheetsOf(job, width, depth), cuts = new Float64Array(sheets?.count ?? 0);
   const cell = Math.max(width, depth, height) / (sheets ? SHEET_CELLS : CELLS);
   const nx = Math.ceil(width / cell) + 5, ny = Math.ceil(depth / cell) + 5, nz = Math.ceil(height / cell) + 5;
   const X = (i: number): number => (i - (nx - 1) / 2) * cell, Y = (j: number): number => depth / 2 + (j - (ny - 1) / 2) * cell, Z = (k: number): number => height / 2 + (k - (nz - 1) / 2) * cell;

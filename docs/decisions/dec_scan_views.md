@@ -3,7 +3,7 @@ id: dec_scan_views
 kind: decision
 status: accepted
 origin: human
-human_input: in_4035
+human_input: in_4035, in_4195
 date: 2026-12-30
 ---
 # Views to 3D model: its own path from straight-on pictures to a solid
@@ -73,3 +73,10 @@ about 12, so what two pictures cannot see is now the larger part of the error.
 ## Rationale
 
 The person chose separate paths to set expectations properly and to guide each method properly.
+
+## With a top picture, the outlines shape it (`in_4195`)
+
+Front and side required. A top picture switches to the three outlines shaping the solid, with depth readings as surface detail only (no fitted
+sheets, no carving by depth, rounding about 0 unless set); the back, other side and bottom add detail. Without a top, as before. Measured on 50
+known shapes with perfectly aligned renderings (mean error, mm on 200 tall): three pictures 8.1 to 7.4, six 8.2 to 7.2; two would be worse
+(9.7 to 11.9), hence the condition. Extra pictures from random angles were tried and not built (the angle cannot yet be found well).

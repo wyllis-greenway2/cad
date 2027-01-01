@@ -13824,3 +13824,8 @@ Follow-up to 3689: two holes in the new limit closed (a stretch of edge could be
 ## Handoff 3696 — 2027-01-01
 
 Catalog (`in_4194`), in `cad-catalog`: strip pieces are cut straight and square again; bent ruled borders are levelled and drifting light evened before repeating. Not done: redrawing wobbly lines, circles and curves, local blotches. No app code changed; no tests run.
+
+## Handoff 3697 — 2027-01-01
+
+`in_4195`: built the outline method in `app/src/scanviews/compiler/solid.ts` (`byOutlines`, on when there is a top picture). Typecheck and the
+file checks only: no test run, nothing built or seen in the app with this code; the numbers are from the same settings in the offline trial.
