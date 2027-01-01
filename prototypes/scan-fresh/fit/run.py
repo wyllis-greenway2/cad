@@ -76,7 +76,9 @@ def classic():
     global start, mark
     counted, start = start, None  # (its own page finding, not the one done while filming)
     mark = "..." if counted else None  # (that one the app has already counted)
-    c = lambda script: os.path.join("classic", script)
+    # (carving and object finding are the later ones: on a real scan they gave the same model, and they mend tall parts,
+    # upright pictures and films made only from low down)
+    c = lambda script: script if script in ("carve.py", "locate.py") else os.path.join("classic", script)
     env = {"PYTHONPATH": here}  # (fit, export and poses are shared)
 
     def run(name, script, *args, **more):
@@ -118,12 +120,10 @@ def scan():
     if step("rough model", "carve.py", w("poses_tracked.npz"), w("depth", "masks.npz"), w("rough"), spare=True):
         rougher()  # (the first, coarse shape stands in for it)
         shutil.copy(w("where", "mesh_world.npz"), w("rough", "mesh_world.npz"))
-    sorry = step("fit edges in 180 frames", "hybrid.py", work, w("v1.mp4"), w("frames.npz"), w("edges"),
-                 spare=True, ROUGH=w("rough", "mesh_world.npz"))
-    # (these outlines are close to exact, so fewer views may disagree, and none is excused for points behind the object:
-    # with the rough model's leniency a box came out 6 mm too wide on every side)
-    sorry = sorry or step("final model", "carve.py", w("poses_tracked.npz"), w("edges", "masks.npz"), w("model"),
-                          spare=True, QUANTILE="0.03", REACH="0", ALLOWED="0.001")
+    # (the earlier outline fitting and carving strictness: the later ones made a real scan worse)
+    sorry = step("fit edges in 180 frames", os.path.join("classic", "hybrid.py"), work, w("v1.mp4"), w("frames.npz"), w("edges"),
+                 spare=True, ROUGH=w("rough", "mesh_world.npz"), PYTHONPATH=here)
+    sorry = sorry or step("final model", "carve.py", w("poses_tracked.npz"), w("edges", "masks.npz"), w("model"), spare=True)
     if sorry:
         spare_model(sorry)
     shutil.copy(w("model", "mesh.stl"), w("model.stl"))

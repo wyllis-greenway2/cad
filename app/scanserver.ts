@@ -42,7 +42,7 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
   // the model is made with the page's short side taken as 210 mm; the page's shape (said by `pages_fast.py`) and its long side give the real size
   const scaleOf = (id: string): number => {
     let ratio = 297 / 210;
-    try { ratio = Number(/^sheet shape ([\d.]+)/m.exec(readFileSync(resolve(captures, id, "work", "log.txt"), "utf8"))?.[1]) || ratio; } catch { /* no log: A4 */ }
+    try { ratio = Number([...readFileSync(resolve(captures, id, "work", "log.txt"), "utf8").matchAll(/^sheet shape ([\d.]+)/gm)].at(-1)?.[1]) || ratio; } catch { /* no log: A4 */ }
     const long = metaOf(id).long ?? (Math.abs(ratio - 11 / 8.5) < 0.02 ? 279.4 : 297);
     return long / ratio / 210;
   };

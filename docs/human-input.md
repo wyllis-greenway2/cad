@@ -18396,3 +18396,17 @@ Out of full screen after a video scan is filmed; the video scans are not seen in
 Run the two new checks of video to CAD (B and C; a testing session for those only).
 
 > Run the new checks
+
+## in_4225 — 2027-01-01 — report
+The comparison of the processing changes on the person's own scan, pasted.
+
+> FINISHED
+> scan 2027-01-01-18-42-39
+> 1 Dec 30 (the base)         roughness 4.0  size 116 x 91 x 98  from base 0.0 / 0.0 mm
+> 2 stricter final carving    roughness 4.3  size 114 x 89 x 98  from base 1.3 / 10.4 mm
+> 3 later carving code        roughness 4.0  size 116 x 91 x 98  from base 0.0 / 0.0 mm
+> 4 later outline fitting     roughness 5.7  size 116 x 89 x 98  from base 0.8 / 10.6 mm
+> 5 later depth cutout        roughness 4.1  size 116 x 91 x 98  from base 0.3 / 1.5 mm
+> 6 later object finding      roughness 4.0  size 116 x 91 x 98  from base 0.0 / 0.0 mm
+> 7 later page reading        roughness 7.1  size 120 x 95 x 102  from base 4.9 / 33.4 mm
+> 8 all of the later ones     roughness 7.5  size 94 x 93 x 101  from base 4.5 / 22.3 mm

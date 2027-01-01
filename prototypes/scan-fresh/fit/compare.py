@@ -41,6 +41,7 @@ VARIANTS = [
     ("6 later object finding", ["where"], {}),
     ("7 later page reading", ["pages", "lens", "follow"], {}),
     ("8 all of the later ones", STAGES, STRICT),
+    ("9 page reading, old lens", ["pages", "lens", "follow"], {}),
 ]
 
 
@@ -85,6 +86,8 @@ def make(number, later, final):
                 np.savez(os.path.join(work, "frames.npz"),
                          index=seen[np.linspace(0, len(seen) - 1, min(len(seen), 180)).astype(int)])
             print("   ", stage, "(later)" if new else "", flush=True)
+            if number == 9 and stage == "pages":
+                env["FOCAL"] = "700"  # (the lens taken as it was on Dec 30, not estimated from the sheet)
             log.write(f"--- {stage}{' (later)' if new else ''}\n")
             log.flush()
             subprocess.run([sys.executable, "-u", path, *args], env=env, stdout=log, stderr=subprocess.STDOUT, check=True)

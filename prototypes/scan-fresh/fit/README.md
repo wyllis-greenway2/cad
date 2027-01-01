@@ -288,3 +288,8 @@ which later change did the harm is not known, and the later ones should earn the
 **Finding the harmful change (`in_4222`).** The person confirms the Dec 30 processing gives much better models. `compare.py` remakes one captured
 scan with each later change alone and writes `compare/compare.png` and `report.txt` beside it. On a rendered scan all variants came out much
 alike, so the cause has to be found on real videos.
+
+**Found on a real scan (`in_4225`).** The later page reading did most of the harm, the later outline fitting and the stricter final carving some;
+the later carving code and object finding gave the same model as Dec 30's, so the main path uses them again. The fallback no longer uses the later
+outline fitting or strictness. Suspected in the page reading, not yet shown: the lens estimate (searched from 700 px up, leaning to 1100, on
+renders made with 1300 to 1700; the person's phone is near 700). Variant 9 of `compare.py` tests it.

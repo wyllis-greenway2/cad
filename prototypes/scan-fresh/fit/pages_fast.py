@@ -151,7 +151,8 @@ def sheet_shape(path):
     if not quads:
         return 297 / 210, 1100.0
     best = None
-    for f in np.geomspace(700, 2200, 80):  # a sheet's two sides are square to one another: which lens makes them so?
+    lenses = [float(os.environ["FOCAL"])] if os.environ.get("FOCAL") else np.geomspace(700, 2200, 80)
+    for f in lenses:  # a sheet's two sides are square to one another: which lens makes them so?
         K = np.float64([[f, 0, centre[0]], [0, f, centre[1]], [0, 0, 1]])
         M = np.linalg.inv(K) @ np.array(quads)
         a, b = np.linalg.norm(M[:, :, 0], axis=1), np.linalg.norm(M[:, :, 1], axis=1)
