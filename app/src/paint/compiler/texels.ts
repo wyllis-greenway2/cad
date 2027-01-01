@@ -314,8 +314,8 @@ export function blend(x: Texels, kept: Kept, hit: Hit, radius: number, strength:
 }
 
 /** Whether a bent picture misses triangle `t` altogether: every corner lands further off it than the triangle is wide there. */
-function outside(x: Texels, p: Patch, t: number, radius: number, warp: Warp): boolean {
-  const [a, b, c] = [0, 1, 2].map((k) => { const i = x.slot[x.skin.T[3 * t + k]!]! - 1; return warp(p.x[i]! / radius, p.y[i]! / radius); });
+function outside(x: Texels, t: number, radius: number, bentAt: (i: number) => number[]): boolean {
+  const [a, b, c] = [0, 1, 2].map((k) => bentAt(x.slot[x.skin.T[3 * t + k]!]! - 1));
   const gap = (u: number[], v: number[]): number => Math.hypot(u[0]! - v[0]!, u[1]! - v[1]!);
   const wide = Math.max(gap(a!, b!), gap(b!, c!), gap(c!, a!));
   return Math.min(Math.hypot(...a!), Math.hypot(...b!), Math.hypot(...c!)) > 1 + wide;
@@ -338,40 +338,64 @@ function bent(warp: Warp): (x: number, y: number) => void {
   };
 }
 
+/** A graphics card colouring dots for `paste`: `colour` takes where `n` dots lie (x, y in radii, two numbers each) and gives red, green, blue and how much, four bytes each; null: it could not. */
+export interface CardColours { most: number; colour(places: Float32Array, n: number): Uint8Array | null }
+
 /** The sticker laid on the patch, `radius` mm from its middle to its rim, turned by `angle`. The triangles it reached. */
-export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number, radius: number, warp?: Warp, finest = 0, zoom = 1): number[] {
+export function paste(x: Texels, kept: Kept, p: Patch, stamp: Stamp, angle: number, strength: number, soft: number, radius: number, warp?: Warp, finest = 0, zoom = 1, card: CardColours | null = null): number[] {
   const c = Math.cos(angle), s = Math.sin(angle), { size, data } = stamp, out: number[] = [];
   const spacing = Math.max(finest, (2 * radius) / (size * zoom)), bend = warp && bent(warp); // (`zoom`: how many times smaller than the circle the picture lands)
   // // (the dots as close as the picture's own pixels: no finer is wanted, and no coarser loses any; while it is only shown, no finer than the screen)
+  /** One dot at `qx, qy` radii, worked on the processor. */
+  const dab = (at: number, qx: number, qy: number): void => {
+    let fx = qx, fy = qy;
+    if (bend) { bend(fx, fy); fx = BENT[0]!; fy = BENT[1]!; }
+    if (fx * fx + fy * fy >= 1) return;
+    // (the picture turns by `angle` anticlockwise: the place is turned back to find what lands on it)
+    const u = Math.min(size - 1, Math.max(0, ((c * fx + s * fy) / 2 + 0.5) * (size - 1))), v = Math.min(size - 1, Math.max(0, (0.5 - (c * fy - s * fx) / 2) * (size - 1)));
+    const u0 = u | 0, v0 = v | 0, u1 = Math.min(size - 1, u0 + 1), v1 = Math.min(size - 1, v0 + 1), fu = u - u0, fv = v - v0;
+    const a00 = 4 * (v0 * size + u0), a10 = 4 * (v0 * size + u1), a01 = 4 * (v1 * size + u0), a11 = 4 * (v1 * size + u1), w00 = (1 - fu) * (1 - fv), w10 = fu * (1 - fv), w01 = (1 - fu) * fv, w11 = fu * fv;
+    towards(x.C, at, data[a00]! * w00 + data[a10]! * w10 + data[a01]! * w01 + data[a11]! * w11,
+      data[a00 + 1]! * w00 + data[a10 + 1]! * w10 + data[a01 + 1]! * w01 + data[a11 + 1]! * w11,
+      data[a00 + 2]! * w00 + data[a10 + 2]! * w10 + data[a01 + 2]! * w01 + data[a11 + 2]! * w11,
+      strength * falloff(Math.sqrt(fx * fx + fy * fy), soft) * ((data[a00 + 3]! * w00 + data[a10 + 3]! * w10 + data[a01 + 3]! * w01 + data[a11 + 3]! * w11) / 255));
+  };
+  // (a corner is shared by some six triangles: where the bend takes it is asked once)
+  const corners: number[][] = [], bentAt = (i: number): number[] => (corners[i] ??= warp!(p.x[i]! / radius, p.y[i]! / radius));
+  // (on a card the dots are gathered, where each lies, and coloured many at once; what the card cannot do is done here, dot by dot)
+  const places = card ? new Float32Array(2 * card.most) : null, which = card ? new Uint32Array(card.most) : null;
+  let held = 0;
+  const flush = (): void => {
+    if (!held) return;
+    const got = card!.colour(places!, held);
+    for (let i = 0; i < held; i++) {
+      if (got) { const a = got[4 * i + 3]!; if (a) towards(x.C, which![i]!, got[4 * i]!, got[4 * i + 1]!, got[4 * i + 2]!, (strength * a) / 255); }
+      else dab(which![i]!, places![2 * i]!, places![2 * i + 1]!);
+    }
+    held = 0;
+  };
   for (const t of within(x, p)) {
     const i = x.slot[x.skin.T[3 * t]!]! - 1;
     if (!warp && p.x[i]! ** 2 + p.y[i]! ** 2 > (radius + x.long) ** 2) continue;
     const facing = p.facing, ids = facing || warp ? [0, 1, 2].map((k) => x.slot[x.skin.T[3 * t + k]!]! - 1) : [];
     if (warp && [p.x, p.y].some((q) => ids.every((i) => q[i]! > 1.7 * radius) || ids.every((i) => q[i]! < -1.7 * radius))) continue; // (nowhere near: the bend need not be asked)
     if (facing && ids.every((i) => facing[i]! <= AWAY)) continue;
-    if (warp && outside(x, p, t, radius, warp)) continue;
+    if (warp && outside(x, t, radius, bentAt)) continue;
     remember(x, kept, t);
     sharpen(x, kept, t, spacing);
     out.push(t);
-    const C = x.C, uv = lattice(x.at[2 * t + 1]!);
+    const uv = lattice(x.at[2 * t + 1]!);
     flat(x, p, t, (at, k, px, py) => {
       if (facing) { // (turned nearly straight away, as the card has it between the corners)
         const a = facing[ids[0]!]!;
         if (a + uv[2 * k]! * (facing[ids[1]!]! - a) + uv[2 * k + 1]! * (facing[ids[2]!]! - a) <= AWAY) return;
       }
-      let fx = px / radius, fy = py / radius;
-      if (bend) { bend(fx, fy); fx = BENT[0]!; fy = BENT[1]!; }
-      if (fx * fx + fy * fy >= 1) return;
-      // (the picture turns by `angle` anticlockwise: the place is turned back to find what lands on it)
-      const u = Math.min(size - 1, Math.max(0, ((c * fx + s * fy) / 2 + 0.5) * (size - 1))), v = Math.min(size - 1, Math.max(0, (0.5 - (c * fy - s * fx) / 2) * (size - 1)));
-      const u0 = u | 0, v0 = v | 0, u1 = Math.min(size - 1, u0 + 1), v1 = Math.min(size - 1, v0 + 1), fu = u - u0, fv = v - v0;
-      const a00 = 4 * (v0 * size + u0), a10 = 4 * (v0 * size + u1), a01 = 4 * (v1 * size + u0), a11 = 4 * (v1 * size + u1), w00 = (1 - fu) * (1 - fv), w10 = fu * (1 - fv), w01 = (1 - fu) * fv, w11 = fu * fv;
-      towards(C, at, data[a00]! * w00 + data[a10]! * w10 + data[a01]! * w01 + data[a11]! * w11,
-        data[a00 + 1]! * w00 + data[a10 + 1]! * w10 + data[a01 + 1]! * w01 + data[a11 + 1]! * w11,
-        data[a00 + 2]! * w00 + data[a10 + 2]! * w10 + data[a01 + 2]! * w01 + data[a11 + 2]! * w11,
-        strength * falloff(Math.sqrt(fx * fx + fy * fy), soft) * ((data[a00 + 3]! * w00 + data[a10 + 3]! * w10 + data[a01 + 3]! * w01 + data[a11 + 3]! * w11) / 255));
+      if (!places) { dab(at, px / radius, py / radius); return; }
+      places[2 * held] = px / radius; places[2 * held + 1] = py / radius; which![held] = at;
+      if (++held === card!.most) flush();
     });
   }
+  flush();
   return out;
 }
 

@@ -17921,3 +17921,8 @@ Scan cleanup: ragged edges of the top and the base, and whether the cleanup work
 To the offer to look at the sketch scan's picture in the world in a headless browser.
 
 > Check it in a browser
+
+## in_4132 — 2026-12-31 — directive
+Move Done onto the graphics card and test it.
+
+> Build and test it

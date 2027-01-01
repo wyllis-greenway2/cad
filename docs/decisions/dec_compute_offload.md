@@ -13,6 +13,7 @@ alternative_to:
 **Decided (step one of `q_compute_offload`).**
 - `app/src/shared/compute.ts` says whether the card may be tried, remembers which jobs it let down (for the visit), and runs a job with the processor to fall back on. Each feature keeps its own card and processor code.
 - **A new job** adds its name to `CardJob`, keeps a processor version, and goes through `runJob` (asked and answered) or `setUpOnCard` (set up once, then used: give it a self-test).
+- A pinned picture’s colours go through it too (job `pins`, `paint/pincard.ts`).
 - The scan depth model (`scan3d/platform/depthframe.ts`) goes through it. Painting did too until paint became a lattice of dots on each triangle (`dec_spray_paint`): its brush is worked out on the processor, and the card only draws it.
 - `?gpu=off` or `=on` in the address says it for every job.
 

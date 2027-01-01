@@ -13600,3 +13600,7 @@ Leading candidates: Tripo's API (hosted), TripoSG (free, self-hosted, MIT). Pric
 ## Handoff 3657 — 2027-01-01
 
 `in_4131`: the sketch scan in the world was looked at in a headless browser (desktop 1400x900 and an emulated Pixel 7; one test picture): upload, Change image, turning the view, Choose area, erasing, typed length, Make sketch, reopening; no page errors. Fixed: on a phone the picture lay behind the window (it is now fitted below it), and a sketch's name showed over the picture. Found and pinned, not fixed: the eraser leaves long straight lines. Not tried on a real phone; `npm test` not run.
+
+## Handoff 3658 — 2026-12-31
+
+`in_4132`: card job `pins` (`paint/pincard.ts`, WebGL2, a context of its own); `paste` gathers dots for it, and asks the bend once a corner. Run on the owner’s project in headless Chromium: card (`?gpu=on`, software) and processor give the same picture (a few hundred pixels differ slightly; none after the corner change), preview matches Done, no rips seen. **Done only a little faster: about 3.5 s before, 3.3 s now; the painting step 2.1 to 1.9 s.** What is left is the cutting finer, the copies for Undo, the walk over dots and drawing. Not measured on a real graphics card.

@@ -11,6 +11,7 @@ import { webFiles } from "../platform/web-files.ts";
 import { t } from "../shared/i18n.ts";
 import { cageWarp, hitSkin, passesOf, patchAt, thrownOn, squareOn, reachOf, reliefOf, skinOf, suited, treeOf, type Hit, type Patch, type Rgb as Colour, type Stamp, type V3 } from "./compiler/skin.ts";
 import { ROWS, age, blend, detailed, drawOut, fill, grab, heightFade, lay, paste, pickAt, put, reshape, remember, restore, same, texelsOf, topLight, type Grab, type Kept, type Stroke as Sprayed, type Texels } from "./compiler/texels.ts";
+import { cardColours } from "./pincard.ts";
 import { createHandles } from "./ui/handles.ts";
 import { createMatcher } from "./ui/matcher.ts";
 import { fitPoints, type Fit, type Pt } from "./compiler/match.ts";
@@ -225,7 +226,8 @@ export function createPaint(host: PaintHost) {
     const patch = thrownOn(job.tex.skin, anchor, from, right, wide);
     const kept: Kept = new Map(), last = job.done[job.done.length - 1];
     // (the card's opacity is for seeing through while pinning: what goes on is whole)
-    shown(paste(job.tex, kept, patch, cutOut(e.picture, circle), 0, 1, palette.choice.soft, radius, fit.warp, 0, fit.zoom));
+    const stamp = cutOut(e.picture, circle);
+    shown(paste(job.tex, kept, patch, stamp, 0, 1, palette.choice.soft, radius, fit.warp, 0, fit.zoom, cardColours(stamp, fit, palette.choice.soft)));
     push(kept);
     const made = job.done[job.done.length - 1];
     e.set = made && made !== last ? made : null;

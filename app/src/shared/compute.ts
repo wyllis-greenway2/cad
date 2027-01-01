@@ -1,7 +1,7 @@
 // The one place that decides whether a job goes to the graphics card (`dec_compute_offload`). Each feature keeps its own card and processor code; what is here is what they share: whether the card may be tried, which
 // jobs have failed on it this visit, the switch that keeps to the processor, and the running of a job with the processor to fall back on. A new job adds its name to `CardJob`.
 
-export type CardJob = "depth";
+export type CardJob = "depth" | "pins";
 
 const said = new Map<CardJob | "all", "off" | "on">();
 const failed = new Map<CardJob, string>(); // (why, for the job to tell the person)

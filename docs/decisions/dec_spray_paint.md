@@ -49,6 +49,8 @@ The pictures are held together (added several at a time, copied, deleted): the c
 
 A pinned picture covers everything it is thrown over but what is turned nearly straight away, hidden places too, so that there are no rips and the preview is what Done makes (the owner, `in_4121`; the one rule is the AI’s way, unreviewed: it gives up keeping the picture off surfaces that lie behind others and face the same way, which `in_4100` objected to seeing doubled).
 
+A pinned picture’s colours are worked on the graphics card where it may be (the owner, `in_4132`; `dec_compute_offload`: job `pins`, `paint/pincard.ts`, self-test, the processor to fall back on).
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).
