@@ -25,13 +25,15 @@ def square(im):
 
 
 def paper_masks(soft):
-    """What may be the sheet, in the order to try it: neutral once the lamp's tint is taken out, then neutral as it
-    comes, then simply the bright against the dull. (A warm bulb makes white paper orange: one fixed rule missed it.)"""
+    """What may be the sheet: neutral once the lamp's tint is taken out, then neutral as it comes, then simply the
+    bright against the dull. (A warm bulb makes white paper orange: one fixed rule missed it.)"""
     b, g, r = cv2.split(soft)
     value = cv2.max(cv2.max(b, g), r)
     few = soft[::6, ::6].reshape(-1, 3)  # (the levels are read from a thirty-sixth of the pixels: the same, far sooner)
     level = few.max(1)
     few, level = few[level > 8], level[level > 8]
+    if not level.size:
+        return  # a black frame
     top = np.percentile(level, 98)
     bright = level >= max(90, top * 0.85)
     tint = np.median(few[bright], 0) if bright.sum() > 15 else np.float32([1, 1, 1])
@@ -77,11 +79,32 @@ def four_corners(im, mask):
 def page_corners(im):
     """Corners of the bright sheet, clockwise from top left as seen in the picture."""
     soft = cv2.GaussianBlur(im, (5, 5), 0).astype(np.float32)
-    for mask in paper_masks(soft):
-        quad = four_corners(im, mask)
+    quads = (four_corners(im, mask) for mask in paper_masks(soft))
+    first = next(quads, None)  # the tint taken out
+    plain = next(quads, None)
+    if first is not None and plain is not None and lies_within(plain, first) and edged(soft, plain):
+        return plain  # a sheet on a pale board: with the tint taken out, the board passes for paper too
+    for quad in (first, plain):
         if quad is not None:
             return quad
-    return None
+    return next((q for q in quads if q is not None), None)
+
+
+def lies_within(inner, outer):
+    return cv2.contourArea(inner) < 0.9 * cv2.contourArea(outer) and all(
+        cv2.pointPolygonTest(outer, (float(x), float(y)), True) > -12 for x, y in inner)
+
+
+def edged(soft, quad):
+    """Whether every side of the outline is a sharp step in the picture. A sheet's sides are; where only a part of a
+    sheet was picked out (warm light), some side runs across bare paper."""
+    for a, b in zip(quad, np.roll(quad, -1, axis=0)):
+        along = a + np.linspace(0.1, 0.9, 40)[:, None] * (b - a)
+        across = np.array([b[1] - a[1], a[0] - b[0]]) / max(np.linalg.norm(b - a), 1) * 12
+        x, y = np.clip(np.stack([along - across, along + across]), 0, 1439).astype(int).transpose(2, 0, 1)
+        if np.median(np.abs(soft[y[0], x[0]] - soft[y[1], x[1]]).max(-1)) < 14:
+            return False
+    return True
 
 
 def features(sift, page):

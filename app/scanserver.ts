@@ -116,7 +116,7 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
       if (status.state !== "failed") {
         const ok = code === 0 && existsSync(model(id));
         const lines = trouble.trim().split("\n");
-        Object.assign(status, { state: ok ? "done" : "failed", why: ok ? "" : lines.find((l) => /^\w*(Error|Exception)\b/.test(l)) ?? lines.at(-1) ?? last });
+        Object.assign(status, { state: ok ? "done" : "failed", why: ok ? "" : lines.find((l) => /^\w*(Error|Exception)\b/.test(l)) ?? (lines.at(-1) || last || "the processing stopped without saying why") });
       }
       keep(id, { state: status.state === "done" ? "done" : "failed", why: status.why, ...(status.state === "done" ? { scale: scaleOf(id) } : {}) });
       console.log(`scan ${id}: ${status.state} ${status.why}`);

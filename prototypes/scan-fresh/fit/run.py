@@ -25,6 +25,9 @@ def step(name, script, *args, **env):
     t = time.time()
     print(f"--- {name}", flush=True)
     done = subprocess.run([sys.executable, "-u", os.path.join(here, script), *args], env={**os.environ, **env})
+    if done.returncode < 0:  # (killed by the system: it had no chance to say anything)
+        why = "probably for lack of memory: film a shorter video" if done.returncode == -9 else f"signal {-done.returncode}"
+        sys.exit(f"The step '{name}' was stopped by the system, {why}")
     if done.returncode:  # (the step has said why; nothing more is added, so that its sentence is what the app shows)
         sys.exit(done.returncode)
     took.append((name, time.time() - t))

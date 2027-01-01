@@ -13763,3 +13763,7 @@ Video straight to CAD, prototype only (`prototypes/video-cad/direct.py`): 0.5 to
 ## Handoff 3684 — 2027-01-01
 
 `in_4180`: the owner approved Make CAD (`dec_mesh_to_cad` is accepted) and the six defaults of `docs/video_to_cad_plan.md` (`dec_video_to_cad`, new, provisional: those six are decided, the rest of the plan is not reviewed). No code changed. Next: a session builds video to CAD from the plan, stage 1 first. Run: check_docs only.
+
+## Handoff 3685 — 2027-01-01
+
+`in_4182`: the scan fixes were already in the main line (merged under `in_4174`, nothing changed since). They had gone in unreviewed, so they were reviewed (three reviewers, each finding checked by a second) and four defects mended in `prototypes/scan-fresh/fit` and `app/scanserver.ts`: a sheet on a pale board was taken to be the board (wrong size, no message); a black frame crashed the sheet finder; a part filmed from close up could crash the depth step; a step killed by the system left an empty reason. Checked by scripts of the stress run: the sheet is found as before on its 129 saved films, one full scan scores as before (case 11, 0.985), typecheck, check_docs. No unit tests or browser checks; no real phone film. The live filming path was read, not run.

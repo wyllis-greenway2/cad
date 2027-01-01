@@ -18182,3 +18182,8 @@ Approves Make CAD (`dec_mesh_to_cad`) as built, and the six defaults of section 
 Measure the video to CAD prototype again on the current scanner and update the build plan, after pulling `claude/sweet-maxwell-wemnyp` one last time.
 
 > okay lets re-measure, update the plan, and also first pull from claude/sweet-maxwell-wemnyp one last time because I think there were a few last edits.
+
+## in_4182 — 2027-01-01 — directive
+To the question whether to merge the stress run's scan fixes into the main line (`claude/exciting-ptolemy-rdfums`).
+
+> Merge the scan fixes
