@@ -1,6 +1,6 @@
 # Video to CAD: build plan
 
-Written 2027-01-01 (`in_4151`) for a session that builds it without the session that made the prototype.
+Written 2027-01-01 (`in_4177`) for a session that builds it without the session that made the prototype.
 **Status: a plan, the AI's own, not reviewed.** Nothing here is decided until the owner answers the questions in
 section 2. The decision entry to write when they do: `dec_video_to_cad` (provisional until approved).
 

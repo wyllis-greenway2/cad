@@ -18012,12 +18012,12 @@ To the AI's six defaults for the overnight work: it may run its own new code in 
 
 > Go with defaults
 
-## in_4150 — 2027-01-01 — question
+## in_4176 — 2027-01-01 — question
 After seeing pictures of the tested parts: whether the video to CAD design is specified well enough for a Sonnet session to build it; they want to save Fable credits.
 
 > okay is the video to cad design fully specced out so I could have a sonnet claude build it? or would you need to build it? I am trying to save Fable credits
 
-## in_4151 — 2027-01-01 — directive
+## in_4177 — 2027-01-01 — directive
 To the AI's offer to write the build plan for video to CAD in this session so that another session can build it.
 
 > yes write the spec
