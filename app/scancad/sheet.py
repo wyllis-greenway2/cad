@@ -21,9 +21,10 @@ def long_side(work):
     ratio = 297 / 210
     try:
         with open(os.path.join(work, "log.txt"), encoding="utf-8", errors="replace") as f:
-            found = re.search(r"(?m)^sheet shape ([\d.]+)", f.read())
-        if found and 1.0 <= float(found.group(1)) <= 2.0:
-            ratio = float(found.group(1))
+            # (the last: a scan finds its page more than once, and its final cameras are the last finding's)
+            found = re.findall(r"(?m)^sheet shape ([\d.]+)", f.read())
+        if found and 1.0 <= float(found[-1]) <= 2.0:
+            ratio = float(found[-1])
     except (OSError, ValueError):
         pass
     return WIDE * ratio
