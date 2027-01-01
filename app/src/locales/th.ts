@@ -7428,8 +7428,6 @@ export const TH: Record<string, string> = {
   "Show nothing private on the page.": "อย่าให้มีข้อมูลส่วนตัวบนกระดาษ",
   "Save the scan sheet": "บันทึกแผ่นสแกน",
   "Got it": "เข้าใจแล้ว",
-  "Step 1 of 2: the board": "ขั้น 1 จาก 2: แผ่นกระดาน",
-  "Step 2 of 2: the object": "ขั้น 2 จาก 2: วัตถุ",
   "Film the empty board with all corners in view.": "ถ่ายแผ่นเปล่าให้เห็นครบทุกมุม",
   "Turn the board slowly, at three heights.": "หมุนแผ่นช้าๆ ที่สามระดับความสูง",
   "You may move the phone around it instead.": "จะเคลื่อนโทรศัพท์รอบๆ แทนก็ได้",
@@ -7682,4 +7680,6 @@ export const TH: Record<string, string> = {
   "Off the video's outlines by {0}": "ห่างจากเส้นขอบในวิดีโอ {0}",
   "Reading the video…": "กำลังอ่านวิดีโอ…",
   "Back to scans": "กลับไปที่รายการสแกน",
+  "Too shaky: move more slowly.": "สั่นเกินไป: ขยับให้ช้าลง",
+  "Blurry: hold steady, or wipe the lens.": "ภาพเบลอ: ถือให้นิ่งหรือเช็ดเลนส์",
 };

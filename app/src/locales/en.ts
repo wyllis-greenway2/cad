@@ -7428,8 +7428,6 @@ export const EN: readonly string[] = [
   "Show nothing private on the page.",
   "Save the scan sheet",
   "Got it",
-  "Step 1 of 2: the board",
-  "Step 2 of 2: the object",
   "Film the empty board with all corners in view.",
   "Turn the board slowly, at three heights.",
   "You may move the phone around it instead.",
@@ -7682,4 +7680,6 @@ export const EN: readonly string[] = [
   "Off the video's outlines by {0}",
   "Reading the video…",
   "Back to scans",
+  "Too shaky: move more slowly.",
+  "Blurry: hold steady, or wipe the lens.",
 ];

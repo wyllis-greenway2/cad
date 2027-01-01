@@ -5,7 +5,7 @@ export const SECTORS = 12, PER_CELL = 2, BARE_NEEDS = 12;
 export const DARK = 55, MOVING = 14, DIFFERENT = 3, BLURRY = 0.6;
 
 /** how far the phone looks down to count as straight down, and how many such pictures are asked for */
-export const TOP_FROM = 72, TOP_NEEDS = 3;
+export const TOP_FROM = 72, TOP_NEEDS = 2;
 
 export interface Coverage { bare: number; sides: number[][]; top: number }
 export const noCoverage = (): Coverage => ({ bare: 0, top: 0, sides: BANDS.map(() => Array<number>(SECTORS).fill(0)) });
@@ -32,13 +32,15 @@ export function advise(c: Coverage, stage: "bare" | "object", p: Picture, down: 
   const full = row >= 0 && c.sides[row]![sector]! >= PER_CELL;
   const keep = row >= 0 && !full && p.change > DIFFERENT ? row : null;
   const want = BANDS.findIndex((_, i) => missing(c, i) > 0);
+  // the top of the dome is filled whenever the phone looks straight down, whatever else is still missing
+  const above = down != null && down >= TOP_FROM && c.top < TOP_NEEDS, top = above && p.change > DIFFERENT;
   if (!left(c)) {
-    // (all round is done: one more look from straight above, where the phone says its tilt)
+    // (all round is done: the top is asked for, where the phone says its tilt)
     if (down == null || c.top >= TOP_NEEDS) return { say: "covered", keep };
-    return down >= TOP_FROM ? { say: "hold", keep: null, top: p.change > DIFFERENT } : { say: "lookStraight", keep };
+    return above ? { say: "hold", keep: null, top } : { say: "lookStraight", keep };
   }
-  if (row < 0) return { say: down! > 50 ? "lower" : "raise", keep };
-  if (!full) return { say: "hold", keep };
-  if (missing(c, row)) return { say: "turn", keep };
-  return { say: want > row ? "higher" : "lowerNow", keep };
+  if (row < 0) return { say: above ? "hold" : down! > 50 ? "lower" : "raise", keep, top };
+  if (!full) return { say: "hold", keep, top };
+  if (missing(c, row)) return { say: "turn", keep, top };
+  return { say: want > row ? "higher" : "lowerNow", keep, top };
 }

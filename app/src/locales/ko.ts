@@ -7428,8 +7428,6 @@ export const KO: Record<string, string> = {
   "Show nothing private on the page.": "종이에 개인 정보가 없어야 합니다.",
   "Save the scan sheet": "스캔 시트 저장",
   "Got it": "알겠습니다",
-  "Step 1 of 2: the board": "1/2단계: 판",
-  "Step 2 of 2: the object": "2/2단계: 물체",
   "Film the empty board with all corners in view.": "모든 모서리가 보이게 빈 판을 촬영하세요.",
   "Turn the board slowly, at three heights.": "세 가지 높이에서 판을 천천히 돌리세요.",
   "You may move the phone around it instead.": "대신 휴대폰을 주위로 움직여도 됩니다.",
@@ -7682,4 +7680,6 @@ export const KO: Record<string, string> = {
   "Off the video's outlines by {0}": "영상의 윤곽선과 {0} 차이",
   "Reading the video…": "영상을 읽는 중…",
   "Back to scans": "스캔 목록으로",
+  "Too shaky: move more slowly.": "흔들림: 더 천천히 움직이세요.",
+  "Blurry: hold steady, or wipe the lens.": "흐림: 고정하거나 렌즈를 닦으세요.",
 };

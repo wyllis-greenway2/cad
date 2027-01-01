@@ -7428,8 +7428,6 @@ export const BN: Record<string, string> = {
   "Show nothing private on the page.": "পাতায় ব্যক্তিগত কিছু রাখবেন না।",
   "Save the scan sheet": "স্ক্যান শিট সংরক্ষণ করুন",
   "Got it": "বুঝেছি",
-  "Step 1 of 2: the board": "ধাপ ১/২: বোর্ড",
-  "Step 2 of 2: the object": "ধাপ ২/২: বস্তু",
   "Film the empty board with all corners in view.": "সব কোণা দেখিয়ে খালি বোর্ডটি ভিডিও করুন।",
   "Turn the board slowly, at three heights.": "তিন উচ্চতায় বোর্ডটি ধীরে ঘোরান।",
   "You may move the phone around it instead.": "চাইলে বদলে ফোনটি চারপাশে ঘোরাতে পারেন।",
@@ -7682,4 +7680,6 @@ export const BN: Record<string, string> = {
   "Off the video's outlines by {0}": "ভিডিওর রূপরেখা থেকে {0} দূরে",
   "Reading the video…": "ভিডিও পড়া হচ্ছে…",
   "Back to scans": "স্ক্যান তালিকায় ফিরুন",
+  "Too shaky: move more slowly.": "বেশি কাঁপছে: আরও ধীরে নাড়ান।",
+  "Blurry: hold steady, or wipe the lens.": "ঝাপসা: স্থির রাখুন বা লেন্স মুছুন।",
 };

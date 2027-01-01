@@ -7428,8 +7428,6 @@ export const NL: Record<string, string> = {
   "Show nothing private on the page.": "Niets privés op het vel.",
   "Save the scan sheet": "Scanvel opslaan",
   "Got it": "Begrepen",
-  "Step 1 of 2: the board": "Stap 1 van 2: de plaat",
-  "Step 2 of 2: the object": "Stap 2 van 2: het voorwerp",
   "Film the empty board with all corners in view.": "Film de lege plaat met alle hoeken in beeld.",
   "Turn the board slowly, at three heights.": "Draai de plaat langzaam, op drie hoogtes.",
   "You may move the phone around it instead.": "U mag ook de telefoon eromheen bewegen.",
@@ -7682,4 +7680,6 @@ export const NL: Record<string, string> = {
   "Off the video's outlines by {0}": "Wijkt {0} af van de omtrekken in de video",
   "Reading the video…": "Video wordt gelezen…",
   "Back to scans": "Terug naar scans",
+  "Too shaky: move more slowly.": "Te beverig: beweeg langzamer.",
+  "Blurry: hold steady, or wipe the lens.": "Wazig: houd stil of veeg de lens schoon.",
 };

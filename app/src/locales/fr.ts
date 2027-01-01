@@ -7428,8 +7428,6 @@ export const FR: Record<string, string> = {
   "Show nothing private on the page.": "Rien de privé sur la page.",
   "Save the scan sheet": "Enregistrer la feuille de scan",
   "Got it": "Compris",
-  "Step 1 of 2: the board": "Étape 1 sur 2 : la planche",
-  "Step 2 of 2: the object": "Étape 2 sur 2 : l'objet",
   "Film the empty board with all corners in view.": "Filmez la planche vide, tous les coins visibles.",
   "Turn the board slowly, at three heights.": "Tournez la planche lentement, à trois hauteurs.",
   "You may move the phone around it instead.": "Vous pouvez aussi tourner autour avec le téléphone.",
@@ -7682,4 +7680,6 @@ export const FR: Record<string, string> = {
   "Off the video's outlines by {0}": "Écart de {0} avec les contours de la vidéo",
   "Reading the video…": "Lecture de la vidéo…",
   "Back to scans": "Retour aux scans",
+  "Too shaky: move more slowly.": "Trop de secousses : allez plus lentement.",
+  "Blurry: hold steady, or wipe the lens.": "Flou : tenez bien, ou essuyez l'objectif.",
 };

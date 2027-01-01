@@ -7428,8 +7428,6 @@ export const DA: Record<string, string> = {
   "Show nothing private on the page.": "Vis intet privat på siden.",
   "Save the scan sheet": "Gem scanningsarket",
   "Got it": "Forstået",
-  "Step 1 of 2: the board": "Trin 1 af 2: pladen",
-  "Step 2 of 2: the object": "Trin 2 af 2: genstanden",
   "Film the empty board with all corners in view.": "Film den tomme plade med alle hjørner synlige.",
   "Turn the board slowly, at three heights.": "Drej pladen langsomt, i tre højder.",
   "You may move the phone around it instead.": "Du kan i stedet føre telefonen rundt om.",
@@ -7682,4 +7680,6 @@ export const DA: Record<string, string> = {
   "Off the video's outlines by {0}": "Afviger {0} fra videoens omrids",
   "Reading the video…": "Læser videoen…",
   "Back to scans": "Tilbage til scanninger",
+  "Too shaky: move more slowly.": "For rystet: bevæg langsommere.",
+  "Blurry: hold steady, or wipe the lens.": "Sløret: hold stille, eller tør linsen af.",
 };

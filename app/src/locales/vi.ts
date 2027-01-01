@@ -7428,8 +7428,6 @@ export const VI: Record<string, string> = {
   "Show nothing private on the page.": "Không để thông tin riêng trên trang.",
   "Save the scan sheet": "Lưu tờ quét",
   "Got it": "Đã hiểu",
-  "Step 1 of 2: the board": "Bước 1/2: tấm ván",
-  "Step 2 of 2: the object": "Bước 2/2: vật thể",
   "Film the empty board with all corners in view.": "Quay tấm ván trống, thấy đủ các góc.",
   "Turn the board slowly, at three heights.": "Xoay ván chậm rãi, ở ba độ cao.",
   "You may move the phone around it instead.": "Cũng có thể di chuyển điện thoại quanh nó.",
@@ -7682,4 +7680,6 @@ export const VI: Record<string, string> = {
   "Off the video's outlines by {0}": "Lệch {0} so với đường viền trong video",
   "Reading the video…": "Đang đọc video…",
   "Back to scans": "Quay lại danh sách quét",
+  "Too shaky: move more slowly.": "Rung quá: di chuyển chậm hơn.",
+  "Blurry: hold steady, or wipe the lens.": "Bị nhòe: giữ chắc hoặc lau ống kính.",
 };

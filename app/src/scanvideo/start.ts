@@ -8,9 +8,9 @@ import { turnBetween } from "./compiler/turn.ts";
 import { scanSheet, type Paper } from "./compiler/sheet.ts";
 import { findSheet, type Sheet } from "./compiler/findsheet.ts";
 import { modelPicture } from "./compiler/modelpicture.ts";
-import { advise, bandOf, left, noCoverage, sectorOf, BANDS, BARE_NEEDS, SECTORS, DARK, MOVING, TOP_NEEDS, type Advice, type Coverage } from "./compiler/coverage.ts";
+import { advise, bandOf, left, noCoverage, sectorOf, BANDS, BARE_NEEDS, SECTORS, DARK, MOVING, TOP_NEEDS, TOP_FROM, type Advice, type Coverage } from "./compiler/coverage.ts";
 import { openCamera, newScanId, sendFile, startScan, startLive, sendPiece, cancelScan, listScans, bareNotes, scanModel, pictureUrl, pictureOf, firstPicture, type Camera, type ScanRecord } from "./platform/capture.ts";
-import { createCapturePage, type Choices, type Dome, type Filming, type Row } from "./ui/capturepage.ts";
+import { createCapturePage, type Choices, type Dome, type Filming, type Quality, type Row } from "./ui/capturepage.ts";
 import { readStl, writeStl, type Seen } from "./compiler/stl.ts";
 import type { Cleaned } from "./compiler/clean.ts";
 import { createCleaner, type Cleaner } from "./thread.ts";
@@ -40,6 +40,9 @@ const ADVICE: Record<Advice, string> = {
   higher: "Now go higher.", lowerNow: "Now go lower.", lookStraight: "Now look straight down.",
 };
 const HEIGHTS = ["Low", "Middle", "High"];
+/** what is said while a sign of the picture is not good, and how long it stays after the last poor picture, ms */
+const WRONG: Record<Quality["kind"], string> = { light: "Too dark: add light.", steady: "Too shaky: move more slowly.", sharp: "Blurry: hold steady, or wipe the lens." };
+const STAYS = 1500;
 /** what to do for each code of the processing's notes (`notes.json`, `notes_bare.json`); a code not here is not said */
 const BETTER: Record<string, string> = {
   dark: "Add more light.",
@@ -88,6 +91,9 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   let sheet: (Sheet & { w: number; h: number }) | null = null, recent: boolean[] = [], filmingSheet = false, turning = false, anyway = false, goodAt = 0, openedAt = 0;
   /** the sheet under the object, last seen, and when */
   let under: { w: number; h: number; corners: [number, number][]; at: number } | null = null, underSought = 0, turnWanted = false;
+  /** until when each sign of the picture stays up, and how bad it was */
+  const poor: Partial<Record<Quality["kind"], { level: 1 | 2; until: number }>> = {};
+  let warned = false;
   /** pictures of the scans made from their models */
   const pictures = new Map<string, string>();
   let picturing = false, objectKept = 0;
@@ -175,10 +181,13 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   }
 
   function dome(): Dome {
-    const down = camera?.tilt().down ?? null, row = bandOf(down, chosen), remaining = left(cover), all = BANDS.length * SECTORS;
+    const down = camera?.tilt().down ?? null, row = bandOf(down, chosen);
+    // (the face on top counts where the phone says its tilt)
+    const remaining = left(cover) + (down != null && cover.top < TOP_NEEDS ? 1 : 0), all = BANDS.length * SECTORS + (down != null ? 1 : 0);
     return {
       cells: cover.sides.flatMap((counts, r) => counts.map((count, sector) => ({ row: r, sector, count }))),
       turned: Math.round(turned), now: row >= 0 ? { row, sector: sectorOf(turned) } : null,
+      top: { count: cover.top, now: down != null && down >= TOP_FROM },
       words: remaining ? t("{0} of {1}", all - remaining, all) : t("All covered."),
     };
   }
@@ -203,7 +212,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     if (screen === "files") return page.show({ screen, bare: given.bare?.name ?? null, object: given.object?.name ?? null });
     const check = stage === "check", good = !!sheet?.good;
     const v: Filming = {
-      step: t(check ? "Step 1 of 2: the board" : "Step 2 of 2: the object"), say: line, main: null, urge: false, height: null, bar: null, dome: null,
+      say: line, warn: warned, main: null, urge: false, height: null, bar: null, dome: null,
       helper: null, seen: check ? sheet : null, cue: null, help: null, place: stage === "placing", quality: [], advice: stage === "placing" ? better(advised).slice(0, 3) : [], coach: null, ask: asking ? t("Some sides are missing.") : null,
     };
     if (coach) { v.place = false; v.coach = { kind: coach, lines: (coach === "board" ? ["Film the empty board with all corners in view."] : ["Put the object on the page, and leave it there.", "Turn the board slowly, at three heights.", "You may move the phone around it instead."]).map((w) => t(w)) }; }
@@ -378,7 +387,8 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
 
   /** The sheet is looked for anew. */
   function lookForSheet(): void {
-    stage = "check"; sheet = null; recent = []; filmingSheet = false; anyway = false; cover = noCoverage(); quality = []; previous = kept = before = null; sharps = []; helper = null;
+    for (const kind of ["light", "steady", "sharp"] as const) delete poor[kind];
+    warned = false; stage = "check"; sheet = null; recent = []; filmingSheet = false; anyway = false; cover = noCoverage(); quality = []; previous = kept = before = null; sharps = []; helper = null;
     goodAt = openedAt = performance.now();
     line = t("No sheet detected, please put a scan sheet in view.");
     tick();
@@ -488,8 +498,22 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     const lost = stage === "object" && now - turnSeen > 6000 && left(cover) > 0 && a.say !== "dark" && a.say !== "slower";
     if (stage === "check" && !sheet?.good && !anyway && cover.bare < BARE_NEEDS) line = t(sheet ? "The sheet needs more marks." : "No sheet detected, please put a scan sheet in view.");
     else line = t(unfound ? "The page is not being found: show more of it." : lost ? "Turn the card: no turn is seen." : ADVICE[a.say]);
-    helper = stage === "check" ? null : a.say === "higher" || a.say === "raise" ? "up" : a.say === "lowerNow" || a.say === "lower" ? "down" : lost || a.say === "turn" ? "turn" : null;
-    quality = [{ words: t("Light"), good: light / grey.length >= DARK }, { words: t("Steady"), good: motion <= MOVING }, { words: t("Sharp"), good: a.say !== "blurry" }];
+    helper = stage === "check" ? null : a.say === "higher" || a.say === "raise" || a.say === "lookStraight" ? "up" : a.say === "lowerNow" || a.say === "lower" ? "down" : lost || a.say === "turn" ? "turn" : null;
+    const usualNow = Math.max(usual, 1e-6), seen: Record<Quality["kind"], 0 | 1 | 2> = {
+      light: light / grey.length >= DARK ? 0 : light / grey.length >= 0.7 * DARK ? 1 : 2,
+      steady: motion <= MOVING ? 0 : motion <= 2 * MOVING ? 1 : 2,
+      sharp: a.say !== "blurry" ? 0 : sharp >= 0.35 * usualNow ? 1 : 2,
+    };
+    quality = (["light", "steady", "sharp"] as const).map((kind) => {
+      const was = poor[kind];
+      if (seen[kind]) poor[kind] = { level: was && was.until > now && was.level > seen[kind] ? was.level : (seen[kind] as 1 | 2), until: now + STAYS };
+      const held = poor[kind];
+      return { kind, level: held && held.until > now ? held.level : 0 };
+    });
+    // (what is wrong with the picture is said before anything else: it is why the rest is not going on)
+    const wrong = quality.find((q) => q.level);
+    warned = !!wrong;
+    if (wrong) line = t(WRONG[wrong.kind]);
     if (stage === "object" || filmingSheet) log.push({ at: Math.round(now - startedAt), stage, say: a.say, down: down && Math.round(down), roll: Math.round(roll), turned: Math.round(turned), motion: +motion.toFixed(1), sharp: Math.round(sharp) });
     show();
   }
@@ -509,7 +533,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       };
     }
     if (!camera) return;
-    stage = "object"; under = null; turnWanted = false; previous = kept = before = null; sharps = []; turned = 0; objectKept = 0; helper = null; quality = []; startedAt = turnSeen = performance.now();
+    warned = false; stage = "object"; under = null; turnWanted = false; previous = kept = before = null; sharps = []; turned = 0; objectKept = 0; helper = null; quality = []; startedAt = turnSeen = performance.now();
     line = t(ADVICE.hold);
     await camera!.record(piece);
     tick();

@@ -7428,8 +7428,6 @@ export const JA: Record<string, string> = {
   "Show nothing private on the page.": "紙に個人情報を載せない。",
   "Save the scan sheet": "スキャンシートを保存",
   "Got it": "OK",
-  "Step 1 of 2: the board": "手順1/2：ボード",
-  "Step 2 of 2: the object": "手順2/2：物体",
   "Film the empty board with all corners in view.": "四隅がすべて入るように空のボードを撮る。",
   "Turn the board slowly, at three heights.": "3つの高さでボードをゆっくり回す。",
   "You may move the phone around it instead.": "代わりにスマホを周りで動かしても構いません。",
@@ -7682,4 +7680,6 @@ export const JA: Record<string, string> = {
   "Off the video's outlines by {0}": "動画の輪郭とのずれ {0}",
   "Reading the video…": "動画を読み込み中…",
   "Back to scans": "スキャン一覧へ戻る",
+  "Too shaky: move more slowly.": "ぶれています：もっとゆっくり動かしてください。",
+  "Blurry: hold steady, or wipe the lens.": "ぼやけています：しっかり持つか、レンズを拭いてください。",
 };

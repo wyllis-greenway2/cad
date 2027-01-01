@@ -13893,3 +13893,7 @@ Catalog (`in_4207` to `in_4209`): the person wants a reusable processing system 
 `in_4210`: sphinx front and side do not line up. By eye on the two pictures: head and block agree at one scale, but chin to block is about 15 %
 shorter in the front picture, so no one scale or shift fits. "Line up pictures" (three lines) can: chin, block top, lower groove. Offered to
 set the lines automatically; not built. Not known whether the human used the lines.
+
+## Handoff 3712 — 2027-01-01
+
+**Camera screen tidied (`in_4211`, `dec_scan_flow`).** Typecheck and text checks only; not seen in a browser.

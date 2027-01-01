@@ -7428,8 +7428,6 @@ export const SV: Record<string, string> = {
   "Show nothing private on the page.": "Inget privat på bladet.",
   "Save the scan sheet": "Spara skanningsarket",
   "Got it": "Uppfattat",
-  "Step 1 of 2: the board": "Steg 1 av 2: skivan",
-  "Step 2 of 2: the object": "Steg 2 av 2: föremålet",
   "Film the empty board with all corners in view.": "Filma den tomma skivan med alla hörn synliga.",
   "Turn the board slowly, at three heights.": "Vrid skivan långsamt, på tre höjder.",
   "You may move the phone around it instead.": "Du kan i stället föra telefonen runt.",
@@ -7682,4 +7680,6 @@ export const SV: Record<string, string> = {
   "Off the video's outlines by {0}": "Avviker {0} från videons konturer",
   "Reading the video…": "Läser videon…",
   "Back to scans": "Tillbaka till skanningar",
+  "Too shaky: move more slowly.": "För skakigt: rör långsammare.",
+  "Blurry: hold steady, or wipe the lens.": "Suddigt: håll stadigt eller torka av linsen.",
 };

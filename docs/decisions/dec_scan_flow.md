@@ -32,3 +32,8 @@ is wanted), the look of it, and the ring at the foot of the picture where the sh
 **A scan's own window (`in_4206`).** After filming or sending, the scan opens in the left window beside the world view, with the app's wait sign while
 it is made, the rough model when there is one, then the finished model and its cleanup. "Back to scans" gives the list, newest first, where a tap on
 a row opens that scan again. The AI's: before there is a model the work stays in the world view; the list's "Show" and "Clean up" buttons are gone.
+
+**The camera's screen (`in_4211`).** No "Step 1 of 2" label. What is said is the app's white message pill. Light, steady and sharp are icons beside
+Finish that open to their word and turn amber or red, with a message. The dome has a larger face on top for the view straight down, filled like the
+others, with the arrows leading there. The AI's: the icons, the thresholds between amber and red, how long a warning stays, two pictures to fill
+the top.

@@ -7428,8 +7428,6 @@ export const ID: Record<string, string> = {
   "Show nothing private on the page.": "Jangan ada data pribadi di halaman.",
   "Save the scan sheet": "Simpan lembar pindai",
   "Got it": "Mengerti",
-  "Step 1 of 2: the board": "Langkah 1 dari 2: papan",
-  "Step 2 of 2: the object": "Langkah 2 dari 2: benda",
   "Film the empty board with all corners in view.": "Rekam papan kosong dengan semua sudut terlihat.",
   "Turn the board slowly, at three heights.": "Putar papan perlahan, di tiga ketinggian.",
   "You may move the phone around it instead.": "Bisa juga ponsel yang digerakkan mengelilinginya.",
@@ -7682,4 +7680,6 @@ export const ID: Record<string, string> = {
   "Off the video's outlines by {0}": "Berjarak {0} dari garis luar video",
   "Reading the video…": "Membaca video…",
   "Back to scans": "Kembali ke daftar pindaian",
+  "Too shaky: move more slowly.": "Terlalu goyang: gerakkan lebih pelan.",
+  "Blurry: hold steady, or wipe the lens.": "Buram: pegang mantap atau lap lensa.",
 };

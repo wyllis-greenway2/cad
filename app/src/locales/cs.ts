@@ -7428,8 +7428,6 @@ export const CS: Record<string, string> = {
   "Show nothing private on the page.": "Na stránce nic soukromého.",
   "Save the scan sheet": "Uložit skenovací list",
   "Got it": "Rozumím",
-  "Step 1 of 2: the board": "Krok 1 ze 2: deska",
-  "Step 2 of 2: the object": "Krok 2 ze 2: předmět",
   "Film the empty board with all corners in view.": "Natočte prázdnou desku se všemi rohy v záběru.",
   "Turn the board slowly, at three heights.": "Pomalu otáčejte deskou, ve třech výškách.",
   "You may move the phone around it instead.": "Místo toho můžete obcházet s telefonem.",
@@ -7682,4 +7680,6 @@ export const CS: Record<string, string> = {
   "Off the video's outlines by {0}": "Od obrysů z videa o {0}",
   "Reading the video…": "Čtení videa…",
   "Back to scans": "Zpět na skeny",
+  "Too shaky: move more slowly.": "Příliš roztřesené: pohybujte pomaleji.",
+  "Blurry: hold steady, or wipe the lens.": "Rozmazané: držte pevně nebo otřete objektiv.",
 };

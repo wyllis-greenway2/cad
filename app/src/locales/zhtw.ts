@@ -7428,8 +7428,6 @@ export const ZHTW: Record<string, string> = {
   "Show nothing private on the page.": "頁面上不要有隱私資訊。",
   "Save the scan sheet": "儲存掃描紙",
   "Got it": "知道了",
-  "Step 1 of 2: the board": "第 1 步（共 2 步）：底板",
-  "Step 2 of 2: the object": "第 2 步（共 2 步）：物體",
   "Film the empty board with all corners in view.": "拍攝空底板，四角都要入鏡。",
   "Turn the board slowly, at three heights.": "在三個高度緩慢轉動底板。",
   "You may move the phone around it instead.": "也可以改為讓手機繞著它移動。",
@@ -7682,4 +7680,6 @@ export const ZHTW: Record<string, string> = {
   "Off the video's outlines by {0}": "與影片輪廓相差 {0}",
   "Reading the video…": "正在讀取影片…",
   "Back to scans": "返回掃描清單",
+  "Too shaky: move more slowly.": "太晃：請放慢移動。",
+  "Blurry: hold steady, or wipe the lens.": "模糊：請拿穩，或擦拭鏡頭。",
 };

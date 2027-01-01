@@ -7428,8 +7428,6 @@ export const ZH: Record<string, string> = {
   "Show nothing private on the page.": "页面上不要有隐私信息。",
   "Save the scan sheet": "保存扫描纸",
   "Got it": "知道了",
-  "Step 1 of 2: the board": "第 1 步（共 2 步）：底板",
-  "Step 2 of 2: the object": "第 2 步（共 2 步）：物体",
   "Film the empty board with all corners in view.": "拍摄空底板，四角都要入镜。",
   "Turn the board slowly, at three heights.": "在三个高度缓慢转动底板。",
   "You may move the phone around it instead.": "也可以改为让手机绕着它移动。",
@@ -7682,4 +7680,6 @@ export const ZH: Record<string, string> = {
   "Off the video's outlines by {0}": "与视频轮廓相差 {0}",
   "Reading the video…": "正在读取视频…",
   "Back to scans": "返回扫描列表",
+  "Too shaky: move more slowly.": "太晃：请放慢移动。",
+  "Blurry: hold steady, or wipe the lens.": "模糊：请拿稳，或擦拭镜头。",
 };

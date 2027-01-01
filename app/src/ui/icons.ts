@@ -31,6 +31,8 @@ const ICONS: Record<string, string> = {
   // the world orb (`in_463`): an eye (a click would show the world), a crossed eye (a click would put it away)
   sun: svg('<circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M13 3l-1.4 1.4M4.4 11.6 3 13"/>'),
   eye: svg('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'),
+  shake: svg('<path d="M3.5 2.5l-1.5 2.5 1.5 3-1.5 3 1.5 2.5M12.5 2.5l1.5 2.5-1.5 3 1.5 3-1.5 2.5"/><rect x="5.8" y="3.5" width="4.4" height="9" rx="1"/>'),
+  iris: svg('<circle cx="8" cy="8" r="6.3"/><path d="M8 1.7l2.2 4M13.5 4.9l-4.6.1M13.5 11.1l-2.3-4M8 14.3l-2.2-4M2.5 11.1l4.6-.1M2.5 4.9l2.3 4" stroke-width="1.2"/>'),
   eyeOff: svg('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 13.5l11-11"/>'),
   mirror: svg('<path d="M8 1.5v13" stroke-dasharray="1.8 1.4"/><path d="M6.4 4.5L2.5 11.5h3.9z"/><path d="M9.6 4.5l3.9 7h-3.9z" fill="currentColor" fill-opacity=".35"/>'), // (a shape and its reflection across a dashed line: a mirror copy, `in_433`)
   sweep: svg('<path d="M3 13C3 8 9.6 9.4 9.6 4"/><path d="M6.4 13C6.4 9.6 13 10.6 13 4"/><path d="M3 13h3.4M9.6 4H13"/>'), // (a shape carried along a curved path: a sweep, `in_444`)

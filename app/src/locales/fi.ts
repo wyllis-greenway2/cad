@@ -7428,8 +7428,6 @@ export const FI: Record<string, string> = {
   "Show nothing private on the page.": "Sivulla ei saa näkyä mitään yksityistä.",
   "Save the scan sheet": "Tallenna skannausarkki",
   "Got it": "Selvä",
-  "Step 1 of 2: the board": "Vaihe 1/2: levy",
-  "Step 2 of 2: the object": "Vaihe 2/2: esine",
   "Film the empty board with all corners in view.": "Kuvaa tyhjä levy, kaikki kulmat näkyvissä.",
   "Turn the board slowly, at three heights.": "Kierrä levyä hitaasti, kolmelta korkeudelta.",
   "You may move the phone around it instead.": "Voit myös liikuttaa puhelinta sen ympäri.",
@@ -7682,4 +7680,6 @@ export const FI: Record<string, string> = {
   "Off the video's outlines by {0}": "Poikkeaa videon ääriviivoista {0}",
   "Reading the video…": "Luetaan videota…",
   "Back to scans": "Takaisin skannauksiin",
+  "Too shaky: move more slowly.": "Liian tärisevä: liikuta hitaammin.",
+  "Blurry: hold steady, or wipe the lens.": "Sumea: pidä vakaana tai pyyhi linssi.",
 };

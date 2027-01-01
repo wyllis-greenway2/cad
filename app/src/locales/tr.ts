@@ -7428,8 +7428,6 @@ export const TR: Record<string, string> = {
   "Show nothing private on the page.": "Sayfada özel bilgi olmasın.",
   "Save the scan sheet": "Tarama sayfasını kaydet",
   "Got it": "Anladım",
-  "Step 1 of 2: the board": "Adım 1/2: tahta",
-  "Step 2 of 2: the object": "Adım 2/2: nesne",
   "Film the empty board with all corners in view.": "Boş tahtayı tüm köşeleri görünür şekilde çekin.",
   "Turn the board slowly, at three heights.": "Tahtayı üç yükseklikte yavaşça döndürün.",
   "You may move the phone around it instead.": "Bunun yerine telefonu etrafında gezdirebilirsiniz.",
@@ -7682,4 +7680,6 @@ export const TR: Record<string, string> = {
   "Off the video's outlines by {0}": "Videodaki dış hatlardan {0} sapıyor",
   "Reading the video…": "Video okunuyor…",
   "Back to scans": "Taramalara dön",
+  "Too shaky: move more slowly.": "Çok titrek: daha yavaş hareket edin.",
+  "Blurry: hold steady, or wipe the lens.": "Bulanık: sabit tutun veya lensi silin.",
 };

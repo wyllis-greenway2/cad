@@ -18326,3 +18326,8 @@ On making the processing a reusable system instead of processing every source no
 With a screenshot of a Cross Impression model of a sphinx and its front and side pictures.
 
 > I just tried the cross impression tool but it still seems to have the scale orient alignment problem. See the front impression doesn't have the block edges alined, or the chin or paws, it looks like the front picture was too low? possible the entire scale and stretch might be off a little?
+
+## in_4211 — 2027-01-01 — directive
+After trying the video scan's camera screens on the phone.
+
+> Okay a few more things the step 2 of 2 thing is kind of annoying, lets just get rid of that. Also the message content is not virtically centered in its message box. Are we reusing the apps normal message machinery because it doesn'y really look like it? Also lets have the little Light Steady Sharp indicators just be icon things that live down by the finish button area where normal operation buttons live, they should just be icons of  light, shaky wiggles for steady, and an camera iris symbol for sharp, the icon should open up to show its text Steady, Sharp, Light and turn yellow or red if it has a problem. There should be a corresponding message that pops up to tell the user too. Also the little faceted dome thing we have should have a larger facet on the very top and that should be used to capture the top down view with the same animation style of the panes going yellow to blue and the on screen arrows helping the user know to get the phone higher or lower etc. It is a pretty small face currently so that flat top face probably needs to be made a little larger.

@@ -3,7 +3,7 @@
 // the camera's picture lies where a drawing's sheet does: over the model, under every button and window of the page. It shows what it is told and says what the person did.
 import { createUploadBox } from "../../ui/uploadbox.ts";
 import { iconSvg } from "../../ui/icons.ts";
-import { textButton, pillShape, pillCss, pulsePill, badgeCss, cardCss, ruledRowCss, choiceRow, guardOpenClicks, ICON_AT, BAR_BTN } from "../../ui/look.ts";
+import { textButton, pillCss, pulsePill, badgeCss, cardCss, WHITE_PILL, warnMark, ruledRowCss, choiceRow, guardOpenClicks, ICON_AT, BAR_BTN } from "../../ui/look.ts";
 import { panelShell, panelTitle, panelRow, panelButtons } from "../../ui/panelkit.ts";
 import { C, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
@@ -25,18 +25,19 @@ export interface Row { id: string; picture: string | null; when: string; status:
 /** The cleanup as chosen: how far a point may move and how wide a bump goes (mm), what is done, and how it is looked at. */
 export interface Choices { within: number; width: number; smooth: boolean; flat: boolean; round: boolean; raw: boolean; colour: boolean }
 export interface Tidy { /** when it was filmed */ when: string; choices: Choices; /** the two lengths as written */ within: string; width: string; /** the most the limit can be set to, mm */ most: number; working: boolean; /** what was made of it */ found: string[]; doubt: string | null; better: string[] }
-export interface Dome { cells: { row: number; sector: number; count: number }[]; turned: number; now: { row: number; sector: number } | null; words: string }
+export interface Dome { cells: { row: number; sector: number; count: number }[]; turned: number; now: { row: number; sector: number } | null; /** the view straight down: its pictures, and whether the phone is there */ top: { count: number; now: boolean }; words: string }
+/** How the picture is, said by three signs: 0 good, 1 poor, 2 bad. */
+export interface Quality { kind: "light" | "steady" | "sharp"; level: 0 | 1 | 2 }
 export interface Filming {
-  /** which of the two steps */ step: string;
   /** the sheet as seen, in the camera picture's own small copy */ seen: { w: number; h: number; corners: [number, number][]; marks: [number, number][]; good: boolean } | null;
   /** the sheet to turn, where it is in the picture */ cue: Cue | null;
   /** help with the sheet */ help: { words: string; draw: boolean; create: boolean; anyway: boolean } | null;
   /** the object is to be put down */ place: boolean;
-  say: string; main: string | null; /** the main button breathes: it is what to do next */ urge: boolean;
+  say: string; /** what is said is something wrong with the picture */ warn: boolean; main: string | null; /** the main button breathes: it is what to do next */ urge: boolean;
   /** the height's button, for a phone that says no tilt */ height: string | null;
   bar: number | null; dome: Dome | null;
   /** the moving helper over the picture */ helper: "turn" | "up" | "down" | null;
-  quality: { words: string; good: boolean }[];
+  /** empty: no signs */ quality: Quality[];
   /** what would make a better model, said before the object is filmed */ advice: string[];
   coach: { kind: "board" | "object"; lines: string[] } | null;
   /** a question before going on */ ask: string | null;
@@ -86,17 +87,14 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   video.playsInline = true; video.muted = true;
   const centred = (layer: string, extra: string): HTMLDivElement => make("div", `position:fixed;left:50%;transform:translateX(-50%);display:none;box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);z-index:${layer};font:${fontOf("page")};color:${C.ink};${extra}`);
   const under = ICON_AT.top + BAR_BTN + 8; // (below the icons of the corners)
-  const top = centred(LAYER.control, `top:${under}px;flex-wrap:wrap;gap:${SPACE.row};justify-content:center;pointer-events:none`);
-  const step = make("span", pillShape({ size: "small", shadow: true, min: 0 }));
-  const chips = make("span", `${ROW_OF};justify-content:center`);
-  top.append(step, chips);
   const outline = make("div", "position:absolute;inset:0;pointer-events:none");
   const helper = make("div", "position:absolute;pointer-events:none");
   const dome = make("div", `position:absolute;left:${SPACE.close};top:${under + 40}px;width:min(34vw, 30vh);pointer-events:none`);
   // the message stands low, over the buttons and above the bottom bar, as the app's floating bars do
   const low = centred(LAYER.control, `bottom:calc(var(--row-h, calc(60px + var(--bar-h, 0px))) + ${SPACE.loose});flex-direction:column;align-items:center;gap:${SPACE.row}`);
   const advice = make("div", cardCss(`display:none;width:min(92vw, 380px);max-height:30vh;overflow-y:auto;text-align:center;box-shadow:${SHADOW.control}`));
-  const line = make("div", pillShape({ shadow: true, min: 0 }, `height:auto;min-height:${BAR_BTN}px;white-space:normal;text-align:center;padding-top:6px;padding-bottom:6px`));
+  // what is said is the app's own message: the white pill
+  const line = make("div", `${WHITE_PILL};position:static;height:auto;min-height:${BAR_BTN}px;padding-block:${SPACE.close};white-space:normal;text-align:center;max-width:100%`);
   line.setAttribute("role", "status");
   const bar = make("div", `width:min(70vw, 420px);height:8px;border-radius:${RADIUS.small};background:${C.paper};box-shadow:${SHADOW.control};overflow:hidden`);
   const fill = make("div", `height:100%;background:${C.teal}`);
@@ -104,7 +102,26 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   const foot = make("div", `${ROW_OF};justify-content:center`);
   const height = textButton("Low", { click: () => say.height() });
   const main = textButton("Start", { click: () => say.main() });
-  foot.append(height, main);
+  // the signs of the picture stand with the buttons: an icon, opening to its word when pressed or when something is wrong with it
+  const opened = new Set<Quality["kind"]>();
+  const signs = (["light", "steady", "sharp"] as const).map((kind) => {
+    const words = { light: "Light", steady: "Steady", sharp: "Sharp" }[kind];
+    const el = make("button", `${pillCss("light")};min-width:${BAR_BTN}px;padding:0 ${SPACE.row};gap:${SPACE.tight};display:none`);
+    const word = make("span", "", t(words));
+    const icon = make("span", "display:inline-flex");
+    icon.innerHTML = iconSvg({ light: "sun", steady: "shake", sharp: "iris" }[kind]);
+    el.type = "button"; el.title = t(words); el.setAttribute("aria-label", t(words));
+    el.append(icon, word);
+    const draw = (level: number): void => {
+      word.style.display = level || opened.has(kind) ? "" : "none";
+      el.style.background = level === 2 ? C.redSelected : level ? C.amberSelected : C.paper;
+      el.style.borderColor = level === 2 ? C.red : level ? C.amber : C.line;
+    };
+    let now = 0;
+    el.addEventListener("click", () => { if (!opened.delete(kind)) opened.add(kind); draw(now); });
+    return { kind, el, set(level: number | null) { el.style.display = level == null ? "none" : "inline-flex"; if (level != null) { now = level; draw(level); } } };
+  });
+  foot.append(...signs.map((q) => q.el), height, main);
   low.append(advice, line, bar, foot);
   const over = centred(LAYER.window, `top:50%;transform:translate(-50%,-50%);width:min(92vw, 380px);${cardCss(`box-shadow:${SHADOW.frame};text-align:center;max-height:70vh;overflow-y:auto`)}`);
   const cue = createTurnCue();
@@ -127,7 +144,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   back.title = t("Back"); back.setAttribute("aria-label", t("Back"));
   help.title = t("Help"); help.setAttribute("aria-label", t("Help"));
   back.style.left = `${ICON_AT.side}px`; back.style.top = `${ICON_AT.top}px`;
-  host.append(cam, book, top, low, over, look, back, help);
+  host.append(cam, book, low, over, look, back, help);
   // a press on any of it is not the model's
   for (const el of [cam, book, low, over]) for (const type of ["pointerdown", "pointerup", "wheel", "contextmenu", "click"]) el.addEventListener(type, (e) => { e.stopPropagation(); if (type === "contextmenu") e.preventDefault(); });
 
@@ -240,7 +257,9 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
 
   function filming(v: Filming): void {
     cue.set(v.coach || v.ask ? null : v.cue);
-    set(step, v.step); set(line, v.say); set(main, v.main); set(height, v.height);
+    set(main, v.main); set(height, v.height);
+    redraw(line, [v.say, v.warn], () => { line.replaceChildren(...(v.warn ? [warnMark()] : []), v.say); line.style.display = v.say ? "flex" : "none"; });
+    for (const q of signs) q.set(v.quality.find((x) => x.kind === q.kind)?.level ?? null);
     redraw(main, ["urge", v.urge], () => { if (v.urge) pulsePill(main); else main.style.animation = ""; });
     redraw(advice, v.help, () => {
       advice.style.display = v.help ? "" : "none";
@@ -253,7 +272,6 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
       if (v.help.anyway) does.append(textButton("Scan anyway", { click: () => say.scanAnyway() }));
       advice.append(does);
     });
-    redraw(chips, v.quality, () => chips.replaceChildren(...v.quality.map((q) => make("span", badgeCss(q.good ? "green" : "amber"), q.words))));
     redraw(outline, v.seen, () => {
       const s = v.seen;
       outline.innerHTML = s ? `<svg viewBox="0 0 ${s.w} ${s.h}" width="100%" height="100%" aria-hidden="true"><path d="M${s.corners.map((c) => `${c[0].toFixed(1)} ${c[1].toFixed(1)}`).join("L")}Z" fill="none" style="stroke:${s.good ? C.teal : C.amber}" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>${s.marks.map((m) => `<circle cx="${m[0]}" cy="${m[1]}" r="2.5" style="fill:${s.good ? C.teal : C.amber}"/>`).join("")}</svg>` : "";
@@ -343,7 +361,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
 
   const camera = (on: boolean): void => {
     cam.style.display = on ? "block" : "none";
-    top.style.display = low.style.display = on ? "flex" : "none";
+    low.style.display = on ? "flex" : "none";
     if (!on) { over.style.display = "none"; cue.set(null); }
   };
   /** The page has the whole view (`dec_scan_flow`), or the world view is there again. */
@@ -370,7 +388,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
       book.style.display = pages ? "block" : "none";
       panel.style.display = pages || v.screen === "camera" ? "none" : "block";
       if (v.screen === "camera") { drawn.delete(column); drawn.delete(book); filming(v); return; }
-      drawn.delete(over); drawn.delete(outline); drawn.delete(advice);
+      drawn.delete(over); drawn.delete(outline); drawn.delete(advice); drawn.delete(line);
       if (v.screen === "overview") return redraw(book, v, () => overview(v));
       if (v.screen === "sheet") return redraw(book, v, () => sheetChoice(v));
       if (v.screen === "make") return redraw(book, v, makeSheet);
@@ -387,7 +405,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
 
 /** A see-through dome over the object, the person at the front. It turns as the board turns. */
 function domeSvg(d: Dome): string {
-  const lean = 40 * Math.PI / 180, edge = [0, 28, 52, 84];
+  const lean = 40 * Math.PI / 180, edge = [0, 24, 46, 64]; // (above the last: the face on top, seen straight down)
   const at = (turn: number, up: number): [number, number, number] => {
     const a = (turn - 90) * Math.PI / 180, e = up * Math.PI / 180;
     const x = Math.cos(e) * Math.cos(a), y = Math.cos(e) * Math.sin(a), z = Math.sin(e);
@@ -403,6 +421,8 @@ function domeSvg(d: Dome): string {
     const colour = count >= 2 ? C.teal : count ? C.amber : C.faded;
     return { depth: now ? 9 : depth, svg: `<path d="M${ring.map((q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join("L")}Z" style="fill:${colour};stroke:${now ? C.amber : C.paper}" fill-opacity="${count ? (depth > 0 ? 0.8 : 0.45) : depth > 0 ? 0.25 : 0.12}" stroke-width="${now ? 4 : 0.7}"/>` };
   });
+  const cap = Array.from({ length: 24 }, (_, i) => at(i * 15, edge[3]!)), full = d.top.count >= 2, some = d.top.count > 0;
+  patches.push({ depth: d.top.now ? 10 : cap.reduce((sum, q) => sum + q[2], 0) / cap.length, svg: `<path d="M${cap.map((q) => `${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join("L")}Z" style="fill:${full ? C.teal : some ? C.amber : C.faded};stroke:${d.top.now ? C.amber : C.paper}" fill-opacity="${some ? 0.8 : 0.25}" stroke-width="${d.top.now ? 4 : 0.7}"/>` });
   patches.sort((a, b) => a.depth - b.depth);
   const words = d.words.replace(/[&<>]/g, "");
   return `<svg viewBox="-100 -96 200 176" width="100%" aria-hidden="true">${patches.map((p) => p.svg).join("")}<text y="76" font-size="15" text-anchor="middle" style="fill:${C.ink};stroke:${C.paper};paint-order:stroke" stroke-width="3">${words}</text></svg>`;

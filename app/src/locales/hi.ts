@@ -7428,8 +7428,6 @@ export const HI: Record<string, string> = {
   "Show nothing private on the page.": "पन्ने पर कुछ निजी न हो।",
   "Save the scan sheet": "स्कैन शीट सहेजें",
   "Got it": "समझ गया",
-  "Step 1 of 2: the board": "चरण 1/2: बोर्ड",
-  "Step 2 of 2: the object": "चरण 2/2: वस्तु",
   "Film the empty board with all corners in view.": "खाली बोर्ड फ़िल्माएँ, सभी कोने दिखें।",
   "Turn the board slowly, at three heights.": "तीन ऊँचाइयों से बोर्ड धीरे घुमाएँ।",
   "You may move the phone around it instead.": "चाहें तो फ़ोन को चारों ओर घुमाएँ।",
@@ -7682,4 +7680,6 @@ export const HI: Record<string, string> = {
   "Off the video's outlines by {0}": "वीडियो की रूपरेखा से {0} दूर",
   "Reading the video…": "वीडियो पढ़ा जा रहा है…",
   "Back to scans": "स्कैन सूची पर लौटें",
+  "Too shaky: move more slowly.": "बहुत हिल रहा है: धीरे चलाएँ।",
+  "Blurry: hold steady, or wipe the lens.": "धुंधला: स्थिर रखें या लेंस पोंछें।",
 };
