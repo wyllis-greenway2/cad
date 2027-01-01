@@ -17946,3 +17946,8 @@ After being told what sending users' pictures to Tripo would mean for proprietar
 A mark left on the mug's wall under the rim after the automatic cleanup (with a screenshot).
 
 > What is it already using? When I just loaded the cleanup cup it seems to already have a clean edge but with a mark left on the wall what is that from?
+
+## in_4137 — 2027-01-01 — directive
+To what a help request with a project file risks, and the offer to note in the server design that help emails carry a link, not the file.
+
+> Okay lets put in our design that the feedback data doesn't go through email at all, it is a message that goes directly to our server where only app employees with admin or other dashboard access can read and help and respond. Also lets plan to give customers the ability to mark a file as proprietary which will for now be a boolean that protects it against sharing and getting added automatically in feedback forms and stuff, and in the future it will probably also be used for role based access and maybe even encryption and password protection in order to help users have the best ability to control what is proprietary to them or not.

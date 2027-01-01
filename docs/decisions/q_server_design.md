@@ -3,7 +3,7 @@ id: q_server_design
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_2789, in_2790, in_2794
+human_input: in_2789, in_2790, in_2794, in_4137
 date: 2026-12-14
 depends_on:
 alternative_to:
@@ -20,10 +20,11 @@ The human's direction (`in_2789`): the server is designed and built **all togeth
 4. **Billing:** Stripe (`in_2784`), behind the thin interface of `docs/business/launch_plan.md` (`startCheckout`, `changePlan`, `cancel`, `portalLink`, an inbound event); webhooks move the subscription state. Stripe is not a merchant of record, so sales tax and VAT are ours (flagged in `dec_accounts_and_entitlement`); the launch plan still says Paddle first.
 5. **Projects:** the server is home; a save is done when the server confirms and the browser keeps a copy until then (`dec_server_is_home`), with the same four calls as `platform/store.ts` (`list`, `get`, `put` with `baseRev`, `remove`).
 6. **Heavy jobs and conversions** (IGES and others) in a worker with the same kernel package (`dec_server_is_home` point 5, `dec_work_placement`), counted against an allowance (`dec_modules_model`).
-7. **Help intake:** takes the bundle the page builds now. Pinned here so the page and the server agree: a `POST` of `application/json`, the shape `HelpBundle` version 1 (`interaction/help.ts`: `about`, `message`, `email`, `sentAt`, `build`, `session`, `env`, `viewport`, `tool`, `steps`, `errors`, `attached`, and when ticked `events`, `counts`, `picture` as a data address, `project` as the project file's text), any 2xx is "sent". Open: a size cap (the AI's guess: 10 MB), a rate limit by network address (it is a public write), where the bundle is kept and for how long (the AI's guess: as long as the support case), the mail to the person who answers (the summary and a link), and a reply to the sender.
+7. **Help intake:** takes the bundle the page builds now. Pinned here so the page and the server agree: a `POST` of `application/json`, the shape `HelpBundle` version 1 (`interaction/help.ts`: `about`, `message`, `email`, `sentAt`, `build`, `session`, `env`, `viewport`, `tool`, `steps`, `errors`, `attached`, and when ticked `events`, `counts`, `picture` as a data address, `project` as the project file's text), any 2xx is "sent". Open: a size cap (the AI's guess: 10 MB), a rate limit by network address (it is a public write), where the bundle is kept and for how long (the AI's guess: as long as the support case), and how staff are told a request has come.
+   **Decided (`in_4137`, `dec_feedback_and_friction`):** no feedback data goes through email. A request goes straight to the server; only employees with admin or other dashboard access read it and respond.
 8. **Usage ingest:** a batch of the events of `shared/usage.ts`, anonymous (a session id only), kept 90 days then counts only (`dec_feedback_and_friction`, `in_2784`); not built on the page either (events are only held there now).
 9. **The support view:** a help request's bundle shown as the timeline of events with the picture, the machine and a way to open the project, plus the friction counts and the funnel of trial and lapse by environment; an admin page to look up an account, extend a trial and refund (`launch_plan.md`).
-10. **Email sending** for receipts, verification, trial ending, failed card and help mail (`launch_plan.md` stack).
+10. **Email sending** for receipts, verification, trial ending and failed card (`launch_plan.md` stack). Never help requests or their replies (`in_4137`).
 
 ## Open
 

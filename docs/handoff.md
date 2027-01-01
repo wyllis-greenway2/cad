@@ -13627,3 +13627,8 @@ password; usage statistics are on by default. Asked the human whether to untick 
 ## Handoff 3662 — 2027-01-01
 
 `in_4136`: the automatic cleanup left a stepped line under the mug's rim. Cause: `cleanBorders` (`scanvideo/compiler/edges.ts`) spread the rim's shift over six rows of triangles only. It now fades with distance (`follow`). Seen by running the cleanup code in Node on the owner's mug and rendering it: the line is gone, a fine sawtooth stays in the row right under the rim. On made noisy shapes the average distance from the true surface is the same or a little less than before (mm): bracket 0.11, 0.11; steps 0.13, 0.12; hexagon 0.17, 0.17; peg 0.17, 0.15; figure 0.36, 0.36; remote 0.27, 0.27. Not tried in the app. A scan already cleaned keeps its old result until cleaned again. Typecheck passes. No tests run.
+
+## Handoff 3663 — 2027-01-01
+
+`in_4137`: design only, nothing built. Feedback never goes through email; it goes to our server for dashboard staff (`q_server_design`,
+`dec_feedback_and_friction`). New `dec_proprietary_files`: a mark on a file that stops it being shared or attached on its own.
