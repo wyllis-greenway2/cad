@@ -7660,6 +7660,8 @@ export const ZHTW: Record<string, string> = {
   "Help": "說明",
   "Place object on sheet": "將物體放在掃描紙上",
   "Rotate sheet while filming": "拍攝時轉動掃描紙",
+  "Scan sheet alone": "單獨掃描紙張",
+  "Start scan": "開始掃描",
   "Letter": "Letter",
   "Place the object on the sheet.": "將物體放在掃描紙上。",
   "Now look straight down.": "現在從正上方往下看。",

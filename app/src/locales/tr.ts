@@ -7660,6 +7660,8 @@ export const TR: Record<string, string> = {
   "Help": "Yardım",
   "Place object on sheet": "Nesneyi sayfaya koyun",
   "Rotate sheet while filming": "Çekerken sayfayı döndürün",
+  "Scan sheet alone": "Yalnızca sayfayı tarayın",
+  "Start scan": "Taramayı başlat",
   "Letter": "Letter",
   "Place the object on the sheet.": "Nesneyi sayfanın üzerine koyun.",
   "Now look straight down.": "Şimdi tam tepeden bakın.",

@@ -7660,6 +7660,8 @@ export const HI: Record<string, string> = {
   "Help": "मदद",
   "Place object on sheet": "वस्तु को शीट पर रखें",
   "Rotate sheet while filming": "फ़िल्माते समय शीट घुमाएँ",
+  "Scan sheet alone": "अकेली शीट स्कैन करें",
+  "Start scan": "स्कैन शुरू करें",
   "Letter": "Letter",
   "Place the object on the sheet.": "वस्तु को शीट पर रखें।",
   "Now look straight down.": "अब ठीक ऊपर से देखें।",

@@ -7660,6 +7660,8 @@ export const VI: Record<string, string> = {
   "Help": "Trợ giúp",
   "Place object on sheet": "Đặt vật lên tờ quét",
   "Rotate sheet while filming": "Xoay tờ quét khi đang quay",
+  "Scan sheet alone": "Quét riêng tờ giấy",
+  "Start scan": "Bắt đầu quét",
   "Letter": "Letter",
   "Place the object on the sheet.": "Đặt vật lên tờ quét.",
   "Now look straight down.": "Giờ hãy nhìn thẳng từ trên xuống.",

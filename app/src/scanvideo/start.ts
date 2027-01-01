@@ -73,7 +73,7 @@ const OFFER_AFTER = 8000, LOST_AFTER = 4000;
 /** the most the server takes for one video */
 const LARGEST = 3e8;
 
-export function createScanVideo(host: ScanVideoHost): { open(): void; close(): void; /** Escape: a step back */ escape(): void; /** the view brought back to the scan shown */ frame(): void; readonly active: boolean } {
+export function createScanVideo(host: ScanVideoHost): { open(): void; close(): void; /** Escape: a step back */ escape(): void; /** the view brought back to the scan shown */ frame(): void; readonly active: boolean; shelf(give: (list: { id: string; name: string; at: number; thumb: string | null }[]) => void): Promise<void>; openKept(scan: string): void } {
   let active = false, screen: "overview" | "sheet" | "make" | "home" | "files" | "camera" | "scan" = "overview";
   /** the scan whose own window is open, the one being read for it, and the wait sign while it is made */
   let current: string | null = null, reading: string | null = null, sign: Wait | null = null;
@@ -117,7 +117,6 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     home: () => home(),
     fresh: () => { unshow(); toScreen("overview"); },
     back: () => back(),
-    yourScans: () => { toScreen("home"); },
     toSheet: () => { dropCamera(); toScreen("sheet"); },
     toMake: () => { toScreen("make"); },
     paper: (chosenPaper) => { paper = chosenPaper; show(); },
@@ -208,7 +207,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   function show(): void {
     if (!active) return;
     signal();
-    if (screen === "overview") return page.show({ screen, scans: !!scans?.length || sending.size > 0 });
+    if (screen === "overview") return page.show({ screen });
     if (screen === "sheet") return page.show({ screen, paper });
     if (screen === "make") return page.show({ screen });
     if (screen === "home") return page.show({ screen, rows: rows(), note: scans ? t("No scans yet.") : "…" });
@@ -693,7 +692,21 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     page.close();
   }
 
+  /** The scans the server keeps, for "Your scans" on the Scan Part page: given at once, and again when the finished ones have their model's picture. */
+  async function shelf(give: (list: { id: string; name: string; at: number; thumb: string | null }[]) => void): Promise<void> {
+    const got = await listScans();
+    if (!got) return;
+    scans = got;
+    const list = () => got.map((s) => { const [y, m, d, h, min] = s.id.split("-").map(Number); return { id: s.id, name: when(s.id), at: Date.UTC(y!, m! - 1, d!, h!, min!), thumb: pictures.get(s.id) ?? (s.picture ? pictureUrl(s.id) : null) }; });
+    give(list());
+    await picture();
+    give(list());
+  }
+
   return {
+    shelf,
+    /** A scan of that list is chosen: its own window. */
+    openKept(scan: string): void { active = true; host.wholeScreen(); page.open(); openScan(scan); },
     open(): void {
       active = true;
       // (a scan being waited for: to the list, where it is; else the first page)

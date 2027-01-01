@@ -7660,6 +7660,8 @@ export const JA: Record<string, string> = {
   "Help": "ヘルプ",
   "Place object on sheet": "物をシートに置く",
   "Rotate sheet while filming": "撮影しながらシートを回す",
+  "Scan sheet alone": "シートだけをスキャン",
+  "Start scan": "スキャンを開始",
   "Letter": "レター",
   "Place the object on the sheet.": "物をシートの上に置いてください。",
   "Now look straight down.": "次は真上から見てください。",

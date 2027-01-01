@@ -663,7 +663,7 @@ function menuPick(id: string): void {
   else if (id.startsWith("scanagain:")) { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { const scan = state.session.history.scene.steps.find((s) => s.id === id.slice(10))?.params.scan; void (typeof scan === "string" && scanMethod(scan) === "views" ? scanViews : scan3d).edit(id.slice(10)); } } // (the pencil of a scan's row in the History, `dec_scan_reopen`; the History stays under the scan's panel and is there again after it)
   else if (id === "scan:views") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanViews.open(); } } // (`dec_scan_views`)
   else if (id === "scan:fresh") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanVideo.open(); } } // (`dec_scan_fresh_link`)
-  else if (id === "scan") { closeMenus(); scanStart.open(videoScan(), document.documentElement.style.colorScheme === "dark"); void listScans().then((scans) => scanStart.shelf(scans)); } // (the full screen of the scans, `dec_scan_menu`)
+  else if (id === "scan") { closeMenus(); scanStart.open(videoScan(), document.documentElement.style.colorScheme === "dark"); void listScans().then((scans) => scanStart.shelf(scans)); void scanVideo.shelf((scans) => scanStart.videos(scans)); } // (the full screen of the scans, `dec_scan_menu`)
   else if (id === "mouldings") { closeMenus(); showMouldings(false); } // (`dec_moulding_catalog`)
   else if (id === "catalogue") { closeMenus(); catalogue.open(); } // (`dec_picture_catalogue`)
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
@@ -687,7 +687,7 @@ const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runA
 const catalogue = createCatalog({
   use: (file, what) => { menuPick(what === "sketch" ? "scan:part" : "scan:three"); const tool = what === "sketch" ? scan2d : scan3d; if (tool.active) tool.drop(file); },
 });
-const scanStart = createScanStart(document.body, { pick: (id) => menuPick(id), again: (scan) => { if (state.exploded !== null) return say(EXPLODED_SAYS); scan2d.close(); scan3d.close(); scanViews.close(); dispatch({ type: "escape" }); void (scan.method === "sketch" ? scan2d : scan.method === "views" ? scanViews : scan3d).again(scan.scan); }, remove: (id) => void dropScan(id), blocked: (why) => dispatch({ type: "runAction", id: `say:${why}` }) });
+const scanStart = createScanStart(document.body, { pick: (id) => menuPick(id), again: (scan) => { if (state.exploded !== null) return say(EXPLODED_SAYS); scan2d.close(); scan3d.close(); scanViews.close(); dispatch({ type: "escape" }); void (scan.method === "sketch" ? scan2d : scan.method === "views" ? scanViews : scan3d).again(scan.scan); }, video: (id) => { if (state.exploded !== null) return say(EXPLODED_SAYS); scan2d.close(); scan3d.close(); scanViews.close(); dispatch({ type: "escape" }); scanVideo.openKept(id); }, remove: (id) => void dropScan(id), blocked: (why) => dispatch({ type: "runAction", id: `say:${why}` }) });
 
 /** The ring's items as rows of the ⋯ list: each category's items under it, one group each. */
 

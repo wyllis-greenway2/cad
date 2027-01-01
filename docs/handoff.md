@@ -13942,3 +13942,7 @@ Light sweep (`in_4218`): 279 pictures ship with the Catalogue (`app/public/catal
 ## Handoff 3721 — 2027-01-01
 
 `in_4220`: below 700 px wide the History list and the ⋯ list take the whole width (`data-full-narrow`, `app/src/ui/slot.ts`), the other's icon in the far corner; the History list is at most 45 % of the height there. The flicker: closing the History list is a `panel` intent, and an intent closes the ⋯ list; the ⋯ button now puts the History list away first. typecheck and check_docs run; not seen in a page. Opening one still closes the other (the History list does not come back by itself).
+
+## Handoff 3722 — 2027-01-01
+
+`in_4221`: the spinner, refusal and "done" pills stand under the History list (`slot.bottom()`, `--under-list`, `app/src/ui/slot.ts`). The Scan Part page's "Your scans" now has the server's video scans too (`scanVideo.shelf`, `openKept`); the video scan's first page has no "Your scans", has Print scan sheet above the steps, and Upload videos / Start scan at the foot. Photo scans (sketch, impression, views) are kept per browser, so a computer's do not show on a phone: not changed. typecheck, check_docs, check_i18n, check_words; not seen in a page.

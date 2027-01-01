@@ -26,7 +26,20 @@ const bars = document.createElement("div");
 bars.style.cssText = `position:fixed;${side}:${SLOT.left}px;width:min(${SLOT.width}px,calc(100vw - ${SLOT.left + SLOT.clear}px));display:none;flex-direction:column;gap:${SPACE.tight};z-index:${LAYER.window};pointer-events:auto`;
 let watched: HTMLElement | null = null;
 const watcher = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => place());
-const place = (): void => {
+/** Where the left's window (and the bars folded under it) ends on the page, px; 0: none is open. Messages stand under it, not over it (`in_4221`). */
+const bottom = (): number => {
+  const top = stack[stack.length - 1];
+  if (!top || !top.el.offsetHeight) return 0;
+  return stack.length > 1 && bars.offsetHeight ? bars.offsetTop + bars.offsetHeight : top.el.offsetTop + top.el.offsetHeight;
+};
+// (on a narrow page the window is as wide as the page, so what stands at the top middle has to come under it: `--under-list`)
+const tell = (): void => {
+  if (side !== "left" || typeof document === "undefined") return;
+  const b = narrowPage() ? bottom() : 0, root = document.documentElement;
+  if (b) root.style.setProperty("--under-list", `${b + SPACE_PX.close}px`); else root.style.removeProperty("--under-list");
+};
+const place = (): void => { placeBars(); tell(); };
+const placeBars = (): void => {
   const top = stack[stack.length - 1];
   if (!top || stack.length < 2) { bars.style.display = "none"; return; }
   bars.style.top = `${top.el.offsetTop + top.el.offsetHeight + SPACE_PX.close}px`;
@@ -62,6 +75,7 @@ const open = (t: Taker): void => {
   growFrom(t.el, side);
 };
 return {
+  bottom,
   /** A window is open and stands in the slot (again, if it was: it goes on top). `el` is what is folded when another is on top; `close` is what the corner's cross does while it is on top. */
   take(id: string, el: HTMLElement, close: () => void): void {
     ensureStyle();

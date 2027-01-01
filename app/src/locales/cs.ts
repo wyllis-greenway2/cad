@@ -7660,6 +7660,8 @@ export const CS: Record<string, string> = {
   "Help": "Nápověda",
   "Place object on sheet": "Položte předmět na list",
   "Rotate sheet while filming": "Při natáčení list otáčejte",
+  "Scan sheet alone": "Naskenujte samotný list",
+  "Start scan": "Začít skenovat",
   "Letter": "Letter",
   "Place the object on the sheet.": "Položte předmět na list.",
   "Now look straight down.": "Teď se dívejte přímo shora.",

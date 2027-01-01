@@ -17,7 +17,7 @@ export interface PageSays {
   /** videos already filmed, instead of filming now */ files(): void; video(which: "bare" | "object", file: File): void; send(): void;
   close(): void; home(): void; fresh(): void; camera(): void;
   /** the pages before the camera: the paper chosen, the sheet saved, the two pages about it, and a step back */
-  paper(paper: Paper): void; sheet(): void; toSheet(): void; toMake(): void; back(): void; yourScans(): void; /** a scan with no good sheet seen */ scanAnyway(): void;
+  paper(paper: Paper): void; sheet(): void; toSheet(): void; toMake(): void; back(): void; /** a scan with no good sheet seen */ scanAnyway(): void;
   clean(change: Partial<Choices>): void; add(): void;
   main(): void; /** the empty page is filmed again */ again(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; rename(id: string, name: string): void; retry(id: string): void; keepOn(): void; anyway(): void; restart(): void; restartNow(): void;
 }
@@ -48,7 +48,7 @@ export type Screen =
   | { screen: "home"; rows: Row[]; note: string }
   | { screen: "scan"; row: Row | null; /** the model shown is the rough one */ rough: boolean }
   | ({ screen: "tidy" } & Tidy)
-  | { screen: "overview"; /** there are scans to go to */ scans: boolean }
+  | { screen: "overview" }
   | { screen: "sheet"; paper: Paper }
   | { screen: "make" }
   | { screen: "files"; /** the names of the videos given */ bare: string | null; object: string | null }
@@ -238,20 +238,19 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   const lines = (words: string[]): HTMLElement[] => words.map((w) => make("div", "", t(w)));
   const quiet = (label: string, click: () => void): HTMLButtonElement => { const b = textButton(label, { click }); b.style.cssText = `${pillCss("light")};min-height:${BAR_BTN}px`; return b; };
 
-  function overview(v: Extract<Screen, { screen: "overview" }>): void {
+  function overview(): void {
     const steps = make("div", `display:flex;flex-direction:column;align-items:flex-start;gap:${SPACE.row};text-align:left`);
     const step = (n: number, what: HTMLElement): void => {
       const row = make("div", `${ROW_OF};flex-wrap:nowrap`);
       row.append(make("span", badgeCss("teal", "flex:none"), String(n)), what);
       steps.appendChild(row);
     };
-    step(1, quiet("Print scan sheet", () => say.toSheet()));
+    step(1, make("span", "", t("Scan sheet alone")));
     step(2, make("span", "", t("Place object on sheet")));
     step(3, make("span", "", t("Rotate sheet while filming")));
-    const more = make("div", `${ROW_OF};justify-content:center`);
-    if (v.scans) more.append(quiet("Your scans", () => say.yourScans()));
-    more.append(quiet("Upload videos", () => say.files()));
-    sheetPage(heading("Video to 3D model"), picture(overviewPicture()), steps, primary("Next", () => say.camera()), more);
+    const does = make("div", `${ROW_OF};flex-wrap:nowrap;justify-content:space-between;width:100%`);
+    does.append(quiet("Upload videos", () => say.files()), primary("Start scan", () => say.camera()));
+    sheetPage(heading("Video to 3D model"), picture(overviewPicture()), quiet("Print scan sheet", () => say.toSheet()), steps, does);
   }
 
   function sheetChoice(v: Extract<Screen, { screen: "sheet" }>): void {
@@ -407,7 +406,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
       panel.style.display = pages || v.screen === "camera" ? "none" : "block";
       if (v.screen === "camera") { drawn.delete(column); drawn.delete(book); filming(v); return; }
       drawn.delete(over); drawn.delete(outline); drawn.delete(advice); drawn.delete(line);
-      if (v.screen === "overview") return redraw(book, v, () => overview(v));
+      if (v.screen === "overview") return redraw(book, v, overview);
       if (v.screen === "sheet") return redraw(book, v, () => sheetChoice(v));
       if (v.screen === "make") return redraw(book, v, makeSheet);
       drawn.delete(book);

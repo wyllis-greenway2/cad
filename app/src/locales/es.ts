@@ -7660,6 +7660,8 @@ export const ES: Record<string, string> = {
   "Help": "Ayuda",
   "Place object on sheet": "Pon el objeto sobre la hoja",
   "Rotate sheet while filming": "Gira la hoja mientras grabas",
+  "Scan sheet alone": "Escanee la hoja sola",
+  "Start scan": "Empezar a escanear",
   "Letter": "Carta",
   "Place the object on the sheet.": "Pon el objeto sobre la hoja.",
   "Now look straight down.": "Ahora mira justo desde arriba.",

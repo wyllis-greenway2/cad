@@ -7660,6 +7660,8 @@ export const FI: Record<string, string> = {
   "Help": "Ohje",
   "Place object on sheet": "Aseta esine arkille",
   "Rotate sheet while filming": "Pyöritä arkkia kuvatessasi",
+  "Scan sheet alone": "Skannaa pelkkä arkki",
+  "Start scan": "Aloita skannaus",
   "Letter": "Letter",
   "Place the object on the sheet.": "Aseta esine arkille.",
   "Now look straight down.": "Katso nyt suoraan ylhäältä.",

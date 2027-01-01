@@ -7660,6 +7660,8 @@ export const ZH: Record<string, string> = {
   "Help": "帮助",
   "Place object on sheet": "将物体放在扫描纸上",
   "Rotate sheet while filming": "拍摄时转动扫描纸",
+  "Scan sheet alone": "单独扫描纸张",
+  "Start scan": "开始扫描",
   "Letter": "Letter",
   "Place the object on the sheet.": "将物体放在扫描纸上。",
   "Now look straight down.": "现在从正上方向下看。",

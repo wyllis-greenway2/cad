@@ -7660,6 +7660,8 @@ export const DA: Record<string, string> = {
   "Help": "Hjælp",
   "Place object on sheet": "Læg genstanden på arket",
   "Rotate sheet while filming": "Drej arket, mens du filmer",
+  "Scan sheet alone": "Scan arket alene",
+  "Start scan": "Start scanning",
   "Letter": "Letter",
   "Place the object on the sheet.": "Læg genstanden på arket.",
   "Now look straight down.": "Kig nu lige ned.",

@@ -7660,6 +7660,8 @@ export const EN: readonly string[] = [
   "Help",
   "Place object on sheet",
   "Rotate sheet while filming",
+  "Scan sheet alone",
+  "Start scan",
   "Letter",
   "Place the object on the sheet.",
   "Now look straight down.",

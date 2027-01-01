@@ -7660,6 +7660,8 @@ export const SV: Record<string, string> = {
   "Help": "Hjälp",
   "Place object on sheet": "Ställ föremålet på arket",
   "Rotate sheet while filming": "Vrid arket medan du filmar",
+  "Scan sheet alone": "Skanna bara arket",
+  "Start scan": "Starta skanning",
   "Letter": "Letter",
   "Place the object on the sheet.": "Ställ föremålet på arket.",
   "Now look straight down.": "Titta nu rakt uppifrån.",

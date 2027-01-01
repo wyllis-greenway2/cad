@@ -7660,6 +7660,8 @@ export const ID: Record<string, string> = {
   "Help": "Bantuan",
   "Place object on sheet": "Letakkan benda di lembar",
   "Rotate sheet while filming": "Putar lembar sambil merekam",
+  "Scan sheet alone": "Pindai lembar saja",
+  "Start scan": "Mulai pindai",
   "Letter": "Letter",
   "Place the object on the sheet.": "Letakkan benda di atas lembar.",
   "Now look straight down.": "Sekarang lihat tegak lurus dari atas.",

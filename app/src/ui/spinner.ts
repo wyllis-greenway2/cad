@@ -26,7 +26,7 @@ export function createSpinner(onChange: () => void = () => {}) { // (`onChange`:
   const el = document.createElement("span");
   el.dataset.spinner = "1";
   el.setAttribute("role", "status");
-  el.style.cssText = pillShape({ height: BAR_BTN + 10, pad: SPACE_PX.wide, shadow: true, min: 0 }, `position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:${LAYER.doneNotice};display:none;gap:${SPACE.row};height:auto;min-height:${BAR_BTN + 10}px;padding-block:${SPACE.tight};width:max-content;max-width:92vw;white-space:normal;pointer-events:none`); // (a message is the round pill, `dec_control_styles`; the words may wrap)
+  el.style.cssText = pillShape({ height: BAR_BTN + 10, pad: SPACE_PX.wide, shadow: true, min: 0 }, `position:fixed;left:50%;top:max(70px, var(--under-list, 0px));transform:translateX(-50%);z-index:${LAYER.doneNotice};display:none;gap:${SPACE.row};height:auto;min-height:${BAR_BTN + 10}px;padding-block:${SPACE.tight};width:max-content;max-width:92vw;white-space:normal;pointer-events:none`); // (a message is the round pill, `dec_control_styles`; the words may wrap)
   const ring = document.createElement("span");
   ring.setAttribute("aria-hidden", "true");
   ring.style.cssText = `box-sizing:border-box;flex:none;width:14px;height:14px;border-radius:${RADIUS.circle};border:${lineOf(C.line, "bold")};border-top-color:${C.teal};animation:cadSpin .8s linear infinite`;

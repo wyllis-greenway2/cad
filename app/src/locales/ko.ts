@@ -7660,6 +7660,8 @@ export const KO: Record<string, string> = {
   "Help": "도움말",
   "Place object on sheet": "물체를 시트 위에 놓기",
   "Rotate sheet while filming": "촬영하며 시트 돌리기",
+  "Scan sheet alone": "시트만 스캔",
+  "Start scan": "스캔 시작",
   "Letter": "Letter",
   "Place the object on the sheet.": "물체를 시트 위에 놓으세요.",
   "Now look straight down.": "이제 바로 위에서 내려다보세요.",

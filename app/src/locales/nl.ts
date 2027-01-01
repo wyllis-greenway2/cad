@@ -7660,6 +7660,8 @@ export const NL: Record<string, string> = {
   "Help": "Help",
   "Place object on sheet": "Zet het voorwerp op het vel",
   "Rotate sheet while filming": "Draai het vel tijdens het filmen",
+  "Scan sheet alone": "Scan alleen het blad",
+  "Start scan": "Scan starten",
   "Letter": "Letter",
   "Place the object on the sheet.": "Zet het voorwerp op het vel.",
   "Now look straight down.": "Kijk nu recht van boven.",

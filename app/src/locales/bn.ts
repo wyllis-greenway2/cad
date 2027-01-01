@@ -7660,6 +7660,8 @@ export const BN: Record<string, string> = {
   "Help": "সাহায্য",
   "Place object on sheet": "শিটে বস্তুটি রাখুন",
   "Rotate sheet while filming": "ভিডিও করার সময় শিট ঘোরান",
+  "Scan sheet alone": "শুধু শিটটি স্ক্যান করুন",
+  "Start scan": "স্ক্যান শুরু করুন",
   "Letter": "Letter",
   "Place the object on the sheet.": "বস্তুটি শিটের ওপর রাখুন।",
   "Now look straight down.": "এবার সোজা ওপর থেকে দেখুন।",

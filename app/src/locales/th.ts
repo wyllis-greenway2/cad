@@ -7660,6 +7660,8 @@ export const TH: Record<string, string> = {
   "Help": "วิธีใช้",
   "Place object on sheet": "วางวัตถุบนแผ่น",
   "Rotate sheet while filming": "หมุนแผ่นขณะถ่าย",
+  "Scan sheet alone": "สแกนเฉพาะแผ่น",
+  "Start scan": "เริ่มสแกน",
   "Letter": "Letter",
   "Place the object on the sheet.": "วางวัตถุลงบนแผ่น",
   "Now look straight down.": "ตอนนี้มองตรงลงมาจากด้านบน",
