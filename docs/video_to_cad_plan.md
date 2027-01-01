@@ -1,8 +1,8 @@
 # Video to CAD: build plan
 
 Written 2027-01-01 (`in_4151`) for a session that builds it without the session that made the prototype.
-**Status: a plan, the AI's own, not reviewed.** Nothing here is decided until the owner answers the questions in
-section 2. The decision entry to write when they do: `dec_video_to_cad` (provisional until approved).
+**Status: the six defaults of section 2 were approved by the owner (`in_4152`); the rest of the plan is the AI's own,
+not reviewed. Nothing is built.** The decision entry: `dec_video_to_cad` (provisional until what is built is approved).
 
 Read first, in this order:
 1. `prototypes/video-cad/README.md`, section "The direct path" (what the prototype does and its measured numbers).
@@ -22,7 +22,7 @@ against 4.70, tee 0.52 against 4.98).
 
 ## 2. For the owner to answer before building
 
-Each has the default the plan assumes. A builder does not start a stage whose question is open.
+**Answered 2027-01-01 (`in_4152`): every default below is taken.**
 
 | # | Question | Default |
 |---|---|---|

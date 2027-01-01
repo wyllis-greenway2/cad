@@ -1,9 +1,9 @@
 ---
 id: dec_mesh_to_cad
 kind: decision
-status: provisional
-origin: ai-unreviewed
-human_input: in_4148, in_4149
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_4148, in_4149, in_4152
 date: 2027-01-01
 depends_on:
   - dec_mesh_restore: its "exact faces" kind hands a mesh to Repair mesh's builder, and the tool stands beside Repair mesh; a change to that builder or to what Repair mesh takes changes this
