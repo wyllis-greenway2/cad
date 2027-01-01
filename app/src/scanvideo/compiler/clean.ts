@@ -156,11 +156,11 @@ function flatFaces(s: Shape, tol: number, plain: readonly V3[]): { ids: number[]
     plane = planeFit(s, ids);
     const { bow, bend } = curve(s, ids, plane);
     // (a face that is really curved bows from its plane: a ring's side, a mug's wall)
-    if (bow > 0.85 * tol || (bend * span > 0.45 && bow > 0.2 * tol)) continue;
+    if (bow > 0.85 * tol || (bend * span > 0.45 && bow > 0.7 * tol)) continue;
     // (and a flat face's corners face all but one way; a ring's band does not, which its bow cannot see)
     let turned = 0, all = 0;
     for (const v of ids) { turned += s.areas[v]! * Math.acos(Math.max(-1, Math.min(1, dot(plain[v]!, plane.n)))); all += s.areas[v]!; }
-    if (turned / all > 0.21) continue;
+    if (turned / all > 0.22) continue;
     for (const v of ids) taken[v] = 1;
     out.push({ ids, plane });
   }

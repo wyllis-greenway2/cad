@@ -13590,4 +13590,13 @@ body with a handle as a turned body plus a handle; unseen-part ambiguity (ghost 
 
 ## Handoff 3655 — 2027-01-01
 
-`in_4129`: the sketch scan in the world was looked at in a headless browser (desktop 1400x900 and an emulated Pixel 7; one test picture): upload, Change image, turning the view, Choose area, erasing, typed length, Make sketch, reopening; no page errors. Fixed: on a phone the picture lay behind the window (it is now fitted below it), and a sketch's name showed over the picture. Found and pinned, not fixed: the eraser leaves long straight lines. Not tried on a real phone; `npm test` not run.
+`in_4129`: looked up image-to-3D options for a commercial launch (`docs/sources/README.md`). Nothing decided, nothing added to the app.
+Leading candidates: Tripo's API (hosted), TripoSG (free, self-hosted, MIT). Prices and hosted terms are unverified search summaries.
+
+## Handoff 3656 — 2027-01-01
+
+`in_4130`: the borders of flat faces are drawn clean (`scanvideo/compiler/edges.ts`), and narrow flat faces are no longer refused (`clean.ts`). On made noisy shapes with a known surface, average distance from it, scan then cleaned (mm): bracket 0.37, 0.11; steps 0.36, 0.13; hexagonal prism 0.37, 0.17; peg on a disc 0.36, 0.17; rounded slab 0.37, 0.27; figure of balls and rods 0.37, 0.36. The owner's mug: rim and foot are circles. Left: the peg's small round top comes out five sided, the slab's outline wavy, the top step's sides scooped; a sharp edge between two curved surfaces is rounded. Developed by running the code in Node and reading renders; not run in a browser; no tests run. typecheck, check_docs, check_i18n.
+
+## Handoff 3657 — 2027-01-01
+
+`in_4131`: the sketch scan in the world was looked at in a headless browser (desktop 1400x900 and an emulated Pixel 7; one test picture): upload, Change image, turning the view, Choose area, erasing, typed length, Make sketch, reopening; no page errors. Fixed: on a phone the picture lay behind the window (it is now fitted below it), and a sketch's name showed over the picture. Found and pinned, not fixed: the eraser leaves long straight lines. Not tried on a real phone; `npm test` not run.

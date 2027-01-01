@@ -1,6 +1,7 @@
 // The generic smoothing of a scanned body (`dec_scan_fresh_link`): for any shape, the surface nearest the scan that bends as evenly as asked. It minimises the bending (the squared Laplacian, cotangent weights) against
 // the distance from the scan, so bumps narrower than `width` go and wider curves stay. Thin parts (a handle) are smoothed over a width no larger than suits their thickness, flat faces are held exactly flat and may
-// bend sharply at their borders, and no corner moves further than `within` along the way the scan faces. Pure: numbers in, numbers out.
+// bend sharply at their borders, and no corner moves further than `within` along the way the scan faces; the flat faces' borders are then drawn clean (`edges.ts`). Pure: numbers in, numbers out.
+import { cleanBorders } from "./edges.ts";
 
 export interface FairChoice { /** mm: bumps narrower than about this go */ width: number; /** mm no corner moves further than */ within: number }
 export interface Plane { n: readonly [number, number, number]; o: readonly [number, number, number] }
@@ -248,27 +249,8 @@ export function fair(m: Net, light: Float64Array, choice: FairChoice, flats: rea
       for (let k = 0; k < 3; k++) X[3 * v + k]! -= off * f[k]!;
     }
   };
-  // (that border drawn as a smooth line, and the two rings beside it evened out, or it comes out saw toothed)
-  const toward = (picked: Uint8Array, among: Uint8Array | null, by: number): void => {
-    const next = X.slice();
-    for (let v = 0; v < n; v++) {
-      if (!picked[v]) continue;
-      let x = 0, y = 0, z = 0, count = 0;
-      for (let e = start[v]!; e < start[v + 1]!; e++) { const j = to[e]!; if (among && !among[j]) continue; x += X[3 * j]!; y += X[3 * j + 1]!; z += X[3 * j + 2]!; count++; }
-      if (count < (among ? 2 : 1)) continue;
-      next[3 * v]! += by * (x / count - X[3 * v]!); next[3 * v + 1]! += by * (y / count - X[3 * v + 1]!); next[3 * v + 2]! += by * (z / count - X[3 * v + 2]!);
-    }
-    X.set(next);
-    onto();
-  };
   onto();
-  for (let i = 0; i < 30; i++) toward(border, border, i % 2 ? -0.52 : 0.5);
-  const ring = new Uint8Array(n);
-  for (let pass = 0; pass < 2; pass++) {
-    const was = ring.slice();
-    for (let v = 0; v < n; v++) if (!border[v]) for (let e = start[v]!; e < start[v + 1]!; e++) if (border[to[e]!] || was[to[e]!]) { ring[v] = 1; break; }
-  }
-  if (flats.length) for (let i = 0; i < 10; i++) toward(ring, null, 0.5);
+  cleanBorders(m, X, flats, choice.width, choice.within, onto);
   const N = facing(m, light);
   for (let v = 0; v < n; v++) {
     let d = 0;

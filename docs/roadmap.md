@@ -5,7 +5,7 @@ Update it at the end of each session.
 
 ## Now
 
-- Image to sketch, line art: the eraser only takes away a curve's control points (`chooseLines`, `scan2d/compiler/linetrace.ts`), so a long straight line painted over often stays (seen in the browser check, `in_4129`).
+- Image to sketch, line art: the eraser only takes away a curve's control points (`chooseLines`, `scan2d/compiler/linetrace.ts`), so a long straight line painted over often stays (seen in the browser check, `in_4131`).
 - Pinned 2026-12-31 (upload step check, `in_4126`), not mended: a video scan in which no page is found says only the program's error ("max() iterable argument is empty").
 - **The explosion step (`in_3893`), tried in a browser (`in_3899`), 2026-12-28:** `dec_feature_assembly_aids`, last section. The mate after a lone move is mended (`in_3904`), and tried in a browser (`in_3908`). Also pinned: `layers` says `shared/memory.ts` uses `navigator`; not from this work.
 - Pinned 2026-12-28: 14 of 115 tests in `test/tools.test.ts`, `test/menutips.test.ts` and `test/fasteners.test.ts` fail (fastener holes, ring and ⋯ list wording, drag select), the same number without the Part cutter fixes of that day; not changed.
