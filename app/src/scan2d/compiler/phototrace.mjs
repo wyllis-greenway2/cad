@@ -345,6 +345,9 @@ function tracedLoops(shapes) {
   return known;
 }
 
+/** Pieces as boxed runs of points, for finding the nearest. */
+const boxed = (pieces) => runs(pieces.map((e) => sample(e)));
+
 /** Each traced point of each loop, with its doubt and how far the uncleaned drawing already lies from it, found again by place. */
 function edgePoints(shapes, plain, tol) {
   const { loops, boxes } = tracedLoops(shapes), cell = 2 * tol;
@@ -359,6 +362,7 @@ function edgePoints(shapes, plain, tol) {
     const line = loops[l], own = boxes.filter((b) => b.line === line);
     return {
       boxes: own,
+      pts, doubt, was,
       /** the traced point nearest `p` within `reach` */
       at(p, reach) {
         const x = Math.floor(p[0] / cell), y = Math.floor(p[1] / cell), r = Math.ceil(reach / cell);
@@ -375,10 +379,11 @@ function edgePoints(shapes, plain, tol) {
 const STRONG = new Set(["equal", "corner", "circle", "wall"]);
 
 /** How far from the traced edge a change may carry a line there (`dec_scan_cleanup_trust`): as far as the measured drawing already was,
- *  and a little more for the doubt about the edge and the simplicity asked for, all of it times how much the change is trusted. */
+ *  or a little way for the doubt about the edge and the simplicity asked for, all of it times how much the change is trusted. */
 function roomAt(q, tol, slack, trust, strong) {
-  const give = slack > 3 * tol ? 0.5 * slack : 0.25 * slack, doubt = (slack > tol * 1.01 ? 2 : 1) * q.doubt;
-  return Math.max(0.5 * tol, q.was) + trust * (give + doubt) + (strong && trust >= 1.75 && slack > 1.5 * tol ? (trust - 1) * tol : 0);
+  const give = slack > 3 * tol ? 0.5 * slack : 0.25 * slack, doubt = (slack > tol * 1.01 ? 2 : 1) * Math.min(q.doubt, 0.5 * tol); // (however blurred, it is still an edge)
+  // (where the measured drawing already strays, that is not a start for straying further)
+  return Math.max(q.was, 0.5 * tol + trust * (give + doubt)) + (strong && trust >= 1.75 && slack > 1.5 * tol ? (trust - 1) * tol : 0);
 }
 
 /** How far a drawing strays from the traced edge, both ways. Past `limit` the answer is only that it is past. */
@@ -427,6 +432,15 @@ function snap(shapes, tol, allow, released = new Set()) {
         if (d <= least) continue;
         const q = own.at(p, d + tol);
         if (!q || d > roomAt(q, tol, slack, trust, STRONG.has(op.type))) return false;
+      }
+    }
+    // And the other way: no stretch of edge is left further from every line than that (an arc pulled in can uncover its ends).
+    for (const id of loops) {
+      const own = seen[Number(id)], one = new Set([id]);
+      const after = boxed(onLoops(next, one)), before = boxed(onLoops(drawn, one));
+      for (let i = 0; i < own.pts.length; i += 2) {
+        const p = own.pts[i], d = nearest(p, after, 0.5 * tol);
+        if (d > 0.5 * tol && d > roomAt({ doubt: own.doubt[i], was: own.was[i] }, tol, slack, trust, STRONG.has(op.type)) && d > nearest(p, before, 0) + 0.05 * tol) return false;
       }
     }
     return offTrace(shapes, onLoops(next, loops), limit, loops) <= limit;
