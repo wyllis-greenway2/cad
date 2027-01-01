@@ -13820,3 +13820,7 @@ Catalog (`in_4193`), in `cad-catalog`: strips are now cut along the route that c
 ## Handoff 3690 — 2027-01-01
 
 Follow-up to 3689: two holes in the new limit closed (a stretch of edge could be left uncovered; a blurred or already-astray edge widened the room). Scored on 432 pictures against the old cleanup (scratch harness): on Tidy and Designed, distance off the traced edge and error against true shape are equal or lower in every set (drawn parts, DXF parts, dented/blurred/shadowed parts, real photos); a few single pictures are slightly worse. Not run in the browser; no test suite run.
+
+## Handoff 3696 — 2027-01-01
+
+Catalog (`in_4194`), in `cad-catalog`: strip pieces are cut straight and square again; bent ruled borders are levelled and drifting light evened before repeating. Not done: redrawing wobbly lines, circles and curves, local blotches. No app code changed; no tests run.
