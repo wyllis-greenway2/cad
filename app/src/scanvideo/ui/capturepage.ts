@@ -2,6 +2,7 @@
 // a new one have the whole page (`dec_scan_flow`). The list of scans and the cleanup stand in the left window, beside the world view. While filming,
 // the camera's picture lies where a drawing's sheet does: over the model, under every button and window of the page. It shows what it is told and says what the person did.
 import { createUploadBox } from "../../ui/uploadbox.ts";
+import { createSuccessFlash } from "../../ui/successflash.ts";
 import { iconSvg } from "../../ui/icons.ts";
 import { textButton, pillCss, pulsePill, badgeCss, cardCss, WHITE_PILL, warnMark, ruledRowCss, choiceRow, guardOpenClicks, ICON_AT, BAR_BTN, COARSE } from "../../ui/look.ts";
 import { panelShell, panelTitle, panelRow, panelButtons, renameBox } from "../../ui/panelkit.ts";
@@ -239,18 +240,24 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   const quiet = (label: string, click: () => void): HTMLButtonElement => { const b = textButton(label, { click }); b.style.cssText = `${pillCss("light")};min-height:${BAR_BTN}px`; return b; };
 
   function overview(): void {
-    const steps = make("div", `display:flex;flex-direction:column;align-items:flex-start;gap:${SPACE.row};text-align:left`);
-    const step = (n: number, what: HTMLElement): void => {
-      const row = make("div", `${ROW_OF};flex-wrap:nowrap`);
-      row.append(make("span", badgeCss("teal", "flex:none"), String(n)), what);
+    const steps = make("div", `display:flex;flex-direction:column;align-items:flex-start;gap:${SPACE.section};text-align:left;font-size:1.1em`);
+    const step = (n: number, words: string): void => {
+      const row = make("div", `display:flex;align-items:center;gap:${SPACE.loose}`);
+      row.append(make("span", badgeCss("teal", "flex:none;width:34px;height:34px;border-radius:50%;font-size:17px"), String(n)), make("span", "", t(words)));
       steps.appendChild(row);
     };
-    step(1, make("span", "", t("Scan sheet alone")));
-    step(2, make("span", "", t("Place object on sheet")));
-    step(3, make("span", "", t("Rotate sheet while filming")));
-    const does = make("div", `${ROW_OF};flex-wrap:nowrap;justify-content:space-between;width:100%`);
-    does.append(quiet("Upload videos", () => say.files()), primary("Start scan", () => say.camera()));
-    sheetPage(heading("Video to 3D model"), picture(overviewPicture()), quiet("Print scan sheet", () => say.toSheet()), steps, does);
+    step(1, "Scan sheet alone");
+    step(2, "Place object on sheet");
+    step(3, "Rotate sheet while filming");
+    // (the Print button and the two at the foot have the same room above and below, and the two are one width)
+    const AIR = `margin:${SPACE.wide} 0`;
+    const print = quiet("Print scan sheet", () => say.toSheet());
+    print.style.cssText += `;width:min(100%, 300px);justify-content:center;${AIR}`;
+    const does = make("div", `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row};width:min(100%, 360px);${AIR}`);
+    const both = [quiet("Upload videos", () => say.files()), primary("Start scan", () => say.camera())];
+    for (const b of both) { b.style.justifyContent = "center"; b.style.minWidth = "0"; }
+    does.append(...both);
+    sheetPage(heading("Video to 3D model"), picture(overviewPicture()), print, steps, does);
   }
 
   function sheetChoice(v: Extract<Screen, { screen: "sheet" }>): void {
@@ -396,6 +403,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   };
   return {
     video,
+    /** something was scanned: the green check */ done: createSuccessFlash(),
     open(): void { armed(); },
     close(): void { panel.style.display = "none"; book.style.display = "none"; camera(false); whole(false, false); },
     show(v: Screen): void {

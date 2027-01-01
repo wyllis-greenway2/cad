@@ -566,6 +566,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
         if (!filmingSheet || turning) return;
         stage = "placing"; quality = []; filmingSheet = false; sheet = null;
         bare = await camera.stop();
+        page.done(); // (the sheet is scanned)
         // sent at once, so the page can be looked for while the object is filmed
         const scan = id, video = bare;
         unsent = scan;
@@ -621,6 +622,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       unsent = null; live = null;
       sending.set(scan, 0);
       openScan(scan); // (the camera goes off while the video is sent)
+      page.done(); // (the object is scanned)
       host.windowed(); // (the scan is filmed: its window stands beside the world view, out of full screen, `in_4223`)
       await sendFile(scan, "report.json", JSON.stringify(seen));
       if (picture) await sendFile(scan, "thumb.jpg", picture);

@@ -13979,3 +13979,7 @@ two outlines, each picture's sheet easing into it near its edges; to be tried of
 
 **Lens tolerance, first step (`in_4228`, `in_4229`).** `fit/lens.py`, printed on every scan, off by default. Nothing run. Next: check it on rendered
 films of several lenses (needs the person's go-ahead) and on their scans, then switch it on; after that, strictness that follows the footage.
+
+## Handoff 3730 — 2027-01-01
+
+`in_4230`: the video scan's first page (wider Print button, Upload videos and Start scan one width, equal room round both, larger numbers, steps spaced). The tutorial's check moved to `app/src/ui/successflash.ts` and is shown when the sheet's film and the object's film are finished. typecheck, check_docs, check_i18n, check_words; not seen in a page.
