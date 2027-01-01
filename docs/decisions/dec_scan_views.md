@@ -3,7 +3,7 @@ id: dec_scan_views
 kind: decision
 status: accepted
 origin: human
-human_input: in_4035, in_4195, in_4212
+human_input: in_4035, in_4195, in_4212, in_4216
 date: 2026-12-30
 ---
 # Views to 3D model: its own path from straight-on pictures to a solid
@@ -87,3 +87,9 @@ Front and side lines that nobody has set are set from the pictures (`compiler/au
 edges and width steps row by row. The person corrects them in "Line up pictures"; Reset there makes them level. Steps saved without lines stay
 level. In the Python prototype of it: 50 aligned pairs moved 0.4 % of the height on average (1.3 % worst); with the side picture deliberately
 shifted, the error fell only from 1.27 to 1.04 % (better 36, worse 14). On the human's sphinx it found the block and groove, not the chin.
+
+## A stray piece under the object is taken off (`in_4216`)
+
+On a background that is not plain, a small low piece under an upright view's object (no taller than 10 % of it, under a quarter as wide as what
+stands on it) is removed when the other view stays wide at those heights (`withoutStub`, `compiler/setup.ts`). Plain backgrounds are left
+alone, and so are pieces elsewhere than underneath.

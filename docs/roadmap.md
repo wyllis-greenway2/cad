@@ -5,6 +5,8 @@ Update it at the end of each session.
 
 ## Before launch: what to polish (`in_4152`; start here when asked)
 
+- **Keep the Catalogue to admins** (`dec_picture_catalogue`, `in_4213`): open to everyone now.
+
 - **The checklist:** `docs/reviews/stress_test_2027-01-01.md`. "Is it ready to launch?" holds the launch stoppers; below it are the repairs, the choices waiting for the owner, the open faults and a table of every finding. The testers' notes are in `docs/reviews/stress_test_2027-01-01/`.
 - **Its verdict, 2027-01-01:** not yet for the public; close for a small group of invited testers.
 - **Check each item against the code before acting on it.** The test ran beside the scan work of Handoffs 3668 to 3670, which it did not see, so some `scan` findings may have changed.

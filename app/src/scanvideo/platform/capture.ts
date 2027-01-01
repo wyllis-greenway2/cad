@@ -66,6 +66,9 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
     },
     kind: () => (MediaRecorder.isTypeSupported("video/webm") ? "webm" : "mp4"),
     async record(piece) {
+      // (the picture keeps one shape for the whole film: the screen is held as it is, where the browser allows that)
+      const held = window.screen.orientation as (ScreenOrientation & { lock?: (type: string) => Promise<void> }) | undefined;
+      void held?.lock?.(held.type)?.catch(() => {});
       const type = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((x) => MediaRecorder.isTypeSupported(x));
       const film = stream.getVideoTracks()[0]!.clone();
       await film.applyConstraints({ frameRate: { max: FILM_FPS } }).catch(() => {});
@@ -89,6 +92,7 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
       return new Promise((done) => c.toBlob(done, "image/jpeg", 0.7));
     },
     off() {
+      try { window.screen.orientation?.unlock(); } catch { /* it was not held */ }
       removeEventListener("deviceorientation", turned);
       if (recorder && recorder.state !== "inactive") { recorder.onstop = null; recorder.stream.getTracks().forEach((x) => x.stop()); recorder.stop(); }
       stream.getTracks().forEach((x) => x.stop());
@@ -125,7 +129,7 @@ export function firstPicture(file: Blob): Promise<Blob | null> {
   });
 }
 
-export interface ScanRecord { id: string; state: "waiting" | "working" | "done" | "failed" | "stopped" | "unknown"; step: number; steps: number; why: string; scale: number; picture: boolean; /** a rough model is there to be looked at */ preview: boolean; /** codes of what would make a better model */ notes?: string[] }
+export interface ScanRecord { id: string; state: "waiting" | "working" | "done" | "failed" | "stopped" | "unknown"; step: number; steps: number; why: string; scale: number; picture: boolean; /** a rough model is there to be looked at */ preview: boolean; /** codes of what would make a better model */ notes?: string[]; /** the name the person gave it; none: it is called by when it was filmed */ name?: string }
 
 export const newScanId = (): string => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
 
@@ -165,6 +169,7 @@ export async function bareNotes(id: string): Promise<string[]> {
   try { return ((await (await fetch(`/__scan/bare?session=${id}`)).json()) as { notes?: string[] }).notes ?? []; } catch { return []; }
 }
 /** A scan dropped before it was finished: the server forgets it. */
+export function renameScan(id: string, name: string): void { void fetch(`/__scan/name?session=${id}&label=${encodeURIComponent(name)}`, { method: "POST" }).catch(() => {}); }
 export function cancelScan(id: string): void { void fetch(`/__scan/cancel?session=${id}`, { method: "POST" }).catch(() => {}); }
 /** The scans the server keeps, newest first, whichever device filmed them; null: the server did not answer. */
 export async function listScans(): Promise<ScanRecord[] | null> {

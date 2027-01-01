@@ -37,3 +37,11 @@ a row opens that scan again. The AI's: before there is a model the work stays in
 Finish that open to their word and turn amber or red, with a message. The dome has a larger face on top for the view straight down, filled like the
 others, with the arrows leading there. The AI's: the icons, the thresholds between amber and red, how long a warning stays, two pictures to fill
 the top.
+
+**The list (`in_4214`).** A row is the thumbnail, the name and, while the model is made, a progress bar; the whole row opens the scan. The name is
+changed as a body's is in the History menu (double click or tap) and is kept by the server.
+
+**Filming, further (`in_4217`).** The dome and the height arrows point to the real up however the phone is held. The turn is asked for as "Keep
+rotating the sheet and part." The dome's top face is a little smaller. Restart, while the object is filmed, asks once, keeps the empty sheet's film
+and goes back to putting the object down. The AI's: the screen's direction is held while filming where the browser allows; the lowest height counts
+up to 38 degrees (was 30); the turn is judged with more tolerance for the far marks of a low view.

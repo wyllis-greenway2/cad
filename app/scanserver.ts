@@ -19,7 +19,7 @@ const CHECK = 20 * 1000;
 /** a phone that stops sending is given up on */
 const IDLE = 15 * 60 * 1000;
 /** what is kept of a scan beside its videos (`meta.json`): how it ended, the long side of the page in mm when the person gave one, and what the model is multiplied by to be the real size */
-type Meta = { state?: "done" | "failed"; why?: string; long?: number; scale?: number };
+type Meta = { state?: "done" | "failed"; why?: string; long?: number; scale?: number; /** the name the person gave it */ name?: string };
 
 export function scanServer(root: string): (req: IncomingMessage, res: ServerResponse) => void {
   const trial = resolve(root, "..", "prototypes", "scan-fresh");
@@ -53,14 +53,14 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
       return Array.isArray(notes) ? notes.filter((x): x is string => typeof x === "string") : [];
     } catch { return []; }
   };
-  const statusOf = (id: string): Status & { scale: number; preview: boolean; notes: string[] } => {
+  const statusOf = (id: string): Status & { scale: number; preview: boolean; notes: string[]; name: string } => {
     const meta = metaOf(id), live = jobs.get(id), whole = { step: STEPS, steps: STEPS, why: "" };
     const status: Status = live ?? (existsSync(model(id)) ? { state: "done", ...whole }
       : meta.state === "failed" ? { state: "failed", ...whole, why: meta.why ?? "" }
       : existsSync(resolve(captures, id)) ? { state: "stopped", step: 0, steps: STEPS, why: "" }
       : { state: "unknown", step: 0, steps: STEPS, why: "the server no longer has this scan" });
     const preview = status.state === "working" && status.step >= 7 && existsSync(resolve(captures, id, "work", "rough", "mesh.stl"));
-    return { ...status, scale: meta.scale ?? 1, preview, notes: status.state === "done" || status.state === "failed" ? notesOf(id, "notes.json") : [] };
+    return { ...status, name: meta.name ?? "", scale: meta.scale ?? 1, preview, notes: status.state === "done" || status.state === "failed" ? notesOf(id, "notes.json") : [] };
   };
 
   const videoOf = (id: string, name: string): string | undefined => ["webm", "mp4"].map((x) => resolve(captures, id, `${name}.${x}`)).find((f) => existsSync(f));
@@ -245,6 +245,11 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
         json({ seen: live.seen, located: live.located, missed: live.missed });
       });
       return;
+    }
+    if (url.pathname === "/name") {
+      if (!existsSync(resolve(captures, id))) return answer(404, "no such scan");
+      keep(id, { name: (url.searchParams.get("label") ?? "").trim().slice(0, 80) });
+      return answer(200, "ok");
     }
     if (url.pathname === "/cancel") {
       endLive(id);

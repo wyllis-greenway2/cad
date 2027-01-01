@@ -12,7 +12,7 @@ import { cornered, TRIANGLES, type Fine, type Work } from "./compiler/build.ts";
 import { createPanelThread } from "./thread.ts";
 import { NO_FILTERS, type Filters } from "./compiler/filters.ts";
 import { stlOf, glbOf } from "./compiler/files.ts";
-import { straighten, over, type Corners } from "./compiler/straighten.ts";
+import { straighten, over, type Corners } from "../compiler/straighten.ts";
 import { inputOf, largeSide, halves, fineShape, resized } from "./compiler/depth.ts";
 import { type Shapes, type Zone } from "./compiler/shapes.ts";
 import { USUAL_WIDTH, type Line } from "./compiler/lines.ts";

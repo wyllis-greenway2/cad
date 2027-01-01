@@ -3,14 +3,14 @@ id: dec_scan_depth_shadow
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_4213
+human_input: in_4219
 date: 2027-01-01
 depends_on:
   - dec_scan_part: it changes which pixels that trace takes for the part
 ---
 # The depth model tells a part from its shadow
 
-The owner asked to try the depth model in Scan to Sketch (`in_4213`); how it is used is the AI's and not yet tried by the owner.
+The owner asked to try the depth model in Scan to Sketch (`in_4219`); how it is used is the AI's and not yet tried by the owner.
 
 A part lying on something is traced at once from the picture alone. Then Scan to Impression's depth model reads the picture, and where
 what stands up disagrees with the outline, the picture is read again without what the model says lies flat. The model never draws the

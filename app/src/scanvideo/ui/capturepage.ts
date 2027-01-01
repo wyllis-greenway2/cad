@@ -3,8 +3,8 @@
 // the camera's picture lies where a drawing's sheet does: over the model, under every button and window of the page. It shows what it is told and says what the person did.
 import { createUploadBox } from "../../ui/uploadbox.ts";
 import { iconSvg } from "../../ui/icons.ts";
-import { textButton, pillCss, pulsePill, badgeCss, cardCss, WHITE_PILL, warnMark, ruledRowCss, choiceRow, guardOpenClicks, ICON_AT, BAR_BTN } from "../../ui/look.ts";
-import { panelShell, panelTitle, panelRow, panelButtons } from "../../ui/panelkit.ts";
+import { textButton, pillCss, pulsePill, badgeCss, cardCss, WHITE_PILL, warnMark, ruledRowCss, choiceRow, guardOpenClicks, ICON_AT, BAR_BTN, COARSE } from "../../ui/look.ts";
+import { panelShell, panelTitle, panelRow, panelButtons, renameBox } from "../../ui/panelkit.ts";
 import { C, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
 import { boardPicture, objectPicture, turnPicture, heightPicture, overviewPicture, placePicture, markerPicture } from "./coach.ts";
@@ -19,7 +19,7 @@ export interface PageSays {
   /** the pages before the camera: the paper chosen, the sheet saved, the two pages about it, and a step back */
   paper(paper: Paper): void; sheet(): void; toSheet(): void; toMake(): void; back(): void; yourScans(): void; /** a scan with no good sheet seen */ scanAnyway(): void;
   clean(change: Partial<Choices>): void; add(): void;
-  main(): void; /** the empty page is filmed again */ again(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; retry(id: string): void; keepOn(): void; anyway(): void;
+  main(): void; /** the empty page is filmed again */ again(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; rename(id: string, name: string): void; retry(id: string): void; keepOn(): void; anyway(): void; restart(): void; restartNow(): void;
 }
 export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; /** 0 to 1; null: none */ bar: number | null; /** it can be made again */ retry: boolean; /** a warning about the shape */ doubt: string | null; /** what would make the next scan better */ better: string[] }
 /** The cleanup as chosen: how far a point may move and how wide a bump goes (mm), what is done, and how it is looked at. */
@@ -29,6 +29,8 @@ export interface Dome { cells: { row: number; sector: number; count: number }[];
 /** How the picture is, said by three signs: 0 good, 1 poor, 2 bad. */
 export interface Quality { kind: "light" | "steady" | "sharp"; level: 0 | 1 | 2 }
 export interface Filming {
+  /** the scan can be started again; and that is what is being asked */ restart: boolean; restarting: boolean;
+  /** how far the phone is held turned from the screen's up, degrees: what points up or down turns with it */ upright: number;
   /** the sheet as seen, in the camera picture's own small copy */ seen: { w: number; h: number; corners: [number, number][]; marks: [number, number][]; good: boolean } | null;
   /** the sheet to turn, where it is in the picture */ cue: Cue | null;
   /** help with the sheet */ help: { words: string; draw: boolean; create: boolean; anyway: boolean } | null;
@@ -121,7 +123,8 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
     el.addEventListener("click", () => { if (!opened.delete(kind)) opened.add(kind); draw(now); });
     return { kind, el, set(level: number | null) { el.style.display = level == null ? "none" : "inline-flex"; if (level != null) { now = level; draw(level); } } };
   });
-  foot.append(...signs.map((q) => q.el), height, main);
+  const restart = textButton("Restart", { click: () => say.restart() });
+  foot.append(...signs.map((q) => q.el), restart, height, main);
   low.append(advice, line, bar, foot);
   const over = centred(LAYER.window, `top:50%;transform:translate(-50%,-50%);width:min(92vw, 380px);${cardCss(`box-shadow:${SHADOW.frame};text-align:center;max-height:70vh;overflow-y:auto`)}`);
   const cue = createTurnCue();
@@ -132,7 +135,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
 
   // in this view the History icon's place is Back and the XYZ button's is "?"; the buttons that look along an axis are put away
   const look = make("style");
-  look.textContent = `html[data-scanview] [data-guide-part="history"],html[data-scanview] [data-guide-part="barMore"]{visibility:hidden!important}html[data-scanview] [data-guide-part="normalTo"]{display:none!important}`;
+  look.textContent = `html[data-scanview] [data-guide-part="history"],html[data-scanview] [data-guide-part="barMore"]{visibility:hidden!important}html[data-scanview] [data-guide-part="normalTo"],html[data-scanview] [data-world-orb]{display:none!important}`;
   const round = (words: string, press: () => void): HTMLButtonElement => {
     const b = make("button", `${pillCss("light")};position:fixed;display:none;width:${ICON_AT.size}px;height:${ICON_AT.size}px;min-height:0;padding:0;align-items:center;justify-content:center;border-radius:50%;z-index:${LAYER.topButton};box-shadow:${SHADOW.control}`, words);
     b.type = "button";
@@ -156,17 +159,19 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   /** How far a scan has got, as its words and its line. */
   function standing(r: Row): HTMLElement[] {
     const out: HTMLElement[] = [make("span", badgeCss(r.tone, "white-space:normal;height:auto;min-height:16px;align-self:flex-start"), r.status)];
-    if (r.bar != null) {
-      const track = make("div", `width:100%;height:6px;border-radius:${RADIUS.small};background:${C.pale};overflow:hidden`);
-      track.appendChild(make("div", `height:100%;width:${Math.round(100 * r.bar)}%;background:${C.teal}`));
-      out.push(track);
-    }
+    if (r.bar != null) out.push(progress(r.bar));
     return out;
+  }
+  function progress(share: number): HTMLElement {
+    const track = make("div", `width:100%;height:6px;border-radius:${RADIUS.small};background:${C.pale};overflow:hidden`);
+    track.appendChild(make("div", `height:100%;width:${Math.round(100 * share)}%;background:${C.teal}`));
+    return track;
   }
 
   function list(v: Extract<Screen, { screen: "home" }>): void {
     const start = make("div", `${ROW_OF};justify-content:center`);
     start.append(primary("New scan", () => say.fresh()));
+    if (column.querySelector("input[type=text]")) return; // (a name is being typed: it is not drawn over)
     const rows = make("div");
     if (!v.rows.length) rows.append(make("div", `color:${C.faded}`, v.note));
     for (const r of v.rows) {
@@ -178,7 +183,14 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
       const picture = make(r.picture ? "img" : "div", `width:56px;height:42px;flex:none;object-fit:contain;border-radius:${RADIUS.small};background:${C.pale}`);
       if (r.picture) (picture as HTMLImageElement).src = r.picture;
       const words = make("div", `flex:1;min-width:0;display:flex;flex-direction:column;gap:${SPACE.tight}`);
-      words.append(make("div", `font-weight:${WEIGHT.strong}`, r.when), ...standing(r));
+      // (the picture, the name, and how far it is while it is made; the rest is in the scan's own window)
+      const name = make("div", `font-weight:${WEIGHT.strong};overflow-wrap:anywhere;align-self:flex-start;max-width:100%;touch-action:manipulation`, r.when);
+      // (renamed as a body or a sketch is in the History menu: a double click on the name; a single one opens the scan, a moment later)
+      let opening = 0;
+      name.title = COARSE ? t("Double tap to rename") : t("Double click to rename");
+      name.addEventListener("click", (e) => { e.stopPropagation(); clearTimeout(opening); if (e.detail < 2) opening = window.setTimeout(() => say.row(r.id), 300); });
+      name.addEventListener("dblclick", (e) => { e.stopPropagation(); clearTimeout(opening); renameBox(name, r.when, (to) => say.rename(r.id, to)); });
+      words.append(name, ...(r.bar != null ? [progress(r.bar)] : []));
       row.append(picture, words);
       rows.appendChild(row);
     }
@@ -258,6 +270,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   function filming(v: Filming): void {
     cue.set(v.coach || v.ask ? null : v.cue);
     set(main, v.main); set(height, v.height);
+    restart.style.display = v.restart ? "" : "none";
     redraw(line, [v.say, v.warn], () => { line.replaceChildren(...(v.warn ? [warnMark()] : []), v.say); line.style.display = v.say ? "flex" : "none"; });
     for (const q of signs) q.set(v.quality.find((x) => x.kind === q.kind)?.level ?? null);
     redraw(main, ["urge", v.urge], () => { if (v.urge) pulsePill(main); else main.style.animation = ""; });
@@ -279,11 +292,13 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
     bar.style.display = v.bar == null ? "none" : "";
     if (v.bar != null) fill.style.width = `${Math.round(100 * Math.min(1, v.bar))}%`;
     redraw(dome, v.dome, () => { dome.innerHTML = v.dome ? domeSvg(v.dome) : ""; });
+    dome.style.transform = `rotate(${v.upright}deg)`;
     redraw(helper, v.coach || v.ask ? null : v.helper, () => {
       const kind = v.coach || v.ask ? null : v.helper;
       helper.style.cssText = `position:absolute;pointer-events:none;${kind === "turn" ? "left:15%;right:15%;bottom:220px" : "right:16px;top:40%;width:56px"}`;
       helper.innerHTML = kind === "turn" ? turnPicture() : kind ? heightPicture(kind === "up") : "";
     });
+    helper.style.transform = v.helper === "turn" ? "" : `rotate(${v.upright}deg)`;
     over.style.display = v.coach || v.ask || v.place ? "" : "none";
     redraw(over, [v.coach, v.ask, v.place, v.advice], () => {
       over.replaceChildren();
@@ -293,6 +308,9 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
         picture.innerHTML = v.coach.kind === "board" ? boardPicture() : objectPicture();
         over.append(picture, ...v.coach.lines.map((words) => make("p", `margin:${SPACE.row} 0 0`, words)));
         under.append(primary("Got it", () => say.gotIt()));
+      } else if (v.ask && v.restarting) {
+        over.append(make("div", `font-weight:${WEIGHT.strong}`, v.ask));
+        under.append(quiet("Restart", () => say.restartNow()), primary("Keep filming", () => say.keepOn()));
       } else if (v.ask) {
         over.append(make("div", `font-weight:${WEIGHT.strong}`, v.ask));
         const on = textButton("Use it anyway", { click: () => say.anyway() });
@@ -405,7 +423,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
 
 /** A see-through dome over the object, the person at the front. It turns as the board turns. */
 function domeSvg(d: Dome): string {
-  const lean = 40 * Math.PI / 180, edge = [0, 24, 46, 64]; // (above the last: the face on top, seen straight down)
+  const lean = 40 * Math.PI / 180, edge = [0, 25, 49, 70]; // (above the last: the face on top, seen straight down)
   const at = (turn: number, up: number): [number, number, number] => {
     const a = (turn - 90) * Math.PI / 180, e = up * Math.PI / 180;
     const x = Math.cos(e) * Math.cos(a), y = Math.cos(e) * Math.sin(a), z = Math.sin(e);
