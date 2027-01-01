@@ -13783,3 +13783,7 @@ Catalog, "Tag and run the pilot": all 7,308 pictures tagged (`tags.csv`, `TAGS.m
 ## Handoff 3689 — 2027-01-01
 
 `in_4189`, "Start building": Scan part's Cleanup now follows `dec_scan_cleanup_trust` (edge doubt per point, trust per rule, levelling by the long sides' majority, wall width, even spacing and hole circle rules). Scoring against the old cleanup on the test pictures was still running at this commit; read its result before saying it is better. Not run in the browser; no test suite run.
+
+## Handoff 3690 — 2027-01-01
+
+Catalog (`in_4190`): the strip joins were redone in `cad-catalog` (`tools/process.py`: long repeats searched first, then the drawing bent from one copy into the next) and ten more strips added; 17 of 20 repeat cleanly by eye, listed in `pilot/README.md`. Waiting for the owner's view before the whole set is processed. No app code changed; no tests run.

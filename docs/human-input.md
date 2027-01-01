@@ -18217,3 +18217,8 @@ Go-ahead to tag all catalog pictures by type and route and to process a pilot of
 To the question whether to start building the context-weighted cleanup with the proposed hints.
 
 > Start building
+
+## in_4190 — 2027-01-01 — directive
+On the catalog processing pilot, with two screenshots (the columbine border and the wave scroll strips).
+
+> Okay I think we may need to work on tiling just a bit though, it seems like sometimes we miss the larger pattern or dont joint well. The waves have broken sections, and the floral sometimes misses the larger pattern. Can you try processing a few more samples, show me, and then when it all looks right we can do the whole set?
