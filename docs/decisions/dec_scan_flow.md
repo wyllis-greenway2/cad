@@ -25,6 +25,6 @@ without a real camera; the wording and translations.
 
 The owner's direction after using it on the phone (`in_4199`).
 
-**Moving guidance on the real sheet (`in_4204`).** While the object is filmed, the sheet is looked for in the live picture and a finger dragging a
+**Moving guidance on the real sheet (`in_4205`).** While the object is filmed, the sheet is looked for in the live picture and a finger dragging a
 ring is drawn lying on it (`ui/turncue.ts`), on the page only, never in the recorded film. The AI's: when it shows (at the start, and when a turn
 is wanted), the look of it, and the ring at the foot of the picture where the sheet is not seen.
