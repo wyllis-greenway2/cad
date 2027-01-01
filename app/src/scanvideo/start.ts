@@ -621,7 +621,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       unsent = null; live = null;
       sending.set(scan, 0);
       openScan(scan); // (the camera goes off while the video is sent)
-      host.windowed(); // (the scan is filmed: its window stands beside the world view, out of full screen, `in_4222`)
+      host.windowed(); // (the scan is filmed: its window stands beside the world view, out of full screen, `in_4223`)
       await sendFile(scan, "report.json", JSON.stringify(seen));
       if (picture) await sendFile(scan, "thumb.jpg", picture);
       if (!(await bareSent)) await sendFile(scan, `bare.${first.type}`, first.data);

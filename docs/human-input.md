@@ -18383,12 +18383,11 @@ Messages under the History list; video scans in the Scan Part page's list (on a 
 > Also if there is message content like the loading bubble etc, it should float below the history menu when it is open not cover over it. Can we make a small change on the video to 3d scan process? So the scans already show up the scan default page below the scan options, so we dont need to have your scans on that page as well. However the scans dont show up on mobile for some reason, only the scan method options. Lets make them show up below if you scroll down. Can we it so that on the first page of the video to 3d model page  can we have Start Scan on the right and Upload Videos on the left both two bottons inline at the bottom of that page. Lets have the print scan sheet centered button above the steps and not be part of the steps. The steps should say 1 Scan sheet alone 2 Place object on sheet 3 Rotate sheet while filming.
 
 ## in_4222 — 2027-01-01 — directive
-<<<<<<< HEAD
 After remaking the bad scan with the Dec 30 processing.
 
 > Okay the models look way way better now, so I think it was something we did overnight, should we investigate what is causing the really bad quality? The goal was to make the scanner better not worse overnight. Also one detail, can we have it use the normal world loading symbol while it is processing to perfect the mesh after the mesh loads in? Right now it just says loading in the menu
-=======
+
+## in_4223 — 2027-01-01 — directive
 Out of full screen after a video scan is filmed; the video scans are not seen in the Scan Part page's list.
 
 > Can we have it default to drop full screen after it leaves the video on a successful video to 3d scan? Also the video to 3d scan models dont seem to show up under your scans area of the default scan page below the four scan methods
->>>>>>> 2b8caa7cb (Video scan: the missing line that leaves full screen (fixes the build), and the record)
