@@ -812,3 +812,13 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 |---|---|---|---|---|
 | Google Research, *Google Scanned Objects*, 41 models (https://fuel.gazebosim.org/1.0/GoogleResearch/models) | downloaded, not kept | CC BY 4.0 (stated per model by the site) | rendered as front and side pictures; their true shape scores what the app makes (with 9 plain parts of our own) | `dec_scan_views` |
 | A web survey of ways to get shape from a few pictures, by a research helper (models, licences and sizes; links in the session) | read, second hand | per item | candidates only: depth fitted to the other views' outlines; MoGe-2 and DSINE weights are reported non-commercial | `dec_scan_views` |
+
+## Image-to-3D services and models for a commercial launch (`dec_scan_views`, 2027-01-01)
+
+Looked up by a research helper. Vendor sites were blocked in the session, so every hosted price and term is **searched** (a search summary only); verify before relying on any.
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Tripo (https://developers.tripo3d.ai/en/pricing, /terms): about $0.20-0.40 a model; API outputs the customer's, not trained on, embedding allowed | searched | vendor terms | hosted candidate | handoff |
+| Meshy (https://www.meshy.ai/pricing), Rodin (https://hyper3d.ai/pricing), Stability (https://stability.ai/terms-of-service), Tencent cloud, fal.ai, Replicate: prices and terms | searched | vendor terms | compared | handoff |
+| Licence files: TripoSR, TripoSG, TRELLIS, TRELLIS.2 (MIT; the last needs non-commercial nvdiffrast and RMBG-2.0), Step1X-3D (Apache 2.0), Hunyuan3D 2.x (Tencent: excludes EU, UK, South Korea), SF3D / SPAR3D (free under US$1M revenue), Zero123++ weights (non-commercial), on GitHub / Hugging Face | read, second hand | per file | self-hosted candidates | handoff |

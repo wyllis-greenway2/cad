@@ -13587,3 +13587,8 @@ body with a handle as a turned body plus a handle; unseen-part ambiguity (ghost 
 ## Handoff 3654 — 2027-01-01
 
 `in_4128`: the scanner work (sheet of paper, one upload control, the sketch scan's picture in the world) is merged into `claude/exciting-ptolemy-rdfums`, and this session works on that branch from here. The branch's record entries were renumbered above the main line's (`in_4123` to `in_4127`; commit messages keep the old numbers). Typecheck, check_docs, check_i18n, check_words; no tests. The world view of the sketch scan has still not been looked at in a browser.
+
+## Handoff 3655 — 2027-01-01
+
+`in_4129`: looked up image-to-3D options for a commercial launch (`docs/sources/README.md`). Nothing decided, nothing added to the app.
+Leading candidates: Tripo's API (hosted), TripoSG (free, self-hosted, MIT). Prices and hosted terms are unverified search summaries.

@@ -17906,3 +17906,8 @@ To the offer to build the next step of the shared scanner flow, pictures standin
 Merge the scanner work into the main line and work there from here on.
 
 > Can you please merge into claude/exciting-ptolemy-rdfums branch and then we will start working from there from now on
+
+## in_4129 — 2027-01-01 — directive
+After being told there are tools that make a whole model from pictures.
+
+> okay when we launch the app and go commercial, can you see what solutions might be available? at what cost or license fee and are there any free ones?
