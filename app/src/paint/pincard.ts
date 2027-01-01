@@ -64,7 +64,7 @@ function make(): Card | null {
   let shown: Stamp | null = null;
   return {
     run(places, n, stamp, fit, soft) {
-      if (n > WIDE * HIGH || fit.bumps.length > BUMPS) throw new Error("more than the card is set up for");
+      if (n > WIDE * HIGH || fit.bumps.length > BUMPS) throw new Error("more than the card is set up for"); // i18n:ok only logged
       const high = Math.ceil(n / WIDE);
       rows.fill(0); rows.set(places.subarray(0, 2 * n));
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, placed);
