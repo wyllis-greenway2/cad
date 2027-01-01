@@ -18148,6 +18148,6 @@ Merge the five branches with unmerged work (`sweet-maxwell`, `relaxed-heisenberg
 
 > can you please merge all those branches into claude/exciting-ptolemy-rdfums ?
 
-## in_4175 — 2027-01-01 — request
+## in_4175 — 2027-01-01 — question
 After the overnight extraction into cad-catalog: keep the repository as it is; asks how app users can pick catalog entries for their projects.
 > Fantastic work thank you! Please keep it as is, so now how can we make this a catalog that an app users can select them to use in their projects?
