@@ -72,5 +72,5 @@ Kinds: `principle` (could in theory admit an exception), `invariant` (zero excep
 `decision`, `question` (status `open`). Statuses: `accepted`, `provisional`, `open`.
 
 ## Git
-Develop on the branch the session is assigned. Commits made by Claude carry Claude's attribution;
+**Work directly on the main line, `claude/exciting-ptolemy-rdfums`** (`in_4183`): pull before starting and before pushing, and push there. Another branch only for work the human has not agreed should land there. Commits made by Claude carry Claude's attribution;
 human-authored changes should be committed under the human's own identity.

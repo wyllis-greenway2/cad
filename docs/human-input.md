@@ -18187,3 +18187,8 @@ Measure the video to CAD prototype again on the current scanner and update the b
 To the question whether to merge the stress run's scan fixes into the main line (`claude/exciting-ptolemy-rdfums`).
 
 > Merge the scan fixes
+
+## in_4183 — 2027-01-01 — directive
+To work on the main line from here on; and for the video scan to go on in poor conditions but say what would make the result better.
+
+> can we also start working directly on claude/exciting-ptolemy-rdfums?. Also should we help guide the user better and can we still be tolorant? for example can we tell them it would be higher quality if they fixed these x conditions, better paper (stiffer, crisper markings) etc, better lighting, a more contrasting surface under the paper, less blurry video (maybe they have a dirty lens etc) I want the app to always power through even if the conditions are not great and I want it to do the best it can, but I think it should also give feedback to help the user not be blind, they might not understand why the quality is not great because the app isn't speaking to them.
