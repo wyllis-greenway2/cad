@@ -42,7 +42,7 @@ export function openBrowserStore(): ProjectStore | null {
         const row: Row = { id, name: info.name, rev: (was?.rev ?? 0) + 1, changedAt: info.at ?? Date.now(), steps: info.steps, ...(info.remoteRev !== undefined ? { remoteRev: info.remoteRev } : {}), ...(info.pending ? { pending: true } : {}), text };
         await run("readwrite", (s) => s.put(row));
         return { ok: true, meta: metaOf(row) };
-      } catch (e) { return { ok: false, kind: "refused", error: e instanceof Error ? e.message : String(e) }; }
+      } catch (e) { return { ok: false, kind: "refused", error: e instanceof Error ? e.message || e.name : String(e) }; } // (a full store's error has no message, only its name: `in_4148`)
     },
     async remove(id) { try { await run("readwrite", (s) => s.delete(id)); } catch { /* (nothing to take away) */ } },
   };

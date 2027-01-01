@@ -3,7 +3,7 @@ import { gearBodyName } from "./panels.ts";
 import { modelCutsBody } from "../operation/modelkinds.ts";
 import { localOf } from "../operation/part.ts";
 import { typedNumber, roundedText, angleText } from "../shared/numbers.ts";
-import { typedLength, lengthText, lengthWithUnit, unitAfter, units, liveLength } from "../shared/units.ts";
+import { typedLength, lengthText, lengthBoxText, lengthWithUnit, unitAfter, unitName, units, liveLength } from "../shared/units.ts";
 import { GEAR_HINTS, CAM_HINTS, PLANETARY_HINTS, gearTitle, camTitle, boreHint, PULLEY_HINTS } from "./gearhelp.ts";
 import { genevaCentres } from "../operation/geneva.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -332,13 +332,14 @@ export function moveEntries(op: Op, g: Gizmo | null, offset: Vec3, held: readonl
 /** An entry as the person reads it in the number system in use (`in_661`): a length that is the live value of the model (not what was typed: that is in the system already) is shown in inches, and the unit's name follows. Everything the model keeps is millimetres. */
 export function inUnits<T extends Entry | null>(e: T): T {
   if (!e || units.system === "mm" || (e.panel && !e.followUnits)) return e; // (in a gear box only the lengths, the module among them, carry the unit "mm"; counts do not)
+  const box = !!e.panel; // (the boxes of a panel are read back: never in fractions but in decimal inches, with the unit's name, `dec_length_formats`; Module read 0" and a retyped 1/8" changed the gear, `in_4148`)
   const fields = e.fields.map((f) => {
     const u = f.unit ?? e.unit;
     if (u !== "mm") return f;
     const n = Number(f.value);
-    return { ...f, ...(f.typed || f.value === "" || !Number.isFinite(n) ? {} : { value: lengthText(n) }), unit: unitAfter(u) };
+    return { ...f, ...(f.typed || f.value === "" || !Number.isFinite(n) ? {} : { value: box ? lengthBoxText(n) : lengthText(n) }), unit: box ? unitName(u) : unitAfter(u) };
   });
-  return { ...e, fields, unit: unitAfter(e.unit) } as T;
+  return { ...e, fields, unit: box ? unitName(e.unit) : unitAfter(e.unit) } as T;
 }
 
 /** The bore the gear box has now: as typed, else as shown (for the standard key's line). */

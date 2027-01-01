@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { units, lengthFormat, lengthText, lengthWithUnit, lengthBoxText, roughLength, typedLength, appendLength, unitAfter, fractionText, formatLength, formatLengthWithUnit, formatToText, formatFromText, styleNow } from "../src/shared/units.ts";
 import { decimals } from "../src/shared/numbers.ts";
 import { panelChange, drawingPanel } from "../src/interaction/drawingtools.ts";
-import { styleOf, type Drawing } from "../src/operation/drawing.ts";
+import { styleOf, textPoints, type Drawing } from "../src/operation/drawing.ts";
 
 afterEach(() => { units.system = "mm"; lengthFormat.kind = "decimal"; lengthFormat.denom = 16; decimals.places = null; });
 const IN = 25.4;
@@ -86,6 +86,20 @@ test("[in_3023] the foot mark can be typed after a number, once, and the inch ma
   assert.equal(appendLength("5mm", "'"), null);
 });
 
+test("[in_3023] a space can be typed after a number or the foot mark: a mixed number, feet then inches (`in_4148`)", () => {
+  let t = ""; for (const k of "1 1/2") t = appendLength(t, k) ?? t;
+  assert.equal(t, "1 1/2"); assert.ok(Math.abs(typedLength(t)! - 1.5 * IN) < 1e-9, "one and a half inches, not 11/2");
+  t = ""; for (const k of `1' 6"`) t = appendLength(t, k) ?? t;
+  assert.equal(t, `1' 6"`); assert.ok(Math.abs(typedLength(t)! - 18 * IN) < 1e-9, "a foot and six inches, not 16");
+  assert.equal(appendLength("", " "), null, "a space needs a number before it");
+  assert.equal(appendLength("1 ", " "), null, "one space");
+  assert.equal(appendLength("5mm", " "), null, "none after a unit");
+  t = ""; for (const k of "10 mm") t = appendLength(t, k) ?? t;
+  assert.equal(t, "10 mm", "the unit may follow the space"); assert.equal(typedLength(t), 10);
+  t = ""; for (const k of "1 1/2 in") t = appendLength(t, k) ?? t;
+  assert.equal(t, "1 1/2 in"); assert.ok(Math.abs(typedLength(t)! - 1.5 * IN) < 1e-9, "a mixed number before a unit is not 11/2");
+});
+
 test("[in_3023] a style of its own: the same writer serves a sheet, whatever Settings has", () => {
   assert.equal(formatLength(25.4, { system: "mm", kind: "decimal", denom: 16 }, null), "25.4");
   assert.equal(formatLength(25.4, { system: "in", kind: "decimal", denom: 16 }, null), "1");
@@ -130,6 +144,14 @@ test("[in_3023] a sheet has a Dimension format of its own, kept in the drawing; 
   assert.ok(same.ok && same.value.drawing.style === undefined && !("style" in same.value.drawing));
   assert.ok(!panelChange(scene, d, null, "style", "furlongs", {}).ok);
   assert.ok(!panelChange(scene, sheet(), null, "styleDenom", "32", {}).ok, "no smallest fraction without a format of its own");
+});
+
+test("[in_4148] a sheet's text size in points is read with a decimal comma, as every number box; what is no size is refused", () => {
+  const made = panelChange(scene, sheet(), null, "inkText", "14,4", {});
+  assert.ok(made.ok && textPoints(made.value.drawing) === 14.4);
+  const unit = panelChange(scene, sheet(), null, "inkText", "12 pt", {});
+  assert.ok(unit.ok && textPoints(unit.value.drawing) === 12);
+  for (const bad of ["", "abc", "0", "-5", "9999"]) assert.ok(!panelChange(scene, sheet(), null, "inkText", bad, {}).ok, bad);
 });
 
 test("[in_3023] a sheet writes its lengths in its own style, and in Settings' while it has none", () => {

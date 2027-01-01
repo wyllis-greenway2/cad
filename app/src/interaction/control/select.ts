@@ -11,6 +11,7 @@ import type { ProjectState } from "../project.ts";
 import { reopenBooleanCut } from "../roundedit.ts";
 import { scene as sceneOf, selection as selectionOf, run } from "../session.ts";
 import { nextId } from "../../operation/scene.ts";
+import { isBodyHidden } from "../../operation/commands.ts";
 import { topItems, breakable } from "../../operation/groups.ts";
 import { withSession } from "./state.ts";
 import { similarTo, similarWords, DEFAULT_RULES, SIMILAR_RULES } from "../similar.ts";
@@ -76,7 +77,8 @@ export function doSelectAll(s: AppState, what: "faces" | "edges" | "vertices"): 
 
 /** The menu item "All bodies" (`in_538`): every body of the model selected. */
 export function doSelectBodies(s: AppState): AppState {
-  const refs = Object.values(sceneOf(s.session).parts).filter((q) => q.kind === "body").map((q) => q.ref);
+  const sc = sceneOf(s.session);
+  const refs = Object.values(sc.parts).filter((q) => q.kind === "body" && !isBodyHidden(sc, q.ref)).map((q) => q.ref); // (a hidden body is not selected, `dec_hidden_bodies` point 3: Ctrl+A and Delete took what was not on screen, `view-12`, `in_4148`)
   if (!refs.length) return { ...s, menu: null, session: { ...s.session, message: "no bodies to select: make a body first" } };
   return { ...s, menu: null, similar: null, session: { ...s.session, click: { ...s.session.click, selection: refs }, message: `selected bodies: ${refs.length}` } };
 }

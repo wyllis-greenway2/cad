@@ -86,6 +86,14 @@ test("mouse: right click is the menu; middle-drag, Shift + right-drag, Alt + Shi
   assert.deepEqual(types(run(s, [ev("down", 0, 0), ev("move", 20, 0)])), ["pan"]);
 });
 
+test("keys: while a number is typed, Space and the foot mark are typed into it, and Space with a drag still pans (`dec_length_formats`, `in_4148`)", () => {
+  const r = createRecognizer({ typing: () => true });
+  assert.deepEqual(run(r, [{ kind: "key", key: "'", down: true, mods: none, t: 1 }]), [{ type: "typed", key: "'", shift: false }]);
+  assert.deepEqual(run(r, [{ kind: "key", key: " ", down: true, mods: none, t: 2 }]), [{ type: "typed", key: " ", shift: false }]);
+  assert.deepEqual(types(run(r, [ev("down", 0, 0), ev("move", 20, 0)])), ["pan"]);
+  assert.deepEqual(run(createRecognizer(), [{ kind: "key", key: " ", down: true, mods: none, t: 1 }]), [], "with no number typed Space is not typed");
+});
+
 test("mouse: a button that lets go and is down again at once during a drag only bounced: the same drag goes on, with no end and no new beginning (`in_1933`)", () => {
   const r = createRecognizer();
   const out = run(r, [ev("down", 100, 100), ev("move", 140, 100), ev("up", 140, 100), ev("move", 150, 104, { dt: 40 }), ev("down", 160, 110, { dt: 30 }), ev("move", 170, 110), ev("up", 170, 110), later()]);

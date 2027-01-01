@@ -28,7 +28,7 @@ export function keyIntents(e: Key, I: typeof settings.input, typingNow = false):
   const a = shiftDigit && !acts ? null : found;
   const typing = !acts && !e.mods.ctrl && !e.mods.alt && TYPED.test(e.key);
   if (typing) return [...(e.key === "Backspace" && a === "delete" ? [{ type: "delete" } as Intent] : []), { type: "typed", key: e.key, shift: e.mods.shift }];
-  if (!a) return [];
+  if (!a) return typingNow && !e.mods.ctrl && !e.mods.alt && e.key.length === 1 && e.key !== " " ? [{ type: "typed", key: e.key, shift: e.mods.shift }] : []; // (any other sign pressed into a number being typed is told on, so the box can refuse it in words: `5;5` was 55 with no word, `view-03`, `in_4148`)
   if (PLAIN.has(a)) return [{ type: a } as Intent];
   if (a === "copy") return [{ type: "runAction", id: "clipboard:copy" }]; // (Ctrl+C only captures what is selected; Ctrl+V pastes it, `in_435`)
   if (a === "align") return [{ type: "runAction", id: "motion:align" }]; // (the Align tool, as from the ring, `dec_body_alignment`)

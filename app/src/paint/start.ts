@@ -349,7 +349,7 @@ export function createPaint(host: PaintHost) {
   function discardPicture(k: number): void {
     const one = pictures[k];
     if (!one) return;
-    if ((one.used || one.pairs.length > 1) && !confirm("This picture is on the model. Delete it? Its paint stays.")) return; // i18n:ok experimental paint tool
+    if (one.used ? !confirm("This picture is on the model. Delete it? Its paint stays.") : one.pairs.length > 1 && !confirm("This picture has pins. Delete it?")) return; // i18n:ok experimental paint tool (one pinned but never set down has no paint to stay, `in_4148`)
     const inHand = !!matching && k === current;
     if (inHand) {
       host.decal(null);

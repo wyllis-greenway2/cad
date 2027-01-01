@@ -4,7 +4,7 @@
 import type { Op } from "../operation/sheetops.ts";
 import { t } from "../shared/i18n.ts";
 import type { Scene } from "../operation/scene.ts";
-import { withMark } from "../shared/numbers.ts";
+import { withMark, typedNumber } from "../shared/numbers.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Drawing, ViewDir, ViewPieces } from "../operation/drawing.ts";
@@ -69,7 +69,7 @@ export function panelChange(scene: Scene, d: Drawing, selected: string | null, i
     case "size": return isSheetSize(text) ? keep(applyProperties(d, { name: d.name, size: text, portrait: d.portrait, angle: d.angle, ...blockOf(d) }, lines)) : err(`${text} is not a sheet size`);
     case "portrait": return keep(applyProperties(d, { name: d.name, size: d.size, portrait: value === true, angle: d.angle, ...blockOf(d) }, lines));
     case "inkText": case "inkLine": { // (typed in points, kept as the multiple of the usual size, `in_2741`)
-      const pt = Number(text.replace(/\s*(pt|points?)\s*$/i, "")), [lo, hi] = id === "inkText" ? [4, 72] : [0.2, 8];
+      const pt = typedNumber(text.replace(/\s*(pt|points?)\s*$/i, "").trim()) ?? NaN/* (a decimal comma is read, as in every number box, `dec_typed_numbers_are_read`, `in_4148`) */, [lo, hi] = id === "inkText" ? [4, 72] : [0.2, 8];
       if (!(pt >= lo && pt <= hi)) return err(`${text} is not a size in points (${lo} to ${hi})`);
       const k = inkOf(d); return keep({ ...d, ink: { ...k, [id === "inkText" ? "text" : "line"]: pt / POINTS[id === "inkText" ? "text" : "line"] } });
     }

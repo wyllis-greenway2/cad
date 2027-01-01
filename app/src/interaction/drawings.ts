@@ -296,12 +296,13 @@ function pdfOpsOf(d: Drawing, lines: Record<string, ViewPieces>, no: [number, nu
   const ops = sheetOpsOf(d, lines, no, (text, ...args) => { const said = t(text, ...args); if (!pdfCanWrite(said, shaper)) short = true; return said; });
   return { ops: short ? sheetOpsOf(d, lines, no, english) : ops, short };
 }
-/** The PDF of the sheets. The fonts its words need beyond the ones at hand are fetched first (`in_3342`); where that fails the file is still made, and `short` says so. */
+/** The PDF of the sheets. The fonts its words need beyond the ones at hand are fetched first (`in_3342`); where that fails, or a word is in a script none of them has, the file is still made, and `short` says so. */
 export async function drawingPdf(pages: readonly { d: Drawing; lines: Record<string, ViewPieces>; no: [number, number] }[], title: string, fonts?: FontBytes): Promise<{ bytes: Uint8Array; short: boolean }> {
   const words = new Set(pages.flatMap((q) => sheetOpsOf(q.d, q.lines, q.no)).flatMap((o) => (o.k === "text" && !pdfCanWrite(o.text) ? [o.text] : [])));
   let shaper: Shaper | undefined, failed = false;
   if (words.size && fonts) try { shaper = await prepareShaper([...words], language.code, fonts); } catch { failed = true; }
-  return { bytes: pdfOf(pages.map((q) => ({ size: sheetMm(q.d), ops: pdfOpsOf(q.d, q.lines, q.no, shaper).ops })), title, shaper), short: failed };
+  const unwritten = [...words].some((w) => !pdfCanWrite(w, shaper)); // (a word no font at hand can write, as a note in Arabic or an emoji: it comes out as "?", and that is said, `in_4148`)
+  return { bytes: pdfOf(pages.map((q) => ({ size: sheetMm(q.d), ops: pdfOpsOf(q.d, q.lines, q.no, shaper).ops })), title, shaper), short: failed || unwritten };
 }
 /** The file of a drawing (or of all of them, as a PDF): the kernel is asked for the lines of each (what it answered before is kept). */
 export async function exportDrawings(kernel: Kernel, scene: Scene, open: Drawing, format: "pdf" | "svg" | "dxf", all: boolean, kept: Map<string, ViewPieces>, stamp: { graph: string }, fonts?: FontBytes): Promise<Result<{ name: string; bytes: Uint8Array; mime: string; message: string }>> {

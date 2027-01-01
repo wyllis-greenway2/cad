@@ -59,6 +59,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const armed = guardOpenClicks(page); // (the press that opened the page must not click on it, `in_674`)
   let capturing: { action: string; index: number } | null = null;
   let note = "";
+  let noteAt = ""; // (the action whose key the note is about: it is said in that action's row, `in_4148`)
   let showSent = false; // (the list of what would be sent, shown under the usage choice)
   let showOther = false; // (on a touch screen: the mouse and keyboard sections are shown only after the one control at the end of the page is pressed, `in_2808`, `in_2809` item 5)
   // the question open over the page (`in_2707`): save the settings first (`then` is what was asked for: a profile, or every key put back), save them as a profile, rename a saved profile, delete one, or the preview
@@ -106,6 +107,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     const b = squareButton(document.createElement("button"), { state: on ? "chosen" : "pale", size: "body", strong: true, height: BAR_BTN });
     b.type = "button";
     b.textContent = t(label); // (in the language chosen, `q_languages`)
+    b.setAttribute("aria-pressed", String(on)); // (which one is chosen is said, not only shown, `in_4148`)
     b.addEventListener("click", click);
     return b;
   };
@@ -166,12 +168,13 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     (add as HTMLButtonElement).type = "button";
     add.addEventListener("click", () => { capturing = adding ? null : { action: a.id, index: list.length }; note = ""; draw(); });
     all.append(add);
+    if (note && noteAt === a.id) { const w = warnNote(note); w.style.flex = "1 0 100%"; w.style.boxSizing = "border-box"; r.append(w); } // (under the key it is about: at the top of the list it was out of view, and a refused key seemed to do nothing, `in_4148`)
     return r;
   };
 
   // the search (`in_3240`): one box kept through every redraw, so typing is not interrupted; it hides what does not match, and draws nothing again
   const search = document.createElement("input");
-  search.type = "search"; search.placeholder = t("Search settings"); search.setAttribute("aria-label", t("Search settings")); search.setAttribute("translate", "no");
+  search.type = "search"; search.placeholder = "Search settings"; search.setAttribute("aria-label", "Search settings"); // (in English, for the page to put into the language as it does every text: said once in the language of the start, it stayed in it, `in_4148`)
   plainField(search, "name");
   search.style.cssText = `flex:1;width:100%;min-width:0;border:0;padding:0;margin:0;outline:none;background:transparent;font:inherit;color:${C.ink};-webkit-appearance:none;appearance:none`;
   // the box it stands in is the pill the Done button is (`in_3320`), with a looking glass at its left; a label, so a press anywhere on it types; its edge is teal while it is typed in
@@ -248,9 +251,9 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     const tag = (text: string): string => t("{0} (default)", text); // the value the app starts with is in the list with its own number, and says so (`in_3076`)
     const STEP_DEFAULT_MM = 0.1;
     const mmText = (m: number): string => `${fxn(m, 2)} mm`; // (with the decimal mark chosen, as every other number of the page)
-    const stepChoices = (first: string | null, mms: number[], texts: string[]): { v: string; t: string }[] => [...(first === null ? [] : [{ v: "usual", t: first }]), ...mms.map((m, i) => ({ v: String(m), t: m === STEP_DEFAULT_MM ? tag(texts[i]!) : texts[i]! }))];
+    const stepChoices = (first: string | null, mms: number[], texts: string[], tagged = true): { v: string; t: string }[] => [...(first === null ? [] : [{ v: "usual", t: first }]), ...mms.map((m, i) => ({ v: String(m), t: tagged && m === STEP_DEFAULT_MM ? tag(texts[i]!) : texts[i]! }))]; // (`tagged` off for the grid: its default is "Automatic", not 0.1 mm, `dec_settings_more`, `in_4148`)
     const stepPick = (mm: number | null, list: { v: string }[]): string => (mm === null ? (list.some((x) => x.v === "usual") ? "usual" : String(STEP_DEFAULT_MM)) : list.reduce((a, x) => (Math.abs(Number(x.v) - mm) < Math.abs(Number(a.v) - mm) || a.v === "usual" ? x : a)).v);
-    const gridList = inch ? stepChoices(t("Automatic"), [1.5875, 3.175, 6.35, 12.7, 25.4], ['1/16"', '1/8"', '1/4"', '1/2"', '1"']) : stepChoices(t("Automatic"), [0.1, 0.5, 1, 5, 10], [0.1, 0.5, 1, 5, 10].map(mmText));
+    const gridList = inch ? stepChoices(t("Automatic"), [1.5875, 3.175, 6.35, 12.7, 25.4], ['1/16"', '1/8"', '1/4"', '1/2"', '1"']) : stepChoices(t("Automatic"), [0.1, 0.5, 1, 5, 10], [0.1, 0.5, 1, 5, 10].map(mmText), false);
     const stepList = inch ? stepChoices(tag(`${fxn(STEP_DEFAULT_MM, 1)} mm`), [0.0254, 0.254, 0.79375, 1.5875, 3.175], ['0.001"', '0.01"', '1/32"', '1/16"', '1/8"']) : stepChoices(null, [0.01, 0.1, 0.5, 1, 5], [0.01, 0.1, 0.5, 1, 5].map(mmText));
     const dd = p.drawing, set = (d: Partial<DrawingDefaults>): void => { change({ what: "drawing", value: { ...dd, ...d } }); draw(); };
     const autoSize = inch ? "ANSI B" : "A3", autoAngle = inch ? "third" : "first";
@@ -311,7 +314,6 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     const k = about(section("Keyboard"), "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. Every tool and command is listed; most have no key until you set one, or take a family above. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension).");
     // game mode by Space, held or switched (`dec_game_mode_hold_space` point 4, `in_2696`, `in_2698`)
     k.append(choice("Space (game mode)", [{ v: "hold", t: "Hold" }, { v: "toggle", t: "Toggle" }], p.spaceFly, (v) => { change({ what: "spaceFly", value: v as Prefs["spaceFly"] }); draw(); }, "Hold: the view flies while Space is held down; let it go and the pointer, the buttons and the letter keys are as usual again. Toggle: Space switches flying on, and Space again switches it off. While flying, the Game mode keys below move the view, and the mouse or the arrow keys look around."));
-    if (note) k.append(warnNote(note));
     for (const g of KEY_GROUPS) { const gh = el("div", `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.heading};font-weight:${WEIGHT.heavy};color:${C.ink};background:${C.line};padding:${PAD.field};margin:${SPACE.wide} -${SPACE.wide} 0`); /* a title bar the width of the card, so each group reads as a section */ gh.className = "whyrow"; gh.dataset.group = "1"; gh.append(el("span", "", g)); k.append(gh); const said = KEY_GROUP_NOTES[g]; if (said) { const { mark, box } = why(said, `margin:0 0 ${SPACE.tight}`); gh.append(mark); box.dataset.extra = "1"; k.append(box); } /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
     const spacer = el("div", `height:${SPACE.loose}`);
     spacer.dataset.extra = "1";
@@ -392,7 +394,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       pickers.append(pill);
     }
     const add = toggle("", false, () => ask({ kind: "save" }, nextFamilyName(p.families)));
-    add.innerHTML = iconSvg("plus"); add.title = "New preset"; add.setAttribute("aria-label", "New preset"); add.style.padding = "0"; add.style.minWidth = `${BAR_BTN}px`;
+    add.innerHTML = iconSvg("plus"); add.title = "New preset"; add.setAttribute("aria-label", "New preset"); add.removeAttribute("aria-pressed"); add.style.padding = "0"; add.style.minWidth = `${BAR_BTN}px`;
     pickers.append(add);
     return about(section("Saved presets", pickers), PROFILE_HINT);
   };
@@ -481,13 +483,14 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       e.preventDefault();
       if (e.key === "Escape") { capturing = null; note = ""; draw(); return; }
       const c = chordOf(e.key, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }, e.code);
-      if (!c.ok) { note = c.why; draw(); return; }
+      if (!c.ok) { note = c.why; noteAt = capturing.action; draw(); return; }
       const keys = read().keys;
       const { keys: next, tookFrom } = rebind(keys, capturing.action, capturing.index, c.spec);
       change({ what: "keys", value: next });
       // a key taken from an action of the same side is said; a key that is now a Game mode action's and another action's takes from neither (`in_2702`), and the page says only when each has it
       const label = (id: string): string => KEY_ACTIONS.find((a) => a.id === id)?.label ?? id;
       const both = sharedWith(next, c.spec, capturing.action);
+      noteAt = capturing.action;
       note = tookFrom ? `${specText(c.spec)} was ${label(tookFrom)}'s: it is now ${label(capturing.action)}'s.` : "";
       if (both) { const flies = KEY_ACTIONS.find((a) => a.id === both)?.group === "Game mode" ? both : capturing.action, other = flies === both ? capturing.action : both; note += `${note ? " " : ""}${specText(c.spec)} is ${label(flies)} while game mode is on and ${label(other)} while it is off.`; }
       capturing = null; draw();

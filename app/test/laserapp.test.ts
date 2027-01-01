@@ -115,4 +115,5 @@ test("the ⋯ menu's Fabricate list has a Laser cut… row, live with a drawing 
   const rows = (can: boolean) => fabricateRows({ laser: can }).filter((x) => x.id === "laser");
   assert.deepEqual(rows(true).map((x) => [x.label, x.enabled]), [["Laser cut…", true]]);
   assert.deepEqual(rows(false).map((x) => [x.enabled, x.why]), [[false, "draw something, or select a sketch first"]]);
+  assert.equal(fabricateRows({ laser: false, laserWhy: "the drawing is on 2 planes" }).find((x) => x.id === "laser")!.why, "the drawing is on 2 planes"); // (the drawing's own reason is the one said, `in_4148`)
 });

@@ -28,7 +28,7 @@ import { pressTravel } from "./interaction/holeone.ts";
 import type { Annotation } from "./interaction/annotations.ts";
 import { actAnnotations } from "./interaction/annotations.ts";
 import { iconKey } from "./ui/icons.ts";
-import { canExportFlat } from "./interaction/exportsketch.ts";
+import { sketchPieces } from "./interaction/exportsketch.ts";
 import { laserDialog, runLaser, findingsDialog, machineChoices, machineDialog, startValues, projectMachines, recordCommands, tableRows, rowFrom, tableDialog, layersDialog, layersCommand, whyNoLayers, marksSummary, laserFaults } from "./interaction/manufacture.ts";
 import { parseLibrary, libraryText, saveMachine, removeMachine, saveSettings, removeSettings } from "./interaction/library.ts";
 import { flatSnapshot } from "./interaction/partsnapshot.ts";
@@ -96,7 +96,7 @@ import { createTiming } from "./interaction/timing.ts";
 import { buildStats } from "./ui/view/content.ts";
 import type { AppState } from "./interaction/controller.ts";
 import { fillBooleanBoxes } from "./interaction/control/select.ts";
-import { pasteBodiesPlan, armTextTool, doApply, cutGone, doSketchEdit } from "./interaction/control/modal.ts";
+import { pasteBodiesPlan, ENTRY_REFUSED, armTextTool, doApply, cutGone, doSketchEdit } from "./interaction/control/modal.ts";
 import { frozenCopy, frozenRepeat, independentOfLast, whyNoIndependent } from "./interaction/frozencopy.ts";
 import { projector, position, basis, frame as frameCamera, standardView } from "./interaction/camera.ts";
 import { candidatesAt, visibleFrom } from "./interaction/picking.ts";
@@ -228,7 +228,7 @@ import { createCutParts } from "./ui/cutparts.ts";
 import { createBubbles } from "./ui/bubbles.ts";
 import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
-import { stepLabel as stepLabelOf, stepsBehind, rowsBroken, rowsUnsure, bodiesOfStep } from "./interaction/panels.ts";
+import { stepLabel as stepLabelOf, stepsBehind, rowsBroken, rowsUnsure, bodiesOfStep, clipName } from "./interaction/panels.ts";
 import { BODY_SWATCH, C, CONTROL, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, hexOf, lineOf, showTable, SPACE } from "./shared/style.ts";
 import type { ColorName } from "./shared/style.ts";
 import { receiverLabel, screwFor, type FastenerSize, type ReceiverKind } from "./operation/fasteners.ts";
@@ -244,7 +244,11 @@ const host = document.getElementById("view")!;
 const statusEl = document.getElementById("status")!;
 const view = createView(host);
 const chipHandlers = {
-  entry: (field: number, text: string) => dispatch({ type: "entry", field, text }),
+  entry: (field: number, text: string): boolean => { // (false: the text was refused and nothing of it is kept, so the box goes back to what is: it showed 1e9 and applied 1, `view-10`, `in_4148`)
+    const was = state, same = (a: object, b: object, but: string): boolean => Object.keys(a).every((k) => k === but || (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k]);
+    dispatch({ type: "entry", field, text });
+    return !(state.session.message === ENTRY_REFUSED && same(state, was, "session") && same(state.session, was.session, "message"));
+  },
   more: () => { if (state.panel !== "fits") dispatch({ type: "runAction", id: "fit:tool" }); }, // (a surface's clearance in its bubble: to the clearances, `dec_clearance_tool`)
   focus: (on: boolean) => dispatch({ type: "fieldFocus", on }),
   opLock: () => dispatch({ type: "runAction", id: "op:lock" }),
@@ -371,9 +375,13 @@ if (webStore.get(WHEEL_KEY) === "1") settings.input.wheelReversed = true;
 const LANG_KEY = "cad.language";
 if (isLanguage(webStore.get(LANG_KEY))) language.code = webStore.get(LANG_KEY) as typeof language.code;
 await loadLanguage(language.code).catch(() => {}); // (before anything is written on the page; not to be had: English)
+/** The page says which language it is in (`lang` of the document, as a browser and a screen reader name it): it said "en" whatever was chosen (`in_4148`). */
+const sayLanguage = (c: LanguageCode): void => { document.documentElement.lang = c === "zhtw" ? "zh-Hant" : c === "zh" ? "zh-Hans" : c === "pt" ? "pt-BR" : c; };
+sayLanguage(language.code);
 /** The language chosen: kept, its table fetched, the page put into it. */
 function chooseLanguage(code: LanguageCode): Promise<void> {
   language.code = code;
+  sayLanguage(code);
   webStore.set(LANG_KEY, code);
   refreshTranslation();
   const done = spinner.begin("Loading language", { delayMs: 300 });
@@ -610,7 +618,7 @@ const settingsPage = createSettings(document.body, () => ({ language: language.c
   dirty = true;
 }, () => COARSE && lastDevice !== "mouse"); // (a phone or tablet whose last pointer was a finger or pen hides the mouse and keyboard sections behind one control; a mouse or keyboard last keeps them, `in_2809` item 5)
 
-const fabricateList = () => fabricateRows({ laser: canExportFlat(state.session), laserLayers: !whyNoLayers(state.session), laserTable: parseLibrary(webStore.get("cad.library")).library.settings.length > 0 }, scene(state.session).clearance ?? 0);
+const fabricateList = () => fabricateRows({ ...((flat) => (flat.ok ? { laser: true } : { laser: false, laserWhy: flat.error }))(sketchPieces(scene(state.session), state.session.click.selection))/* (the dimmed row gives the drawing's own reason, not "draw something" when something is drawn, `in_4148`) */, laserLayers: !whyNoLayers(state.session), laserTable: parseLibrary(webStore.get("cad.library")).library.settings.length > 0 }, scene(state.session).clearance ?? 0);
 /** The whole screen for the app, or the browser's page again. The browser allows it only from a press or a key. */
 function toggleFullscreen(): void {
   if (!document.fullscreenEnabled) return say("This browser cannot show the app full screen");
@@ -711,6 +719,7 @@ function ringPick(id: string): void {
   if (id === "repeat:path") { void pathRepeatFlow(); return; } // (`dec_path_repeat`)
   if (id === "tool:fasteners") { holesOpen(); return; } // (the tool is a panel and a preview in the model view, `dec_parts_tool`)
   if (id === INSERT_ID) { void importDialogFlow(undefined, "click"); return; } // (Move, Insert file: the import's own question, opened on "Where I click next", `dec_feature_assembly_aids`)
+  if (id === "view:light") { closeMenus(); lookMenu.toggle(); return; } // (the page's own window, as its key and the sun button open it: the ring's item did nothing, `view-14`, `in_4148`)
   dispatch({ type: "runAction", id });
 }
 /** The list under Scan Part as this build has it. */
@@ -3685,7 +3694,7 @@ async function projectsList(mode: "open" | "delete" = "open") {
   const projectLine = (m: (typeof list)[number], when: string): { label: string } => { // (each a whole text, one step and many, so each can be translated, `dec_languages`)
     const here = m.id === projects.id ? "● " : "", waiting = m.pending ? ["", "not on the server"].join(" · ") : "";
     const steps = m.steps === 1 ? "1 step" : `${m.steps} steps`;
-    return { label: `${here}${m.name} · ${steps} · ${when}${waiting}` };
+    return { label: `${here}${clipName(m.name, 40)} · ${steps} · ${when}${waiting}` }; // (a long name cut with "…": the list grew as wide as the name and left the window, `in_4148`)
   };
   const top = [{ id: "import", label: "‹ Back", enabled: true, why: null }];
   menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `project:${m.id}`, ...projectLine(m, ago(m.changedAt)), enabled: m.id !== projects.id, why: "this is the project open now", ...(m.id !== projects.id ? { trash: `projectdel:${m.id}` } : {}) })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
@@ -3921,6 +3930,7 @@ let pointerAt: [number, number] = [innerWidth / 2, innerHeight / 2]; // (where t
 addEventListener("pointermove", (e) => { pointerAt = [e.clientX, e.clientY]; }, { passive: true });
 /** A body just pasted that the kernel has not answered for yet: it is selected when it arrives, if nothing else was done meanwhile (`in_2689`, `multi-paste-works-once`). */
 let selectWhenMade: { refs: Ref[]; cursor: number } | null = null;
+let pasteBusy = false; // (a body paste is being made: a Ctrl+V meanwhile is not another paste of a body that is not there yet, `view-08`, `in_4148`)
 async function pasteBodiesFlow(plan: NonNullable<ReturnType<typeof pasteBodiesPlan>>): Promise<void> {
   const from = state.session;
   const gen = projectGen;
@@ -4020,8 +4030,9 @@ function dispatch(i: Intent, again = false) {
     return;
   }
   if (i.type === "runAction" && i.id === "clipboard:paste") { // (a body pasted stands alone: its shape is copied, not followed from the original, `in_2685`)
+    if (pasteBusy || (selectWhenMade && selectWhenMade.refs.some((r) => state.clipboard?.includes(r)))) return say("the model is still being worked out: try again in a moment"); // (the copy before this one has not arrived: "what was copied is gone" was said of it, and was not true; the press is not made, and that is said, `view-08`, `in_4148`)
     const plan = pasteBodiesPlan(state);
-    if (plan) { void pasteBodiesFlow(plan); return; }
+    if (plan) { pasteBusy = true; void pasteBodiesFlow(plan).finally(() => { pasteBusy = false; }); return; }
   }
   if (i.type === "learnHold") { learn.hold(performance.now()); return; }
   if (i.type === "save") { void exportDialogFlow(); return; } // (the key of the ⋯ list's Save…: every file going out, `in_1083`, `in_2728`)
@@ -4557,7 +4568,7 @@ function drawFrame(now: number) {
     toolChip.name(dctx.open ? null : f.selectedName);
     toolChip.normal(!dctx.open);
       barSketchId = f.openCut?.id ?? f.sketchId;
-      toolChip.update(dctx.open ? drawingToolFrame() : tool ? null : f.tool, dctx.open ? null : tool ? tool.bar() : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || covered ? [] : f.options, dctx.open ? sheetCanStep() : tool?.canStep?.() ?? f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
+      toolChip.update(dctx.open ? drawingToolFrame() : tool ? null : f.tool, dctx.open ? null : tool ? { ...tool.bar(), ...(tool.stays ? { stays: true as const } : {}) } /* (a mode that stays says so in the bar's tips, `in_4148`) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || covered ? [] : f.options, dctx.open ? sheetCanStep() : tool?.canStep?.() ?? f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : connectMarks() ?? f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);

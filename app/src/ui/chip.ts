@@ -13,7 +13,7 @@ export interface ChipField { /** said before the number, and after it: a surface
 const isDegrees = (u: string): boolean => u === "deg" || u === "°";
 export interface ChipHandlers {
   /** a field's text changed by typing in the bubble */
-  entry(field: number, text: string): void;
+  entry(field: number, text: string): boolean | void;
   /** one of the words beside the number was pressed */
   more?(): void;
   /** the focus is in (or has left) a number box of the bubble (`in_2402`): what the number measures is drawn only while it is in */
@@ -111,9 +111,10 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           plainField(input, f.whole ? "whole" : "text", fields.length > 1 ? { next: true } : {}); /* (one keypad for every number of a sketch or an operation, the dimension bubble's: its units, signs and fractions, `in_2953`) */ /* (the keypad has the ±: the bubble has none of its own, `in_2949`; Next goes to the other number, `in_2817`) */ // (a count has no point: the whole-number pad, `in_2808`; the short pad with no suggestions, `in_2811`)
           { const u = isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit; const name = `${f.label}${u ? ` (${u})` : ""}`; input.title = COARSE ? `${name}: type a number` : `${name}: type a number and press Enter`; } // (a count has no unit: no empty brackets)
           input.style.cssText = `width:${(fields.length > 1 ? 46 : 54) + (COARSE ? 10 : 0)}px;font:${fontOf(COARSE ? "large" : "body", "strong")};text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`; // (with a finger the type is 16 px: under that a phone's browser zooms the page when the field takes the focus, `in_2689`, `laptop-touch-small-targets-remain`)
-          input.addEventListener("focus", () => { input.select(); h.focus?.(true); });
+          let taken = "";
+          input.addEventListener("focus", () => { taken = input.value; input.select(); h.focus?.(true); });
           input.addEventListener("blur", () => h.focus?.(false));
-          input.addEventListener("input", () => h.entry(f.index ?? i, input.value));
+          input.addEventListener("input", () => { if (h.entry(f.index ?? i, input.value) === false) input.value = taken; else taken = input.value; }); // (a refused key does not stay in the box: it showed 1e9 and applied 1, `view-10`, `in_4148`)
           input.addEventListener("keydown", (ev) => {
             ev.stopPropagation(); // the keys typed here are for this bubble
             if (ev.key === "Enter") { ev.preventDefault(); h.enter(); input.blur(); } else if (ev.key === "Escape") { ev.preventDefault(); input.blur(); h.cancel(); }
