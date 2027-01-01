@@ -43,7 +43,7 @@ function make(): Card | null {
     gl.shaderSource(shader, text); gl.compileShader(shader); gl.attachShader(program, shader);
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "no program");
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "no program"); // i18n:ok only logged
   gl.useProgram(program);
   const texture = (unit: number): WebGLTexture => {
     const t = gl.createTexture()!;
