@@ -5,8 +5,6 @@ Update it at the end of each session.
 
 ## Now
 
-- Pinned 2027-01-01: `python3 tools/check_i18n.py` reports three unregistered sentences in `app/src/paint/pincard.ts` (from the pinned-picture graphics card work; not changed).
-
 - Sketch scan, asked in `in_4134` and not built: the scan's sketch made live and for real over the picture, edited by hand while the scan is open.
 - Image to sketch, line art: the eraser only takes away a curve's control points (`chooseLines`, `scan2d/compiler/linetrace.ts`), so a long straight line painted over often stays (seen in the browser check, `in_4131`).
 - Pinned 2026-12-31 (upload step check, `in_4126`), not mended: a video scan in which no page is found says only the program's error ("max() iterable argument is empty").
