@@ -66,7 +66,7 @@ const esc = (x: string): string => x.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "
 
 export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   const root = document.createElement("div");
-  root.style.cssText = `position:fixed;inset:0;display:none;background:${C.pale};z-index:${LAYER.drawings};touch-action:none;user-select:none;-webkit-user-select:none`;
+  root.style.cssText = `position:fixed;inset:0;display:none;background:${C.backdrop};z-index:${LAYER.drawings};touch-action:none;user-select:none;-webkit-user-select:none`;
   host.appendChild(root);
   let svg: SVGSVGElement | null = null;
   let box = null as { x: number; y: number; w: number; h: number } | null; // (what is shown of the sheet: its own millimetres, y down)

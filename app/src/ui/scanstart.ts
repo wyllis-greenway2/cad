@@ -20,7 +20,7 @@ const OF_METHOD: Record<ShelfScan["method"], string> = { sketch: "scan:part", th
 
 export function createScanStart(host: HTMLElement, say: { pick(id: string): void; blocked(why: string): void; again(scan: ShelfScan): void; remove(id: string): void }): { open(rows: AppRow[], dark: boolean): void; shelf(scans: ShelfScan[]): void; close(): void; readonly active: boolean } {
   const page = document.createElement("div");
-  page.style.cssText = `position:fixed;inset:0;display:none;overflow-y:auto;background:${C.paper};color:${C.ink};font:${fontOf("page")};z-index:${LAYER.page};user-select:none;-webkit-user-select:none`;
+  page.style.cssText = `position:fixed;inset:0;display:none;overflow-y:auto;background:${C.page};color:${C.ink};font:${fontOf("page")};z-index:${LAYER.page};user-select:none;-webkit-user-select:none`;
   windowScroll(page);
   page.tabIndex = -1; // (it takes the keys when opened, with no card looking chosen)
   page.style.outline = "none";
