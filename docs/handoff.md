@@ -13839,3 +13839,7 @@ file checks only: no test run, nothing built or seen in the app with this code; 
 ## Handoff 3699 — 2027-01-01
 
 Catalog (`in_4198`), in `cad-catalog`: ruled borders are now traced as bent paths and levelled in two passes; nearly symmetrical strips are cut on a mirror axis, with an exactly mirrored extra version. Not done: circles and curves, blotches. No app code changed; no tests run.
+
+## Handoff 3700 — 2027-01-01
+
+Check A of video to CAD run as asked (2 cores, the twelve rendered parts already scanned): **pass**, after one fix (`pulled.py` imported the prototype's `revolve`). First plan, mm mean to truth (seconds): block pulled 0.39 (24), shaft turned 0.43 (12), bracket pulled 0.66 (98), bottle turned 0.48 (17), nut pulled 0.77 (16), mug pulled 2.12 (140), knob turned 0.63 (14), bowl turned 3.59 (13), plate pulled 0.57 (17), tee pulled 0.64 (37), pebble pulled 1.73 (103), figure pulled 2.11, does not fit (40). Scale 0.9946 to 0.9948. Within 0.02 mm or so of the prototype's measurement. The limits were set on these same parts, so this shows the rewrite is faithful, not how real videos will do. Next: stages 2 and 3.

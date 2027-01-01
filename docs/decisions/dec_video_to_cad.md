@@ -12,7 +12,7 @@ alternative_to:
 ---
 # Video to CAD: recipes read from the video's outlines, offered as rows of Make CAD
 
-**Stage 1 built (`in_4195`), not run: `app/scancad/`, the program alone; nothing starts it yet.** The build plan is `docs/video_to_cad_plan.md`; this entry holds what is decided.
+**Stage 1 built (`in_4195`), check A passed: `app/scancad/`, the program alone; nothing starts it yet.** The build plan is `docs/video_to_cad_plan.md`; this entry holds what is decided.
 
 After a video scan's mesh is made, a second program reads the same cutouts and camera places and writes up to two
 recipes for the part, one turned and one pulled. Make CAD shows them as "From the video" rows beside the rows read
