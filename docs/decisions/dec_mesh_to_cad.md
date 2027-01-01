@@ -3,7 +3,7 @@ id: dec_mesh_to_cad
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_4148, in_4149
+human_input: in_4153, in_4154
 date: 2027-01-01
 depends_on:
   - dec_mesh_restore: its "exact faces" kind hands a mesh to Repair mesh's builder, and the tool stands beside Repair mesh; a change to that builder or to what Repair mesh takes changes this
@@ -13,7 +13,7 @@ alternative_to:
 ---
 # Make CAD: any mesh into a real CAD part at the level it can reach, then made perfect within set limits
 
-The human asked for it (`in_4148`) and let the AI build it overnight on its own defaults (`in_4149`). **Built by the AI, not reviewed by the human: provisional until they approve or reject it.**
+The human asked for it (`in_4153`) and let the AI build it overnight on its own defaults (`in_4154`). **Built by the AI, not reviewed by the human: provisional until they approve or reject it.**
 
 **What it does.** Make CAD (Shape ring, beside Repair mesh) takes the mesh of an import (an STL, or a scan) and offers the ways it can be built again as CAD, the best first, each with how far it stands from the mesh:
 
@@ -32,4 +32,4 @@ The part is made as ordinary history steps that can be edited, and the import is
 
 ## Rationale
 
-A scan is rough and rounded, so Repair mesh, which reads exact CAD exports only (its tolerance is a hundred-thousandth of the part's size), cannot read it; a second reader that allows for noise is needed, and the levels follow from how parts are made: most made parts are turned or pulled, some are a skin, the rest stay a mesh. Giving history steps, not a dumb solid, is what makes the result real CAD (`dec_scope_real_cad`): the person can change a diameter afterwards. Perfecting is kept apart from fitting and held to the mesh by a limit, because the human asked that scan accuracy is not lost (`in_4148`: "we don't want to lose real world scan data accuracy"), while noise is taken out. It is a folder of its own because the human has not yet seen it, so that rejecting it costs nothing.
+A scan is rough and rounded, so Repair mesh, which reads exact CAD exports only (its tolerance is a hundred-thousandth of the part's size), cannot read it; a second reader that allows for noise is needed, and the levels follow from how parts are made: most made parts are turned or pulled, some are a skin, the rest stay a mesh. Giving history steps, not a dumb solid, is what makes the result real CAD (`dec_scope_real_cad`): the person can change a diameter afterwards. Perfecting is kept apart from fitting and held to the mesh by a limit, because the human asked that scan accuracy is not lost (`in_4153`: "we don't want to lose real world scan data accuracy"), while noise is taken out. It is a folder of its own because the human has not yet seen it, so that rejecting it costs nothing.

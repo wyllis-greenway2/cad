@@ -13653,9 +13653,9 @@ password; usage statistics are on by default. Asked the human whether to untick 
 
 `in_4147`: full opacity while pinning shows solid (`fadeNow`). Not run: typecheck and read checks only.
 
-## Handoff 3669 — 2027-01-01
+## Handoff 3673 — 2027-01-01
 
-`in_4148`, `in_4149` (overnight, owner asleep, "Go with defaults"): **Make CAD** is built, `dec_mesh_to_cad` **provisional**, for the owner to approve or reject. Folder `app/src/meshcad/` (engine in `compiler/`, removable), one ring item beside Repair mesh; Repair mesh's files are not edited.
+`in_4153`, `in_4154` (overnight, owner asleep, "Go with defaults"): **Make CAD** is built, `dec_mesh_to_cad` **provisional**, for the owner to approve or reject. Folder `app/src/meshcad/` (engine in `compiler/`, removable), one ring item beside Repair mesh; Repair mesh's files are not edited.
 
 What it does: a mesh body is measured and up to four plans are offered, best first: exact shapes (turned, pulled, exact faces), smooth skin, stays a mesh. Perfecting snaps (upright, parallel, square, equal sizes, round numbers, round, mirror, repeats) are listed with what each moved and can be turned off; knobs: Stay within, angle, round size, detail, level. Make CAD is one history command (import suppressed, Undo brings the mesh back).
 
