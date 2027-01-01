@@ -3,7 +3,7 @@ id: dec_scan_views
 kind: decision
 status: accepted
 origin: human
-human_input: in_4035, in_4195
+human_input: in_4035, in_4195, in_4212
 date: 2026-12-30
 ---
 # Views to 3D model: its own path from straight-on pictures to a solid
@@ -80,3 +80,10 @@ Front and side required. A top picture switches to the three outlines shaping th
 sheets, no carving by depth, rounding about 0 unless set); the back, other side and bottom add detail. Without a top, as before. Measured on 50
 known shapes with perfectly aligned renderings (mean error, mm on 200 tall): three pictures 8.1 to 7.4, six 8.2 to 7.2; two would be worse
 (9.7 to 11.9), hence the condition. Extra pictures from random angles were tried and not built (the angle cannot yet be found well).
+
+## The lines set themselves (`in_4212`)
+
+Front and side lines that nobody has set are set from the pictures (`compiler/autolines.ts`): five lines, by matching level edges, upright
+edges and width steps row by row. The person corrects them in "Line up pictures"; Reset there makes them level. Steps saved without lines stay
+level. In the Python prototype of it: 50 aligned pairs moved 0.4 % of the height on average (1.3 % worst); with the side picture deliberately
+shifted, the error fell only from 1.27 to 1.04 % (better 36, worse 14). On the human's sphinx it found the block and groove, not the chin.

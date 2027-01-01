@@ -13,6 +13,7 @@ import { objectIn, drawingIn, nearOf, type Shape, type Pixels, type Heights } fr
 import type { Job, Made, View } from "./compiler/solid.ts";
 import type { Reply } from "./worker.ts";
 import { WHOLE, LEVEL, linedUp, turnedSize, turnedDepth, within, standOf, placeOn, onStand, type Crop, type Stand, type Lines } from "./compiler/setup.ts";
+import { autoLines, type Seen } from "./compiler/autolines.ts";
 import { createLineUp } from "./ui/lineup.ts";
 import { createCropBox } from "./ui/cropbox.ts";
 import { createViewsPanel, WHICH, type Which, type Slot } from "./ui/viewspanel.ts";
@@ -88,6 +89,19 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   const box = createCropBox(document.body), lineUp = createLineUp(document.body);
   /** the lines belong to the front and side pictures as they are cut: another picture, turn or crop starts them again */
   const relevel = (which: Which): void => { if (which === "front" || which === "side") set.lines = LEVEL; };
+  /** a view's object as pixels, for setting the lines */
+  function seenAs(h: Held): Seen {
+    const [bx, by, w, height] = h.shape!.box, canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = height;
+    const g = canvas.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(h.shown.picture, bx, by, w, height, 0, 0, w, height);
+    return { rgba: g.getImageData(0, 0, w, height).data, mask: h.shape!.mask, w, h: height };
+  }
+  /** Lines nobody has set yet (`LEVEL` itself) are set from what the front and side pictures show. */
+  function autoLevel(): void {
+    const { front, side } = held;
+    if (set.lines === LEVEL && front?.shape && side?.shape) set.lines = autoLines(seenAs(front), seenAs(side));
+  }
   /** each photo as it was written into a step, so that it is not compressed again and again */
   const urls = new WeakMap<Photo, string>();
   /** counts up at each change: an answer for an older one is not taken */
@@ -117,6 +131,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     lineUp: () => {
       const { front, side } = held;
       if (!front?.shape || !side?.shape) return;
+      autoLevel();
       const shown = (h: Held): Slot => ({ picture: h.shown.picture, box: h.shape!.box, mask: h.shape!.mask, tolerance: h.tolerance });
       lineUp.open(shown(front), shown(side), set.lines, (lines) => { set.lines = lines; changed = true; build(); });
     },
@@ -488,6 +503,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
 
   function send(mine: number): void {
     const view = (h: Held | null): View | null => (h?.shape ? { mask: h.shape.mask, w: h.shape.box[2], h: h.shape.box[3], relief: surfaceOf(h)?.relief ?? null, near: surfaceOf(h)?.near ?? null, drawn: !!h.drawing } : null);
+    autoLevel();
     const ask: Job = { front: view(held.front)!, side: linedUp(view(held.side)!, set.lines), back: view(held.back), other: view(held.other), top: view(held.top), bottom: view(held.bottom), height: set.height, flip: set.flip, round: set.round < 0 ? null : set.round / 100, deep: set.deep, smooth: set.smooth };
     const failed = (why: unknown): void => { console.warn("Views to 3D model:", why); part = null; trouble = "The model could not be made."; busy(false); show(); }; // i18n:ok only logged
     worker?.terminate();
@@ -573,7 +589,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     active = true; panel.open();
     if (!whole) { trouble = "This scan cannot be opened."; return show(); }
     parked = { held: { ...held }, set: { ...set }, marks, edits };
-    Object.assign(held, back); Object.assign(set, USUAL, saved!.set);
+    Object.assign(held, back); Object.assign(set, USUAL, { lines: [...LEVEL] }, saved!.set);
     marks = saved!.marks ?? []; edits = saved!.edits ?? [];
     redoing = stepId; scanId = saved!.id ?? null; changed = false; part = null; setup = false; chosen = null;
     build();

@@ -13897,3 +13897,9 @@ set the lines automatically; not built. Not known whether the human used the lin
 ## Handoff 3712 — 2027-01-01
 
 **Camera screen tidied (`in_4211`, `dec_scan_flow`).** Typecheck and text checks only; not seen in a browser.
+
+## Handoff 3713 — 2027-01-01
+
+`in_4212`: built automatic line-up (`scanviews/compiler/autolines.ts`, called from `start.ts`). Typecheck and file checks only; the TypeScript
+itself has not been run. The numbers in `dec_scan_views` are the Python prototype's. It is a modest fix. `check_layers.py` reports
+`shared/memory.ts` using `navigator` (not from this work).

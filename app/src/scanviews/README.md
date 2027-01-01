@@ -59,3 +59,8 @@ Front and side are needed. With a top picture too, the shape is what the three o
 only press surface detail on it (all six pictures); no fitted sheets, no carving by depth. Without one, as above. On 50 known shapes
 (mean error, mm on 200): front, side, top 8.1 before, 7.4 this way; all six 8.2 before, 7.2; front and side alone would go from 9.7 to
 11.9, so they keep the sheets. Soft lumpy shapes come out boxier.
+
+## Lines set by themselves
+
+`compiler/autolines.ts` sets the front and side lines where nobody has (`autoLevel` in `start.ts`). It matches level things (ledges, bands,
+width steps); a slanted or curved feature such as a chin it mostly does not find.
