@@ -82,9 +82,10 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
       });
     },
     picture() {
-      const c = document.createElement("canvas"), k = 240 / Math.max(1, video.videoWidth, video.videoHeight);
-      c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k);
-      c.getContext("2d")!.drawImage(video, 0, 0, c.width, c.height);
+      // (the middle of the picture, where the object is)
+      const c = document.createElement("canvas"), part = 0.6, k = 240 / Math.max(1, part * video.videoWidth, part * video.videoHeight);
+      c.width = Math.round(part * video.videoWidth * k); c.height = Math.round(part * video.videoHeight * k);
+      c.getContext("2d")!.drawImage(video, (1 - part) / 2 * video.videoWidth, (1 - part) / 2 * video.videoHeight, part * video.videoWidth, part * video.videoHeight, 0, 0, c.width, c.height);
       return new Promise((done) => c.toBlob(done, "image/jpeg", 0.7));
     },
     off() {
@@ -96,6 +97,14 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
     },
   };
   return { camera };
+}
+
+/** Pixels (red, green, blue, strength) as a picture an `img` can show. */
+export function pictureOf(pixels: Uint8ClampedArray<ArrayBuffer>, w: number, h: number): string {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  c.getContext("2d")!.putImageData(new ImageData(pixels, w, h), 0, 0);
+  return c.toDataURL();
 }
 
 /** A small picture from a video file, for the list of scans; null: the browser cannot read it. */

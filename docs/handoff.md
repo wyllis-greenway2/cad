@@ -13847,3 +13847,11 @@ Check A of video to CAD run as asked (2 cores, the twelve rendered parts already
 ## Handoff 3701 — 2027-01-01
 
 The rescoring after the polygon change (evenness check included) is done: on 432 pictures no set is worse, DXF parts slightly better, no errors. The picture controls are still not seen in a browser; no test suite run.
+
+## Handoff 3702 — 2027-01-01
+
+**The video scan's new way through (`in_4199`, `dec_scan_flow`).** First page, sheet pages, sheet detection with outline and marks, object placed, filmed with a straight-down view at the end; list pictures drawn from the model.
+- Only typecheck and the record, language and word checks were run. **Nothing was seen in a browser**; the sheet detector has never seen a camera picture.
+- Open: the processing finds only a light, four-cornered sheet, so "any flat surface" (the owner's words) is not yet true. The marks check counts trackable spots; it cannot tell repeated marks (squared paper passes) from unique ones.
+- The page size is no longer asked; on paper that is neither A4 nor Letter the size is set afterwards with Scale (longest side, not any measured feature).
+- `tools/check_layers.py` reports `shared/memory.ts` (browser API in the shared layer), not touched here.
