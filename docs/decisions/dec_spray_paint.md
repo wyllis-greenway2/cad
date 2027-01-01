@@ -53,6 +53,8 @@ A pinned picture’s colours are worked on the graphics card where it may be (th
 
 Deleting a picture that is on the model asks first, and Undo gives the picture back (the owner, `in_4141`).
 
+While pinning, opacity at full shows the paint solid, also with a point waiting or the eye on; the wheel held down still looks through (AI’s proposal, approved, `in_4147`).
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).
