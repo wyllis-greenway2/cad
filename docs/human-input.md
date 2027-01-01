@@ -17906,3 +17906,8 @@ To the offer to build the next step of the shared scanner flow, pictures standin
 Merge the scanner work into the main line and work there from here on.
 
 > Can you please merge into claude/exciting-ptolemy-rdfums branch and then we will start working from there from now on
+
+## in_4129 — 2027-01-01 — directive
+To the offer to look at the sketch scan's picture in the world in a headless browser.
+
+> Check it in a browser

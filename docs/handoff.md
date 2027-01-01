@@ -13587,3 +13587,7 @@ body with a handle as a turned body plus a handle; unseen-part ambiguity (ghost 
 ## Handoff 3654 — 2027-01-01
 
 `in_4128`: the scanner work (sheet of paper, one upload control, the sketch scan's picture in the world) is merged into `claude/exciting-ptolemy-rdfums`, and this session works on that branch from here. The branch's record entries were renumbered above the main line's (`in_4123` to `in_4127`; commit messages keep the old numbers). Typecheck, check_docs, check_i18n, check_words; no tests. The world view of the sketch scan has still not been looked at in a browser.
+
+## Handoff 3655 — 2027-01-01
+
+`in_4129`: the sketch scan in the world was looked at in a headless browser (desktop 1400x900 and an emulated Pixel 7; one test picture): upload, Change image, turning the view, Choose area, erasing, typed length, Make sketch, reopening; no page errors. Fixed: on a phone the picture lay behind the window (it is now fitted below it), and a sketch's name showed over the picture. Found and pinned, not fixed: the eraser leaves long straight lines. Not tried on a real phone; `npm test` not run.

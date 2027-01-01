@@ -15,7 +15,7 @@ import { keepScan, thumbOf } from "../platform/scan-shelf.ts";
 /** What the 2D system needs of the app: the work as it is, and somewhere to put the work with the new sketch in it. */
 export interface Scan2dHost {
   /** a part drawn in the world in place of the model; null: the model again */ show(part: TrialPart | null): void;
-  /** the view looks at this from the front */ lookAt(at: [number, number, number], radius: number): void;
+  /** the view looks at this upright box from the front; `under`: how far down the page a window covers it, to stay clear of (0: none) */ lookAt(lo: [number, number, number], hi: [number, number, number], under: number): void;
   /** the x and z of the upright plane at `y` under a place on the page; null: none */ onWall(x: number, y: number, at: number): [number, number] | null;
   /** the press is on the world view itself */ inView(target: EventTarget | null): boolean; session(): Session; made(session: Session): void }
 
@@ -73,7 +73,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
   // the picture stood upright on the ZX plane (`dec_scan_world`), its traced part's middle at the origin and as long as the size typed
   /** just in front of the plane, so the axes do not cut through it */
   const WALL = -0.5;
-  let standing: { part: TrialPart; mm: number; middle: [number, number]; lo: [number, number, number]; hi: [number, number, number]; of: HTMLCanvasElement } | null = null, framed = 0;
+  let standing: { part: TrialPart; mm: number; middle: [number, number]; lo: [number, number, number]; hi: [number, number, number]; of: HTMLCanvasElement; kind: string } | null = null, framed = 0;
   function stand(picture: HTMLCanvasElement | null, typed: string): void {
     const photo = scan.photo;
     if (!showing) return; // (an answer that comes after the window is shut draws nothing)
@@ -87,17 +87,16 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     const middle: [number, number] = [(x0 + x1) / 2, (y0 + y1) / 2];
     const left = -middle[0] * mm, right = (picture.width - middle[0]) * mm, top = middle[1] * mm, foot = (middle[1] - picture.height) * mm;
     const part: TrialPart = { positions: Float32Array.of(left, WALL, top, left, WALL, foot, right, WALL, foot, right, WALL, top), uvs: Float32Array.of(0, 0, 0, 1, 1, 1, 1, 0), triangles: Uint32Array.of(0, 1, 2, 0, 2, 3), picture };
-    const fresh = standing?.of !== photo.picture;
-    standing = { part, mm, middle, lo: [left, WALL, foot], hi: [right, WALL, top], of: photo.picture };
+    const kind = `${scan.as} ${lines.length > 0}`, fresh = standing?.of !== photo.picture || standing.kind !== kind;
+    standing = { part, mm, middle, lo: [left, WALL, foot], hi: [right, WALL, top], of: photo.picture, kind };
     host.show(part);
-    // (looked at again for a new picture, and when its size on the ground changes much: the first trace does that)
+    // (looked at again for a new picture, its first trace, another way of scanning, and a size typed that changes it much)
     const across = Math.max(right - left, top - foot);
-    if (fresh || Math.abs(across - framed) > 0.2 * framed) { framed = across; frame(); }
+    if (fresh || Math.abs(across - framed) > 0.2 * framed) { framed = across; requestAnimationFrame(frame); } // (the window has its height by then)
   }
   function frame(): void {
     if (!standing) return;
-    const { lo, hi } = standing;
-    host.lookAt([(lo[0] + hi[0]) / 2, WALL, (lo[2] + hi[2]) / 2], Math.max(hi[0] - lo[0], hi[2] - lo[2]) * 0.7);
+    host.lookAt(standing.lo, standing.hi, scanPanel.covers());
   }
   const scanPanel = createScanPanel(document.body, CLEANUPS, {
     world: (picture, typed) => stand(picture, typed),

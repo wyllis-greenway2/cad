@@ -239,6 +239,8 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
 
   return {
     show,
+    /** On a narrow screen the window lies over the middle: how far down the page it reaches. Beside it there is room: 0. */
+    covers(): number { return card.offsetWidth > window.innerWidth * 0.5 ? card.offsetTop + card.offsetHeight : 0; }, // (its laid-out size: it may still be growing open)
     open(level: number, detailValue: number, darkValue: number, widthText: string): void {
       armed();
       fillSelect(kind, [{ id: "part", label: t("Part outline") }, { id: "photo", label: t("Line art from a photo") }, { id: "drawing", label: t("Line art from a drawing") }, { id: "filled", label: t("Filled shapes") }, { id: "repeat", label: t("Repeated shape") }], kind.value || "part");

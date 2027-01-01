@@ -1003,7 +1003,17 @@ const isolateButtons = createIsolateButtons(document.getElementById("bottombar")
 const scan2d = createScan2d({
   session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
   show: (part) => { view.setTrial(part); if (part) view.trialLook(1, 0); dirty = true; }, // (matte, or the light washes the picture out)
-  lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "front"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
+  lookAt: (lo, hi, under) => {
+    const mid: Vec3 = [(lo[0] + hi[0]) / 2, lo[1], (lo[2] + hi[2]) / 2], to = frameCamera(standardView(state.cam, "front"), mid, Math.max(hi[0] - lo[0], hi[2] - lo[2]) * 0.7);
+    if (under) { // (a phone: the picture is fitted into what is clear below the window, above the buttons at the foot)
+      const r = host.getBoundingClientRect(), { w, h } = view.size(), pj = projector(to, w, h).project, a = pj(lo), b = pj(hi);
+      const top = under - r.top + 8, foot = h - 80, fit = Math.min((w - 24) / Math.abs(b[0] - a[0]), Math.max(foot - top, 120) / Math.abs(b[1] - a[1]));
+      to.distance /= fit;
+      to.target = [mid[0], mid[1], mid[2] + ((top + foot) / 2 - h / 2) / (Math.abs(b[0] - a[0]) * fit / (hi[0] - lo[0]))];
+    }
+    state = { ...state, anim: { from: state.cam, to, t0: performance.now() }, mixT0: null, orthoDebt: 0 };
+    dirty = true;
+  },
   onWall: (x, y, at) => {
     const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top), k = (at - o[1]) / d[1];
     return Number.isFinite(k) && k > 0 ? [o[0] + k * d[0], o[2] + k * d[2]] : null;
@@ -4644,7 +4654,7 @@ function drawFrame(now: number) {
     if (bubbles.update([...f.annotations, ...holeNotes(), ...(actRow ? acts : [])], (p, a) => { if (a?.act && actRow) return [actRow[0] + 13 + a.act.row * 30, actRow[1] + 13]; const q = project(p); return [q[0] + page.left, q[1] + page.top]; }, f.flash, f.avoid, inFront)) sliding = true; // (a bubble still sliding to its place: another frame)
     { const sc = scene(state.session); if (namedOf !== sc) { namedOf = sc; named = namedSketches(sc); }
       const pj = projector(state.cam, size.w, size.h).project;
-      sketchNames.update(dctx.open || f.operating ? [] : placeSketchNames(named, basis(state.cam), (p) => pj(p) as [number, number] | null, f.sketchFocus).filter((n) => sketchNames.typing(n.id) || n.spots.every((p) => visibleFrom(sc, projector(state.cam, size.w, size.h).view(0, 0), p))) /* (a name behind a body is not drawn through it) */.map((n) => ({ ...n, open: n.id === f.sketchId || n.id === f.openCut?.id, cut: isCutSketch(n.id), picked: n.id === f.sketchFocus })), [...bubbles.shownRects(), ...chips.flatMap((c) => c.rect() ?? [])].map((r) => [r.left, r.top, r.right, r.bottom] as const)); } // (after the numbers: a name does not lie on one)
+      sketchNames.update(dctx.open || f.operating || scan2d.active && scan2d.box() || scan3d.active && scan3d.box() || scanViews.active && scanViews.box() ? [] : placeSketchNames(named, basis(state.cam), (p) => pj(p) as [number, number] | null, f.sketchFocus).filter((n) => sketchNames.typing(n.id) || n.spots.every((p) => visibleFrom(sc, projector(state.cam, size.w, size.h).view(0, 0), p))) /* (a name behind a body is not drawn through it) */.map((n) => ({ ...n, open: n.id === f.sketchId || n.id === f.openCut?.id, cut: isCutSketch(n.id), picked: n.id === f.sketchFocus })), [...bubbles.shownRects(), ...chips.flatMap((c) => c.rect() ?? [])].map((r) => [r.left, r.top, r.right, r.bottom] as const)); } // (after the numbers: a name does not lie on one)
     view.setNotes(f.annotations.flatMap((a) => a.lines), f.annotations.flatMap((a) => a.dashed ?? []), state.cam.distance * 0.012);
     { // the Measure tab with two overlapping bodies selected asks the kernel for the volume they share, once; the answer is drawn when it comes (`dec_measure_report`, `in_622`)
       const sc = scene(state.session);
