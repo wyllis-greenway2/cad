@@ -18397,7 +18397,7 @@ Run the two new checks of video to CAD (B and C; a testing session for those onl
 
 > Run the new checks
 
-## in_4225 — 2027-01-01 — report
+## in_4225 — 2027-01-01 — directive
 The comparison of the processing changes on the person's own scan, pasted.
 
 > FINISHED
