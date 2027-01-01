@@ -3,8 +3,9 @@ import { straighten, type Pixels } from "../compiler/straighten.ts";
 import { turned, whitePaper } from "./compiler/cleanup.ts";
 import { createCatalogPanel, type Use } from "./ui/catalogpanel.ts";
 import { listItems, keepItem, dropItem } from "./platform/catalog-shelf.ts";
+import { listShipped } from "./platform/shipped.ts";
 import { thumbOf } from "../platform/scan-shelf.ts";
-import { WHOLE, type Item, type Recipe } from "./shared/item.ts";
+import { WHOLE, type Item, type Shown, type Recipe } from "./shared/item.ts";
 
 /** What the catalogue needs of the app. */
 export interface CatalogHost { /** the picture is given to a scan tool */ use(file: File, what: Use): void }
@@ -44,7 +45,19 @@ export function createCatalog(host: CatalogHost): { open(): void; close(): void;
   let adding: { file: File; source: Pixels; recipe: Recipe; result: HTMLCanvasElement } | null = null;
   const name = (file: File): string => file.name.replace(/\.[^.]*$/, "");
 
-  const list = async (): Promise<void> => { adding = null; const items = await listItems(); if (panel.open && !adding) panel.list(items); };
+  const list = async (): Promise<void> => {
+    adding = null;
+    const [own, shipped] = await Promise.all([listItems(), listShipped()]);
+    if (panel.open && !adding) panel.list([...own, ...shipped]);
+  };
+  /** The picture as a file, or null where it cannot be fetched. */
+  const fileOf = async ({ name, picture }: Shown): Promise<File | null> => {
+    try {
+      const blob = typeof picture === "string" ? await (await fetch(picture)).blob() : picture;
+      const kind = typeof picture === "string" ? "webp" : "png";
+      return new File([blob], `${name}.${kind}`, { type: `image/${kind}` });
+    } catch { return null; }
+  };
   const show = (): void => {
     if (!adding) return;
     const source = turned(adding.source, adding.recipe.turn);
@@ -72,11 +85,19 @@ export function createCatalog(host: CatalogHost): { open(): void; close(): void;
         void keepItem(item).then((kept) => (kept ? list() : panel.message("Not kept: the browser's storage is full")));
       }, "image/png");
     },
-    use(item, what) { panel.close(); host.use(new File([item.picture], `${item.name}.png`, { type: "image/png" }), what); },
+    use(item, what) {
+      void fileOf(item).then((file) => {
+        if (!file) return panel.message("This picture cannot be read.");
+        panel.close(); host.use(file, what);
+      });
+    },
     download(item) {
-      const a = document.createElement("a"), url = URL.createObjectURL(item.picture);
-      a.href = url; a.download = `${item.name}.png`; a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      void fileOf(item).then((file) => {
+        if (!file) return panel.message("This picture cannot be read.");
+        const a = document.createElement("a"), url = URL.createObjectURL(file);
+        a.href = url; a.download = file.name; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
     },
     remove(item) { void dropItem(item.id).then(list); },
     list: () => void list(),

@@ -18341,3 +18341,8 @@ To the question whether the app should set the line-up lines itself by matching 
 Answering the AI's proposal of a processing pipeline for catalog sources.
 
 > Okay for now lets just make an Add to Catalogue step in the catalogue in the app, and we can gate to admins when we launch later. Also how much of this can be done programatically in this processing tool verses how much of it relies on you ? because if it relies on you then we probably cant have this full flow pathway, instead it would make more sense for it to just be an instruction set or Claude.md file that you follow so you dont need to relearn all the steps and prefferences each time we find new catalog content?
+
+## in_4214 — 2027-01-01 — directive
+After the Catalogue with Add to catalogue was built.
+
+> Okay so why don't we do this, we make the catalog, we save a file to our app and put a reference to it somwhere we can find it if I ask you to do more stuff like this in the future so we remember our recipe and how to do processing. So to start, can you do a light sweep? Enough to get some content in each category? maybe 200 300 pieces? what do you think?

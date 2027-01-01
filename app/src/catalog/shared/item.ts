@@ -10,6 +10,14 @@ export type At = [number, number];
 /** How the picture is made from the file: turned by quarters, cut by four corners (top left, then clockwise), paper made white. */
 export interface Recipe { turn: number; corners: [At, At, At, At]; white: boolean }
 
-export interface Item { id: string; /** when it was added */ at: number; name: string; category: Category; /** where it is from, and what may be done with it */ source: string; repeats: boolean; recipe: Recipe; original: Blob; picture: Blob; thumb: string }
+interface Entry { id: string; name: string; category: Category; /** where it is from, and what may be done with it */ source: string; repeats: boolean; /** a small picture's address */ thumb: string }
+
+/** One added in this browser. */
+export interface Item extends Entry { /** when it was added */ at: number; recipe: Recipe; original: Blob; picture: Blob }
+
+/** One that comes with the app (`app/public/catalogue/`); `picture` is its address. */
+export interface Shipped extends Entry { picture: string }
+
+export type Shown = Item | Shipped;
 
 export const WHOLE: Recipe["corners"] = [[0, 0], [1, 0], [1, 1], [0, 1]];

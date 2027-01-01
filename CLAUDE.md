@@ -26,6 +26,8 @@ Current decisions live in `docs/decisions/`. This file is the short version of h
 
 Asked what needs polishing or fixing before launch: start at "Before launch" at the top of `docs/roadmap.md`, which points to the checklist in `docs/reviews/` (`in_4152`).
 
+**Catalogue pictures** (finding sources, cutting, processing, adding them to the app's Catalogue): follow `docs/catalog/recipe.md`.
+
 ## The record
 - `docs/decisions/*.md`: one file per principle, invariant, decision or open question. Format below.
 - `docs/human-input.md`: **verbatim** human input that steers the project (provenance record).

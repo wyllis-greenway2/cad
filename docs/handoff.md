@@ -13907,3 +13907,7 @@ itself has not been run. The numbers in `dec_scan_views` are the Python prototyp
 ## Handoff 3714 — 2027-01-01
 
 Built the Catalogue with Add to catalogue (`dec_picture_catalogue`, `in_4213`, `app/src/catalog/`); the four-corner straightening moved to `app/src/compiler/straighten.ts`. Typecheck, `check_i18n`, `check_words` clean; `check_layers` reports only the pinned `shared/memory.ts`. **Not tried in a browser; no tests run.** The catalog repository now has a `CLAUDE.md` for bulk extraction. To do: admin gate at launch; translations of the new texts are the AI's, unread.
+
+## Handoff 3715 — 2027-01-01
+
+Light sweep (`in_4214`): 279 pictures ship with the Catalogue (`app/public/catalogue/`, about 48 MB), loaded beside the person's own (`catalog/platform/shipped.ts`); the list keeps its place on the way back. How to add more: `docs/catalog/recipe.md`, pointed to from `CLAUDE.md`; the pick list and export are in cad-catalog (`tools/sweep.tsv`, `tools/export.py`). Typecheck, `check_i18n`, `check_words` clean. **Not tried in a browser; no tests run.** Most pictures are as cut from their books, not straightened or made seamless.

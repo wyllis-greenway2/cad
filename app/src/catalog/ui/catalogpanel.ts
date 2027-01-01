@@ -5,7 +5,7 @@ import { plainField } from "../../ui/plainfield.ts";
 import { iconSvg } from "../../ui/icons.ts";
 import { C, LAYER, SPACE, TEXT_SIZE, WEIGHT } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
-import { CATEGORIES, type Category, type At, type Item, type Recipe } from "../shared/item.ts";
+import { CATEGORIES, type Category, type At, type Item, type Shown, type Recipe } from "../shared/item.ts";
 
 export type Use = "sketch" | "impression";
 export interface Said { name: string; category: Category; source: string; repeats: boolean }
@@ -13,7 +13,7 @@ export interface Presses {
   /** a file chosen to be added */ take(file: File): void;
   turn(): void; white(on: boolean): void; corners(to: Recipe["corners"]): void;
   add(said: Said): void;
-  use(item: Item, what: Use): void; download(item: Item): void; remove(item: Item): void;
+  use(item: Shown, what: Use): void; download(item: Shown): void; remove(item: Item): void;
   /** back to the list */ list(): void;
 }
 
@@ -33,10 +33,10 @@ export function createCatalogPanel(presses: Presses) {
   const words = (text: string, css = ""): HTMLElement => { const x = document.createElement("div"); x.textContent = text; x.style.cssText = css; return x; };
   const row = (...of: HTMLElement[]): HTMLElement => { const x = document.createElement("div"); x.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.tight};padding:${SPACE.tight};align-items:center`; x.append(...of); return x; };
   const faded = (text: string): HTMLElement => words(text, `padding:${SPACE.tight};color:${C.faded};font-size:${TEXT_SIZE.note}`);
-  const picture = (blob: Blob): HTMLImageElement => {
-    const img = document.createElement("img"), url = URL.createObjectURL(blob);
-    urls.push(url);
-    img.src = url;
+  const picture = (of: Blob | string): HTMLImageElement => {
+    const img = document.createElement("img");
+    if (typeof of === "string") img.src = of;
+    else { const url = URL.createObjectURL(of); urls.push(url); img.src = url; }
     img.style.cssText = "display:block;max-width:100%;max-height:45vh;margin:0 auto";
     return img;
   };
@@ -49,9 +49,13 @@ export function createCatalogPanel(presses: Presses) {
     return row(box);
   };
   let titled = "";
+  /** The list while it is on screen, and where it stood when it was left. */
+  let listing: HTMLDivElement | null = null, listAt = 0;
   const frame = (title: string, back: boolean): HTMLDivElement => {
     const was = el.style.display !== "none" && titled === title ? (el.lastElementChild as HTMLElement | null)?.scrollTop ?? 0 : 0;
     titled = title;
+    if (listing?.isConnected) listAt = listing.scrollTop;
+    listing = null;
     urls.forEach((u) => URL.revokeObjectURL(u)); urls = [];
     el.style.display = "flex";
     const { head, body } = windowFrame(el);
@@ -106,10 +110,13 @@ export function createCatalogPanel(presses: Presses) {
   const panel = {
     get open() { return el.style.display !== "none"; },
     close: shut,
-    list(items: readonly Item[]): void {
+    list(items: readonly Shown[]): void {
       const body = frame("Catalogue", false);
       body.append(row(textButton("Add to catalogue", { tone: "primary", click: chooser })));
-      body.append(row(...(["All", ...CATEGORIES] as const).map((c) => textButton(c, { on: filter === c, click: () => { filter = c; panel.list(items); } }))));
+      body.append(row(...(["All", ...CATEGORIES] as const).map((c) => textButton(c, { on: filter === c, click: () => { filter = c; listing = null; listAt = 0; panel.list(items); } }))));
+      listing = body;
+      const at = listAt;
+      if (at) queueMicrotask(() => { body.scrollTop = at; });
       const shown = items.filter((i) => filter === "All" || i.category === filter);
       if (!shown.length) return void body.append(faded(t("No pictures yet.")));
       const grid = document.createElement("div");
@@ -117,7 +124,7 @@ export function createCatalogPanel(presses: Presses) {
       for (const item of shown) {
         const tile = document.createElement("div"), img = document.createElement("img");
         tile.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:2px;padding:${SPACE.close};border-radius:10px;cursor:pointer;font-size:12px;min-width:0;text-align:center`;
-        img.src = item.thumb; img.style.cssText = "width:100%;height:80px;object-fit:contain";
+        img.loading = "lazy"; img.src = item.thumb; img.style.cssText = "width:100%;height:80px;object-fit:contain";
         tile.append(img, words(item.name, "overflow-wrap:anywhere"));
         tile.addEventListener("pointerenter", () => { tile.style.background = ROW_HOVER; });
         tile.addEventListener("pointerleave", () => { tile.style.background = ""; });
@@ -126,7 +133,7 @@ export function createCatalogPanel(presses: Presses) {
       }
       body.append(grid);
     },
-    one(item: Item): void {
+    one(item: Shown): void {
       const body = frame("Catalogue", true);
       body.append(picture(item.picture), row(words(item.name, `font-weight:${WEIGHT.strong}`)));
       if (item.source) body.append(faded(item.source));
@@ -134,8 +141,8 @@ export function createCatalogPanel(presses: Presses) {
         textButton("Image to sketch", { click: () => presses.use(item, "sketch") }),
         textButton("Impression", { click: () => presses.use(item, "impression") }),
         textButton("Download", { click: () => presses.download(item) }),
-        textButton("Delete", { click: () => presses.remove(item) }),
       ));
+      if (typeof item.picture !== "string") body.lastElementChild!.append(textButton("Delete", { click: () => presses.remove(item as Item) }));
     },
     /** A new picture: `file` as read, with the corners on it, and `result` as the recipe makes it. */
     adding(file: HTMLCanvasElement, result: HTMLCanvasElement, recipe: Recipe, name: string): void {
