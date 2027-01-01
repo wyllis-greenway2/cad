@@ -18450,3 +18450,8 @@ Cross Impressions are to be in the Scan Part page's list.
 Answering whether the AI may check the lens measurement on rendered videos with several lenses.
 
 > Run the lens check
+
+## in_4234 — 2027-01-01 — directive
+Every scan makes a saved entry without Done.
+
+> The scans are all supposed to make a saved entry even if you don't press done so work is never lost

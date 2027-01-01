@@ -29,6 +29,25 @@ export const listScans = async (): Promise<ShelfScan[]> => ((await inStore("read
 export const keepScan = async (scan: ShelfScan): Promise<void> => { await inStore("readwrite", (s) => s.put(scan)); };
 export const dropScan = async (id: string): Promise<void> => { await inStore("readwrite", (s) => s.delete(id)); };
 
+/** The scan in hand as it would be kept; `scan` is also how a change is told. */
+export interface InHand { id: string; method: ShelfScan["method"]; scan: string; thumb: () => string }
+/** No work of a scan is lost (`dec_scan_reopen`): the scan in hand is kept a moment after it changes (`soon`), and at once where it is left (`now`: its window shut or cancelled, another picture taken, the page hidden). Done is not needed. */
+export function createScanKeeper(inHand: () => InHand | null): { soon(): void; now(): void; /** what is in hand is as kept: a scan just opened from the list keeps its date until it is changed */ seen(): void } {
+  let last = "", timer: ReturnType<typeof setTimeout> | undefined;
+  const now = (): void => {
+    clearTimeout(timer); timer = undefined;
+    const s = inHand();
+    if (!s || s.scan === last) return;
+    last = s.scan;
+    void keepScan({ id: s.id, method: s.method, at: Date.now(), thumb: s.thumb(), scan: s.scan });
+  };
+  if (typeof document !== "undefined") {
+    addEventListener("pagehide", now);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") now(); });
+  }
+  return { now, soon: () => { timer ??= setTimeout(now, 1500); }, seen: () => { last = inHand()?.scan ?? ""; } };
+}
+
 /** A small picture of a picture, for the list. */
 export function thumbOf(picture: HTMLCanvasElement): string {
   const k = Math.min(1, 240 / Math.max(picture.width, picture.height)), small = document.createElement("canvas");

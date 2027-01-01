@@ -13997,3 +13997,7 @@ The human's scanned mug (92 mm body, handle) gets no CAD shape, reproduced with 
 
 **Lens check run (`in_4233`).** Measurement good from 700 px up, poor at 500; table in `prototypes/scan-fresh/fit/README.md`. Still off by
 default. Next: do models get better with it on long lenses (rendered, needs a go-ahead), and row 10 on the person's scan.
+
+## Handoff 3734 — 2027-01-01
+
+`in_4234`: Sketch, Impression and Cross Impression keep the scan in "Your scans" by themselves (`createScanKeeper`, `platform/scan-shelf.ts`): 1.5 s after a change, and on leaving, cancelling, another picture, or the page hidden. One entry for each picture. A Cross Impression kept with only one of front and side opens to be set up. Not covered: a video being filmed (still dropped if left), and a Full Model's cleanup settings. typecheck, check_docs, check_i18n; **not seen in a page, and the saving itself is not tried**.
