@@ -22,7 +22,7 @@ ALLOWED = float(os.environ.get("ALLOWED", 0.003))  # share of cutout area that t
 # behind the object's middle (by BEHIND of its width) and just outside the outline (within REACH of its width).
 BEHIND = float(os.environ.get("BEHIND", 0.15))
 REACH = float(os.environ.get("REACH", 0.3))
-MARGIN, TALLEST = 0.0, 200.0
+MARGIN, TALLEST = 0.0, 260.0
 POOL = ThreadPoolExecutor(os.cpu_count())
 
 
@@ -43,7 +43,10 @@ def carve(pts, views, K, dist, quantile, body=None):
         signed = cv2.distanceTransform(m, cv2.DIST_L2, 3) - cv2.distanceTransform(1 - m, cv2.DIST_L2, 3)
         xy = fit.project(pts, view, K, dist)
         depth = pts @ R[2] + t[2]
-        seen = (depth > 1) & np.all((xy > 0) & (xy < fit.SIZE - 1), axis=1)
+        # only the picture itself has a say, not the black the frames are padded to a square with (its middle is the
+        # lens's centre): a part that leaves a portrait picture to one side was carved away by it
+        picture = np.minimum(2 * view[3][:2, 2], fit.SIZE) - 1
+        seen = (depth > 1) & np.all((xy > 0) & (xy < picture), axis=1)
         x, y = xy[seen].astype(np.float32).T
         n = len(x)
         pad = (-n) % 1024

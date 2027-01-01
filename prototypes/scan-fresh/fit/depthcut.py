@@ -40,6 +40,7 @@ def engine(path):
 
 
 N = 518
+TALLEST = 260  # mm, as carve.py
 depth = engine(model)
 p = np.load(W + "/poses_tracked.npz"); dist = p["dist"]
 index = np.load(W + "/frames.npz")["index"]
@@ -47,6 +48,8 @@ index = index[np.linspace(0, len(index) - 1, count).astype(int)]
 v = np.load(box)["verts"]
 low, high = v.min(0) - 15, v.max(0) + 15
 high[2] = 0
+# the rough box comes from what covers the page, so a tall part's top (seen against the table behind) is missing from it
+low[2] = max(min(1.6 * v[:, 2].min() - 40, -60), -TALLEST)
 corners = np.array([[x, y, z] for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])])
 cap, frames, i = cv2.VideoCapture(W + "/v1.mp4"), {}, -1
 want = {int(p["frame"][n]): n for n in index}
