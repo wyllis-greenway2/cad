@@ -13839,3 +13839,7 @@ file checks only: no test run, nothing built or seen in the app with this code; 
 ## Handoff 3699 — 2027-01-01
 
 Catalog (`in_4198`), in `cad-catalog`: ruled borders are now traced as bent paths and levelled in two passes; nearly symmetrical strips are cut on a mirror axis, with an exactly mirrored extra version. Not done: circles and curves, blotches. No app code changed; no tests run.
+
+## Handoff 3699 — 2027-01-01
+
+The rescoring after the polygon change (evenness check included) is done: on 432 pictures no set is worse, DXF parts slightly better, no errors. The picture controls are still not seen in a browser; no test suite run.
