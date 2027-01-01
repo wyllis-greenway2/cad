@@ -17966,3 +17966,8 @@ Asks for rules for the automatic cleanup, and whether to measure a recipe.
 To the offer to run that comparison of cleanup methods.
 
 > Run the comparison
+
+## in_4141 — 2026-12-31 — directive
+Deleting a picture: Undo, and ask first when it is on the model; neon leaves the textures half clear.
+
+> okay a few problems, if you delete a picture, then ctrl z doesn't undo the delete, it should probably ask to confirm if the image is on the model already. Also if you set shadows to neon it seems to permanently set the textures to semi transparent?

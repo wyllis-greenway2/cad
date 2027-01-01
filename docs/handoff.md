@@ -13640,3 +13640,7 @@ password; usage statistics are on by default. Asked the human whether to untick 
 ## Handoff 3665 — 2027-01-01
 
 `in_4139`, `in_4140`: compared the automatic scan cleanup with the Sculpt brushes (`prototypes/cleanup-recipe/README.md`, results there). The automatic cleanup is far ahead overall; it does not get the mug's handle closer than the raw scan, which Magic smooth alone does. Proposed, not built, not answered: fit thin parts as tubes inside the automatic cleanup. No product code changed; no tests run.
+
+## Handoff 3666 — 2026-12-31
+
+`in_4141`: delete asks when the picture was applied or has pins; Undo gives it back while nothing was painted since (`binned`). **The neon report is not fixed:** reading the code, the neon button changes no opacity; not reproduced (no browser run asked for). **Not run: typecheck and read checks only.**

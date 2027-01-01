@@ -51,6 +51,8 @@ A pinned picture covers everything it is thrown over but what is turned nearly s
 
 A pinned picture’s colours are worked on the graphics card where it may be (the owner, `in_4132`; `dec_compute_offload`: job `pins`, `paint/pincard.ts`, self-test, the processor to fall back on).
 
+Deleting a picture that is on the model asks first, and Undo gives the picture back (the owner, `in_4141`).
+
 ## Rationale
 
 Lining a picture up from the view was too hard by hand (the press-on prototype).

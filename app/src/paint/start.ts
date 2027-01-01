@@ -111,7 +111,11 @@ export function createPaint(host: PaintHost) {
     opacity: number;
     /** what it last put on the paint, and the body its pins are on */
     set: Change | null; of: Texels["skin"] | null;
+    /** it has been made paint at least once */
+    used?: boolean;
   }
+  /** pictures deleted, the latest last: Undo gives one back while nothing has been painted since */
+  const binned: { one: Pinned; k: number; done: number }[] = [];
   const pictures: Pinned[] = [];
   let current = 0;
   /** the pin tool in hand: a picture's point or a spot of the body waiting for its partner, the number chosen, and how it was when taken up */
@@ -231,6 +235,7 @@ export function createPaint(host: PaintHost) {
     push(kept);
     const made = job.done[job.done.length - 1];
     e.set = made && made !== last ? made : null;
+    if (e.set) e.used = true;
     host.redraw();
   }
   /** Done: the picture goes on, and the tool is put down. */
@@ -336,23 +341,27 @@ export function createPaint(host: PaintHost) {
     const e = entry();
     if (!matching || !e) return;
     settle();
-    pictures.splice(current + 1, 0, { ...e, pairs: [], set: null, of: null });
+    pictures.splice(current + 1, 0, { ...e, pairs: [], set: null, of: null, used: false });
     current++;
     takeUp(); library();
   }
   /** A picture let go of. What it has painted stays (Undo takes that back). */
   function discardPicture(k: number): void {
-    if (!pictures[k]) return;
+    const one = pictures[k];
+    if (!one) return;
+    if ((one.used || one.pairs.length > 1) && !confirm("This picture is on the model. Delete it? Its paint stays.")) return; // i18n:ok experimental paint tool
     const inHand = !!matching && k === current;
     if (inHand) {
       host.decal(null);
       if (lifted && job) { // (its paint, taken off to move the pins, is put back)
         write(lifted.change.triangles, lifted.change.after);
         if (lifted.inDone) job.done.push(lifted.change);
+        one.set = lifted.change;
       }
       lifted = null;
     }
     pictures.splice(k, 1);
+    binned.push({ one, k, done: job?.done.length ?? 0 });
     if (k < current || current >= pictures.length) current = Math.max(0, current - 1);
     if (matching) {
       if (!pictures.length) { endMatching(); palette.choice.empty = true; palette.refresh(); }
@@ -783,9 +792,19 @@ export function createPaint(host: PaintHost) {
     if (keep) push(s.paint.kept);
     else { shown(restore(job.tex, s.paint.kept)); host.redraw(); }
   }
+  /** A picture was deleted and nothing painted since: that is what Undo takes back. */
+  const deletedLast = (): boolean => !!binned.length && binned[binned.length - 1]!.done === (job?.done.length ?? 0);
+  function giveBack(): void {
+    const { one, k } = binned.pop()!, at = Math.min(k, pictures.length);
+    if (pictures.length && at <= current) current++;
+    pictures.splice(at, 0, one);
+    if (matching) matcher.open({ picture: entry()!.picture, held: pictures.map((p) => p.small), now: current, opacity: entry()!.opacity });
+    library(); host.stale();
+  }
   function step(which: "undo" | "redo"): void {
     if (!job || stroke || drag) return;
     if (live) { if (which === "undo") return discard(); commit(); } // (Undo takes away what is still live)
+    if (which === "undo" && deletedLast()) return giveBack();
     untry();
     const change = (which === "undo" ? job.done : job.undone).pop();
     if (!change) return;
@@ -1000,11 +1019,11 @@ export function createPaint(host: PaintHost) {
     escape: () => { if (palette.raise(false)) return; if (matching) { cancelPins(); cursor(); host.stale(); return; } if (hand.held!.holding()) hand.held!.putDown(); },
     done,
     cancel,
-    drop: () => { endMatching(); pictures.length = 0; current = 0; library(); live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); cut = null; close(); },
+    drop: () => { endMatching(); pictures.length = 0; binned.length = 0; current = 0; library(); live = null; drag = null; setButton.style.display = "none"; handles.hide(); coated.clear(); cut = null; close(); },
     draft: () => made(),
     changed: () => !!job?.done.length || !!live || !!lifted,
     step,
-    canStep: () => ({ undo: !!job?.done.length || !!live, redo: !!job?.undone.length }),
+    canStep: () => ({ undo: !!job?.done.length || !!live || deletedLast(), redo: !!job?.undone.length }),
     busy: () => !!stroke || !!drag,
     input,
   };
