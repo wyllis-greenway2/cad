@@ -15,6 +15,7 @@ import { readStl, writeStl, type Seen } from "./compiler/stl.ts";
 import type { Cleaned } from "./compiler/clean.ts";
 import { createCleaner, type Cleaner } from "./thread.ts";
 import type { TrialPart } from "../ui/view/trial.ts";
+import type { Wait } from "../ui/spinner.ts";
 
 /** What the video scan needs of the app. */
 export interface ScanVideoHost {
@@ -24,6 +25,7 @@ export interface ScanVideoHost {
   /** the app takes the whole screen, where the browser lets it */ wholeScreen(): void;
   /** the view comes to a part of this radius round this point */ lookAt(at: [number, number, number], radius: number): void;
   say(message: string): void;
+  /** the app's one wait sign, over the world view, until what it answers is called */ wait(label: string): Wait;
   /** a fault, kept for a help request */ fault(message: string): void;
 }
 
@@ -69,7 +71,9 @@ const OFFER_AFTER = 8000, LOST_AFTER = 4000;
 const LARGEST = 3e8;
 
 export function createScanVideo(host: ScanVideoHost): { open(): void; close(): void; /** Escape: a step back */ escape(): void; /** the view brought back to the scan shown */ frame(): void; readonly active: boolean } {
-  let active = false, screen: "overview" | "sheet" | "make" | "home" | "files" | "camera" | "tidy" = "overview";
+  let active = false, screen: "overview" | "sheet" | "make" | "home" | "files" | "camera" | "scan" = "overview";
+  /** the scan whose own window is open, the one being read for it, and the wait sign while it is made */
+  let current: string | null = null, reading: string | null = null, sign: Wait | null = null;
   /** videos filmed beforehand, given instead of filming now */
   let given: { bare: File | null; object: File | null } = { bare: null, object: null };
   // cleaning a finished scan before it is added
@@ -96,7 +100,6 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   let unsent: string | null = null, bareSent: Promise<boolean> = Promise.resolve(false), live: { pieces: Promise<void>; broken: boolean; missed: number } | null = null;
   /** the scan shown in the world view, and the rough ones that were shown by themselves already */
   let shown: { id: string; rough: boolean; at: [number, number, number]; radius: number } | null = null;
-  const offered = new Set<string>();
   // the scans
   let scans: ScanRecord[] | null = null, sending = new Map<string, number>(), // (the share sent of each scan on its way)
     asked: ReturnType<typeof setTimeout> | null = null;
@@ -121,10 +124,10 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     height: () => { chosen = (chosen + 1) % BANDS.length; show(); },
     help: () => { coach = stage === "check" ? "board" : "object"; show(); },
     gotIt: () => { if (coach) webStore.set(SEEN + coach, "1"); coach = null; show(); },
-    row: (scan) => { void act(scan); },
+    row: (scan) => { openScan(scan); },
+    retry: (scan) => { void retry(scan); },
     clean: (change) => { changeTidy(change); },
     add: () => { void addTidy(); },
-    look: (scan) => { void look(scan); },
     keepOn: () => { asking = false; tick(); },
     anyway: () => { asking = false; void finish(); },
   });
@@ -138,17 +141,37 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   const doubt = (codes: string[]): string | null => { const c = Object.keys(DOUBTS).find((k) => codes.includes(k)); return c ? t(DOUBTS[c]!) : null; };
   const notesOf = (scan: string): string[] => scans?.find((s) => s.id === scan)?.notes ?? [];
 
+  function row(s: ScanRecord): Row {
+    const base = { id: s.id, when: when(s.id), picture: pictures.get(s.id) ?? (s.picture ? pictureUrl(s.id) : null), bar: null as number | null, retry: false, doubt: null as string | null, better: [] as string[] };
+    if (s.state === "done") return { ...base, status: t("Ready to add"), tone: "green", doubt: doubt(s.notes ?? []), better: better(s.notes ?? []).slice(0, 3) };
+    if (s.state === "working") return { ...base, status: t("Making the model: step {0} of {1}", s.step, s.steps), tone: "teal", bar: s.step / Math.max(1, s.steps) };
+    if (s.state === "waiting") return { ...base, status: t("Waiting"), tone: "teal" };
+    if (s.state === "failed") return { ...base, status: t("The scan failed: {0}", s.why), tone: "red", retry: true, better: better(s.notes ?? []).slice(0, 3) };
+    return { ...base, status: t("Not finished"), tone: "amber", retry: true };
+  }
+
+  const onItsWay = (scan: string, share: number): Row => ({ id: scan, when: when(scan), picture: null, retry: false, status: t("Sending the video: {0}%", Math.round(100 * share)), tone: "teal", bar: share, doubt: null, better: [] });
+
+  /** The newest first: those still on their way, then the server's. */
   function rows(): Row[] {
-    const list: Row[] = (scans ?? []).filter((s) => !sending.has(s.id)).map((s) => {
-      const base = { id: s.id, when: when(s.id), picture: pictures.get(s.id) ?? (s.picture ? pictureUrl(s.id) : null), bar: null as number | null, look: s.state === "done" || s.preview, shown: shown?.id === s.id, doubt: null as string | null, better: [] as string[] };
-      if (s.state === "done") return { ...base, status: t("Ready to add"), tone: "green", action: "Clean up", doubt: doubt(s.notes ?? []), better: better(s.notes ?? []).slice(0, 3) };
-      if (s.state === "working") return { ...base, status: t("Making the model: step {0} of {1}", s.step, s.steps), tone: "teal", action: null, bar: s.step / Math.max(1, s.steps) };
-      if (s.state === "waiting") return { ...base, status: t("Waiting"), tone: "teal", action: null };
-      if (s.state === "failed") return { ...base, status: t("The scan failed: {0}", s.why), tone: "red", action: "Try again", better: better(s.notes ?? []).slice(0, 3) };
-      return { ...base, status: t("Not finished"), tone: "amber", action: "Try again" };
-    });
-    for (const [scan, share] of sending) list.unshift({ id: scan, when: when(scan), picture: null, look: false, shown: false, status: t("Sending the video: {0}%", Math.round(100 * share)), tone: "teal", action: null, bar: share, doubt: null, better: [] });
-    return list;
+    return [...[...sending].reverse().map(([scan, share]) => onItsWay(scan, share)), ...(scans ?? []).filter((s) => !sending.has(s.id)).map(row)];
+  }
+
+  /** How the scan with its window open stands; null: not known yet. */
+  function currentRow(): Row | null {
+    if (!current) return null;
+    const share = sending.get(current);
+    if (share !== undefined) return onItsWay(current, share);
+    const record = scans?.find((s) => s.id === current);
+    return record ? row(record) : null;
+  }
+
+  /** The app's wait sign is up while the scan looked at is being sent or made. */
+  function signal(): void {
+    const r = active && screen === "scan" ? currentRow() : null;
+    if (r && r.bar !== null || r?.tone === "teal") {
+      if (sign) sign.update(r.status); else sign = host.wait(r.status);
+    } else { sign?.(); sign = null; }
   }
 
   function dome(): Dome {
@@ -162,19 +185,20 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
 
   function show(): void {
     if (!active) return;
+    signal();
     if (screen === "overview") return page.show({ screen, scans: !!scans?.length || sending.size > 0 });
     if (screen === "sheet") return page.show({ screen, paper });
     if (screen === "make") return page.show({ screen });
-    if (screen === "home") return page.show({ screen, rows: rows(), note: scans ? t("No scans yet.") : "…", rough: !!shown?.rough });
-    if (screen === "tidy") {
-      if (!tidy) return;
+    if (screen === "home") return page.show({ screen, rows: rows(), note: scans ? t("No scans yet.") : "…" });
+    if (screen === "scan") {
+      if (!tidy || tidy.id !== current) return page.show({ screen, row: currentRow(), rough: !!shown?.rough });
       const { choices, result, working } = tidy, found: string[] = [];
       const long = (mm: number): string => `${lengthTypedText(Math.round(10 * mm) / 10)} ${unitName("mm")}`;
       if (result) found.push(t("Moved at most {0}, typically {1}.", long(result.most), long(result.typical)));
       if (result && result.held >= 0.005) found.push(t("Held at the limit: {0}% of the surface.", Math.round(100 * result.held)));
       if (result && choices.flat) found.push(t("Flat faces: {0}", result.flats));
       if (result && choices.round) found.push(result.round > 0 ? t("Made round: {0}%", Math.round(100 * result.round)) : t("Not round enough to make round."));
-      return page.show({ screen, choices, working, found, doubt: doubt(notesOf(tidy.id)), better: better(notesOf(tidy.id)), within: tidy.size ? long(choices.within) : "", width: tidy.size ? long(choices.width) : "", most: Math.max(10, Math.round(tidy.size / 10)) });
+      return page.show({ screen: "tidy", when: when(tidy.id), choices, working, found, doubt: doubt(notesOf(tidy.id)), better: better(notesOf(tidy.id)), within: tidy.size ? long(choices.within) : "", width: tidy.size ? long(choices.width) : "", most: Math.max(10, Math.round(tidy.size / 10)) });
     }
     if (screen === "files") return page.show({ screen, bare: given.bare?.name ?? null, object: given.object?.name ?? null });
     const check = stage === "check", good = !!sheet?.good;
@@ -211,7 +235,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     const rough = record.state !== "done";
     try {
       const seen = readStl(await scanModel(scan, rough), rough ? 1 : record.scale);
-      if (!active || screen !== "home") return;
+      if (!active || screen !== "scan" || current !== scan) return;
       host.show({ positions: seen.positions, uvs: seen.uvs, triangles: seen.triangles, picture: null });
       shown = { id: scan, rough, at: seen.at, radius: seen.radius };
       host.lookAt(seen.at, seen.radius);
@@ -247,13 +271,45 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     picturing = false;
   }
 
+  /** A scan's own window, beside the world view: how it stands, its model as far as it is made, and its cleanup when done. */
+  function openScan(scan: string): void {
+    dropCamera(); dropTidy(); unshow();
+    current = scan; screen = "scan";
+    show();
+    follow();
+    watch();
+  }
+
+  /** What there is of the scan looked at is brought into the world view. */
+  function follow(): void {
+    const scan = current, record = scans?.find((s) => s.id === scan);
+    if (!active || screen !== "scan" || !record || sending.has(record.id) || reading === record.id) return;
+    if (record.state === "done") { if (tidy?.id !== record.id) void openTidy(record.id); }
+    else if (record.preview && shown?.id !== record.id) { reading = record.id; void look(record.id).finally(() => { reading = null; }); }
+  }
+
+  /** A scan that was not finished, or failed, is made again. */
+  async function retry(scan: string): Promise<void> {
+    try { await startScan(scan); expect(scan); } catch (e) { fail((e as Error).message); }
+  }
+
+  /** The server has been asked for this scan's model: it is waited for. */
+  function expect(scan: string): void {
+    webStore.set(PENDING, scan);
+    const record = scans?.find((s) => s.id === scan);
+    if (record) Object.assign(record, { state: "waiting", why: "", notes: [] });
+    else scans = [{ id: scan, state: "waiting", step: 0, steps: 1, why: "", scale: 1, picture: true, preview: false }, ...(scans ?? [])]; // (until the server's list has it)
+    watch();
+    show();
+  }
+
   function toScreen(next: "overview" | "sheet" | "make" | "home"): void { screen = next; show(); }
 
   /** One step back: from the camera to the first page, from the first page out. */
   function back(): void {
     if (screen === "overview") return close();
     if (screen === "make") return toScreen("sheet");
-    if (screen === "tidy") return home();
+    if (screen === "scan") return home();
     dropCamera(); dropTidy(); toScreen("overview");
   }
 
@@ -280,9 +336,10 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
 
   /** A finished scan is opened for cleaning: shown as it came, then cleaned as usual. */
   async function openTidy(scan: string): Promise<void> {
+    reading = scan;
     try {
       const seen = readStl(await scanModel(scan), scans?.find((s) => s.id === scan)?.scale ?? 1);
-      if (!active) return;
+      if (!active || screen !== "scan" || current !== scan) return;
       dropTidy(); unshow();
       const cleaner = createCleaner(seen.positions, {
         read: (size, within, width) => { if (tidy?.id !== scan) return; tidy.size = size; Object.assign(tidy.choices, { within, width }); askClean(); },
@@ -290,11 +347,10 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
         failed: (why) => { if (tidy?.id !== scan) return; host.fault(`scan cleanup: ${why}`); tidy.working = false; show(); }, // i18n:ok kept for a help request, not shown
       });
       tidy = { id: scan, scan: seen, size: 0, choices: { within: 2, width: 20, smooth: true, flat: true, round: true, raw: false, colour: false }, result: null, working: true, cleaner };
-      screen = "tidy";
       showTidy();
       host.lookAt(seen.at, seen.radius);
       show();
-    } catch (e) { fail((e as Error).message); }
+    } catch (e) { fail((e as Error).message); } finally { if (reading === scan) reading = null; }
   }
 
   /** What is shown, raw or cleaned, is added to the work. */
@@ -311,7 +367,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   }
 
   function home(): void {
-    dropCamera(); dropTidy(); screen = "home"; show(); watch();
+    dropCamera(); dropTidy(); unshow(); current = null; screen = "home"; show(); watch();
   }
 
   function fail(why: string): void {
@@ -504,18 +560,17 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       const object = await camera!.stop(), sent = live;
       unsent = null; live = null;
       sending.set(scan, 0);
-      home(); // (the camera goes off while the video is sent)
+      openScan(scan); // (the camera goes off while the video is sent)
       await sendFile(scan, "report.json", JSON.stringify(seen));
       if (picture) await sendFile(scan, "thumb.jpg", picture);
       if (!(await bareSent)) await sendFile(scan, `bare.${first.type}`, first.data);
       await sent?.pieces;
       if (!sent || sent.broken || !(await startScan(scan, null, object.data.size))) {
-        await sendFile(scan, `object.${object.type}`, object.data, (share) => { sending.set(scan, share); if (screen === "home") show(); });
+        await sendFile(scan, `object.${object.type}`, object.data, (share) => { sending.set(scan, share); if (screen === "home" || screen === "scan") show(); });
         await startScan(scan);
       }
-      webStore.set(PENDING, scan);
       sending.delete(scan);
-      watch();
+      expect(scan);
     } catch (e) { sending.delete(scan); fail((e as Error).message); }
   }
 
@@ -526,17 +581,16 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     const scan = newScanId(), kind = (file: File): string => (file.type.includes("webm") || file.name.toLowerCase().endsWith(".webm") ? "webm" : "mp4"); // (a phone's .mov is read as mp4)
     given = { bare: null, object: null };
     sending.set(scan, 0);
-    home();
+    openScan(scan);
     try {
       await sendFile(scan, "report.json", JSON.stringify({ device: navigator.userAgent, given: true }));
       const picture = await firstPicture(object);
       if (picture) await sendFile(scan, "thumb.jpg", picture);
       await sendFile(scan, `bare.${kind(page_)}`, page_);
-      await sendFile(scan, `object.${kind(object)}`, object, (share) => { sending.set(scan, share); if (screen === "home") show(); });
+      await sendFile(scan, `object.${kind(object)}`, object, (share) => { sending.set(scan, share); if (screen === "home" || screen === "scan") show(); });
       await startScan(scan);
-      webStore.set(PENDING, scan);
       sending.delete(scan);
-      watch();
+      expect(scan);
     } catch (e) { sending.delete(scan); fail((e as Error).message); }
   }
 
@@ -548,28 +602,17 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       asked = null;
       const got = await listScans(); // (null: the phone slept or the network blinked: asked again)
       if (got) { scans = got; void picture(); }
-      // the rough model of the scan being waited for is shown as soon as there is one
-      const rough = scans?.find((s) => s.preview && s.id === webStore.get(PENDING));
-      if (rough && active && screen === "home" && !offered.has(rough.id)) { offered.add(rough.id); void look(rough.id); }
       const mine = webStore.get(PENDING), record = scans?.find((s) => s.id === mine);
       if (got && record && record.state !== "working" && record.state !== "waiting") {
         webStore.set(PENDING, "");
-        if (record.state === "done") {
-          if (active && screen === "home") return void openTidy(record.id);
-          host.say(t("The scan is ready: open Video to 3D model to add it."));
-        } else host.say(t("The scan failed: {0}", record.why));
+        if (!(active && screen === "scan" && current === mine)) host.say(record.state === "done" ? t("The scan is ready: open Video to 3D model to add it.") : t("The scan failed: {0}", record.why));
       }
-      if (active && (screen === "home" || screen === "overview")) show();
+      follow();
+      if (active && (screen === "home" || screen === "overview" || screen === "scan")) show();
       const busy = scans?.some((s) => s.state === "working" || s.state === "waiting");
       if ((active && (busy || !got)) || webStore.get(PENDING)) asked ??= setTimeout(() => void ask(), ASK_EVERY);
     };
     void ask();
-  }
-
-  /** A scan's button in the list: it is added, or made again. */
-  async function act(scan: string): Promise<void> {
-    if (scans?.find((s) => s.id === scan)?.state === "done") return openTidy(scan);
-    try { await startScan(scan); webStore.set(PENDING, scan); watch(); } catch (e) { fail((e as Error).message); }
   }
 
   /** The scan is added: the server's model, or `made` from it, which is already its real size. */
@@ -588,6 +631,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     if (!active) return;
     dropCamera(); // (a scan half filmed is dropped; one being sent or made goes on)
     dropTidy(); unshow();
+    sign?.(); sign = null; current = null;
     screen = "overview";
     active = false;
     page.close();
@@ -597,9 +641,11 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     open(): void {
       active = true;
       // (a scan being waited for: to the list, where it is; else the first page)
-      screen = webStore.get(PENDING) ? "home" : "overview";
+      screen = "overview";
       host.wholeScreen();
       page.open();
+      const waited = webStore.get(PENDING);
+      if (waited) return openScan(waited);
       show();
       watch();
     },

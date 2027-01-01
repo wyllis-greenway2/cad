@@ -19,12 +19,12 @@ export interface PageSays {
   /** the pages before the camera: the paper chosen, the sheet saved, the two pages about it, and a step back */
   paper(paper: Paper): void; sheet(): void; toSheet(): void; toMake(): void; back(): void; yourScans(): void; /** a scan with no good sheet seen */ scanAnyway(): void;
   clean(change: Partial<Choices>): void; add(): void;
-  main(): void; /** the empty page is filmed again */ again(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; look(id: string): void; keepOn(): void; anyway(): void;
+  main(): void; /** the empty page is filmed again */ again(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; retry(id: string): void; keepOn(): void; anyway(): void;
 }
-export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; action: string | null; /** 0 to 1; null: none */ bar: number | null; /** there is a model to look at in the world view */ look: boolean; /** it is the one shown now */ shown: boolean; /** a warning about the shape */ doubt: string | null; /** what would make the next scan better */ better: string[] }
+export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; /** 0 to 1; null: none */ bar: number | null; /** it can be made again */ retry: boolean; /** a warning about the shape */ doubt: string | null; /** what would make the next scan better */ better: string[] }
 /** The cleanup as chosen: how far a point may move and how wide a bump goes (mm), what is done, and how it is looked at. */
 export interface Choices { within: number; width: number; smooth: boolean; flat: boolean; round: boolean; raw: boolean; colour: boolean }
-export interface Tidy { choices: Choices; /** the two lengths as written */ within: string; width: string; /** the most the limit can be set to, mm */ most: number; working: boolean; /** what was made of it */ found: string[]; doubt: string | null; better: string[] }
+export interface Tidy { /** when it was filmed */ when: string; choices: Choices; /** the two lengths as written */ within: string; width: string; /** the most the limit can be set to, mm */ most: number; working: boolean; /** what was made of it */ found: string[]; doubt: string | null; better: string[] }
 export interface Dome { cells: { row: number; sector: number; count: number }[]; turned: number; now: { row: number; sector: number } | null; words: string }
 export interface Filming {
   /** which of the two steps */ step: string;
@@ -42,7 +42,8 @@ export interface Filming {
   /** a question before going on */ ask: string | null;
 }
 export type Screen =
-  | { screen: "home"; rows: Row[]; note: string; /** the model shown is the rough one */ rough: boolean }
+  | { screen: "home"; rows: Row[]; note: string }
+  | { screen: "scan"; row: Row | null; /** the model shown is the rough one */ rough: boolean }
   | ({ screen: "tidy" } & Tidy)
   | { screen: "overview"; /** there are scans to go to */ scans: boolean }
   | { screen: "sheet"; paper: Paper }
@@ -135,34 +136,49 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   /** fills `el` again only when what it shows is new (the moving pictures would start over, and a press be lost) */
   const redraw = (el: HTMLElement, what: unknown, draw: () => void): void => { const key = JSON.stringify(what) ?? ""; if (drawn.get(el) !== key) { drawn.set(el, key); draw(); } };
 
+  /** How far a scan has got, as its words and its line. */
+  function standing(r: Row): HTMLElement[] {
+    const out: HTMLElement[] = [make("span", badgeCss(r.tone, "white-space:normal;height:auto;min-height:16px;align-self:flex-start"), r.status)];
+    if (r.bar != null) {
+      const track = make("div", `width:100%;height:6px;border-radius:${RADIUS.small};background:${C.pale};overflow:hidden`);
+      track.appendChild(make("div", `height:100%;width:${Math.round(100 * r.bar)}%;background:${C.teal}`));
+      out.push(track);
+    }
+    return out;
+  }
+
   function list(v: Extract<Screen, { screen: "home" }>): void {
     const start = make("div", `${ROW_OF};justify-content:center`);
     start.append(primary("New scan", () => say.fresh()));
     const rows = make("div");
     if (!v.rows.length) rows.append(make("div", `color:${C.faded}`, v.note));
     for (const r of v.rows) {
-      const row = make("div", `${ruledRowCss()};${ROW_OF};flex-wrap:nowrap${r.shown ? `;background:${C.tealSelected}` : ""}`);
+      // (the whole row opens the scan's own window)
+      const row = make("div", `${ruledRowCss()};${ROW_OF};flex-wrap:nowrap;cursor:pointer`);
+      row.tabIndex = 0; row.setAttribute("role", "button");
+      row.addEventListener("click", () => say.row(r.id));
+      row.addEventListener("keydown", (e) => { if (e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); e.stopPropagation(); say.row(r.id); });
       const picture = make(r.picture ? "img" : "div", `width:56px;height:42px;flex:none;object-fit:contain;border-radius:${RADIUS.small};background:${C.pale}`);
       if (r.picture) (picture as HTMLImageElement).src = r.picture;
-      const words = make("div", `flex:1;min-width:0;display:flex;flex-direction:column;gap:${SPACE.tight};align-items:flex-start`);
-      words.append(make("div", `font-weight:${WEIGHT.strong}`, r.when), make("span", badgeCss(r.tone, "white-space:normal;height:auto;min-height:16px"), r.status));
-      if (r.bar != null) {
-        const track = make("div", `width:100%;height:6px;border-radius:${RADIUS.small};background:${C.pale};overflow:hidden`);
-        track.appendChild(make("div", `height:100%;width:${Math.round(100 * r.bar)}%;background:${C.teal}`));
-        words.appendChild(track);
-      }
+      const words = make("div", `flex:1;min-width:0;display:flex;flex-direction:column;gap:${SPACE.tight}`);
+      words.append(make("div", `font-weight:${WEIGHT.strong}`, r.when), ...standing(r));
       row.append(picture, words);
-      const does = make("div", `display:flex;flex-direction:column;gap:${SPACE.tight};flex:none`);
-      if (r.look) does.appendChild(textButton("Show", { click: () => say.look(r.id) }));
-      if (r.action) does.appendChild(textButton(r.action, { click: () => say.row(r.id) }));
-      row.appendChild(does);
-      // (below the row, where the whole width is there for the words)
-      const said = notes(r);
-      if (said.length) { const under = make("div", `display:flex;flex-direction:column;gap:${SPACE.tight};padding:0 0 ${SPACE.row}`); under.append(...said); rows.append(row, under); }
-      else rows.appendChild(row);
+      rows.appendChild(row);
     }
     column.replaceChildren(start, rows);
-    if (v.rough) column.appendChild(make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded}`, t("Rough preview")));
+  }
+
+  /** One scan's window while it has no cleanup yet. */
+  function one(v: Extract<Screen, { screen: "scan" }>): void {
+    const parts: HTMLElement[] = [];
+    const r = v.row;
+    if (r) parts.push(make("div", `font-weight:${WEIGHT.strong}`, r.when), ...standing(r), ...notes(r));
+    else parts.push(make("div", `color:${C.faded}`, "…"));
+    if (v.rough) parts.push(make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded}`, t("Rough preview")));
+    const does = make("div", `${ROW_OF};justify-content:space-between`);
+    does.append(textButton("Back to scans", { click: () => say.home() }));
+    if (r?.retry) does.append(primary("Try again", () => say.retry(r.id)));
+    column.replaceChildren(...parts, does);
   }
 
   // made once: a box made again would forget what it was given
@@ -282,8 +298,9 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   let tidying: { box: HTMLDivElement; set(v: Tidy): void } | null = null;
   function tidyRows(): NonNullable<typeof tidying> {
     const box = make("div", `display:flex;flex-direction:column;gap:${SPACE.tight}`);
+    const filmed = make("div", `font-weight:${WEIGHT.strong}`);
     const said = make("div", `display:flex;flex-direction:column;gap:${SPACE.tight}`);
-    box.appendChild(said);
+    box.append(filmed, said);
     const length = (label: string, key: "within" | "width", min: string, max: string, step: string): { slider: HTMLInputElement; unit: HTMLElement } => {
       const slider = make("input");
       slider.type = "range"; slider.min = min; slider.max = max; slider.step = step;
@@ -304,12 +321,13 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
     const ticks = { smooth: tick("Smooth", "smooth"), flat: tick("Flat faces", "flat"), round: tick("Make round", "round"), raw: tick("Show raw", "raw"), colour: tick("Show flat and round parts", "colour") };
     const found = make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded};min-height:2.6em;white-space:pre-line`);
     found.setAttribute("role", "status");
-    const buttons = panelButtons({ label: t("Back"), click: () => say.home() }, { label: t("Add to model"), click: () => say.add() });
+    const buttons = panelButtons({ label: t("Back to scans"), click: () => say.home() }, { label: t("Add to model"), click: () => say.add() });
     box.append(found, buttons);
     const add = buttons.lastElementChild as HTMLButtonElement;
     return {
       box,
       set(v) {
+        filmed.textContent = v.when;
         limit.slider.max = String(v.most);
         for (const [row, value, text] of [[limit, v.choices.within, v.within], [wide, v.choices.width, v.width]] as const) {
           if (document.activeElement !== row.slider) row.slider.value = String(value);
@@ -362,7 +380,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
         if (tidying.box.parentNode !== column) { drawn.delete(column); column.replaceChildren(tidying.box); }
         return tidying.set(v);
       }
-      redraw(column, v, () => (v.screen === "home" ? list(v) : files(v)));
+      redraw(column, v, () => (v.screen === "home" ? list(v) : v.screen === "scan" ? one(v) : files(v)));
     },
   };
 }

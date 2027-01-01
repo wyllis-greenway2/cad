@@ -7519,7 +7519,6 @@ export const BN: Record<string, string> = {
   "US Letter": "US লেটার",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "যন্ত্রাংশটি কাগজের উপর রাখুন, চারটি কোণই ছবিতে থাকবে, নিচের তল অন্য রঙের হবে।",
   "No sheet was found. Show all four corners, on a surface of another colour.": "কোনো কাগজ পাওয়া যায়নি। অন্য রঙের তলের উপর চারটি কোণই দেখান।",
-  "Clean up": "পরিষ্কার করুন",
   "Stay within": "সীমার মধ্যে থাকুক",
   "Flat faces: {0}": "সমতল তল: {0}",
   "Made round: {0}%": "গোল করা হয়েছে: {0}%",
@@ -7682,4 +7681,5 @@ export const BN: Record<string, string> = {
   "From the video · {0}": "ভিডিও থেকে · {0}",
   "Off the video's outlines by {0}": "ভিডিওর রূপরেখা থেকে {0} দূরে",
   "Reading the video…": "ভিডিও পড়া হচ্ছে…",
+  "Back to scans": "স্ক্যান তালিকায় ফিরুন",
 };

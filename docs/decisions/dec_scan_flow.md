@@ -28,3 +28,7 @@ The owner's direction after using it on the phone (`in_4199`).
 **Moving guidance on the real sheet (`in_4205`).** While the object is filmed, the sheet is looked for in the live picture and a finger dragging a
 ring is drawn lying on it (`ui/turncue.ts`), on the page only, never in the recorded film. The AI's: when it shows (at the start, and when a turn
 is wanted), the look of it, and the ring at the foot of the picture where the sheet is not seen.
+
+**A scan's own window (`in_4206`).** After filming or sending, the scan opens in the left window beside the world view, with the app's wait sign while
+it is made, the rough model when there is one, then the finished model and its cleanup. "Back to scans" gives the list, newest first, where a tap on
+a row opens that scan again. The AI's: before there is a model the work stays in the world view; the list's "Show" and "Clean up" buttons are gone.

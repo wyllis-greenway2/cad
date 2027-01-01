@@ -7519,7 +7519,6 @@ export const KO: Record<string, string> = {
   "US Letter": "US 레터",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "부품을 종이 위에 놓고, 네 모서리가 모두 보이게, 색이 다른 바닥에서 찍으세요.",
   "No sheet was found. Show all four corners, on a surface of another colour.": "종이를 찾지 못했습니다. 색이 다른 바닥에서 네 모서리를 모두 보여 주세요.",
-  "Clean up": "정리",
   "Stay within": "허용 범위",
   "Flat faces: {0}": "평면: {0}",
   "Made round: {0}%": "둥글게 만든 비율: {0}%",
@@ -7682,4 +7681,5 @@ export const KO: Record<string, string> = {
   "From the video · {0}": "영상에서 · {0}",
   "Off the video's outlines by {0}": "영상의 윤곽선과 {0} 차이",
   "Reading the video…": "영상을 읽는 중…",
+  "Back to scans": "스캔 목록으로",
 };

@@ -7519,7 +7519,6 @@ export const IT: Record<string, string> = {
   "US Letter": "US Letter",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Posare il pezzo sul foglio, con i quattro angoli nella foto, su un piano di un altro colore.",
   "No sheet was found. Show all four corners, on a surface of another colour.": "Nessun foglio trovato. Mostrare i quattro angoli, su un piano di un altro colore.",
-  "Clean up": "Pulisci",
   "Stay within": "Scostamento massimo",
   "Flat faces: {0}": "Facce piane: {0}",
   "Made round: {0}%": "Arrotondato: {0}%",
@@ -7682,4 +7681,5 @@ export const IT: Record<string, string> = {
   "From the video · {0}": "Dal video · {0}",
   "Off the video's outlines by {0}": "Si scosta di {0} dai contorni del video",
   "Reading the video…": "Lettura del video…",
+  "Back to scans": "Torna alle scansioni",
 };

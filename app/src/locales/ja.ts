@@ -7519,7 +7519,6 @@ export const JA: Record<string, string> = {
   "US Letter": "USレター",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "部品を用紙に置き、四隅すべてが写るように、色の違う面の上で撮ってください。",
   "No sheet was found. Show all four corners, on a surface of another colour.": "用紙が見つかりません。色の違う面の上で、四隅すべてを写してください。",
-  "Clean up": "クリーンアップ",
   "Stay within": "ずれの上限",
   "Flat faces: {0}": "平らな面：{0}",
   "Made round: {0}%": "丸くした割合：{0}%",
@@ -7682,4 +7681,5 @@ export const JA: Record<string, string> = {
   "From the video · {0}": "動画から · {0}",
   "Off the video's outlines by {0}": "動画の輪郭とのずれ {0}",
   "Reading the video…": "動画を読み込み中…",
+  "Back to scans": "スキャン一覧へ戻る",
 };

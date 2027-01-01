@@ -7519,7 +7519,6 @@ export const ZH: Record<string, string> = {
   "US Letter": "美国信纸",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "把零件放在纸上，纸的四角都要入镜，底面用另一种颜色。",
   "No sheet was found. Show all four corners, on a surface of another colour.": "未找到纸张。请拍到四个角，并放在另一种颜色的表面上。",
-  "Clean up": "清理",
   "Stay within": "偏差上限",
   "Flat faces: {0}": "平面：{0}",
   "Made round: {0}%": "已整圆：{0}%",
@@ -7682,4 +7681,5 @@ export const ZH: Record<string, string> = {
   "From the video · {0}": "来自视频 · {0}",
   "Off the video's outlines by {0}": "与视频轮廓相差 {0}",
   "Reading the video…": "正在读取视频…",
+  "Back to scans": "返回扫描列表",
 };

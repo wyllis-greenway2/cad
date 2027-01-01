@@ -7519,7 +7519,6 @@ export const ID: Record<string, string> = {
   "US Letter": "US Letter",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Letakkan komponen di atas lembar, keempat sudut terlihat di foto, pada permukaan berwarna lain.",
   "No sheet was found. Show all four corners, on a surface of another colour.": "Lembar tidak ditemukan. Perlihatkan keempat sudut, pada permukaan berwarna lain.",
-  "Clean up": "Bersihkan",
   "Stay within": "Tetap dalam batas",
   "Flat faces: {0}": "Permukaan datar: {0}",
   "Made round: {0}%": "Dibuat bulat: {0}%",
@@ -7682,4 +7681,5 @@ export const ID: Record<string, string> = {
   "From the video · {0}": "Dari video · {0}",
   "Off the video's outlines by {0}": "Berjarak {0} dari garis luar video",
   "Reading the video…": "Membaca video…",
+  "Back to scans": "Kembali ke daftar pindaian",
 };

@@ -7519,7 +7519,6 @@ export const TR: Record<string, string> = {
   "US Letter": "US Letter",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Parçayı kâğıda koyun; dört köşe de fotoğrafta olsun ve zemin başka renkte olsun.",
   "No sheet was found. Show all four corners, on a surface of another colour.": "Kâğıt bulunamadı. Dört köşeyi de başka renkte bir zemin üzerinde gösterin.",
-  "Clean up": "Temizle",
   "Stay within": "En fazla sapma",
   "Flat faces: {0}": "Düz yüzeyler: {0}",
   "Made round: {0}%": "Yuvarlatılan: %{0}",
@@ -7682,4 +7681,5 @@ export const TR: Record<string, string> = {
   "From the video · {0}": "Videodan · {0}",
   "Off the video's outlines by {0}": "Videodaki dış hatlardan {0} sapıyor",
   "Reading the video…": "Video okunuyor…",
+  "Back to scans": "Taramalara dön",
 };

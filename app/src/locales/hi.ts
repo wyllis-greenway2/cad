@@ -7519,7 +7519,6 @@ export const HI: Record<string, string> = {
   "US Letter": "US लेटर",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "पुर्ज़े को शीट पर रखें, चारों कोने फ़ोटो में हों, और नीचे की सतह अलग रंग की हो।",
   "No sheet was found. Show all four corners, on a surface of another colour.": "कोई शीट नहीं मिली। अलग रंग की सतह पर चारों कोने दिखाएँ।",
-  "Clean up": "साफ़ करें",
   "Stay within": "इस सीमा में रहें",
   "Flat faces: {0}": "सपाट सतहें: {0}",
   "Made round: {0}%": "गोल किया गया: {0}%",
@@ -7682,4 +7681,5 @@ export const HI: Record<string, string> = {
   "From the video · {0}": "वीडियो से · {0}",
   "Off the video's outlines by {0}": "वीडियो की रूपरेखा से {0} दूर",
   "Reading the video…": "वीडियो पढ़ा जा रहा है…",
+  "Back to scans": "स्कैन सूची पर लौटें",
 };

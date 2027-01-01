@@ -13879,3 +13879,7 @@ Catalog (`in_4204`), in `cad-catalog`: a second straightening stage flattens eve
 ## Handoff 3708 — 2027-01-01
 
 **A finger on the real sheet shows the turn (`in_4205`, `dec_scan_flow`).** Not seen in a browser or on a phone: where the sheet is found with an object on it, and how steady the ring stands, are untried.
+
+## Handoff 3709 — 2027-01-01
+
+**Each scan has its own window (`in_4206`, `dec_scan_flow`).** Typecheck and text checks only; not seen in a browser.

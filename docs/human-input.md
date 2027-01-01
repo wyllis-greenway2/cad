@@ -18301,3 +18301,8 @@ On straightening in the catalog's repeating strips, with a screenshot of the gro
 For the video scan: moving guidance over the camera picture while filming.
 
 > Can we have some better in video animations during the actual scanning process? for example can we detect the real paper page or scan sheet and prompt to rotate it directly with a finger in that place?
+
+## in_4206 — 2027-01-01 — directive
+For the video scan: each scan watched and cleaned in its own window beside the world view.
+
+> Okay can we have it so that all scans as they render do so in the world view with the loading feedback thing, it has the scan menu open on the left, and the menus show the current scan with its knobs and status inputs etc, but it also has a back to scans button which if pressed goes back to the list of scans for that operation. It shows the the most recent you just did on the top and its loading process, clicking on it brings it back to the thing with the object showing in the world view or loading and the settings

@@ -7519,7 +7519,6 @@ export const VI: Record<string, string> = {
   "US Letter": "US Letter",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Đặt chi tiết lên tờ giấy, đủ bốn góc trong ảnh, trên mặt nền khác màu.",
   "No sheet was found. Show all four corners, on a surface of another colour.": "Không tìm thấy tờ giấy. Hãy chụp đủ bốn góc, trên mặt nền khác màu.",
-  "Clean up": "Làm sạch",
   "Stay within": "Lệch tối đa",
   "Flat faces: {0}": "Mặt phẳng: {0}",
   "Made round: {0}%": "Đã làm tròn: {0}%",
@@ -7682,4 +7681,5 @@ export const VI: Record<string, string> = {
   "From the video · {0}": "Từ video · {0}",
   "Off the video's outlines by {0}": "Lệch {0} so với đường viền trong video",
   "Reading the video…": "Đang đọc video…",
+  "Back to scans": "Quay lại danh sách quét",
 };

@@ -7519,7 +7519,6 @@ export const TH: Record<string, string> = {
   "US Letter": "US Letter",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "วางชิ้นงานบนกระดาษ ให้เห็นครบสี่มุมในภาพ บนพื้นผิวสีอื่น",
   "No sheet was found. Show all four corners, on a surface of another colour.": "ไม่พบกระดาษ ถ่ายให้เห็นครบสี่มุมบนพื้นผิวสีอื่น",
-  "Clean up": "ทำความสะอาด",
   "Stay within": "คลาดได้ไม่เกิน",
   "Flat faces: {0}": "ผิวเรียบ: {0}",
   "Made round: {0}%": "ทำให้กลม: {0}%",
@@ -7682,4 +7681,5 @@ export const TH: Record<string, string> = {
   "From the video · {0}": "จากวิดีโอ · {0}",
   "Off the video's outlines by {0}": "ห่างจากเส้นขอบในวิดีโอ {0}",
   "Reading the video…": "กำลังอ่านวิดีโอ…",
+  "Back to scans": "กลับไปที่รายการสแกน",
 };

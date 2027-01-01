@@ -7519,7 +7519,6 @@ export const CS: Record<string, string> = {
   "US Letter": "US Letter",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Položte díl na list, se všemi čtyřmi rohy na snímku, na podklad jiné barvy.",
   "No sheet was found. Show all four corners, on a surface of another colour.": "List nebyl nalezen. Ukažte všechny čtyři rohy na podkladu jiné barvy.",
-  "Clean up": "Vyčistit",
   "Stay within": "Zůstat do",
   "Flat faces: {0}": "Rovné plochy: {0}",
   "Made round: {0}%": "Zaobleno: {0} %",
@@ -7682,4 +7681,5 @@ export const CS: Record<string, string> = {
   "From the video · {0}": "Z videa · {0}",
   "Off the video's outlines by {0}": "Od obrysů z videa o {0}",
   "Reading the video…": "Čtení videa…",
+  "Back to scans": "Zpět na skeny",
 };

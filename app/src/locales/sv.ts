@@ -7519,7 +7519,6 @@ export const SV: Record<string, string> = {
   "US Letter": "US Letter",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Lägg delen på arket med alla fyra hörnen i bilden, på ett underlag i en annan färg.",
   "No sheet was found. Show all four corners, on a surface of another colour.": "Inget ark hittades. Visa alla fyra hörnen på ett underlag i en annan färg.",
-  "Clean up": "Rensa",
   "Stay within": "Håll inom",
   "Flat faces: {0}": "Plana ytor: {0}",
   "Made round: {0}%": "Gjord rund: {0} %",
@@ -7682,4 +7681,5 @@ export const SV: Record<string, string> = {
   "From the video · {0}": "Från videon · {0}",
   "Off the video's outlines by {0}": "Avviker {0} från videons konturer",
   "Reading the video…": "Läser videon…",
+  "Back to scans": "Tillbaka till skanningar",
 };

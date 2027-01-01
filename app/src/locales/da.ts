@@ -7519,7 +7519,6 @@ export const DA: Record<string, string> = {
   "US Letter": "US Letter",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Læg emnet på arket med alle fire hjørner på billedet, på et underlag i en anden farve.",
   "No sheet was found. Show all four corners, on a surface of another colour.": "Intet ark fundet. Vis alle fire hjørner på et underlag i en anden farve.",
-  "Clean up": "Rens",
   "Stay within": "Hold dig inden for",
   "Flat faces: {0}": "Plane flader: {0}",
   "Made round: {0}%": "Gjort rund: {0}%",
@@ -7682,4 +7681,5 @@ export const DA: Record<string, string> = {
   "From the video · {0}": "Fra videoen · {0}",
   "Off the video's outlines by {0}": "Afviger {0} fra videoens omrids",
   "Reading the video…": "Læser videoen…",
+  "Back to scans": "Tilbage til scanninger",
 };

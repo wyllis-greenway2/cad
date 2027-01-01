@@ -7519,7 +7519,6 @@ export const FI: Record<string, string> = {
   "US Letter": "US Letter",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "Aseta osa arkille niin, että kaikki neljä kulmaa näkyvät kuvassa, erivärisellä alustalla.",
   "No sheet was found. Show all four corners, on a surface of another colour.": "Arkkia ei löytynyt. Näytä kaikki neljä kulmaa erivärisellä alustalla.",
-  "Clean up": "Siivoa",
   "Stay within": "Pysy tämän sisällä",
   "Flat faces: {0}": "Tasopinnat: {0}",
   "Made round: {0}%": "Pyöristetty: {0} %",
@@ -7682,4 +7681,5 @@ export const FI: Record<string, string> = {
   "From the video · {0}": "Videosta · {0}",
   "Off the video's outlines by {0}": "Poikkeaa videon ääriviivoista {0}",
   "Reading the video…": "Luetaan videota…",
+  "Back to scans": "Takaisin skannauksiin",
 };

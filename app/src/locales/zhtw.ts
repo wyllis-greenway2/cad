@@ -7519,7 +7519,6 @@ export const ZHTW: Record<string, string> = {
   "US Letter": "美國 Letter 紙",
   "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.": "將零件放在紙上，紙的四角都要入鏡，底面用另一種顏色。",
   "No sheet was found. Show all four corners, on a surface of another colour.": "找不到紙張。請拍到四個角，並放在另一種顏色的表面上。",
-  "Clean up": "清理",
   "Stay within": "偏差上限",
   "Flat faces: {0}": "平面：{0}",
   "Made round: {0}%": "已修圓：{0}%",
@@ -7682,4 +7681,5 @@ export const ZHTW: Record<string, string> = {
   "From the video · {0}": "來自影片 · {0}",
   "Off the video's outlines by {0}": "與影片輪廓相差 {0}",
   "Reading the video…": "正在讀取影片…",
+  "Back to scans": "返回掃描清單",
 };
