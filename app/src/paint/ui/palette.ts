@@ -56,7 +56,7 @@ const BRUSHES: [name: string, size: number, soft: number, opacity: number, build
 
 export const SIZE = { least: 1, most: 220, start: 40 };
 
-export function createPalette(host: HTMLElement, say: { effect(which: Effect): void; changed(): void; open(): void; exit(): void; /** the choice of Detail was changed */ detail(): void; copied(stamp: Sticker): void; /** the picture is to be pinned to the model */ pin(): void }) {
+export function createPalette(host: HTMLElement, say: { effect(which: Effect): void; changed(): void; open(): void; exit(): void; /** the choice of Detail was changed */ detail(): void; copied(stamp: Sticker): void; /** the picture is to be pinned to the model */ pin(): void; /** one of the pictures held is to be seen full screen, or let go */ look(k: number): void; discard(k: number): void }) {
   // (each tool keeps its own strength and edge: a sticker goes on in full colour with a clean rim)
   const worked: Record<PaintTool, [strength: number, soft: number]> = { spray: [0.8, 0.4], sticker: [1, 0.06], pin: [1, 0.06], cage: [1, 0], stretch: [1, 0], blend: [0.6, 0.5], pick: [1, 0] };
   let inHand: PaintTool = "spray";
@@ -154,9 +154,10 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
   own.addEventListener("input", () => { choice.colour = rgb(own.value); refresh(); say.changed(); });
   own.addEventListener("change", () => remember(rgb(own.value)));
   const recentRow = row();
-  const openButton = textButton("Open picture…", {}); // i18n:ok experimental paint tool
+  const openButton = textButton("+ Add pictures…", {}); // i18n:ok experimental paint tool
   openButton.addEventListener("click", () => say.open()); // (on the click itself: a file window opens only from one)
-  const colourPanel = panel(row(...SWATCHES.map(swatch), own), el("div", `margin-top:${SPACE.loose}`, "Recent"), recentRow, row(openButton)); // i18n:ok experimental paint tool
+  const held = row(); // (the pictures held: a click shows one full screen)
+  const colourPanel = panel(row(...SWATCHES.map(swatch), own), el("div", `margin-top:${SPACE.loose}`, "Recent"), recentRow, el("div", `margin-top:${SPACE.loose}`, "Pictures"), held, row(openButton)); // i18n:ok experimental paint tool
 
   // ---------- the bar ----------
   const panels = [toolPanel, brushPanel, colourPanel];
@@ -168,7 +169,7 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
   const colourButton = button("", "Colour", toggle(colourPanel)); // i18n:ok experimental paint tool
   const colourNow = el("div", "width:60%;height:60%;border-radius:50%;box-shadow:0 0 0 1px #0004");
   colourButton.append(colourNow);
-  const pictureButton = button("", "Picture, full screen", () => { open(null); if (picture) viewer.open(picture, choice.tool === "pick" ? "pick" : "sticker"); }); // i18n:ok experimental paint tool
+  const pictureButton = button("", "Pin picture to model", () => { open(null); if (picture) say.pin(); }); // i18n:ok experimental paint tool
   const thumb = document.createElement("canvas");
   thumb.width = thumb.height = 48; thumb.style.cssText = "width:70%;height:70%;border-radius:4px";
   pictureButton.append(thumb);
@@ -246,15 +247,27 @@ export function createPalette(host: HTMLElement, say: { effect(which: Effect): v
     remember,
     pickColour(c: [number, number, number]): void { choice.colour = c; remember(c); refresh(); },
     picture: (): HTMLCanvasElement | null => picture,
-    /** `view`: opened full screen at once, to cut from */
-    setPicture(canvas: HTMLCanvasElement, view = true): void {
-      picture = canvas;
-      const g = thumb.getContext("2d")!, k = 48 / Math.min(canvas.width, canvas.height);
-      g.drawImage(canvas, (48 - canvas.width * k) / 2, (48 - canvas.height * k) / 2, canvas.width * k, canvas.height * k);
-      pictureButton.style.display = "flex";
-      open(null);
-      if (view) viewer.open(canvas, choice.tool === "pick" ? "pick" : "sticker");
+    /** The pictures held (their small ones), which is current, and it in full. */
+    setLibrary(small: readonly string[], now: number, current: HTMLCanvasElement | null): void {
+      picture = current;
+      held.replaceChildren(...small.map((src, k) => {
+        const box = el("div", `position:relative;padding:2px;border-radius:6px;border:2px solid ${k === now ? C.teal : "transparent"};cursor:pointer`);
+        const img = document.createElement("img"), off = el("div", `position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:9px;background:${C.faded};color:#fff;display:flex;align-items:center;justify-content:center;font:bold 13px sans-serif`, "×");
+        img.src = src; img.alt = String(k + 1); img.style.cssText = "width:52px;height:52px;object-fit:contain;display:block";
+        off.setAttribute("role", "button"); off.setAttribute("aria-label", "Delete picture"); // i18n:ok experimental paint tool
+        onPress(img, () => { open(null); say.look(k); });
+        onPress(off, () => say.discard(k));
+        box.append(img, off);
+        return box;
+      }));
+      pictureButton.style.display = picture && buttons[0]!.style.display !== "none" ? "flex" : "none";
+      if (!picture) return;
+      const g = thumb.getContext("2d")!, k = 48 / Math.min(picture.width, picture.height);
+      g.clearRect(0, 0, 48, 48);
+      g.drawImage(picture, (48 - picture.width * k) / 2, (48 - picture.height * k) / 2, picture.width * k, picture.height * k);
     },
+    /** The current picture, full screen, to cut from or to pick a colour. */
+    view(): void { if (picture) viewer.open(picture, choice.tool === "pick" ? "pick" : "sticker"); },
     viewing: (): boolean => viewer.up,
     shutViewer(): void { viewer.shut(); },
     show(): void { choice.empty = false; for (const b of buttons) b.style.display = "flex"; pictureButton.style.display = picture ? "flex" : "none"; exit.style.display = "inline-flex"; open(null); },

@@ -7548,4 +7548,7 @@ export const BN: Record<string, string> = {
   "Record video": "ভিডিও রেকর্ড করুন",
   "Choose from gallery": "গ্যালারি থেকে বাছুন",
   "Use webcam": "ওয়েবক্যাম ব্যবহার করুন",
+  "Smooth bumps up to": "যত চওড়া পর্যন্ত উঁচুনিচু মসৃণ হবে",
+  "Moved at most {0}, typically {1}.": "সর্বোচ্চ {0} সরেছে, সাধারণত {1}।",
+  "Held at the limit: {0}% of the surface.": "সীমায় আটকে আছে: পৃষ্ঠের {0}%।",
 };

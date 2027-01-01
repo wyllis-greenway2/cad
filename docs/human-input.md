@@ -17854,7 +17854,26 @@ Video to 3D model: the cleanup, and a ghost of the mug's handle on its wall (wit
 
 > Okay now can you help me with the Video to 3D tool? it is supposed to have the ability to clean up a model, but it doesn't work very well. See for example look at what it does to this model, the best cleanup is still pretty rough. Also there seems to be a shadow lump in almost the same pattern as the handle on the surface of the mug sticking up on either side. What is this? is this a defect in how we calculate the model from the video? and what can we do to have better cleanup that offers clean pure smooth nice parts?
 
+To the line-up lines built into Cross Impression.
+
+> Okay what else do you think we could do to make it better? and can we now try it on a bunch of examples you can find online so we arent just optimizing for sphinxes? Can you try on say maybe 50 parts and then research what we can do to arrive at the best looking representation of the underlying part
+
 ## in_4120 — 2026-12-31 — directive
+Pictures in the palette, the bar button pins, layers by copy and add, several at once, pinning at 50%.
+
+> Okay that is pretty good, now can we have it so that the color pallet just shows the image and lets you click on it to get to the full image interface, and the image that naturally just shows in the default view along with the other buttons is the way to get to the pin image interface. Can we have it so that the pin image interface and make layers, so it can copy the image or add a new image, clicking the Once there is an image loaded in then it should show it in the pallet and allow you to upload another image to with a plus symbol or a manage images button that lets you upload several at a time and delete or add new ones. The pin image mode should default to 50% opacity.
+
+## in_4121 — 2026-12-31 — directive
+The preview shows what Done makes; rips always filled; faster, the graphics card if the rules allow. (With two screenshots.)
+
+> The preview while in the pin image tool shows rips in the texture that sometimes later get filled after clicking done and sometimes dont. See the rip above the head never gets filled, and the one between the arms does. Can we make the preview the same as what the finished product will be? and can we make it always fill rips? Also can we make it faster at all? maybe if we use our graphics card? see if there are rules in the cad system already about using the graphics card. It takes a really long time after clicking done.
+
+## in_4122 — 2026-12-31 — directive
+The scan's mesh cleanup: a generic method for any shape, round parts as an extra, and a limit that is adjustable and reported.
+
+> Okay the cleanup needs to work in general, not all parts will be round parts that can be revolved, its okay to detect parts that can and apply that cleanup, but we want a generic method that could clean up any shape. Also it needs to cleanup the remaining non revolved parts like the handle etc. The 2mm limit is not a real limit, we can have it go to anything reasonable but it needs to be adjustable and reported to the user.
+
+## in_4123 — 2026-12-31 — directive
 Correct a part photo by a sheet of paper of known size under the part (the AI's proposal: find its four corners, square it up, trace only what is on it, take the true scale from it).
 
 > Build paper correction
@@ -17863,22 +17882,27 @@ To the question whether the scan tool may be tested for it (test pictures, typec
 
 > Yes, scan tool only (Recommended)
 
-## in_4121 — 2026-12-31 — directive
+## in_4124 — 2026-12-31 — directive
 One shared flow for the scanners (sketch, Impression, views, video); the AI is asked for its view before anything is built.
 
 > Okay excellent! Now can we work on unifying the interfaces of these 3D scanners? What are some things they should all share in common and reuse? for example I think they should generally all of the same or similar flow where they are given an image or video which should have standard button and location and it shuold say Upload image button with a little drag and drop place, and once uploaded it should change to change image / video. I think generally the image should always go into the real world on the zx plane, the video and cross cut may need some special allowances for the cross cut to have multiple images in a preview kind of like it already does and may need more than just the zx plane, and the video is actually a whole guided flow and it probably doesn't make sense to stick the video into the zx plane. Generally though I want to see how we can unify. So I think generally they all need the ability to upload or take video image content. They should have either. Can we have it so that if on mobile it goes directly to the camera with the option to go to gallery? Desktop has the drag and drop and opens to files but can also use the webcam if it has. It would be ideal if that was also one flow but just worked naturally on either mobile or desktop. Also I think all models need to generally be made directly in the real world view, but it needs to be a new world view so it doesn't mess with whatever model you may already have when you started it, it shouldn't erase your old project, it should save that and open as a new one basically as a different context. All models should have the ability to setup and change the input requirements, for example changing video, cropping and orienting images etc, then a button to create model which initiates the 3d model creation, then a unified loading and rendering while loading method (as unified as possible, some routes can have different rendering depending on what we have to show the user while we prepare the model) It should always use the world view loading notice thing. Once a model is created they should all have a stage to edit the results before the menu closes and the part is realized. For example the scan to sketch should allow you to modify the settings, the scan to impression should allow you to modify the settings etc. They should all offer cleanup options that are built upon a raw data method. The raw data should always be accessible so the user can just use that if they want, the auto cleanup should already be applied initially though. Any edits to a part needs to be undoable in the same step unit that made the edit, individual brush strokes, individual knob changes etc, After the menu is closed All scanned parts need to remember their reference, and have an icon which opens back up the menu to keep editing the part just like they had originally after the scan. Kind of like how gears work where they have a gear icon and clicking it brings back up the gear creator menu. Let me know what you think about this, if you would make any changes, and what else you would add.
 
-## in_4122 — 2026-12-31 — approval
+## in_4125 — 2026-12-31 — approval
 To the offer to build the shared scanner flow the AI suggested, beginning with the upload step, and to the AI's reading of "either" (each scanner lets the person upload or capture what it takes).
 
 > Start with upload step
 
-## in_4123 — 2026-12-31 — directive
+## in_4126 — 2026-12-31 — directive
 To the question whether the new upload step may be checked in a headless browser:
 
 > Check upload step
 
-## in_4124 — 2027-01-01 — approval
+## in_4127 — 2027-01-01 — approval
 To the offer to build the next step of the shared scanner flow, pictures standing in the 3D world.
 
 > Build the next step
+
+## in_4128 — 2027-01-01 — directive
+Merge the scanner work into the main line and work there from here on.
+
+> Can you please merge into claude/exciting-ptolemy-rdfums branch and then we will start working from there from now on

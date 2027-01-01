@@ -7548,4 +7548,7 @@ export const KO: Record<string, string> = {
   "Record video": "동영상 촬영",
   "Choose from gallery": "갤러리에서 선택",
   "Use webcam": "웹캠 사용",
+  "Smooth bumps up to": "이 너비까지 요철 다듬기",
+  "Moved at most {0}, typically {1}.": "최대 {0} 이동, 보통 {1}.",
+  "Held at the limit: {0}% of the surface.": "한계에서 멈춤: 표면의 {0}%.",
 };

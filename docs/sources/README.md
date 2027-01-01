@@ -805,3 +805,10 @@ All `searched`; pages not opened. 245 addresses, one per row of `niche_pain.md`,
 | teal-clover-8/stamped-parts (https://huggingface.co/datasets/teal-clover-8/stamped-parts) | looked at, not used (not flat parts), not kept | none stated | nothing | |
 | Wikimedia Commons, one gasket picture (search; the API refused most requests) | looked at, not kept | per file page | by eye | `dec_scan_part` |
 | Cleveland Museum of Art, Open Access: about 40 pictures, mostly tsuba (https://openaccess-api.clevelandart.org) | downloaded, not kept | CC0 | real photos of flat openwork parts, by eye | `dec_scan_part` |
+
+## Fifty models to score Cross Impression against (`dec_scan_views`, 2026-12-31; files not kept in the repository)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Google Research, *Google Scanned Objects*, 41 models (https://fuel.gazebosim.org/1.0/GoogleResearch/models) | downloaded, not kept | CC BY 4.0 (stated per model by the site) | rendered as front and side pictures; their true shape scores what the app makes (with 9 plain parts of our own) | `dec_scan_views` |
+| A web survey of ways to get shape from a few pictures, by a research helper (models, licences and sizes; links in the session) | read, second hand | per item | candidates only: depth fitted to the other views' outlines; MoGe-2 and DSINE weights are reported non-commercial | `dec_scan_views` |

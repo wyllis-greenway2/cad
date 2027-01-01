@@ -7548,4 +7548,7 @@ export const TH: Record<string, string> = {
   "Record video": "อัดวิดีโอ",
   "Choose from gallery": "เลือกจากคลังภาพ",
   "Use webcam": "ใช้เว็บแคม",
+  "Smooth bumps up to": "เกลี่ยปุ่มนูนกว้างไม่เกิน",
+  "Moved at most {0}, typically {1}.": "ขยับมากสุด {0} โดยทั่วไป {1}",
+  "Held at the limit: {0}% of the surface.": "ติดขีดจำกัด: {0}% ของพื้นผิว",
 };

@@ -59,6 +59,17 @@ is made (`linedUp`, `compiler/setup.ts`), and the step keeps the lines. The AI's
 by the app (an automatic match tried on the sphinx was too weak); another picture, turn or crop starts them again; the other views still match
 by total height.
 
+## Scored against fifty known shapes (`in_4118`)
+
+Fifty models of known shape were rendered as front and side pictures and put through the app. The largest fault found was the cut-out: on a flat
+background the depth reading overruled colour and took floor and backdrop for object (31 of 98 pictures badly cut). A flat background is now cut
+by colour (`flatGround`, `compiler/cut.ts`; the AI's, unreviewed: nearly all the border within 8 levels of one colour). Mean surface error went
+from 12.1 to 9.7 mm on a part 200 mm tall. The pictures were renderings; photos with shaded backgrounds are cut as before. Second fix: where the sheets
+emptied a patch of the front outline (a horse's neck), the thickest place along each line of sight is given back (`giveBack`,
+`compiler/solid.ts`; 9.7 to 9.4 mm). Tried and not kept: thickness taken from each outline's own width (much worse: it assumes parts sit
+centred), more rounding, other sheet depth scales. A true top picture brought the mean to 8.0 mm; three outlines alone allow about 7, two
+about 12, so what two pictures cannot see is now the larger part of the error.
+
 ## Rationale
 
 The person chose separate paths to set expectations properly and to guide each method properly.

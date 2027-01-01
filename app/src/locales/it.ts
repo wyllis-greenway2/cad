@@ -7548,4 +7548,7 @@ export const IT: Record<string, string> = {
   "Record video": "Registra video",
   "Choose from gallery": "Scegli dalla galleria",
   "Use webcam": "Usa la webcam",
+  "Smooth bumps up to": "Leviga le gobbe fino a",
+  "Moved at most {0}, typically {1}.": "Spostato al massimo di {0}, di norma {1}.",
+  "Held at the limit: {0}% of the surface.": "Fermo al limite: {0}% della superficie.",
 };

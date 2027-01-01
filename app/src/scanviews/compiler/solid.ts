@@ -31,6 +31,9 @@ const INTO = 0.55, NARROWEST = 0.6;
 const BLEND = 0.75, DEEPER = 1;
 // mm over which two of the fitted sheets' surfaces are sewn where they cross
 const SEW = 2.5;
+// where the sheets empty a line of sight of the front picture's outline, how much of it is given back (mm), and how small a patch of such
+// lines is left alone (cells either way: a single row would come back as a stray rod)
+const GIVEN = 5, PATCH = 5;
 // rounds of smoothing along the seams between sheets
 const SEAM_ROUNDS = 10;
 /** the rounding of a part that is not turned, unless the person says */
@@ -189,6 +192,7 @@ export function solidOf(asked: Job): Made {
     return f;
   };
   let field = new Float32Array(nx * ny * nz);
+  const hull = sheets && new Float32Array(field.length); // (the field without the sheets' cuts)
   const kept = sheets && new Uint8Array(field.length); // (places a front or back sheet owns: their detail is not smoothed)
   for (let k = 0; k < nz; k++) {
     const z = Z(k), vf = (height - z) / sf, vs = (height - z) / ss;
@@ -208,18 +212,19 @@ export function solidOf(asked: Job): Made {
         const k_ = BLEND * round * Math.min(rx * sf, sw[j]![1] * ss);
         const sm = (p: number, q: number): number => { const h = k_ > 0 ? Math.max(k_ - Math.abs(p - q), 0) / k_ : 0; return Math.min(p, q) - h * h * k_ * 0.25; };
         const y = Y(j);
-        let f = sm(fd, sd[j]!), owned = 0;
+        let f = sm(fd, sd[j]!), owned = 0, bare = f;
         if (sheets && f > -limit) {
           owned = sheets.at(x, y, z, cuts);
           if (owned > 0.5) kept![(k * ny + j) * nx + i] = 1;
           // (sewn over a short reach only: the block's wide blend of ridges would smear the sheets' detail)
           for (const cut of cuts) { const h = Math.max(SEW - Math.abs(f - cut), 0) / SEW; f = Math.min(f, cut) - h * h * SEW * 0.25; }
         }
-        if (power && f > -limit) {
+        if (power && (sheets ? bare : f) > -limit) {
           const [b, ry] = sw[j]!, out = Math.max(a, b);
           const norm = out > 0 ? out * Math.pow(Math.pow(a / out, power) + Math.pow(b / out, power), 1 / power) : 0;
           // (where a sheet has the say, the dial does not round its surface away)
-          f = Math.min(f, (1 - norm) * Math.min(rx * sf, ry * ss) + (sheets ? 2 * sheets.reach * owned : 0));
+          const rounded = (1 - norm) * Math.min(rx * sf, ry * ss) + (sheets ? 2 * sheets.reach * owned : 0);
+          f = Math.min(f, rounded); bare = Math.min(bare, rounded);
         }
         if (seenFront) f = sm(f, y - Math.min(deepest, first + DEEPER * 2 * rx * sf, depth - frontY!(seenFront(uf - 0.5, vf - 0.5), vf - 0.5)));
         if (seenBack) f = sm(f, Math.max(rearmost, backY!(seenBack((width / 2 - x) / (width / back!.w) - 0.5, vf * (back!.h / front.h) - 0.5), vf * (back!.h / front.h) - 0.5)) - y);
@@ -232,9 +237,11 @@ export function solidOf(asked: Job): Made {
         }
         f = inTops(x, y, f);
         field[(k * ny + j) * nx + i] = Math.max(-limit, Math.min(limit, f));
+        if (hull) hull[(k * ny + j) * nx + i] = Math.max(-limit, Math.min(limit, inTops(x, y, bare)));
       }
     }
   }
+  if (hull) giveBack(field, hull, nx, ny, nz);
   // one pass of smoothing takes the steps of the pictures' rows off (two where no front or back sheet owns the ground)
   for (const [stride, n] of [[1, nx], [nx, ny], [nx * ny, nz], ...(sheets ? ([[1, nx], [nx, ny], [nx * ny, nz]] as const) : [])] as const) {
     const next = field.slice();
@@ -270,6 +277,32 @@ export function solidOf(asked: Job): Made {
       ends: Math.max(0, ...[top, bottom].map((v) => (v ? Math.abs(ratio(v) / (width / depth) - 1) : 0))),
     },
   };
+}
+
+/** The solid seen from the front still fills that picture's outline: where the sheets emptied a patch of lines of sight (a horse's neck, the
+ *  top of a head), each is given back where it was thickest, never past what the outlines and the rounding allow (`hull`). */
+function giveBack(field: Float32Array, hull: Float32Array, nx: number, ny: number, nz: number): void {
+  const short = new Float32Array(nx * nz), empty = new Uint8Array(nx * nz);
+  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
+    let most = -Infinity, was = -Infinity;
+    for (let j = 0; j < ny; j++) { const p = (k * ny + j) * nx + i; most = Math.max(most, hull[p]!); was = Math.max(was, field[p]!); }
+    if (most > 0 && was <= 0) { empty[k * nx + i] = 1; short[k * nx + i] = Math.min(GIVEN, most) - was; }
+  }
+  /** shrunk (`all`) or grown by the patch */
+  const sweep = (from: Uint8Array, all: boolean): Uint8Array => from.map((_, p) => {
+    const i = p % nx, k = (p - i) / nx;
+    for (let dk = -PATCH; dk <= PATCH; dk++) for (let di = -PATCH; di <= PATCH; di++) {
+      const a = i + di, b = k + dk, on = a >= 0 && a < nx && b >= 0 && b < nz && from[b * nx + a] === 1;
+      if (on !== all) return on ? 1 : 0;
+    }
+    return all ? 1 : 0;
+  });
+  const patches = sweep(sweep(empty, true), false);
+  for (let p = 0; p < empty.length; p++) {
+    if (!empty[p] || !patches[p]) continue;
+    const i = p % nx, k = (p - i) / nx;
+    for (let j = 0; j < ny; j++) { const q = (k * ny + j) * nx + i; field[q] = Math.max(field[q]!, Math.min(hull[q]!, field[q]! + short[p]!)); }
+  }
 }
 
 function turnedPart(job: Job, rings: Parameters<typeof loft>[0]): Made {

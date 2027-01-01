@@ -3,7 +3,7 @@ id: dec_scan_part
 kind: decision
 status: accepted
 origin: human
-human_input: in_3455, in_4120
+human_input: in_3455, in_4123
 date: 2026-12-24
 ---
 # Scan part: a photo of a flat part becomes a sketch
@@ -37,7 +37,7 @@ mend, **not asked**: on a backdrop all but free of grain, what the background su
 counts as part; a shape running along the picture's edge loses to one clear of it; a sliver loop no longer makes the cleanup throw.
 After it, 18 used for tuning and 16 not seen before traced right by eye, with small slips.
 
-**Sheet of paper (`in_4120`):** for Part outline, a sheet of known size under the part can be named. Its four corners are found, the
+**Sheet of paper (`in_4123`):** for Part outline, a sheet of known size under the part can be named. Its four corners are found, the
 photo is laid flat by them, only what is on it is traced, and the longest length is measured instead of typed
 (`scan2d/compiler/sheet.ts`). The AI's choices, **not asked**: the sizes offered are A4 and US Letter, the default is no sheet, 4 mm
 round the sheet's edge is left out, the sheet found is drawn over the photo, a measured length can be typed over, and nothing is traced

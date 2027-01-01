@@ -7548,4 +7548,7 @@ export const ZHTW: Record<string, string> = {
   "Record video": "錄製影片",
   "Choose from gallery": "從相簿選擇",
   "Use webcam": "使用網路攝影機",
+  "Smooth bumps up to": "抹平凸起的寬度上限",
+  "Moved at most {0}, typically {1}.": "最多移動 {0}，通常 {1}。",
+  "Held at the limit: {0}% of the surface.": "停在限值處：表面的 {0}%。",
 };

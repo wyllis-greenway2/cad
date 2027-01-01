@@ -7548,4 +7548,7 @@ export const EN: readonly string[] = [
   "Record video",
   "Choose from gallery",
   "Use webcam",
+  "Smooth bumps up to",
+  "Moved at most {0}, typically {1}.",
+  "Held at the limit: {0}% of the surface.",
 ];

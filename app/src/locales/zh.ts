@@ -7548,4 +7548,7 @@ export const ZH: Record<string, string> = {
   "Record video": "录制视频",
   "Choose from gallery": "从相册选择",
   "Use webcam": "使用网络摄像头",
+  "Smooth bumps up to": "抹平凸起的宽度上限",
+  "Moved at most {0}, typically {1}.": "最多移动 {0}，通常 {1}。",
+  "Held at the limit: {0}% of the surface.": "停在限值处：表面的 {0}%。",
 };

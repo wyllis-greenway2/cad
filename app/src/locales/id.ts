@@ -7548,4 +7548,7 @@ export const ID: Record<string, string> = {
   "Record video": "Rekam video",
   "Choose from gallery": "Pilih dari galeri",
   "Use webcam": "Pakai webcam",
+  "Smooth bumps up to": "Haluskan benjolan hingga",
+  "Moved at most {0}, typically {1}.": "Bergeser paling jauh {0}, umumnya {1}.",
+  "Held at the limit: {0}% of the surface.": "Tertahan di batas: {0}% permukaan.",
 };

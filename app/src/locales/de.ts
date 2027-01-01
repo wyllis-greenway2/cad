@@ -7548,4 +7548,7 @@ export const DE: Record<string, string> = {
   "Record video": "Video aufnehmen",
   "Choose from gallery": "Aus der Galerie wählen",
   "Use webcam": "Webcam verwenden",
+  "Smooth bumps up to": "Unebenheiten glätten bis",
+  "Moved at most {0}, typically {1}.": "Höchstens {0} verschoben, typisch {1}.",
+  "Held at the limit: {0}% of the surface.": "An der Grenze gehalten: {0} % der Oberfläche.",
 };

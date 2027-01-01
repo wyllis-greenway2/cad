@@ -13542,22 +13542,48 @@ pass. The stretch was tried on the sphinx's data in Node; **the window itself ha
 
 `in_4119`: the handle's ghost on the video-scanned mug is the carving's 8% vote (shown in simulation, numbers in `prototypes/scan-fresh/fit/README.md`). A revolve-based cleanup tried on the saved mesh removes it. **No code changed**; asked whether to build both, and for a capture's `poses_tracked.npz` and `edges/masks.npz` to check the carving on real data. check_docs.
 
+`in_4118`: scored Cross Impression on 50 known shapes (41 Google Scanned Objects, 9 own parts) through the app in a headless browser. Fixed the
+cut-out on flat backgrounds (`flatGround`): mean error 12.1 to 9.7 mm, better on 29, worse on 3. Typecheck passes; no tests run. Still being
+measured: a third (top) picture and settings variants. The benchmark scripts are in the session's scratch folder, not in the repository.
+
 ## Handoff 3645 — 2026-12-31
 
-`in_4120`: Part outline can be told there is an A4 or Letter sheet under the part (`scan2d/compiler/sheet.ts`): the photo is laid flat by its corners and the length is measured. Details and the AI's unasked choices in `dec_scan_part`. Authorised checks only: `prototypes/scan-bench/sheet.py`, the scan screen in a headless browser, typecheck, check_docs, check_i18n, check_words. **Not tried on a photo of real paper; the full tests were not run.** On branch `claude/happy-cerf-2ly2cw`, not yet on the main line.
+`in_4120`: the picture library (`addPictures`, `copyPicture`, `discardPicture`, `palette.setLibrary`; `webFiles.pickMany`). A "layer" here is a held picture with its own pins: what is applied last lies on top; no reordering or hiding (not asked in so many words; the message has a half sentence, "clicking the", asked about). Deleting a picture keeps its paint. Done still paints at full strength. **Not run: typecheck and read checks only.**
 
 ## Handoff 3646 — 2026-12-31
 
-`in_4121`: the owner asks for one flow across the scanners. Discussed only; recorded in `q_scan_unified` with the AI's unapproved suggestions, no app change. Seen while reading: a file dropped on the Image to sketch screen opens the model import instead (`main.ts`, the drop listener has no scan2d branch); not fixed. The main line was merged into `claude/happy-cerf-2ly2cw` (typecheck, check_docs, check_i18n); the sheet-of-paper work is still not on the main line.
+`in_4121`: one rule for the card’s preview and `paste` (`thrownOn`, `AWAY` -0.75): the hidden-surface depth and `closeGaps` are gone. Surfaces behind others that face the thrower now take the picture, and faces seen edge on smear. Graphics card for Done: `dec_compute_offload` allows a new job (a name in `CardJob`, a processor version, a self-test; WebGL2 for work on what is drawn); not built, the owner asked. **Not run: typecheck and read checks only; the speed is not measured.**
 
 ## Handoff 3647 — 2026-12-31
 
-`in_4122`: built the first step of the shared scanner flow, one upload control (`dec_scan_upload`), in all four scanners. Typecheck, check_docs, check_i18n, check_words only: **not run in a browser or on a phone; uploaded videos never processed.** On `claude/happy-cerf-2ly2cw`, not on the main line. Next steps of the flow, not started: pictures standing in the world, one Make step and loading notice, adjust, undo, reopen, a project of its own.
+`in_4122`: the scan cleanup is rebuilt as a generic fairing (`scanvideo/compiler/fair.ts`, `clean.ts`; `dec_scan_fresh_link`), with **Stay within** in mm, **Smooth bumps up to**, and a report of what moved. Developed by running the code in Node on the owner's mug mesh and three noisy made shapes (box, ring, ellipsoid) and looking at renders: the handle's ghost and the grain go, the handle stays, about 5 s for 48,000 triangles. Left: the mug's rim is slightly ragged, the box has a few nicks on its edges; the thresholds that tell a flat face from a curved band come from those shapes only. The carving that makes the ghost is unchanged (handoff before). Not run in a browser; no tests run. typecheck, check_docs, check_i18n, check_words.
 
 ## Handoff 3648 — 2026-12-31
 
-`in_4123`: the upload step looked at in a headless browser (desktop and emulated phone, all four scanners): works. Mended: the tip on what works best was lost on a phone. Two older faults pinned in the roadmap (the sketch preview on a phone; the video scan's error words). The test videos were blank, so their scan failed as it should; its folder was removed. No full tests.
+Gave back the front outline where the sheets emptied it (`giveBack`): 50-part mean 9.7 to 9.5 mm; with a true top picture about 8. Typecheck
+passes; no tests run; neither fix has been looked at by a person in the app. Next candidates: ask for a top picture in setup; round a turned
+body with a handle as a turned body plus a handle; unseen-part ambiguity (ghost legs) needs more pictures.
 
-## Handoff 3649 — 2027-01-01
+## Handoff 3649 — 2026-12-31
 
-`in_4124`: Image to sketch's picture now stands in the world view on ZX and its sketch is made there (`dec_scan_world`); the full-screen cover is gone, and with it the sliver preview on a phone pinned under `in_4123`. Typecheck, check_docs, check_i18n, check_words only: **not looked at in a browser.** On `claude/happy-cerf-2ly2cw`, not on the main line.
+`in_4123`: Part outline can be told there is an A4 or Letter sheet under the part (`scan2d/compiler/sheet.ts`): the photo is laid flat by its corners and the length is measured. Details and the AI's unasked choices in `dec_scan_part`. Authorised checks only: `prototypes/scan-bench/sheet.py`, the scan screen in a headless browser, typecheck, check_docs, check_i18n, check_words. **Not tried on a photo of real paper; the full tests were not run.** On branch `claude/happy-cerf-2ly2cw`, not yet on the main line.
+
+## Handoff 3650 — 2026-12-31
+
+`in_4124`: the owner asks for one flow across the scanners. Discussed only; recorded in `q_scan_unified` with the AI's unapproved suggestions, no app change. Seen while reading: a file dropped on the Image to sketch screen opens the model import instead (`main.ts`, the drop listener has no scan2d branch); not fixed. The main line was merged into `claude/happy-cerf-2ly2cw` (typecheck, check_docs, check_i18n); the sheet-of-paper work is still not on the main line.
+
+## Handoff 3651 — 2026-12-31
+
+`in_4125`: built the first step of the shared scanner flow, one upload control (`dec_scan_upload`), in all four scanners. Typecheck, check_docs, check_i18n, check_words only: **not run in a browser or on a phone; uploaded videos never processed.** On `claude/happy-cerf-2ly2cw`, not on the main line. Next steps of the flow, not started: pictures standing in the world, one Make step and loading notice, adjust, undo, reopen, a project of its own.
+
+## Handoff 3652 — 2026-12-31
+
+`in_4126`: the upload step looked at in a headless browser (desktop and emulated phone, all four scanners): works. Mended: the tip on what works best was lost on a phone. Two older faults pinned in the roadmap (the sketch preview on a phone; the video scan's error words). The test videos were blank, so their scan failed as it should; its folder was removed. No full tests.
+
+## Handoff 3653 — 2027-01-01
+
+`in_4127`: Image to sketch's picture now stands in the world view on ZX and its sketch is made there (`dec_scan_world`); the full-screen cover is gone, and with it the sliver preview on a phone pinned under `in_4126`. Typecheck, check_docs, check_i18n, check_words only: **not looked at in a browser.** On `claude/happy-cerf-2ly2cw`, not on the main line.
+
+## Handoff 3654 — 2027-01-01
+
+`in_4128`: the scanner work (sheet of paper, one upload control, the sketch scan's picture in the world) is merged into `claude/exciting-ptolemy-rdfums`, and this session works on that branch from here. The branch's record entries were renumbered above the main line's (`in_4123` to `in_4127`; commit messages keep the old numbers). Typecheck, check_docs, check_i18n, check_words; no tests. The world view of the sketch scan has still not been looked at in a browser.

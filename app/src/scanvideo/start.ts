@@ -121,9 +121,12 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     if (screen === "tidy") {
       if (!tidy) return;
       const { choices, result, working } = tidy, found: string[] = [];
+      const long = (mm: number): string => `${lengthTypedText(Math.round(10 * mm) / 10)} ${unitName("mm")}`;
+      if (result) found.push(t("Moved at most {0}, typically {1}.", long(result.most), long(result.typical)));
+      if (result && result.held >= 0.005) found.push(t("Held at the limit: {0}% of the surface.", Math.round(100 * result.held)));
       if (result && choices.flat) found.push(t("Flat faces: {0}", result.flats));
       if (result && choices.round) found.push(result.round > 0 ? t("Made round: {0}%", Math.round(100 * result.round)) : t("Not round enough to make round."));
-      return page.show({ screen, choices, working, found, within: tidy.size ? `${choices.within}% · ${lengthTypedText(Math.round(choices.within * tidy.size) / 100)} ${unitName("mm")}` : "" });
+      return page.show({ screen, choices, working, found, within: tidy.size ? long(choices.within) : "", width: tidy.size ? long(choices.width) : "", most: Math.max(10, Math.round(tidy.size / 10)) });
     }
     if (screen === "prepare") return page.show({ screen, custom, long, unit: unitName("mm") });
     if (screen === "files") return page.show({ screen, custom, long, unit: unitName("mm"), bare: given.bare?.name ?? null, object: given.object?.name ?? null });
@@ -183,9 +186,9 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
 
   function askClean(): void {
     if (!tidy) return;
-    const { within, smooth, flat, round } = tidy.choices;
+    const { within, width, smooth, flat, round } = tidy.choices;
     tidy.working = true;
-    tidy.cleaner.clean({ within: (within / 100) * tidy.size, smooth, flat, round });
+    tidy.cleaner.clean({ within, width, smooth, flat, round });
     show();
   }
 
@@ -202,11 +205,11 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       if (!active) return;
       dropTidy(); unshow();
       const cleaner = createCleaner(seen.positions, {
-        read: (usual, size) => { if (tidy?.id !== scan) return; tidy.size = size; tidy.choices.within = Math.round(1000 * usual) / 10; askClean(); },
+        read: (size, within, width) => { if (tidy?.id !== scan) return; tidy.size = size; Object.assign(tidy.choices, { within, width }); askClean(); },
         done: (result) => { if (tidy?.id !== scan) return; tidy.result = result; tidy.working = false; showTidy(); show(); },
         failed: (why) => { if (tidy?.id !== scan) return; host.fault(`scan cleanup: ${why}`); tidy.working = false; show(); }, // i18n:ok kept for a help request, not shown
       });
-      tidy = { id: scan, scan: seen, size: 0, choices: { within: 1, smooth: true, flat: true, round: true, raw: false, colour: false }, result: null, working: true, cleaner };
+      tidy = { id: scan, scan: seen, size: 0, choices: { within: 2, width: 20, smooth: true, flat: true, round: true, raw: false, colour: false }, result: null, working: true, cleaner };
       screen = "tidy";
       showTidy();
       host.lookAt(seen.at, seen.radius);

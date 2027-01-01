@@ -7548,4 +7548,7 @@ export const DA: Record<string, string> = {
   "Record video": "Optag video",
   "Choose from gallery": "Vælg fra galleriet",
   "Use webcam": "Brug webcam",
+  "Smooth bumps up to": "Udglat buler op til",
+  "Moved at most {0}, typically {1}.": "Flyttet højst {0}, typisk {1}.",
+  "Held at the limit: {0}% of the surface.": "Holdt ved grænsen: {0} % af overfladen.",
 };

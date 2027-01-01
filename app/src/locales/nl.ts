@@ -7548,4 +7548,7 @@ export const NL: Record<string, string> = {
   "Record video": "Video opnemen",
   "Choose from gallery": "Kies uit galerij",
   "Use webcam": "Webcam gebruiken",
+  "Smooth bumps up to": "Bulten gladmaken tot",
+  "Moved at most {0}, typically {1}.": "Hoogstens {0} verplaatst, meestal {1}.",
+  "Held at the limit: {0}% of the surface.": "Op de grens gehouden: {0}% van het oppervlak.",
 };

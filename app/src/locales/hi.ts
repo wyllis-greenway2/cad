@@ -7548,4 +7548,7 @@ export const HI: Record<string, string> = {
   "Record video": "वीडियो रिकॉर्ड करें",
   "Choose from gallery": "गैलरी से चुनें",
   "Use webcam": "वेबकैम इस्तेमाल करें",
+  "Smooth bumps up to": "इतनी चौड़ाई तक के उभार चिकने करें",
+  "Moved at most {0}, typically {1}.": "अधिकतम {0} खिसका, आमतौर पर {1}।",
+  "Held at the limit: {0}% of the surface.": "सीमा पर रुका: सतह का {0}%।",
 };

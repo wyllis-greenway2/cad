@@ -7548,4 +7548,7 @@ export const JA: Record<string, string> = {
   "Record video": "動画を撮る",
   "Choose from gallery": "ギャラリーから選ぶ",
   "Use webcam": "ウェブカメラを使う",
+  "Smooth bumps up to": "ならす凹凸の幅",
+  "Moved at most {0}, typically {1}.": "移動は最大 {0}、通常 {1}。",
+  "Held at the limit: {0}% of the surface.": "上限で止まった面: 表面の {0}%。",
 };

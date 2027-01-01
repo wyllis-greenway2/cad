@@ -7548,4 +7548,7 @@ export const TR: Record<string, string> = {
   "Record video": "Video çek",
   "Choose from gallery": "Galeriden seç",
   "Use webcam": "Web kamerasını kullan",
+  "Smooth bumps up to": "Şu genişliğe kadar pürüzleri düzelt",
+  "Moved at most {0}, typically {1}.": "En çok {0}, genelde {1} taşındı.",
+  "Held at the limit: {0}% of the surface.": "Sınırda tutulan: yüzeyin %{0}’i.",
 };

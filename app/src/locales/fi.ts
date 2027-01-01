@@ -7548,4 +7548,7 @@ export const FI: Record<string, string> = {
   "Record video": "Kuvaa video",
   "Choose from gallery": "Valitse galleriasta",
   "Use webcam": "Käytä verkkokameraa",
+  "Smooth bumps up to": "Tasoita kuhmut tähän asti",
+  "Moved at most {0}, typically {1}.": "Siirtynyt enintään {0}, tyypillisesti {1}.",
+  "Held at the limit: {0}% of the surface.": "Rajalla pidetty: {0} % pinnasta.",
 };

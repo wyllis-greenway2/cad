@@ -24,7 +24,7 @@ for the start cards were tried; the start screen with the owner's own pictures i
 
 Built meanwhile (`dec_scan_reopen`): reopening from History and "Your scans" for Impression and Cross Impression, and Cross Impression's setup on planes.
 
-**The owner's direction (`in_4121`):** one flow for all four: one upload-or-take control (drag and drop and webcam on a desktop, camera or
+**The owner's direction (`in_4124`):** one flow for all four: one upload-or-take control (drag and drop and webcam on a desktop, camera or
 gallery on a phone) that becomes "change" once filled; pictures stand in the world on ZX (the views and video ways may differ); the model is
 made in a project of its own, the open one kept; set up, create, the world's loading notice, then adjust before closing; cleanup on by
 default over raw data that can still be chosen; undo for each stroke and knob change; an icon on the part reopens its scan, as gears do.

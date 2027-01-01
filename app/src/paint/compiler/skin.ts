@@ -19,44 +19,11 @@ export interface Patch {
   x: Float32Array;
   y: Float32Array;
   radius: number;
-  /** of a patch seen along a way: how near each corner comes to the looker, and what is in front */
-  deep?: Float32Array;
-  front?: Front;
+  /** of a picture thrown along a way: how much each corner is turned to the thrower (the cosine) */
+  facing?: Float32Array;
 }
-/** What a picture thrown along a way meets first: over a square `wide` mm each way from a spot, the depth (towards the thrower) under which a place is behind something. */
-export interface Front { data: Float32Array; size: number; wide: number }
-/** Whether a place `x, y` mm across the square and `deep` mm towards the thrower is met by the picture. */
-export function inFront(f: Front, x: number, y: number, deep: number): boolean {
-  const i = Math.floor(((x / f.wide + 1) / 2) * f.size), j = Math.floor(((y / f.wide + 1) / 2) * f.size);
-  return i < 0 || j < 0 || i >= f.size || j >= f.size || deep >= f.data[j * f.size + i]!;
-}
-/** The front of the whole body seen along `n`, round `at`: each cell the nearest of what lies over it, then eased by its neighbours so a slope does not hide itself. */
-export function frontOf(s: Skin, at: V3, u: V3, v: V3, n: V3, wide: number, size = 384): Front {
-  const { P, T } = s, count = P.length / 3, X = new Float32Array(count), Y = new Float32Array(count), Z = new Float32Array(count), near = new Float32Array(size * size).fill(-1e30);
-  const k = size / (2 * wide);
-  const put = (i: number, j: number, z: number): void => { if (i >= 0 && j >= 0 && i < size && j < size && z > near[j * size + i]!) near[j * size + i] = z; };
-  for (let i = 0; i < count; i++) {
-    const ex = P[3 * i]! - at[0], ey = P[3 * i + 1]! - at[1], ez = P[3 * i + 2]! - at[2];
-    X[i] = (ex * u[0] + ey * u[1] + ez * u[2] + wide) * k; Y[i] = (ex * v[0] + ey * v[1] + ez * v[2] + wide) * k; Z[i] = ex * n[0] + ey * n[1] + ez * n[2];
-    put(Math.floor(X[i]!), Math.floor(Y[i]!), Z[i]!);
-  }
-  for (let t = 0; t < T.length; t += 3) {
-    const a = T[t]!, b = T[t + 1]!, c = T[t + 2]!, ax = X[a]!, ay = Y[a]!, bx = X[b]! - ax, by = Y[b]! - ay, cx = X[c]! - ax, cy = Y[c]! - ay, den = bx * cy - cx * by;
-    if (Math.abs(den) < 1e-9) continue;
-    const x0 = Math.max(0, Math.floor(ax + Math.min(0, bx, cx))), x1 = Math.min(size - 1, Math.ceil(ax + Math.max(0, bx, cx))), y0 = Math.max(0, Math.floor(ay + Math.min(0, by, cy))), y1 = Math.min(size - 1, Math.ceil(ay + Math.max(0, by, cy)));
-    for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
-      const px = i + 0.5 - ax, py = j + 0.5 - ay, q = (px * cy - cx * py) / den, r = (bx * py - px * by) / den;
-      if (q >= 0 && r >= 0 && q + r <= 1) put(i, j, Z[a]! + q * (Z[b]! - Z[a]!) + r * (Z[c]! - Z[a]!));
-    }
-  }
-  const data = new Float32Array(size * size), slack = 0.012 * wide;
-  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
-    let low = Infinity;
-    for (let y = Math.max(0, j - 1); y <= Math.min(size - 1, j + 1); y++) for (let x = Math.max(0, i - 1); x <= Math.min(size - 1, i + 1); x++) low = Math.min(low, near[y * size + x]!);
-    data[j * size + i] = low - slack;
-  }
-  return { data, size, wide };
-}
+/** A surface turned further than this from the way a picture is thrown (the cosine) takes none: the back of the part stays clean. `ui/view.ts` shows it by the same number. */
+export const AWAY = -0.75;
 
 /** A square picture cut out of a picture, RGBA, what is in hand as a sticker. */
 export interface Stamp { size: number; data: Uint8ClampedArray }
@@ -292,25 +259,20 @@ export function squareOn(from: V3, right: V3): { n: V3; u: V3; v: V3 } {
   return { n, u, v: [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]] };
 }
 /**
- * The surface round a spot as seen along `from`, laid on the plane facing that way: a picture thrown straight on, which no bump can twist. `keep` are triangles
- * that are in it however they face; what faces well away is left out. What hides behind something is for `frontOf` to say.
+ * The whole body as seen along `from`, laid on the plane facing that way, measured from `hit`: a picture thrown straight on, which no bump can twist. The card shows a pinned picture by the
+ * same rule, so what is seen while pinning is what is painted: everything it covers, but for what is turned nearly straight away (`AWAY`).
  */
-export function seenAlong(s: Skin, hit: Hit, from: V3, right: V3, radius: number, keep: readonly number[]): Patch {
-  const { P, N, start, near, T } = s, { mark, spent } = slateOf(s);
-  const { n: [nx, ny, nz], u: [ux, uy, uz], v: [vx, vy, vz] } = squareOn(from, right);
-  const [ax, ay, az] = hit.at, far = (1.3 * radius) ** 2, held = new Set(keep.flatMap((t) => [T[t]!, T[t + 1]!, T[t + 2]!]));
-  const queue: number[] = [], out: number[] = [], xs: number[] = [], ys: number[] = [], deeps: number[] = [];
-  const look = (i: number): void => {
-    if (spent[i] === mark) return;
-    spent[i] = mark;
-    const ex = P[3 * i]! - ax, ey = P[3 * i + 1]! - ay, ez = P[3 * i + 2]! - az, x = ex * ux + ey * uy + ez * uz, y = ex * vx + ey * vy + ez * vz, deep = ex * nx + ey * ny + ez * nz;
-    if (!held.has(i) && x * x + y * y > far) return;
-    queue.push(i);
-    if (held.has(i) || (x * x + y * y <= radius * radius && N[3 * i]! * nx + N[3 * i + 1]! * ny + N[3 * i + 2]! * nz > -0.4)) { out.push(i); xs.push(x); ys.push(y); deeps.push(deep); }
-  };
-  for (let c = 0; c < 3; c++) look(T[hit.triangle + c]!);
-  for (let q = 0; q < queue.length; q++) { const i = queue[q]!; for (let k = start[i]!; k < start[i + 1]!; k++) look(near[k]!); }
-  return { ids: Int32Array.from(out), x: Float32Array.from(xs), y: Float32Array.from(ys), deep: Float32Array.from(deeps), radius };
+export function thrownOn(s: Skin, hit: Hit, from: V3, right: V3, radius: number): Patch {
+  const { P, N } = s, count = P.length / 3, { n, u, v } = squareOn(from, right);
+  const ids = new Int32Array(count), x = new Float32Array(count), y = new Float32Array(count), facing = new Float32Array(count);
+  for (let i = 0; i < count; i++) {
+    const dx = P[3 * i]! - hit.at[0], dy = P[3 * i + 1]! - hit.at[1], dz = P[3 * i + 2]! - hit.at[2];
+    ids[i] = i;
+    x[i] = dx * u[0] + dy * u[1] + dz * u[2];
+    y[i] = dx * v[0] + dy * v[1] + dz * v[2];
+    facing[i] = N[3 * i]! * n[0] + N[3 * i + 1]! * n[1] + N[3 * i + 2]! * n[2];
+  }
+  return { ids, x, y, radius, facing };
 }
 
 /**

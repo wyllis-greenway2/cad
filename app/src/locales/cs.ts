@@ -7548,4 +7548,7 @@ export const CS: Record<string, string> = {
   "Record video": "Natočit video",
   "Choose from gallery": "Vybrat z galerie",
   "Use webcam": "Použít webkameru",
+  "Smooth bumps up to": "Vyhladit hrboly do",
+  "Moved at most {0}, typically {1}.": "Posunuto nejvýše o {0}, obvykle o {1}.",
+  "Held at the limit: {0}% of the surface.": "Na mezi zastaveno: {0} % povrchu.",
 };

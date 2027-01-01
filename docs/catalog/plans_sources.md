@@ -20,7 +20,7 @@ Library of Congress marks "no known restrictions" for US government images. This
 | Bird houses | USDA bulletin 1914; Bird Houses and Kites 1920 | |
 | Houses (for doll houses) | Sears 1911; Radford 1903 | A Book of House Plans 1912 |
 | Toys and puzzles | American School Toys 1920 (full patterns); Advanced Toy Making 1922; Toy-Making 1915, 1916; amateurs 1889; tin can toys 1919; Puzzles Old and New 1893 | the 1915 wooden and mechanical toys is a re-typeset copy with small figures; electric toys 1914 is mostly wiring |
-| Furniture and workshop | box furniture 1915; The American Boys' Workshop 1914; mission furniture parts 1 and 3 (re-typeset copies) | |
+| Furniture and workshop | box furniture 1915; The American Boys' Workshop 1914; mission furniture parts 1 to 3 (part 2 is an original scan; 1 and 3 are re-typeset copies) | |
 | Scroll sawing and lettering | Sorrento designs 1877 (silhouette patterns); ornamental alphabets 1862 | the fretwork books are mostly method, few patterns |
 | Carriages and water wheels | Coach-makers' handbook 1875; Fitz water wheel catalog 1928 | |
 | Sundials | | Ye Sundial Booke 1914: drawings of sundials with mottoes, no plans |

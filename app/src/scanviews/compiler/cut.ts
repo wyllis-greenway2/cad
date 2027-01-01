@@ -167,11 +167,21 @@ export function drawingIn({ data, w, h }: Pixels, tolerance = 35): Shape | null 
   return white > 0.75 * best.length ? boxed(inside, best, w, h) : null;
 }
 
-/** The object of a picture: what colour tells apart, where the depth reading agrees or there is none; otherwise what the depth reading
- *  stands out (a background of wood or cloth, which colour does not tell from the object). Null: nothing was told apart. */
+/** Whether the picture's background is one flat colour (or see-through): nearly all of its border is that colour, or nearly. */
+export function flatGround({ data, w, h }: Pixels): boolean {
+  const border: number[] = [];
+  for (let x = 0; x < w; x++) border.push(x, (h - 1) * w + x);
+  for (let y = 1; y < h - 1; y++) border.push(y * w, y * w + w - 1);
+  if (border.some((i) => data[4 * i + 3]! < 128)) return true;
+  const ground = [0, 1, 2].map((c) => border.map((i) => data[4 * i + c]!).sort((a, b) => a - b)[border.length >> 1]!);
+  return border.filter((i) => Math.hypot(data[4 * i]! - ground[0]!, data[4 * i + 1]! - ground[1]!, data[4 * i + 2]! - ground[2]!) < 8).length > 0.9 * border.length;
+}
+
+/** The object of a picture: what colour tells apart, on a flat background or where the depth reading agrees or there is none; otherwise what
+ *  the depth reading stands out (a background of wood or cloth, which colour does not tell from the object). Null: nothing was told apart. */
 export function objectIn(picture: Pixels, depth: { data: Float32Array; w: number; h: number } | null, tolerance: number): Shape | null {
   const colour = cutOut(picture, tolerance), deep = depth && cutByDepth(picture.w, picture.h, depth, tolerance);
-  return !deep || (colour && alike(colour, deep) > 0.9) ? colour : deep;
+  return !deep || (colour && (flatGround(picture) || alike(colour, deep) > 0.9)) ? colour : deep;
 }
 
 /** The depth reading of a whole picture over the object's box, 0 at its farthest to 1 at its nearest: the broad shape of what the
