@@ -18167,3 +18167,7 @@ To the AI's offer to write the build plan for video to CAD in this session so th
 Pull `claude/sweet-maxwell-wemnyp` again and say whether its video to CAD spec is ready to build from; building waits for the owner's word.
 
 > can you pull from claude/sweet-maxwell-wemnyp one more time, it is supposed to have a design and spec to build a video to cad model system, can you see if that is there and ready for you to start building? if so let me know and I will decide if we should start building
+
+## in_4179 — 2027-01-01 — question
+Before the in-app catalog goes on: what processing the catalog pictures need while still images (clean profile edges, repeating or tiling).
+> Okay perhaps before we proceed we should see what processing we need to do to make them more usable? for example extract and make sure the profile edges are clean, and then process them to make them repeating or tile-able if applicable? Maybe some other processing that should still happen while they are still images? What do you think?
