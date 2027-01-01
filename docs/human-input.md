@@ -18445,3 +18445,8 @@ Make CAD: the app's own loading sign and message line; and a question on stress 
 Cross Impressions are to be in the Scan Part page's list.
 
 > Okay it seems like it doesn't save cross impressions in the scans list on the scans page below the four scan options
+
+## in_4233 — 2027-01-01 — approval
+Answering whether the AI may check the lens measurement on rendered videos with several lenses.
+
+> Run the lens check

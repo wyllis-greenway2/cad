@@ -382,7 +382,7 @@ def film(out, parts, how):
 
     per = c["frames"]
     shots = dict(
-        empty=[(a, 68, reach + 50) for a in np.linspace(80, 100, 60)],
+        empty=[(a, d, reach + 50) for a, d in (c.get("bare") or [(a, 68) for a in np.linspace(80, 100, 60)])],
         # (a hand does not jump: it rises or sinks from one height to the next as it goes round)
         object=[(a, d if k == 0 or i >= per // 5 else c["heights"][k - 1] + (d - c["heights"][k - 1]) * i / (per // 5), reach + 10 - 10 * k)
                 for k, d in enumerate(c["heights"]) for i, a in enumerate(np.linspace(0, c["sweep"], per, endpoint=False))])

@@ -298,3 +298,8 @@ renders made with 1300 to 1700; the person's phone is near 700). Variant 9 of `c
 with no value preferred, and says when the views cannot tell. The main path prints it for every scan and uses it only with `SCAN_LENS=measured`,
 and then only where it is sure and more than a quarter away from the usual 700, so a phone like the person's is worked as before. Not run yet.
 To check: rendered films with lenses of several lengths, and `compare.py` row 10 on real scans.
+
+**The lens measurement on rendered films (`in_4233`, `../../scan-stress/lens_check.py`).** True focal, then measured filming from one place /
+moved about, px: 500: 619 / 655; 700: 742 / 732; 1000: 1022 / 1022; 1400: 1388 / 1408; 2000: 2050 / 2022. All reported sure. Within 5% from
+700 up; 25 to 30% high at 500, which the band around 700 then leaves at 700. Only the measurement was checked, not the models made with it.
+(The stress films' lenses were 975 to 1275 px in these units, not 1300 to 1700.)

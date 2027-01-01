@@ -13992,3 +13992,8 @@ The human's scanned mug (92 mm body, handle) gets no CAD shape, reproduced with 
 ## Handoff 3732 — 2027-01-01
 
 `in_4232`: a Cross Impression was put in "Your scans" only by Done; by reading, no other fault. It is now put there once its model is made, and updated by Done (`scanviews/start.ts`). **Not reproduced**: if one added with Done is still missing, the cause is elsewhere. Sketch and Impression unchanged. typecheck, check_docs; not seen in a page.
+
+## Handoff 3733 — 2027-01-01
+
+**Lens check run (`in_4233`).** Measurement good from 700 px up, poor at 500; table in `prototypes/scan-fresh/fit/README.md`. Still off by
+default. Next: do models get better with it on long lenses (rendered, needs a go-ahead), and row 10 on the person's scan.
