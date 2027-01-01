@@ -13661,7 +13661,7 @@ Overnight stress run of Image to sketch (`in_4148`): the screen driven in headle
 
 Overnight extraction for the carving and plans catalog, into the owner's new private repo `wyllis-greenway2/cad-catalog` (not this one): 7,308 pictures (kits 4,079, carvings 1,887, mechanisms 858, profiles 484) with `catalog.csv`, `sources.csv`, `KITS.md`, thumbnail sheets in `browse/`, crop lists in `picks/`. No kit is proven buildable; each kit README says what is missing. Open for the owner: the Greenly locomotive scan is a 1934 edition (marked not for product use until checked); the Rooke house sheet is stamped not for reproduction; `Jack` and `Raguenet` not extracted (source unknown); the repo is large (about 1.7 GB of git data). No app code changed; no tests run.
 
-`in_4138`: 50 parts through the app with all six pictures; nothing changed in the app. Mean error on a 200 mm part: 2 pictures 9.7, front,
+`in_4149`: 50 parts through the app with all six pictures; nothing changed in the app. Mean error on a 200 mm part: 2 pictures 9.7, front,
 side and top 8.1, all six 8.2 (the extra three add nothing now). Six with the shape taken from the outlines and depth only as surface detail
 (no sheets, no depth carving, rounding 0): 7.2, better on mugs, pipes and the horse, boxier and ragged-edged on the elephant and dinosaur.
 Opposite pictures share an outline, so six faces give the outlines of three; two diagonal pictures would allow about 5.4 instead of 7.2.
