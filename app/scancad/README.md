@@ -2,7 +2,8 @@
 
 Reads a video scan's cutouts and camera places and writes up to two CAD recipes for the part, one turned and one
 pulled. Plan and later stages: `docs/video_to_cad_plan.md`. **Nothing starts it yet** (the server and Make CAD are
-stages 2 and 3), and **it has not been run**: its check is `prototypes/video-cad/check-cad.py`, for a testing session.
+stages 2 and 3). Its check, `prototypes/video-cad/check-cad.py` (rendered parts only, testing sessions), passed on
+2027-01-01.
 
     python3 app/scancad/cad.py WORK      # WORK: a scan's work/ folder after run.py ended well
 
