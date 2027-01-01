@@ -18351,3 +18351,8 @@ With a screenshot of the scan list and a project holding a lumpy scanned mug.
 To the question whether to run the new automatic line-up on the sphinx pictures.
 
 > Run it on my sphinx
+
+## in_4216 — 2027-01-01 — directive
+To the question whether the cut-out should remove stray pieces under an object by itself.
+
+> Fix the cut-out

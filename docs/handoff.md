@@ -13920,3 +13920,8 @@ cause is in what is filmed (the camera flow changed the same day), not the proce
 groove. Cause of much of the misalignment: the side picture's cut keeps a stray piece of wood under the base (about 6 % of its height);
 cropping it off gives a clean base. Not mended. Fixed: the line-up window sat under the panel, and its lines (and the dashed lines of the small
 pictures) were black because a canvas does not read CSS variables.
+
+## Handoff 3717 — 2027-01-01
+
+`in_4216`: the cut-out now takes off a stray piece under the object (`withoutStub`, `tidy` in `scanviews/start.ts`). Typecheck and file checks only;
+not run on the sphinx or anything else.

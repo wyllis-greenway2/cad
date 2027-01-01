@@ -9,10 +9,10 @@ import { putScan } from "../interaction/scanstep.ts";
 import { packScan, unpackScan, bytesOfDataUrl, newScanId } from "../compiler/scansaved.ts";
 import { keepScan, thumbOf } from "../platform/scan-shelf.ts";
 import { stlBytes } from "../compiler/stl.ts";
-import { objectIn, drawingIn, nearOf, type Shape, type Pixels, type Heights } from "./compiler/cut.ts";
+import { objectIn, drawingIn, flatGround, nearOf, type Shape, type Pixels, type Heights } from "./compiler/cut.ts";
 import type { Job, Made, View } from "./compiler/solid.ts";
 import type { Reply } from "./worker.ts";
-import { WHOLE, LEVEL, linedUp, turnedSize, turnedDepth, within, standOf, placeOn, onStand, type Crop, type Stand, type Lines } from "./compiler/setup.ts";
+import { WHOLE, LEVEL, linedUp, turnedSize, turnedDepth, within, standOf, placeOn, onStand, withoutStub, type Crop, type Stand, type Lines } from "./compiler/setup.ts";
 import { autoLines, type Seen } from "./compiler/autolines.ts";
 import { createLineUp } from "./ui/lineup.ts";
 import { createCropBox } from "./ui/cropbox.ts";
@@ -57,6 +57,7 @@ interface LineEdit { face: Which; points: [number, number][]; push: number; widt
 export interface Knobs { fine: number; boost: number; smooth: number; carved: number }
 interface Held {
   photo: Photo; tolerance: number; shape: Shape | null;
+  /** the shape as it was cut, and what `tidy` last made `shape` from */ whole?: Shape | null; tidied?: [Shape, Shape | null];
   /** how the person set it up: turned (degrees, clockwise), what is kept of it, and the picture as turned */ turn: number; crop: Crop; shown: Photo;
   /** a line drawing: cut by its outline, and no depth is read */ drawing?: boolean;
   /** the depth model's quick reading of the whole picture; undefined: not read yet; null: could not be */ depth?: Depth | null;
@@ -356,7 +357,17 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   /** The object found in a picture again. */
   function cut(h: Held): void {
     const found = h.drawing ? drawingIn(h.shown, h.tolerance) : objectIn(h.shown, h.depth ? turnedDepth(h.depth, h.turn) : null, h.tolerance);
-    h.shape = found && within(found, h.crop, h.shown.w, h.shown.h); delete h.surface;
+    h.shape = h.whole = found && within(found, h.crop, h.shown.w, h.shown.h); delete h.surface; delete h.tidied;
+  }
+  /** On a busy background, what the cut kept under an upright view's object, and another view does not have, is taken off (`withoutStub`). */
+  function tidy(): void {
+    for (const which of ["front", "side", "back", "other"] as const) {
+      const h = held[which], other = held[which === "front" ? "side" : "front"]?.whole ?? null;
+      if (!h?.whole || (h.tidied?.[0] === h.whole && h.tidied[1] === other)) continue;
+      h.tidied = [h.whole, other];
+      const shape = other && !h.drawing && !flatGround(h.shown) ? withoutStub(h.whole, other, h.shown.w, h.shown.h) : h.whole;
+      if (shape !== h.shape) { h.shape = shape; delete h.surface; }
+    }
   }
   /** The picture turned as it is set, and its object found in it. */
   function turn(h: Held): void {
@@ -430,6 +441,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   }
   function show(): void {
     if (!active) return;
+    tidy();
     const slot = (h: Held | null): Slot | null => h && { picture: h.shown.picture, box: h.shape?.box ?? null, mask: h.shape?.mask ?? null, tolerance: h.tolerance };
     const note = words();
     // (no Done while the model is being made: it would add what the window no longer shows)
@@ -503,7 +515,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
 
   function send(mine: number): void {
     const view = (h: Held | null): View | null => (h?.shape ? { mask: h.shape.mask, w: h.shape.box[2], h: h.shape.box[3], relief: surfaceOf(h)?.relief ?? null, near: surfaceOf(h)?.near ?? null, drawn: !!h.drawing } : null);
-    autoLevel();
+    tidy(); autoLevel();
     const ask: Job = { front: view(held.front)!, side: linedUp(view(held.side)!, set.lines), back: view(held.back), other: view(held.other), top: view(held.top), bottom: view(held.bottom), height: set.height, flip: set.flip, round: set.round < 0 ? null : set.round / 100, deep: set.deep, smooth: set.smooth };
     const failed = (why: unknown): void => { console.warn("Views to 3D model:", why); part = null; trouble = "The model could not be made."; busy(false); show(); }; // i18n:ok only logged
     worker?.terminate();
