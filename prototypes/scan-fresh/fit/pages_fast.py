@@ -272,6 +272,9 @@ def main(work, videos):
             if i % 3 == 0:
                 found.append((v, i, np.c_[obj, np.zeros(len(obj))].astype(np.float32), img.astype(np.float32)))
         print(f"video {v}: {sum(f[0] == v for f in found)} frames located")
+        if not any(f[0] == v for f in found):  # say what is wrong, rather than fall over two steps later
+            sys.exit("The sheet's print was not recognised in the film of " + ("the object: the object hides too much of it. Use a smaller object or a larger sheet"
+                     if v else "the bare page: film a printed page in good light, with all of it in view"))
 
     centres = [np.float32([w, h]) * 720 / max(w, h) for w, h in sizes]
     # One phone, one lens: fit it over all videos, each measured from its own picture centre.
