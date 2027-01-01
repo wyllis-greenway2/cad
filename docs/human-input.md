@@ -18476,3 +18476,8 @@ Asking for help sending the comparison's files, which then arrived: the two flat
 Mesh to CAD is to be a generic tool, not mug recognition; it sits under Sculpt; a Mesh to CAD button while meshes are selected, gone once an operation starts.
 
 > I don't want to build mug recognition, I want a generic tool that is robust and versatile to work on a lot of objects. Also the tool should be positioned under sculpt I think. Also we should probably just offer a button Mesh to CAD when meshes are selected but we should probably drop that button when an operation starts to prevent it from getting cluttered.
+
+## in_4239 — 2027-01-01 — directive
+To the offer to try a shared corner for the front and side surfaces and show before and after.
+
+> Try shared corners
