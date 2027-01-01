@@ -51,6 +51,8 @@ Prototype-only: opencv-python-headless (Apache-2.0; its wheel bundles FFmpeg, LG
 
 Prototype-only: opencv-python-headless (Apache-2.0; its wheel bundles FFmpeg, LGPL), onnxruntime (MIT), U-2-Net weights u2net.onnx (Apache-2.0, fetched, not committed), BiRefNet weights (MIT, fetched, not committed), protobuf and grpcio-tools (BSD-3 / Apache-2.0, to read dataset files). Not shipped.
 
+**Used by `app/scancad/`** (`dec_video_to_cad`, 2027-01-01): numpy (BSD-3-Clause and similar) and opencv-python-headless (Apache-2.0; its wheel bundles FFmpeg, LGPL). Run on the computer that processes scans, beside the scanner's own Python; not part of the built app and not given to users. The caution above about what their wheels carry applies before either is ever shipped.
+
 ## OCCT (LGPL-2.1) obligations
 OCCT can be used in closed-source commercial products if we:
 1. Keep its copyright and license notices and show them in the app's Licenses screen.
