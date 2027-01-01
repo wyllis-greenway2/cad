@@ -5,7 +5,7 @@ import { bodyMaterial, worn } from "./content.ts";
 import { creased } from "./crease.ts";
 import { UNIT } from "../../shared/style.ts";
 
-export interface TrialPart { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array; /** worn on the surface in place of the body's colour */ picture: HTMLCanvasElement | null; /** its corners are to be moved (`move`): lit smoothly. Else sharp edges are kept sharp */ moves?: boolean; /** 1 for each corner shown in the selection's colour */ marked?: Uint8Array }
+export interface TrialPart { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array; /** worn on the surface in place of the body's colour */ picture: HTMLCanvasElement | null; /** its corners are to be moved (`move`): lit smoothly. Else sharp edges are kept sharp */ moves?: boolean; /** 1 for each corner shown in the selection's colour */ marked?: Uint8Array; /** stands with the model, which stays in sight */ beside?: boolean }
 
 export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: () => THREE.Object3D[]) {
   const group = new THREE.Group();
@@ -23,7 +23,8 @@ export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: 
         putAway.length = 0;
         return;
       }
-      if (!putAway.length) for (const o of others()) if (o.visible) { o.visible = false; putAway.push(o); }
+      if (part.beside) { for (const o of putAway) o.visible = true; putAway.length = 0; }
+      else if (!putAway.length) for (const o of others()) if (o.visible) { o.visible = false; putAway.push(o); }
       if (shown?.positions === part.positions && shown.picture === part.picture && shown.marked === part.marked) return;
       shown = part;
       drop();
@@ -70,7 +71,7 @@ export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: 
     },
     /** Before each frame: what the app has shown again meanwhile is put out of sight again. */
     hold(): void {
-      if (shown) for (const o of others()) if (o.visible) { o.visible = false; if (!putAway.includes(o)) putAway.push(o); }
+      if (shown && !shown.beside) for (const o of others()) if (o.visible) { o.visible = false; if (!putAway.includes(o)) putAway.push(o); }
     },
     /** The quality has changed: the clear coat follows it, as the model's own material does when it is built again. */
     refresh(): void {

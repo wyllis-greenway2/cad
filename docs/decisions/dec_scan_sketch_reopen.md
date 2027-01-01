@@ -13,9 +13,8 @@ depends_on:
 Selected or pointed at, a sketch a scan made shows the scan's pencil; it opens the scan window as it was left. The project keeps the scan,
 picture included, with the sketch (`sketchScans`).
 
-Choices of the AI, **not asked**: making the sketch again takes the old one out and puts the new one where it was, and hand edits to the old
-one are lost (undo brings them back); if a step is already built on the old sketch, it stays and the new one goes beside it. Sketches made
-before this do not have the pencil.
+Opened again, the sketch stands as it was left; a change of setting asks before replacing it (`dec_scan_live_sketch`). If a step is built on the
+old sketch, it stays and the new one goes beside it. Sketches made before this do not have the pencil.
 
 ## Rationale
 

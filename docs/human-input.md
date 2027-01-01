@@ -17952,7 +17952,61 @@ To what a help request with a project file risks, and the offer to note in the s
 
 > Okay lets put in our design that the feedback data doesn't go through email at all, it is a message that goes directly to our server where only app employees with admin or other dashboard access can read and help and respond. Also lets plan to give customers the ability to mark a file as proprietary which will for now be a boolean that protects it against sharing and getting added automatically in feedback forms and stuff, and in the future it will probably also be used for role based access and maybe even encryption and password protection in order to help users have the best ability to control what is proprietary to them or not.
 
-## in_4138 — 2027-01-01 — directive
+## in_4138 — 2027-01-01 — preference
+To the question whether the scan tool, run again after hand edits to its sketch, should keep them.
+
+> I think it should keep edits but probably ask if you want to override your edits or not.
+
+## in_4139 — 2027-01-01 — directive
+Asks for rules for the automatic cleanup, and whether to measure a recipe.
+
+> Okay, what if the auto step needs to cleanup and edge that is neither a perfect circle or straight edge? Also How can we have rules to know when and how to clean up what in the auto cleanup step? And is it primarily using our sculpt tools or doing its own things? For example I noticed for some reason that the smooth curve tool works best on the cup body, the magic smooth works far better on the handle and the handle joins, It also seems to be best to clean the edges first, then smooth the body, then clean the handle for whatever reason. I am not sure if these are one off things for this particular model only, but regardless I am wondering if we should measure and try to isolate a recipe to when and where and how much to do what operation such that it always cleans up well on any file?
+
+## in_4140 — 2027-01-01 — approval
+To the offer to run that comparison of cleanup methods.
+
+> Run the comparison
+
+## in_4141 — 2026-12-31 — directive
+Deleting a picture: Undo, and ask first when it is on the model; neon leaves the textures half clear.
+
+> okay a few problems, if you delete a picture, then ctrl z doesn't undo the delete, it should probably ask to confirm if the image is on the model already. Also if you set shadows to neon it seems to permanently set the textures to semi transparent?
+
+## in_4142 — 2027-01-01 — directive
+To the offer to build tube fitting for thin parts: test first, on far more than the one mug; asks to brainstorm a stress test.
+
+> wouldn't tube fitting mostly only help with coffee cup handles? Its not a bad idea but lets test first, I am worried that we optimized too much for this one model I can scan. How can we get you a bunch of data to practice on, I don't have a bunch of objects to scan, and also you probably don't have videos of objects being rotated on papers online, so can you help me brainstorm how we can stress test this? Maybe we make a bunch of our own models in a computer render, and rotate and video? Basically make our own video with the known true model to compare with after? we would need to set it up properly to have all kinds of real world noise. Camera lensing of random and different amounts, lighting changes, blur, poor lighting, shadows, shaking, unknown camera position or error, moving papers with bent torn edges sometimes, hard to see marks on the paper, really odd objects or maybe objecst that move like rubber or soft dolls etc. What else can you think of? How can we really stress test it?
+
+## in_4143 — 2026-12-31 — directive
+Try the pin tool and find what keeps the paint from being solid.
+
+> I am not sure exactly if it was the neon that did it, can you try using the tool and see if you can get it to bet stuck non fully color? Or maybe it is always like this when in pin mode? it looks like I just cant set it to full solid color in pin mode.
+
+## in_4144 — 2027-01-01 — directive
+Wants an overnight stress test of the scan with fixes, fuzzy and hairy parts included; asks what is needed and how many parts.
+
+> Okay and what about fuzzy hairy parts? like a doll with hair etc? lets try everything you can think of to really stress test it. I need to go to bed but I want to get you setup so you can test it while I sleep. What do you need from me? I would like you to stress test it and fix it overnight as you find problems with the goal to making the tool versatile, robust, and work well on many different part scans. What do you need from me in order to set you up to do that? and how many parts do you think you should test? 50? 100? more?
+
+## in_4145 — 2027-01-01 — directive
+Next: extract and organize catalog content from the collected material, to run overnight; asks what is needed and whether to record sources.
+
+> Okay so I think it is time to think about extracting what we can from this material in order to make our catalogue, I have to go to bed soon and I want to get you setup to run overnight on your own to accomplish most of this. Help me get you what you need. What do you need from me? I think that for now it would be great if we could focus on extracting things that could be used to either build useful sketches or models. For the models, I have another AI who can take a drawing, imagine a object with shadows that can then be passed through our image to 3d impression tool, That can make many carvings. We have a image to sketch tool that can make profile sketches out of flat mostly ortho drawings, those can be used too. The goal isn't to actually produce the sketches or models now, just to extract and organize the content that we think would be useful for that. Like what do we need to build model train plans and model? or boat model? or make all the parts to fully assemble a clock etc? Which specific drawings and diagrams should we extract? or just all for now? How should we organize it? Also do we need to record copyright public domain information and sources etc? or is not not important since the content itself speaks for itself? What do we need to do to have any documents we may need later? I don't want to slow ourselves down with that unless it is necissary, but I dont want to get into a mess later if it is something we should do now
+
+## in_4146 — 2027-01-01 — approval
+Approves the overnight catalog plan and a repository named cad-catalog; asks how to organize the content and in what format.
+
+> okay sounds good, use cad-catalog , also what about organization? how should we organize all this content we extract and what format should we extract it in?
+
+## in_4147 — 2026-12-31 — directive
+Yes to: “Should the slider at full always show it solid, even while a point is waiting or the eye is on?”
+
+> yes
+
+## in_4148 — 2027-01-01 — directive
+
+> Okay I need to go to bed, what can you do to stress test this scanning tool to make sure it works properly?
+
+## in_4149 — 2027-01-01 — directive
 To the offer to ask for a top picture in setup.
 
 > We already ask for top picture but don't require it, we actually allow up to 6 pictures from the surfaces of a cube, do you want to practice if you had more angles what you could do to make it better?

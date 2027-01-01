@@ -14,8 +14,8 @@ export interface ScanRepeat { copies: { box: ScanBox; used: boolean }[]; combine
 export type ScanBox = [number, number, number, number];
 /** A found pattern as the screen lists it: how much of the picture bears it out, and whether it is used. */
 export interface PatternSeen { kind: "repeat" | "mirror" | "turn"; axis: string; order: number; share: number; on: boolean }
-export interface ScanSays { /** a picture given */ take(file: File): void; as(what: ScanAs): void; cleanup(level: number): void; /** take the camera's slant out, or leave it */ tilt(on: boolean): void; /** the sheet of paper under the part, or none */ sheet(size: "a4" | "letter" | null): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void; /** look for what repeats and mirrors */ find(): void; pattern(i: number, on: boolean): void; perfect(value: number): void; strict(value: number): void; /** the picture as it is to stand in the world, with the size typed; null: nothing stands */ world(picture: HTMLCanvasElement | null, typed: string): void; /** the picture's pixel under a place on the page, also beyond its edges; null: the view is edge on */ spot(x: number, y: number): [number, number] | null; /** the press is on the world view itself */ inView(target: EventTarget | null): boolean }
-export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null; /** null: not looked for */ patterns: PatternSeen[] | null; perfect: number; strict: number; /** null: no slant was found; else whether it is taken out */ tilt: boolean | null; sheet: "a4" | "letter" | null; /** the length measured against the sheet, as typed; null: none */ measured: string | null }
+export interface ScanSays { /** a picture given */ take(file: File): void; as(what: ScanAs): void; cleanup(level: number): void; /** take the camera's slant out, or leave it */ tilt(on: boolean): void; /** the sheet of paper under the part, or none */ sheet(size: "a4" | "letter" | null): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; /** the typed length changed */ sized(width: string): void; /** Done: the sketch stays */ make(width: string): void; /** Cancel: as before the window */ close(): void; /** the question about hand edits answered */ keep(): void; replace(): void; /** look for what repeats and mirrors */ find(): void; pattern(i: number, on: boolean): void; perfect(value: number): void; strict(value: number): void; /** the picture as it is to stand in the world, with the size typed; null: nothing stands */ world(picture: HTMLCanvasElement | null, typed: string): void; /** the picture's pixel under a place on the page, also beyond its edges; null: the view is edge on */ spot(x: number, y: number): [number, number] | null; /** the press is on the world view itself */ inView(target: EventTarget | null): boolean }
+export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null; /** null: not looked for */ patterns: PatternSeen[] | null; perfect: number; strict: number; /** null: no slant was found; else whether it is taken out */ tilt: boolean | null; sheet: "a4" | "letter" | null; /** the length measured against the sheet, as typed; null: none */ measured: string | null; /** the lines are a real sketch over the picture: not drawn on it */ sketched: boolean; /** a change waits: the sketch was edited by hand */ asks: boolean }
 
 export function createScanPanel(host: HTMLElement, steps: readonly string[], say: ScanSays) {
   const card = panelShell(host, "scan", () => say.close(), undefined, "left");
@@ -151,24 +151,28 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     const picked = box; corner = null; boxing = false; box = null;
     if (picked && picked[2] >= 16 && picked[3] >= 16 && e.type === "pointerup") say.area(picked); else if (shownNow) show(shownNow);
   };
+  // a sketch edited by hand is not replaced unasked (`dec_scan_live_sketch`)
+  const question = noteBox("info"), answers = document.createElement("div");
+  answers.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.loose}`;
+  answers.append(textButton("Keep my edits", { click: () => say.keep() }), textButton("Replace with new trace", { click: () => say.replace() }));
+  // in line art the eraser is taken up with a button: otherwise a drag on the picture is the sketch's
+  let eraser = false;
+  const erase = textButton("Erase", { click: () => { eraser = !eraser; if (shownNow) show(shownNow); } });
   const pointers: [string, (e: PointerEvent) => void][] = [["pointerdown", onDown], ["pointermove", onMove], ["pointerup", onUp], ["pointercancel", onUp]];
-  const width = numberInput({ onInput: () => { if (shownNow) say.world(shownNow.picture ? view : null, width.value); }, onEnter: () => say.make(width.value), onEscape: () => say.close() });
+  const width = numberInput({ onInput: () => say.sized(width.value), onEnter: () => width.blur(), onEscape: () => width.blur() });
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
   const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
-  const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Make sketch", click: () => say.make(width.value) });
-  card.append(panelTitle(t("Scan to Sketch")), note, upload.el, kindRow.el, paperRow.el, areaPick, areaAll, dialRow.el, slant, find, list, none, perfect.el, strict.el, detailRow.el, darkRow.el, pair, unerase, widthRow.el, buttons);
+  const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Done", click: () => say.make(width.value) });
+  card.append(panelTitle(t("Scan to Sketch")), note, question, answers, upload.el, kindRow.el, paperRow.el, areaPick, areaAll, dialRow.el, slant, find, list, none, perfect.el, strict.el, detailRow.el, darkRow.el, pair, erase, unerase, widthRow.el, buttons);
 
-  // while the screen is open its keys and pointers are its own: nothing reaches the model
-  const onKey = (e: KeyboardEvent): void => {
-    e.stopPropagation();
-    if (e.type === "keydown" && e.key === "Escape") { e.preventDefault(); say.close(); }
-    // (Enter is answered here: a key stopped at the window never reaches the box)
-    else if (e.type === "keydown" && e.key === "Enter" && !e.repeat && !(e.target instanceof HTMLButtonElement) && widthRow.el.style.display !== "none") { e.preventDefault(); say.make(width.value); }
-  };
+  // keys typed in the window stay in it; the rest are the sketch's. Only Done and Cancel end the scan: a key never does
+  const onKey = (e: KeyboardEvent): void => { if (e.target instanceof Node && card.contains(e.target)) e.stopPropagation(); };
   function show(v: ScanShown): void {
     shownNow = v;
     if (!painting) dabs = [];
     setNote(note, v.note);
+    setNote(question, v.asks ? t("You edited this sketch. Replace it with the new trace?") : null);
+    answers.style.display = v.asks ? "flex" : "none";
     upload.set(!!v.picture);
     const art = v.as !== "part", filled = v.as === "filled", ready = !!v.picture && v.lines.length > 0;
     kind.value = v.as;
@@ -203,7 +207,9 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     unerase.style.display = art && !repeat && v.erased ? "block" : "none";
     widthRow.el.style.display = ready ? "block" : "none";
     widthRow.label.textContent = art ? t("Width") : t("Longest length"); // (a part's trace is turned, line art is not)
-    erasing = art && !repeat && ready;
+    erase.style.display = art && !repeat && ready ? "block" : "none";
+    erase.textContent = t(eraser ? "Stop erasing" : "Erase");
+    erasing = eraser && art && !repeat && ready;
     draw(v);
   }
   function draw(v: ScanShown): void {
@@ -214,13 +220,13 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     view.height = v.picture.height;
     const g = view.getContext("2d")!;
     g.fillStyle = "#fff"; g.fillRect(0, 0, view.width, view.height);
-    g.globalAlpha = art ? 0.25 : 1; // (line art is judged by its own lines: the picture stays faint behind)
+    g.globalAlpha = art ? 0.25 : v.sketched ? 0.45 : 1; // (line art is judged by its own lines, and a real sketch's thin lines must show over it: the picture stays faint behind)
     g.drawImage(v.picture, 0, 0);
     g.globalAlpha = 1;
     g.lineJoin = "round";
     const wide = art ? Math.max(1, v.picture.width / 700) : Math.max(2, v.picture.width / 350);
     const paintColour = (colour: string): string => (colour.startsWith("var(") ? getComputedStyle(card).getPropertyValue(colour.slice(4, -1)) : colour);
-    for (const [colour, extra] of [[C.paper, 2], [C.teal, 0]] as const) {
+    for (const [colour, extra] of v.sketched ? [] : [[C.paper, 2], [C.teal, 0]] as const) {
       g.strokeStyle = paintColour(colour);
       g.lineWidth = wide + (art ? extra / 2 : extra);
       for (const line of v.lines) { g.beginPath(); line.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); }
@@ -248,7 +254,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
       measured = null;
       detail.value = String(detailValue);
       dark.value = String(darkValue);
-      boxing = false; corner = null; box = null;
+      boxing = false; corner = null; box = null; eraser = false;
       dial.value = String(level);
       dialRow.hint.textContent = t(steps[level]!);
       width.value = widthText;

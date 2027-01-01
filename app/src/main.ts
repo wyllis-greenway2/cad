@@ -96,7 +96,7 @@ import { createTiming } from "./interaction/timing.ts";
 import { buildStats } from "./ui/view/content.ts";
 import type { AppState } from "./interaction/controller.ts";
 import { fillBooleanBoxes } from "./interaction/control/select.ts";
-import { pasteBodiesPlan, armTextTool, doApply, cutGone } from "./interaction/control/modal.ts";
+import { pasteBodiesPlan, armTextTool, doApply, cutGone, doSketchEdit } from "./interaction/control/modal.ts";
 import { frozenCopy, frozenRepeat, independentOfLast, whyNoIndependent } from "./interaction/frozencopy.ts";
 import { projector, position, basis, frame as frameCamera, standardView } from "./interaction/camera.ts";
 import { candidatesAt, visibleFrom } from "./interaction/picking.ts";
@@ -1015,9 +1015,22 @@ const scan2d = createScan2d({
     state = { ...state, anim: { from: state.cam, to, t0: performance.now() }, mixT0: null, orthoDebt: 0 };
     dirty = true;
   },
-  onWall: (x, y, at) => {
-    const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top), k = (at - o[1]) / d[1];
-    return Number.isFinite(k) && k > 0 ? [o[0] + k * d[0], o[2] + k * d[2]] : null;
+  eye: () => { const cam = state.cam; return () => { state = { ...state, cam }; dirty = true; }; },
+  onPlane: (x, y, at, u, v) => {
+    const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top);
+    const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], dot = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+    const k = (dot(n, at) - dot(n, o)) / dot(n, d);
+    if (!(Number.isFinite(k) && k > 0)) return null;
+    const p = [o[0] + k * d[0] - at[0], o[1] + k * d[1] - at[1], o[2] + k * d[2] - at[2]];
+    return [dot(p, u), dot(p, v)];
+  },
+  sketch: (id, from) => {
+    if (!id) state = { ...state, sketchOn: null, tool: null };
+    else {
+      if (state.sketchOn?.edit?.id !== id) state = doSketchEdit({ ...state, sketchOn: null, tool: null }, id, performance.now());
+      if (state.sketchOn) state = { ...state, sketchOn: { ...state.sketchOn, from } };
+    }
+    dirty = true;
   },
   inView: (el) => el instanceof HTMLCanvasElement && host.contains(el),
 });
@@ -4025,11 +4038,9 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
   if (scanStart.active) { if (i.type === "escape") scanStart.close(); return; } // (the start page of the scans covers the model: nothing under it is picked or changed)
-  if (scan2d.active) { // (while the sketch scan is up, looking goes on and nothing of the model is picked or changed, `dec_scan_world`)
-    if (i.type === "escape" && !menu.open && !ring.open) return scan2d.close();
+  if (scan2d.active) { // (the scan's sketch is open and drawn in as any other, `dec_scan_live_sketch`; Esc with nothing to let go does not leave it)
+    if (i.type === "escape" && !menu.open && !ring.open && !state.tool && !state.op && !selection(state.session).length) return;
     if ((i.type === "fit" || i.type === "fitAll" || i.type === "resetView") && scan2d.box()) return scan2d.frame();
-    if (i.type === "undo" || i.type === "redo") return;
-    if (!looking(i)) return;
   }
   if (scan3d.active) { // (the model is out of sight while Scan 3's panel is up: looking goes on, nothing is picked or changed, `dec_scan3d`)
     if (i.type === "escape" && !menu.open && !ring.open) return scan3d.cancel();

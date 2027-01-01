@@ -13635,6 +13635,32 @@ password; usage statistics are on by default. Asked the human whether to untick 
 
 ## Handoff 3664 — 2027-01-01
 
+`in_4138` with `in_4134`: Image to sketch now makes the real sketch live over its picture, open to draw in; hand edits are kept and replacing them is asked (`dec_scan_live_sketch`). Typecheck, check_i18n, check_words, check_docs only: **none of it has been run**, nor looked at in a browser. Start there: the sketch opening and the view, drawing over the picture, the picture lying under the lines (tilted and sheet photos), the question after an edit, Done, Cancel, reopening.
+
+## Handoff 3665 — 2027-01-01
+
+`in_4139`, `in_4140`: compared the automatic scan cleanup with the Sculpt brushes (`prototypes/cleanup-recipe/README.md`, results there). The automatic cleanup is far ahead overall; it does not get the mug's handle closer than the raw scan, which Magic smooth alone does. Proposed, not built, not answered: fit thin parts as tubes inside the automatic cleanup. No product code changed; no tests run.
+
+## Handoff 3666 — 2026-12-31
+
+`in_4141`: delete asks when the picture was applied or has pins; Undo gives it back while nothing was painted since (`binned`). **The neon report is not fixed:** reading the code, the neon button changes no opacity; not reproduced (no browser run asked for). **Not run: typecheck and read checks only.**
+
+## Handoff 3667 — 2026-12-31
+
+`in_4143`: run in headless Chromium on the owner’s project with a red picture. At full opacity the pin preview is solid (green and blue 0); neon on then off leaves it as it was. It is faded, whatever the slider says, while the eye button is on and while a point on the picture waits for its spot on the model (asked for earlier); a new picture starts at half. No code changed; offered: full opacity in the slider always shows solid.
+
+## Handoff 3668 — 2026-12-31
+
+`in_4147`: full opacity while pinning shows solid (`fadeNow`). Not run: typecheck and read checks only.
+
+## Handoff 3669 — 2027-01-01
+
+Overnight stress run of Image to sketch (`in_4148`): the screen driven in headless Chromium (desktop and emulated Pixel 7, not a real phone) through draw, keep or replace, Done, Cancel, a second scan, reopening, every scan type, bad files, then 376 pictures through the tracer before and after the day's changes. Fixed: the old picture coming back on the next scan and making a duplicate; Cancel leaving the view on nothing; a stale sketch and a stale "could not be made" note; the picture standing over other work; the view not following a changed length; Replace renaming the sketch; very narrow slots collapsing to a line (no face). The tracer is no worse than yesterday's on any picture score. Open ones are in the roadmap. No unit tests cover the scan; the full suite was started by mistake and stopped before it finished.
+
+## Handoff 3670 — 2027-01-01
+
+Overnight extraction for the carving and plans catalog, into the owner's new private repo `wyllis-greenway2/cad-catalog` (not this one): 7,308 pictures (kits 4,079, carvings 1,887, mechanisms 858, profiles 484) with `catalog.csv`, `sources.csv`, `KITS.md`, thumbnail sheets in `browse/`, crop lists in `picks/`. No kit is proven buildable; each kit README says what is missing. Open for the owner: the Greenly locomotive scan is a 1934 edition (marked not for product use until checked); the Rooke house sheet is stamped not for reproduction; `Jack` and `Raguenet` not extracted (source unknown); the repo is large (about 1.7 GB of git data). No app code changed; no tests run.
+
 `in_4138`: 50 parts through the app with all six pictures; nothing changed in the app. Mean error on a 200 mm part: 2 pictures 9.7, front,
 side and top 8.1, all six 8.2 (the extra three add nothing now). Six with the shape taken from the outlines and depth only as surface detail
 (no sheets, no depth carving, rounding 0): 7.2, better on mugs, pipes and the horse, boxier and ragged-edged on the elephant and dinosaur.
