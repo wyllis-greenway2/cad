@@ -131,6 +131,7 @@ import { dot } from "./math/vec.ts";
 import { placeText, flatten } from "./interaction/engine.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScan2d } from "./scan2d/start.ts";
+import { createCatalog } from "./catalog/start.ts";
 import { createScan3d } from "./scan3d/start.ts";
 import { createScanVideo } from "./scanvideo/start.ts";
 import { createScanViews } from "./scanviews/start.ts";
@@ -640,7 +641,7 @@ function closeMenus(): void {
 /** A row of the ⋯ list chosen (and a key that is such a row's, `in_2705`). */
 function menuPick(id: string): void {
   // (Export, Settings, a project: a tool that covers the model is put down first; the rows that only open another list leave it)
-  if (inHand()?.covers && !["fullscreen", "import", "projects", "fabricate", "scan", "mouldings"].includes(id) && !putDown()) return;
+  if (inHand()?.covers && !["fullscreen", "import", "projects", "fabricate", "scan", "mouldings", "catalogue"].includes(id) && !putDown()) return;
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
   if (scanVideo.active && !["fullscreen", "settingspage", "settings", "scan", "scan:fresh"].includes(id)) scanVideo.close(); // (the same for the video scan)
@@ -648,6 +649,7 @@ function menuPick(id: string): void {
   if (scan2d.active && !["fullscreen", "settingspage", "settings", "scan", "scan:part"].includes(id)) scan2d.close();
   if (scan3d.active && !["fullscreen", "settingspage", "settings", "scan", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
   if (scanViews.active && !["fullscreen", "settingspage", "settings", "scan", "scan:views"].includes(id)) scanViews.close();
+  if (catalogue.active && !["fullscreen", "settingspage", "settings"].includes(id)) catalogue.close();
   if (id === "fullscreen") { toggleFullscreen(); return; }
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
@@ -663,6 +665,7 @@ function menuPick(id: string): void {
   else if (id === "scan:fresh") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanVideo.open(); } } // (`dec_scan_fresh_link`)
   else if (id === "scan") { closeMenus(); scanStart.open(videoScan(), document.documentElement.style.colorScheme === "dark"); void listScans().then((scans) => scanStart.shelf(scans)); } // (the full screen of the scans, `dec_scan_menu`)
   else if (id === "mouldings") { closeMenus(); showMouldings(false); } // (`dec_moulding_catalog`)
+  else if (id === "catalogue") { closeMenus(); catalogue.open(); } // (`dec_picture_catalogue`)
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
   else if (id === "browse") void importDialogFlow();
@@ -680,6 +683,10 @@ function menuPick(id: string): void {
   else dispatch({ type: "runAction", id });
 }
 const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runAction", id: `say:${why}` }), rowIcon, () => closeMenus());
+// The picture catalogue, all of it in `catalog/`
+const catalogue = createCatalog({
+  use: (file, what) => { menuPick(what === "sketch" ? "scan:part" : "scan:three"); const tool = what === "sketch" ? scan2d : scan3d; if (tool.active) tool.drop(file); },
+});
 const scanStart = createScanStart(document.body, { pick: (id) => menuPick(id), again: (scan) => { if (state.exploded !== null) return say(EXPLODED_SAYS); scan2d.close(); scan3d.close(); scanViews.close(); dispatch({ type: "escape" }); void (scan.method === "sketch" ? scan2d : scan.method === "views" ? scanViews : scan3d).again(scan.scan); }, remove: (id) => void dropScan(id), blocked: (why) => dispatch({ type: "runAction", id: `say:${why}` }) });
 
 /** The ring's items as rows of the ⋯ list: each category's items under it, one group each. */
@@ -3699,12 +3706,13 @@ dropHint.style.cssText = `position:fixed;inset:10px;border:${lineOf(C.teal, "hea
 document.body.appendChild(dropHint);
 let dropTimer: ReturnType<typeof setTimeout> | undefined;
 const hideDrop = () => { dropHint.style.display = "none"; clearTimeout(dropTimer); };
-window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; dropHint.textContent = scan2d.active || scan3d.active || scanViews.active ? "Drag and drop a picture here" : "Drop the file here to import it"; dropHint.style.display = "flex"; clearTimeout(dropTimer); dropTimer = setTimeout(hideDrop, 400); } }); // (dragover repeats while the file is held; a pause of it means it left)
+window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; dropHint.textContent = catalogue.active || scan2d.active || scan3d.active || scanViews.active ? "Drag and drop a picture here" : "Drop the file here to import it"; dropHint.style.display = "flex"; clearTimeout(dropTimer); dropTimer = setTimeout(hideDrop, 400); } }); // (dragover repeats while the file is held; a pause of it means it left)
 window.addEventListener("drop", (e) => {
   hideDrop();
   const files = Array.from(e.dataTransfer?.files ?? []);
   if (!files.length) return;
   e.preventDefault();
+  if (catalogue.active) return catalogue.drop(files[0]!);
   if (scan2d.active) return scan2d.drop(files[0]!);
   if (scan3d.active) return scan3d.drop(files[0]!);
   if (scanViews.active) return scanViews.drop(files[0]!);

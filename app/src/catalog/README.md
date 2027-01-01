@@ -1,0 +1,12 @@
+# The picture catalogue
+
+**⋯ → Catalogue** (`dec_picture_catalogue`): pictures to scan from, and **Add to catalogue**: choose a picture, drag four corners round it,
+turn it, make the paper white, name it. A catalogue picture is given to Image to sketch or Impression. Pictures are kept in this browser only.
+The folders inside are the app's layers (`tools/check_layers.py`); only `main.ts` may import from here.
+
+Each item keeps the file as given and its recipe (`shared/item.ts`), so a better cleaning step can be run on it again.
+
+## Taking it out
+
+Delete this folder; in `main.ts` the `createCatalog` lines, the `catalogue` row branch and drop lines; the row in `interaction/appmenu.ts`;
+`"catalog"` in `tools/check_layers.py`. Keep `compiler/straighten.ts` (Impression uses it).

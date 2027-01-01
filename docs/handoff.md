@@ -13903,3 +13903,7 @@ set the lines automatically; not built. Not known whether the human used the lin
 `in_4212`: built automatic line-up (`scanviews/compiler/autolines.ts`, called from `start.ts`). Typecheck and file checks only; the TypeScript
 itself has not been run. The numbers in `dec_scan_views` are the Python prototype's. It is a modest fix. `check_layers.py` reports
 `shared/memory.ts` using `navigator` (not from this work).
+
+## Handoff 3714 — 2027-01-01
+
+Built the Catalogue with Add to catalogue (`dec_picture_catalogue`, `in_4213`, `app/src/catalog/`); the four-corner straightening moved to `app/src/compiler/straighten.ts`. Typecheck, `check_i18n`, `check_words` clean; `check_layers` reports only the pinned `shared/memory.ts`. **Not tried in a browser; no tests run.** The catalog repository now has a `CLAUDE.md` for bulk extraction. To do: admin gate at launch; translations of the new texts are the AI's, unread.

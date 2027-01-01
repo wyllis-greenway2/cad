@@ -18336,3 +18336,8 @@ After trying the video scan's camera screens on the phone.
 To the question whether the app should set the line-up lines itself by matching level edges.
 
 > Auto line-up
+
+## in_4213 — 2027-01-01 — directive
+Answering the AI's proposal of a processing pipeline for catalog sources.
+
+> Okay for now lets just make an Add to Catalogue step in the catalogue in the app, and we can gate to admins when we launch later. Also how much of this can be done programatically in this processing tool verses how much of it relies on you ? because if it relies on you then we probably cant have this full flow pathway, instead it would make more sense for it to just be an instruction set or Claude.md file that you follow so you dont need to relearn all the steps and prefferences each time we find new catalog content?
