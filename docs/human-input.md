@@ -18011,3 +18011,13 @@ Asks for a tool that turns any mesh into a real CAD part at the level it can rea
 To the AI's six defaults for the overnight work: it may run its own new code in Node, the existing Repair mesh tests and targeted page checks of the new tool only (no full suites); provisional decision entries, the engine in a folder of its own in `app/` with one ring item next to Repair mesh, approved or rejected in the morning; `scanvideo/`, `scanserver.ts` and `prototypes/scan-fresh` read only, pushes to its own branch only; no app dependency if avoidable, else MIT, Apache or BSD recorded in `docs/licenses.md`; made parts with noise and rendered videos where no real scans are given; order: mesh to CAD, then perfecting, then video.
 
 > Go with defaults
+
+## in_4150 — 2027-01-01 — question
+After seeing pictures of the tested parts: whether the video to CAD design is specified well enough for a Sonnet session to build it; they want to save Fable credits.
+
+> okay is the video to cad design fully specced out so I could have a sonnet claude build it? or would you need to build it? I am trying to save Fable credits
+
+## in_4151 — 2027-01-01 — directive
+To the AI's offer to write the build plan for video to CAD in this session so that another session can build it.
+
+> yes write the spec
