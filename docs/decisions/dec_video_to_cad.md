@@ -3,7 +3,7 @@ id: dec_video_to_cad
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_4153, in_4177, in_4180, in_4195, in_4200
+human_input: in_4153, in_4177, in_4180, in_4195, in_4202
 date: 2027-01-01
 depends_on:
   - dec_mesh_to_cad: its recipes are shown as rows of Make CAD and built by Make CAD's own code; a change to the recipe or the panel changes this
@@ -12,7 +12,7 @@ alternative_to:
 ---
 # Video to CAD: recipes read from the video's outlines, offered as rows of Make CAD
 
-**Stages 2 and 3 built (`in_4200`), not run: the server starts the program and Make CAD shows its rows.** **Stage 1 built (`in_4195`), check A passed: `app/scancad/`, the program alone; nothing starts it yet.** The build plan is `docs/video_to_cad_plan.md`; this entry holds what is decided.
+**Stages 2 and 3 built (`in_4202`), not run: the server starts the program and Make CAD shows its rows.** **Stage 1 built (`in_4195`), check A passed: `app/scancad/`, the program alone; nothing starts it yet.** The build plan is `docs/video_to_cad_plan.md`; this entry holds what is decided.
 
 After a video scan's mesh is made, a second program reads the same cutouts and camera places and writes up to two
 recipes for the part, one turned and one pulled. Make CAD shows them as "From the video" rows beside the rows read

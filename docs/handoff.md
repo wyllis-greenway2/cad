@@ -13858,4 +13858,12 @@ The rescoring after the polygon change (evenness check included) is done: on 432
 
 ## Handoff 3703 — 2027-01-01
 
-`in_4200`: video to CAD stages 2 and 3 built. `scanserver.ts` runs `app/scancad/cad.py` after a good scan (one at a time, stopped for a new scan) and answers `/__scan/cad`; the import step keeps `params.videoScan`; Make CAD shows "From the video" rows (`meshcad/compiler/video.ts`), three new texts in 21 languages. The scanner's two active sessions were told first. Differences from the plan: `videoScan` instead of `scan` (that name gives a step the scan tools' pencil); the frame is squared up before it is checked; the note "ends-flat" of the program is not shown (the app's sentence for it means something else); the rows that do not fit stand before "Stays a mesh", not after the mesh's other rows. **Not run:** typecheck, check_docs, check_i18n, check_words pass (check_layers: the one pinned problem); checks B and C are written and never run; the server was not started. Next: a testing session for B and C, then a real video on the phone.
+`in_4200`: a `backdrop` colour in `app/src/shared/style.ts` (light: pale, as before; dark: Settings' background) on the drawing stage and the video scan's two full pages; the scan start page takes `C.page`. Left alone: the picture painter's own near-black veil (`paint/ui/picture.ts`, `#111e`, the same in both themes), windows and cards that float over the view, and the drawing's white sheet. typecheck and check_docs run; not seen in a page.
+
+## Handoff 3704 — 2027-01-01
+
+Catalog (`in_4201`), in `cad-catalog`: exactly mirrored versions are now made only where marked after an eye check; weaves and overlaps get none. No app code changed; no tests run.
+
+## Handoff 3705 — 2027-01-01
+
+`in_4202`: video to CAD stages 2 and 3 built. `scanserver.ts` runs `app/scancad/cad.py` after a good scan (one at a time, stopped for a new scan) and answers `/__scan/cad`; the import step keeps `params.videoScan`; Make CAD shows "From the video" rows (`meshcad/compiler/video.ts`), three new texts in 21 languages. The scanner's two active sessions were told first. Differences from the plan: `videoScan` instead of `scan` (that name gives a step the scan tools' pencil); the frame is squared up before it is checked; the note "ends-flat" of the program is not shown (the app's sentence for it means something else); the rows that do not fit stand before "Stays a mesh", not after the mesh's other rows. **Not run:** typecheck, check_docs, check_i18n, check_words pass (check_layers: the one pinned problem); checks B and C are written and never run; the server was not started. Next: a testing session for B and C, then a real video on the phone.

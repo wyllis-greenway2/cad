@@ -78,7 +78,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   panel.append(panelTitle(t("Video to 3D model")), column);
 
   // the camera, where a drawing's sheet would be: the page's own buttons and windows stay over it
-  const cam = make("div", `position:fixed;inset:0;display:none;background:${C.pale};z-index:${LAYER.drawings};touch-action:none;user-select:none;-webkit-user-select:none`);
+  const cam = make("div", `position:fixed;inset:0;display:none;background:${C.backdrop};z-index:${LAYER.drawings};touch-action:none;user-select:none;-webkit-user-select:none`);
   const video = make("video", "position:absolute;inset:0;width:100%;height:100%;object-fit:contain");
   video.playsInline = true; video.muted = true;
   const centred = (layer: string, extra: string): HTMLDivElement => make("div", `position:fixed;left:50%;transform:translateX(-50%);display:none;box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);z-index:${layer};font:${fontOf("page")};color:${C.ink};${extra}`);
@@ -107,7 +107,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   cam.append(video, outline, helper, dome);
 
   // the pages before the camera lie where the camera's picture will
-  const book = make("div", `position:fixed;inset:0;display:none;overflow-y:auto;box-sizing:border-box;padding:${under}px ${SPACE.loose} calc(var(--bar-h, 0px) + 96px);background:${C.pale};z-index:${LAYER.drawings};font:${fontOf("page")};color:${C.ink};touch-action:pan-y`);
+  const book = make("div", `position:fixed;inset:0;display:none;overflow-y:auto;box-sizing:border-box;padding:${under}px ${SPACE.loose} calc(var(--bar-h, 0px) + 96px);background:${C.backdrop};z-index:${LAYER.drawings};font:${fontOf("page")};color:${C.ink};touch-action:pan-y`);
 
   // in this view the History icon's place is Back and the XYZ button's is "?"; the buttons that look along an axis are put away
   const look = make("style");
