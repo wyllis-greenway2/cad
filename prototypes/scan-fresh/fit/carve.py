@@ -17,7 +17,7 @@ import export
 import fit
 
 VOXEL = 1.5  # mm on the mat as drawn
-ALLOWED = 0.003  # share of cutout area that trimming the top may lose
+ALLOWED = float(os.environ.get("ALLOWED", 0.003))  # share of cutout area that trimming the top may lose
 # Cutouts often miss a part that only peeks out from behind the object. So a view has no say on a point that lies
 # behind the object's middle (by BEHIND of its width) and just outside the outline (within REACH of its width).
 BEHIND = float(os.environ.get("BEHIND", 0.15))
