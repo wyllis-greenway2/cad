@@ -13652,3 +13652,7 @@ password; usage statistics are on by default. Asked the human whether to untick 
 ## Handoff 3668 — 2026-12-31
 
 `in_4147`: full opacity while pinning shows solid (`fadeNow`). Not run: typecheck and read checks only.
+
+## Handoff 3669 — 2027-01-01
+
+`in_4148` to `in_4150`: overnight research on depth for the video scan, all in `prototypes/scan-depth/` (its `README.md` has the numbers, `BENCH.md` the test bench). Ten shapes with exact truth are ray traced as phone videos and scored for volume overlap and hollows. On perfect outlines and imitated page cameras: matching between frames takes a textured hollow cup from 0.24 to 0.90 overlap and fails on plain surfaces; the app's depth model finds plain hollows (0.23 to 0.56) but not their depth; own shadows safely dig about 40%; shading gave no relief; camera positions from features were closer than the imitated page finder with the page in view. **Not run:** real cutouts, the real page finder, any real video with truth; no app code changed; no tests run (prototype scripts only). The owner's mug scan is kept out of the repo (personal page in view).
