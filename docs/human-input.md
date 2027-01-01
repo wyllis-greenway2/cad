@@ -18001,3 +18001,7 @@ Approves the overnight catalog plan and a repository named cad-catalog; asks how
 Yes to: “Should the slider at full always show it solid, even while a point is waiting or the eye is on?”
 
 > yes
+
+## in_4148 — 2027-01-01 — directive
+
+> Okay I need to go to bed, what can you do to stress test this scanning tool to make sure it works properly?

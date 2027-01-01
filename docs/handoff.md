@@ -13652,3 +13652,7 @@ password; usage statistics are on by default. Asked the human whether to untick 
 ## Handoff 3668 — 2026-12-31
 
 `in_4147`: full opacity while pinning shows solid (`fadeNow`). Not run: typecheck and read checks only.
+
+## Handoff 3669 — 2027-01-01
+
+Overnight stress run of Image to sketch (`in_4148`): the screen driven in headless Chromium (desktop and emulated Pixel 7, not a real phone) through draw, keep or replace, Done, Cancel, a second scan, reopening, every scan type, bad files, then 376 pictures through the tracer before and after the day's changes. Fixed: the old picture coming back on the next scan and making a duplicate; Cancel leaving the view on nothing; a stale sketch and a stale "could not be made" note; the picture standing over other work; the view not following a changed length; Replace renaming the sketch; very narrow slots collapsing to a line (no face). The tracer is no worse than yesterday's on any picture score. Open ones are in the roadmap. No unit tests cover the scan; the full suite was started by mistake and stopped before it finished.

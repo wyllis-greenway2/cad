@@ -122,9 +122,21 @@ function cut(q, walls, sigma) {
   return { cuts, kinds };
 }
 
+/** The four points of a loop nearest the corners of the box along its long way. */
+function slotCorners(p) {
+  const n = p.length, cx = p.reduce((s, q) => s + q[0], 0) / n, cy = p.reduce((s, q) => s + q[1], 0) / n;
+  let xx = 0, xy = 0, yy = 0;
+  for (const q of p) { xx += (q[0] - cx) ** 2; xy += (q[0] - cx) * (q[1] - cy); yy += (q[1] - cy) ** 2; }
+  const t = Math.atan2(2 * xy, xx - yy) / 2, c = Math.cos(t), s = Math.sin(t);
+  const at = p.map((q) => [(q[0] - cx) * c + (q[1] - cy) * s, (q[1] - cy) * c - (q[0] - cx) * s]);
+  const along = Math.max(...at.map((q) => Math.abs(q[0]))) || 1, across = Math.max(...at.map((q) => Math.abs(q[1]))) || 1;
+  return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => at.reduce((best, q, i) => (a * q[0] / along + b * q[1] / across > a * at[best][0] / along + b * at[best][1] / across ? i : best), 0));
+}
+
 /** A closed loop as lines and arcs within about `tol`: the pieces, and where each begins. */
 export function segment(p, tol) {
-  const n = p.length, sharp = corners(p);
+  const n = p.length;
+  let sharp = corners(p);
   let start = sharp[0];
   if (start === undefined) { // no corner: begin where the edge turns most
     let most = -1;
@@ -143,6 +155,11 @@ export function segment(p, tol) {
   let { cuts, kinds } = run(start, sharp);
   // once more from a real break, so no piece is split just because the first pass had to start somewhere
   if (!sharp.length && cuts.length > 1) ({ cuts, kinds } = run(cuts[cuts.length >> 1], sharp));
+  // Two lines there and back hold no area: a narrow slot read as one line. Its two ends are told to the cutter as corners.
+  if (cuts.length < 3 && kinds.every((kind) => kind === "line")) {
+    sharp = [...new Set([...sharp, ...slotCorners(p)])].sort((a, b) => a - b);
+    if (sharp.length) ({ cuts, kinds } = run(sharp[0], sharp));
+  }
   const isSharp = new Set(sharp);
   const span = (a, b) => (b - a + n) % n || n;
   // the points that speak for a piece: all but the few at its ends, which belong to the joins

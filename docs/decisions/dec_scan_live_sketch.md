@@ -15,7 +15,8 @@ a change of the scan's settings makes it anew. Once it has been edited by hand i
 edits or replace them with the new trace.
 
 Choices of the AI, **not asked**: Done keeps the sketch; Cancel puts the project back as it was when the window opened, hand edits
-included; no key ends the scan; the picture is bent to lie under the traced lines; in line art the eraser is taken up with a button.
+included; no key ends the scan; the picture is bent to lie under the traced lines; in line art the eraser is taken up with a button. After Done or Cancel the next scan starts empty, and Cancel gives back the
+view; a sketch made anew keeps the old one's name; a setting that traces nothing takes the unedited sketch away.
 
 ## Rationale
 

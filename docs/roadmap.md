@@ -504,3 +504,5 @@ Open: where the processing runs.
 
 - **Pinned (`in_4019`), not started:** tools for saying what a shape should be: zebra stripes (a view that shows flaws), Make round, Make symmetric, Level, Edit the profile, Draw an edge, Even tube.
 - **Pinned (`in_1614`):** `python3 tools/check_layers.py` reports `shared/memory.ts: browser API in the shared layer (navigator)`; not looked into.
+
+- Sketch scan, found by the overnight stress run (2027-01-01), not fixed: gear teeth only a few pixels wide come out as bulging half-circles, with cleanup off too; "Line art from a drawing" of a solid black shape draws its straight bottom edge bowed; a box chosen through a part (not round it) slants the rest of the picture under the sketch.
