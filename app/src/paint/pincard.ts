@@ -79,7 +79,7 @@ function make(): Card | null {
       const out = new Uint8Array(4 * WIDE * high);
       gl.readPixels(0, 0, WIDE, high, gl.RGBA, gl.UNSIGNED_BYTE, out);
       const wrong = gl.getError();
-      if (wrong !== gl.NO_ERROR || gl.isContextLost()) throw new Error(`the graphics card gave an error ${wrong}`);
+      if (wrong !== gl.NO_ERROR || gl.isContextLost()) throw new Error(`the graphics card gave an error ${wrong}`); // i18n:ok only logged
       return out;
     },
     dispose() { gl.getExtension("WEBGL_lose_context")?.loseContext(); },
