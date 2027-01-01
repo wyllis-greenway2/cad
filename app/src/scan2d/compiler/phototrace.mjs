@@ -35,7 +35,7 @@ function join(a, b, near, tol) {
 }
 
 const TURN = 2 * Math.PI;
-const deep = (v) => Array.isArray(v) ? v.map(deep) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "pts" ? x : deep(x)])) : v;
+const deep = (v) => Array.isArray(v) ? v.map(deep) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, k === "pts" || k === "doubt" ? x : deep(x)])) : v;
 const normal = (dir) => [-dir[1], dir[0]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
 const offSquare = (dir) => { const t = Math.atan2(dir[1], dir[0]); return Math.round(t / (Math.PI / 2)) * (Math.PI / 2) - t; };
@@ -49,13 +49,40 @@ function measure(loops, tol) {
     if (whole && whole.max <= 2.5 * tol && Math.sqrt(whole.mse) <= tol && Math.abs(whole.sweep) > 5.8) return { circle: { ...whole, k: "circle", sweep: TURN, pts: p } };
     return segment(p, tol);
   }).filter((f) => f.circle || f.prims.length > 1 || f.prims[0].k !== "line"); // (a sliver thinner than the tolerance: one line, no feature)
-  // Turn the whole drawing so its long sides lie level: a rigid turn, no shape changes.
-  let sn = 0, cs = 0;
-  for (const f of shapes) if (!f.circle) for (const pr of f.prims) if (pr.k === "line") {
-    const a = pr.pts[0], b = pr.pts[pr.pts.length - 1], len = hyp(b[0] - a[0], b[1] - a[1]) ** 2, t = Math.atan2(pr.dir[1], pr.dir[0]);
-    sn += len * Math.sin(4 * t); cs += len * Math.cos(4 * t);
+  return { shapes, angle: levelOf(shapes) };
+}
+
+/** The turn that lays the drawing level: the way most long sides agree on, square to it counting too. A mean of all of them would let one
+ *  slanted side tip a level part. */
+function levelOf(shapes) {
+  const sides = shapes.flatMap((f) => f.circle ? [] : f.prims.filter((pr) => pr.k === "line").map((pr) => {
+    const a = pr.pts[0], b = pr.pts[pr.pts.length - 1];
+    return { t: Math.atan2(pr.dir[1], pr.dir[0]), len: hyp(b[0] - a[0], b[1] - a[1]) };
+  }));
+  const apart = (a, b) => Math.atan2(Math.sin(4 * (a - b)), Math.cos(4 * (a - b))) / 4, WINDOW = 0.026;
+  let best = null, most = 0;
+  for (const s of sides) {
+    const held = sides.reduce((t, o) => t + (Math.abs(apart(o.t, s.t)) < WINDOW ? o.len ** 1.5 : 0), 0);
+    if (held > most) { most = held; best = s; }
   }
-  return { shapes, angle: Math.atan2(sn, cs) / 4 };
+  if (!best) return 0;
+  let sn = 0, cs = 0;
+  for (const o of sides) if (Math.abs(apart(o.t, best.t)) < WINDOW) { sn += o.len ** 2 * Math.sin(4 * o.t); cs += o.len ** 2 * Math.cos(4 * o.t); }
+  return Math.atan2(sn, cs) / 4;
+}
+
+/** Each traced point of each piece told how much its place is in doubt, millimetres: that of the found edge point under it. */
+function withDoubt(shapes, found, toPhoto, mmPerPx) {
+  if (!found.doubt) return;
+  const CELL = 4, cells = new Map(), key = (i, j) => i * 100003 + j;
+  found.forEach((loop, l) => loop.forEach(([x, y], n) => { const at = key(Math.floor(x / CELL), Math.floor(y / CELL)); (cells.get(at) || cells.set(at, []).get(at)).push([x, y, found.doubt[l][n]]); }));
+  const under = (p) => {
+    const [x, y] = toPhoto(p), i = Math.floor(x / CELL), j = Math.floor(y / CELL);
+    let best = Infinity, doubt = 0;
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const q of cells.get(key(i + a, j + b)) || []) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < best) { best = d; doubt = q[2]; } }
+    return doubt * mmPerPx;
+  };
+  for (const f of shapes) for (const pr of f.circle ? [f.circle] : f.prims) pr.doubt = pr.pts.map(under);
 }
 
 /** Turn every point by -angle and scale by k. */
@@ -87,7 +114,7 @@ function aimLines(lines, tryIt, tol) {
   for (const step of [Math.PI / 4, Math.PI / 6]) for (const item of slant) {
     if (done.has(item.id)) continue;
     const to = Math.round(item.angle / step) * step;
-    if (apart(item.angle, to, Math.PI) < 0.03 && tryIt({ type: "aim", ids: [item.id], angle: to, label: "a side at a round angle" }, "position")) done.add(item.id); // i18n:ok a change's own note, not shown in the app
+    if (apart(item.angle, to, Math.PI) < 0.03 && tryIt({ type: "aim", ids: [item.id], angle: to, label: "a side at a round angle", trust: 1 }, "position")) done.add(item.id); // i18n:ok a change's own note, not shown in the app
   }
   for (const lead of slant) {
     if (done.has(lead.id)) continue;
@@ -99,12 +126,14 @@ function aimLines(lines, tryIt, tol) {
     const base = lead.angle + sum / weight;
     for (const o of group) {
       const quarter = Math.round((o.angle - base) / (Math.PI / 2));
-      if (tryIt({ type: "aim", ids: [o.id], angle: base + quarter * Math.PI / 2, label: "sides parallel or square to each other" }, "position")) done.add(o.id); // i18n:ok a change's own note, not shown in the app
+      if (tryIt({ type: "aim", ids: [o.id], trust: trusted(group.length) - 0.25, angle: base + quarter * Math.PI / 2, label: "sides parallel or square to each other" }, "position")) done.add(o.id); // i18n:ok a change's own note, not shown in the app
     }
   }
 }
 
-const ORDER = ["straight", "square", "aim", "collinear", "circle", "equal", "concentric", "place", "about", "tangent"];
+const ORDER = ["straight", "square", "aim", "collinear", "circle", "equal", "concentric", "place", "about", "wall", "tangent"];
+/** How much a relation is believed by how many features show it: two prove it once, each more adds a little. */
+const trusted = (witnesses) => Math.min(2, 1 + 0.25 * Math.max(0, witnesses - 2));
 /** The changes the person asked for, laid over a copy of what was measured. */
 function apply(shapes, ops) {
   const S = deep(shapes), at = byId(S), all = ops.flatMap((op) => op.parts || [op]); // one change may have parts: a corner is a size and two smooth joins
@@ -162,6 +191,10 @@ function apply(shapes, ops) {
       const hole = at.get(op.hole);
       if (hole) for (const pr of round) { const got = around(pr, hole.c); pr.c = [...hole.c]; pr.r = got.r; pr.set = true; }
     }
+    if (type === "wall") op.ids.forEach((id, i) => { // each edge about its own hole, all the same way out from it
+      const pr = at.get(id), hole = at.get(op.holes[i]);
+      if (pr && hole && isRound(pr)) { pr.c = [...hole.c]; pr.r = hole.r + op.wall; pr.set = true; }
+    });
     if (type === "tangent") {
       const lines = new Map();
       for (const [ia, ib] of op.pairs) {
@@ -312,6 +345,42 @@ function tracedLoops(shapes) {
   return known;
 }
 
+/** Each traced point of each loop, with its doubt and how far the uncleaned drawing already lies from it, found again by place. */
+function edgePoints(shapes, plain, tol) {
+  const { loops, boxes } = tracedLoops(shapes), cell = 2 * tol;
+  const drawn = plain.map((e) => ({ l: Number(e.ids[0].split(":")[0]), line: sample(e) }));
+  return shapes.map((f, l) => {
+    const prims = f.circle ? [f.circle] : f.prims, pts = prims.flatMap((pr) => pr.pts), doubt = prims.flatMap((pr) => pr.doubt ?? pr.pts.map(() => 0));
+    const near = runs(drawn.filter((d) => d.l === l).map((d) => d.line));
+    const off = pts.map((p) => (near.length ? nearest(p, near, 0) : 0));
+    const was = off.map((_, i) => Math.max(...[-3, -2, -1, 0, 1, 2, 3].map((d) => off[(i + d + off.length) % off.length])));
+    const grid = new Map();
+    pts.forEach((p, i) => { const key = `${Math.floor(p[0] / cell)},${Math.floor(p[1] / cell)}`; (grid.get(key) || grid.set(key, []).get(key)).push(i); });
+    const line = loops[l], own = boxes.filter((b) => b.line === line);
+    return {
+      boxes: own,
+      /** the traced point nearest `p` within `reach` */
+      at(p, reach) {
+        const x = Math.floor(p[0] / cell), y = Math.floor(p[1] / cell), r = Math.ceil(reach / cell);
+        let best = reach * reach * 1.0001, found = -1;
+        for (let a = x - r; a <= x + r; a++) for (let b = y - r; b <= y + r; b++) for (const i of grid.get(`${a},${b}`) || []) { const d = (pts[i][0] - p[0]) ** 2 + (pts[i][1] - p[1]) ** 2; if (d <= best) { best = d; found = i; } }
+        return found < 0 ? null : { doubt: doubt[found], was: was[found] };
+      },
+    };
+  });
+}
+
+/** The relations designed parts hold to so surely that many features agreeing may overrule what the edge shows of one: a size, a centre,
+ *  a wall. Rows, columns, insets and pitches never do: they happen by chance too. */
+const STRONG = new Set(["equal", "corner", "circle", "wall"]);
+
+/** How far from the traced edge a change may carry a line there (`dec_scan_cleanup_trust`): as far as the measured drawing already was,
+ *  and a little more for the doubt about the edge and the simplicity asked for, all of it times how much the change is trusted. */
+function roomAt(q, tol, slack, trust, strong) {
+  const give = slack > 3 * tol ? 0.5 * slack : 0.25 * slack, doubt = (slack > tol * 1.01 ? 2 : 1) * q.doubt;
+  return Math.max(0.5 * tol, q.was) + trust * (give + doubt) + (strong && trust >= 1.75 && slack > 1.5 * tol ? (trust - 1) * tol : 0);
+}
+
 /** How far a drawing strays from the traced edge, both ways. Past `limit` the answer is only that it is past. */
 function offTrace(shapes, pieces, limit = Infinity, only = null) {
   let { loops, boxes } = tracedLoops(shapes);
@@ -344,26 +413,21 @@ function snap(shapes, tol, allow, released = new Set()) {
     return new Set(ids.map((id) => id.split(":")[0]));
   };
   const onLoops = (pieces, loops) => pieces.filter((e) => loops.has(e.ids[0].split(":")[0]));
-  // How far one piece lies from the traced edge of its own loop; the measured drawing's worst per measured id.
-  const { boxes: edges } = tracedLoops(shapes), ofLoop = new Map();
-  const stray = (e, limit = Infinity) => {
-    const l = Number(e.ids[0].split(":")[0]);
-    let boxes = ofLoop.get(l);
-    if (!boxes) ofLoop.set(l, (boxes = edges.filter((b) => b.line === tracedLoops(shapes).loops[l])));
-    let worst = 0;
-    for (const pt of sample(e)) { worst = Math.max(worst, nearest(pt, boxes, worst)); if (worst > limit) break; }
-    return worst;
-  };
-  const own = new Map(plain.flatMap((e) => { const d = stray(e); return e.ids.map((id) => [id, d]); }));
+  const seen = edgePoints(shapes, plain, tol);
   const shape = (e) => [e.k, e.p, e.q, e.c, e.r].join();
   const within = (next, op, slack) => {
-    const loops = touched(op), limit = base + slack;
-    // A bad spot elsewhere gives no leave: each piece a change moves keeps to the edge as well as it did before, or nearly.
+    const loops = touched(op), limit = base + slack, trust = op.trust ?? 1;
+    // Each piece a change moves keeps to the edge point by point: a crisp stretch gives almost nothing, a doubtful one more.
     const unmoved = new Set(drawn.map(shape));
     for (const e of next) {
       if (unmoved.has(shape(e))) continue;
-      const room = Math.max(tol, ...e.ids.map((id) => own.get(id) ?? 0)) + slack;
-      if (stray(e, room) > room) return false;
+      const own = seen[Number(e.ids[0].split(":")[0])], least = 0.5 * tol;
+      for (const p of sample(e)) {
+        const d = nearest(p, own.boxes, least);
+        if (d <= least) continue;
+        const q = own.at(p, d + tol);
+        if (!q || d > roomAt(q, tol, slack, trust, STRONG.has(op.type))) return false;
+      }
     }
     return offTrace(shapes, onLoops(next, loops), limit, loops) <= limit;
   };
@@ -385,7 +449,8 @@ function snap(shapes, tol, allow, released = new Set()) {
   for (const [id, pr] of entries) {
     if (pr.k !== "arc" || Math.abs(pr.sweep) > 1) continue;
     const fit = fitLine(pr.pts, 0, pr.pts.length - 1);
-    if (fit.max <= tol + allow.shape) tryIt({ type: "straight", ids: [id], label: "a flat arc is a straight line" }, "shape"); // i18n:ok a change's own note, not shown in the app
+    // (a shallow curve is as likely meant as a straight side: only one that all but is straight)
+    if (fit.max <= tol + 0.25 * allow.shape) tryIt({ type: "straight", ids: [id], trust: 0.5, label: "a flat arc is a straight line" }, "shape"); // i18n:ok a change's own note, not shown in the app
   }
   const circled = new Map();
   let arcs = [...now()].filter(([id, pr]) => free(id) && pr.k === "arc");
@@ -399,13 +464,13 @@ function snap(shapes, tol, allow, released = new Set()) {
       if (!fit || ids.some((g) => Math.abs(fit.r - now().get(g).r) > 0.2 * now().get(g).r) || fit.max > tol + allow.shape) continue;
       group = ids;
     }
-    if (group.length > 1 && tryIt({ type: "circle", ids: group, label: `${group.length} arcs are one circle` }, "shape")) for (const g of group) circled.set(g, group); // i18n:ok a change's own note, not shown in the app
+    if (group.length > 1 && tryIt({ type: "circle", ids: group, trust: trusted(group.length), label: `${group.length} arcs are one circle` }, "shape")) for (const g of group) circled.set(g, group); // i18n:ok a change's own note, not shown in the app
   }
 
   // Position, first part: sides square, since corners and insets are measured from them.
   for (const [id, pr] of [...now()]) {
     if (!free(id) || pr.k !== "line" || Math.abs(offSquare(pr.dir)) < 1e-9 || Math.abs(offSquare(pr.dir)) > (hyp(pr.pts[pr.pts.length - 1][0] - pr.pts[0][0], pr.pts[pr.pts.length - 1][1] - pr.pts[0][1]) < 14 * tol ? 0.05 : 0.09)) continue;
-    tryIt({ type: "square", ids: [id], label: "a side is square" }, "position"); // i18n:ok a change's own note, not shown in the app
+    tryIt({ type: "square", ids: [id], trust: hyp(pr.pts[pr.pts.length - 1][0] - pr.pts[0][0], pr.pts[pr.pts.length - 1][1] - pr.pts[0][1]) < 14 * tol ? 0.75 : 1, label: "a side is square" }, "position"); // i18n:ok a change's own note, not shown in the app
   }
   aimLines([...now()].filter(([id, pr]) => free(id) && pr.k === "line"), tryIt, tol);
   // sides on one line are one line
@@ -430,7 +495,7 @@ function snap(shapes, tol, allow, released = new Set()) {
     return pr.k === "arc" || len(pr) < 0.25 * Math.min(len(a), len(b));
   });
   const cornerIds = new Set(corners.map(([id]) => id));
-  const cornerOp = (ids) => ({ type: "corner", ids, label: `${ids.length} corners share one radius`, parts: [{ type: "equal", ids }, { type: "tangent", pairs: ids.flatMap((id) => [[beside(id, -1), id], [id, beside(id, 1)]]) }] }); // i18n:ok a change's own note, not shown in the app
+  const cornerOp = (ids) => ({ type: "corner", ids, trust: trusted(ids.length), label: `${ids.length} corners share one radius`, parts: [{ type: "equal", ids }, { type: "tangent", pairs: ids.flatMap((id) => [[beside(id, -1), id], [id, beside(id, 1)]]) }] }); // i18n:ok a change's own note, not shown in the app
   for (const way of [false, true]) {
     // start from the best-supported corner (the longest arc), and let the others join it one at a time
     const side = corners.filter(([id, pr]) => pr.k === "arc" && inward(id, pr) === way).sort((a, b) => b[1].pts.length - a[1].pts.length);
@@ -447,10 +512,10 @@ function snap(shapes, tol, allow, released = new Set()) {
   for (const way of [false, true]) {
     const side = rounds.filter(([id, pr]) => inward(id, pr) === way).map(([id]) => [id, state.get(id).r]).sort((a, b) => a[1] - b[1]);
     let group = [];
-    const close = () => { if (new Set(group.map(([id]) => circled.get(id) || id)).size > 1) tryIt({ type: "equal", ids: group.map(([id]) => id), label: `${group.length} radii equal (${group[0][1].toFixed(2)} to ${group[group.length - 1][1].toFixed(2)} mm)` }, "size"); }; // i18n:ok a change's own note, not shown in the app
+    const close = () => { if (new Set(group.map(([id]) => circled.get(id) || id)).size > 1) tryIt({ type: "equal", ids: group.map(([id]) => id), trust: trusted(group.length), label: `${group.length} radii equal (${group[0][1].toFixed(2)} to ${group[group.length - 1][1].toFixed(2)} mm)` }, "size"); }; // i18n:ok a change's own note, not shown in the app
     for (const item of side) {
       const ids = [...group, item].map(([id]) => id);
-      const fits = !group.length || (item[1] - group[0][1] <= 0.15 * item[1] && within(build(shapes, [...kept, { type: "equal", ids }], tol), { ids }, allow.size));
+      const fits = !group.length || (item[1] - group[0][1] <= 0.15 * item[1] && within(build(shapes, [...kept, { type: "equal", ids }], tol), { ids, trust: trusted(ids.length) }, allow.size));
       if (!fits) { close(); group = []; }
       group.push(item);
     }
@@ -477,11 +542,12 @@ function snap(shapes, tol, allow, released = new Set()) {
   const placeOp = (run, axis, targets, label) => ({ type: "place", ids: run.flatMap((i) => i.ids), label, to: Object.fromEntries(run.flatMap((item) => item.ids.map((id) => [id, { [axis]: targets(item) }]))) });
   for (const run of runs(big(), (i) => i.c[0])) for (const inner of runs(run, (i) => i.c[1])) {
     const ids = inner.flatMap((i) => i.ids);
-    tryIt({ type: "concentric", ids, label: `${inner.length} share a centre` }, "position"); // i18n:ok a change's own note, not shown in the app
+    tryIt({ type: "concentric", ids, trust: 1.5, label: `${inner.length} share a centre` }, "position"); // i18n:ok a change's own note, not shown in the app
   }
   for (const [axis, i, word] of [["x", 0, "column"], ["y", 1, "row"]]) for (const run of runs(big(), (q) => q.c[i])) {
     const v = mean(run, (q) => q.c[i]);
-    tryIt(placeOp(run, axis, () => v, `${run.length} centres in one ${word}`), "position"); // i18n:ok a change's own note, not shown in the app
+    // (two that are nearly level prove little)
+    tryIt({ ...placeOp(run, axis, () => v, `${run.length} centres in one ${word}`), trust: run.length < 3 ? 0.5 : 1 }, "position"); // i18n:ok a change's own note, not shown in the app
   }
   const sides = [...now()].filter(([id, pr]) => where(id)[0] === 0 && pr.k === "line" && Math.abs(offSquare(pr.dir)) < 1e-9);
   const length = (pr) => hyp(pr.pts[pr.pts.length - 1][0] - pr.pts[0][0], pr.pts[pr.pts.length - 1][1] - pr.pts[0][1]);
@@ -501,7 +567,67 @@ function snap(shapes, tol, allow, released = new Set()) {
   for (const run of runs(inset, (q) => q.gap)) {
     const v = mean(run, (q) => q.gap), to = {};
     for (const q of run) for (const id of q.ids) to[id] = { ...to[id], [q.axis]: q.near + q.sign * v };
-    tryIt({ type: "place", ids: run.flatMap((q) => q.ids), to, label: `${run.length} insets from the sides are ${v.toFixed(2)} mm` }, "position"); // i18n:ok a change's own note, not shown in the app
+    tryIt({ type: "place", ids: run.flatMap((q) => q.ids), to, trust: run.length < 4 ? 0.4 : 0.75, label: `${run.length} insets from the sides are ${v.toFixed(2)} mm` }, "position"); // i18n:ok a change's own note, not shown in the app
+  }
+
+  // Bosses and scallops drawn with one wall: edges curving round holes, each as far out from its hole as the others. What several of
+  // them agree on may bring in one the edge shows worse (worn, dented, shadowed).
+  function sharedWall() {
+    const round = [...now()].filter(([id, pr]) => pr.k === "circle" && where(id)[0] > 0);
+    const found = [];
+    for (const [id, pr] of now()) {
+      if (!free(id) || pr.k !== "arc" || Math.abs(pr.sweep) < 0.5 || Math.abs(pr.sweep) > 5 || cornerIds.has(id)) continue;
+      const mid = pr.pts[pr.pts.length >> 1];
+      let best = null;
+      for (const [hole, h] of round) {
+        if (hyp(mid[0] - h.c[0], mid[1] - h.c[1]) > 3 * h.r || dot([pr.c[0] - mid[0], pr.c[1] - mid[1]], [h.c[0] - mid[0], h.c[1] - mid[1]]) <= 0) continue;
+        const got = around(pr, h.c);
+        if (got.r > 1.1 * h.r && got.r < 3 * h.r && got.max <= 2 * tol + allow.position && (!best || got.max < best.max)) best = { id, hole, wall: got.r - h.r, max: got.max, sweep: Math.abs(pr.sweep) };
+      }
+      if (best) found.push(best);
+    }
+    for (const group of runs(found, (f) => f.wall)) {
+      const holes = new Set(group.map((f) => f.hole)).size;
+      if (holes < 3) continue;
+      const clean = group.filter((f) => f.max <= tol + allow.position), by = clean.length ? clean : group;
+      const wall = by.reduce((t, f) => t + f.wall * f.sweep, 0) / by.reduce((t, f) => t + f.sweep, 0), trust = Math.min(3, 1 + 0.5 * (holes - 2));
+      const op = (list) => ({ type: "wall", ids: list.map((f) => f.id), holes: list.map((f) => f.hole), wall, trust, label: `${holes} edges share a wall round their holes` }); // i18n:ok a change's own note, not shown in the app
+      if (!tryIt(op(group), "position")) for (const f of group) tryIt(op([f]), "position"); // (one that cannot does not hold back the rest)
+    }
+  }
+  // Three or more holes of one size in a row or a column, about evenly apart, are evenly apart.
+  function spacing() {
+    const items = big().map((i) => ({ ...i, r: now().get(i.ids[0]).r }));
+    for (const [along, across, axis] of [[0, 1, "x"], [1, 0, "y"]]) {
+      for (const line of runs(items, (i) => i.c[across])) {
+        const sorted = line.filter((i) => Math.abs(i.c[across] - line[0].c[across]) < 1e-6).sort((a, b) => a.c[along] - b.c[along]);
+        for (let from = 0; from + 2 < sorted.length;) {
+          const first = sorted[from], gap = sorted[from + 1].c[along] - first.c[along];
+          let to = from + 1;
+          while (to + 1 < sorted.length && Math.abs(sorted[to + 1].r - first.r) < tol && Math.abs(sorted[to + 1].c[along] - sorted[to].c[along] - gap) <= tol + 0.5 * allow.position) to++;
+          const row = sorted.slice(from, to + 1);
+          from = to;
+          if (row.length < 3 || Math.abs(row[1].r - first.r) >= tol) continue;
+          const n = row.length, mi = (n - 1) / 2, mv = mean(row, (i) => i.c[along]);
+          const pitch = row.reduce((t, item, i) => t + (i - mi) * (item.c[along] - mv), 0) / row.reduce((t, _, i) => t + (i - mi) ** 2, 0);
+          tryIt({ ...placeOp(row, axis, (item) => mv + (row.indexOf(item) - mi) * pitch, `${n} holes evenly apart`), trust: 1 }, "position"); // i18n:ok a change's own note, not shown in the app
+        }
+      }
+    }
+  }
+  // Three or more holes of one size as far from a bigger round as each other lie on one circle about it.
+  function boltCircles() {
+    const items = big().map((i) => ({ ...i, r: now().get(i.ids[0]).r })), taken = new Set();
+    for (const hub of [...items].sort((a, b) => b.r - a.r)) {
+      const far = (i) => hyp(i.c[0] - hub.c[0], i.c[1] - hub.c[1]);
+      const small = items.filter((i) => i !== hub && !taken.has(i) && i.r < 0.7 * hub.r && far(i) > hub.r && far(i) < 2.5 * hub.r);
+      for (const group of runs(small, far)) {
+        if (group.length < 3 || far(group[group.length - 1]) - far(group[0]) > tol + 0.5 * allow.position || group.some((i) => Math.abs(i.r - group[0].r) >= tol)) continue;
+        const d = mean(group, far), to = {};
+        for (const i of group) for (const id of i.ids) to[id] = { x: hub.c[0] + (i.c[0] - hub.c[0]) * d / far(i), y: hub.c[1] + (i.c[1] - hub.c[1]) * d / far(i) };
+        if (tryIt({ type: "place", ids: group.flatMap((i) => i.ids), to, trust: 1, label: `${group.length} holes on one circle` }, "position")) group.forEach((i) => taken.add(i)); // i18n:ok a change's own note, not shown in the app
+      }
+    }
   }
 
   // an edge that curves round a hole (a boss in the outline, a cutout's side beside a bolt hole) is centred on the hole
@@ -516,8 +642,12 @@ function snap(shapes, tol, allow, released = new Set()) {
       const got = around(pr, h.c);
       if (got.r > 1.1 * h.r && got.r < 3 * h.r && got.max <= tol + allow.position && (!best || got.max < best.max)) best = { hole, max: got.max };
     }
-    if (best) tryIt({ type: "about", ids: [id], hole: best.hole, label: "an edge is centred on a hole" }, "position"); // i18n:ok a change's own note, not shown in the app
+    if (best) tryIt({ type: "about", ids: [id], hole: best.hole, trust: 1.5, label: "an edge is centred on a hole" }, "position"); // i18n:ok a change's own note, not shown in the app
   }
+
+  sharedWall();
+  spacing();
+  boltCircles();
 
   // Position, last: lines and arcs that all but touch run smoothly into each other.
   const at = now();
@@ -526,7 +656,7 @@ function snap(shapes, tol, allow, released = new Set()) {
     if ((a.k === "arc") === (b.k === "arc") || cornerIds.has(ia) || cornerIds.has(ib)) continue;
     const arc = a.k === "arc" ? a : b, line = a.k === "arc" ? b : a, meet = a.pts[a.pts.length - 1];
     const radial = [meet[0] - arc.c[0], meet[1] - arc.c[1]];
-    if (Math.abs(dot(radial, line.dir)) / (hyp(...radial) || 1) < 0.35) tryIt({ type: "tangent", ids: [ia, ib], pairs: [[ia, ib]], label: "a join is smooth" }, "position"); // i18n:ok a change's own note, not shown in the app
+    if (Math.abs(dot(radial, line.dir)) / (hyp(...radial) || 1) < 0.35) tryIt({ type: "tangent", ids: [ia, ib], pairs: [[ia, ib]], trust: 1.5, label: "a join is smooth" }, "position"); // i18n:ok a change's own note, not shown in the app
   }
   return kept;
 }
@@ -554,6 +684,7 @@ function run({ data, w, h, click = null, widthMm, thrFactor = 1, tolPx = 2, tilt
     const [x, y] = rot(p, angle), at = [x / k / k0 + x0, y1 - y / k / k0];
     return view ? view.from(at) : at;
   };
+  withDoubt(shapes, found, toPhoto, k0 * k);
   return { shapes, pieces: build(shapes, [], tol * k), loops: found, toPhoto, tilted: !!view, faint: found.ragged > 0.18, tol: tol * k };
 }
 

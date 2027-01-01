@@ -349,6 +349,32 @@ function sharpen(loop, grad, w, h) {
   return p.map(([x, y], i) => [x + normal[i][0] * out[i], y + normal[i][1] * out[i]]);
 }
 
+/**
+ * How far each point of each loop may be from the true edge, pixels (`dec_scan_cleanup_trust`): a crisp edge on its own is where it
+ * was found; a soft one, one with another edge beside it (a shadow, a bevel) and a faint one are in doubt.
+ */
+function doubts(loops, grad, w, h) {
+  const read = (x, y) => Math.sqrt(grad[Math.max(0, Math.min(h - 1, Math.round(y))) * w + Math.max(0, Math.min(w - 1, Math.round(x)))]);
+  const REACH = 6, STEP = 0.5, mid = REACH / STEP;
+  const strengths = loops.flatMap((p) => p.map(([x, y]) => read(x, y))).sort((a, b) => a - b), usual = strengths[strengths.length >> 1] || 1;
+  return loops.map((p) => {
+    const n = p.length, raw = p.map(([x, y], i) => {
+      const a = p[(i - 4 + n) % n], b = p[(i + 4) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / len, ny = -(b[0] - a[0]) / len;
+      const v = [];
+      for (let k = -mid; k <= mid; k++) v.push(read(x + nx * k * STEP, y + ny * k * STEP));
+      const peak = Math.max(v[mid - 1], v[mid], v[mid + 1]) || 1e-9;
+      let lo = mid, hi = mid, other = 0;
+      while (lo > 0 && v[lo - 1] > 0.5 * peak) lo--;
+      while (hi < v.length - 1 && v[hi + 1] > 0.5 * peak) hi++;
+      // another edge beyond a dip: how near as strong it is
+      for (const [from, way] of [[lo, -1], [hi, 1]]) for (let k = from + way; k > 0 && k < v.length - 1; k += way) if (v[k] >= v[k - 1] && v[k] >= v[k + 1] && v[k] > 0.6 * peak) other = Math.max(other, Math.min(1, v[k] / peak));
+      const soft = Math.max(0, (hi - lo) * STEP - 3), faint = Math.max(0, 1 - peak / (0.5 * usual));
+      return Math.min(4, soft / 2 + 1.5 * Math.max(0, other - 0.6) / 0.4 * 0.5 + 2 * faint);
+    });
+    return raw.map((_, i) => median([-3, -2, -1, 0, 1, 2, 3].map((d) => raw[(i + d + n) % n])));
+  });
+}
+
 /** The loops of the part in a photo (outline first), photo pixels; null when nothing stands out from the background. */
 export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
   const fine = planesOf(data, w, h, 1), soft = planesOf(data, w, h, 2);
@@ -408,7 +434,7 @@ export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
     best = best.filter((loop, i) => !i || real(loop));
   }
   // an edge that wanders is one the picture hardly shows: the part is nearly the colour of what it lies on
-  return best && Object.assign(best, { ragged: worst });
+  return best && Object.assign(best, { ragged: worst, doubt: doubts(best, grad, w, h) });
 }
 
 /** How well a set of loops lies on edges: the middle strength under them, less for a ragged run. */

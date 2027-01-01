@@ -18212,3 +18212,8 @@ Go-ahead to tag all catalog pictures by type and route and to process a pilot of
 ## in_4188 — 2027-01-01 — preference
 
 > Yes but maybe we should have context based weighting toward using a snap? For example circles close to a curved edge could be offset, series of holes or edges could be offset, what do you think are some part hints that would tell us what a likely cad model constraint would have been?
+
+## in_4189 — 2027-01-01 — approval
+To the question whether to start building the context-weighted cleanup with the proposed hints.
+
+> Start building

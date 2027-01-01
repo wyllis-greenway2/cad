@@ -13779,3 +13779,7 @@ Catalog (`in_4175` and the processing question after it): proposals in `docs/cat
 ## Handoff 3688 — 2027-01-01
 
 Catalog, "Tag and run the pilot": all 7,308 pictures tagged (`tags.csv`, `TAGS.md`) and 30 processed (`pilot/`, rebuilt by `tools/process.py`) in the `cad-catalog` repository; `pilot/README.md` says what worked and what failed. Judged by eye; nothing tried in the app, a cutter or an image model. No app code changed; no tests run. Next: the owner's view of the pilot.
+
+## Handoff 3689 — 2027-01-01
+
+`in_4189`, "Start building": Scan part's Cleanup now follows `dec_scan_cleanup_trust` (edge doubt per point, trust per rule, levelling by the long sides' majority, wall width, even spacing and hole circle rules). Scoring against the old cleanup on the test pictures was still running at this commit; read its result before saying it is better. Not run in the browser; no test suite run.
