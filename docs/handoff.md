@@ -13648,3 +13648,7 @@ password; usage statistics are on by default. Asked the human whether to untick 
 ## Handoff 3667 — 2026-12-31
 
 `in_4143`: run in headless Chromium on the owner’s project with a red picture. At full opacity the pin preview is solid (green and blue 0); neon on then off leaves it as it was. It is faded, whatever the slider says, while the eye button is on and while a point on the picture waits for its spot on the model (asked for earlier); a new picture starts at half. No code changed; offered: full opacity in the slider always shows solid.
+
+## Handoff 3668 — 2026-12-31
+
+`in_4147`: full opacity while pinning shows solid (`fadeNow`). Not run: typecheck and read checks only.

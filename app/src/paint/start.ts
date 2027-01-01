@@ -269,7 +269,9 @@ export function createPaint(host: PaintHost) {
   const faint = (): number => (peeking ? 0.08 : palette.choice.see ? 0.3 : palette.choice.placing);
   /** The paint faded as far as it is now to be: nearly gone while the wheel is held down, part way to see the shape. */
   function fadeNow(): void {
-    const fade = !job ? 0 : peeking ? 0.92 : matching?.next ? 0.8 : palette.choice.see ? 0.55 : 0;
+    // (pinning with the card's opacity at full shows it solid, a point waiting or the eye on; the wheel held down still looks through)
+    const solid = !!matching && (entry()?.opacity ?? 0) >= 0.999;
+    const fade = !job ? 0 : peeking ? 0.92 : solid ? 0 : matching?.next ? 0.8 : palette.choice.see ? 0.55 : 0;
     if (job && fade !== ghosted) { ghosted = fade; host.ghost(fade, BASE); host.redraw(); }
     if (job && palette.choice.neon !== neoned) { neoned = palette.choice.neon; host.neon(neoned); host.redraw(); }
   }

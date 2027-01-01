@@ -17996,3 +17996,8 @@ Next: extract and organize catalog content from the collected material, to run o
 Approves the overnight catalog plan and a repository named cad-catalog; asks how to organize the content and in what format.
 
 > okay sounds good, use cad-catalog , also what about organization? how should we organize all this content we extract and what format should we extract it in?
+
+## in_4147 — 2026-12-31 — directive
+Yes to: “Should the slider at full always show it solid, even while a point is waiting or the eye is on?”
+
+> yes
