@@ -13955,3 +13955,7 @@ on a rendered scan (it works; no variant stood out there). Waiting on its result
 ## Handoff 3724 — 2027-01-01
 
 `in_4223`: full screen is left when filming ends or given videos are sent (`host.windowed`); a scan's own window no longer asks for full screen. The video scans missing from "Your scans": read through (`scanVideo.shelf`, `scanstart.ts`, the server's `/list`), no fault found; **not reproduced**. Asked the human whether the preview was restarted and what `/__scan/list` answers. The first commit of this (9fb124cc4) did not compile; this one does. typecheck and check_docs; not seen in a page.
+
+## Handoff 3725 — 2027-01-01
+
+`in_4224`: checks B and C of video to CAD run as asked. C (its two video cases only) passes. B: 13 pass, 4 fail, all "no row beside a mesh 10 % larger"; the fault is in the code (the plan's 8 % rule, section 6, cannot see a 10 % size error), pinned in the roadmap, not changed. Box sizes measured on the twelve test scans: readings that fit differ from the scan's box by up to 7.6 % of the diagonal in one direction, so a tighter limit on that alone would refuse good rows. Still never run: the server's `/__scan/cad`, and a real phone video.

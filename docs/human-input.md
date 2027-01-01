@@ -18391,3 +18391,8 @@ After remaking the bad scan with the Dec 30 processing.
 Out of full screen after a video scan is filmed; the video scans are not seen in the Scan Part page's list.
 
 > Can we have it default to drop full screen after it leaves the video on a successful video to 3d scan? Also the video to 3d scan models dont seem to show up under your scans area of the default scan page below the four scan methods
+
+## in_4224 — 2027-01-01 — directive
+Run the two new checks of video to CAD (B and C; a testing session for those only).
+
+> Run the new checks
