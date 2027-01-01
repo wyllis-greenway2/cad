@@ -43,7 +43,7 @@ function make(): Card | null {
     gl.shaderSource(shader, text); gl.compileShader(shader); gl.attachShader(program, shader);
   }
   gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "no program");
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "no program"); // i18n:ok only logged
   gl.useProgram(program);
   const texture = (unit: number): WebGLTexture => {
     const t = gl.createTexture()!;
@@ -64,7 +64,7 @@ function make(): Card | null {
   let shown: Stamp | null = null;
   return {
     run(places, n, stamp, fit, soft) {
-      if (n > WIDE * HIGH || fit.bumps.length > BUMPS) throw new Error("more than the card is set up for");
+      if (n > WIDE * HIGH || fit.bumps.length > BUMPS) throw new Error("more than the card is set up for"); // i18n:ok only logged
       const high = Math.ceil(n / WIDE);
       rows.fill(0); rows.set(places.subarray(0, 2 * n));
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, placed);
@@ -79,7 +79,7 @@ function make(): Card | null {
       const out = new Uint8Array(4 * WIDE * high);
       gl.readPixels(0, 0, WIDE, high, gl.RGBA, gl.UNSIGNED_BYTE, out);
       const wrong = gl.getError();
-      if (wrong !== gl.NO_ERROR || gl.isContextLost()) throw new Error(`the graphics card gave an error ${wrong}`);
+      if (wrong !== gl.NO_ERROR || gl.isContextLost()) throw new Error(`the graphics card gave an error ${wrong}`); // i18n:ok only logged
       return out;
     },
     dispose() { gl.getExtension("WEBGL_lose_context")?.loseContext(); },
