@@ -13970,3 +13970,7 @@ finding back; fallback: earlier outline fitting and strictness. Not run. Waiting
 `in_4226`: lip at a corner of the sphinx's base. From reading `fitted.ts`: the front sheet and the flank sheets each round where their own
 reading turns, and the flank cut is lifted where the front owns the ground, so they need not meet. Proposed: one corner for each height from the
 two outlines, each picture's sheet easing into it near its edges; to be tried offline first. Asked the human.
+
+## Handoff 3728 — 2027-01-01
+
+`in_4227`: Cross Impression has Front and Side, then the line "Optional images (extra detail)", then Back, Other side, Top, Bottom. Fine detail begins at 20 % in both tools (a scan opened again keeps its own). typecheck, check_docs, check_i18n, check_words; not seen in a page.

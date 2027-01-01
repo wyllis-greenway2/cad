@@ -67,7 +67,7 @@ interface Held {
 /** The scan as its step keeps it (`dec_scan_reopen`). The depth is not kept: it is read again. */
 interface Saved { v: 1; method: "views"; id?: string; views: Partial<Record<Which, { photo: string; tolerance: number; turn?: number; crop?: Crop }>>; set: Settings; /** brush strokes, their lengths in shares of the height */ marks?: Mark[]; edits?: LineEdit[] }
 interface Settings extends Knobs { height: number; /** below 0: not set by the person */ round: number; /** how deep the surface detail stands, mm */ deep: number; flip: boolean; /** level lines of the front and side pictures */ lines: Lines }
-const USUAL: Settings = { height: 200, round: -1, flip: false, deep: 20, fine: 0, boost: 1, smooth: 0.1, carved: 0, lines: LEVEL };
+const USUAL: Settings = { height: 200, round: -1, flip: false, deep: 20, fine: 0.2, boost: 1, smooth: 0.1, carved: 0, lines: LEVEL };
 
 export function createScanViews(host: ScanViewsHost): { open(): void; close(): void; edit(stepId: string): Promise<void>; again(scan: string): Promise<void>; drop(file: File): void; frame(): void; box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
   let active = false;
