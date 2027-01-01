@@ -1121,6 +1121,7 @@ const scanVideo = createScanVideo({
   show: (part) => { view.setTrial(part); dirty = true; },
   lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(state.cam, at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
   say: (message) => say(message),
+  wholeScreen: () => { if (document.fullscreenEnabled && !document.fullscreenElement) toggleFullscreen(); },
   fault: (message) => { lastErrors.push(clean(message, 160)); if (lastErrors.length > 10) lastErrors.shift(); },
 });
 // Make CAD: a mesh built again as CAD, all of it in `meshcad/` (`dec_mesh_to_cad`)

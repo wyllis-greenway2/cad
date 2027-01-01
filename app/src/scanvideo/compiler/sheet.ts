@@ -1,9 +1,13 @@
-// The scan sheet the person may print (`dec_scan_fresh_link`): an A4 page as a PDF, covered with shapes that are nowhere the same, so
+// The scan sheet the person may print (`dec_scan_fresh_link`): an A4 or Letter page as a PDF, covered with shapes that are nowhere the same, so
 // every part of it is told from every other when the camera finds it again. A white border keeps its edges clear. Its real size need
 // not survive printing: the size is read from the paper, A4 or Letter.
-const W = 595.28, H = 841.89, BORDER = 40, CELL = 46;
+const BORDER = 40, CELL = 46;
+/** the paper, in points */
+export const PAPERS = { A4: [595.28, 841.89], Letter: [612, 792] } as const;
+export type Paper = keyof typeof PAPERS;
 
-export function scanSheet(): Uint8Array {
+export function scanSheet(paper: Paper): Uint8Array {
+  const [W, H] = PAPERS[paper];
   let seed = 20261230;
   const random = (): number => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
   const n = (v: number): string => v.toFixed(1);

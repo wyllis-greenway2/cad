@@ -2,6 +2,8 @@
 
 The camera page of the app: it films an empty marked page, then the object on it, sends the two videos to the server that serves the app and brings the model made there into the work. All of it is in this folder; `main.ts` calls `createScanVideo` and nothing else.
 
+- The way through (`dec_scan_flow`): the first page, the sheet's pages, the camera looking for a sheet, the empty sheet's film, the object put down, the object's film.
+- `compiler/findsheet.ts`: is a sheet in the camera's picture, and has it marks enough. `compiler/modelpicture.ts`: a scan's picture in the list, from its model.
 - `compiler/turn.ts`: how far the card turned between two pictures. `compiler/coverage.ts`: the dome's cells and what to tell the person. `compiler/sheet.ts`: the printable sheet.
 - `platform/capture.ts`: camera, tilt, recording, and the talk with the server.
 - `compiler/clean.ts`, `compiler/fair.ts` and `compiler/edges.ts`: the cleanup of a finished scan (flat faces, round parts; the smoothing for any shape; the flat faces' borders drawn clean), run on `worker.ts` by `thread.ts`.
