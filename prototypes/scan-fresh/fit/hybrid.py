@@ -48,6 +48,7 @@ def largest(mask):
 # 1. The rough model comes from the network's cut-outs of a few frames.
 fit.SIZE = S
 ref = cv2.imread(W + "/reference.png")
+soft_ref = cv2.GaussianBlur(ref, (0, 0), 1.2)  # (finer than the picture: softened, or its print shimmers)
 # the depth model's own outline of a frame, where one was made: it sees parts the rough model lost in the carving
 seen_deep = {}
 if os.path.exists(W + "/depth/masks.npz"):
@@ -65,7 +66,7 @@ def settle(n, verts, tris):
     ys, xs = np.nonzero(model)
     r = max(4, int(0.035 * max(np.ptp(xs), np.ptp(ys))))
     # what the bare page says: where its print still shows nothing stands, where it is covered something does
-    flat, page = pagelook.flat_page(ref, K, R, t, dist, S)
+    flat, page = pagelook.flat_page(soft_ref, K, R, t, dist, S)
     shows, hides, unlike, apart = pagelook.look(frames[n], flat, page)
     shows = cv2.erode(shows.astype(np.uint8), np.ones((3, 3), np.uint8)) > 0
     hides = cv2.morphologyEx(hides.astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)) > 0

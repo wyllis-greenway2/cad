@@ -27,13 +27,19 @@ def square(im):
 def paper_masks(soft):
     """What may be the sheet, in the order to try it: neutral once the lamp's tint is taken out, then neutral as it
     comes, then simply the bright against the dull. (A warm bulb makes white paper orange: one fixed rule missed it.)"""
-    value = soft.max(-1)
-    bright = value >= max(90, np.percentile(value[value > 8], 98) * 0.85)
-    tint = np.median(soft[bright], 0) if bright.sum() > 500 else np.float64([1, 1, 1])
-    even = soft * (tint.mean() / np.maximum(tint, 1))
-    level = value[value > 8]
-    floor = min(90, max(40, np.percentile(level, 98) * 0.45))
-    chroma = (even.max(-1) - even.min(-1)) / np.maximum(even.max(-1), 1)
+    b, g, r = cv2.split(soft)
+    value = cv2.max(cv2.max(b, g), r)
+    few = soft[::6, ::6].reshape(-1, 3)  # (the levels are read from a thirty-sixth of the pixels: the same, far sooner)
+    level = few.max(1)
+    few, level = few[level > 8], level[level > 8]
+    top = np.percentile(level, 98)
+    bright = level >= max(90, top * 0.85)
+    tint = np.median(few[bright], 0) if bright.sum() > 15 else np.float32([1, 1, 1])
+    gain = tint.mean() / np.maximum(tint, 1)
+    floor = min(90, max(40, top * 0.45))
+    eb, eg, er = b * float(gain[0]), g * float(gain[1]), r * float(gain[2])
+    high = cv2.max(cv2.max(eb, eg), er)
+    chroma = (high - cv2.min(cv2.min(eb, eg), er)) / cv2.max(high, 1)
     yield (chroma < 0.16) & (value > floor)
     yield (soft[..., 0] - soft[..., 2] > -15) & (value > 90)
     dull = cv2.cvtColor(np.clip(soft, 0, 255).astype(np.uint8), cv2.COLOR_BGR2HSV)
@@ -51,7 +57,8 @@ def four_corners(im, mask):
         return None
     sheet = max(found, key=cv2.contourArea)
     hull = cv2.convexHull(sheet)
-    rows, cols = np.nonzero(im.max(-1) > 8)  # the picture inside its black padding
+    shown = cv2.reduce(im, 0, cv2.REDUCE_MAX).max(-1)[0] > 8, cv2.reduce(im, 1, cv2.REDUCE_MAX).max(-1)[:, 0] > 8  # the picture inside its black padding
+    cols, rows = np.nonzero(shown[0])[0], np.nonzero(shown[1])[0]
     inside = (cols.max() - cols.min()) * (rows.max() - rows.min())
     if cv2.contourArea(sheet) < 0.96 * cv2.contourArea(hull) or not 0.02 * inside < cv2.contourArea(sheet) < 0.85 * inside:
         return None  # not a clean four-sided shape, a speck, or the whole table
@@ -69,7 +76,7 @@ def four_corners(im, mask):
 
 def page_corners(im):
     """Corners of the bright sheet, clockwise from top left as seen in the picture."""
-    soft = cv2.GaussianBlur(im, (5, 5), 0).astype(np.float64)
+    soft = cv2.GaussianBlur(im, (5, 5), 0).astype(np.float32)
     for mask in paper_masks(soft):
         quad = four_corners(im, mask)
         if quad is not None:

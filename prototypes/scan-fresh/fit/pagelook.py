@@ -3,18 +3,28 @@
 A shadow keeps the print and only dims it, an object hides it, and a hole in an object shows it again. This holds
 where the page has print; on blank paper only colour speaks.
 """
+import functools
+
 import cv2
 import numpy as np
+
+LOW = 4  # how the light differs is a slow thing: worked out in a picture this many times smaller
+
+
+@functools.lru_cache(maxsize=4)
+def straightened(k, d, size):
+    """Where each pixel of the bent picture falls in a straight one (the same for every frame of a lens)."""
+    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
+    K = np.float64(k).reshape(3, 3)
+    return cv2.undistortPoints(np.stack([xx.ravel(), yy.ravel()], 1).reshape(-1, 1, 2), K, np.float64(d), P=K).reshape(1, -1, 2)
 
 
 def flat_page(ref, K, R, t, dist, size, px=5.0):
     """The bare page as this camera would see it, and where in the picture the page is."""
-    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
-    straight = cv2.undistortPoints(np.stack([xx.ravel(), yy.ravel()], 1).reshape(-1, 1, 2), K, dist, P=K)
+    straight = straightened(tuple(K.ravel()), tuple(np.ravel(dist)), size)
     H = K @ np.c_[R[:, 0], R[:, 1], t] @ np.diag([1 / px, 1 / px, 1])
-    to_ref = cv2.perspectiveTransform(straight.reshape(1, -1, 2), np.linalg.inv(H)).reshape(size, size, 2)
-    # (the reference is finer than the picture: softened first, or its print shimmers)
-    flat = cv2.remap(cv2.GaussianBlur(ref, (0, 0), 1.2), to_ref[..., 0], to_ref[..., 1], cv2.INTER_LINEAR)
+    to_ref = cv2.perspectiveTransform(straight, np.linalg.inv(H)).reshape(size, size, 2)
+    flat = cv2.remap(ref, to_ref[..., 0], to_ref[..., 1], cv2.INTER_LINEAR)
     page = cv2.remap(np.full(ref.shape[:2], 255, np.uint8), to_ref[..., 0], to_ref[..., 1], cv2.INTER_NEAREST) > 0
     return flat, cv2.erode(page.astype(np.uint8), np.ones((7, 7), np.uint8)) > 0
 
@@ -35,23 +45,28 @@ def look(frame, flat, page):
     gone = printed & (alike < 0.25)
 
     # colour: how light differs between the two films is a smooth surface over the page, fitted past what stands on it
-    r = np.log(cv2.GaussianBlur(frame, (0, 0), 2) + 8.0) - np.log(cv2.GaussianBlur(flat, (0, 0), 2) + 8.0)
-    yy, xx = np.mgrid[0:size, 0:size].astype(np.float32)
-    u, v = xx / size - 0.5, yy / size - 0.5
+    full = np.log(cv2.GaussianBlur(frame, (0, 0), 2) + 8.0) - np.log(cv2.GaussianBlur(flat, (0, 0), 2) + 8.0)
+    small = size // LOW
+    r = cv2.resize(full, (small, small), interpolation=cv2.INTER_AREA)
+    yy, xx = np.mgrid[0:small, 0:small].astype(np.float32)
+    u, v = xx / small - 0.5, yy / small - 0.5
     basis = np.stack([np.ones_like(u), u, v, u * u, u * v, v * v, u ** 3, v ** 3, u * u * v, u * v * v], -1)
-    fit_on = shows if shows.sum() > 2000 else page
-    A, y = basis[fit_on][::7], r[fit_on][::7]
+    on_page = cv2.resize(page.astype(np.uint8), (small, small), interpolation=cv2.INTER_NEAREST) > 0
+    seen = cv2.resize(shows.astype(np.uint8), (small, small), interpolation=cv2.INTER_NEAREST) > 0
+    fit_on = seen if seen.sum() > 2000 // LOW ** 2 else on_page
+    A, y = basis[fit_on], r[fit_on]
     weight = np.ones(len(A))
     for _ in range(6):
         coef = np.linalg.lstsq(A * weight[:, None], y * weight[:, None], rcond=None)[0]
         err = np.linalg.norm(A @ coef - y, axis=1)
         weight = 1 / (1 + (err / 0.12) ** 4)
-    r = r - basis @ coef
+    smooth = (basis @ coef).astype(np.float32)
     # a lamp's bright patch is not a smooth surface: take out what remains of it, read from where the print shows
-    known = shows.astype(np.float32)
-    weight = cv2.GaussianBlur(known, (0, 0), 25)
-    local = cv2.GaussianBlur(r.astype(np.float32) * known[..., None], (0, 0), 25) / np.maximum(weight, 1e-3)[..., None]
-    r = r - local * np.clip(weight * 4, 0, 1)[..., None]
+    known = seen.astype(np.float32)
+    weight = cv2.GaussianBlur(known, (0, 0), 25 / LOW)
+    local = cv2.GaussianBlur((r - smooth).astype(np.float32) * known[..., None], (0, 0), 25 / LOW) / np.maximum(weight, 1e-3)[..., None]
+    smooth = smooth + local * np.clip(weight * 4, 0, 1)[..., None]
+    r = full - cv2.resize(smooth, (size, size), interpolation=cv2.INTER_LINEAR)
     light = r.mean(-1)
     tint = np.linalg.norm(r - light[..., None], axis=-1)
     # another colour than the page, or lighter than it: no shadow does either
