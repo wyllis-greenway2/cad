@@ -140,7 +140,7 @@ export function createCatalogPanel(presses: Presses) {
         const tile = document.createElement("div");
         const img = picture(typeof item.picture === "string" ? item.thumb : item.picture); // (one added here has only a very small `thumb`)
         tile.style.cssText = `aspect-ratio:1;border:${lineOf(C.line)};border-radius:${RADIUS.card};background:${C.paper};padding:${SPACE.close};cursor:pointer;min-width:0;min-height:0;overflow:hidden`;
-        tile.setAttribute("aria-label", item.name); // (the name is shown once the picture is pressed, `in_4234`)
+        tile.setAttribute("aria-label", item.name); // (the name is shown once the picture is pressed, `in_4236`)
         img.loading = "lazy"; img.alt = ""; img.draggable = false;
         img.style.cssText = "display:block;width:100%;height:100%;object-fit:contain";
         tile.append(img);
