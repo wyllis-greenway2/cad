@@ -14004,4 +14004,8 @@ default. Next: do models get better with it on long lenses (rendered, needs a go
 
 ## Handoff 3735 — 2027-01-01
 
-`in_4235`: the Catalogue is full screen with large unnamed tiles; the name shows on the picture's own view; Escape there goes back to the list. Small pictures re-exported at 560 (folder now 54 MB). typecheck and text checks; **not seen in a page**.
+**The lens was not the cause (`in_4235`).** Waiting on the two reference pictures and the lens lines of the logs from the person.
+
+## Handoff 3736 — 2027-01-01
+
+`in_4236`: the Catalogue is full screen with large unnamed tiles; the name shows on the picture's own view; Escape there goes back to the list. Small pictures re-exported at 560 (folder now 54 MB). typecheck and text checks; **not seen in a page**.
