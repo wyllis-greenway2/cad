@@ -18291,3 +18291,8 @@ With a screenshot of the scan of a dented three-hole flange.
 Build stages 2 and 3 of `docs/video_to_cad_plan.md`: the server's link to `app/scancad/`, and the video rows in Make CAD.
 
 > Build stages 2 and 3
+
+## in_4204 — 2027-01-01 — directive
+On straightening in the catalog's repeating strips, with a screenshot of the grotesque bottom border after straightening.
+
+> Okay we are getting pretty good at srtraightening, but I think we can still make it better, for example instead of just straitening one edge, why don't we see all the edges that should probably be straightented and make sure they all are, and maybe straitghen then a little more, maybe with mild stretching and shifting if needed
