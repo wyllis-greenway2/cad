@@ -10734,16 +10734,16 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 
 `in_3380`: the file doctor's Restore offer never showed: it was dropped when the kernel's answer made the scene anew. `doctor-page.ts` now keys on what the steps say. Found by reading; not tried in a page. Checked: typecheck, i18n, layers, docs.
 
-## 2026-12-26 — Cup scan by CAD fitting: marker mat
+## Handoff 3676 — 2026-12-26 — Cup scan by CAD fitting: marker mat
 - Fresh start on phone-video scanning; at the human's request earlier attempts (and this file and the
   roadmap) were not read.
-- Added `prototypes/cup_scan_fit/` (mat generator, mat PDF, filming steps) and recorded `in_3381`.
+- Added `prototypes/cup_scan_fit/` (mat generator, mat PDF, filming steps) and recorded `in_4159`.
 - Next: the human films the cup; then camera positions, cutouts, and fitting a revolve, a cut and a handle.
 - No tests run.
 - Later the same day: the human filmed the cup off a screen. Built camera positions, cutouts and a fit of
   revolve + handle sweep (95% median outline overlap, 48 views). Waiting for the measured line length and
   cup measurements; the inside of the cup is still guessed. No tests run.
-- Added `prototypes/cup_scan_fit/carve.py` (mesh from silhouettes, `in_3382`). Result on the cup is rough:
+- Added `prototypes/cup_scan_fit/carve.py` (mesh from silhouettes, `in_4160`). Result on the cup is rough:
   inside filled, handle mostly lost, and a false cap above the rim unless a height hint is given
   (91% held-out overlap with the hint). No tests run.
 - Better camera positions (square corners, a lens per video): 143 cup frames instead of about 48. CAD fit
@@ -10753,7 +10753,7 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
   camera positions from the page's own marks. Model rebuild from these running. No tests run.
 - Sheet-of-paper run finished: mesh 91 x 98 mm with most of the handle, no height hint; CAD 90 x 94 mm.
   Not yet compared with calipers. Some cutouts take the sheet or a hand. No tests run.
-- Added `prototypes/scan-capture/` (guided phone capture, `in_3385`). Syntax-checked only; never opened in a browser.
-- Overnight (`in_3386`, `in_3387`): ran the scan prototype on real Objectron videos and known shapes; added top trimming and coverage warnings. Findings in `prototypes/cup_scan_fit/README.md`. No project tests run.
-- Capture page now writes `report.json` for the human to send back (`in_3388`). Syntax-checked only.
-- Capture page measures the sheet's turn and copes with a missing tilt sensor (`in_3389`). Syntax-checked only.
+- Added `prototypes/scan-capture/` (guided phone capture, `in_4163`). Syntax-checked only; never opened in a browser.
+- Overnight (`in_4164`, `in_4165`): ran the scan prototype on real Objectron videos and known shapes; added top trimming and coverage warnings. Findings in `prototypes/cup_scan_fit/README.md`. No project tests run.
+- Capture page now writes `report.json` for the human to send back (`in_4166`). Syntax-checked only.
+- Capture page measures the sheet's turn and copes with a missing tilt sensor (`in_4167`). Syntax-checked only.
