@@ -18435,3 +18435,8 @@ Answering the AI's proposal to start with the lens.
 The video scan's first page spaced out, and the tutorial's green check when the sheet and then the object are scanned.
 
 > can we make a few more changes. The first page of the video to 3d model needs some edits. Lets make the print button wider centered. lets add some more space below and above it. lets make the upload videos and start scan buttons the same width and lefts have them centered sitting next to each on other in the center, lets have the same amount of space above and below those buttons as the print button has. Lets make the steps be more spaced out and have larger 1 2 3 icons. lets make it so that there is a green checkmark on page same as the one we use for the tutorial when you successfully finish scanning the page, and then the same again when you successfully finish scanning the model.
+
+## in_4231 — 2027-01-01 — directive
+Make CAD: the app's own loading sign and message line; and a question on stress testing and on doing the mug with a revolve and a sweep.
+
+> okay a few problems, so the tool should reuse our loading symbol thing on the page, also it should use our message system to report what happened. Okay so how can we start stress testing this thing? and how much better can we make it? couldn't it make something close to this mug with a revolve, and a sweep handle boolean added with a fillet at the base? or a cage handle added?

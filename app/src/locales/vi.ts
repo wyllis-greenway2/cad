@@ -7694,4 +7694,6 @@ export const VI: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "Không thấy xoay: tiếp tục xoay tờ giấy và chi tiết.",
   "Start this scan again?": "Bắt đầu lại lần quét này?",
   "Restart": "Bắt đầu lại",
+  "Shapes read from the video are listed": "Các hình đọc từ video có trong danh sách",
+  "The video gave no CAD shape": "Video không cho hình CAD nào",
 };

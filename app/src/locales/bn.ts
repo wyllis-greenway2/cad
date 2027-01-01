@@ -7694,4 +7694,6 @@ export const BN: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "ঘোরা দেখা যাচ্ছে না: শিট ও অংশ ঘোরাতে থাকুন।",
   "Start this scan again?": "এই স্ক্যান আবার শুরু করবেন?",
   "Restart": "আবার শুরু",
+  "Shapes read from the video are listed": "ভিডিও থেকে পড়া আকৃতি তালিকায় আছে",
+  "The video gave no CAD shape": "ভিডিও থেকে কোনো CAD আকৃতি পাওয়া যায়নি",
 };

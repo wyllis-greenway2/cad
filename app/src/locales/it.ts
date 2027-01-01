@@ -7694,4 +7694,6 @@ export const IT: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "Nessuna rotazione: continua a ruotare foglio e pezzo.",
   "Start this scan again?": "Ricominciare questa scansione?",
   "Restart": "Ricomincia",
+  "Shapes read from the video are listed": "Le forme lette dal video sono in elenco",
+  "The video gave no CAD shape": "Il video non ha dato forme CAD",
 };

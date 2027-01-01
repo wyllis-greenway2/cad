@@ -7694,4 +7694,6 @@ export const NL: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "Geen draai gezien: blijf blad en onderdeel draaien.",
   "Start this scan again?": "Deze scan opnieuw beginnen?",
   "Restart": "Opnieuw",
+  "Shapes read from the video are listed": "Vormen uit de video staan in de lijst",
+  "The video gave no CAD shape": "De video gaf geen CAD-vorm",
 };

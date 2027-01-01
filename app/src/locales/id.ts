@@ -7694,4 +7694,6 @@ export const ID: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "Putaran tak terlihat: terus putar lembar dan komponen.",
   "Start this scan again?": "Mulai ulang pemindaian ini?",
   "Restart": "Mulai ulang",
+  "Shapes read from the video are listed": "Bentuk dari video ada di daftar",
+  "The video gave no CAD shape": "Video tidak menghasilkan bentuk CAD",
 };

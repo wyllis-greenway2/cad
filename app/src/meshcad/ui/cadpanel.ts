@@ -10,10 +10,8 @@ import type { Knobs, Level, Plan, Recipe, Snap } from "../interaction/engine.ts"
 export type KnobName = "within" | "angle" | "size" | "detail" | "mirror" | "repeat";
 export interface CadSays { pick(index: number): void; /** -1: back to what the mesh suggests */ knob(name: KnobName, value: number): void; snap(id: string, on: boolean): void; showMesh(on: boolean): void; make(): void; close(): void }
 export interface CadView {
-  /** the line under the title, and whether it says something went wrong */ words: string; wrong: boolean;
-  /** what to do when no plan that makes a part comes first; null when one does */ advice: string | null;
+  /** the line under the title: what was measured; null before that (waits and outcomes are the app's wait sign and message line) */ words: string | null;
   plans: readonly Plan[]; picked: number;
-  /** rows from the scan's video are still to come */ reading: boolean;
   /** the knobs as the engine used them (null before the first answer), and as the person set them (-1: left to the mesh) */ used: Knobs | null; set: Knobs;
   /** the mesh's size, mm */ size: number;
   /** codes of what the person should know of the picked plan */ notes: readonly string[];
@@ -113,7 +111,7 @@ const logPos = (v: number, lo: number, hi: number): number => Math.round((100 * 
 export function createCadPanel(host: HTMLElement, say: CadSays) {
   const card = panelShell(host, "meshcad", () => say.close(), undefined, "left");
   const armed = guardOpenClicks(card);
-  const note = noteBox("info"), wrong = noteBox("warn"), advice = noteBox("info"), reading = noteBox("info");
+  const note = noteBox("info");
 
   // the plans: rows to pick from
   const plans = document.createElement("div");
@@ -223,17 +221,14 @@ export function createCadPanel(host: HTMLElement, say: CadSays) {
   const make = buttons.lastElementChild as HTMLButtonElement;
   make.dataset.act = "make";
 
-  card.append(panelTitle(t("Make CAD")), note, wrong, plans, reading, advice, within.el, angle.el, size.el, detail.el, mirror.el, repeat.el, perfectTitle, perfect, more, notes, mesh.el, buttons);
+  card.append(panelTitle(t("Make CAD")), note, plans, within.el, angle.el, size.el, detail.el, mirror.el, repeat.el, perfectTitle, perfect, more, notes, mesh.el, buttons);
   return {
     open(): void { armed(); all = false; plansSig = snapsSig = ""; card.style.display = "block"; },
     close(): void { card.style.display = "none"; },
     show(v: CadView): void {
       last = v;
-      setNote(note, v.wrong ? null : v.words);
-      setNote(wrong, v.wrong ? v.words : null);
+      setNote(note, v.words);
       planRows(v);
-      setNote(advice, v.advice);
-      setNote(reading, v.reading ? t("Reading the video…") : null);
       detailMost = Math.max(5, Number((v.size / 4).toPrecision(2)) || 5);
       const k = v.used;
       for (const s of [within, angle, size, detail]) s.el.style.display = k ? "" : "none";

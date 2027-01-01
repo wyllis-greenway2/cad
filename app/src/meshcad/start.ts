@@ -22,6 +22,7 @@ export interface MeshCadHost {
   say(message: string): void;
   /** the CAD recipes read from a scan's video (`dec_video_to_cad`); "working": ask again; null: there are none */ videoPlans(scan: string): Promise<VideoFile | "working" | null>;
   redraw(): void;
+  /** the app's one wait sign, the turning ring with these words; the answer ends it */ wait(label: string): () => void;
   /** kept for a help request, not shown */ fault(message: string): void;
 }
 
@@ -29,6 +30,7 @@ export interface MeshCadHost {
 const boxOf = (v: ArrayLike<number>): number[] => { const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; for (let i = 0; i < v.length; i++) { const c = i % 3, x = v[i]!; if (x < b[c]!) b[c] = x; if (x > b[c + 3]!) b[c + 3] = x; } return b; };
 
 interface Open {
+  /** ends the wait sign for the measuring */ measuring: (() => void) | null; /** the last outcome said on the message line, not said twice */ said: string;
   stepId: string; model: string; name: string; maker: Maker;
   /** where the body stands against the mesh in its step (the mesh measured is the one moved there), and the length of the mesh's box's diagonal, mm */ stands: Standing; size: number;
   /** the knobs as the person set them */ set: Knobs;
@@ -44,7 +46,7 @@ const partOf = (p: { positions: Float32Array; triangles: Uint32Array } | null): 
 /** One row of the window: a plan and the part drawn for it. */
 interface Row { plan: Plan; part: TrialPart | null }
 /** What was read from the video, and what laying it needs: the imported mesh, the mesh measured made ready, and how the body was moved. */
-interface Video { file: VideoFile | null; reading: boolean; imported: Mesh; mesh: Mesh; ready: Prepared | null; timer: ReturnType<typeof setTimeout> | null }
+interface Video { file: VideoFile | null; asked: boolean; reading: boolean; imported: Mesh; mesh: Mesh; ready: Prepared | null; timer: ReturnType<typeof setTimeout> | null; /** ends the wait sign for the reading */ wait: (() => void) | null }
 
 const refusedWords = (why: Refused): string => (why === "step" ? t("The mesh is no longer in the model") : t("This shape could not be drawn as CAD: pick another row"));
 
@@ -88,33 +90,45 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
     o.serial++;
   }
 
+  /** Says on the message line how it came out, once the mesh is measured and the video is read. */
+  function report(o: Open): void {
+    const a = o.result?.answer;
+    if (o.waiting || o.video.reading) return;
+    const plans = o.rows.map((r) => r.plan), fromVideo = plans.some((p) => p.from === "video");
+    // (a mesh that nothing fits as allowed: said with what can be done about it, or the person sees a dimmed button and no reason)
+    const text = o.wrong ?? (!a ? "" : !plans[0]?.recipe ? (plans.some((p) => p.recipe) ? t("Nothing fits within the limit: the rows under Stays a mesh stand further off") : t("No CAD shape fits this mesh: try a larger Stay within"))
+      : fromVideo ? t("Shapes read from the video are listed") : o.video.asked ? t("The video gave no CAD shape") : "");
+    if (text && text !== o.said) { o.said = text; host.say(text); }
+  }
+
   /** Asks for what the video gave, again while the server reads it; any failure leaves the window as it is without. */
   function askVideo(o: Open, scan: string, since = Date.now()): void {
+    o.video.asked = o.video.reading = true;
+    o.video.wait ??= host.wait(t("Reading the video…"));
     void host.videoPlans(scan).catch(() => null).then((got) => {
       if (open !== o) return;
       const reading = got === "working" && Date.now() - since < ASK_VIDEO_MOST;
       o.video.reading = reading;
       if (reading) o.video.timer = setTimeout(() => askVideo(o, scan, since), ASK_VIDEO);
-      else if (got && got !== "working") { o.video.file = got; layRows(o); }
+      else { o.video.wait?.(); o.video.wait = null; if (got && got !== "working") { o.video.file = got; layRows(o); } report(o); }
       render();
     });
   }
   const view = (o: Open): CadView => {
     const a = o.result?.answer ?? null, plan = planNow(o);
-    const words = o.wrong ?? (o.waiting || !o.result ? t("Measuring the mesh") : t("{0} triangles, roughness {1}", o.result.triangles.toLocaleString("en-US"), farText(a!.noise)));
+    const words = o.wrong || o.waiting || !o.result ? null : t("{0} triangles, roughness {1}", o.result.triangles.toLocaleString("en-US"), farText(a!.noise));
     const notes = plan ? [...plan.notes, ...(o.result?.reduced && !plan.notes.includes("reduced") ? ["reduced"] : [])] : [];
-    // (the mesh itself comes first when nothing fits it as allowed: said, with what can be done about it, or the person sees a dimmed button and no reason)
-    const plans = o.rows.map((r) => r.plan), drawn = plans.filter((p) => p.recipe).length;
-    const advice = !a || o.wrong || plans[0]?.recipe ? null : drawn ? t("Nothing fits within the limit: the rows under Stays a mesh stand further off") : t("No CAD shape fits this mesh: try a larger Stay within");
-    return { words, wrong: !!o.wrong, advice, plans, reading: o.video.reading, picked: o.picked, used: a?.knobs ?? null, set: o.set, size: a?.size ?? 0, notes, showMesh: o.showMesh, waiting: o.waiting };
+    const plans = o.rows.map((r) => r.plan);
+    return { words, plans, picked: o.picked, used: a?.knobs ?? null, set: o.set, size: a?.size ?? 0, notes, showMesh: o.showMesh, waiting: o.waiting };
   };
   const render = (): void => { if (open) panel.show(view(open)); host.redraw(); };
   // (sizes are rounded to a step of the person's unit: the engine's own is 0.5 or 1 mm, by the size of the part; in inches the like of it, unless the person set one)
-  const ask = (o: Open): void => { o.waiting = true; o.wrong = null; o.maker.ask({ ...DEFAULT_KNOBS, ...o.set, ...(o.set.size < 0 && units.system === "in" ? { size: sizeStep(o.size) } : {}), off: [...o.set.off] }); render(); };
+  const ask = (o: Open): void => { o.waiting = true; o.wrong = null; o.measuring ??= host.wait(t("Measuring the mesh")); o.maker.ask({ ...DEFAULT_KNOBS, ...o.set, ...(o.set.size < 0 && units.system === "in" ? { size: sizeStep(o.size) } : {}), off: [...o.set.off] }); render(); };
 
   function close(): void {
     if (!open) return;
     if (open.video.timer !== null) clearTimeout(open.video.timer);
+    open.measuring?.(); open.video.wait?.();
     open.maker.close(); open = null;
     panel.close(); host.show(null); host.redraw();
   }
@@ -167,18 +181,22 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
         }
       }
       const name = (sc.names?.[`x_${stepId}`] ?? String(step.params.name ?? "")).replace(/\.(stl|obj|3mf)$/i, "");
-      const o: Open = { stepId, model: model(), name, stands: { motion: stands.motion, carried: stands.carried }, size, set: { ...DEFAULT_KNOBS, off: [] }, result: null, rows: [], video: { file: null, reading: false, imported: read, mesh, ready: null, timer: null }, wrong: null, waiting: true, picked: 0, chose: false, showMesh: false, serial: 0, drawn: "", maker: null as unknown as Maker };
+      const o: Open = { stepId, model: model(), name, stands: { motion: stands.motion, carried: stands.carried }, size, measuring: null, said: "", set: { ...DEFAULT_KNOBS, off: [] }, result: null, rows: [], video: { file: null, asked: false, reading: false, imported: read, mesh, ready: null, timer: null, wait: null }, wrong: null, waiting: true, picked: 0, chose: false, showMesh: false, serial: 0, drawn: "", maker: null as unknown as Maker };
       o.maker = createMaker(mesh, { scan: isScan(step) }, {
         done: (result) => {
           if (open !== o) return;
           o.result = result; o.waiting = false; o.wrong = null;
+          o.measuring?.(); o.measuring = null;
           layRows(o);
+          report(o);
           render();
         },
         failed: (why) => {
           if (open !== o) return;
           if (why.detail) host.fault(`make cad: ${why.detail}`); // i18n:ok kept for a help request, not shown
           o.waiting = false; o.wrong = why.error === "empty" ? t("This mesh has no triangles") : t("This mesh could not be measured");
+          o.measuring?.(); o.measuring = null;
+          report(o);
           render();
         },
       });

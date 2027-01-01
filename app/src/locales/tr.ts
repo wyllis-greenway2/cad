@@ -7694,4 +7694,6 @@ export const TR: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "Dönüş görülmüyor: kağıdı ve parçayı döndürmeye devam edin.",
   "Start this scan again?": "Bu tarama yeniden başlatılsın mı?",
   "Restart": "Yeniden başlat",
+  "Shapes read from the video are listed": "Videodan okunan şekiller listede",
+  "The video gave no CAD shape": "Videodan CAD şekli çıkmadı",
 };

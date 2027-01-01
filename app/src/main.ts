@@ -1152,6 +1152,7 @@ const meshCad = createMeshCad({
   say: (message) => say(message),
   redraw: () => { dirty = true; },
   videoPlans: scanCad, // (`dec_video_to_cad`)
+  wait: (label) => spinner.begin(label, { delayMs: 0 }),
   fault: (message) => { lastErrors.push(clean(message, 160)); if (lastErrors.length > 10) lastErrors.shift(); },
 });
 const cutMark = createCutMark(document.body);

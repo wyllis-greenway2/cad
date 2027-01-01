@@ -13983,3 +13983,8 @@ films of several lenses (needs the person's go-ahead) and on their scans, then s
 ## Handoff 3730 — 2027-01-01
 
 `in_4230`: the video scan's first page (wider Print button, Upload videos and Start scan one width, equal room round both, larger numbers, steps spaced). The tutorial's check moved to `app/src/ui/successflash.ts` and is shown when the sheet's film and the object's film are finished. typecheck, check_docs, check_i18n, check_words; not seen in a page.
+
+## Handoff 3731 — 2027-01-01
+
+`in_4231`: Make CAD's waits (measuring the mesh, reading the video) use the app's one wait sign (`ui/spinner.ts`), and the outcome is said on the message line instead of notes in the window. typecheck, check_docs, check_i18n, check_words; not seen in a page (`prototypes/mesh-cad/page-check.mjs` not run).
+The human's scanned mug (92 mm body, handle) gets no CAD shape, reproduced with the engine: the body is round within 0.07 to 0.54 mm and still is not read as turned, with the handle flattened too (loft only), cause not pinned. Asked, not built: revolve + swept handle + union + fillet; a stress test over real scans with caliper sizes.

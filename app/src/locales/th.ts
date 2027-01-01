@@ -7694,4 +7694,6 @@ export const TH: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "ไม่เห็นการหมุน: หมุนแผ่นและชิ้นงานต่อไป",
   "Start this scan again?": "เริ่มสแกนนี้ใหม่หรือไม่",
   "Restart": "เริ่มใหม่",
+  "Shapes read from the video are listed": "รูปทรงที่อ่านจากวิดีโออยู่ในรายการแล้ว",
+  "The video gave no CAD shape": "วิดีโอไม่ให้รูปทรง CAD",
 };

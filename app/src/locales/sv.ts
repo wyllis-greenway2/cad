@@ -7694,4 +7694,6 @@ export const SV: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "Ingen vridning syns: fortsätt vrida arket och delen.",
   "Start this scan again?": "Börja om den här skanningen?",
   "Restart": "Börja om",
+  "Shapes read from the video are listed": "Former lästa från videon finns i listan",
+  "The video gave no CAD shape": "Videon gav ingen CAD-form",
 };

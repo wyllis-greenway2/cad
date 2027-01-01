@@ -7694,4 +7694,6 @@ export const FI: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "Kiertoa ei näy: jatka arkin ja kappaleen pyörittämistä.",
   "Start this scan again?": "Aloitetaanko tämä skannaus alusta?",
   "Restart": "Aloita alusta",
+  "Shapes read from the video are listed": "Videosta luetut muodot ovat luettelossa",
+  "The video gave no CAD shape": "Videosta ei saatu CAD-muotoa",
 };

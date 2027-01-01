@@ -7694,4 +7694,6 @@ export const EN: readonly string[] = [
   "No turn seen: keep rotating the sheet and part.",
   "Start this scan again?",
   "Restart",
+  "Shapes read from the video are listed",
+  "The video gave no CAD shape",
 ];

@@ -7694,4 +7694,6 @@ export const HI: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "घुमाव नहीं दिखा: शीट और पुर्ज़ा घुमाते रहें।",
   "Start this scan again?": "यह स्कैन फिर से शुरू करें?",
   "Restart": "फिर शुरू करें",
+  "Shapes read from the video are listed": "वीडियो से पढ़े गए आकार सूची में हैं",
+  "The video gave no CAD shape": "वीडियो से कोई CAD आकार नहीं मिला",
 };

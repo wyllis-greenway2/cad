@@ -7694,4 +7694,6 @@ export const DA: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "Ingen drejning set: drej videre på ark og emne.",
   "Start this scan again?": "Start denne scanning forfra?",
   "Restart": "Start forfra",
+  "Shapes read from the video are listed": "Former læst fra videoen står på listen",
+  "The video gave no CAD shape": "Videoen gav ingen CAD-form",
 };

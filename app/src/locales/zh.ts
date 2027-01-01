@@ -7694,4 +7694,6 @@ export const ZH: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "未看到转动：请继续转动纸张和零件。",
   "Start this scan again?": "要重新开始此扫描吗？",
   "Restart": "重新开始",
+  "Shapes read from the video are listed": "从视频读出的形状已列出",
+  "The video gave no CAD shape": "视频没有给出CAD形状",
 };

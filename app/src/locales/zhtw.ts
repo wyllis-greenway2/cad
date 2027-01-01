@@ -7694,4 +7694,6 @@ export const ZHTW: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "未看到轉動：請繼續轉動紙張和零件。",
   "Start this scan again?": "要重新開始此掃描嗎？",
   "Restart": "重新開始",
+  "Shapes read from the video are listed": "從影片讀出的形狀已列出",
+  "The video gave no CAD shape": "影片沒有給出CAD形狀",
 };

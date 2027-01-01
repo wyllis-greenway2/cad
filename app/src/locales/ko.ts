@@ -7694,4 +7694,6 @@ export const KO: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "회전이 안 보임: 시트와 부품을 계속 돌리세요.",
   "Start this scan again?": "이 스캔을 다시 시작할까요?",
   "Restart": "다시 시작",
+  "Shapes read from the video are listed": "영상에서 읽은 형상이 목록에 있습니다",
+  "The video gave no CAD shape": "영상에서 CAD 형상을 얻지 못했습니다",
 };

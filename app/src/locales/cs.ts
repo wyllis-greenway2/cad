@@ -7694,4 +7694,6 @@ export const CS: Record<string, string> = {
   "No turn seen: keep rotating the sheet and part.": "Otáčení není vidět: dál otáčejte list i díl.",
   "Start this scan again?": "Začít tento sken znovu?",
   "Restart": "Znovu",
+  "Shapes read from the video are listed": "Tvary přečtené z videa jsou v seznamu",
+  "The video gave no CAD shape": "Video nedalo žádný CAD tvar",
 };
