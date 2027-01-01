@@ -9,7 +9,7 @@ import { cross, dot, unit, square, add, mul, sigma0, eigen3 } from "./kit.ts";
 import { prepared, fitOf, smoothedNormals, type Prepared } from "./prepare.ts";
 import { pullAxis, mainFrame } from "./global.ts";
 import { sliceAt, fitOutline, flatten, distToOutline, arcOf } from "./outline.ts";
-import { tessellate } from "./tessellate.ts";
+import { tessellate, faultOf } from "./tessellate.ts";
 import { edgeOf } from "./knobs.ts";
 
 type Box = [number, number, number, number];
@@ -755,7 +755,7 @@ export function prismFit(m: Prepared, knobs: Knobs): { recipe: Recipe; fit: Fit 
     const levels = ends(heights) ? heights : heapsOf(capsOf(m, f), width, least);
     if (!ends(levels)) return false;
     const recipe = build(m, f, levels, k);
-    if (!recipe) return false;
+    if (!recipe || faultOf(recipe)) return false; // (no steps; or steps that cannot be drawn: an outline crossing itself, a hole outside its plate)
     const fit = fitOf(m, prepared(tessellate(recipe, chord)), allowed), d = best ? fit.share - best.fit.share : 1;
     // (the better: more of the mesh explained; when about as much, fewer steps, then nearer. A block can be pulled any of three ways)
     if (d > 0.02 || (d >= -0.02 && (slabs(recipe) < slabs(best!.recipe) || (slabs(recipe) === slabs(best!.recipe) && fit.mean < best!.fit.mean)))) best = { recipe, fit };

@@ -1,6 +1,7 @@
 // Mesh to CAD (`dec_mesh_to_cad`): does a recipe made into history steps (`app/src/meshcad/interaction/history.ts`) build in the real kernel?
 // Run: node prototypes/mesh-cad/check-history.ts [name-filter]
 // For each case: ok or the error, the bodies made, the volume against the true one, the box against the expected one, the time, and whether Undo takes it away.
+// Then (names that begin with "real"): recipes of the converter itself, from corpus parts brought in as mesh files, clean and as scans; and ("moved") an import whose body later steps moved.
 import { kernel } from "../../app/src/compiler/kernel/index.ts";
 import { createSession, scene, run, undoUser } from "../../app/src/interaction/session.ts";
 import type { Session } from "../../app/src/interaction/session.ts";
@@ -9,6 +10,14 @@ import { exportFile } from "../../app/src/interaction/exportfile.ts";
 import { splinePoints } from "../../app/src/operation/spline.ts";
 import { commandsOf } from "../../app/src/meshcad/interaction/history.ts";
 import type { Recipe, Frame, Loop, Outline, Region, Side, V2, V3 } from "../../app/src/meshcad/compiler/types.ts";
+import { DEFAULT_KNOBS } from "../../app/src/meshcad/compiler/types.ts";
+import { convert } from "../../app/src/meshcad/compiler/convert.ts";
+import { tessellate, volumeOfMesh } from "../../app/src/meshcad/compiler/tessellate.ts";
+import { meshCadStanding, meshCadTarget, meshOfStep } from "../../app/src/interaction/meshcadtarget.ts";
+import { applyPoint } from "../../app/src/operation/frames.ts";
+import { CORPUS } from "./corpus.ts";
+import { scanLike } from "./noise.ts";
+import { stlBytes } from "./stl.ts";
 
 await kernel.init();
 const only = process.argv[2] ?? "";
@@ -241,5 +250,114 @@ if (!only || "import".includes(only)) {
     }
   }
 }
+
+// ---------- the converter's own recipes (not ones written by hand): a corpus part as a mesh file, brought in, measured by `convert`, and the plan put into the history in the import's place ----------
+// For each: the plan taken (the first, or the first of the kind asked for), what the kernel made of it (ONE body, whatever the number of slabs), its volume against the recipe's own as triangles (1 %),
+// what a STEP file of it holds (faces of real surfaces, not a facet a triangle), and whether Undo brings the mesh back.
+type Noise = "exact" | "scan";
+const skins = (s: Session): number => (s.outcome.kernel?.mesh?.skins?.length ?? 0) / 2;
+const SURFACES = ["PLANE", "CYLINDRICAL_SURFACE", "CONICAL_SURFACE", "SPHERICAL_SURFACE", "TOROIDAL_SURFACE", "B_SPLINE_SURFACE_WITH_KNOTS", "SURFACE_OF_REVOLUTION", "SURFACE_OF_LINEAR_EXTRUSION"];
+const shapeOf = (r: Recipe): string => (r.kind === "revolve" ? `${r.profile.sides.length} sides (${["line", "arc", "curve"].map((k) => `${r.profile.sides.filter((x) => x.kind === k).length} ${k}`).join(", ")}; ${r.profile.sides.filter((x, i) => Math.abs(x.to[0]) < 1e-9 && Math.abs((i ? r.profile.sides[i - 1]!.to : r.profile.start)[0]) < 1e-9).length} on the axis; bulge to ${Math.max(0, ...r.profile.sides.map((x) => (x.kind === "arc" ? Math.abs(x.bulge) : 0))).toFixed(2)}), ${r.cuts?.length ?? 0} cuts`
+  : r.kind === "prism" ? `${r.slabs.length} slabs, ${r.slabs.reduce((n, x) => n + x.regions.length, 0)} regions (${r.slabs.reduce((n, x) => n + x.regions.filter((g) => "r" in g.outer).length, 0)} ring outers, ${r.slabs.reduce((n, x) => n + x.regions.reduce((m, g) => m + g.holes.length, 0), 0)} holes; bulge to ${Math.max(0, ...r.slabs.flatMap((x) => x.regions.flatMap((g) => [g.outer, ...g.holes].flatMap((o) => ("r" in o ? [] : o.sides.map((q) => (q.kind === "arc" ? Math.abs(q.bulge) : 0))))))).toFixed(2)}; ${r.slabs.reduce((n, x) => n + x.regions.reduce((m, g) => m + [g.outer, ...g.holes].reduce((c, o) => c + ("r" in o ? 0 : o.sides.filter((q) => q.kind === "curve").length), 0), 0), 0)} curves), ${r.cuts?.length ?? 0} cuts`
+  : r.kind === "loft" ? `${r.sections.length} sections of ${r.sections[0]?.points.length} points` : `${r.triangles.length / 3} triangles on ${r.shapes.length} surfaces`);
+async function real(name: string, noise: Noise, kind?: Recipe["kind"]): Promise<void> {
+  const tag = `real ${name} ${noise}${kind ? ` (${kind})` : ""}`;
+  if (only && !tag.includes(only)) return;
+  const part = CORPUS.find((p) => p.name === name);
+  if (!part) { failed++; console.log(`${tag}: no such part`); return; }
+  const given = noise === "scan" ? scanLike(part.fine(), { voxel: 1.5, lumps: 0.3, grain: 0.1, seed: 5 }) : part.mesh();
+  const imported = await importAny(createSession(kernel), `${name}.stl`, stlBytes(given), { ...IMPORT_DEFAULTS, as: "mesh", place: "file" });
+  if (!imported.ok) { failed++; console.log(`${tag}: import FAILED ${imported.error}`); return; }
+  const s1 = imported.session, step = scene(s1).steps[0]!, mesh = meshOfStep(step);
+  if (!mesh) { failed++; console.log(`${tag}: the step's mesh could not be read`); return; }
+  const t0 = performance.now(), answer = convert(mesh, { ...DEFAULT_KNOBS, off: [] }), tc = performance.now() - t0;
+  const plan = kind ? answer.plans.find((p) => p.recipe?.kind === kind) : answer.plans[0];
+  if (!plan?.recipe) { failed++; console.log(`${tag}: FAIL no ${kind ?? "first"} plan with a recipe (plans: ${answer.plans.map((p) => `${p.level} ${p.recipe?.kind ?? "mesh"}`).join(", ")})`); return; }
+  const r = plan.recipe, made = commandsOf(scene(s1), r, { replace: step.id, name });
+  if ("error" in made) { failed++; console.log(`${tag}: FAIL commandsOf refused: ${made.error} [${shapeOf(r)}]`); return; }
+  const t1 = performance.now(), s2 = run(s1, made.command, r.kind === "surfaces" ? { watchAll: true } : {}), tk = performance.now() - t1;
+  if (s2.history === s1.history) { failed++; console.log(`${tag}: FAIL the kernel refused: ${s2.message} [${shapeOf(r)}]`); return; }
+  const b = bodies(s2), got = b[0]?.volume ?? NaN, want = Math.abs(volumeOfMesh(r.kind === "surfaces" ? { vertices: r.vertices, triangles: r.triangles } : tessellate(r, 0.02))), off = Math.abs(got - want) / want;
+  const errors = Object.entries(s2.outcome.errors).map(([k, v]) => `${k}: ${v}`);
+  const kept = scene(s2).steps.find((x) => x.id === step.id), put = r.kind === "surfaces" ? !!kept && !kept.suppressed && kept.params.restore === 1 : !!kept?.suppressed;
+  const file = await exportFile(s2, kernel, "step"), text = file.ok ? new TextDecoder().decode(file.bytes) : "";
+  const count = (word: string): number => (text.match(new RegExp(`[=(\\s]${word}\\s*\\(`, "g")) ?? []).length; // (a rational spline surface is written as one of several names in a bracket, not after the "=")
+  const faces = count("ADVANCED_FACE"), kinds = SURFACES.map((w) => [w, count(w)] as const).filter(([, n]) => n > 0);
+  // real surfaces: as many faces as the drawing has sides, not as the mesh has triangles; and of a turned or skinned part at least one that is not flat
+  const realFaces = file.ok && faces > 0 && faces <= 600 && (r.kind === "prism" || kinds.some(([w]) => w !== "PLANE"));
+  const back = undoUser(s2), undone = bodies(back).length === bodies(s1).length && skins(back) === skins(s1) && scene(back).steps.length === 1 && !scene(back).steps[0]!.suppressed && scene(back).steps[0]!.params.mesh === step.params.mesh && Object.values(scene(back).parts).filter((p) => p.origin === "drawn").length === 0;
+  const good = b.length === 1 && off <= 0.01 && !errors.length && skins(s2) === 0 && put && realFaces && undone;
+  if (!good) failed++;
+  console.log(`${tag.padEnd(34)} ${good ? "ok  " : "FAIL"} level ${plan.level} ${r.kind} [${shapeOf(r)}]; steps ${scene(s2).steps.map((x) => `${x.type}${x.suppressed ? "(off)" : ""}`).join("+")}; bodies ${b.length}; volume ${r3(got)} recipe ${r3(want)} off ${(off * 100).toFixed(3)}%; STEP ${file.ok ? `${faces} faces: ${kinds.map(([w, n]) => `${n} ${w}`).join(", ")}` : `FAILED ${file.error}`}; undo ${undone ? "brings the mesh back" : "NOT clean"}; convert ${(tc / 1000).toFixed(1)} s, kernel ${(tk / 1000).toFixed(1)} s${errors.length ? `; errors ${errors.join("; ")}` : ""}${skins(s2) ? `; mesh skins left ${skins(s2)}` : ""}${put ? "" : "; the import step is not as it should be"}`);
+}
+await real("stepped-shaft", "exact"); // a turned part of lines: sides on the axis close it
+await real("stepped-shaft", "scan");
+await real("sphere-on-stem", "exact"); // an arc that ends on the axis
+await real("round-pin", "scan");
+await real("vase", "exact"); // a turned part whose side is a free curve
+await real("goblet", "exact");
+await real("washer", "exact", "prism"); // a ring as the outer outline, a ring as its hole
+await real("slot-plate", "exact"); // half-circle arcs (the ends of a slot), rounded corners
+await real("slot-plate", "scan");
+await real("link", "exact"); // an outline of two large arcs
+await real("stepped-block", "exact"); // slabs one on another: one body
+await real("stepped-block", "scan");
+await real("boss-plate", "exact"); // a round boss on a plate, a hole through both
+await real("pocket-plate", "scan");
+await real("bolt-circle", "exact"); // a ring with a ring of holes
+await real("free-outline", "exact"); // a pulled part whose outline has free curves
+await real("gear", "scan");
+await real("elbow", "exact"); // a skin through many sections, unevenly spaced
+await real("soap", "scan");
+await real("sphere", "exact", "loft"); // a skin that runs out in a point at both ends
+await real("cross-hole-bracket", "exact"); // exact faces: Repair mesh's builder, the import step changed in place
+
+// ---------- an import whose body was moved, turned and scaled by later steps: the CAD part is made where the body IS (`meshCadStanding`) ----------
+// The step holds the mesh as the file had it. The page measures the mesh moved to where the body stands; the steps that put it there and would have nothing left to work on go off with the import.
+async function moved(title: string, later: (body: { ref: string; id: string }) => { id: string; type: "move" | "rotate" | "scale"; params: Record<string, number | string> }[], expect: "made" | "refused", partName = "stepped-shaft", kind?: Recipe["kind"]): Promise<void> {
+  const tag = `moved: ${title}`;
+  if (only && !tag.includes(only)) return;
+  const part = CORPUS.find((p) => p.name === partName)!;
+  const imported = await importAny(createSession(kernel), "part.stl", stlBytes(part.mesh()), { ...IMPORT_DEFAULTS, as: "mesh", place: "file" });
+  if (!imported.ok) { failed++; console.log(`${tag}: import FAILED ${imported.error}`); return; }
+  let s1 = imported.session;
+  const step = scene(s1).steps[0]!, body = bodies(s1)[0]!;
+  for (const st of later({ ref: String(body.ref), id: body.id! })) s1 = run(s1, { type: "addStep", step: { ...st, parts: [body.ref] } });
+  const before = bodies(s1)[0]!, stands = meshCadStanding(scene(s1), step.id), target = meshCadTarget(scene(s1), [body.ref]);
+  if (!stands.ok || !target.ok) {
+    const good = expect === "refused" && !stands.ok && !target.ok;
+    if (!good) failed++;
+    console.log(`${tag.padEnd(58)} ${good ? "ok  " : "FAIL"} not offered: "${stands.ok ? "" : stands.why}" (the ring: "${target.ok ? "offered" : target.why}")`);
+    return;
+  }
+  if (expect === "refused") { failed++; console.log(`${tag.padEnd(58)} FAIL offered, and should not be`); return; }
+  const read = meshOfStep(step)!, at = Float32Array.from(read.vertices);
+  for (let i = 0; i < at.length; i += 3) { const p = applyPoint(stands.motion, [at[i]!, at[i + 1]!, at[i + 2]!]); at[i] = p[0]; at[i + 1] = p[1]; at[i + 2] = p[2]; }
+  const meshBox = boxOf(Array.from({ length: at.length / 3 }, (_, i) => [at[3 * i]!, at[3 * i + 1]!, at[3 * i + 2]!] as V3));
+  const laid = boxOff(before.bbox as Box, meshBox); // (the mesh moved as the steps say lies on the body as the kernel has it: what the page checks before it opens)
+  const answer = convert({ vertices: at, triangles: read.triangles }, { ...DEFAULT_KNOBS, off: [] }), plan = kind ? answer.plans.find((p) => p.recipe?.kind === kind) : answer.plans[0];
+  if (!plan?.recipe) { failed++; console.log(`${tag}: FAIL no plan with a recipe`); return; }
+  const made = commandsOf(scene(s1), plan.recipe, { replace: step.id, name: "part", stands });
+  if ("error" in made) { failed++; console.log(`${tag}: FAIL refused ${made.error}`); return; }
+  const s2 = run(s1, made.command, plan.recipe.kind === "surfaces" ? { watchAll: true } : {});
+  const b = bodies(s2), errors = Object.entries(s2.outcome.errors).map(([k, v]) => `${k}: ${v}`), where = b[0]?.bbox ? boxOff(b[0].bbox as Box, before.bbox as Box) : NaN;
+  const back = undoUser(s2), undone = bodies(back).length === 1 && boxOff(bodies(back)[0]!.bbox as Box, before.bbox as Box) < 1e-6 && scene(back).steps.every((x) => !x.suppressed) && skins(back) === skins(s1);
+  const good = s2.history !== s1.history && b.length === 1 && !errors.length && laid < 0.01 && where < 0.5 && Math.abs((b[0]!.volume ?? 0) / (before.volume ?? 1) - 1) < 0.02 && undone;
+  if (!good) failed++;
+  console.log(`${tag.padEnd(58)} ${good ? "ok  " : "FAIL"} ${plan.recipe.kind}; the moved mesh lies ${laid.toFixed(4)} mm off the body's box; steps ${scene(s2).steps.map((x) => `${x.type}${x.suppressed ? "(off)" : ""}`).join("+")}; bodies ${b.length}; the CAD part's box is ${Number.isFinite(where) ? where.toFixed(3) : "-"} mm off the body's as it stood; volume ${r3(b[0]?.volume ?? NaN)} was ${r3(before.volume ?? NaN)}; undo ${undone ? "brings the mesh back where it stood" : "NOT clean"}${errors.length ? `; errors ${errors.join("; ")}` : ""}${s2.history === s1.history ? `; REFUSED ${s2.message}` : ""}`);
+}
+const quarter = { axis: 2, value: 90, px: 10, py: 20, pz: 0, follow: 1 };
+await moved("nothing after the import", () => [], "made");
+await moved("a move that names the body", (b) => [{ id: "s_900", type: "move", params: { axis: 0, value: 0, vx: 100, vy: -30, vz: 12, follow: 1, body: b.id } }], "made");
+await moved("a move of the whole model (the only body)", () => [{ id: "s_900", type: "move", params: { axis: 0, value: 0, vx: 100, vy: -30, vz: 12, follow: 1 } }], "made");
+await moved("a move, a turn about a point, a skew turn, a scale", (b) => [
+  { id: "s_900", type: "move", params: { axis: 0, value: 0, vx: 40, vy: 0, vz: 5, follow: 1, body: b.id } },
+  { id: "s_901", type: "rotate", params: { ...quarter, body: b.id } },
+  { id: "s_902", type: "rotate", params: { axis: 0, value: 35, dx: 1 / 3, dy: 2 / 3, dz: 2 / 3, px: 0, py: 0, pz: 10, follow: 1, body: b.id } },
+  { id: "s_903", type: "scale", params: { axis: 0, value: 1.5, px: 5, py: 5, pz: 5, body: b.id } },
+], "made");
+await moved("exact faces of a part that was moved and turned", (b) => [{ id: "s_900", type: "move", params: { axis: 0, value: 0, vx: 70, vy: 10, vz: 0, follow: 1, body: b.id } }, { id: "s_901", type: "rotate", params: { ...quarter, body: b.id } }], "made", "cross-hole-bracket", "surfaces");
+await moved("a turn about a point that was not recorded", (b) => [{ id: "s_900", type: "rotate", params: { axis: 2, value: 90, body: b.id } }], "refused");
+
 console.log(failed ? `${failed} FAILED` : "all ok");
 process.exit(failed ? 1 : 0);

@@ -4,7 +4,7 @@
 import type { Answer, Fit, Knobs, Level, Mesh, Plan, Recipe, Snap } from "./types.ts";
 import { isRing } from "./types.ts";
 import { prepared, nearestOn, samples, type Prepared } from "./prepare.ts";
-import { resolved, edgeOf } from "./knobs.ts";
+import { resolved, edgeOf, SCAN, type Hint } from "./knobs.ts";
 import { tessellate } from "./tessellate.ts";
 import { turnedOf } from "./revolve.ts";
 import { prismFit } from "./prism.ts";
@@ -42,7 +42,8 @@ const NONE: Judged = { fit: { mean: Infinity, p95: Infinity, worst: Infinity, sh
 /** The recipe against the mesh, both ways (see `Judged`). `within`: the distance allowed; `far`: the distance beyond which a point belongs to nothing of the other. */
 function judge(m: Prepared, recipe: Recipe, within: number, far: number): Judged {
   let model: Prepared;
-  try { model = prepared(tessellate(recipe, Math.min(0.2, Math.max(0.02, within / 4)))); } catch { return NONE; }
+  // (no coarser than a quarter of `within`, and no finer than 0.02 mm unless the part is under 40 mm: a hole of 0.03 mm in a part of half a millimetre was measured as a square)
+  try { model = prepared(tessellate(recipe, Math.min(0.2, Math.max(Math.min(0.02, 5e-4 * m.size), within / 4)))); } catch { return NONE; }
   if (model.nt < 4 || !(model.area > 0)) return NONE;
   const a = samples(m, POINTS, 1).points, b = samples(model, POINTS, 2).points, toModel = nearestOn(model), toMesh = nearestOn(m), na = a.length / 3, nb = b.length / 3, d = new Float64Array(na + nb);
   if (!na || !nb) return NONE;
@@ -63,14 +64,27 @@ function levelOf(r: Recipe): Level {
   return loops.some((o) => !isRing(o) && o.sides.some((s) => s.kind === "curve")) ? 2 : 1;
 }
 
-/** Whether every number of the mesh can be worked with: corners that are numbers, triangles that name corners there are. */
-function sound(mesh: Mesh): boolean {
+/** The mesh when every number of it can be worked with (triangles that name corners there are, and every corner a triangle names a number), else null. A corner no triangle names may be
+ * anything: where one is no number, the mesh is handed on without the corners nobody names. */
+function sound(mesh: Mesh): Mesh | null {
   const V = mesh?.vertices, T = mesh?.triangles;
-  if (!V || !T || T.length < 12 || V.length < 12) return false;
-  const nv = Math.floor(V.length / 3);
-  for (let i = 0; i < 3 * nv; i++) if (!Number.isFinite(V[i])) return false;
-  for (let i = 0; i < T.length; i++) { const v = T[i]!; if (!(v >= 0 && v < nv) || v !== Math.floor(v)) return false; }
-  return true;
+  if (!V || !T || T.length < 12 || V.length < 12) return null;
+  const nv = Math.floor(V.length / 3), named = new Uint8Array(nv);
+  for (let i = 0; i < T.length; i++) { const v = T[i]!; if (!(v >= 0 && v < nv) || v !== Math.floor(v)) return null; named[v] = 1; }
+  let stray = false;
+  for (let v = 0; v < nv; v++) {
+    if (Number.isFinite(V[3 * v]) && Number.isFinite(V[3 * v + 1]) && Number.isFinite(V[3 * v + 2])) continue;
+    if (named[v]) return null;
+    stray = true;
+  }
+  if (!stray) return mesh;
+  const to = new Int32Array(nv).fill(-1), vertices: number[] = [], triangles: number[] = [];
+  for (let i = 0; i < T.length; i++) {
+    const v = T[i]!;
+    if (to[v]! < 0) { to[v] = vertices.length / 3; vertices.push(V[3 * v]!, V[3 * v + 1]!, V[3 * v + 2]!); }
+    triangles.push(to[v]!);
+  }
+  return vertices.length >= 12 ? { vertices, triangles } : null;
 }
 
 /** The share of the mesh's area that lies in flat faces: the twelve directions most of the surface faces (each with what faces within `spread` radians of it), over points spread evenly.
@@ -106,6 +120,11 @@ function largest(m: Prepared): Prepared {
 }
 
 /** The ways the mesh can be built again as CAD, the best first, and what was measured on it.
+ * - `hint.scan`: the mesh comes from the video scanner, whose skin is smooth and still stands a millimetre and more from the part. Where the person left `within` to the mesh, plans are then
+ *   judged with `SCAN.within` of a triangle's side (about a millimetre) in place of what the roughness gives (a tenth of one), so that a turned or pulled part can be the answer at all; the
+ *   builders are still asked as the mesh alone says (the pulled one a second time with the wider knobs when that gave nothing acceptable), and snaps get a third of that room (`SCAN.snap`):
+ *   what is offered hugs the skin as closely as without the hint. Measured on twelve such scans: a recipe first on 8 (shaft and bottle turned, plate and nut pulled, four skins) for 4 (all
+ *   skins) without it, each within a twentieth of the scan's own distance from the true part. With `within` set by the person the hint changes nothing.
  * - The knobs handed back are the ones used (`knobs.ts` `resolved`). Where the person left `within` to the mesh and the mesh is rough all over (a scan, a grainy export), `within` is at least three
  *   times its roughness, whatever its size: the distance plans are judged with and snaps may move the part by. (The builders get the knobs as `resolved` gives them: each widens its own.)
  * - A mesh of several pieces: the largest (by area) is converted and measured alone, and every plan says `many-pieces`.
@@ -118,24 +137,28 @@ function largest(m: Prepared): Prepared {
  * - `knobs.level` 1 to 4: the best plan of that level comes first, when there is one.
  * - Notes: `open-mesh`, `many-pieces`, `partly-free` (level 2), `ends-flat` (a skin whose flat end leaves more than `within` of the part off), `thin-part` (a rough mesh whose walls are under
  *   four triangle sides thick), `inside-guessed` (an open mesh, and the plan has surface where the mesh has none). `reduced` is the caller's: nothing is cut down here.
- * - A mesh that cannot be worked with (under 4 triangles, a corner that is no number, a triangle naming a corner that is not there, no size): the level 4 plan alone. */
-export function convert(mesh: Mesh, knobs: Knobs): Answer {
+ * - A mesh that cannot be worked with (under 4 triangles, a corner of a triangle that is no number, a triangle naming a corner that is not there, no size): the level 4 plan alone. */
+export function convert(mesh: Mesh, knobs: Knobs, hint?: Hint): Answer {
   const asIs = (notes: string[]): Plan => ({ level: 4, recipe: null, fit: { mean: 0, p95: 0, worst: 0, share: 1 }, snaps: [], notes });
-  const bare = (): Answer => ({ size: 0, noise: 0, knobs: resolved({ nt: 0, area: 0, size: 0, noise: 0 } as Prepared, knobs), plans: [asIs([])] });
-  if (!sound(mesh)) return bare();
+  const bare = (): Answer => ({ size: 0, noise: 0, knobs: resolved({ nt: 0, area: 0, size: 0, noise: 0 } as Prepared, knobs, hint), plans: [asIs([])] });
+  const given = sound(mesh);
+  if (!given) return bare();
   let whole: Prepared;
-  try { whole = prepared(mesh); } catch { return bare(); }
+  try { whole = prepared(given); } catch { return bare(); }
   if (whole.nt < 4 || !(whole.size > 0) || !(whole.area > 0)) return { ...bare(), size: Number.isFinite(whole.size) ? whole.size : 0 };
   let m = whole;
   if (whole.comps > 1) { try { const one = largest(whole); if (one.nt >= 4 && one.size > 0) m = one; } catch { m = whole; } }
 
   // ---- the knobs, and the distance everything is judged with
-  const k = resolved(m, knobs), edge = edgeOf(m);
+  // (`k`: as the mesh alone says, what every builder is asked with first. `loose`: with what the caller knows of where the mesh comes from; the same as `k` unless a scan was hinted and the
+  // person left `within` alone)
+  const set = Number.isFinite(knobs.within) && knobs.within >= 0; // (the person gave `within`: as `resolved` reads it)
+  const k = resolved(m, knobs), edge = edgeOf(m), hinted = hint?.scan === true && !set, loose = hinted ? resolved(m, knobs, hint) : k;
   // (rough all over: `resolved` counts roughness only when it is large beside the part; a scan of a part of 100 mm is as rough as one of 40. A coarse clean export with small rounds also reads
   // rough at its few corners, so the mesh has to be fine as well)
   const rough = m.noise > 1e-4 * m.size && (m.noise > 0.002 * m.size || (m.nt >= 2000 && edge < 0.03 * m.size));
-  const within = knobs.within >= 0 ? k.within : Math.max(k.within, rough ? 3 * m.noise : 0), far = Math.max(6 * within, 0.02 * m.size);
-  const used: Knobs = { ...k, within };
+  const close = set ? k.within : Math.max(k.within, rough ? 3 * m.noise : 0), within = Math.max(close, loose.within), far = Math.max(6 * within, 0.02 * m.size);
+  const used: Knobs = { ...loose, within };
   const common = [...(m.open > 0 ? ["open-mesh"] : []), ...(whole.comps > 1 ? ["many-pieces"] : [])];
   // (a wall a scan cannot show: under four of its triangles' sides thick; the thickness of a plate or a shell is twice what it holds over its area)
   const thick = m.volume > 0 ? (2 * m.volume) / m.area : Infinity, thin = rough && thick < 4 * edge && m.noise > 0.015 * thick;
@@ -144,17 +167,17 @@ export function convert(mesh: Mesh, knobs: Knobs): Answer {
   /** A builder's recipe made perfect and measured. On a rough mesh, when the person left `within` alone, the snaps are tried a second time with more room (the p95 of the recipe as it came: lumps
    * move a whole face), and that is kept when the part then stands hardly further from the mesh (a twelfth on the mean; beside the first pass and the recipe as it came, or beside the first pass
    * alone when more of its snaps hold): round sizes and square corners that cost nothing are the true ones. */
-  const tried = (raw: Recipe, notes: string[]): Tried | null => {
+  const tried = (raw: Recipe, notes: string[], by: Knobs): Tried | null => {
     const made = (room: number): { recipe: Recipe; snaps: Snap[]; judged: Judged } | null => {
-      try { const p = perfect(raw, m, { ...used, within: room }), j = judge(m, p.recipe, within, far); return j === NONE ? null : { recipe: p.recipe, snaps: p.snaps, judged: j }; } catch { return null; }
+      try { const p = perfect(raw, m, { ...by, within: room }), j = judge(m, p.recipe, within, far); return j === NONE ? null : { recipe: p.recipe, snaps: p.snaps, judged: j }; } catch { return null; }
     };
-    const first = raw.kind === "surfaces" ? null : made(within), roomy = !!first && rough && knobs.within < 0 && raw.kind !== "loft";
+    const first = raw.kind === "surfaces" ? null : made(by.within), roomy = !!first && rough && !set && raw.kind !== "loft" && by !== slack;
     // (the recipe as it came is measured only where that is asked about: each measuring is a tenth of a second or two)
     const from = !first || roomy || raw.kind === "loft" ? judge(m, raw, within, far) : null;
     let recipe = raw, snaps: Snap[] = [], judged = from ?? NONE;
     // (a skin is moved by its snaps point by point: they are kept only when it then stands no further from the mesh)
     if (first && (!from || raw.kind !== "loft" || first.judged.fit.mean <= 1.05 * from.fit.mean + 1e-3 * within)) ({ recipe, snaps, judged } = first);
-    if (first && from && roomy && from.fit.p95 > 1.3 * within) {
+    if (first && from && roomy && from.fit.p95 > 1.3 * by.within) {
       const wide = made(from.fit.p95);
       // (the recipe as it came hugs the lumps, the more closely the better its builder: standing nearer than the snapped part it says nothing against the snaps. So beside the first pass alone
       // the roomy one is also kept when more of what it looked at holds: a larger share of its snaps on. Measured on three throws of the scans, 31 parts each: the sum of the means to the true
@@ -168,29 +191,44 @@ export function convert(mesh: Mesh, knobs: Knobs): Answer {
     const plan: Plan = { level, recipe, fit: judged.fit, snaps, notes: [...common, ...notes, ...(level === 2 ? ["partly-free"] : []), ...(thin ? ["thin-part"] : []), ...(m.open > 0 && judged.unseen > 4 * LEFT ? ["inside-guessed"] : [])] };
     return { plan, judged, ok: acceptable(judged) && !(recipe.kind === "surfaces" && recipe.shapes.some((s) => !SEWN.has(s.type))) };
   };
+  // (the knobs snaps are made with. Their room is the distance the mesh alone gives; for a hinted scan at least `SCAN.snap` of a triangle's side, never all of `within`: the scanner's
+  // swelling is no noise about the true part, and a snap that moves the skin's size by a millimetre is a bet)
+  const room = hinted ? Math.max(close, SCAN.snap * edge) : close, tight: Knobs = { ...k, within: room }, slack: Knobs = { ...loose, within: room };
   const all: Tried[] = [];
   /** One builder asked; whether it made anything of the mesh. */
-  const ask = (build: () => { recipe: Recipe; notes?: string[] } | null): boolean => {
+  const ask = (build: (k: Knobs) => { recipe: Recipe; notes?: string[] } | null, by: Knobs = tight): Tried | boolean => {
     let got: { recipe: Recipe; notes?: string[] } | null = null;
-    try { got = build(); } catch { got = null; }
+    try { got = build(by === slack ? loose : k); } catch { got = null; }
     if (!got) return false;
     let t: Tried | null = null;
-    try { t = tried(got.recipe, got.notes ?? []); } catch { t = null; }
-    if (t && t.judged.left < ABSURD) all.push(t);
-    return true;
+    try { t = tried(got.recipe, got.notes ?? [], by); } catch { t = null; }
+    return t && t.judged.left < ABSURD ? t : true;
+  };
+  const put = (t: Tried | boolean): boolean => { if (t !== true && t !== false) all.push(t); return t !== false; };
+  /** The pulled builder asked. Where a scan was hinted it is asked up to twice: as the mesh alone says first (a recipe that hugs the skin is as near to the part as the skin is), and when that
+   * gives nothing acceptable, with the room a scan is given (it refuses a swollen plate at less). Of the two the acceptable one is kept, else the nearer. The turned builder is asked once, as
+   * the mesh alone says: with more room it draws fewer and longer sides and stands three times further from the skin (a scanned shaft: 0.18 mm on the mean, then 0.64), and what it refuses
+   * it refuses at any room. */
+  const twice = (build: (k: Knobs) => { recipe: Recipe; notes?: string[] } | null): boolean => {
+    const a = ask(build);
+    if (!hinted || (a !== true && a !== false && a.ok)) return put(a);
+    const b = ask(build, slack), ta = a === true || a === false ? null : a, tb = b === true || b === false ? null : b;
+    put(tb && (tb.ok || !ta || tb.judged.fit.mean < ta.judged.fit.mean) ? tb : ta ?? false);
+    return a !== false || b !== false;
   };
 
-  // ---- the builders. Reading the mesh as loose exact faces is what takes longest (seconds on a scan: more than all the rest together), so it is asked only where it can be the answer. Not when
+  // ---- the builders. Reading the mesh as loose exact faces is what takes longest (up to seconds where the mesh is made of such faces; about one second to find that a scanned skin is not:
+  // `primitives.ts` `FEW`), so it is asked only where it can be the answer. Not when
   // a turned or pulled part was found that is acceptable (were its outline lines and arcs, so would the faces be; were it partly free, the faces are no exact ones). And not when a skin is
-  // acceptable and nothing speaks for exact faces: on a clean mesh, hardly any of the surface flat (a pebble); on a rough one, where flat cannot be told from gently curved, neither a turned nor
+  // acceptable and nothing speaks for exact faces: on a clean mesh, hardly any of the surface flat (a pebble); on a rough one or a hinted scan, where flat cannot be told from gently curved, neither a turned nor
   // a pulled part made out at all. What this gives up: a rough scan of a part of exact faces that is neither turned nor pulled and is one closed line in every cut (a wedge with a slanted top,
   // a pyramid) comes as a skin; the person asking for level 1 has the faces read always.
-  const turned = ask(() => { const t = turnedOf(m, k); return t && { recipe: t.recipe }; });
-  const pulled = ask(() => { const p = prismFit(m, k); return p && { recipe: p.recipe }; });
+  const turned = put(ask((q) => { const t = turnedOf(m, q); return t && { recipe: t.recipe }; }));
+  const pulled = twice((q) => { const p = prismFit(m, q); return p && { recipe: p.recipe }; });
   const drawn = all.some((t) => t.ok);
-  ask(() => { const l = loftFound(m, k); return l.recipe && { recipe: l.recipe, notes: Math.max(l.left[0], l.left[1]) > within ? ["ends-flat"] : [] }; });
+  put(ask((q) => { const l = loftFound(m, q); return l.recipe && { recipe: l.recipe, notes: Math.max(l.left[0], l.left[1]) > within ? ["ends-flat"] : [] }; }));
   const skinned = all.some((t) => t.ok && t.plan.level === 3);
-  if (knobs.level === 1 || (!drawn && !(skinned && (rough ? !turned && !pulled : flatShare(m, 0.01) < FLAT)))) ask(() => { const r = surfacesOf(m, k); return r && { recipe: r }; });
+  if (knobs.level === 1 || (!drawn && !(skinned && (rough || hinted ? !turned && !pulled : flatShare(m, 0.01) < FLAT)))) put(ask((q) => { const r = surfacesOf(m, q); return r && { recipe: r }; }));
 
   // ---- the order
   // (a simpler plan that stands far further off than a freer one that is acceptable explains the mesh worse by a wide margin: it is not the answer)

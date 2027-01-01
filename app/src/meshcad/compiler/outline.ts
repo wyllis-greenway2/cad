@@ -60,6 +60,21 @@ function cutLoops(m: Prepared, o: V3, x: V3, y: V3, n: V3, mend: number): V2[][]
     if (ub === uc) { sa.push(point(a, b)); sb.push(point(a, c)); } else if (ua === uc) { sa.push(point(b, a)); sb.push(point(b, c)); } else { sa.push(point(c, a)); sb.push(point(c, b)); }
   }
   const out: V2[][] = [], tiny = (m.size * 1e-9) ** 2;
+  if (m.open > 0) {
+    // (a mesh whose faces were meshed one by one has corners in the middle of a neighbour's side: the two faces cross the plane at the same place on sides of their own, and the line would end
+    // there. Crossings in one place, to a ten-millionth of the part's size, are made one.)
+    const cell = Math.max(m.size * 1e-7, 1e-300), grid = new Map<string, number[]>(), to = new Int32Array(px.length);
+    for (let k = 0; k < px.length; k++) {
+      const i = Math.floor(px[k]! / cell), j = Math.floor(py[k]! / cell);
+      let same = -1;
+      for (let di = -1; di <= 1 && same < 0; di++) for (let dj = -1; dj <= 1 && same < 0; dj++) for (const q of grid.get(`${i + di},${j + dj}`) ?? []) if (Math.abs(px[q]! - px[k]!) <= cell && Math.abs(py[q]! - py[k]!) <= cell) { same = q; break; }
+      to[k] = same < 0 ? k : same;
+      if (same < 0) { const key = `${i},${j}`, g = grid.get(key); if (g) g.push(k); else grid.set(key, [k]); }
+    }
+    let kept = 0;
+    for (let e = 0; e < sa.length; e++) { const a = to[sa[e]!]!, b = to[sb[e]!]!; if (a !== b) { sa[kept] = a; sb[kept] = b; kept++; } }
+    sa.length = sb.length = kept;
+  }
   for (const ch of chains(sa, sb, px.length)) {
     const loop: V2[] = [];
     let length = 0;
@@ -975,6 +990,34 @@ function sound(W: Work, o: Loop): boolean {
   return true;
 }
 
+/** The points without those that lie within `tol` of the straight way between the ones kept (Douglas and Peucker's way; of a closed line the two points furthest apart are kept first). */
+function straightened(p: V2[], closed: boolean, tol: number): V2[] {
+  const n = p.length;
+  if (n < 4) return p;
+  const keep = new Uint8Array(n), stack: [number, number][] = [];
+  let a = 0, b = n - 1;
+  if (closed) {
+    let far = 0;
+    for (let i = 1; i < n; i++) { const d = (p[i]![0] - p[0]![0]) ** 2 + (p[i]![1] - p[0]![1]) ** 2; if (d > far) { far = d; b = i; } }
+    far = 0;
+    for (let i = 0; i < n; i++) { const d = (p[i]![0] - p[b]![0]) ** 2 + (p[i]![1] - p[b]![1]) ** 2; if (d > far) { far = d; a = i; } }
+    if (a > b) { const t = a; a = b; b = t; }
+    if (a === b) return p;
+    stack.push([a, b], [b, a + n]);
+  } else stack.push([0, n - 1]);
+  keep[a] = keep[b] = 1;
+  while (stack.length) {
+    const [i, j] = stack.pop()!, u = p[i % n]!, v = p[j % n]!, dx = v[0] - u[0], dy = v[1] - u[1], l = Math.hypot(dx, dy);
+    let worst = tol, at = -1;
+    for (let k = i + 1; k < j; k++) {
+      const q = p[k % n]!, t = l > 0 ? Math.max(0, Math.min(1, ((q[0] - u[0]) * dx + (q[1] - u[1]) * dy) / (l * l))) : 0, d = Math.hypot(q[0] - u[0] - t * dx, q[1] - u[1] - t * dy);
+      if (d > worst) { worst = d; at = k; }
+    }
+    if (at >= 0) { keep[at % n] = 1; stack.push([i, at], [at, j]); }
+  }
+  return p.filter((_, i) => keep[i]);
+}
+
 const fresh = (kind: 0 | 1, i0: number, i1: number): Part => ({ kind, i0, i1, a: 0, b: 0, c: 1, d: 0, vx: 0, vy: 0, turn: 0, sharp: false, tan: false, t0: 0, t1: 0 });
 
 /** The sides as first cut up. Of a closed line the cutting starts at the sharpest corner found by a first go, so no side is cut in two by where the numbering happens to start. */
@@ -1054,9 +1097,14 @@ export function fitOutline(points: V2[], opts: OutlineOpts): { outline: Outline;
       if (o && sound(W, o)) { outline = o; break; }
     }
     if (!outline) { // (nothing held: the points themselves, thinned)
-      const stride = Math.max(1, Math.round(W.detail / W.step)), at: V2[] = [];
-      for (let i = 0; i < W.n; i += stride) at.push([W.x[i]!, W.y[i]!]);
-      if (!closed) at.push([W.x[W.n - 1]!, W.y[W.n - 1]!]);
+      const stride = Math.max(1, Math.round(W.detail / W.step));
+      let at: V2[] = [];
+      // (points that came sparser than they would be set here, a coarse exact mesh's own corners, are taken as they came: set evenly along the line they would miss every corner)
+      if (pts.length <= W.n / stride) at = pts.map((p): V2 => [p[0], p[1]]);
+      else { for (let i = 0; i < W.n; i += stride) at.push([W.x[i]!, W.y[i]!]); if (!closed) at.push([W.x[W.n - 1]!, W.y[W.n - 1]!]); }
+      // (and those that lie on the straight way between their neighbours say nothing: a long thin bar came back with 800 sides, and everything after took minutes)
+      const lean = straightened(at, closed, Math.max(W.size * 1e-9, Math.min(W.tol / 8, W.detail / 8)));
+      if (lean.length >= (closed ? 3 : 2)) at = lean;
       W.sharpAt = [];
       outline = { start: at[0]!, sides: at.slice(1).map((to): Side => ({ kind: "line", to })).concat(closed ? [{ kind: "line", to: at[0]! }] : []) };
     }

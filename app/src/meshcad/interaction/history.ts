@@ -10,6 +10,7 @@ import type { Scene, Step, Figure } from "../../operation/scene.ts";
 import { figureParams } from "../../operation/scene.ts";
 import type { Command } from "../../operation/commands.ts";
 import { encodeMesh } from "../../interaction/enginefiles.ts";
+import { applyPoint, inverse, type Rigid } from "../../operation/frames.ts";
 import type { Recipe, Frame, Loop, Outline, Region, Ring, Cut, V2 } from "./engine.ts";
 
 /** What `commandsOf` answers when the recipe can be made: the one command, and the ids of the steps it adds (or, for `surfaces` with `replace`, of the step it changes). */
@@ -89,6 +90,9 @@ function drawOutline(w: Work, s: Sheet, o: Outline): Ref[] | null {
  * `operation/spline.ts`). Not the app's closed spline (two spline sides): the kernel is given a spline as arcs, as many as its bends need, so two sections came out with different numbers of parts (24 and 28 of
  * ellipses of 24 points) and a loft joins part to part. One arc a stretch is the same number for every section, in the order of the points, which the recipe has matched one to one.
  */
+/** An arc of a section that rises less than this share of its chord is drawn as a line (a ten-thousandth: half a micron on a stretch of 5 mm). The kernel lofts through no section that has an arc
+ * "almost straight" in it: the skin of a block, whose sections are rounded rectangles, was refused for the stretches along its straight sides, whose bulge came out as 1e-6 and less. */
+const FLAT = 1e-4;
 function drawRound(w: Work, s: Sheet, points: readonly V2[]): Ref[] | null {
   const n = points.length;
   if (n < 3 || points.some((p, i) => !fine(p) || same(p, points[(i + 1) % n]!))) return null;
@@ -102,7 +106,7 @@ function drawRound(w: Work, s: Sheet, points: readonly V2[]): Ref[] | null {
     const mid = splineAt([a, b], 0.5, { before: P[(i + n - 1) % n]!, after: P[(i + 2) % n]! });
     const bulge = splineStored([a, mid, b], s.n)![0]![1]; // (how far the middle is out from the chord, to the left, in chords: `Line.bulge`)
     const ref = drawnRef(`${id}.s${i}`);
-    w.commands.push({ type: "addPart", part: { ...base, ref, kind: "line", a: corners[i]!, b: corners[(i + 1) % n]!, ...(Math.abs(bulge) > 1e-9 ? { bulge } : {}) } });
+    w.commands.push({ type: "addPart", part: { ...base, ref, kind: "line", a: corners[i]!, b: corners[(i + 1) % n]!, ...(Math.abs(bulge) > FLAT ? { bulge } : {}) } });
     return ref;
   });
 }
@@ -147,18 +151,46 @@ function turned(w: Work, f: Frame, profile: Loop): Refused | null {
   return null;
 }
 
-/** A skin: each section a closed curve of arcs (`drawRound`) on a sheet of its own across the frame's z, and one loft step through them in order (smooth, the ends flat). */
+/** The reach of a section from the middle of its points: the least and the largest distance, and the middle. */
+function reachOf(points: readonly V2[]): { c: V2; least: number; most: number } {
+  const c: V2 = [points.reduce((a, p) => a + p[0], 0) / points.length, points.reduce((a, p) => a + p[1], 0) / points.length];
+  const d = points.map((p) => Math.hypot(p[0] - c[0], p[1] - c[1]));
+  return { c, least: Math.min(...d), most: Math.max(...d) };
+}
+/**
+ * The sections with a tip made clean. Where a skin runs out in a point (the pole of a ball, the tip of a drop) its end section is a speck: all its points within a fiftieth of the reach of the largest
+ * section, a few hundredths of a millimetre apart and as ragged as they are small (a ball of 50: reach 0.2 to 0.4 mm, points 0.03 mm apart), and the kernel makes no solid through it. Such an end is drawn
+ * as a circle of its mean reach about its middle, each point in the direction its fellow of the next section lies from that section's middle (so the skin does not twist), and never smaller than a
+ * thousandth of the largest reach. What this moves is less than the speck is wide.
+ */
+function tidyEnds(sections: readonly { z: number; points: V2[] }[]): readonly { z: number; points: V2[] }[] {
+  const reach = sections.map((x) => reachOf(x.points)), most = Math.max(...reach.map((r) => r.most));
+  if (!(most > 0)) return sections;
+  const out = [...sections];
+  for (const [i, j] of [[0, 1], [sections.length - 1, sections.length - 2]] as const) {
+    const r = reach[i]!, by = reach[j]!;
+    if (i === j || !(r.most < most / 50) || !(by.least > 1e-9)) continue;
+    const size = Math.max((r.least + r.most) / 2, most / 1000);
+    out[i] = { z: sections[i]!.z, points: sections[j]!.points.map((p): V2 => { const d = Math.hypot(p[0] - by.c[0], p[1] - by.c[1]); return [r.c[0] + ((p[0] - by.c[0]) / d) * size, r.c[1] + ((p[1] - by.c[1]) / d) * size]; }) };
+  }
+  return out;
+}
+
+/** A skin: each section a closed curve of arcs (`drawRound`) on a sheet of its own across the frame's z, and one loft step through them in order (smooth, the ends flat).
+ * `maxDegree: 2`: along the sections the skin is of the second degree at most. The kernel's own choice (as high as the sections allow) swings out between sections that are not evenly spaced, and the
+ * fitter spaces them closely only where the part changes: measured on the converter's own skins against the recipe as triangles, the volume was off by 122 % (a bottle, 16 sections), 36 % (a plus,
+ * 24), 23 % (a mouse, 24), 4 % (a filleted block's scan) and 1.1 % (a bar of soap's scan); with 2 all are within 0.12 %, in a third of the time or less. Still smooth across a section (no crease). */
 function skinned(w: Work, f: Frame, sections: readonly { z: number; points: V2[] }[]): Refused | null {
   if (!frameOk(f)) return "frame";
   if (sections.length < 2 || sections.some((s, i) => !Number.isFinite(s.z) || s.points.length !== sections[0]!.points.length || (i > 0 && !(s.z > sections[i - 1]!.z + 1e-6)))) return "sections";
   const figs: Figure[] = [];
-  for (const sec of sections) {
+  for (const sec of tidyEnds(sections)) {
     const lines = drawRound(w, sheet(w, up(f, sec.z), f.x, f.y), sec.points);
     if (!lines) return "outline";
     figs.push({ outer: lines, holes: [] });
   }
   const id = next(w, "s");
-  w.commands.push({ type: "addStep", step: { id, type: "loft", parts: figs[0]!.outer, params: { ...figureParams(figs), mode: "new" } } });
+  w.commands.push({ type: "addStep", step: { id, type: "loft", parts: figs[0]!.outer, params: { ...figureParams(figs), maxDegree: 2, mode: "new" } } });
   w.steps.push(id);
   return null;
 }
@@ -170,20 +202,28 @@ function skinned(w: Work, f: Frame, sections: readonly { z: number; points: V2[]
  * - `loft`: a sketch plane and a closed curve of arcs for each section, and a loft step.
  * - `surfaces`: the cleaned mesh given to Repair mesh's own builder: the import step named by `replace` is changed as that tool changes it, or with none a new import step is added.
  * `replace`: the import step whose mesh this stands in for. It is suppressed in the same command (it stays in the list, its body is not made), so Undo brings the mesh back and so does unsuppressing it.
+ * `stands`: where the body of that import stands against the mesh its step holds (`interaction/meshcadtarget.ts` `meshCadStanding`), when steps after it moved, turned or scaled it. The recipe is of the
+ * mesh where the body stands. So the steps that put it there and would be left with nothing to work on (`carried`) are suppressed with the import; and a `surfaces` recipe, which stays in the import
+ * step and is moved by those steps again, is taken back by `motion` to where the file had it.
  * `name`: the name of the body made (the person's words, never the app's).
  */
-export function commandsOf(scene: Scene, recipe: Recipe, opts: { name?: string; replace?: string } = {}): Made | { error: Refused } {
+export function commandsOf(scene: Scene, recipe: Recipe, opts: { name?: string; replace?: string; stands?: { motion: Rigid; carried: readonly string[] } } = {}): Made | { error: Refused } {
   const old: Step | undefined = opts.replace !== undefined ? scene.steps.find((x) => x.id === opts.replace) : undefined;
   if (opts.replace !== undefined && old?.type !== "importMesh") return { error: "step" };
   const w: Work = { commands: [], n: scene.counter, steps: [] };
   if (recipe.kind === "surfaces") {
     if (recipe.triangles.length < 12 || recipe.triangles.length % 3 || recipe.vertices.length % 3 || !fine(recipe.vertices)) return { error: "mesh" };
-    const data = encodeMesh({ vertices: Float32Array.from(recipe.vertices), triangles: Uint32Array.from(recipe.triangles) });
+    const vertices = Float32Array.from(recipe.vertices);
+    if (old && opts.stands) { const back = inverse(opts.stands.motion); for (let i = 0; i < vertices.length; i += 3) { const p = applyPoint(back, [vertices[i]!, vertices[i + 1]!, vertices[i + 2]!]); vertices[i] = p[0]; vertices[i + 1] = p[1]; vertices[i + 2] = p[2]; } }
+    const data = encodeMesh({ vertices, triangles: Uint32Array.from(recipe.triangles) });
     if (old) return { command: { type: "setStepParams", id: old.id, params: { restore: 1, off: "", mesh: 0, data, strict: 1 } }, steps: [old.id] };
     const id = next(w, "s");
     return { command: { type: "addStep", step: { id, type: "importMesh", parts: [], params: { data, name: opts.name ?? "", restore: 1, off: "", strict: 1 } } }, steps: [id] };
   }
-  if (old) w.commands.push({ type: "suppressStep", id: old.id, on: true });
+  if (old) {
+    w.commands.push({ type: "suppressStep", id: old.id, on: true });
+    for (const id of opts.stands?.carried ?? []) if (scene.steps.some((x) => x.id === id && !x.suppressed)) w.commands.push({ type: "suppressStep", id, on: true });
+  }
   let bad: Refused | null = null;
   if (recipe.kind === "revolve") bad = turned(w, recipe.frame, recipe.profile) ?? cutAway(w, recipe.cuts);
   else if (recipe.kind === "prism") {

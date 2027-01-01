@@ -1,6 +1,6 @@
 // Mesh to CAD (`dec_mesh_to_cad`): a recipe made triangles again, so that it can be laid against the mesh it was read from (how far apart are they) and shown before the kernel builds it.
 // Closed, welded, facing outward. `cuts` are NOT taken away here (the triangles of a recipe with cuts are those of the part before the cuts).
-import type { Mesh, Recipe, Outline, Loop, Region, Frame, V2 } from "./types.ts";
+import type { Mesh, Recipe, Outline, Loop, Region, Frame, V2, V3 } from "./types.ts";
 import { isRing } from "./types.ts";
 
 const TAU = 2 * Math.PI;
@@ -119,6 +119,154 @@ export function areaOf(o: Outline): number {
     at = s.to;
   }
   return areaOfPoints(pts) + extra;
+}
+
+// ---------- whether a recipe is a drawing at all ----------
+/** Whether every number in a value is one (no NaN, nothing infinite), however deep. */
+function numbers(v: unknown, depth = 0): boolean {
+  if (typeof v === "number") return Number.isFinite(v);
+  if (v === null || typeof v !== "object" || depth > 12) return true;
+  if (Array.isArray(v) || ArrayBuffer.isView(v)) { const a = v as unknown as ArrayLike<unknown>; for (let i = 0; i < a.length; i++) { const x = a[i]; if (typeof x === "number" ? !Number.isFinite(x) : !numbers(x, depth + 1)) return false; } return true; }
+  for (const k in v) if (!numbers((v as Record<string, unknown>)[k], depth + 1)) return false;
+  return true;
+}
+/** Whether any two straight pieces of the rows (closed rows of points) cross: a real crossing, further than `eps` through each other; pieces that only touch, or end on one another, do not count. */
+function crossed(rows: V2[][], eps: number): boolean {
+  const seg: { ax: number; ay: number; bx: number; by: number; lo: number; hi: number; row: number; i: number; n: number }[] = [];
+  rows.forEach((p, row) => { for (let i = 0; i < p.length; i++) { const a = p[i]!, b = p[(i + 1) % p.length]!; if (Math.hypot(b[0] - a[0], b[1] - a[1]) > eps) seg.push({ ax: a[0], ay: a[1], bx: b[0], by: b[1], lo: Math.min(a[0], b[0]), hi: Math.max(a[0], b[0]), row, i, n: p.length }); } });
+  seg.sort((p, q) => p.lo - q.lo);
+  for (let a = 0; a < seg.length; a++) {
+    const s = seg[a]!, ux = s.bx - s.ax, uy = s.by - s.ay, ul = Math.hypot(ux, uy), ly = Math.min(s.ay, s.by), hy = Math.max(s.ay, s.by);
+    for (let b = a + 1; b < seg.length && seg[b]!.lo <= s.hi; b++) {
+      const t = seg[b]!;
+      if (Math.max(t.ay, t.by) < ly || Math.min(t.ay, t.by) > hy) continue;
+      if (t.row === s.row && (Math.abs(t.i - s.i) <= 1 || Math.abs(t.i - s.i) >= s.n - 1)) continue; // (neighbours share an end)
+      const vx = t.bx - t.ax, vy = t.by - t.ay, vl = Math.hypot(vx, vy);
+      const s1 = (ux * (t.ay - s.ay) - uy * (t.ax - s.ax)) / ul, s2 = (ux * (t.by - s.ay) - uy * (t.bx - s.ax)) / ul;
+      if (!((s1 > eps && s2 < -eps) || (s1 < -eps && s2 > eps))) continue;
+      const s3 = (vx * (s.ay - t.ay) - vy * (s.ax - t.ax)) / vl, s4 = (vx * (s.by - t.ay) - vy * (s.bx - t.ax)) / vl;
+      if ((s3 > eps && s4 < -eps) || (s3 < -eps && s4 > eps)) return true;
+    }
+  }
+  return false;
+}
+const insideRow = (p: V2[], x: number, y: number): boolean => { let inside = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const yi = p[i]![1], yj = p[j]![1]; if (yi > y !== yj > y && x < p[i]![0] + ((y - yi) * (p[j]![0] - p[i]![0])) / (yj - yi)) inside = !inside; } return inside; };
+/** How far a point lies from a closed row of points. */
+function offRow(p: V2[], x: number, y: number): number {
+  let best = Infinity;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const a = p[j]!, b = p[i]!, ux = b[0] - a[0], uy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * ux + (y - a[1]) * uy) / (ux * ux + uy * uy || 1))); best = Math.min(best, Math.hypot(a[0] + t * ux - x, a[1] + t * uy - y)); }
+  return best;
+}
+/** The size of what a recipe draws: the diagonal of the box about the numbers of its outlines and heights. */
+function extentOf(r: Recipe): number {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = 0, z1 = 0;
+  const pt = (p: V2): void => { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; };
+  const line = (o: Outline): void => { if (isRing(o)) { pt([o.c[0] - o.r, o.c[1] - o.r]); pt([o.c[0] + o.r, o.c[1] + o.r]); } else { pt(o.start); for (const s of o.sides) { pt(s.to); if (s.kind === "curve") for (const q of s.through) pt(q); } } };
+  if (r.kind === "revolve") { line(r.profile); x0 = Math.min(x0, -x1); }
+  else if (r.kind === "prism") { z0 = Infinity; z1 = -Infinity; for (const s of r.slabs) { z0 = Math.min(z0, s.z0, s.z1); z1 = Math.max(z1, s.z0, s.z1); for (const g of s.regions) { line(g.outer); for (const h of g.holes) line(h); } } }
+  else if (r.kind === "loft") { z0 = Infinity; z1 = -Infinity; for (const s of r.sections) { z0 = Math.min(z0, s.z); z1 = Math.max(z1, s.z); for (const p of s.points) pt(p); } }
+  const d = Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+  return Number.isFinite(d) ? d : 0;
+}
+/** One outline: a word for what is wrong with it (null: nothing), and its points. */
+function lineFault(o: Outline, scale: number, out: V2[][]): string | null {
+  const tiny = 1e-9 * scale;
+  if (isRing(o)) { if (!(o.r > tiny)) return "radius"; out.push(outlinePoints(o, 2e-4 * scale)); return null; }
+  if (!o || !o.start || !Array.isArray(o.sides) || !o.sides.length) return "sides";
+  let at = o.start;
+  for (const s of o.sides) {
+    const l = Math.hypot(s.to[0] - at[0], s.to[1] - at[1]);
+    if (s.kind === "curve" ? l <= tiny && s.through.length < 2 : l <= tiny) return "short";
+    if (s.kind === "arc" && Math.abs(s.bulge) > 50) return "bulge";
+    at = s.to;
+  }
+  if (Math.hypot(at[0] - o.start[0], at[1] - o.start[1]) > tiny) return "open";
+  if (o.sides.length < 2 && o.sides[0]!.kind !== "curve") return "sides";
+  const p = outlinePoints(o, 2e-4 * scale);
+  if (p.length < 3 || !(Math.abs(areaOfPoints(p)) > 1e-10 * scale * scale)) return "flat";
+  out.push(p);
+  return null;
+}
+function regionsFault(regions: Region[], scale: number): string | null {
+  if (!Array.isArray(regions) || !regions.length) return "regions";
+  const rows: V2[][] = [], outers: { p: V2[]; holes: V2[][] }[] = [], tol = 1e-6 * scale;
+  for (const g of regions) {
+    const at = rows.length;
+    for (const o of [g.outer, ...g.holes]) { const f = lineFault(o, scale, rows); if (f) return f; }
+    outers.push({ p: rows[at]!, holes: rows.slice(at + 1) });
+  }
+  if (crossed(rows, tol)) return "crossed";
+  // (nothing crosses: a hole lies inside its outer when one of its points does, clear of the line; two holes, or two areas, lie apart when neither holds a point of the other)
+  const clear = (row: V2[], of: V2[]): V2 | null => { for (const q of row) if (offRow(of, q[0], q[1]) > tol) return q; return null; };
+  for (const g of outers) {
+    for (let i = 0; i < g.holes.length; i++) {
+      const h = g.holes[i]!, q = clear(h, g.p);
+      if (!q || !insideRow(g.p, q[0], q[1])) return "hole";
+      for (let j = 0; j < i; j++) { const o = g.holes[j]!, a = clear(h, o), b = clear(o, h); if (!a || !b || insideRow(o, a[0], a[1]) || insideRow(h, b[0], b[1])) return "hole"; }
+    }
+  }
+  for (let i = 0; i < outers.length; i++) for (let j = 0; j < outers.length; j++) {
+    if (i === j) continue;
+    const a = outers[i]!, b = outers[j]!, q = clear(a.p, b.p);
+    if (!q) return "regions";
+    if (insideRow(b.p, q[0], q[1]) && !b.holes.some((h) => insideRow(h, q[0], q[1]))) return "regions";
+  }
+  return null;
+}
+function frameFault(f: Frame): boolean {
+  if (!f || !f.o || !f.x || !f.y || !f.z) return true;
+  const d = (a: V3, b: V3): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], { x, y, z } = f;
+  if (Math.abs(d(x, x) - 1) > 1e-6 || Math.abs(d(y, y) - 1) > 1e-6 || Math.abs(d(z, z) - 1) > 1e-6 || Math.abs(d(x, y)) > 1e-6 || Math.abs(d(y, z)) > 1e-6 || Math.abs(d(x, z)) > 1e-6) return true;
+  return (x[1] * y[2] - x[2] * y[1]) * z[0] + (x[2] * y[0] - x[0] * y[2]) * z[1] + (x[0] * y[1] - x[1] * y[0]) * z[2] < 0.999;
+}
+/** What is wrong with a recipe as a drawing: a word for the first fault found, or null when it is one that can be built. The builders hand over nothing that has a fault, and `perfect` nothing
+ * that got one from a snap.
+ * - `numbers`: a number that is none. `frame`: the frame is not three unit directions square to each other, right-handed.
+ * - of an outline: `sides` (none, or one straight side), `short` (a side without length), `open` (the last side does not end at the start), `flat` (it goes round no area), `radius`, `bulge`;
+ *   `crossed`: an outline crosses itself or another of the same slab; `hole`: a hole not inside its outer, or two holes that overlap; `regions`: two areas of one slab that overlap.
+ * - `height`: a slab or a cut of no or negative height. `axis`: a turned part's outline reaches across the axis.
+ * - of a skin: `sections` (under two, or under three points), `count` (sections of unequal numbers of points), `order` (not rising along z), `flat` (a section round no area, or clockwise),
+ *   `short` (two points in one place), `crossed`.
+ * - of exact faces: `count` (triangles that name no corner, labels that name no shape or are not one per triangle). */
+export function faultOf(recipe: Recipe): string | null {
+  if (!recipe || !numbers(recipe)) return "numbers";
+  if (recipe.kind === "surfaces") {
+    const nv = recipe.vertices.length / 3, nt = recipe.triangles.length / 3;
+    if (nt < 4 || nt !== Math.floor(nt) || nv !== Math.floor(nv) || recipe.label.length !== nt) return "count";
+    for (let i = 0; i < recipe.triangles.length; i++) { const v = recipe.triangles[i]!; if (!(v >= 0 && v < nv) || v !== Math.floor(v)) return "count"; }
+    for (let i = 0; i < nt; i++) { const l = recipe.label[i]!; if (!(l >= -1 && l < recipe.shapes.length) || l !== Math.floor(l)) return "count"; }
+    return null;
+  }
+  if (frameFault(recipe.frame)) return "frame";
+  const scale = extentOf(recipe), tiny = 1e-9 * scale;
+  if (!(scale > 0)) return "flat";
+  if (recipe.kind === "revolve") {
+    const rows: V2[][] = [], f = isRing(recipe.profile as Outline) ? "sides" : lineFault(recipe.profile, scale, rows);
+    if (f) return f;
+    for (const q of rows[0]!) if (q[0] < -1e-7 * scale) return "axis";
+    if (crossed(rows, 1e-6 * scale)) return "crossed";
+  } else if (recipe.kind === "prism") {
+    if (!Array.isArray(recipe.slabs) || !recipe.slabs.length) return "height";
+    for (const s of recipe.slabs) { if (!(s.z1 - s.z0 > tiny)) return "height"; const f = regionsFault(s.regions, scale); if (f) return f; }
+  } else {
+    const n = recipe.sections[0]?.points.length ?? 0;
+    if (recipe.sections.length < 2 || n < 3) return "sections";
+    for (let i = 0; i < recipe.sections.length; i++) {
+      const s = recipe.sections[i]!;
+      if (s.points.length !== n) return "count";
+      if (i && !(s.z - recipe.sections[i - 1]!.z > tiny)) return "order";
+      if (!(areaOfPoints(s.points) > 1e-10 * scale * scale)) return "flat";
+      for (let a = 0, b = n - 1; a < n; b = a++) if (Math.hypot(s.points[a]![0] - s.points[b]![0], s.points[a]![1] - s.points[b]![1]) <= tiny) return "short";
+      if (crossed([s.points], 1e-6 * scale)) return "crossed";
+    }
+  }
+  if (recipe.kind !== "loft") for (const c of recipe.cuts ?? []) {
+    if (frameFault(c.frame)) return "frame";
+    if (!(c.z1 - c.z0 > tiny)) return "height";
+    const f = regionsFault(c.regions, Math.max(scale, 1e-9));
+    if (f) return f;
+  }
+  return null;
 }
 
 // ---------- filling a flat area ----------
@@ -466,14 +614,15 @@ function made(recipe: Recipe, chord: number): Mesh {
 }
 
 /** The recipe as a closed triangle mesh facing outward, corners shared, no triangle further than `chord` (the sag, mm; 0.02 when not given) from the true surface. The sag is widened where the part
- * would get more than about 200,000 triangles.
+ * would get more than about 200,000 triangles, and is never under a hundred-thousandth of the part's size.
  * - `cuts` are not taken away.
  * - A prism whose outlines do not touch one another (each inside or outside the others, or the very same) comes out as one skin: the flats between stacked slabs are only where one covers the other not.
  *   Where outlines touch or cross (a step flush with the slab under it), each slab is closed on its own and they lie against each other: right in what it holds, but with flats left inside.
  * - A loft's skin is smooth both ways: along z a cubic through each point's places, around a Catmull-Rom curve (centripetal) through the points of a section. */
 export function tessellate(recipe: Recipe, chord: number = CHORD): Mesh {
-  let sag = chord > 0 ? chord : CHORD, mesh = made(recipe, sag);
-  if (recipe.kind === "surfaces") return mesh;
+  if (recipe.kind === "surfaces") return made(recipe, chord);
+  // (never finer than a hundred-thousandth of the part: a part of a kilometre asked for at 0.2 mm was made five times over, seconds each, before the widening below had it small enough)
+  let sag = Math.max(chord > 0 ? chord : CHORD, 1e-5 * extentOf(recipe)), mesh = made(recipe, sag);
   for (let round = 0; round < 8 && mesh.triangles.length / 3 > MOST; round++) {
     sag *= Math.max(1.5, Math.pow(mesh.triangles.length / 3 / MOST, 1.3));
     mesh = made(recipe, sag);

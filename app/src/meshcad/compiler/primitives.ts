@@ -15,6 +15,11 @@ interface Trial extends Face { seed: number; tris: Int32Array; area: number; rms
 const ORDER: Kind[] = ["plane", "cylinder", "cone", "sphere", "torus"]; // (the simplest first: it wins when it does as well. Two circles lie on a cone and on a ball alike: a slanted step is the likelier)
 const TRIAL = 400; // (corners a trial is fitted to: enough to tell what it is; what is taken is fitted again to many more)
 const PULL = 0.25; // (how much a triangle on a scan leans to the surface of each neighbour, in units of what the grain costs: more keeps the borders where they first fell)
+/** The work `segment` may spend on a scan when asked for `few`: after so many seeds tried, the faces taken must hold this share of the skin, or the mesh is no part of few large exact faces and
+ * nothing is read in it. After the first twelve the rule holds only when not every seed gave a face of its own (then the faces at the best seeds are all the large faces there are; when each of
+ * the twelve gave one, there may be as many again). Measured: parts that are read (a bracket with cross holes, a peg on a disc, a milled shaft, an elbow, a ball on a rod; clean, grainy and as
+ * scans) hold 0.79 to 0.99 after twelve seeds and 0.89 to 0.99 after twenty-four; the skins of the video scanner (twelve parts) 0.15 to 0.59 and 0.19 to 0.73. */
+const FEW: { seeds: number; share: number; always: boolean }[] = [{ seeds: 12, share: 0.7, always: false }, { seeds: 24, share: 0.8, always: true }, { seeds: 48, share: 0.88, always: true }];
 const STEP = Math.cos(0.9); // (two neighbours that turn more than this are not gathered into one patch for a first fit)
 
 function probe(s: Shape, sign: number): Probe {
@@ -77,8 +82,10 @@ export function sameShape(a: Shape, b: Shape, tolLen: number, tolAngle: number):
  * - `detail`: the smallest size believed. A patch smaller than its square is dropped; on a scan so is a strip narrower than it, and a round of less than 1.5 times it that is not most of a full turn
  *   (that is how a scanner rounds a sharp edge): their triangles go to the faces on either side.
  * - `angle`: how far a triangle may face away from its surface, radians. On a coarse mesh it has to be more than half the turn between two facets of a round (0.4 lets a circle of 8 sides through).
+ * - `few`: the caller wants the answer only when the mesh is made of few large surfaces (`FEW`): on a scan that is not, the reading stops after twelve or twenty-four seeds and nothing is
+ *   handed back (no patch, `explained` 0) in place of a skin cut into a hundred scraps after ten times the work. A coarse mesh (no grain) is read through as ever.
  * Surfaces of one shape are one patch, also when they do not touch (a plate's top on both sides of a slot). Patches come largest first. */
-export function segment(m: Prepared, opts: { within: number; detail: number; angle: number }): Segmentation {
+export function segment(m: Prepared, opts: { within: number; detail: number; angle: number; few?: boolean }): Segmentation {
   const { nt, nv, P, T, ta, tc, adj } = m;
   const within = Math.max(opts.within, 1e-9 * m.size), detail = Math.max(opts.detail, 0), minArea = Math.max(detail * detail, 1e-12 * m.area);
   const scan = m.noise > 0.02 * within; // (a mesh with grain: a corner tells little by itself, many together tell much. `noise` reads nothing on a mesh cut from exact surfaces)
@@ -461,8 +468,16 @@ export function segment(m: Prepared, opts: { within: number; detail: number; ang
       if (area < minArea || 2 * inset(queue, n, (t) => part[t] === s) < detail) for (let h = 0; h < n; h++) dead[queue[h]!] = 2; // (2: it stays so)
     }
   };
-  let failed = 0;
+  let failed = 0, asked = 0, firstTook = 0;
   for (let batch = 1; batch < 2000; batch++) {
+    // the work allowed (`few`, on a scan): counted in seeds tried, never by the clock, so that the same mesh gives the same answer on every machine
+    if (scan && opts.few && asked >= FEW[0]!.seeds) {
+      const rule = FEW.filter((f) => asked >= f.seeds).pop()!;
+      let held = 0;
+      for (let t = 0; t < nt; t++) if (label[t]! >= 0) held += ta[t]!;
+      const share = held / Math.max(m.area, 1e-300);
+      if (share < rule.share && (rule.always || firstTook < FEW[0]!.seeds)) return { label: new Int32Array(nt).fill(-1), patches: [], explained: 0 };
+    }
     if (scan) prune();
     const order = seeds();
     if (!order.length) break;
@@ -472,7 +487,7 @@ export function segment(m: Prepared, opts: { within: number; detail: number; ang
     for (let i = 0; i < order.length && tried < 12; i++) {
       const s = order[i]!;
       if (covered[s] === batch || dead[s]) continue;
-      tried++;
+      tried++; asked++;
       const c = trialAt(s), own = c ? ownOf(c) : null;
       if (c && own && own.length >= (scan ? 6 : 1) && areaOf(own) >= minArea) {
         trials.push(c);
@@ -492,6 +507,7 @@ export function segment(m: Prepared, opts: { within: number; detail: number; ang
       if (own.length >= (scan ? 6 : 1) && a >= minArea && a >= 0.5 * c.area) { take(c, own); took++; failed = 0; }
       else if (scan) { failed++; const kill = around(c.seed, reach1); for (let j = 0; j < kill.length; j++) dead[kill[j]!] = 1; } // (most of it went to a larger one: its seed is not tried again until a face next to it is taken)
     }
+    if (batch === 1) firstTook = took;
     if (!took && trials.length) { const kill = around(order[0]!, 0, STEP, 0); for (let j = 0; j < kill.length; j++) dead[kill[j]!] = 1; } // (so that it ends)
   }
 

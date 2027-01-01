@@ -1,9 +1,13 @@
 // The Mesh to CAD test bed on the scanner's REAL output (prototype: never imported by app code).
-//   node prototypes/mesh-cad/bench-scans.ts [folder] [name[,name]] [--plans] [--within=1] [--json=out.json]
+//   node prototypes/mesh-cad/bench-scans.ts [folder] [name[,name]] [--plans] [--nohint] [--within=1] [--json=out.json]
+//   node prototypes/mesh-cad/bench-scans.ts --corpus[=name or family] [--nohint] [--seed=5] [--json=out.json]
 // The folder is what prototypes/video-cad/rig.py leaves: <part>/work/model.stl (what the scan pipeline made of the two videos) and <part>/truth.stl (the part that was filmed). Each model is put
-// through convert() at the default knobs, and for each part this prints: the plans offered (level and kind, in the answer's order), how the chosen (first) plan fits the SCAN, and how far the
-// chosen plan and the scan itself stand from the TRUTH, each way (mean / p95, mm). The gain is the scan's mean distance over the plan's (both ways together). --plans: under each row every plan
-// with its fit to the scan and its own distance to the truth, so that a plan ranked low can be seen to be nearer.
+// through convert() as the app does it for a mesh from the scanner (default knobs, the hint `scan: true`; --nohint: without the hint, as for any import), and for each part this prints: the
+// plans offered (level and kind, in the answer's order), how the chosen (first) plan fits the SCAN, and how far the chosen plan and the scan itself stand from the TRUTH, each way (mean / p95,
+// mm). The gain is the scan's mean distance over the plan's (both ways together). --plans: under each row every plan with its fit to the scan and its own distance to the truth, so that a plan
+// ranked low can be seen to be nearer.
+// --corpus: the same hint on the corpus's scan inputs (`scanLike` at voxel 1.5, lumps 0.3, grain 0.1, as bench.ts --noise=scan makes them; bench.ts itself asks without the hint), each row
+// with the hint beside the row without: level, kind, the result's mean distance to the true surface, seconds.
 // The two files do not share a frame: each is centred on its own box in x and y (z is the table in both). They overlay after adding the difference of the two box middles, which the pipeline kept
 // in work/model/mesh_world.npz and the rig in truth.json (prototypes/video-cad/score.py does the same and fits nothing). Where the npz is missing the two boxes are laid over each other.
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -11,15 +15,18 @@ import { join, dirname } from "node:path";
 import { inflateRawSync } from "node:zlib";
 import type { Mesh, Answer, Knobs, Recipe } from "../../app/src/meshcad/compiler/types.ts";
 import { DEFAULT_KNOBS } from "../../app/src/meshcad/compiler/types.ts";
-import { prepared, nearestOn, samples, type Prepared } from "../../app/src/meshcad/compiler/prepare.ts";
+import { prepared, nearestOn, samples, fitOf, type Prepared } from "../../app/src/meshcad/compiler/prepare.ts";
 import { tessellate } from "../../app/src/meshcad/compiler/tessellate.ts";
 import { convert } from "../../app/src/meshcad/compiler/convert.ts";
 import { readStl } from "./stl.ts";
+import { CORPUS } from "./corpus.ts";
+import { scanLike } from "./noise.ts";
 
 const DEFAULT = "/tmp/claude-0/s/727084007704/scratchpad/video";
 const args = process.argv.slice(2), flag = (name: string): string | null => { const a = args.find((x) => x === `--${name}` || x.startsWith(`--${name}=`)); return a === undefined ? null : a.includes("=") ? a.slice(a.indexOf("=") + 1) : ""; };
 const plain = args.filter((a) => !a.startsWith("--")), folder = plain.find((a) => a.includes("/") || existsSync(a)) ?? DEFAULT, only = (plain.find((a) => a !== folder) ?? "").split(",").filter(Boolean);
 const roomAsked = flag("within") ? Number(flag("within")) : -1; // (--within=0.5: the distance the person allows, in place of the one read from the mesh)
+const hint = flag("nohint") === null ? { scan: true } : undefined; // (what the app says of a mesh that comes from the video scanner)
 const clock = (): number => Number(process.hrtime.bigint()) / 1e9;
 const f = (x: number, d = 2): string => (Number.isFinite(x) ? x.toFixed(d) : "-");
 const pad = (s: string | number, n: number): string => String(s).padEnd(n), padl = (s: string | number, n: number): string => String(s).padStart(n);
@@ -89,7 +96,7 @@ function main(): void {
       if (world && middle && middle.length >= 2) { shift[0] = (world.lo[0]! + world.hi[0]!) / 2 - middle[0]!; shift[1] = -((world.lo[1]! + world.hi[1]!) / 2 - middle[1]!); row.frame = "page"; }
       else { const a = boxOf(mesh), b = boxOf(truthMesh); for (let c = 0; c < 2; c++) shift[c] = (b.lo[c]! + b.hi[c]!) / 2 - (a.lo[c]! + a.hi[c]!) / 2; }
       row.scan = apart(given, truth, shift);
-      const t0 = clock(), answer: Answer = convert(mesh, { ...DEFAULT_KNOBS, within: roomAsked, off: [] } as Knobs);
+      const t0 = clock(), answer: Answer = convert(mesh, { ...DEFAULT_KNOBS, within: roomAsked, off: [] } as Knobs, hint);
       row.seconds = clock() - t0; row.noise = answer.noise; row.within = answer.knobs.within;
       row.plans = answer.plans.map((p) => `${p.level} ${p.recipe ? p.recipe.kind : "mesh"}`);
       const first = answer.plans[0];
@@ -110,11 +117,46 @@ function main(): void {
     if (showPlans) for (const line of under) console.log(line);
   }
   const ok = rows.filter((r) => !r.error), cad = ok.filter((r) => r.level < 4), nearer = ok.filter((r) => r.gain > 1.02), further = ok.filter((r) => r.gain < 0.98);
-  console.log(`\n${rows.length} scans, ${rows.length - ok.length} errors. First plan a CAD recipe: ${cad.length} (${cad.map((r) => `${r.part} ${r.level} ${r.chosen}`).join(", ") || "none"}); the mesh kept: ${ok.length - cad.length}.`);
+  console.log(`\n${rows.length} scans${hint ? ", hinted as scans" : ", no hint"}, ${rows.length - ok.length} errors; seconds ${f(Math.min(...ok.map((r) => r.seconds)), 1)} to ${f(Math.max(...ok.map((r) => r.seconds)), 1)}. First plan a CAD recipe: ${cad.length} (${cad.map((r) => `${r.part} ${r.level} ${r.chosen}`).join(", ") || "none"}); the mesh kept: ${ok.length - cad.length}.`);
   console.log(`Nearer to the truth than the scan by more than a fiftieth: ${nearer.length} (${nearer.map((r) => r.part).join(", ") || "none"}); further: ${further.length} (${further.map((r) => r.part).join(", ") || "none"}).`);
   const other = ok.filter((r) => r.best !== r.chosen);
   if (other.length) console.log(`A plan further down the list stands nearer to the truth than the first by more than a fiftieth: ${other.map((r) => `${r.part} (${r.best} ${f(r.bestBoth)} for ${f(r.plan.both)})`).join(", ")}.`);
   const json = flag("json");
   if (json) { mkdirSync(dirname(json), { recursive: true }); writeFileSync(json, JSON.stringify(rows, null, 1)); console.log(`written ${json}`); }
 }
-main();
+
+/** The corpus's scan inputs with the hint and without: what the hint changes where the scan is the kind one (lumps about the true part, not a swollen skin). */
+function corpus(filter: string): void {
+  const seed = flag("seed") ? Number(flag("seed")) : 5, knobs = { ...DEFAULT_KNOBS, off: [] } as Knobs;
+  interface Side { level: number; kind: string; mean: number; seconds: number }
+  const rows: { part: string; family: string; wanted: number; input: number; plain: Side; hinted: Side }[] = [];
+  console.log(`${pad("part", 20)}${pad("family", 8)}${padl("input", 7)}   ${pad("without the hint", 34)}${pad("with the hint", 34)}`);
+  console.log(`${pad("", 35)}   ${pad("level kind      mean      s", 34)}${pad("level kind      mean      s", 34)}`);
+  for (const part of CORPUS) {
+    if (filter && !part.name.includes(filter) && part.family !== filter) continue;
+    const truth = prepared(part.fine()), mesh = scanLike(part.fine(), { voxel: 1.5, lumps: 0.3, grain: 0.1, seed }), input = fitOf(prepared(mesh), truth, 0.1).mean;
+    const run = (h: { scan: boolean } | undefined): Side => {
+      try {
+        const t0 = clock(), first = convert(mesh, knobs, h).plans[0], seconds = clock() - t0;
+        return { level: first?.level ?? 4, kind: first?.recipe ? first.recipe.kind : "mesh", mean: first?.recipe ? fitOf(prepared(tessellate(first.recipe)), truth, 0.1).mean : input, seconds };
+      } catch { return { level: 0, kind: "error", mean: NaN, seconds: NaN }; }
+    };
+    const bare = run(undefined), hinted = run({ scan: true });
+    rows.push({ part: part.name, family: part.family, wanted: part.levelExpected, input, plain: bare, hinted });
+    const side = (s: Side): string => pad(`${part.levelExpected}/${s.level}   ${pad(s.kind, 9)}${padl(f(s.mean, 3), 6)}${padl(f(s.seconds, 1), 7)}`, 34);
+    console.log(`${pad(part.name, 20)}${pad(part.family, 8)}${padl(f(input, 3), 7)}   ${side(bare)}${side(hinted)}${bare.kind !== hinted.kind || Math.abs(bare.mean - hinted.mean) > 0.002 ? "  <- differs" : ""}`);
+  }
+  console.log(`\n${pad("family", 8)}${padl("cases", 6)}${padl("input", 8)}   ${pad("without: level ok, mean, s (middle / slowest)", 48)}with`);
+  for (const family of ["revolve", "prism", "loft", "mixed", "free", "all"]) {
+    const set = rows.filter((r) => family === "all" || r.family === family);
+    if (!set.length) continue;
+    const avg = (get: (r: (typeof rows)[number]) => number): number => set.reduce((s, r) => s + get(r), 0) / set.length;
+    const sum = (get: (r: (typeof rows)[number]) => Side): string => { const secs = set.map((r) => get(r).seconds).sort((a, b) => a - b); return pad(`${padl(set.filter((r) => get(r).level === r.wanted).length, 3)}   ${f(avg((r) => get(r).mean), 3)}   ${f(secs[secs.length >> 1]!, 1)} / ${f(secs[secs.length - 1]!, 1)}`, 48); };
+    console.log(`${pad(family, 8)}${padl(set.length, 6)}${padl(f(avg((r) => r.input), 3), 8)}   ${sum((r) => r.plain)}${sum((r) => r.hinted)}`);
+  }
+  const other = rows.filter((r) => r.plain.kind !== r.hinted.kind || Math.abs(r.plain.mean - r.hinted.mean) > 0.002);
+  console.log(`\nThe hint changes the first plan on ${other.length} of ${rows.length}: ${other.map((r) => `${r.part} (${r.plain.level} ${r.plain.kind} ${f(r.plain.mean, 3)} to ${r.hinted.level} ${r.hinted.kind} ${f(r.hinted.mean, 3)})`).join(", ") || "none"}.`);
+  const json = flag("json");
+  if (json) { mkdirSync(dirname(json), { recursive: true }); writeFileSync(json, JSON.stringify(rows, null, 1)); console.log(`written ${json}`); }
+}
+if (flag("corpus") !== null) corpus(flag("corpus") ?? ""); else main();

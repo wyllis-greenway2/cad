@@ -248,7 +248,8 @@ export function surfacesRead(m: Prepared, k: Knobs): SurfacesRead {
   const within = dense ? Math.max(k.within, 7 * m.noise, 0.25 * edge) : Math.min(k.within, Math.max(0.002, 2e-5 * m.size));
   const detail = dense ? Math.max(k.detail, 28 * m.noise, 2 * edge) : Math.min(k.detail, 0.002 * m.size);
   R.within = within; R.detail = detail;
-  const seg = segment(dense && m.noise <= 0.02 * within ? { ...m, noise: 0.03 * within } : m, { within, detail, angle: Math.max((k.angle * Math.PI) / 180, 0.4) });
+  // (`few`: a skin that is not made of few large surfaces is given up early, see `primitives.ts` `FEW`; the person who asks for level 1 has it read through)
+  const seg = segment(dense && m.noise <= 0.02 * within ? { ...m, noise: 0.03 * within } : m, { within, detail, angle: Math.max((k.angle * Math.PI) / 180, 0.4), few: k.level !== 1 });
   R.explained = seg.explained;
   if (seg.explained < 0.9 || !seg.patches.length) return fail("unexplained");
   let shapes: Shape[] = seg.patches.map((p) => ({ ...p.shape }));
@@ -531,7 +532,10 @@ export function surfacesRead(m: Prepared, k: Knobs): SurfacesRead {
     const from = lerp(c.guide[i]!, c.guide[i + 1]!, t), got = meet([...c.cons, withCon], from);
     if (got.miss > Math.max(tight, 0.5 * within) || dist(got.p, from) > dist(c.guide[i]!, c.guide[i + 1]!) + reach) return null;
     R.miss = Math.max(R.miss, got.miss);
-    for (const q of c.pts) if (dist(V[q.id]!, got.p) < 5e-4) return false; // (a corner is there: one a hair beside it would make a triangle with no area)
+    // (a corner is there: one a hair beside it would make a triangle with no area. Written out, not through `dist`: this row is asked millions of times on a mug, and the shared little vector
+    // helpers stop being fast once other builders have called them with other kinds of arrays: the same mug took 20 s for 5 after fifteen scanned turned parts in the same thread)
+    const gx = got.p[0], gy = got.p[1], gz = got.p[2];
+    for (let j = 0; j < c.pts.length; j++) { const v = V[c.pts[j]!.id]!, dx = v[0] - gx, dy = v[1] - gy, dz = v[2] - gz; if (dx * dx + dy * dy + dz * dz < 25e-8) return false; }
     const s = i + t;
     let at = 0; while (at < c.pts.length && c.pts[at]!.s < s) at++;
     c.pts.splice(at, 0, { id: corner(got.p), s });
@@ -765,7 +769,8 @@ export function surfacesRead(m: Prepared, k: Knobs): SurfacesRead {
 }
 
 /** The part as a closed mesh cut again from the exact surfaces `segment` reads in it, for Repair mesh's builder to sew a face per surface. `k`: the knobs as `resolved` gives them.
- * Null when under nine tenths of the mesh lies on such surfaces, or the borders between them do not make a sound solid. */
+ * Null when under nine tenths of the mesh lies on such surfaces, or the borders between them do not make a sound solid; and, unless `k.level` is 1, as soon as the first seeds show that the
+ * mesh is not made of few large surfaces (a scanned skin: about a second in place of five to thirteen). */
 export function surfacesOf(m: Prepared, k: Knobs): Recipe | null {
   return surfacesRead(m, k).recipe;
 }

@@ -26,7 +26,7 @@ export interface Prepared {
   volume: number;
   /** sides with one triangle, and sides with more than two */
   open: number; crowded: number;
-  /** the number of the piece each triangle belongs to (pieces joined by sides), and how many pieces there are */
+  /** the number of the piece each triangle belongs to (pieces joined by sides, and by a corner at which both have an open side), and how many pieces there are */
   comp: Int32Array; comps: number;
   /** how rough the surface is, mm: how far, root mean square, its corners stand off a smooth surface through their neighbours. About 0 for a mesh cut from exact surfaces. */
   noise: number;
@@ -108,13 +108,19 @@ export function prepared(mesh: Mesh): Prepared {
   const root = new Int32Array(nt);
   for (let t = 0; t < nt; t++) root[t] = t;
   const find = (t: number): number => { while (root[t] !== t) { root[t] = root[root[t]!]!; t = root[t]!; } return t; };
-  const vvCount = new Uint32Array(nv + 1), done = new Uint8Array(3 * nt), pairs: number[] = [];
+  const vvCount = new Uint32Array(nv + 1), done = new Uint8Array(3 * nt), pairs: number[] = [], rim = new Int32Array(nv).fill(-1);
   let open = 0, crowded = 0;
   for (let v = 0; v < nv; v++) for (let i = sideAt[v]!; i < sideAt[v + 1]!; i++) {
     if (done[i]) continue;
     let count = 1, mate = -1;
     for (let j = i + 1; j < sideAt[v + 1]!; j++) if (!done[j] && other[j] === other[i]) { done[j] = 1; count++; mate = j; const a = find((side[i]! / 3) | 0), b = find((side[j]! / 3) | 0); if (a !== b) root[Math.max(a, b)] = Math.min(a, b); }
-    if (count === 1) open++;
+    if (count === 1) {
+      // (triangles with an open side at the same corner are of one piece: where faces were meshed one by one, a corner of one lies in the middle of its neighbour's side, every side along
+      // such a seam is open, and the part would fall into its faces, the largest of them converted alone)
+      open++;
+      const t = (side[i]! / 3) | 0;
+      for (const c of [v, other[i]!]) { if (rim[c]! < 0) rim[c] = t; else { const a = find(rim[c]!), b = find(t); if (a !== b) root[Math.max(a, b)] = Math.min(a, b); } }
+    }
     else if (count === 2) { adj[side[i]!] = (side[mate]! / 3) | 0; adj[side[mate]!] = (side[i]! / 3) | 0; }
     else crowded++;
     pairs.push(v, other[i]!); vvCount[v + 1]!++; vvCount[other[i]! + 1]!++;

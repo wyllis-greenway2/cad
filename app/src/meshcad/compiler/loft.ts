@@ -11,7 +11,7 @@ import { cross, dot, unit, sub, mul, eigen3, square } from "./kit.ts";
 import { prepared, samples, fitOf, type Prepared } from "./prepare.ts";
 import { sliceAt } from "./outline.ts";
 import { mainFrame } from "./global.ts";
-import { tessellate } from "./tessellate.ts";
+import { tessellate, faultOf } from "./tessellate.ts";
 
 /** The part's length between its flat ends is counted in `GRID` parts and cut at `STEPS` even steps (and a few more near the ends). The most sections and points a section a skin is given. */
 const GRID = 512, STEPS = 64, MOST_SECTIONS = 24, MOST_POINTS = 48, LEAST_POINTS = 16, ROUNDS = 6, GATE = 0.1, STEEP = 3, PACE = 512, ACROSS = 45, PIECES = 3, COUNTS = [16, 20, 24, 28, 32, 40];
@@ -804,7 +804,8 @@ export function loftFound(m: Prepared, k: Knobs): LoftFound {
     // a section whose line crosses itself cannot be drawn: it is calmed until it does not, or left out (the app's loft refuses such a sketch)
     let rows = c.rows.map((r, j) => ({ z: r.z, at: r.at, free: r.free, p: best[j]! }));
     for (const r of rows) for (let h = 1; h <= c.n / 8 && tangled(r.p); h++) r.p = calmed(r.p, h);
-    rows = rows.filter((r) => !tangled(r.p));
+    // (nor can one that goes round next to no area, the cut through the very tip of a needle: left out too)
+    rows = rows.filter((r) => !tangled(r.p) && areaOfFlat(r.p) > 1e-8 * m.size * m.size);
     if (rows.length < 2) continue;
     c.rows = rows; best = rows.map((r) => r.p);
     // The frame: on the spine at the first section. A part that is the same as itself is drawn about the middle its moves share, its x along the first plane (of two planes square to each
@@ -814,6 +815,7 @@ export function loftFound(m: Prepared, k: Knobs): LoftFound {
     const x: V3 = [co * fx[0] + si * fy[0], co * fx[1] + si * fy[1], co * fx[2] + si * fy[2]];
     const frame: Frame = { o: [c.f.o[0] + z0 * fz[0] + ox * fx[0] + oy * fy[0], c.f.o[1] + z0 * fz[1] + ox * fx[1] + oy * fy[1], c.f.o[2] + z0 * fz[2] + ox * fx[2] + oy * fy[2]], x, y: cross(fz, x), z: fz };
     const recipe: Recipe = { kind: "loft", frame, sections: c.rows.map((r, j) => ({ z: r.z - z0, points: Array.from({ length: c.n }, (_, i) => { const px = best[j]![2 * i]! - ox, py = best[j]![2 * i + 1]! - oy; return [co * px + si * py, co * py - si * px] as V2; }) })) };
+    if (faultOf(recipe)) continue; // (sections that cannot be drawn after all: two points in one place, heights that do not rise)
     const fit = fitOf(m, prepared(tessellate(recipe, Math.max(0.02, 0.25 * within, 0.0005 * m.size))), within, 3000);
     if (!found.fit || fit.p95 < found.fit.p95) found.fit = fit;
     if (fit.p95 <= 3 * within + 0.01 * m.size) { found.fit = fit; found.recipe = recipe; found.left = c.left; found.same = looked; found.steep = c.cuts.steep; found.why = "ok"; return found; }

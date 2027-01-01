@@ -13,7 +13,7 @@ import { isRing } from "./types.ts";
 import type { Prepared } from "./prepare.ts";
 import { prepared, fitOf, samples } from "./prepare.ts";
 import { edgeOf } from "./knobs.ts";
-import { tessellate, outlinePoints } from "./tessellate.ts";
+import { tessellate, outlinePoints, faultOf } from "./tessellate.ts";
 import { arcOf, distToOutline, flatten } from "./outline.ts";
 import { add, sub, mul, dot, cross, unit, fromFrame, toFrame, fitCircle2, fitLine2, solve } from "./kit.ts";
 
@@ -1091,11 +1091,15 @@ function runSketch(src: Src, refs: V3[], c: Ctx, pre: string, make: ((f: Frame, 
   const step = c.k.size;
   if (step > 0) {
     /** The number behind variable v made round, read `times` over (a diameter for a radius, a whole width for a half). */
+    // (sizes that are one, four holes of one radius, share a number, and each of them would ask to round it under its own name: what the person turned off under the first name stays off for
+    // that number, or the second would round all four, the first with them, and turning it off would change nothing)
+    const refused = new Set<number>();
     const roundVar = (rest: string, v: number, times: number, size = false, holds?: (t: State, g: Geo) => boolean): void => {
       const [r] = rootOf(S.V, v);
-      if (S.V.fix[r]! === S.V.fix[r]!) return;
+      if (S.V.fix[r]! === S.V.fix[r]! || refused.has(r)) return;
       const now = valuesOf(S.V)[v]!, to = roundTo(times * now, step, times * tol);
       if (to === null || (size && to <= 0)) return;
+      if (c.off.has("round-number:" + pre + rest)) refused.add(r);
       attempt("round-number", rest, (t) => fixVar(t.V, v, to / times), () => [Math.abs(to)], holds);
     };
     for (const o of rounds(true)) if (!slotAt(S.L[o.li]!, o.k)) roundVar(o.key + ":r", o.q.r, o.ring || o.q.sweep > 0.9 * Math.PI ? 2 : 1, true);
@@ -1271,7 +1275,7 @@ function loftRun(rec: { kind: "loft"; frame: Frame; sections: { z: number; point
     const onto = (q: V2): V2 => { const x = q[0] - mx - ex, y = q[1] - my - ey, v = Math.sqrt((A * x * x + B * x * y + C * y * y) / F) || 1; return [mx + ex + x / v, my + ey + y / v]; };
     if (p.some((q) => { const o = onto(q); return Math.hypot(o[0] - q[0], o[1] - q[1]) > 2 * tol; })) continue;
     const mid = (A + C) / 2, dif = Math.hypot((A - C) / 2, B / 2);
-    attempt("round", "section" + i, (t) => { t.P[i] = t.P[i]!.map(onto); return [2 * Math.sqrt(F / (mid - dif)), 2 * Math.sqrt(F / (mid + dif))]; });
+    attempt("round", "section" + i + ":oval", (t) => { t.P[i] = t.P[i]!.map(onto); return [2 * Math.sqrt(F / (mid - dif)), 2 * Math.sqrt(F / (mid + dif))]; }); // (an id of its own: the circle tried above may have left its own in the list, off)
   }
   // round sections about one axis, and the origin on it
   {
@@ -1331,6 +1335,14 @@ function run(recipe: Recipe, c: Ctx): Recipe {
  * `surfaces` recipes are handed back as they came. The result never stands further from the mesh than max(the raw recipe's p95 + half of `within`, `within`) at its p95. */
 export function perfect(recipe: Recipe, m: Prepared, k: Knobs): { recipe: Recipe; snaps: Snap[] } {
   if (recipe.kind === "surfaces") return { recipe, snaps: [] };
+  // (whatever the snaps made of it, what is handed back is a drawing: a recipe that got a fault here, an outline crossing itself, a hole moved out of its plate, a side snapped to no length,
+  // goes back as it came, its snaps off. With a distance allowed as large as the part nothing else holds them.)
+  let out: { recipe: Recipe; snaps: Snap[] } | null = null;
+  try { out = perfected(recipe, m, k); } catch { out = null; }
+  if (out && (out.recipe === recipe || !faultOf(out.recipe))) return out;
+  return { recipe, snaps: (out?.snaps ?? []).map((s) => (s.on ? { ...s, on: false, off: "far" as const } : s)) };
+}
+function perfected(recipe: Recipe, m: Prepared, k: Knobs): { recipe: Recipe; snaps: Snap[] } {
   const chord = Math.min(0.2, Math.max(0.02, k.within / 4));
   const judge = (r: Recipe): number => { const mesh = tessellate(r, chord); if (mesh.triangles.length < 12) return Infinity; const p = fitOf(m, prepared(mesh), k.within, 3000).p95; return p >= 0 ? p : Infinity; };
   let known = -1;

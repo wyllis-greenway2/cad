@@ -8,7 +8,7 @@ import { fitLine2, fitCircle2 } from "./kit.ts";
 import { edgeOf } from "./knobs.ts";
 import { turnAxis } from "./global.ts";
 import { profileAbout, fitOutline, arcOf, distToOutline } from "./outline.ts";
-import { outlinePoints } from "./tessellate.ts";
+import { outlinePoints, faultOf } from "./tessellate.ts";
 
 /** What `turnedOf` found, with its evidence. `share`: the share of the surface that is turned about the axis (`turnAxis`, at the tolerance said under `turnedOf`). `rough`: how far the surface stands
  * off the raw half outline turned (`profileAbout`'s spread: grain, lumps and facets together). `within`, `detail`: the tolerances the outline was fitted with (the knobs', widened by what the mesh
@@ -619,6 +619,11 @@ function shareAbout(m: Prepared, f: Frame, tol: number): number {
  * outline than its grain explains, by a tenth of a triangle's side and a thousandth of the part's size and more: lumps) is read by `scanned` instead; should that lose a feature at every rounding tried, it is fitted as a clean mesh is.
  * Nothing here is a length in millimetres: the same mesh three times the size gives the same outline three times the size. */
 export function turnedOf(m: Prepared, k: Knobs): Turned | null {
+  // (an outline that cannot be drawn, one that crosses itself or reaches across the axis, as a distance allowed near the part's own size makes them, is no answer)
+  const t = turnedRaw(m, k);
+  return t && !faultOf(t.recipe) ? t : null;
+}
+function turnedRaw(m: Prepared, k: Knobs): Turned | null {
   // (the axis is looked for with a tolerance made from the mesh's grain; a scan drawn with many small triangles, or smoothed, has little grain and lumps all the same, and comes short: where
   // a fifth of the surface and more was turned it is looked for once more with a two-hundredth of the part's size allowed (a second look costs as much as the first, so not for every part
   // that is not turned). What is turned is still said by the share below, measured against the spread found.)

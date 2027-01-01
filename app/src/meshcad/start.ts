@@ -2,14 +2,16 @@
 // over the model (the import's own bodies out of view unless "Show mesh" is ticked), and "Make CAD" puts it into the history as one command, the import switched off in it: one Undo brings the mesh back.
 import type { Session } from "../interaction/session.ts";
 import { scene as sceneOf } from "../interaction/session.ts";
-import type { Scene, Step } from "../operation/scene.ts";
+import type { Scene } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
-import { decodeMesh, unpackShells } from "../interaction/enginefiles.ts";
 import type { TrialPart } from "../ui/view/trial.ts";
 import { t } from "../shared/i18n.ts";
+import { units } from "../shared/units.ts";
+import { applyPoint, NONE } from "../operation/frames.ts";
+import { isScan, meshCadStanding, meshOfStep, type Standing } from "../interaction/meshcadtarget.ts";
 import { DEFAULT_KNOBS, type Knobs, type Mesh, type Plan } from "./interaction/engine.ts";
 import { commandsOf, type Refused } from "./interaction/history.ts";
-import { createCadPanel, farText, type CadView } from "./ui/cadpanel.ts";
+import { createCadPanel, farText, sizeStep, type CadView } from "./ui/cadpanel.ts";
 import { createMaker, type Maker } from "./thread.ts";
 import type { Result } from "./job.ts";
 
@@ -22,25 +24,12 @@ export interface MeshCadHost {
   /** kept for a help request, not shown */ fault(message: string): void;
 }
 
-/** The triangles an import step holds, its shells joined into one mesh: a mesh body keeps them packed, a faceted solid (and one Repair mesh made exact) as plain text, a shell after a bar. */
-export function meshOfStep(step: Step): Mesh | null {
-  if (step.type !== "importMesh") return null;
-  const data = String(step.params.data ?? "");
-  let shells: { vertices: ArrayLike<number>; triangles: ArrayLike<number> }[] | null = null;
-  try { shells = step.params.mesh ? unpackShells(data) : data.split("|").filter((x) => x).map((x) => decodeMesh(x)); } catch { shells = null; }
-  if (!shells?.length) return null;
-  const vertices = new Float32Array(shells.reduce((n, m) => n + m.vertices.length, 0)), triangles = new Uint32Array(shells.reduce((n, m) => n + m.triangles.length, 0));
-  let v = 0, k = 0;
-  for (const m of shells) {
-    vertices.set(m.vertices, v);
-    for (let i = 0; i < m.triangles.length; i++) triangles[k++] = m.triangles[i]! + v / 3;
-    v += m.vertices.length;
-  }
-  return triangles.length >= 3 ? { vertices, triangles } : null;
-}
+/** The box of a mesh's corners: least x y z, most x y z. */
+const boxOf = (v: ArrayLike<number>): number[] => { const b = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]; for (let i = 0; i < v.length; i++) { const c = i % 3, x = v[i]!; if (x < b[c]!) b[c] = x; if (x > b[c + 3]!) b[c + 3] = x; } return b; };
 
 interface Open {
   stepId: string; model: string; name: string; maker: Maker;
+  /** where the body stands against the mesh in its step (the mesh measured is the one moved there), and the length of the mesh's box's diagonal, mm */ stands: Standing; size: number;
   /** the knobs as the person set them */ set: Knobs;
   result: Result | null; parts: (TrialPart | null)[]; wrong: string | null; waiting: boolean;
   picked: number; showMesh: boolean; /** what is drawn: the answer's number and the plan's */ serial: number; drawn: string;
@@ -66,10 +55,14 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
     const a = o.result?.answer ?? null, plan = planNow(o);
     const words = o.wrong ?? (o.waiting || !o.result ? t("Measuring the mesh") : t("{0} triangles, roughness {1}", o.result.triangles.toLocaleString("en-US"), farText(a!.noise)));
     const notes = plan ? [...plan.notes, ...(o.result?.reduced && !plan.notes.includes("reduced") ? ["reduced"] : [])] : [];
-    return { words, wrong: !!o.wrong, plans: a?.plans ?? [], picked: o.picked, used: a?.knobs ?? null, set: o.set, size: a?.size ?? 0, notes, showMesh: o.showMesh, waiting: o.waiting };
+    // (the mesh itself comes first when nothing fits it as allowed: said, with what can be done about it, or the person sees a dimmed button and no reason)
+    const drawn = a ? a.plans.filter((p) => p.recipe).length : 0;
+    const advice = !a || o.wrong || a.plans[0]?.recipe ? null : drawn ? t("Nothing fits within the limit: the rows under Stays a mesh stand further off") : t("No CAD shape fits this mesh: try a larger Stay within");
+    return { words, wrong: !!o.wrong, advice, plans: a?.plans ?? [], picked: o.picked, used: a?.knobs ?? null, set: o.set, size: a?.size ?? 0, notes, showMesh: o.showMesh, waiting: o.waiting };
   };
   const render = (): void => { if (open) panel.show(view(open)); host.redraw(); };
-  const ask = (o: Open): void => { o.waiting = true; o.wrong = null; o.maker.ask({ ...DEFAULT_KNOBS, ...o.set, off: [...o.set.off] }); render(); };
+  // (sizes are rounded to a step of the person's unit: the engine's own is 0.5 or 1 mm, by the size of the part; in inches the like of it, unless the person set one)
+  const ask = (o: Open): void => { o.waiting = true; o.wrong = null; o.maker.ask({ ...DEFAULT_KNOBS, ...o.set, ...(o.set.size < 0 && units.system === "in" ? { size: sizeStep(o.size) } : {}), off: [...o.set.off] }); render(); };
 
   function close(): void {
     if (!open) return;
@@ -89,7 +82,7 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
     const o = open, plan = o && planNow(o);
     if (!o || o.waiting || !plan?.recipe) return;
     if (o.model !== model()) return close();
-    const made = commandsOf(sceneOf(host.session()), plan.recipe, { ...(o.name ? { name: o.name } : {}), replace: o.stepId });
+    const made = commandsOf(sceneOf(host.session()), plan.recipe, { ...(o.name ? { name: o.name } : {}), replace: o.stepId, stands: o.stands });
     if ("error" in made) { host.fault(`make cad: ${made.error}`); return host.say(refusedWords(made.error)); } // i18n:ok kept for a help request, not shown
     const no = host.run(made.command);
     if (no !== null) return host.say(no || t("This shape could not be made: pick another row")); // (refused: the mesh stays, and so does the window)
@@ -101,11 +94,32 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
     open(stepId) {
       close();
       const sc = sceneOf(host.session()), step = sc.steps.find((s) => s.id === stepId && s.type === "importMesh");
-      const mesh = step && meshOfStep(step);
-      if (!step || !mesh) return host.say(t("This mesh could not be read"));
+      const read = step && meshOfStep(step);
+      if (!step || !read) return host.say(t("This mesh could not be read"));
+      // the step holds the mesh as the file had it: the body may stand elsewhere by now (moved, turned, scaled by steps after the import). The mesh is measured where the body stands, so the CAD part
+      // is made there; a part changed in another way is not read at all (the ring says so on the dimmed item; this is for what the steps do not say by name)
+      const stands = meshCadStanding(sc, stepId);
+      if (!stands.ok) return host.say(t(stands.why));
+      let mesh: Mesh = read;
+      if (stands.motion !== NONE) {
+        const moved = Float32Array.from(read.vertices);
+        for (let i = 0; i < moved.length; i += 3) { const p = applyPoint(stands.motion, [moved[i]!, moved[i + 1]!, moved[i + 2]!]); moved[i] = p[0]; moved[i + 1] = p[1]; moved[i + 2] = p[2]; }
+        mesh = { vertices: moved, triangles: read.triangles };
+      }
+      const box = boxOf(mesh.vertices), size = Math.hypot(box[3]! - box[0]!, box[4]! - box[1]!, box[5]! - box[2]!);
+      if (!(size > 0) || !Number.isFinite(size)) return host.say(t("This mesh could not be read"));
+      { // the mesh laid against the body as the model has it (its box): a cut, a push or a sculpt after the import names no body, and the part made would be the file's, not the one on the screen.
+        // Not for a mesh that was smoothed, cleaned or made exact in its own step (the body is that mesh worked on), nor while the model is still being worked out (the boxes are the older model's)
+        const bodies = Object.values(sc.parts).filter((p) => p.kind === "body" && !!p.id && (p.id === `x_${stepId}` || p.id.startsWith(`x_${stepId}.`)));
+        const plain = !step.params.restore && !Number(step.params.smooth ?? 0) && !Number(step.params.crumbs ?? 0) && !host.session().outcome.kernel?.stale;
+        if (plain && bodies.length && bodies.every((p) => p.kind === "body" && p.bbox)) {
+          const has = [0, 1, 2].map((j) => Math.min(...bodies.map((p) => (p.kind === "body" ? p.bbox!.min[j]! : 0)))).concat([0, 1, 2].map((j) => Math.max(...bodies.map((p) => (p.kind === "body" ? p.bbox!.max[j]! : 0)))));
+          if (has.some((x, i) => Math.abs(x - box[i]!) > Math.max(0.5, 0.02 * size))) return host.say(t("this part was changed after it was imported: undo that first"));
+        }
+      }
       const name = (sc.names?.[`x_${stepId}`] ?? String(step.params.name ?? "")).replace(/\.(stl|obj|3mf)$/i, "");
-      const o: Open = { stepId, model: model(), name, set: { ...DEFAULT_KNOBS, off: [] }, result: null, parts: [], wrong: null, waiting: true, picked: 0, showMesh: false, serial: 0, drawn: "", maker: null as unknown as Maker };
-      o.maker = createMaker(mesh, {
+      const o: Open = { stepId, model: model(), name, stands: { motion: stands.motion, carried: stands.carried }, size, set: { ...DEFAULT_KNOBS, off: [] }, result: null, parts: [], wrong: null, waiting: true, picked: 0, showMesh: false, serial: 0, drawn: "", maker: null as unknown as Maker };
+      o.maker = createMaker(mesh, { scan: isScan(step) }, {
         done: (result) => {
           if (open !== o) return;
           // (the row picked stays picked when the plans come again: the same level made the same way, else the best)
