@@ -2,6 +2,7 @@
 again with one later change at a time, and the models are put side by side.
 
 usage: compare.py [CAPTURE_FOLDER]      (none: the newest scan in ../capture/captures)
+Run again after being cut off, it keeps the variants already made (delete CAPTURE_FOLDER/compare to start over).
 Writes CAPTURE_FOLDER/compare/compare.png and report.txt; the scan itself is not touched.
 """
 import glob
@@ -60,6 +61,11 @@ def commands(stage, work):
 def make(number, later, final):
     """The work folder of one variant; the steps before its first change are the base's."""
     work = os.path.join(out, str(number))
+    # (a variant already made is kept, so that a run cut off is carried on: its model is newer than its last log line)
+    made, said = os.path.join(work, "model", "mesh.stl"), os.path.join(work, "log.txt")
+    if os.path.exists(made) and os.path.exists(said) and os.path.getmtime(made) >= os.path.getmtime(said):
+        print("    already made", flush=True)
+        return made
     shutil.rmtree(work, ignore_errors=True)
     changed = [STAGES.index(s) for s in later] + ([STAGES.index("model")] if final else [])
     first = 0 if number == 1 else min(changed)
