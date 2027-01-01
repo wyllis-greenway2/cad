@@ -6,6 +6,7 @@ import { isRing } from "./types.ts";
 import { prepared, nearestOn, samples, type Prepared } from "./prepare.ts";
 import { resolved, edgeOf, SCAN, type Hint } from "./knobs.ts";
 import { tessellate } from "./tessellate.ts";
+import { piecesOf } from "./pieces.ts";
 import { turnedOf } from "./revolve.ts";
 import { prismFit } from "./prism.ts";
 import { loftFound } from "./loft.ts";
@@ -229,6 +230,14 @@ export function convert(mesh: Mesh, knobs: Knobs, hint?: Hint): Answer {
   put(ask((q) => { const l = loftFound(m, q); return l.recipe && { recipe: l.recipe, notes: Math.max(l.left[0], l.left[1]) > within ? ["ends-flat"] : [] }; }));
   const skinned = all.some((t) => t.ok && t.plan.level === 3);
   if (knobs.level === 1 || (!drawn && !(skinned && (rough || hinted ? !turned && !pulled : flatShare(m, 0.01) < FLAT)))) put(ask((q) => { const r = surfacesOf(m, q); return r && { recipe: r }; }));
+
+  // ---- no one builder explains it: taken apart (`pieces.ts`), and kept as it is made, each piece read by itself
+  if (!all.some((t) => t.ok && t.plan.level < 3)) {
+    try {
+      const recipe = piecesOf(m, k), j = recipe ? judge(m, recipe, within, far) : NONE;
+      if (recipe && j !== NONE) all.push({ plan: { level: levelOf(recipe), recipe, fit: j.fit, snaps: [], notes: [...common] }, judged: j, ok: acceptable(j) });
+    } catch { /* (no pieces made out) */ }
+  }
 
   // ---- the order
   // (a simpler plan that stands far further off than a freer one that is acceptable explains the mesh worse by a wide margin: it is not the answer)

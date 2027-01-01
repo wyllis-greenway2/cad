@@ -7698,4 +7698,5 @@ export const BN: Record<string, string> = {
   "The video gave no CAD shape": "ভিডিও থেকে কোনো CAD আকৃতি পাওয়া যায়নি",
   "Mesh to CAD": "মেশ থেকে CAD",
   "Build this mesh again as CAD": "এই মেশটি আবার CAD হিসেবে তৈরি করুন",
+  "Turned and swept": "ঘোরানো ও সুইপ করা",
 };

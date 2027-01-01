@@ -7698,4 +7698,5 @@ export const KO: Record<string, string> = {
   "The video gave no CAD shape": "영상에서 CAD 형상을 얻지 못했습니다",
   "Mesh to CAD": "메시를 CAD로",
   "Build this mesh again as CAD": "이 메시를 CAD로 다시 만들기",
+  "Turned and swept": "회전과 스윕",
 };

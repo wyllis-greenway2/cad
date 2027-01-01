@@ -18492,3 +18492,8 @@ Rows 7 and 9 of the comparison remade after the outline fix, pasted (the other r
 
 > 7 later page reading        roughness 5.3  size 112 x 101 x 100  from base 2.8 / 6.9 mm
 > 9 page reading, old lens    roughness 4.2  size 116 x 93 x 99  from base 1.4 / 9.4 mm
+
+## in_4242 — 2027-01-01 — directive
+Asked whether to start on the piece-by-piece approach to Mesh to CAD.
+
+> Start building it

@@ -7698,4 +7698,5 @@ export const VI: Record<string, string> = {
   "The video gave no CAD shape": "Video không cho hình CAD nào",
   "Mesh to CAD": "Lưới sang CAD",
   "Build this mesh again as CAD": "Dựng lại lưới này thành CAD",
+  "Turned and swept": "Xoay tròn và quét",
 };

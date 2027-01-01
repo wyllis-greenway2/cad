@@ -25,6 +25,11 @@ history as ordinary steps (a sketch and a revolve, sketches and extrudes, a loft
 - `history.ts` and the kernel: a skin is lofted with `maxDegree: 2` (the kernel's default overshoots between uneven sections: a bottle came out 121 % too large, with 2 it is 0.09 % off); an arc whose bulge is under
   1e-4 is drawn as a line (the kernel refused a skin with such a side); a skin's end that is a speck (a ball's pole) is drawn as a small clean circle (`tidyEnds`). `prototypes/mesh-cad/check-history.ts` runs these.
 
+## Piece by piece (`compiler/pieces.ts`)
+Asked when no turned or pulled plan is acceptable. The outline most half cuts round the axis agree on is the body (`turnedOf` reads it, spun into a mesh of its own); the connected triangles standing off
+it are the pieces. Read now: a piece that joins the body at two places and runs in one plane, as a sweep (`Recipe` `revolve` with `sweeps`): a path of arcs and lines with no corner, run on into the body,
+and the section cut half way along. Anything else (a piece with one join, a path that leaves its plane, a body that is not turned) gives no plan. No fillet is made at the joins yet.
+
 ## Repair mesh
 Make CAD does not change Repair mesh (the file doctor: `doctor-page.ts`, `doctor-worker.ts`, `interaction/doctormesh.ts`, `compiler/meshrestore/`): no file of it is edited, and `main.ts` only closes one preview when the other opens.
 Where a plan's recipe is of the kind `surfaces` (exact faces), `commandsOf` hands a copy of the mesh with its corners moved onto the exact surfaces to the same builder Repair mesh uses: the import step gets `restore: 1` (and

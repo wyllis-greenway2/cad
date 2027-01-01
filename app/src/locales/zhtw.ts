@@ -7698,4 +7698,5 @@ export const ZHTW: Record<string, string> = {
   "The video gave no CAD shape": "影片沒有給出CAD形狀",
   "Mesh to CAD": "網格轉CAD",
   "Build this mesh again as CAD": "將此網格重建為CAD",
+  "Turned and swept": "旋轉加掃掠",
 };

@@ -7698,4 +7698,5 @@ export const ZH: Record<string, string> = {
   "The video gave no CAD shape": "视频没有给出CAD形状",
   "Mesh to CAD": "网格转CAD",
   "Build this mesh again as CAD": "将此网格重建为CAD",
+  "Turned and swept": "旋转加扫掠",
 };

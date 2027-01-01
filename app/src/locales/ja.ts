@@ -7698,4 +7698,5 @@ export const JA: Record<string, string> = {
   "The video gave no CAD shape": "動画からCAD形状は得られませんでした",
   "Mesh to CAD": "メッシュをCADに",
   "Build this mesh again as CAD": "このメッシュをCADとして作り直す",
+  "Turned and swept": "回転とスイープ",
 };

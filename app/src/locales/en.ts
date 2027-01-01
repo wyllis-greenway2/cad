@@ -7698,4 +7698,5 @@ export const EN: readonly string[] = [
   "The video gave no CAD shape",
   "Mesh to CAD",
   "Build this mesh again as CAD",
+  "Turned and swept",
 ];

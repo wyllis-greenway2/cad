@@ -133,7 +133,7 @@ export function createCadPanel(host: HTMLElement, say: CadSays) {
       words.style.cssText = "flex:1;min-width:0";
       const name = document.createElement("div");
       name.style.fontWeight = WEIGHT.strong;
-      name.textContent = !p.recipe ? levelWords(4) : p.from === "video" ? t("From the video · {0}", howWords(p.recipe.kind)) : `${levelWords(p.level)} · ${howWords(p.recipe.kind)}`;
+      name.textContent = !p.recipe ? levelWords(4) : p.from === "video" ? t("From the video · {0}", howWords(p.recipe.kind)) : `${levelWords(p.level)} · ${p.recipe.kind === "revolve" && p.recipe.sweeps?.length ? t("Turned and swept") : howWords(p.recipe.kind)}`;
       const fit = document.createElement("div");
       fit.style.cssText = `font-size:${TEXT_SIZE.hint};color:${C.faded};line-height:${LEADING.hint}`;
       fit.textContent = p.from === "video" ? t("Off the video's outlines by {0}", farText(p.misfit ?? 0)) : p.recipe ? t("Off by {0} on average, {1} or less nearly everywhere; {2}% within the limit", farText(p.fit.mean), farText(p.fit.p95), String(Math.round(Math.min(1, Math.max(0, p.fit.share)) * 100))) : t("Leave it as it is");

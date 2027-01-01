@@ -7698,4 +7698,5 @@ export const TH: Record<string, string> = {
   "The video gave no CAD shape": "วิดีโอไม่ให้รูปทรง CAD",
   "Mesh to CAD": "เมชเป็น CAD",
   "Build this mesh again as CAD": "สร้างเมชนี้ใหม่เป็น CAD",
+  "Turned and swept": "หมุนและกวาด",
 };

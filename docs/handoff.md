@@ -14032,3 +14032,7 @@ it is gone. Not a safe default: 48 parts, two pictures, mean error 9.73 at the u
 
 **Later page reading near the good one again (`in_4241`).** Outline fix confirmed on the person's scan; its lens estimate removed. The main path is
 unchanged (Dec 30 page reading). Open: strictness that follows the footage, and lens tolerance on real lenses other than about 700.
+
+## Handoff 3742 — 2027-01-01
+
+`in_4242`: Mesh to CAD's piece-by-piece reader, first step (`compiler/pieces.ts`, `Recipe.revolve.sweeps`, sweep steps in `interaction/history.ts`). Run while building, on the human's mug scan only (not a testing session): revolve + sweep, mean 0.20 mm, p95 0.67 mm, one body in the real kernel, 0.3 % off the scan's volume; seen in renders, not in the app. Before this there was no plan but "Stays a mesh". Not run: the mesh-cad corpus or any check (the reader is asked for every mesh no turned or pulled plan explains, so it can add a plan to parts that had none). Next: fillets at the joins, pieces with one join, bodies that are not turned; a test set of varied scans.

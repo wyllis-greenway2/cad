@@ -7698,4 +7698,5 @@ export const CS: Record<string, string> = {
   "The video gave no CAD shape": "Video nedalo žádný CAD tvar",
   "Mesh to CAD": "Síť na CAD",
   "Build this mesh again as CAD": "Sestavit tuto síť znovu jako CAD",
+  "Turned and swept": "Rotované a tažené po dráze",
 };

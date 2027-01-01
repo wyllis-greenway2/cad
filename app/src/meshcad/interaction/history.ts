@@ -11,7 +11,7 @@ import { figureParams } from "../../operation/scene.ts";
 import type { Command } from "../../operation/commands.ts";
 import { encodeMesh } from "../../interaction/enginefiles.ts";
 import { applyPoint, inverse, type Rigid } from "../../operation/frames.ts";
-import type { Recipe, Frame, Loop, Outline, Region, Ring, Cut, V2 } from "./engine.ts";
+import type { Recipe, Frame, Loop, Outline, Region, Ring, Cut, Sweep, V2 } from "./engine.ts";
 
 /** What `commandsOf` answers when the recipe can be made: the one command, and the ids of the steps it adds (or, for `surfaces` with `replace`, of the step it changes). */
 export interface Made { command: Command; steps: string[] }
@@ -151,6 +151,30 @@ function turned(w: Work, f: Frame, profile: Loop): Refused | null {
   return null;
 }
 
+/** Pieces swept along a path (`pieces.ts`): the path's lines on a sheet of its own plane, the section on one square to its start, and a sweep step that adds to the part. */
+function swept(w: Work, sweeps: readonly Sweep[] | undefined): Refused | null {
+  for (const sw of sweeps ?? []) {
+    if (!frameOk(sw.path.frame) || !frameOk(sw.section.frame)) return "frame";
+    const s = sheet(w, sw.path.frame.o, sw.path.frame.x, sw.path.frame.y), base = { origin: "drawn" as const, plane: s.ref, movable: true }, e = next(w, "e");
+    const at: V2[] = [sw.path.start, ...sw.path.sides.map((x) => x.to)];
+    if (at.length < 2 || at.some((p) => !fine(p))) return "outline";
+    const corners = at.map((_, i) => drawnRef(`${e}.p${i}`)), lines: Ref[] = [];
+    at.forEach((p, i) => w.commands.push({ type: "addPart", part: { ...base, ref: corners[i]!, kind: "corner", at: put(s, p) } }));
+    for (const [i, side] of sw.path.sides.entries()) {
+      if (same(at[i]!, at[i + 1]!)) return "outline";
+      const ref = drawnRef(`${e}.s${i}`);
+      w.commands.push({ type: "addPart", part: { ...base, ref, kind: "line", a: corners[i]!, b: corners[i + 1]!, ...(side.kind === "arc" && Math.abs(side.bulge) > FLAT ? { bulge: side.bulge } : {}) } });
+      lines.push(ref);
+    }
+    const figs = drawRegions(w, sheet(w, sw.section.frame.o, sw.section.frame.x, sw.section.frame.y), [{ outer: sw.section.outline, holes: [] }]);
+    if (!figs) return "outline";
+    const id = next(w, "s");
+    w.commands.push({ type: "addStep", step: { id, type: "sweep", parts: figs[0]!.outer, params: { ...figureParams(figs), path: lines.join(","), mode: "add" } } });
+    w.steps.push(id);
+  }
+  return null;
+}
+
 /** The reach of a section from the middle of its points: the least and the largest distance, and the middle. */
 function reachOf(points: readonly V2[]): { c: V2; least: number; most: number } {
   const c: V2 = [points.reduce((a, p) => a + p[0], 0) / points.length, points.reduce((a, p) => a + p[1], 0) / points.length];
@@ -225,7 +249,7 @@ export function commandsOf(scene: Scene, recipe: Recipe, opts: { name?: string; 
     for (const id of opts.stands?.carried ?? []) if (scene.steps.some((x) => x.id === id && !x.suppressed)) w.commands.push({ type: "suppressStep", id, on: true });
   }
   let bad: Refused | null = null;
-  if (recipe.kind === "revolve") bad = turned(w, recipe.frame, recipe.profile) ?? cutAway(w, recipe.cuts);
+  if (recipe.kind === "revolve") bad = turned(w, recipe.frame, recipe.profile) ?? swept(w, recipe.sweeps) ?? cutAway(w, recipe.cuts);
   else if (recipe.kind === "prism") {
     if (!recipe.slabs.length) return { error: "empty" };
     for (const [i, slab] of recipe.slabs.entries()) { bad = pull(w, recipe.frame, slab.regions, slab.z0, slab.z1, i ? "add" : "new"); if (bad) break; }

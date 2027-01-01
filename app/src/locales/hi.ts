@@ -7698,4 +7698,5 @@ export const HI: Record<string, string> = {
   "The video gave no CAD shape": "वीडियो से कोई CAD आकार नहीं मिला",
   "Mesh to CAD": "मेश से CAD",
   "Build this mesh again as CAD": "इस मेश को CAD के रूप में फिर बनाएँ",
+  "Turned and swept": "घुमाया और स्वीप किया",
 };

@@ -7698,4 +7698,5 @@ export const SV: Record<string, string> = {
   "The video gave no CAD shape": "Videon gav ingen CAD-form",
   "Mesh to CAD": "Mesh till CAD",
   "Build this mesh again as CAD": "Bygg om det här meshet som CAD",
+  "Turned and swept": "Svarvad och svept",
 };

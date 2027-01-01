@@ -7698,4 +7698,5 @@ export const FI: Record<string, string> = {
   "The video gave no CAD shape": "Videosta ei saatu CAD-muotoa",
   "Mesh to CAD": "Verkko CADiksi",
   "Build this mesh again as CAD": "Rakenna tämä verkko uudelleen CADina",
+  "Turned and swept": "Sorvattu ja pyyhkäisty",
 };

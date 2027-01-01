@@ -7698,4 +7698,5 @@ export const IT: Record<string, string> = {
   "The video gave no CAD shape": "Il video non ha dato forme CAD",
   "Mesh to CAD": "Mesh in CAD",
   "Build this mesh again as CAD": "Ricostruisci questa mesh come CAD",
+  "Turned and swept": "Tornito e in sweep",
 };

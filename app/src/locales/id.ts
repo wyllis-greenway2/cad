@@ -7698,4 +7698,5 @@ export const ID: Record<string, string> = {
   "The video gave no CAD shape": "Video tidak menghasilkan bentuk CAD",
   "Mesh to CAD": "Mesh ke CAD",
   "Build this mesh again as CAD": "Bangun ulang mesh ini sebagai CAD",
+  "Turned and swept": "Diputar dan disapu",
 };

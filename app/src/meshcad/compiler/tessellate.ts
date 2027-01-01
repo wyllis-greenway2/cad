@@ -607,10 +607,49 @@ function loft(frame: Frame, given: { z: number; points: V2[] }[], chord: number)
 
 // ---------- all kinds ----------
 function made(recipe: Recipe, chord: number): Mesh {
-  if (recipe.kind === "revolve") return revolve(recipe.frame, recipe.profile, chord);
+  if (recipe.kind === "revolve") return recipe.sweeps?.length ? withSweeps(revolve(recipe.frame, recipe.profile, chord), recipe, chord) : revolve(recipe.frame, recipe.profile, chord);
   if (recipe.kind === "prism") return prism(recipe.frame, recipe.slabs, chord);
   if (recipe.kind === "loft") return loft(recipe.frame, recipe.sections, chord);
   return { vertices: recipe.vertices, triangles: recipe.triangles };
+}
+
+/** The skins of the pieces swept along paths, added to the body's mesh. What lies inside the body is left out (the ends, which run into it), so the answer is to look at and to measure, not closed. */
+function withSweeps(body: Mesh, recipe: Extract<Recipe, { kind: "revolve" }>, chord: number): Mesh {
+  const v = Array.from(body.vertices), t = Array.from(body.triangles), f = recipe.frame, loop = outlinePoints(recipe.profile, chord);
+  const buried = (p: V3): boolean => {
+    const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]] as const, h = d[0] * f.z[0] + d[1] * f.z[1] + d[2] * f.z[2], r = Math.sqrt(Math.max(0, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] - h * h));
+    let on = false;
+    for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) { const a = loop[i]!, b = loop[j]!; if (a[1] > h !== b[1] > h && r < a[0] + ((h - a[1]) / (b[1] - a[1])) * (b[0] - a[0])) on = !on; }
+    return on;
+  };
+  for (const { section, path } of recipe.sweeps ?? []) {
+    const ring = outlinePoints(section.outline, chord), n = ring.length, F = path.frame, at: { p: V2; d: V2 }[] = [];
+    let from = path.start;
+    for (const side of path.sides) {
+      const dx = side.to[0] - from[0], dy = side.to[1] - from[1], chordLen = Math.hypot(dx, dy), half = side.kind === "arc" ? -2 * Math.atan(2 * side.bulge) : 0; // (half the angle turned, as `pieces.ts` wrote it)
+      const steps = Math.max(2, Math.ceil(chordLen / Math.max(1, 20 * chord)));
+      const cx = dx / (chordLen || 1), cy = dy / (chordLen || 1);
+      for (let i = at.length ? 1 : 0; i <= steps; i++) {
+        const s = i / steps;
+        if (Math.abs(half) < 1e-6) at.push({ p: [from[0] + s * dx, from[1] + s * dy], d: [cx, cy] });
+        else {
+          const R = chordLen / (2 * Math.sin(half)), a0 = Math.atan2(cy, cx) - half, a = a0 + s * 2 * half;
+          at.push({ p: [from[0] + R * (Math.sin(a) - Math.sin(a0)), from[1] - R * (Math.cos(a) - Math.cos(a0))], d: [Math.cos(a), Math.sin(a)] });
+        }
+      }
+      from = side.to;
+    }
+    const first = v.length / 3, points: V3[] = [];
+    for (const { p, d } of at) {
+      const o = [0, 1, 2].map((q) => F.o[q]! + p[0] * F.x[q]! + p[1] * F.y[q]!), z = [0, 1, 2].map((q) => d[0] * F.x[q]! + d[1] * F.y[q]!), x = F.z;
+      const y = [z[1]! * x[2] - z[2]! * x[1], z[2]! * x[0] - z[0]! * x[2], z[0]! * x[1] - z[1]! * x[0]];
+      for (const s of ring) points.push([0, 1, 2].map((q) => o[q]! + s[0] * x[q]! + s[1] * y[q]!) as V3);
+    }
+    for (const p of points) v.push(...p);
+    const put = (a: number, b: number, c: number): void => { if (!buried([0, 1, 2].map((q) => (points[a]![q]! + points[b]![q]! + points[c]![q]!) / 3) as V3)) t.push(first + a, first + b, first + c); };
+    for (let i = 0; i + 1 < at.length; i++) for (let k = 0; k < n; k++) { const l = (k + 1) % n; put(i * n + k, i * n + l, (i + 1) * n + l); put(i * n + k, (i + 1) * n + l, (i + 1) * n + k); }
+  }
+  return { vertices: v, triangles: t };
 }
 
 /** The recipe as a closed triangle mesh facing outward, corners shared, no triangle further than `chord` (the sag, mm; 0.02 when not given) from the true surface. The sag is widened where the part
