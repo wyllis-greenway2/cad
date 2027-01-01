@@ -823,7 +823,7 @@ Looked up by a research helper. Vendor sites were blocked in the session, so eve
 | Meshy (https://www.meshy.ai/pricing), Rodin (https://hyper3d.ai/pricing), Stability (https://stability.ai/terms-of-service), Tencent cloud, fal.ai, Replicate: prices and terms | searched | vendor terms | compared | handoff |
 | Licence files: TripoSR, TripoSG, TRELLIS, TRELLIS.2 (MIT; the last needs non-commercial nvdiffrast and RMBG-2.0), Step1X-3D (Apache 2.0), Hunyuan3D 2.x (Tencent: excludes EU, UK, South Korea), SF3D / SPAR3D (free under US$1M revenue), Zero123++ weights (non-commercial), on GitHub / Hugging Face | read, second hand | per file | self-hosted candidates | handoff |
 
-## Scan stress test (`prototypes/scan-stress`, `in_4147`)
+## Scan stress test (`prototypes/scan-stress`, `in_4150`)
 
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|

@@ -3,7 +3,7 @@ id: dec_scan_fresh_link
 kind: decision
 status: accepted
 origin: human
-human_input: in_3762, in_3963, in_3971, in_3975, in_3979, in_4107, in_4108, in_4112, in_4116, in_4118, in_4122, in_4130, in_4144, in_4147
+human_input: in_3762, in_3963, in_3971, in_3975, in_3979, in_4107, in_4108, in_4112, in_4116, in_4118, in_4122, in_4130, in_4144, in_4150
 date: 2026-12-27
 depends_on:
 alternative_to:
@@ -28,7 +28,7 @@ It is a tool of the app, not a page over it (`in_3979`): the list and the prepar
 
 **Edges drawn clean (`in_4130`, the person asked for a way to clean the ragged edges of the top and base).** Built, the method and every number the AI's (`compiler/edges.ts`): the border of each flat face is made a circle where it all but is one, straight between its corners where it all but is straight, and evenly curving otherwise. The walls ease into the drawn border gradually (`in_4136`, the person saw a line left on the wall under the rim): the shift fades with the distance from the border, over 8 mm or more, instead of stopping after a few rows of triangles.
 
-**Stress test on filmed parts of known shape (`in_4144`, `in_4147`, the person: test widely and fix what is found; true size and shape first; when it cannot be good, say so).** The films and scores are `prototypes/scan-stress`. Changed in the processing, the method and every number the AI's: the sheet's shape and the lens are read from the page's right angles (a fixed lens guess read A4 as 1.36 and put cameras 25 mm off); the sheet is found under tinted light; the empty page's print says what is bare and what is covered, which the edge step uses; a sheet whose print is too small or noisy is placed by its corners; the final carve is stricter, keeps the black frame padding out and trims the top less; tall parts keep their height. A film in which the sheet cannot be found now ends with a sentence saying what to change. **Not solved:** hollows seen only from above are filled in; parts thinner than about 5 mm may be lost; white paper on a white table.
+**Stress test on filmed parts of known shape (`in_4144`, `in_4150`, the person: test widely and fix what is found; true size and shape first; when it cannot be good, say so).** The films and scores are `prototypes/scan-stress`. Changed in the processing, the method and every number the AI's: the sheet's shape and the lens are read from the page's right angles (a fixed lens guess read A4 as 1.36 and put cameras 25 mm off); the sheet is found under tinted light; the empty page's print says what is bare and what is covered, which the edge step uses; a sheet whose print is too small or noisy is placed by its corners; the final carve is stricter, keeps the black frame padding out and trims the top less; tall parts keep their height. A film in which the sheet cannot be found now ends with a sentence saying what to change. **Not solved:** hollows seen only from above are filled in; parts thinner than about 5 mm may be lost; white paper on a white table.
 
 ## Rationale
 

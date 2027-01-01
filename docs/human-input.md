@@ -17997,7 +17997,21 @@ Approves the overnight catalog plan and a repository named cad-catalog; asks how
 
 > okay sounds good, use cad-catalog , also what about organization? how should we organize all this content we extract and what format should we extract it in?
 
-## in_4147 — 2027-01-01 — approval
+## in_4147 — 2026-12-31 — directive
+Yes to: “Should the slider at full always show it solid, even while a point is waiting or the eye is on?”
+
+> yes
+
+## in_4148 — 2027-01-01 — directive
+
+> Okay I need to go to bed, what can you do to stress test this scanning tool to make sure it works properly?
+
+## in_4149 — 2027-01-01 — directive
+To the offer to ask for a top picture in setup.
+
+> We already ask for top picture but don't require it, we actually allow up to 6 pictures from the surfaces of a cube, do you want to practice if you had more angles what you could do to make it better?
+
+## in_4150 — 2027-01-01 — approval
 To the overnight stress test plan (capped by nothing; fixes on the session's branch): go ahead with 150 parts; asks whether network access or any decision is needed, and accepts the recommendations.
 
 > Okay sounds good, lets do 150 just to really test it good and especially since my tokens would be lost anyway after 9 hours. Also do you need me to give you network access if you need any content online to test? and do you need me to decide anything now so you can just fix what you find to make the best possible scanner tool? I would be okay taking your recommendations on all

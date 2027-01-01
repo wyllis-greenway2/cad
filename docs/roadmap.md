@@ -6,7 +6,7 @@ Update it at the end of each session.
 ## Now
 
 - Image to sketch, line art: the eraser only takes away a curve's control points (`chooseLines`, `scan2d/compiler/linetrace.ts`), so a long straight line painted over often stays (seen in the browser check, `in_4131`).
-- Pinned 2026-12-31 (upload step check, `in_4126`), not mended: a video scan in which no page is found says only the program's error ("max() iterable argument is empty").
+- **Video scan, left by the stress run (2027-01-01, `prototypes/scan-stress/README.md`):** a bad model is still handed over with no warning (judge it against its own outlines and say so); hollows seen from above are filled; thin parts are lost; white paper on a white table is not found; the scan's own failure sentences (`prototypes/scan-fresh/fit`) reach the app untranslated.
 - **The explosion step (`in_3893`), tried in a browser (`in_3899`), 2026-12-28:** `dec_feature_assembly_aids`, last section. The mate after a lone move is mended (`in_3904`), and tried in a browser (`in_3908`). Also pinned: `layers` says `shared/memory.ts` uses `navigator`; not from this work.
 - Pinned 2026-12-28: 14 of 115 tests in `test/tools.test.ts`, `test/menutips.test.ts` and `test/fasteners.test.ts` fail (fastener holes, ring and ⋯ list wording, drag select), the same number without the Part cutter fixes of that day; not changed.
 
@@ -504,3 +504,5 @@ Open: where the processing runs.
 
 - **Pinned (`in_4019`), not started:** tools for saying what a shape should be: zebra stripes (a view that shows flaws), Make round, Make symmetric, Level, Edit the profile, Draw an edge, Even tube.
 - **Pinned (`in_1614`):** `python3 tools/check_layers.py` reports `shared/memory.ts: browser API in the shared layer (navigator)`; not looked into.
+
+- Sketch scan, found by the overnight stress run (2027-01-01), not fixed: gear teeth only a few pixels wide come out as bulging half-circles, with cleanup off too; "Line art from a drawing" of a solid black shape draws its straight bottom edge bowed; a box chosen through a part (not round it) slants the rest of the picture under the sketch.

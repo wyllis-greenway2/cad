@@ -220,7 +220,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     view.height = v.picture.height;
     const g = view.getContext("2d")!;
     g.fillStyle = "#fff"; g.fillRect(0, 0, view.width, view.height);
-    g.globalAlpha = art ? 0.25 : 1; // (line art is judged by its own lines: the picture stays faint behind)
+    g.globalAlpha = art ? 0.25 : v.sketched ? 0.45 : 1; // (line art is judged by its own lines, and a real sketch's thin lines must show over it: the picture stays faint behind)
     g.drawImage(v.picture, 0, 0);
     g.globalAlpha = 1;
     g.lineJoin = "round";

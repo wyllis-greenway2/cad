@@ -1,5 +1,6 @@
 // The Scan screen (`dec_scan_part`, `dec_scan_line_art`): a picture becomes an ordinary sketch. A flat part first: The photo is traced once; the Cleanup dial lays changes
 // over the trace, and what they made true is written as the sketch's own constraints. Nothing here touches the page.
+import { sketchLabel } from "../../operation/sketchnames.ts";
 import { photoTrace } from "./enginefiles.ts";
 import type { ScanPiece, ScanResult, LineResult, RepeatResult, Sheet } from "./enginefiles.ts";
 import { planeForDrawing } from "../../interaction/tools.ts";
@@ -120,6 +121,12 @@ function replaced(s: Session, sketch: string | null): Session {
   return run(s, { type: "deleteParts", refs });
 }
 
+/** A sketch made anew in place of another goes by the other's name. */
+function named(before: Session, done: Session, replace: string | null, sketch: string | null): Session {
+  if (!replace || !sketch || sketch === replace || partsOfSketch(sceneOf(done), replace).length) return done;
+  return run(done, { type: "rename", id: sketch, name: sketchLabel(replace, sceneOf(before)) });
+}
+
 /** Where a trace goes: the plane, and the way from its own numbers (a part's millimetres, line art's pixels) to places on that plane. */
 export function scanPlacing(before: Session, result: ScanResult | LineResult, mm: number, replace: string | null = null): { plane: Plane; free: boolean; chosen: Ref; k: number; to: (p: V) => V } | null {
   // (a scan opened again stays on its sketch's plane)
@@ -181,7 +188,9 @@ export function makeScanSketch(before: Session, result: ScanResult, lengthMm: nu
     };
     add(held);
   }
-  return count(done) === count(s) ? { session: before, made: false } : { session: done, made: true, sketch: sketchOfNew(done, command.commands) };
+  if (count(done) === count(s)) return { session: before, made: false };
+  const sketch = sketchOfNew(done, command.commands);
+  return { session: named(before, done, keep.replace ?? null, sketch), made: true, sketch };
 }
 
 /** Line art as a sketch, `widthMm` wide, placed as a part's is: each curve is one spline through its points (two points, a
@@ -223,5 +232,7 @@ export function makeLineSketch(before: Session, result: LineResult, widthMm: num
   if (keep.scan && first?.type === "addPart") commands.push({ type: "sketchScan", ref: first.part.ref, scan: keep.scan });
   const done = run(s, { type: "batch", commands });
   const count = (x: Session): number => Object.keys(sceneOf(x).parts).length;
-  return count(done) === count(s) ? { session: before, made: false } : { session: done, made: true, sketch: sketchOfNew(done, commands) };
+  if (count(done) === count(s)) return { session: before, made: false };
+  const sketch = sketchOfNew(done, commands);
+  return { session: named(before, done, keep.replace ?? null, sketch), made: true, sketch };
 }
