@@ -13759,3 +13759,7 @@ Video straight to CAD, prototype only (`prototypes/video-cad/direct.py`): 0.5 to
 ## Handoff 3683 — 2027-01-01
 
 `in_4178`: merged the video to CAD build plan (`docs/video_to_cad_plan.md`) from `claude/sweet-maxwell-wemnyp`; its new entries are now `in_4176`, `in_4177` and Handoff 3682. Checked by reading: the files and functions it names exist. Its numbers were measured before the scanner changes of Handoff 3675 (carving, trim, lens), so they need measuring again on the current scanner. Nothing built; the owner decides. No tests run.
+
+## Handoff 3684 — 2027-01-01
+
+`in_4180`: the owner approved Make CAD (`dec_mesh_to_cad` is accepted) and the six defaults of `docs/video_to_cad_plan.md` (`dec_video_to_cad`, new, provisional: those six are decided, the rest of the plan is not reviewed). No code changed. Next: a session builds video to CAD from the plan, stage 1 first. Run: check_docs only.

@@ -18171,3 +18171,14 @@ Pull `claude/sweet-maxwell-wemnyp` again and say whether its video to CAD spec i
 ## in_4179 — 2027-01-01 — question
 Before the in-app catalog goes on: what processing the catalog pictures need while still images (clean profile edges, repeating or tiling).
 > Okay perhaps before we proceed we should see what processing we need to do to make them more usable? for example extract and make sure the profile edges are clean, and then process them to make them repeating or tile-able if applicable? Maybe some other processing that should still happen while they are still images? What do you think?
+
+
+## in_4180 — 2027-01-01 — approval
+Approves Make CAD (`dec_mesh_to_cad`) as built, and the six defaults of section 2 of `docs/video_to_cad_plan.md` (the scanner's two files may be changed after telling that session; the Python in `app/scancad/`; the person picks turned or pulled; the scale corrected here from the sheet's edges; the cutout shrink off; hollows not invented).
+
+> approve Make CAD and go with the six defaults
+
+## in_4181 — 2027-01-01 — directive
+Measure the video to CAD prototype again on the current scanner and update the build plan, after pulling `claude/sweet-maxwell-wemnyp` one last time.
+
+> okay lets re-measure, update the plan, and also first pull from claude/sweet-maxwell-wemnyp one last time because I think there were a few last edits.
