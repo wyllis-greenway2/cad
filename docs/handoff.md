@@ -14009,3 +14009,7 @@ default. Next: do models get better with it on long lenses (rendered, needs a go
 ## Handoff 3736 — 2027-01-01
 
 `in_4236`: the Catalogue is full screen with large unnamed tiles; the name shows on the picture's own view; Escape there goes back to the list. Small pictures re-exported at 560 (folder now 54 MB). typecheck and text checks; **not seen in a page**.
+
+## Handoff 3737 — 2027-01-01
+
+**Wrong sheet outline found and mended in the later page reading (`in_4237`).** Not run. Next: the person remakes rows 7 and 9.

@@ -18466,3 +18466,8 @@ The comparison's rows 9 and 10 on the person's scan, pasted with the rows before
 After being told how to look at the Catalogue.
 
 > Okay can we make the catalog go full screen, and have the tiles. Can we have large images, can we have the title of the images not shown until clicked on when it shows a preview.
+
+## in_4237 — 2027-01-01 — directive
+Asking for help sending the comparison's files, which then arrived: the two flattened sheet pictures, compare.png and the log lines.
+
+> Can you help me get you what you need?
