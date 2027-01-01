@@ -7511,6 +7511,7 @@ export const BN: Record<string, string> = {
   "Correct camera tilt": "ক্যামেরার হেলে থাকা ঠিক করুন",
   "Picture": "ছবি",
   "Picture over the sketch": "স্কেচের উপরে ছবি",
+  "Or click a circle or line.": "অথবা একটি বৃত্ত বা রেখায় ক্লিক করুন।",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "যন্ত্রাংশের রং নিচের তলের কাছাকাছি। খুব আলাদা রঙের কাগজ ব্যবহার করে দেখুন।",
   "Sheet under the part": "যন্ত্রাংশের নিচের কাগজ",
   "No sheet": "কাগজ নেই",

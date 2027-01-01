@@ -7511,6 +7511,7 @@ export const VI: Record<string, string> = {
   "Correct camera tilt": "Sửa độ nghiêng máy ảnh",
   "Picture": "Ảnh",
   "Picture over the sketch": "Ảnh nằm trên phác thảo",
+  "Or click a circle or line.": "Hoặc bấm vào một đường tròn hay đường thẳng.",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Chi tiết có màu gần giống nền. Hãy thử tờ giấy màu khác hẳn.",
   "Sheet under the part": "Tờ giấy dưới chi tiết",
   "No sheet": "Không có giấy",

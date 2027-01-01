@@ -18283,6 +18283,11 @@ On the catalog's mirrored strips, with screenshots of the mirrored and drawn str
 > Okay I think there are exceptions to the mirror like for example with the strap scroll because that is supposed to have one vine wrap under another one and the mirror gets rid of that spiral through detail
 
 ## in_4202 — 2027-01-01 — directive
+With a screenshot of the scan of a dented three-hole flange.
+
+> Are there some tools we should use to help detect edges better? our scan to impression tool might have some reusable helpful goodies, for example the depth model there which might help. Okay so I think we need another feature too, I don't think the thing to set the scale is actually very good, I think that it would be better if you could individually set part sizes, but you could also set any one of them as a method to set the scale of the whole thing. For example you could set the diameter of this center hole in this part in order to set the scale of the whole thing, it would be the same thing that setting the longest side would do, but longest side is not always obvious and there isn't always a way to measure it well.
+
+## in_4203 — 2027-01-01 — directive
 Build stages 2 and 3 of `docs/video_to_cad_plan.md`: the server's link to `app/scancad/`, and the video rows in Make CAD.
 
 > Build stages 2 and 3

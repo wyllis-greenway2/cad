@@ -14,8 +14,8 @@ export interface ScanRepeat { copies: { box: ScanBox; used: boolean }[]; combine
 export type ScanBox = [number, number, number, number];
 /** A found pattern as the screen lists it: how much of the picture bears it out, and whether it is used. */
 export interface PatternSeen { kind: "repeat" | "mirror" | "turn"; axis: string; order: number; share: number; on: boolean }
-export interface ScanSays { /** a picture given */ take(file: File): void; as(what: ScanAs): void; cleanup(level: number): void; /** take the camera's slant out, or leave it */ tilt(on: boolean): void; /** the sheet of paper under the part, or none */ sheet(size: "a4" | "letter" | null): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; /** the typed length changed */ sized(width: string): void; /** Done: the sketch stays */ make(width: string): void; /** Cancel: as before the window */ close(): void; /** the question about hand edits answered */ keep(): void; replace(): void; /** look for what repeats and mirrors */ find(): void; pattern(i: number, on: boolean): void; perfect(value: number): void; strict(value: number): void; /** the picture as it is to stand in the world, with the size typed, how much of it is seen and whether over the sketch; null: nothing stands */ world(picture: HTMLCanvasElement | null, typed: string, seen: { opacity: number; front: boolean }): void; /** the picture's pixel under a place on the page, also beyond its edges; null: the view is edge on */ spot(x: number, y: number): [number, number] | null; /** the press is on the world view itself */ inView(target: EventTarget | null): boolean }
-export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null; /** null: not looked for */ patterns: PatternSeen[] | null; perfect: number; strict: number; /** null: no slant was found; else whether it is taken out */ tilt: boolean | null; sheet: "a4" | "letter" | null; /** the length measured against the sheet, as typed; null: none */ measured: string | null; /** the lines are a real sketch over the picture: not drawn on it */ sketched: boolean; /** a change waits: the sketch was edited by hand */ asks: boolean }
+export interface ScanSays { /** a picture given */ take(file: File): void; as(what: ScanAs): void; cleanup(level: number): void; /** take the camera's slant out, or leave it */ tilt(on: boolean): void; /** the sheet of paper under the part, or none */ sheet(size: "a4" | "letter" | null): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; /** the typed length changed */ sized(width: string): void; /** a press in the view may have chosen a part of the sketch */ picked(): void; /** a size typed for the chosen part: the whole is scaled to it */ sizedBy(text: string): void; /** Done: the sketch stays */ make(width: string): void; /** Cancel: as before the window */ close(): void; /** the question about hand edits answered */ keep(): void; replace(): void; /** look for what repeats and mirrors */ find(): void; pattern(i: number, on: boolean): void; perfect(value: number): void; strict(value: number): void; /** the picture as it is to stand in the world, with the size typed, how much of it is seen and whether over the sketch; null: nothing stands */ world(picture: HTMLCanvasElement | null, typed: string, seen: { opacity: number; front: boolean }): void; /** the picture's pixel under a place on the page, also beyond its edges; null: the view is edge on */ spot(x: number, y: number): [number, number] | null; /** the press is on the world view itself */ inView(target: EventTarget | null): boolean }
+export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null; /** null: not looked for */ patterns: PatternSeen[] | null; perfect: number; strict: number; /** null: no slant was found; else whether it is taken out */ tilt: boolean | null; sheet: "a4" | "letter" | null; /** the length measured against the sheet, as typed; null: none */ measured: string | null; /** the lines are a real sketch over the picture: not drawn on it */ sketched: boolean; /** a change waits: the sketch was edited by hand */ asks: boolean; /** the longest length (or width) as it stands */ length: string; /** the part of the sketch chosen to size it by, and its size; null: sized by the longest length */ by: { what: "Diameter" | "Radius" | "Length"; text: string } | null }
 
 export function createScanPanel(host: HTMLElement, steps: readonly string[], say: ScanSays) {
   const card = panelShell(host, "scan", () => say.close(), undefined, "left");
@@ -140,6 +140,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   let held: number | null = null;
   const take = (e: PointerEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); };
   const onDown = (e: PointerEvent): void => {
+    pressed = [e.clientX, e.clientY];
     if (e.button === 1 && say.inView(e.target)) return peek(true); // (not taken: the view still has it, to move by)
     if (held !== null || e.button !== 0 || !e.isPrimary || !say.inView(e.target) || !(boxing || erasing || shownNow?.repeat)) return;
     const got = onPicture(e);
@@ -159,7 +160,10 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     box = [Math.min(corner[0], got.at[0]), Math.min(corner[1], got.at[1]), Math.abs(got.at[0] - corner[0]), Math.abs(got.at[1] - corner[1])];
     redraw();
   };
+  let pressed: [number, number] | null = null;
   const onUp = (e: PointerEvent): void => {
+    // (a click, not a drag that turns the view: what it chose is looked at once the app has taken it)
+    if (e.type === "pointerup" && e.button === 0 && held === null && pressed && Math.hypot(e.clientX - pressed[0], e.clientY - pressed[1]) < 6 && say.inView(e.target)) setTimeout(() => { if (open) say.picked(); }, 50);
     if (e.button === 1 || e.type === "pointercancel") peek(false);
     if (e.pointerId !== held) return;
     take(e);
@@ -176,15 +180,18 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   let eraser = false;
   const erase = textButton("Erase", { click: () => { eraser = !eraser; if (shownNow) show(shownNow); } });
   const pointers: [string, (e: PointerEvent) => void][] = [["pointerdown", onDown], ["pointermove", onMove], ["pointerup", onUp], ["pointercancel", onUp]];
-  const width = numberInput({ onInput: () => { measured = null; say.sized(width.value); }, onEnter: () => width.blur(), onEscape: () => width.blur() });
+  // (a chosen part's size is taken when it is finished being typed: the sketch is made anew, and half a number would size it)
+  const width = numberInput({ onInput: () => { if (shownNow?.by) return; measured = null; say.sized(width.value); }, onEnter: () => width.blur(), onEscape: () => width.blur() });
+  width.addEventListener("change", () => { if (shownNow?.by) { measured = null; say.sizedBy(width.value); } });
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
   const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
-  const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Done", click: () => say.make(width.value) });
+  const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Done", click: () => say.make(shownNow?.by ? shownNow.length : width.value) });
   card.append(panelTitle(t("Scan to Sketch")), note, question, answers, upload.el, kindRow.el, paperRow.el, areaPick, areaAll, dialRow.el, slant, strengthRow.el, over, find, list, none, perfect.el, strict.el, detailRow.el, darkRow.el, pair, erase, unerase, widthRow.el, buttons);
 
   // keys typed in the window stay in it; the rest are the sketch's. Only Done and Cancel end the scan: a key never does
   const onKey = (e: KeyboardEvent): void => { if (e.target instanceof Node && card.contains(e.target)) e.stopPropagation(); };
   function show(v: ScanShown): void {
+    const chose = !!shownNow?.by;
     shownNow = v;
     if (!painting) dabs = [];
     setNote(note, v.note);
@@ -224,7 +231,9 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     perfect.set(v.perfect); strict.set(v.strict);
     unerase.style.display = art && !repeat && v.erased ? "block" : "none";
     widthRow.el.style.display = ready ? "block" : "none";
-    widthRow.label.textContent = art ? t("Width") : t("Longest length"); // (a part's trace is turned, line art is not)
+    widthRow.label.textContent = v.by ? t(v.by.what) : art ? t("Width") : t("Longest length"); // (a part's trace is turned, line art is not)
+    widthRow.hint.textContent = ready && v.sketched && !v.by ? t("Or click a circle or line.") : "";
+    if (v.by) { if (document.activeElement !== width) width.value = v.by.text; } else if (chose) width.value = v.length;
     erase.style.display = art && !repeat && ready ? "block" : "none";
     erase.textContent = t(eraser ? "Stop erasing" : "Erase");
     erasing = eraser && art && !repeat && ready;

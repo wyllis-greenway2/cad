@@ -9,8 +9,8 @@ import { createScanTracer } from "./async.ts";
 import type { PatternSettings } from "./worker.ts";
 import type { Sheet } from "./interaction/scan.ts";
 import { photoTrace } from "./interaction/enginefiles.ts";
-import { run, scene as sceneOf } from "../interaction/session.ts";
-import type { Plane } from "../operation/part.ts";
+import { run, scene as sceneOf, selection } from "../interaction/session.ts";
+import type { Part, Plane } from "../operation/part.ts";
 import type { TrialPart } from "../ui/view/trial.ts";
 import { packScan, unpackScan, bytesOfDataUrl, newScanId } from "../compiler/scansaved.ts";
 import { keepScan, thumbOf } from "../platform/scan-shelf.ts";
@@ -88,7 +88,37 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
   /** What was traced, set back where its area lies on the picture. */
   const scanLines = (): [number, number][][] => { const [x, y] = scan.area ?? [0, 0]; const k = scan.photo ? sourceOf(scan.photo).w / scan.photo.w : 1; const paper = scan.result && "sheet" in scan.result ? scan.result.sheet : undefined;
     return [...(scan.result?.lines ?? []), ...(paper ? [[...paper, paper[0]!]] : [])].map((l) => l.map(([px, py]): [number, number] => [px / k + x, py / k + y])); };
-  const scanShown = (): ScanShown => ({ picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0, repeat: scanRepeat(), patterns: scan.patterns && patternsOf(), perfect: scan.patterns?.perfect ?? 0, strict: scan.patterns?.strict ?? 0, sheet: scan.sheet, measured: scan.as === "part" && !scan.ownLength && scan.result && "length" in scan.result && scan.result.length ? lengthTypedText(Math.round(scan.result.length * 10) / 10) : null, tilt: scan.as === "part" && !scan.sheet && !!scan.result && (!scan.tilt || ("tilted" in scan.result && scan.result.tilted)) ? scan.tilt : null, sketched: !!live, asks });
+  const scanShown = (): ScanShown => ({ length: typed, by: sizeBy(),  picture: scan.photo?.picture ?? null, lines: scanLines(), area: scan.area, note: scan.note ? t(scan.note) : null, as: scan.as, erased: scan.erased.length > 0, repeat: scanRepeat(), patterns: scan.patterns && patternsOf(), perfect: scan.patterns?.perfect ?? 0, strict: scan.patterns?.strict ?? 0, sheet: scan.sheet, measured: scan.as === "part" && !scan.ownLength && scan.result && "length" in scan.result && scan.result.length ? lengthTypedText(Math.round(scan.result.length * 10) / 10) : null, tilt: scan.as === "part" && !scan.sheet && !!scan.result && (!scan.tilt || ("tilted" in scan.result && scan.result.tilted)) ? scan.tilt : null, sketched: !!live, asks });
+  // Any one line or circle of the sketch can set the size of all of it (`dec_scan_size_by_part`): which one, counted among the sketch's
+  // lines and circles, so that it is the same one after the sketch is made anew at another size.
+  let anchor: number | null = null;
+  function drawnParts(): { all: Record<string, Part>; drawn: Part[] } {
+    const all = sceneOf(host.session()).parts as Record<string, Part>;
+    const sketchOf = (ref: string): string | undefined => { const c = all[ref]; return c && "sketch" in c ? c.sketch : undefined; };
+    return { all, drawn: Object.values(all).filter((p) => (p.kind === "line" && sketchOf(p.a) === live) || (p.kind === "circle" && sketchOf(p.center) === live)) };
+  }
+  /** The size of the one chosen: a circle across, an arc's radius, a straight line's length, millimetres. */
+  function sizeOfAnchor(): { what: "Diameter" | "Radius" | "Length"; mm: number } | null {
+    if (!live || anchor === null) return null;
+    const { all, drawn } = drawnParts(), p = drawn[anchor];
+    if (p?.kind === "circle") return { what: "Diameter", mm: 2 * p.radius };
+    if (p?.kind !== "line" || p.spline || p.exact) return null;
+    const at = (ref: string | undefined) => { const c = ref ? all[ref] : undefined; return c?.kind === "corner" ? c.at : null; };
+    const a = at(p.a), b = at(p.b), centre = at(p.center);
+    if (!a || !b) return null;
+    const apart = (x: readonly number[], y: readonly number[]) => Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!);
+    if (centre) return { what: "Radius", mm: apart(a, centre) };
+    return p.bulge ? { what: "Radius", mm: apart(a, b) * (0.25 + p.bulge ** 2) / (2 * Math.abs(p.bulge)) } : { what: "Length", mm: apart(a, b) };
+  }
+  const sizeBy = (): ScanShown["by"] => { const got = sizeOfAnchor(); return got && { what: got.what, text: lengthTypedText(Math.round(got.mm * 1000) / 1000) }; };
+  /** A press in the view has chosen in the sketch: one line or circle (or a circle's middle) sets the size; anything else, the longest length again. */
+  function picked(): void {
+    if (!showing || !live) return;
+    const chosen = selection(host.session()), { drawn } = drawnParts(), only = chosen.length === 1 ? chosen[0] : undefined;
+    const i = only ? drawn.findIndex((p) => p.ref === only || (p.kind === "circle" && p.center === only)) : -1;
+    anchor = i < 0 ? null : i;
+    scanPanel.show(scanShown());
+  }
   function scanRepeat(): ScanShown["repeat"] {
     const r = repeatOf();
     return r && scan.area ? { copies: r.copies, combined: r.combined, count: r.count, one: r.one, unit: r.unit, lines: r.lines, size: [scan.area[2], scan.area[3]] } : null;
@@ -217,6 +247,16 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
       if (scan.note === BAD_LENGTH) scan.note = scan.busy ? "Tracing the photo…" : scanHelp();
       refresh();
     },
+    picked,
+    sizedBy: (text) => {
+      const got = sizeOfAnchor(), mm = typedLength(text);
+      if (!got || !(got.mm > 0)) return;
+      if (mm === null || !(mm > 0)) { scan.note = BAD_LENGTH; return scanPanel.show(scanShown()); }
+      scan.ownLength = true; sheetLength = "";
+      typed = lengthTypedText(lengthNow() * mm / got.mm);
+      if (scan.note === BAD_LENGTH) scan.note = scanHelp();
+      refresh();
+    },
     keep: () => { built = keyNow(); asks = false; scanPanel.show(scanShown()); },
     replace: () => { draw(true); scanPanel.show(scanShown()); },
     take: (file) => void scanTake(file),
@@ -255,7 +295,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     scanPanel.close();
     stand(null);
     showing = false;
-    base = live = mark = null; built = ""; asks = false; typed = ""; sheetLength = handLength = "";
+    base = live = mark = null; anchor = null; built = ""; asks = false; typed = ""; sheetLength = handLength = "";
     scanId = null;
     from = null; eyeBack = null;
     picture++; // (an answer still on its way is for no one)

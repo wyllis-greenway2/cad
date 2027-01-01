@@ -7511,6 +7511,7 @@ export const KO: Record<string, string> = {
   "Correct camera tilt": "카메라 기울기 보정",
   "Picture": "사진",
   "Picture over the sketch": "사진을 스케치 위에",
+  "Or click a circle or line.": "또는 원이나 선을 클릭하세요.",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "부품과 바닥의 색이 비슷합니다. 색이 많이 다른 종이를 써 보세요.",
   "Sheet under the part": "부품 아래의 종이",
   "No sheet": "종이 없음",

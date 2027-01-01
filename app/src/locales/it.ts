@@ -7511,6 +7511,7 @@ export const IT: Record<string, string> = {
   "Correct camera tilt": "Correggi l’inclinazione della fotocamera",
   "Picture": "Immagine",
   "Picture over the sketch": "Immagine sopra lo schizzo",
+  "Or click a circle or line.": "Oppure fai clic su un cerchio o una linea.",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Il pezzo ha un colore simile al piano. Provare un foglio di colore molto diverso.",
   "Sheet under the part": "Foglio sotto il pezzo",
   "No sheet": "Nessun foglio",

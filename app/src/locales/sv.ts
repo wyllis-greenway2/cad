@@ -7511,6 +7511,7 @@ export const SV: Record<string, string> = {
   "Correct camera tilt": "Korrigera kamerans lutning",
   "Picture": "Bild",
   "Picture over the sketch": "Bild över skissen",
+  "Or click a circle or line.": "Eller klicka på en cirkel eller linje.",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Delen har nästan samma färg som underlaget. Prova ett ark i en helt annan färg.",
   "Sheet under the part": "Ark under delen",
   "No sheet": "Inget ark",
