@@ -1,0 +1,81 @@
+# Cup scan by CAD fitting (throwaway prototype)
+
+**To learn:** can phone video of a coffee cup on a printed marker mat be turned into a short list of
+CAD operations (revolve the body, cut the hollow, add the handle) that matches the outlines in the video
+and calipers measurements?
+
+**Learned (first cup, filmed off a screen):**
+- Take corner positions from where four squares meet, not from marker corners: screen glare shifts the latter.
+  Each video needs its own lens fit. Together: cup frames with a camera position went from about 48 to 143.
+- A revolve plus a swept handle: 95% median outline overlap over 143 views.
+- Cutouts: BiRefNet beats U-2-Net and IS-Net here (keeps the handle, ignores the tablet; ~8 s a frame on CPU).
+  CAD fit with it: 95.8% median overlap, no clean-up pass.
+- Comparing against the empty screen made cutouts worse: the cup's pattern looks like the checkerboard.
+- Mesh by silhouette carving: body now smooth and the right width (92% on held-out views, `QUANTILE` 0.08),
+  but the thin handle is only a stub, the inside is filled, and `HEIGHT=` is needed to trim a false cap.
+- Outlines say nothing about the inside: wall and floor in `export.py` are guesses.
+- Not yet known: real accuracy. It needs the measured 100 mm line and caliper measurements.
+
+**Any sheet of paper instead of the mat (`pages.py`):** an ordinary printed page works for camera positions
+(332 frames over six videos, about 1 px). It needs the true paper size, the whole page in view in the bare-page
+video, and frame-to-frame tracking for near-level views. Result on the cup, no hints: mesh 91 x 98 mm with
+most of the handle and no false cap (the level views removed it); CAD 90 mm across, 94 mm high. Scale comes
+from the paper size. Weak spot: some top-down cutouts take the sheet or a hand instead of the cup. Run `python3 pages.py D $V`, then the steps below
+from `cutouts.py` on with `V="D/v0.mp4 D/v1.mp4 ..."`. Use a page with nothing personal on it.
+
+## Running
+`V="empty.mp4 cup1.mp4 cup2.mp4"`, with the BiRefNet-general swin-v1-tiny ONNX from the rembg releases (as `birefnet.onnx`) and a work folder `D`:
+
+    python3 poses.py D/poses.npz $V
+    python3 cutouts.py birefnet.onnx D/poses.npz D/masks.npz $V
+    python3 fit.py D/poses.npz D/masks.npz D
+    HEIGHT=mm python3 carve.py D/poses.npz D/masks.npz D
+    python3 export.py D MEASURED_LINE_MM
+
+`overlay.py` draws the fit over the frames. `cup_operations.json` is the first cup's result (not yet to scale).
+
+## Filming
+1. `python3 make_mat.py`, print `marker_mat.pdf` at 100%, check the 100 mm line with a ruler. Tape it flat.
+2. Stand the empty cup upright in the middle, handle pointing anywhere. Do not move cup or mat while filming.
+3. Even, soft light; no flash. Lock focus and exposure if the phone allows it. Use 1x zoom.
+4. Film slowly, keeping the whole cup and much of the mat in view:
+   one full circle at about table-rim height plus 20 degrees, one at about 45 degrees,
+   one high enough to see the bottom inside the cup.
+5. Measure with calipers or a ruler, for comparison later: height, outer diameter at rim and base,
+   inside depth.
+
+## Tried on other people's real videos (Objectron, 2026-12-27)
+`run_objectron.sh` runs them (dataset files are fetched, never committed); `score.py` compares with the true box.
+
+- Trimming the false top cap took a metal cup from 13% to 5% worst size error (height exact).
+- Videos that do not go all the way round are unusable (30 and 134 degrees gave 181% and 77% error).
+- Views only from above extrude the object down to the table ("curtains" under a camera strap).
+- Clear glass: the cutout model loses the outline. Not a fit for this method.
+- A shoe pair on a clothes shelf: background clothes leak into some cutouts.
+
+## Shapes with known truth (`experiments.py`, the real camera positions, before trimming)
+Volume overlap with perfect cutouts: block 0.88, L bracket 0.73, plate with a hole 0.64, hollow cup 0.26.
+Outlines overfill inner corners, holes and hollows even when nothing else goes wrong.
+On the cup video, 40 frames scored the same as 144 (0.91), so more frames mostly cost time.
+
+
+## Overnight results (2026-12-27), size error = worst side of the bounding box against the truth
+| Video | Filmed round / looking down | Size error | Proportion error |
+|---|---|---|---|
+| metal cup (real) | 329 / 34..73 | 5% | 5% |
+| shoe pair (real) | 221 / 30..87 | 27% | 14% |
+| camera with strap (real) | 261 / 15..89 | 31% | 36% |
+| camera (real) | 253 / 41..88 | 52% | 24% |
+| camera (real) | 349 / 67..81 | 86% | 34% |
+| wine glass (real) | 233 / 21..87 | 38% | 25% |
+| shoe pair on clothes (real) | 130 / 40..77 | 77% | 26% |
+| camera (real) | 120 / 36..50 | 101% | 63% |
+| bottle (real) | 34 / 34..41 | 181% | 68% |
+| hollow cup (rendered) | 336 / 15..61 | 4% | 2% |
+| L bracket (rendered) | 336 / 17..62 | 7% | 4% |
+
+A bounding box says nothing about hollows or inner corners: the rendered cup came out solid and the bracket's corner
+is partly filled. The cutout model often took the whole page as part of the small bracket, which is the next thing to fix
+(idea: compare with the bare-page video, which we have).
+
+Not done: the scanned household objects (Gazebo Fuel answered 502 on 2026-12-27).

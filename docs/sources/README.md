@@ -828,3 +828,10 @@ Looked up by a research helper. Vendor sites were blocked in the session, so eve
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
 | Google Research, *Google Scanned Objects* (1,033 scanned household objects), from Gazebo Fuel (https://app.gazebosim.org/GoogleResearch; models by https://fuel.gazebosim.org/1.0/GoogleResearch/models), 2027-01-01 | read (downloaded in the session) | CC BY 4.0 | true shapes to render films from and score the scan against; the files are not kept in the repository | `prototypes/scan-stress/README.md` |
+
+## Phone scanning (`prototypes/cup_scan_fit`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Google, Objectron dataset (https://github.com/google-research-datasets/Objectron; files under storage.googleapis.com/objectron), 2026-12-27 | read; a few videos and annotations fetched, not committed | C-UDA (computational use) | real phone videos with camera positions and true box sizes to try the scanner on | `prototypes/cup_scan_fit/objectron.py` |
+| Gazebo Fuel, GoogleResearch scanned objects (https://fuel.gazebosim.org/1.0/GoogleResearch/models), 2026-12-27 | searched: the site answered 502, nothing fetched | not checked | nothing yet (household objects with exact shapes) | `prototypes/cup_scan_fit/README.md` |

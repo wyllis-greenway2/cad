@@ -49,6 +49,8 @@ unknown licenses.
 
 Prototype-only: opencv-python-headless (Apache-2.0; its wheel bundles FFmpeg, LGPL), onnxruntime (MIT), U-2-Net weights u2net.onnx (Apache-2.0, fetched, not committed), BiRefNet weights (MIT, fetched, not committed), openvino 2026.5.1 with openvino-telemetry (Apache-2.0; runs the depth model in the scan prototype; the telemetry, which reports to Google Analytics, is blocked before import), protobuf and grpcio-tools (BSD-3 / Apache-2.0, to read dataset files), numpy (BSD-3-Clause and similar), pillow (MIT-CMU); those two were used before this line named them. Not shipped. **Before shipping any of these:** their wheels carry other libraries (OpenCV: FFmpeg and libquadmath, LGPL; libgfortran, GPL with the GCC runtime exception; libvpx, libaom, dav1d, OpenBLAS), not yet checked one by one.
 
+Prototype-only: opencv-python-headless (Apache-2.0; its wheel bundles FFmpeg, LGPL), onnxruntime (MIT), U-2-Net weights u2net.onnx (Apache-2.0, fetched, not committed), BiRefNet weights (MIT, fetched, not committed), protobuf and grpcio-tools (BSD-3 / Apache-2.0, to read dataset files). Not shipped.
+
 ## OCCT (LGPL-2.1) obligations
 OCCT can be used in closed-source commercial products if we:
 1. Keep its copyright and license notices and show them in the app's Licenses screen.

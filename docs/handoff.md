@@ -13704,3 +13704,28 @@ Video straight to CAD, prototype only (`prototypes/video-cad/direct.py`): 0.5 to
 ## Handoff 3675 — 2027-01-01
 
 `in_4144`, `in_4158` (the overnight stress test of Video to 3D; branch `claude/festive-lovelace-82qq85`, **not merged into the main line**). 150 parts filmed by a made phone (`prototypes/scan-stress`), 89 held back and scored with the old and the new scan: good or fair 10 → 32, no model 52 → 17, mean score 0.26 → 0.59, same scan time; 9 parts worse, three of them now without a model. What was fixed and what was not: `prototypes/scan-stress/README.md`. Changed: `prototypes/scan-fresh/fit` (the processing `app/scanserver.ts` runs) only. No real phone video was tried; no unit tests or browser checks were run; no TypeScript changed. **Next:** the person tries their own films and says whether to merge; then a warning for a model that cannot be trusted.
+
+
+## Handoff 3676 — 2026-12-26 — Cup scan by CAD fitting: marker mat
+- Fresh start on phone-video scanning; at the human's request earlier attempts (and this file and the
+  roadmap) were not read.
+- Added `prototypes/cup_scan_fit/` (mat generator, mat PDF, filming steps) and recorded `in_4159`.
+- Next: the human films the cup; then camera positions, cutouts, and fitting a revolve, a cut and a handle.
+- No tests run.
+- Later the same day: the human filmed the cup off a screen. Built camera positions, cutouts and a fit of
+  revolve + handle sweep (95% median outline overlap, 48 views). Waiting for the measured line length and
+  cup measurements; the inside of the cup is still guessed. No tests run.
+- Added `prototypes/cup_scan_fit/carve.py` (mesh from silhouettes, `in_4160`). Result on the cup is rough:
+  inside filled, handle mostly lost, and a false cap above the rim unless a height hint is given
+  (91% held-out overlap with the hint). No tests run.
+- Better camera positions (square corners, a lens per video): 143 cup frames instead of about 48. CAD fit
+  95% on unrefined cutouts; mesh still rough (cutouts miss the handle). `refine.py` removed. No tests run.
+- BiRefNet cutouts: CAD fit 95.8%, mesh body clean (92% held-out) but handle still a stub. No tests run.
+- The human filmed the cup on an ordinary printed sheet (turned by hand, with level views). Added `pages.py`:
+  camera positions from the page's own marks. Model rebuild from these running. No tests run.
+- Sheet-of-paper run finished: mesh 91 x 98 mm with most of the handle, no height hint; CAD 90 x 94 mm.
+  Not yet compared with calipers. Some cutouts take the sheet or a hand. No tests run.
+- Added `prototypes/scan-capture/` (guided phone capture, `in_4163`). Syntax-checked only; never opened in a browser.
+- Overnight (`in_4164`, `in_4165`): ran the scan prototype on real Objectron videos and known shapes; added top trimming and coverage warnings. Findings in `prototypes/cup_scan_fit/README.md`. No project tests run.
+- Capture page now writes `report.json` for the human to send back (`in_4166`). Syntax-checked only.
+- Capture page measures the sheet's turn and copes with a missing tilt sensor (`in_4167`). Syntax-checked only.
