@@ -18440,3 +18440,8 @@ The video scan's first page spaced out, and the tutorial's green check when the 
 Make CAD: the app's own loading sign and message line; and a question on stress testing and on doing the mug with a revolve and a sweep.
 
 > okay a few problems, so the tool should reuse our loading symbol thing on the page, also it should use our message system to report what happened. Okay so how can we start stress testing this thing? and how much better can we make it? couldn't it make something close to this mug with a revolve, and a sweep handle boolean added with a fillet at the base? or a cage handle added?
+
+## in_4232 — 2027-01-01 — directive
+Cross Impressions are to be in the Scan Part page's list.
+
+> Okay it seems like it doesn't save cross impressions in the scans list on the scans page below the four scan options

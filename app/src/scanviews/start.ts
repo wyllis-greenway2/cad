@@ -83,6 +83,8 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   let redoing: string | null = null, parked: { held: typeof held; set: typeof set; marks: Mark[]; edits: LineEdit[] } | null = null, changed = false;
   /** the name in "Your scans" of the scan opened again */
   let scanId: string | null = null;
+  /** the list's name for the pictures in hand once they have made a model: the same one until another front picture is given, so closing and making again keeps one entry */
+  let draftId: string | null = null;
   /** setting the pictures up, and the one worked on */
   let setup = true, chosen: Which | null = null;
   /** the pictures as they stand in the world, built again when one changes */
@@ -466,6 +468,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     const photo = await readPhoto(bytes);
     if (!active) return;
     if (!photo) { trouble = "This picture cannot be read."; return show(); }
+    if (which === "front") draftId = null; // (another object: its own entry)
     const h: Held = { photo, tolerance: 35, shape: null, turn: 0, crop: [...WHOLE], shown: photo };
     held[which] = h; changed = true; relevel(which); turn(h);
     if (setup) chosen = which;
@@ -529,6 +532,8 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
       part = { positions: data.made.positions, triangles: data.made.triangles, uvs: new Float32Array((2 * data.made.positions.length) / 3), picture: null, made: data.made };
       busy(false);
       dress();
+      // in "Your scans" as soon as there is a model, not only once it is added: a window closed without Done lost it (`in_4232`)
+      if (first && !redoing && !scanId) keep((draftId ??= newScanId()));
       if (first) frame();
     };
     worker.postMessage({ id: mine, job: ask });
@@ -569,15 +574,21 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     return packScan({ v: 1, method: "views", id, views, set, marks, edits } satisfies Saved);
   }
 
+  /** The scan as it stands, put in "Your scans" under `id` (again: in its place). */
+  function keep(id: string, scan = written(id)): void {
+    void keepScan({ id, method: "views", at: Date.now(), thumb: thumbOf(held.front!.shown.picture), scan });
+  }
+
   async function add(): Promise<void> {
     // (opened again and nothing changed: the step stays exactly as it is)
     if (redoing && !changed) return close();
     if (!part || done) return;
-    const id = scanId ?? newScanId(), scan = written(id), thumb = thumbOf(held.front!.shown.picture);
+    const id = scanId ?? draftId ?? newScanId(), scan = written(id);
     const put = await putScan(host.session(), redoing, { stl: stlBytes(part.positions, part.triangles, "views"), label: "Cross Impression", scan });
     if (!put) { trouble = "The model could not be added."; return show(); }
+    keep(id, scan);
+    draftId = null;
     close();
-    void keepScan({ id, method: "views", at: Date.now(), thumb, scan });
     host.made({ ...put.session, message: !put.replaced ? "Model added" : put.sculpted ? "Later sculpting may still show the old shape" : "The model was updated" });
   }
 

@@ -13988,3 +13988,7 @@ films of several lenses (needs the person's go-ahead) and on their scans, then s
 
 `in_4231`: Make CAD's waits (measuring the mesh, reading the video) use the app's one wait sign (`ui/spinner.ts`), and the outcome is said on the message line instead of notes in the window. typecheck, check_docs, check_i18n, check_words; not seen in a page (`prototypes/mesh-cad/page-check.mjs` not run).
 The human's scanned mug (92 mm body, handle) gets no CAD shape, reproduced with the engine: the body is round within 0.07 to 0.54 mm and still is not read as turned, with the handle flattened too (loft only), cause not pinned. Asked, not built: revolve + swept handle + union + fillet; a stress test over real scans with caliper sizes.
+
+## Handoff 3732 — 2027-01-01
+
+`in_4232`: a Cross Impression was put in "Your scans" only by Done; by reading, no other fault. It is now put there once its model is made, and updated by Done (`scanviews/start.ts`). **Not reproduced**: if one added with Done is still missing, the cause is elsewhere. Sketch and Impression unchanged. typecheck, check_docs; not seen in a page.

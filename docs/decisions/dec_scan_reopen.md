@@ -3,7 +3,7 @@ id: dec_scan_reopen
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_4066
+human_input: in_4066, in_4232
 date: 2026-12-31
 depends_on:
   - dec_scan_menu: the scans this opens again are the ones that screen offers
@@ -20,7 +20,7 @@ The AI's choices: keeping the photo in the project (a shared project file then h
 
 Cross Impression (Views to 3D model) opens again the same way, with all its pictures (the overnight plan, the AI's work, not reviewed).
 
-**Your scans** (under the cards on the Scan Part screen): every Sketch, Impression and Cross Impression that made something is also kept in the browser (IndexedDB), apart from any project.
+**Your scans** (under the cards on the Scan Part screen): every Sketch, Impression and Cross Impression that made something is also kept in the browser (IndexedDB), apart from any project. A Cross Impression is put there as soon as its model is made, and again on Done (`in_4232`).
 Choosing one opens it; Done adds a part to whatever project is open. Removing asks once. The owner said scans are their own thing; the rest of this paragraph is the AI's.
 
 Sketch opens again only from Your scans, where Make sketch draws a new one: replacing a sketch that may already be extruded could break the model.
