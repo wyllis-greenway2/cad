@@ -10,4 +10,6 @@ The camera page of the app: it films an empty marked page, then the object on it
 
 To take it out: delete this folder and `app/scanserver.ts`, the lines of `main.ts` and `vite.config.ts` that name them, and `scanvideo` in `tools/check_layers.py`.
 
+**What could be better.** The processing writes codes to `work/notes.json` (`{"notes": ["dark", ...]}`, most important first) and, from the empty page's video alone (`fit/notes.py bare`, run as it arrives), `work/notes_bare.json`. `start.ts` has the one sentence for each code. The empty page's advice is shown while the object is put down; a finished scan shows its own in the list and the cleanup window, with a warning for `rough` and `fallback`; a failed scan shows its own in the list. Nothing waits for or is blocked by any of it.
+
 Videos filmed beforehand can be given instead (`dec_scan_upload`): the empty page's and the object's, under **Upload videos**.

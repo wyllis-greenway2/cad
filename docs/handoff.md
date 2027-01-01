@@ -13795,3 +13795,12 @@ Catalog (`in_4190`): the strip joins were redone in `cad-catalog` (`tools/proces
 ## Handoff 3692 — 2027-01-01
 
 Catalog (`in_4191`), in `cad-catalog`: eight strips now keep start and end pieces that join the repeat; 15 Loggia pilaster pictures that had been cut too low were re-cut. Not done: corner blocks, centre pieces, a check of the rest of the catalog for clipped crops. No app code changed; no tests run.
+
+## Handoff 3693 — 2027-01-01
+
+**Scan feedback (`in_4183`, `dec_scan_feedback`).** The scan now says what would make a result better (after the empty page, and on finished or failed scans), marks shapes that may be wrong, and hands over a coarser shape where a late step finds nothing. Measures and thresholds: `prototypes/scan-fresh/fit/notes.py` and that folder's README.
+
+- Measured on the rendered stress films (102 graded models): the "may be wrong" mark fired on 35 of 59 bad, 6 of 22 fair, 0 of 21 good; on films held apart from the fitting it caught about half to two thirds of bad ones. Many bad shapes get no mark.
+- Not run: the app and server half (no browser), server with processing together, the live filming path with the new code, and the two fixes made after review (a cut-off page no longer reported as a bad surface; notes limited to 30 s and one pass over the film), which were only read and parsed.
+- No real phone film. `glare` and the "table merges with the page" half of `surface` never fired on any film. The finished model waits about 7 to 11 s for its notes.
+- Open: the owner has not reviewed the sentences, the thresholds or the translations.

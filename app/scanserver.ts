@@ -1,7 +1,7 @@
 // The server's side of the video scan (`dec_scan_fresh_link`), under `/__scan/` on the dev server and on the built copy that `BUILD=1` of
 // `tools/preview.sh` serves: it saves what the phone sends, runs the processing of `prototypes/scan-fresh/fit` as a program of its own (one scan
 // at a time) and hands out the model. What is sent is kept in `prototypes/scan-fresh/capture/captures/`, not in git.
-import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
+import { spawn, type ChildProcess, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { homedir } from "node:os";
@@ -14,6 +14,8 @@ const ID = /^[0-9-]{1,30}$/, NAMES = /^(bare|object)\.(webm|mp4)$|^report\.json$
 type Status = { state: "waiting" | "working" | "done" | "failed" | "stopped" | "unknown"; step: number; steps: number; why: string };
 /** page finding that runs on a scan while its object is still being filmed: fed the video piece by piece */
 type Live = { child: ChildProcessWithoutNullStreams; next: number; bytes: number; done: Promise<boolean>; seen: number; located: number; missed: number; idle: NodeJS.Timeout };
+/** the check of the empty page's video takes seconds; one that hangs is ended */
+const CHECK = 20 * 1000;
 /** a phone that stops sending is given up on */
 const IDLE = 15 * 60 * 1000;
 /** what is kept of a scan beside its videos (`meta.json`): how it ended, the long side of the page in mm when the person gave one, and what the model is multiplied by to be the real size */
@@ -28,6 +30,7 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
   const python = process.env.SCAN_PYTHON || (existsSync(own) ? own : "python3");
   const jobs = new Map<string, Status>();
   const lives = new Map<string, Live>();
+  const checks = new Map<string, { child: ChildProcess; done: Promise<void> }>();
   let queue: Promise<void> = Promise.resolve();
   const model = (id: string): string => resolve(captures, id, "work", "model.stl");
   const metaOf = (id: string): Meta => { try { return JSON.parse(readFileSync(resolve(captures, id, "meta.json"), "utf8")) as Meta; } catch { return {}; } };
@@ -39,17 +42,40 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
     const long = metaOf(id).long ?? (Math.abs(ratio - 11 / 8.5) < 0.02 ? 279.4 : 297);
     return long / ratio / 210;
   };
-  const statusOf = (id: string): Status & { scale: number; preview: boolean } => {
+  /** What the processing says would make a better model, as codes, most important first (`work/notes*.json`); none: nothing said, or it cannot be read. */
+  const notesOf = (id: string, file: "notes.json" | "notes_bare.json"): string[] => {
+    try {
+      const { notes } = JSON.parse(readFileSync(resolve(captures, id, "work", file), "utf8")) as { notes?: unknown };
+      return Array.isArray(notes) ? notes.filter((x): x is string => typeof x === "string") : [];
+    } catch { return []; }
+  };
+  const statusOf = (id: string): Status & { scale: number; preview: boolean; notes: string[] } => {
     const meta = metaOf(id), live = jobs.get(id), whole = { step: STEPS, steps: STEPS, why: "" };
     const status: Status = live ?? (existsSync(model(id)) ? { state: "done", ...whole }
       : meta.state === "failed" ? { state: "failed", ...whole, why: meta.why ?? "" }
       : existsSync(resolve(captures, id)) ? { state: "stopped", step: 0, steps: STEPS, why: "" }
       : { state: "unknown", step: 0, steps: STEPS, why: "the server no longer has this scan" });
     const preview = status.state === "working" && status.step >= 7 && existsSync(resolve(captures, id, "work", "rough", "mesh.stl"));
-    return { ...status, scale: meta.scale ?? 1, preview };
+    return { ...status, scale: meta.scale ?? 1, preview, notes: status.state === "done" || status.state === "failed" ? notesOf(id, "notes.json") : [] };
   };
 
   const videoOf = (id: string, name: string): string | undefined => ["webm", "mp4"].map((x) => resolve(captures, id, `${name}.${x}`)).find((f) => existsSync(f));
+
+  const endCheck = (id: string): void => { checks.get(id)?.child.kill(); checks.delete(id); };
+
+  /** Looks at the empty page's video alone, beside everything else: nothing waits for it but the phone that asks what it said. */
+  const checkBare = (id: string, video: string): void => {
+    endCheck(id);
+    const work = resolve(captures, id, "work");
+    mkdirSync(work, { recursive: true });
+    rmSync(resolve(work, "notes_bare.json"), { force: true });
+    const child = spawn(python, ["-u", resolve(trial, "fit", "notes.py"), "bare", video, work], { stdio: "ignore", timeout: CHECK });
+    const done = new Promise<void>((end) => {
+      child.on("error", (e) => { console.log(`scan ${id}: the empty page was not checked: ${e.message}`); end(); });
+      child.on("close", (code) => { if (code !== 0) console.log(`scan ${id}: the check of the empty page ended with ${code}`); end(); });
+    });
+    checks.set(id, { child, done });
+  };
 
   /** Starts finding the page in the object's video before it has all been filmed; `ext`: the video's kind. */
   const startLive = (id: string, ext: string): boolean => {
@@ -97,6 +123,7 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
     rmSync(model(id), { force: true });
     rmSync(resolve(work, "rough", "mesh.stl"), { force: true });
     const log = resolve(work, "log.txt");
+    if (!found) rmSync(resolve(work, "notes.json"), { force: true }); // (of an earlier run)
     if (!found) writeFileSync(log, ""); // (else it holds what was said while filming, the page's shape among it)
     console.log(`scan ${id}: making the model (${python}); log in ${log}`);
     const child = spawn(python, ["-u", resolve(trial, "fit", "run.py"), bare, object, depth, work], { env: { ...process.env, START: found ? "calibrate.py" : "" } });
@@ -140,6 +167,10 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
       const file = url.searchParams.has("rough") ? resolve(captures, id, "work", "rough", "mesh.stl") : model(id);
       return existsSync(file) ? answer(200, readFileSync(file), "model/stl") : answer(404, "no model");
     }
+    if (req.method === "GET" && url.pathname === "/bare") {
+      void (checks.get(id)?.done ?? Promise.resolve()).then(() => json({ notes: notesOf(id, "notes_bare.json") }));
+      return;
+    }
     // (another site's page cannot post here)
     const sameSite = !req.headers.origin || new URL(req.headers.origin).host === req.headers.host;
     if (req.method !== "POST" || !sameSite) return answer(400, "refused");
@@ -167,6 +198,7 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
     }
     if (url.pathname === "/cancel") {
       endLive(id);
+      endCheck(id);
       if (!busy && !existsSync(model(id))) rmSync(resolve(captures, id), { recursive: true, force: true }); // (a scan dropped half filmed)
       return answer(200, "ok");
     }
@@ -197,7 +229,8 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
         writeFileSync(resolve(folder, name), Buffer.concat(parts));
         console.log(`saved ${folder}/${name} (${(size / 1e6).toFixed(1)} MB)`);
         answer(200, "ok");
-      } catch (e) { console.error(e); answer(500, "could not save"); }
+      } catch (e) { console.error(e); return answer(500, "could not save"); }
+      if (name.startsWith("bare.")) try { checkBare(id, resolve(captures, id, name)); } catch (e) { console.error(e); }
     });
   };
 }

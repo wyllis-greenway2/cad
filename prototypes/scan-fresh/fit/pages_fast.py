@@ -375,6 +375,10 @@ def main(work, videos):
         rv, tv, err = pose
         if err < 4.0:
             keep.append((v, i, rv.ravel(), tv.ravel(), Kv, err))
+    for v in range(len(videos)):  # (frames were matched, but no camera position could be had from any)
+        if not any(k[0] == v for k in keep):
+            sys.exit("The camera's position could not be worked out in the film of " + ("the object" if v else "the bare page")
+                     + ": film more slowly, in good light, with the whole sheet in view")
     print(len(keep), "positions, median error px", round(float(np.median([k[5] for k in keep])), 2),
           "| per video", [sum(k[0] == v for k in keep) for v in range(len(videos))])
     np.savez(f"{work}/poses.npz", K=[k[4] for k in keep], dist=dist.ravel(), video=[k[0] for k in keep],

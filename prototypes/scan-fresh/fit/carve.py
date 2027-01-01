@@ -280,6 +280,11 @@ def main(poses, masks, outdir):
         print("WARNING: no view from near the side, so expect walls or a skirt under anything that overhangs")
     np.savez_compressed(outdir + "/mesh_world.npz", verts=verts, tris=tris)
 
+    save(verts, tris, outdir)
+
+
+def save(verts, tris, outdir):
+    """The mesh as the model handed out: centred, with up as +z."""
     mid = (verts.max(0) + verts.min(0)) / 2
     local = (verts - [mid[0], mid[1], 0]) * [1, -1, -1]
     faces = local[tris]
