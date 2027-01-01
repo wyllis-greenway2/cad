@@ -18109,3 +18109,36 @@ Said about the phone capture page, asking to try it.
 Said after first trying the phone capture page.
 
 > Okay there are some problems with it, it seems to very rapidly capture all the middle shots it needs even with just 1/4 rotation or less. Maybe it should understand how much the sheet has rotated to get snapshots within about about 1 full turn or more? Also it keeps saying go lower lower lower, I even rotated my camera 90 degrees to get my phone case resting on the floor and it still said to go lower, it got lower then the rim of the coffee mug but still said it had to go lower in order to capture anything, so it failed there, I couldn't get any lower shots.
+
+
+## in_4168 — 2026-12-26 — directive
+Market research.
+
+> Can you help me with market research for my product? The latest work is in claude/exciting-ptolemy-rdfums, can we work on that branch? There is already some market research completed there and I want to build off that
+
+## in_4169 — 2026-12-26 — directive
+Which branch to work on.
+
+> Actually sorry, lets work on our own branch, but we just get the latest from this branch
+
+## in_4170 — 2026-12-26 — directive
+After the offer to check the seller pitch or study competitors (`docs/business/competitor_analysis.md`).
+
+> HELP me analyse the competitors by those
+
+## in_4171 — 2026-12-26 — directive
+Asking for more on competitors (`docs/business/competitor_analysis.md`), two messages.
+
+> no like what r some complainds people have complained about those cad softwarres
+
+> detailed
+
+## in_4172 — 2026-12-26 — directive
+After the list of complaints with its source links.
+
+> can u view all of these and give me in a deatiled chartt
+
+## in_4173 — 2026-12-26 — directive
+After the chart of complaints.
+
+> ok so like i need specific complains cus i wanna use that to change my app

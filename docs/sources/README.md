@@ -835,3 +835,12 @@ Looked up by a research helper. Vendor sites were blocked in the session, so eve
 |---|---|---|---|---|
 | Google, Objectron dataset (https://github.com/google-research-datasets/Objectron; files under storage.googleapis.com/objectron), 2026-12-27 | read; a few videos and annotations fetched, not committed | C-UDA (computational use) | real phone videos with camera positions and true box sizes to try the scanner on | `prototypes/cup_scan_fit/objectron.py` |
 | Gazebo Fuel, GoogleResearch scanned objects (https://fuel.gazebosim.org/1.0/GoogleResearch/models), 2026-12-27 | searched: the site answered 502, nothing fetched | not checked | nothing yet (household objects with exact shapes) | `prototypes/cup_scan_fit/README.md` |
+
+## Competitor analysis (`in_4170`, 2026-12-26)
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| onshape.com (pricing, terms of use); shapr3d.com (pricing, terms); 3ds.com/store/faq/makers; plasticity.xyz/buy; wiki.freecad.org/License; openscad.org/about.html; shapediver.com/pricing; apps.shopify.com/shapediver-3d-configurators; configurator.tech (pricing, 3D printing page); gokickflip.com/pricing; printago.io (parametric parts, pricing); pressprintlab.com (page description); help.etsy.com/hc/en-us/articles/360024112614 | read | prices, selling terms, configurator rivals | `competitor_analysis.md` |
+| autodesk.com, tinkercad.com/terms, alibre.com, makerworld.com, etsy.com/legal/creativity (all refused the fetch); zakeke.com comparison page; thingiverse.com; community.etsy.com, forum.bambulab.com threads | searched | the same, not verified | `competitor_analysis.md` |
+| capterra.com, g2.com, getapp.com reviews; discourse.shapr3d.com; forum.onshape.com; forum.solidworks.com; hackaday.com; plasticity.canny.io (links in the file) | searched | complaints per CAD program (`in_4171`) | `competitor_analysis.md` |
+| Capterra review pages (Fusion, Onshape, Alibre Design); two discourse.shapr3d.com threads; hackaday.com FreeCAD 1.0 release; plasticity.canny.io parametric history | read | complaints (`in_4172`) | `competitor_analysis.md` |

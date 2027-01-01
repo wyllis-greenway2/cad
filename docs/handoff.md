@@ -13729,3 +13729,20 @@ Video straight to CAD, prototype only (`prototypes/video-cad/direct.py`): 0.5 to
 - Overnight (`in_4164`, `in_4165`): ran the scan prototype on real Objectron videos and known shapes; added top trimming and coverage warnings. Findings in `prototypes/cup_scan_fit/README.md`. No project tests run.
 - Capture page now writes `report.json` for the human to send back (`in_4166`). Syntax-checked only.
 - Capture page measures the sheet's turn and copes with a missing tilt sensor (`in_4167`). Syntax-checked only.
+
+
+## Handoff 3677 — 2026-12-26
+
+`in_4168` to `in_4170`: competitor analysis in `docs/business/competitor_analysis.md`. Twenty vendor and Etsy hosts were added to the `cad` environment's allowed list, with the human's approval (removal offered, not asked for). Next: interview sellers, or the human checks the pages that refused fetches. Run: `check_docs` only.
+
+## Handoff 3678 — 2026-12-26
+
+`in_4171`: complaints per competing program added to `docs/business/competitor_analysis.md`, from search summaries only. Run: `check_docs` only.
+
+## Handoff 3679 — 2026-12-26
+
+`in_4172`: the complaint source pages read and a table added to `competitor_analysis.md`. Eight more review and forum hosts allowed on the `cad` environment with the human's approval (28 added today; removal offered). Run: `check_docs` only.
+
+## Handoff 3680 — 2026-12-26
+
+`in_4173`: complaints compared with `app/` by reading (table in `competitor_analysis.md`). No app code changed; the human picks. Run: `check_docs` only.
