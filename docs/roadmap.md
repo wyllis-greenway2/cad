@@ -9,6 +9,7 @@ Update it at the end of each session.
 - **Its verdict, 2027-01-01:** not yet for the public; close for a small group of invited testers.
 - **Check each item against the code before acting on it.** The test ran beside the scan work of Handoffs 3668 to 3670, which it did not see, so some `scan` findings may have changed.
 - **Its repairs have not been through the unit tests** (see the stress test entry under "Now").
+- **Also look at:** "Complaints against this app" in `docs/business/competitor_analysis.md` (2026-12-26, code read only; recheck against the code).
 
 ## Now
 

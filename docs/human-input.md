@@ -18142,3 +18142,8 @@ After the list of complaints with its source links.
 After the chart of complaints.
 
 > ok so like i need specific complains cus i wanna use that to change my app
+
+## in_4174 — 2027-01-01 — directive
+Merge the five branches with unmerged work (`sweet-maxwell`, `relaxed-heisenberg`, `festive-lovelace`, `confident-faraday`, `elegant-turing`) into the main line.
+
+> can you please merge all those branches into claude/exciting-ptolemy-rdfums ?

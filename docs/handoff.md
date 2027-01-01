@@ -13746,3 +13746,7 @@ Video straight to CAD, prototype only (`prototypes/video-cad/direct.py`): 0.5 to
 ## Handoff 3680 — 2026-12-26
 
 `in_4173`: complaints compared with `app/` by reading (table in `competitor_analysis.md`). No app code changed; the human picks. Run: `check_docs` only.
+
+## Handoff 3681 — 2027-01-01
+
+`in_4174`: merged `claude/sweet-maxwell-wemnyp` (Make CAD, in the app; `dec_mesh_to_cad` still provisional), `claude/relaxed-heisenberg-fxkwwp` (scan depth prototypes), `claude/festive-lovelace-82qq85` (scan stress run, prototypes), `claude/confident-faraday-wxbqi1` (cup scan prototypes) and `claude/elegant-turing-n4rt4z` (competitor research). Each branch's new record numbers were changed so none clash: its inputs now run from `in_4153` to `in_4173`, its handoffs from 3673 to 3680. Conflicts were only additions side by side in the record. Typecheck, check_docs, check_i18n and check_words pass. No tests run: Make CAD and the repairs of Handoff 3671 still need a testing session.
