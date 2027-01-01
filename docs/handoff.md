@@ -13812,3 +13812,7 @@ outline and shading. Matched against the true shape: within 10 degrees 77 to 82 
 method): 44 %, over 45 degrees out 28 %, and a good overlap score does not tell a right answer from a wrong one. Trimming that model by four
 extra outlines (mm error, voxelised baseline 7.8, as built 7.4): found angles 7.7, true angles 7.4, true angles and exact alignment 7.0.
 So extra angled pictures are not worth building now; the first model is the limit.
+
+## Handoff 3695 — 2027-01-01
+
+Catalog (`in_4193`), in `cad-catalog`: strips are now cut along the route that crosses the least drawing, bending round motifs, so a piece looks whole on its own. Waiting for the owner's view. No app code changed; no tests run.

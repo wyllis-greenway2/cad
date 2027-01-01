@@ -18232,3 +18232,8 @@ On the redone repeating strips, with a screenshot of the grotesque pilaster stri
 To the question whether to test that the app can find a random photo's angle by itself.
 
 > Test angle finding
+
+## in_4193 — 2027-01-01 — directive
+On where the catalog's repeating strips are cut.
+
+> Okay one other thing is I would say we want to cut where it would be the best place to cut such that if a pattern started on its own it would look normal. So for example if you had the end cap or corner piece on its own, or just started the repeating pattern on its own, then its start point would look normal. For example in the grotesque scroll work the clip point is right in the middle of the spiral scroll, and so if it started on its own you would only have half a scroll on the beginning. I am not sure what the rule here is other than visually checking, but it might be true that the section with the least detail is always a good cut point. like the least amount of threds/lines that would be cut so there is the least amount of pattern disruption to notice
