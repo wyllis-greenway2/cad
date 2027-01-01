@@ -14,6 +14,10 @@ twelve parts; table in `prototypes/video-cad/README.md`, "Measured again"). Sect
 to date with it. The build as approved (scale corrected, no shrink) gives 0.39 to 0.77 mm on the turned and pulled
 parts where the scanner's mesh now gives 0.60 to 3.27 mm.
 
+**The scanner is still changing.** Commit `f82de4c82` (`dec_scan_feedback`, after the measurement) changed
+`app/scanserver.ts`, `app/src/scanvideo/` and the processing; none of it is in the numbers here. Find the places of
+section 5 by name, not by line number or file length, and run check A on the scanner as it is when you build.
+
 ## 1. What is built, in one paragraph
 
 After a video scan's mesh is made, a second program reads the same cutouts and camera places and writes up to two
