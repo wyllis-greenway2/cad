@@ -256,3 +256,6 @@ model; scan 147 to 203 s, two at a time on 2 cores each). Mean distance of model
   family); floor 1.5 mm (knob 0.60, but bracket 0.85, tee 1.10, pebble 1.96). Neither is worth taking.
 - Still rendered videos only, with the rig's own lighting. The stress run reports sizes 2 to 3 % large under its
   lights and cameras; that was not reproduced or explained here.
+- The twelve were scanned once more, from the same videos, after the four scanner mends of commit `2196f6a0e` (sheet on a
+  pale board, black frame, close filming, killed step): meshes and recipes the same to 0.01 mm, except the mug
+  (recipe 2.23, free, to 2.09, called pulled).
