@@ -60,6 +60,8 @@ const DOUBTS: Record<string, string> = {
 
 type Stage = "check" | "placing" | "object";
 
+/** how often the sheet under the object is looked for, and how long one seen is still shown, ms */
+const SEEK_EVERY = 400, SEEN_FOR = 1500;
 /** how long no good sheet is seen before a scan without one is offered, and before a started film of it is dropped */
 const OFFER_AFTER = 8000, LOST_AFTER = 4000;
 
@@ -80,6 +82,8 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   let previous: Float32Array | null = null, kept: Float32Array | null = null, before: Float32Array | null = null, sharps: number[] = [], followedAt = 0, startedAt = 0;
   // the sheet in view: what was last seen of it, how often of late, and whether its film runs
   let sheet: (Sheet & { w: number; h: number }) | null = null, recent: boolean[] = [], filmingSheet = false, turning = false, anyway = false, goodAt = 0, openedAt = 0;
+  /** the sheet under the object, last seen, and when */
+  let under: { w: number; h: number; corners: [number, number][]; at: number } | null = null, underSought = 0, turnWanted = false;
   /** pictures of the scans made from their models */
   const pictures = new Map<string, string>();
   let picturing = false, objectKept = 0;
@@ -176,7 +180,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     const check = stage === "check", good = !!sheet?.good;
     const v: Filming = {
       step: t(check ? "Step 1 of 2: the board" : "Step 2 of 2: the object"), say: line, main: null, urge: false, height: null, bar: null, dome: null,
-      helper: null, seen: check ? sheet : null, help: null, place: stage === "placing", quality: [], advice: stage === "placing" ? better(advised).slice(0, 3) : [], coach: null, ask: asking ? t("Some sides are missing.") : null,
+      helper: null, seen: check ? sheet : null, cue: null, help: null, place: stage === "placing", quality: [], advice: stage === "placing" ? better(advised).slice(0, 3) : [], coach: null, ask: asking ? t("Some sides are missing.") : null,
     };
     if (coach) { v.place = false; v.coach = { kind: coach, lines: (coach === "board" ? ["Film the empty board with all corners in view."] : ["Put the object on the page, and leave it there.", "Turn the board slowly, at three heights.", "You may move the phone around it instead."]).map((w) => t(w)) }; }
     else if (check && camera) {
@@ -187,7 +191,10 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
           ? { words: t("Draw spirals, squares, circles and triangles all over it."), draw: true, create: true, anyway: late && !filmingSheet }
           : { words: t("A scan sheet is a piece of paper or other flat surface with track-able markings on it."), draw: false, create: true, anyway: late && !filmingSheet };
       }
-    } else if (stage === "object") { v.main = t("Finish"); v.urge = !left(cover) && (camera?.tilt().down == null || cover.top >= TOP_NEEDS); v.dome = dome(); v.quality = quality; v.helper = helper; v.height = camera?.tilt().down == null ? t(HEIGHTS[chosen]!) : null; }
+    } else if (stage === "object") { v.main = t("Finish"); v.urge = !left(cover) && (camera?.tilt().down == null || cover.top >= TOP_NEEDS); v.dome = dome(); v.quality = quality; v.helper = helper;
+      // (the sign to turn goes on the sheet itself while it is seen; else the ring stays at the foot)
+      if (turnWanted) { if (under) { v.cue = { w: under.w, h: under.h, corners: under.corners, way: turned < 0 ? -1 : 1 }; v.helper = null; } else v.helper = "turn"; }
+      v.height = camera?.tilt().down == null ? t(HEIGHTS[chosen]!) : null; }
     page.show({ screen, ...v });
   }
 
@@ -395,6 +402,16 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       if (Math.abs(step) > 0.5) turnSeen = now;
       before = big.grey;
     }
+    if (stage === "object") {
+      // turning is asked for at the start and when it is wanted again, and not while it is being done
+      turnWanted = left(cover) > 0 && now - turnSeen > 1200 && helper !== "up" && helper !== "down" && (Math.abs(turned) < 20 || helper === "turn");
+      if (turnWanted && now - underSought >= SEEK_EVERY) {
+        underSought = now;
+        const view = camera.grab(480)!, found = findSheet(view.grey, view.w, view.h, true);
+        if (found) under = { w: view.w, h: view.h, corners: found.corners, at: now };
+      }
+      if (under && now - under.at > SEEN_FOR) under = null;
+    }
     sharps.push(sharp); if (sharps.length > 60) sharps.shift();
     const usual = [...sharps].sort((a, b) => a - b)[sharps.length >> 1]!;
     const a = advise(cover, stage === "check" ? "bare" : "object", { light: light / grey.length, motion, sharp, usual, change }, down, chosen, turned);
@@ -436,7 +453,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       };
     }
     if (!camera) return;
-    stage = "object"; previous = kept = before = null; sharps = []; turned = 0; objectKept = 0; helper = null; quality = []; startedAt = turnSeen = performance.now();
+    stage = "object"; under = null; turnWanted = false; previous = kept = before = null; sharps = []; turned = 0; objectKept = 0; helper = null; quality = []; startedAt = turnSeen = performance.now();
     line = t(ADVICE.hold);
     await camera!.record(piece);
     tick();

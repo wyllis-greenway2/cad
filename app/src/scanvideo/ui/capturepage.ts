@@ -8,6 +8,7 @@ import { panelShell, panelTitle, panelRow, panelButtons } from "../../ui/panelki
 import { C, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
 import { boardPicture, objectPicture, turnPicture, heightPicture, overviewPicture, placePicture, markerPicture } from "./coach.ts";
+import { createTurnCue, type Cue } from "./turncue.ts";
 
 /** the paper the scan sheet is printed on */
 export type Paper = "A4" | "Letter";
@@ -28,6 +29,7 @@ export interface Dome { cells: { row: number; sector: number; count: number }[];
 export interface Filming {
   /** which of the two steps */ step: string;
   /** the sheet as seen, in the camera picture's own small copy */ seen: { w: number; h: number; corners: [number, number][]; marks: [number, number][]; good: boolean } | null;
+  /** the sheet to turn, where it is in the picture */ cue: Cue | null;
   /** help with the sheet */ help: { words: string; draw: boolean; create: boolean; anyway: boolean } | null;
   /** the object is to be put down */ place: boolean;
   say: string; main: string | null; /** the main button breathes: it is what to do next */ urge: boolean;
@@ -104,7 +106,8 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   foot.append(height, main);
   low.append(advice, line, bar, foot);
   const over = centred(LAYER.window, `top:50%;transform:translate(-50%,-50%);width:min(92vw, 380px);${cardCss(`box-shadow:${SHADOW.frame};text-align:center;max-height:70vh;overflow-y:auto`)}`);
-  cam.append(video, outline, helper, dome);
+  const cue = createTurnCue();
+  cam.append(video, outline, cue.el, helper, dome);
 
   // the pages before the camera lie where the camera's picture will
   const book = make("div", `position:fixed;inset:0;display:none;overflow-y:auto;box-sizing:border-box;padding:${under}px ${SPACE.loose} calc(var(--bar-h, 0px) + 96px);background:${C.backdrop};z-index:${LAYER.drawings};font:${fontOf("page")};color:${C.ink};touch-action:pan-y`);
@@ -220,6 +223,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   }
 
   function filming(v: Filming): void {
+    cue.set(v.coach || v.ask ? null : v.cue);
     set(step, v.step); set(line, v.say); set(main, v.main); set(height, v.height);
     redraw(main, ["urge", v.urge], () => { if (v.urge) pulsePill(main); else main.style.animation = ""; });
     redraw(advice, v.help, () => {
@@ -322,7 +326,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   const camera = (on: boolean): void => {
     cam.style.display = on ? "block" : "none";
     top.style.display = low.style.display = on ? "flex" : "none";
-    if (!on) over.style.display = "none";
+    if (!on) { over.style.display = "none"; cue.set(null); }
   };
   /** The page has the whole view (`dec_scan_flow`), or the world view is there again. */
   const whole = (on: boolean, asking: boolean): void => {

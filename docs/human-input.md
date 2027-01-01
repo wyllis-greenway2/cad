@@ -18293,6 +18293,12 @@ Build stages 2 and 3 of `docs/video_to_cad_plan.md`: the server's link to `app/s
 > Build stages 2 and 3
 
 ## in_4204 — 2027-01-01 — directive
+<<<<<<< HEAD
 On straightening in the catalog's repeating strips, with a screenshot of the grotesque bottom border after straightening.
 
 > Okay we are getting pretty good at srtraightening, but I think we can still make it better, for example instead of just straitening one edge, why don't we see all the edges that should probably be straightented and make sure they all are, and maybe straitghen then a little more, maybe with mild stretching and shifting if needed
+=======
+For the video scan: moving guidance over the camera picture while filming.
+
+> Can we have some better in video animations during the actual scanning process? for example can we detect the real paper page or scan sheet and prompt to rotate it directly with a finger in that place?
+>>>>>>> 6918f701f (Video scan: a finger on the real sheet shows the turn while the object is filmed (dec_scan_flow))

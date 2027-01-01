@@ -13874,4 +13874,8 @@ Catalog (`in_4201`), in `cad-catalog`: exactly mirrored versions are now made on
 
 ## Handoff 3707 — 2027-01-01
 
+<<<<<<< HEAD
 Catalog (`in_4204`), in `cad-catalog`: a second straightening stage flattens every nearly level line, faint ones too, before and after the repeat is made. No app code changed; no tests run.
+=======
+**A finger on the real sheet shows the turn (`in_4204`, `dec_scan_flow`).** Not seen in a browser or on a phone: where the sheet is found with an object on it, and how steady the ring stands, are untried.
+>>>>>>> 6918f701f (Video scan: a finger on the real sheet shows the turn while the object is filmed (dec_scan_flow))

@@ -126,7 +126,9 @@ function marksOf(grey: Float32Array, w: number, h: number, c: Point[], paper: nu
   return found;
 }
 
-export function findSheet(grey: Float32Array, w: number, h: number): Sheet | null {
+/** `loose`: a thing stands on the sheet and may break into its outline, so less of the outline has to be filled. */
+export function findSheet(grey: Float32Array, w: number, h: number, loose = false): Sheet | null {
+  const filled = loose ? 0.68 : 0.85;
   const [cut, top] = levels(grey);
   let best: Sheet | null = null;
   // (the second, higher level finds a sheet on a pale table, which the first takes for paper too)
@@ -134,7 +136,7 @@ export function findSheet(grey: Float32Array, w: number, h: number): Sheet | nul
     const { edge, area } = patch(grey, w, h, level);
     if (area < 0.06 * w * h || area > 0.85 * w * h) continue;
     const round = hull(edge);
-    if (round.length < 4 || area < 0.85 * areaOf(round)) continue;
+    if (round.length < 4 || area < filled * areaOf(round)) continue;
     const corners = four(round);
     if (areaOf(corners) < 0.85 * areaOf(round) || corners.some(([x, y]) => x < 3 || y < 3 || x > w - 4 || y > h - 4)) continue;
     const marks = marksOf(grey, w, h, corners, level);
