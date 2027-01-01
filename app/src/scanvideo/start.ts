@@ -23,6 +23,7 @@ export interface ScanVideoHost {
   /** the part just added is brought into view */ frame(): void;
   /** a model drawn in the world view in place of the work's; null gives the work back */ show(part: TrialPart | null): void;
   /** the app takes the whole screen, where the browser lets it */ wholeScreen(): void;
+  /** full screen is left, if it is on */ windowed(): void;
   /** the view comes to a part of this radius round this point */ lookAt(at: [number, number, number], radius: number): void;
   say(message: string): void;
   /** the app's one wait sign, over the world view, until what it answers is called */ wait(label: string): Wait;
@@ -616,6 +617,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       unsent = null; live = null;
       sending.set(scan, 0);
       openScan(scan); // (the camera goes off while the video is sent)
+      host.windowed(); // (the scan is filmed: its window stands beside the world view, out of full screen, `in_4222`)
       await sendFile(scan, "report.json", JSON.stringify(seen));
       if (picture) await sendFile(scan, "thumb.jpg", picture);
       if (!(await bareSent)) await sendFile(scan, `bare.${first.type}`, first.data);
@@ -637,6 +639,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     given = { bare: null, object: null };
     sending.set(scan, 0);
     openScan(scan);
+    host.windowed();
     try {
       await sendFile(scan, "report.json", JSON.stringify({ device: navigator.userAgent, given: true }));
       const picture = await firstPicture(object);
@@ -706,15 +709,15 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   return {
     shelf,
     /** A scan of that list is chosen: its own window. */
-    openKept(scan: string): void { active = true; host.wholeScreen(); page.open(); openScan(scan); },
+    openKept(scan: string): void { active = true; page.open(); openScan(scan); },
     open(): void {
       active = true;
       // (a scan being waited for: to the list, where it is; else the first page)
       screen = "overview";
-      host.wholeScreen();
       page.open();
       const waited = webStore.get(PENDING);
       if (waited) return openScan(waited);
+      host.wholeScreen();
       show();
       watch();
     },
