@@ -18341,3 +18341,8 @@ To the question whether the app should set the line-up lines itself by matching 
 Answering the AI's proposal of a processing pipeline for catalog sources.
 
 > Okay for now lets just make an Add to Catalogue step in the catalogue in the app, and we can gate to admins when we launch later. Also how much of this can be done programatically in this processing tool verses how much of it relies on you ? because if it relies on you then we probably cant have this full flow pathway, instead it would make more sense for it to just be an instruction set or Claude.md file that you follow so you dont need to relearn all the steps and prefferences each time we find new catalog content?
+
+## in_4214 — 2027-01-01 — directive
+With a screenshot of the scan list and a project holding a lumpy scanned mug.
+
+> Also the scan history thing should just show the thumbnail, and the name (which should be rename able if clicked on in the same fashion as bodies or sketches in the history menu, same code mechanism for that) and it could have a progress bar under the name if it is still processing. Then the whole row is clickable to go into the menu. We dont need the show or cleanup buttons. The cleanup can be done in the menu after you click into it, and clicking it already shows in its little preview thing in the world view. Also there is a slight problem where the video to scan flow shows the world origin point through the page in the first few setup pages and it even shows it through the video too. Also I think we did something horribly bad to our video to model system? see it used to make good models, but now it is making extremely extremely terrible models?

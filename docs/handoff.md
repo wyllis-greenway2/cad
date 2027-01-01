@@ -13907,3 +13907,9 @@ itself has not been run. The numbers in `dec_scan_views` are the Python prototyp
 ## Handoff 3714 — 2027-01-01
 
 Built the Catalogue with Add to catalogue (`dec_picture_catalogue`, `in_4213`, `app/src/catalog/`); the four-corner straightening moved to `app/src/compiler/straighten.ts`. Typecheck, `check_i18n`, `check_words` clean; `check_layers` reports only the pinned `shared/memory.ts`. **Not tried in a browser; no tests run.** The catalog repository now has a `CLAUDE.md` for bulk extraction. To do: admin gate at launch; translations of the new texts are the AI's, unread.
+
+## Handoff 3715 — 2027-01-01
+
+**Scan list rows, the origin dot, and the Dec 30 processing first again (`in_4214`, `dec_scan_flow`).** Typecheck and text checks only; neither
+the processing order nor the screens have been run. Open: confirm on the person's videos that the models are good again; if they are not, the
+cause is in what is filmed (the camera flow changed the same day), not the processing.

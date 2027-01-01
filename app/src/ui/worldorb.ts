@@ -5,6 +5,7 @@ import { C, LAYER, RADIUS, lineOf, SHADOW } from "../shared/style.ts";
 export function createWorldOrb(host: HTMLElement, toggle: () => void, onMenu: (x: number, y: number) => void = () => {}) {
   const el = document.createElement("div");
   el.style.cssText = `position:fixed;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:${RADIUS.circle};box-sizing:border-box;background:${C.inkVeil};border:${lineOf(C.paperVeil)};z-index:${LAYER.onModel};display:none;align-items:center;justify-content:center;cursor:pointer;color:${C.ink};transition:width .12s,height .12s,margin .12s,background .12s`;
+  el.dataset.worldOrb = "";
   host.appendChild(el);
   let hovering = false;
   let hiddenNow = false;

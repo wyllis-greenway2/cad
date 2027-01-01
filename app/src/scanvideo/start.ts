@@ -9,7 +9,7 @@ import { scanSheet, type Paper } from "./compiler/sheet.ts";
 import { findSheet, type Sheet } from "./compiler/findsheet.ts";
 import { modelPicture } from "./compiler/modelpicture.ts";
 import { advise, bandOf, left, noCoverage, sectorOf, BANDS, BARE_NEEDS, SECTORS, DARK, MOVING, TOP_NEEDS, TOP_FROM, type Advice, type Coverage } from "./compiler/coverage.ts";
-import { openCamera, newScanId, sendFile, startScan, startLive, sendPiece, cancelScan, listScans, bareNotes, scanModel, pictureUrl, pictureOf, firstPicture, type Camera, type ScanRecord } from "./platform/capture.ts";
+import { openCamera, newScanId, sendFile, startScan, startLive, sendPiece, cancelScan, renameScan, listScans, bareNotes, scanModel, pictureUrl, pictureOf, firstPicture, type Camera, type ScanRecord } from "./platform/capture.ts";
 import { createCapturePage, type Choices, type Dome, type Filming, type Quality, type Row } from "./ui/capturepage.ts";
 import { readStl, writeStl, type Seen } from "./compiler/stl.ts";
 import type { Cleaned } from "./compiler/clean.ts";
@@ -131,6 +131,12 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     help: () => { coach = stage === "check" ? "board" : "object"; show(); },
     gotIt: () => { if (coach) webStore.set(SEEN + coach, "1"); coach = null; show(); },
     row: (scan) => { openScan(scan); },
+    rename: (scan, name) => {
+      const record = scans?.find((s) => s.id === scan);
+      if (record) record.name = name.trim();
+      renameScan(scan, name);
+      show();
+    },
     retry: (scan) => { void retry(scan); },
     clean: (change) => { changeTidy(change); },
     add: () => { void addTidy(); },
@@ -138,7 +144,10 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     anyway: () => { asking = false; void finish(); },
   });
 
+  /** what a scan is called: the name given it, else when it was filmed */
   const when = (scan: string): string => {
+    const given = scans?.find((s) => s.id === scan)?.name;
+    if (given) return given;
     const [y, m, d, h, min] = scan.split("-").map(Number);
     return new Date(Date.UTC(y!, m! - 1, d!, h!, min!)).toLocaleString(language.code, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   };
