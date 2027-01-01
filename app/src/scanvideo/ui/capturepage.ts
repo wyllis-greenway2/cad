@@ -12,12 +12,12 @@ export interface PageSays {
   /** videos already filmed, instead of filming now */ files(): void; video(which: "bare" | "object", file: File): void; send(): void;
   close(): void; home(): void; fresh(): void; sheet(): void; custom(on: boolean): void; long(text: string): void; camera(): void;
   clean(change: Partial<Choices>): void; add(): void;
-  main(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; look(id: string): void; keepOn(): void; anyway(): void;
+  main(): void; /** the empty page is filmed again */ again(): void; height(): void; help(): void; gotIt(): void; row(id: string): void; look(id: string): void; keepOn(): void; anyway(): void;
 }
-export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; action: string | null; /** 0 to 1; null: none */ bar: number | null; /** there is a model to look at in the world view */ look: boolean; /** it is the one shown now */ shown: boolean }
+export interface Row { id: string; picture: string | null; when: string; status: string; tone: "teal" | "amber" | "red" | "green"; action: string | null; /** 0 to 1; null: none */ bar: number | null; /** there is a model to look at in the world view */ look: boolean; /** it is the one shown now */ shown: boolean; /** a warning about the shape */ doubt: string | null; /** what would make the next scan better */ better: string[] }
 /** The cleanup as chosen: how far a point may move and how wide a bump goes (mm), what is done, and how it is looked at. */
 export interface Choices { within: number; width: number; smooth: boolean; flat: boolean; round: boolean; raw: boolean; colour: boolean }
-export interface Tidy { choices: Choices; /** the two lengths as written */ within: string; width: string; /** the most the limit can be set to, mm */ most: number; working: boolean; /** what was made of it */ found: string[] }
+export interface Tidy { choices: Choices; /** the two lengths as written */ within: string; width: string; /** the most the limit can be set to, mm */ most: number; working: boolean; /** what was made of it */ found: string[]; doubt: string | null; better: string[] }
 export interface Dome { cells: { row: number; sector: number; count: number }[]; turned: number; now: { row: number; sector: number } | null; words: string }
 export interface Filming {
   /** which of the two steps */ step: string;
@@ -27,6 +27,7 @@ export interface Filming {
   /** the moving helper over the picture */ helper: "turn" | "up" | "down" | null;
   /** the dashed frame to fit the board in */ frame: boolean;
   quality: { words: string; good: boolean }[];
+  /** what would make a better model, said before the object is filmed */ advice: string[];
   coach: { kind: "board" | "object"; lines: string[] } | null;
   /** a question before going on */ ask: string | null;
 }
@@ -45,6 +46,18 @@ const make = <K extends keyof HTMLElementTagNameMap>(tag: K, css = "", words = "
 };
 const ROW_OF = `display:flex;align-items:center;gap:${SPACE.row};flex-wrap:wrap`;
 const primary = (label: string, click: () => void): HTMLButtonElement => { const b = textButton(label, { click }); pulsePill(b); return b; };
+
+/** A finished scan's warning, and what would make the next one better (said of a failed scan too). */
+function notes(v: { doubt: string | null; better: string[] }): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  if (v.doubt) out.push(make("div", badgeCss("red", "white-space:normal;height:auto;min-height:16px;align-self:flex-start"), v.doubt));
+  if (v.better.length) {
+    const el = make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded}`);
+    el.append(make("div", `font-weight:${WEIGHT.strong}`, t("Next time:")), ...v.better.map((words) => make("div", "", words)));
+    out.push(el);
+  }
+  return out;
+}
 
 // (the two videos already filmed, as the guided camera would film them: the empty page, then the object on it)
 export function createCapturePage(host: HTMLElement, say: PageSays) {
@@ -69,6 +82,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   const dome = make("div", `position:absolute;left:${SPACE.close};top:${under + 40}px;width:min(34vw, 30vh);pointer-events:none`);
   // the message stands low, over the buttons and above the bottom bar, as the app's floating bars do
   const low = centred(LAYER.control, `bottom:calc(var(--row-h, calc(60px + var(--bar-h, 0px))) + ${SPACE.loose});flex-direction:column;align-items:center;gap:${SPACE.row}`);
+  const advice = make("div", cardCss(`display:none;width:min(92vw, 380px);max-height:30vh;overflow-y:auto;text-align:center;box-shadow:${SHADOW.control}`));
   const line = make("div", pillShape({ shadow: true, min: 0 }, `height:auto;min-height:${BAR_BTN}px;white-space:normal;text-align:center;padding-top:6px;padding-bottom:6px`));
   line.setAttribute("role", "status");
   const bar = make("div", `width:min(70vw, 420px);height:8px;border-radius:${RADIUS.small};background:${C.paper};box-shadow:${SHADOW.control};overflow:hidden`);
@@ -80,7 +94,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   const height = textButton("Low", { click: () => say.height() });
   const main = textButton("Start", { click: () => say.main() });
   foot.append(back, help, height, main);
-  low.append(line, bar, foot);
+  low.append(advice, line, bar, foot);
   const over = centred(LAYER.window, `top:50%;transform:translate(-50%,-50%);width:min(92vw, 380px);${cardCss(`box-shadow:${SHADOW.frame};text-align:center;max-height:70vh;overflow-y:auto`)}`);
   cam.append(video, frame, helper, dome);
   host.append(cam, top, low, over);
@@ -113,7 +127,10 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
       if (r.look) does.appendChild(textButton("Show", { click: () => say.look(r.id) }));
       if (r.action) does.appendChild(textButton(r.action, { click: () => say.row(r.id) }));
       row.appendChild(does);
-      rows.appendChild(row);
+      // (below the row, where the whole width is there for the words)
+      const said = notes(r);
+      if (said.length) { const under = make("div", `display:flex;flex-direction:column;gap:${SPACE.tight};padding:0 0 ${SPACE.row}`); under.append(...said); rows.append(row, under); }
+      else rows.appendChild(row);
     }
     column.replaceChildren(start, rows);
     if (v.rough) column.appendChild(make("div", `font-size:${TEXT_SIZE.hint};color:${C.faded}`, t("Rough preview")));
@@ -176,6 +193,12 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   function filming(v: Filming): void {
     set(step, v.step); set(line, v.say); set(main, v.main); set(height, v.height);
     redraw(main, ["urge", v.urge], () => { if (v.urge) pulsePill(main); else main.style.animation = ""; });
+    redraw(advice, v.advice, () => {
+      advice.style.display = v.advice.length ? "" : "none";
+      const again = textButton("Film the empty page again", { click: () => say.again() });
+      again.style.marginTop = SPACE.row;
+      advice.replaceChildren(make("div", `font-weight:${WEIGHT.strong}`, t("For a better model:")), ...v.advice.map((words) => make("div", "", words)), again);
+    });
     redraw(chips, v.quality, () => chips.replaceChildren(...v.quality.map((q) => make("span", badgeCss(q.good ? "green" : "amber"), q.words))));
     frame.style.display = v.frame && !v.coach ? "" : "none";
     bar.style.display = v.bar == null ? "none" : "";
@@ -209,6 +232,8 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
   let tidying: { box: HTMLDivElement; set(v: Tidy): void } | null = null;
   function tidyRows(): NonNullable<typeof tidying> {
     const box = make("div", `display:flex;flex-direction:column;gap:${SPACE.tight}`);
+    const said = make("div", `display:flex;flex-direction:column;gap:${SPACE.tight}`);
+    box.appendChild(said);
     const length = (label: string, key: "within" | "width", min: string, max: string, step: string): { slider: HTMLInputElement; unit: HTMLElement } => {
       const slider = make("input");
       slider.type = "range"; slider.min = min; slider.max = max; slider.step = step;
@@ -241,6 +266,7 @@ export function createCapturePage(host: HTMLElement, say: PageSays) {
           row.unit.textContent = text;
         }
         for (const [key, el] of Object.entries(ticks)) el.checked = v.choices[key as keyof typeof ticks];
+        redraw(said, [v.doubt, v.better], () => said.replaceChildren(...notes(v)));
         found.textContent = v.working ? t("Working…") : v.found.join("\n");
         add.disabled = v.working;
       },

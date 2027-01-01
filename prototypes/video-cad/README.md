@@ -227,3 +227,32 @@ on the same twelve parts they are reported on; no tilted axis (the turned model 
 pulled part is only pulled along the page's up; a part that is not pulled costs the pulled family up to 90 s
 (`BUDGET`) before it gives up; times are 10 to 60 s per part and run on a loaded machine, up to 190 s for mug
 and pebble.
+
+## Measured again (2027-01-01, `in_4181`): on the scanner after its stress run
+
+The twelve parts were rendered and scanned anew with `prototypes/scan-fresh/fit` as it then stood (all twelve gave a
+model; scan 147 to 203 s, two at a time on 2 cores each). Mean distance of model to truth, mm; one run per part.
+"Old" is the table above. "As built" is what `docs/video_to_cad_plan.md` approves: scale corrected, no shrink.
+
+| part | scanner's mesh, old → new | direct `pipe` | as built | `fixed` (with shrink) | true outlines |
+|---|---|---|---|---|---|
+| block | 1.66 → 0.79 | 0.44 | 0.39 | 0.34 | 0.23 |
+| shaft | 1.11 → 0.60 | 0.46 | 0.42 | 0.33 | 0.14 |
+| bracket | 4.70 → 2.26 | 0.53 | 0.66 (called free at 0.8) | 0.46 | 0.22 |
+| bottle | 1.15 → 0.60 | 0.61 | 0.48 | 0.38 | 0.20 |
+| nut | 1.85 → 0.86 | 0.81 | 0.77 | 0.78 | 0.19 |
+| mug | 2.54 → 1.87 | 2.14 | (2.23, free) | 1.69 | (1.63) |
+| knob | 1.80 → 0.93 | 0.67 | 0.63 | 0.61 | 0.46 |
+| bowl | 4.30 → 3.90 | 3.63 | 3.61 | 3.61 | 3.55 |
+| plate | 2.47 → 1.84 | 0.57 | 0.57 | 0.63 | 0.21 |
+| tee | 4.98 → 3.27 | 1.08 | 0.65 | 0.59 | 0.24 |
+| pebble | 1.40 → 0.70 | 1.80 | 1.74 | 1.85 | (3.31) |
+| figure | 1.04 → 0.53 | (2.84) | (2.10, free) | (2.58) | (2.19) |
+
+- The scanner's cameras are 3.6 to 4.1 mm from the true ones (were 6 to 7), nearly all along the line of sight. Its
+  world is 0.4 % large by the cameras (was 1.25 %); `pagescale.py` reads 0.9946 to 0.9948 from the sheet's edges.
+- Its cutouts above the foot are still about 0.5 pixel large on most parts (0.07 to 0.7; mug and nut 1.75 and 2.0).
+- Tried, on the build setup: holes kept in cutouts (nut 0.40, plate 0.40, but block 0.97 and knob 1.14, a wrong
+  family); floor 1.5 mm (knob 0.60, but bracket 0.85, tee 1.10, pebble 1.96). Neither is worth taking.
+- Still rendered videos only, with the rig's own lighting. The stress run reports sizes 2 to 3 % large under its
+  lights and cameras; that was not reproduced or explained here.

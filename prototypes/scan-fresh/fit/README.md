@@ -256,3 +256,26 @@ is the thing to try on a real capture. Not changed in `carve.py`.
 The cleanup cannot remove it: the lumps stand further than Make round's 2 mm and than the usual Stay within. A trial on
 the saved mesh (outer profile per height from the lower middle over the angles, everything within 4.5 mm of it put on it,
 at most 3 mm moved) took the ghost and the noise off; the handle's joins, a few specks and a band at the rim stayed rough.
+
+## What the person is told (`notes.py`, `fallback.py`, 2027-01-01)
+`run.py` ends by writing `WORKDIR/notes.json`, also when the scan fails; `notes.py bare` writes `notes_bare.json` from the
+empty page alone (about 2 s). The app offers the model only when `run.py` has ended, so the notes get 30 s at most.
+Where a late step finds nothing, a coarser shape is handed over and the note is `fallback`
+(a more lenient carve, else the first coarse shape). On the stress films every such shape graded bad: it is something to
+look at, not to rely on.
+
+Evidence is the made films of `prototypes/scan-stress` only; **no real phone film was used**. The thresholds and what set
+them are at the foot of `notes.py`.
+
+- `rough` (the model's shape is likely wrong): a logistic score from three agreements (with the first coarse shape, with
+  views not carved from, and how much of the outlines looks like bare page). Of 102 models: fires on 35 of 59 graded bad,
+  6 of 22 fair, 0 of 21 good. Fitted on half and checked on the other half (40 splits): 58% of bad, 16% of good and fair,
+  0% of good. It misses filled hollows and lost thin parts (made shapes: 2 of 8 bad ones).
+- `bent`: marks placed in space from several views, how far they stand off a flat sheet. Flat up to 0.9 mm and 8 mm of
+  curl 1.3 mm (both quiet, and they scan well); 13 mm 2.5, 22 mm 4.7, torn corner 3.
+- `blurry`, `dark`, `print`, `surface`: each fired on the film made with that fault and on no good one; `blurry` and `dark`
+  also hold on blurred and darkened copies of the bare-page films at 540 to 1440 px wide.
+- `glare`: only a sheet washed out all over (never seen in the made films; their strong glare scanned well). A washed-out
+  patch could not be told from a pale part, so it is not reported.
+- `low_views`, `high_views`, `sides`, `lost`, `small`: read from the camera positions and outlines.
+- Dropped: a "washed out in some views" measure (good and bad films overlap).

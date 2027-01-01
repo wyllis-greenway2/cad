@@ -13783,3 +13783,36 @@ Catalog, "Tag and run the pilot": all 7,308 pictures tagged (`tags.csv`, `TAGS.m
 ## Handoff 3689 — 2027-01-01
 
 `in_4189`, "Start building": Scan part's Cleanup now follows `dec_scan_cleanup_trust` (edge doubt per point, trust per rule, levelling by the long sides' majority, wall width, even spacing and hole circle rules). Scoring against the old cleanup on the test pictures was still running at this commit; read its result before saying it is better. Not run in the browser; no test suite run.
+
+## Handoff 3690 — 2027-01-01
+
+Catalog (`in_4190`): the strip joins were redone in `cad-catalog` (`tools/process.py`: long repeats searched first, then the drawing bent from one copy into the next) and ten more strips added; 17 of 20 repeat cleanly by eye, listed in `pilot/README.md`. Waiting for the owner's view before the whole set is processed. No app code changed; no tests run.
+
+## Handoff 3691 — 2027-01-01
+
+`in_4181`: rendered and scanned the twelve video to CAD test parts again on the current scanner and ran the prototype on them (measuring only, asked for; no app code changed, no unit tests). The scanner's meshes are much nearer than before (block 1.66 to 0.79 mm); the build as approved gives 0.39 to 0.77 mm against 0.60 to 3.27. Plan updated: new pass numbers, 120 s for each family, `fits` middle 0.85, the sheet's long side from the log, holes stay filled. Numbers: `prototypes/video-cad/README.md`, "Measured again". With the cutout shrink (off, `in_4180` item 5) every part is as good or nearer except plate, nut and pebble by 0.11 mm or less: the owner may want it on. Next: build stage 1.
+
+## Handoff 3692 — 2027-01-01
+
+Catalog (`in_4191`), in `cad-catalog`: eight strips now keep start and end pieces that join the repeat; 15 Loggia pilaster pictures that had been cut too low were re-cut. Not done: corner blocks, centre pieces, a check of the rest of the catalog for clipped crops. No app code changed; no tests run.
+
+## Handoff 3693 — 2027-01-01
+
+**Scan feedback (`in_4183`, `dec_scan_feedback`).** The scan now says what would make a result better (after the empty page, and on finished or failed scans), marks shapes that may be wrong, and hands over a coarser shape where a late step finds nothing. Measures and thresholds: `prototypes/scan-fresh/fit/notes.py` and that folder's README.
+
+- Measured on the rendered stress films (102 graded models): the "may be wrong" mark fired on 35 of 59 bad, 6 of 22 fair, 0 of 21 good; on films held apart from the fitting it caught about half to two thirds of bad ones. Many bad shapes get no mark.
+- Not run: the app and server half (no browser), server with processing together, the live filming path with the new code, and the two fixes made after review (a cut-off page no longer reported as a bad surface; notes limited to 30 s and one pass over the film), which were only read and parsed.
+- No real phone film. `glare` and the "table merges with the page" half of `surface` never fired on any film. The finished model waits about 7 to 11 s for its notes.
+- Open: the owner has not reviewed the sentences, the thresholds or the translations.
+
+## Handoff 3694 — 2027-01-01
+
+`in_4192`: offline trial, nothing changed in the app. 200 random-angle pictures of the 50 parts (perfect cut-outs), angle searched by matching
+outline and shading. Matched against the true shape: within 10 degrees 77 to 82 %. Against the app's front, side and top model (outline
+method): 44 %, over 45 degrees out 28 %, and a good overlap score does not tell a right answer from a wrong one. Trimming that model by four
+extra outlines (mm error, voxelised baseline 7.8, as built 7.4): found angles 7.7, true angles 7.4, true angles and exact alignment 7.0.
+So extra angled pictures are not worth building now; the first model is the limit.
+
+## Handoff 3695 — 2027-01-01
+
+Catalog (`in_4193`), in `cad-catalog`: strips are now cut along the route that crosses the least drawing, bending round motifs, so a piece looks whole on its own. Waiting for the owner's view. No app code changed; no tests run.

@@ -22,7 +22,7 @@ from the mesh. No new tool, no ring item.
 1. `app/scanserver.ts` and `app/src/scanvideo/start.ts` may be changed for this (about 25 lines and 1 line), by the builder, after telling the scanner's session.
 2. The Python lives in `app/scancad/`, rewritten from `prototypes/video-cad/` with review, run as a program of its own.
 3. The person picks turned or pulled: both rows are shown with how well each lies on the cutouts, the better first.
-4. The scanner's world being about 1.25 % large is corrected here, from the sheet's edges.
+4. The scanner's world being large (1.25 % then, 0.54 % measured again, `in_4181`) is corrected here, from the sheet's edges.
 5. The cutouts are not taken in by 0.4 pixel until real scans are measured.
 6. Hollows and holes the cutouts do not show are not invented; the row says the inside is a guess.
 
@@ -32,4 +32,4 @@ from the mesh. No new tool, no ring item.
 
 ## Rationale
 
-Asked in `in_4153` (CAD made directly from what the video scan sees). On twelve rendered videos with a known true part the prototype's recipes stand 0.5 to 1.0 mm from it where the scanner's mesh stands 1.1 to 5.0 mm (`prototypes/video-cad/README.md`). Joining Make CAD keeps one place where a scan becomes a CAD part.
+Asked in `in_4153` (CAD made directly from what the video scan sees). On twelve rendered videos with a known true part, measured again on the later scanner (`in_4181`), the recipes stand 0.4 to 0.8 mm from it where the scanner's mesh stands 0.6 to 3.3 mm (`prototypes/video-cad/README.md`). Joining Make CAD keeps one place where a scan becomes a CAD part.

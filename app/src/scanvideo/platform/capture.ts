@@ -116,7 +116,7 @@ export function firstPicture(file: Blob): Promise<Blob | null> {
   });
 }
 
-export interface ScanRecord { id: string; state: "waiting" | "working" | "done" | "failed" | "stopped" | "unknown"; step: number; steps: number; why: string; scale: number; picture: boolean; /** a rough model is there to be looked at */ preview: boolean }
+export interface ScanRecord { id: string; state: "waiting" | "working" | "done" | "failed" | "stopped" | "unknown"; step: number; steps: number; why: string; scale: number; picture: boolean; /** a rough model is there to be looked at */ preview: boolean; /** codes of what would make a better model */ notes?: string[] }
 
 export const newScanId = (): string => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
 
@@ -150,6 +150,10 @@ export async function sendPiece(id: string, n: number, part: Blob): Promise<{ mi
   const r = await fetch(`/__scan/chunk?session=${id}&n=${n}`, { method: "POST", body: part });
   if (!r.ok) throw new Error(await r.text());
   return (await r.json()) as { missed: number };
+}
+/** What the server saw in the empty page's video that could be better, as codes; none when it cannot say. Takes some seconds. */
+export async function bareNotes(id: string): Promise<string[]> {
+  try { return ((await (await fetch(`/__scan/bare?session=${id}`)).json()) as { notes?: string[] }).notes ?? []; } catch { return []; }
 }
 /** A scan dropped before it was finished: the server forgets it. */
 export function cancelScan(id: string): void { void fetch(`/__scan/cancel?session=${id}`, { method: "POST" }).catch(() => {}); }

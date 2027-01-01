@@ -7,7 +7,7 @@ import { typedLength, unitName, lengthTypedText } from "../shared/units.ts";
 import { turnBetween } from "./compiler/turn.ts";
 import { scanSheet } from "./compiler/sheet.ts";
 import { advise, bandOf, left, noCoverage, sectorOf, BANDS, BARE_NEEDS, SECTORS, DARK, MOVING, type Advice, type Coverage } from "./compiler/coverage.ts";
-import { openCamera, newScanId, sendFile, startScan, startLive, sendPiece, cancelScan, listScans, scanModel, pictureUrl, firstPicture, type Camera, type ScanRecord } from "./platform/capture.ts";
+import { openCamera, newScanId, sendFile, startScan, startLive, sendPiece, cancelScan, listScans, bareNotes, scanModel, pictureUrl, firstPicture, type Camera, type ScanRecord } from "./platform/capture.ts";
 import { createCapturePage, type Choices, type Dome, type Filming, type Row } from "./ui/capturepage.ts";
 import { readStl, writeStl, type Seen } from "./compiler/stl.ts";
 import type { Cleaned } from "./compiler/clean.ts";
@@ -35,6 +35,25 @@ const ADVICE: Record<Advice, string> = {
   higher: "Now go higher.", lowerNow: "Now go lower.",
 };
 const HEIGHTS = ["Low", "Middle", "High"];
+/** what to do for each code of the processing's notes (`notes.json`, `notes_bare.json`); a code not here is not said */
+const BETTER: Record<string, string> = {
+  dark: "Add more light.",
+  glare: "Avoid reflections: move the lamp, or use softer light.",
+  blurry: "Wipe the lens, and move slowly with a steady hand.",
+  surface: "Put a darker, plain surface under the page.",
+  print: "Use the scan sheet, or a page with crisp, dark print.",
+  lost: "Keep the whole page in view while filming.",
+  bent: "Use stiffer paper, or tape it flat to a board.",
+  low_views: "Also film from low down, almost level with the object.",
+  high_views: "Also film from above, looking down at the object.",
+  sides: "Turn the page all the way round, to show every side.",
+  small: "Film closer, so the object looks larger.",
+};
+/** the codes that say the shape itself cannot be relied on, the worse one first */
+const DOUBTS: Record<string, string> = {
+  fallback: "The usual method failed: this shape is very rough.",
+  rough: "The shape may be wrong: check it before relying on it.",
+};
 
 type Stage = "aim" | "bare" | "placing" | "object";
 
@@ -53,6 +72,8 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   let camera: Camera | null = null, stage: Stage = "aim", cover: Coverage = noCoverage(), turned = 0, turnSeen = 0, chosen = 0, id = "";
   let bare: { type: string; data: Blob } | null = null, thumb: Blob | null = null;
   let previous: Float32Array | null = null, kept: Float32Array | null = null, before: Float32Array | null = null, sharps: number[] = [], followedAt = 0, startedAt = 0;
+  /** what the check of the empty page's video said, as codes */
+  let advised: string[] = [];
   let line = "", coach: "board" | "object" | null = null, asking = false, helper: Filming["helper"] = null, quality: Filming["quality"] = [], opening = false;
   /** what happened, sent along with the videos: for finding out why a scan came out badly */
   let log: unknown[] = [];
@@ -77,6 +98,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     long: (text) => { long = text; },
     camera: () => { void openTheCamera(); },
     main: () => { void next(); },
+    again: () => { emptyAgain(); },
     height: () => { chosen = (chosen + 1) % BANDS.length; show(); },
     help: () => { coach = stage === "aim" || stage === "bare" ? "board" : "object"; show(); },
     gotIt: () => { if (coach) webStore.set(SEEN + coach, "1"); coach = null; show(); },
@@ -93,16 +115,20 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     return new Date(Date.UTC(y!, m! - 1, d!, h!, min!)).toLocaleString(language.code, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
   };
 
+  const better = (codes: string[]): string[] => codes.flatMap((c) => (Object.hasOwn(BETTER, c) ? [t(BETTER[c]!)] : []));
+  const doubt = (codes: string[]): string | null => { const c = Object.keys(DOUBTS).find((k) => codes.includes(k)); return c ? t(DOUBTS[c]!) : null; };
+  const notesOf = (scan: string): string[] => scans?.find((s) => s.id === scan)?.notes ?? [];
+
   function rows(): Row[] {
     const list: Row[] = (scans ?? []).filter((s) => !sending.has(s.id)).map((s) => {
-      const base = { id: s.id, when: when(s.id), picture: s.picture ? pictureUrl(s.id) : null, bar: null as number | null, look: s.state === "done" || s.preview, shown: shown?.id === s.id };
-      if (s.state === "done") return { ...base, status: t("Ready to add"), tone: "green", action: "Clean up" };
+      const base = { id: s.id, when: when(s.id), picture: s.picture ? pictureUrl(s.id) : null, bar: null as number | null, look: s.state === "done" || s.preview, shown: shown?.id === s.id, doubt: null as string | null, better: [] as string[] };
+      if (s.state === "done") return { ...base, status: t("Ready to add"), tone: "green", action: "Clean up", doubt: doubt(s.notes ?? []), better: better(s.notes ?? []).slice(0, 3) };
       if (s.state === "working") return { ...base, status: t("Making the model: step {0} of {1}", s.step, s.steps), tone: "teal", action: null, bar: s.step / Math.max(1, s.steps) };
       if (s.state === "waiting") return { ...base, status: t("Waiting"), tone: "teal", action: null };
-      if (s.state === "failed") return { ...base, status: t("The scan failed: {0}", s.why), tone: "red", action: "Try again" };
+      if (s.state === "failed") return { ...base, status: t("The scan failed: {0}", s.why), tone: "red", action: "Try again", better: better(s.notes ?? []).slice(0, 3) };
       return { ...base, status: t("Not finished"), tone: "amber", action: "Try again" };
     });
-    for (const [scan, share] of sending) list.unshift({ id: scan, when: when(scan), picture: null, look: false, shown: false, status: t("Sending the video: {0}%", Math.round(100 * share)), tone: "teal", action: null, bar: share });
+    for (const [scan, share] of sending) list.unshift({ id: scan, when: when(scan), picture: null, look: false, shown: false, status: t("Sending the video: {0}%", Math.round(100 * share)), tone: "teal", action: null, bar: share, doubt: null, better: [] });
     return list;
   }
 
@@ -126,14 +152,14 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       if (result && result.held >= 0.005) found.push(t("Held at the limit: {0}% of the surface.", Math.round(100 * result.held)));
       if (result && choices.flat) found.push(t("Flat faces: {0}", result.flats));
       if (result && choices.round) found.push(result.round > 0 ? t("Made round: {0}%", Math.round(100 * result.round)) : t("Not round enough to make round."));
-      return page.show({ screen, choices, working, found, within: tidy.size ? long(choices.within) : "", width: tidy.size ? long(choices.width) : "", most: Math.max(10, Math.round(tidy.size / 10)) });
+      return page.show({ screen, choices, working, found, doubt: doubt(notesOf(tidy.id)), better: better(notesOf(tidy.id)), within: tidy.size ? long(choices.within) : "", width: tidy.size ? long(choices.width) : "", most: Math.max(10, Math.round(tidy.size / 10)) });
     }
     if (screen === "prepare") return page.show({ screen, custom, long, unit: unitName("mm") });
     if (screen === "files") return page.show({ screen, custom, long, unit: unitName("mm"), bare: given.bare?.name ?? null, object: given.object?.name ?? null });
     const first = stage === "aim" || stage === "bare";
     const v: Filming = {
       step: t(first ? "Step 1 of 2: the board" : "Step 2 of 2: the object"), say: line, main: null, urge: false, height: null, bar: null, dome: null,
-      helper: null, frame: false, quality: [], coach: null, ask: asking ? t("Some sides are missing.") : null,
+      helper: null, frame: false, quality: [], advice: stage === "placing" ? better(advised).slice(0, 3) : [], coach: null, ask: asking ? t("Some sides are missing.") : null,
     };
     if (coach) v.coach = { kind: coach, lines: (coach === "board" ? ["Film the empty board with all corners in view."] : ["Put the object on the page, and leave it there.", "Turn the board slowly, at three heights.", "You may move the phone around it instead."]).map((w) => t(w)) };
     else if (stage === "aim") { v.main = t("Start"); v.urge = true; v.frame = true; }
@@ -256,7 +282,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       return show();
     }
     if (!active || screen !== "camera") return opened.camera.off();
-    camera = opened.camera; id = newScanId(); cover = noCoverage(); log = [];
+    camera = opened.camera; id = newScanId(); cover = noCoverage(); log = []; advised = [];
     line = t("Show the whole board, then tap Start.");
     coach = webStore.get(`${SEEN}board`) ? null : "board";
     show();
@@ -341,6 +367,9 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
         const scan = id, video = bare;
         unsent = scan;
         bareSent = sendFile(scan, `bare.${video.type}`, video.data).then(() => true, () => false);
+        // what could be better is said while the object is put down; nothing waits for it
+        advised = [];
+        void bareSent.then((ok) => (ok ? bareNotes(scan) : [])).then((codes) => { if (id === scan && stage === "placing") { advised = codes; show(); } });
         line = t("Put the object on the page, and leave it there.");
         coach = webStore.get(`${SEEN}object`) ? null : "object";
         show();
@@ -352,6 +381,17 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       else if (left(cover) > 0 && cover.sides.flat().some((c) => c > 0)) { asking = true; show(); }
       else await finish();
     } catch (e) { fail((e as Error).message); }
+  }
+
+  /** The empty page is filmed again, as a new scan: what was sent of this one is dropped. */
+  function emptyAgain(): void {
+    if (!camera || stage !== "placing" || opening) return;
+    const old = id;
+    void bareSent.then(() => cancelScan(old)); // (after it has arrived, or the server would keep it)
+    unsent = null; bare = null; thumb = null;
+    id = newScanId(); cover = noCoverage(); log = []; advised = []; coach = null; stage = "aim";
+    line = t("Show the whole board, then tap Start.");
+    show();
   }
 
   /** The object's video is stopped, both are sent and the model is asked for. */
@@ -438,7 +478,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       close(); // (the model shown for looking goes first, so the work is back)
       host.made(r.session);
       host.frame();
-      host.say(t("The scan was added to your work."));
+      host.say(doubt(notesOf(scan)) ? t("The scan was added. Its shape may be wrong: check it.") : t("The scan was added to your work."));
     } catch (e) { fail((e as Error).message); }
   }
 

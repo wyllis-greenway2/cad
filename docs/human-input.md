@@ -18217,3 +18217,23 @@ Go-ahead to tag all catalog pictures by type and route and to process a pilot of
 To the question whether to start building the context-weighted cleanup with the proposed hints.
 
 > Start building
+
+## in_4190 — 2027-01-01 — directive
+On the catalog processing pilot, with two screenshots (the columbine border and the wave scroll strips).
+
+> Okay I think we may need to work on tiling just a bit though, it seems like sometimes we miss the larger pattern or dont joint well. The waves have broken sections, and the floral sometimes misses the larger pattern. Can you try processing a few more samples, show me, and then when it all looks right we can do the whole set?
+
+## in_4191 — 2027-01-01 — directive
+On the redone repeating strips, with a screenshot of the grotesque pilaster strip.
+
+> Okay that looks much better, one thing I would say is that it seems like some patterns have other parts like end cap starts or stops, corner part definitions, maybe central pieces etc, so these would be things that don't repeat but would we would want to capture too and offer with a connection side where the repeating pattern can start and match with seamlessly. Also some of them, like the grotesque scroll, seem you be clipped or cropped such that it is cutting some of the stuff off too much?
+
+## in_4192 — 2027-01-01 — directive
+To the question whether to test that the app can find a random photo's angle by itself.
+
+> Test angle finding
+
+## in_4193 — 2027-01-01 — directive
+On where the catalog's repeating strips are cut.
+
+> Okay one other thing is I would say we want to cut where it would be the best place to cut such that if a pattern started on its own it would look normal. So for example if you had the end cap or corner piece on its own, or just started the repeating pattern on its own, then its start point would look normal. For example in the grotesque scroll work the clip point is right in the middle of the spiral scroll, and so if it started on its own you would only have half a scroll on the beginning. I am not sure what the rule here is other than visually checking, but it might be true that the section with the least detail is always a good cut point. like the least amount of threds/lines that would be cut so there is the least amount of pattern disruption to notice
