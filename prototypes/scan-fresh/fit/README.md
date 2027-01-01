@@ -312,3 +312,8 @@ model as Dec 30's on the person's scan.
 for A4's 1.414), so everything built on it was off. `page_corners` now lets Dec 30's rule decide first and uses the others only where its outline
 has a side that is no edge. Not run yet (rows 7 and 9 of `compare.py`). The measured lens said "unsure" on their real bare film (one viewpoint);
 calibration puts their lens at about 696. Their sheet carries personal details: such pictures stay out of the repository.
+
+**After the outline fix (`in_4241`).** Row 9 (usual lens): roughness 4.2, size 116 x 93 x 99, near the base's 4.0 and 116 x 91 x 98. Row 7
+(estimated lens): 5.3, 112 x 101 x 100. So the outline was the larger fault and the estimate a second one (the note above that it was not the
+lens was too strong). The later page reading now takes the usual 700 px lens. Row 9 still differs from the base by up to 9 mm somewhere. Row 8
+predates both fixes.

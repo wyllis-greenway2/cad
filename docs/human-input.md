@@ -18486,3 +18486,9 @@ To the offer to try a shared corner for the front and side surfaces and show bef
 With two catalogue pictures: a capital from Didyma and a chimneypiece.
 
 > Okay a few things, some of them don't seem oriented properly horizontal and vertical, also is this capital supposed to be tilting on the left side or is it a skewed perspective problem?
+
+## in_4241 — 2027-01-01 — directive
+Rows 7 and 9 of the comparison remade after the outline fix, pasted (the other rows were kept from before).
+
+> 7 later page reading        roughness 5.3  size 112 x 101 x 100  from base 2.8 / 6.9 mm
+> 9 page reading, old lens    roughness 4.2  size 116 x 93 x 99  from base 1.4 / 9.4 mm

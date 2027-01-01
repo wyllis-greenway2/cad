@@ -14027,3 +14027,8 @@ it is gone. Not a safe default: 48 parts, two pictures, mean error 9.73 at the u
 ## Handoff 3740 — 2027-01-01
 
 `in_4240`: the Catalogue's pictures are made square on export (cad-catalog `tools/square.py`: turn and gutter bend, by long ruled lines). 139 of 279 changed, looked at before and after; those with slanted lines meant as drawn are marked `no` in `sweep.tsv`. Pictures with no ruled lines are as scanned. No app code changed; not seen in a page.
+
+## Handoff 3741 — 2027-01-01
+
+**Later page reading near the good one again (`in_4241`).** Outline fix confirmed on the person's scan; its lens estimate removed. The main path is
+unchanged (Dec 30 page reading). Open: strictness that follows the footage, and lens tolerance on real lenses other than about 700.

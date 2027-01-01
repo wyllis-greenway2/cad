@@ -131,9 +131,9 @@ def features(sift, page):
 
 
 def sheet_shape(path):
-    """Long side over short side of the sheet, and the lens's focal length in the 1440 px square, both read from how
-    the sheet's right angles look, so that nobody has to say what paper or phone it is. The usual two sheets are taken
-    exactly. (A fixed guess of the lens read an A4 sheet as 1.36, and every camera position came out 25 mm off.)"""
+    """Long side over short side of the sheet, and read from how the sheet's right angles look through a phone's
+    usual lens, so that nobody has to say what paper it is, and that lens's focal length. The usual two sheets are
+    taken exactly."""
     cap, quads, n, centre = cv2.VideoCapture(path), [], 0, None
     while len(quads) < 60:
         ok, im = cap.read()
@@ -149,7 +149,7 @@ def sheet_shape(path):
     if not quads:
         return 297 / 210, 1100.0
     best = None
-    lenses = [float(os.environ["FOCAL"])] if os.environ.get("FOCAL") else np.geomspace(700, 2200, 80)
+    lenses = [float(os.environ.get("FOCAL") or 700)]  # (a phone's usual one; estimated here it warped a real scan. lens.py measures)
     for f in lenses:  # a sheet's two sides are square to one another: which lens makes them so?
         K = np.float64([[f, 0, centre[0]], [0, f, centre[1]], [0, 0, 1]])
         M = np.linalg.inv(K) @ np.array(quads)
