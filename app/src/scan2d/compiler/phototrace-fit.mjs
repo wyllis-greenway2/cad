@@ -239,7 +239,10 @@ export function polygon(p, circle, tol) {
     const t = ((b.at[0] - a.at[0]) * b.dir[1] - (b.at[1] - a.at[1]) * b.dir[0]) / det;
     return [a.at[0] + a.dir[0] * t, a.at[1] + a.dir[1] * t];
   });
-  if (breaks.some((q) => !(hyp(q[0] - cx, q[1] - cy) < 2.5 * r))) return null;
+  // (only an even one: a round hole half in shadow also rises and falls, but not alike on every side)
+  const reach = breaks.map((q) => hyp(q[0] - cx, q[1] - cy)), long = breaks.map((q, k) => hyp(breaks[(k + 1) % sides][0] - q[0], breaks[(k + 1) % sides][1] - q[1]));
+  const even = (v, by) => { const mean = v.reduce((t, x) => t + x, 0) / v.length; return v.every((x) => Math.abs(x - mean) <= by * mean); };
+  if (!even(reach, 0.12) || !even(long, 0.22) || lines.some((line, k) => { const next = lines[(k + 1) % sides]; return Math.abs(Math.abs(Math.atan2(line.dir[0] * next.dir[1] - line.dir[1] * next.dir[0], line.dir[0] * next.dir[0] + line.dir[1] * next.dir[1])) - step) > 0.2; })) return null;
   let se = 0;
   lines.forEach((line, k) => {
     const a = breaks[k], b = breaks[(k + 1) % sides], ux = b[0] - a[0], uy = b[1] - a[1], len = ux * ux + uy * uy || 1e-12;
