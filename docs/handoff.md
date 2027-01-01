@@ -13855,3 +13855,7 @@ The rescoring after the polygon change (evenness check included) is done: on 432
 - Open: the processing finds only a light, four-cornered sheet, so "any flat surface" (the owner's words) is not yet true. The marks check counts trackable spots; it cannot tell repeated marks (squared paper passes) from unique ones.
 - The page size is no longer asked; on paper that is neither A4 nor Letter the size is set afterwards with Scale (longest side, not any measured feature).
 - `tools/check_layers.py` reports `shared/memory.ts` (browser API in the shared layer), not touched here.
+
+## Handoff 3703 — 2027-01-01
+
+`in_4200`: a `backdrop` colour in `app/src/shared/style.ts` (light: pale, as before; dark: Settings' background) on the drawing stage and the video scan's two full pages; the scan start page takes `C.page`. Left alone: the picture painter's own near-black veil (`paint/ui/picture.ts`, `#111e`, the same in both themes), windows and cards that float over the view, and the drawing's white sheet. typecheck and check_docs run; not seen in a page.
