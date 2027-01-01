@@ -13767,3 +13767,7 @@ Video straight to CAD, prototype only (`prototypes/video-cad/direct.py`): 0.5 to
 ## Handoff 3685 — 2027-01-01
 
 `in_4182`: the scan fixes were already in the main line (merged under `in_4174`, nothing changed since). They had gone in unreviewed, so they were reviewed (three reviewers, each finding checked by a second) and four defects mended in `prototypes/scan-fresh/fit` and `app/scanserver.ts`: a sheet on a pale board was taken to be the board (wrong size, no message); a black frame crashed the sheet finder; a part filmed from close up could crash the depth step; a step killed by the system left an empty reason. Checked by scripts of the stress run: the sheet is found as before on its 129 saved films, one full scan scores as before (case 11, 0.985), typecheck, check_docs. No unit tests or browser checks; no real phone film. The live filming path was read, not run.
+
+## Handoff 3686 — 2027-01-01
+
+Catalog (`in_4175` and the processing question after it): proposals in `docs/catalog/app_catalog_plan.md` and `docs/catalog/processing_trial.md`. Waiting for the owner's choice; no app code or catalog picture changed; no tests run.
