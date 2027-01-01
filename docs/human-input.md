@@ -15351,34 +15351,34 @@ Answering "Should I build the Shift smoothing and the stronger Smooth brush?" (`
 
 > well lets not do key bindings yet, we will consider that later, for now lets just make a much stronger smooth brush
 
-## in_3629 — 2026-12-26 — directive
+## in_4168 — 2026-12-26 — directive
 Market research.
 
 > Can you help me with market research for my product? The latest work is in claude/exciting-ptolemy-rdfums, can we work on that branch? There is already some market research completed there and I want to build off that
 
-## in_3630 — 2026-12-26 — directive
+## in_4169 — 2026-12-26 — directive
 Which branch to work on.
 
 > Actually sorry, lets work on our own branch, but we just get the latest from this branch
 
-## in_3631 — 2026-12-26 — directive
+## in_4170 — 2026-12-26 — directive
 After the offer to check the seller pitch or study competitors (`docs/business/competitor_analysis.md`).
 
 > HELP me analyse the competitors by those
 
-## in_3632 — 2026-12-26 — directive
+## in_4171 — 2026-12-26 — directive
 Asking for more on competitors (`docs/business/competitor_analysis.md`), two messages.
 
 > no like what r some complainds people have complained about those cad softwarres
 
 > detailed
 
-## in_3633 — 2026-12-26 — directive
+## in_4172 — 2026-12-26 — directive
 After the list of complaints with its source links.
 
 > can u view all of these and give me in a deatiled chartt
 
-## in_3634 — 2026-12-26 — directive
+## in_4173 — 2026-12-26 — directive
 After the chart of complaints.
 
 > ok so like i need specific complains cus i wanna use that to change my app

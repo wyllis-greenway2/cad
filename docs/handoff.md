@@ -11572,18 +11572,18 @@ The file doctor's button and offer on mesh bodies up to 12,000 triangles (`in_36
 
 `in_3628` (`dec_sculpt`, `q_organic_shapes`): much stronger Smooth brush (3 to 15 passes a touch by Strength). No key bindings, by their choice. **Run:** typecheck, check_i18n, check_words, check_layers, check_docs. **Not run:** no tests, no page check.
 
-## Handoff 3183 — 2026-12-26
+## Handoff 3677 — 2026-12-26
 
-`in_3629` to `in_3631`: competitor analysis in `docs/business/competitor_analysis.md`. Twenty vendor and Etsy hosts were added to the `cad` environment's allowed list, with the human's approval (removal offered, not asked for). Next: interview sellers, or the human checks the pages that refused fetches. Run: `check_docs` only.
+`in_4168` to `in_4170`: competitor analysis in `docs/business/competitor_analysis.md`. Twenty vendor and Etsy hosts were added to the `cad` environment's allowed list, with the human's approval (removal offered, not asked for). Next: interview sellers, or the human checks the pages that refused fetches. Run: `check_docs` only.
 
-## Handoff 3184 — 2026-12-26
+## Handoff 3678 — 2026-12-26
 
-`in_3632`: complaints per competing program added to `docs/business/competitor_analysis.md`, from search summaries only. Run: `check_docs` only.
+`in_4171`: complaints per competing program added to `docs/business/competitor_analysis.md`, from search summaries only. Run: `check_docs` only.
 
-## Handoff 3185 — 2026-12-26
+## Handoff 3679 — 2026-12-26
 
-`in_3633`: the complaint source pages read and a table added to `competitor_analysis.md`. Eight more review and forum hosts allowed on the `cad` environment with the human's approval (28 added today; removal offered). Run: `check_docs` only.
+`in_4172`: the complaint source pages read and a table added to `competitor_analysis.md`. Eight more review and forum hosts allowed on the `cad` environment with the human's approval (28 added today; removal offered). Run: `check_docs` only.
 
-## Handoff 3186 — 2026-12-26
+## Handoff 3680 — 2026-12-26
 
-`in_3634`: complaints compared with `app/` by reading (table in `competitor_analysis.md`). No app code changed; the human picks. Run: `check_docs` only.
+`in_4173`: complaints compared with `app/` by reading (table in `competitor_analysis.md`). No app code changed; the human picks. Run: `check_docs` only.

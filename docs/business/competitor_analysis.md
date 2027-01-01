@@ -1,4 +1,4 @@
-# Competitor analysis (`in_3631`, 2026-12-26)
+# Competitor analysis (`in_4170`, 2026-12-26)
 
 **Research, not decisions.** Builds on `market_research.md`. **"Read"** means the vendor's page was fetched and read on 2026-12-26; **"searched"** means only a search summary was seen (not a source for a number until read). Prices exclude tax and change often.
 
@@ -59,7 +59,7 @@ Sources: https://shapediver.com/pricing, https://apps.shopify.com/shapediver-3d-
 - `market_research.md` and `dec_positioning_and_market` say Shapr3D has no hobbyist tier and give about $299 a year for Pro. The page read now shows Solo at $199.99 and no Pro plan. The accepted entry was not edited.
 - Autodesk, Tinkercad and Alibre refused automated reads (access denied or a bot check), as did MakerWorld. Check them in a browser.
 
-## Complaints by program (`in_3632`; searched only, anecdotal)
+## Complaints by program (`in_4171`; searched only, anecdotal)
 
 Search summaries of forums and review sites; no page opened, many undated. Older findings are in `market_research.md`.
 
@@ -74,7 +74,7 @@ Search summaries of forums and review sites; no page opened, many undated. Older
 | Plasticity | no parametric history (users disagree whether it should have one) | https://plasticity.canny.io/feature-requests/p/parametric-history |
 | Alibre | features held for dearer tiers; rising costs; unclear error messages; weak complex surfaces (mostly Alibre Design, not Atom3D) | https://www.capterra.com/p/172312/Alibre-Design/reviews/ |
 
-### The source pages, read (`in_3633`, 2026-12-26)
+### The source pages, read (`in_4172`, 2026-12-26)
 
 Single users' complaints, not a measure of how common they are. Capterra pages: only the reviews shown on the first load.
 
@@ -89,7 +89,7 @@ Single users' complaints, not a measure of how common they are. Capterra pages: 
 
 **Not read:** SolidWorks forum and G2 (Tinkercad) refused the fetch; the Onshape forum redirects to a sign-in host that is not allowed. SolidWorks and Tinkercad complaints above stay searched only.
 
-### Complaints against this app (`in_3634`; code read, nothing run; the changes are the AI's proposals, none approved)
+### Complaints against this app (`in_4173`; code read, nothing run; the changes are the AI's proposals, none approved)
 
 | Complaint elsewhere | In `app/` now | Possible change |
 |---|---|---|
