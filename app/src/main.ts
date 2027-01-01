@@ -1135,6 +1135,7 @@ const scanVideo = createScanVideo({
   lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(state.cam, at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
   say: (message) => say(message),
   wholeScreen: () => { if (document.fullscreenEnabled && !document.fullscreenElement) toggleFullscreen(); },
+  windowed: () => { if (document.fullscreenElement) void document.exitFullscreen(); },
   wait: (label) => spinner.begin(label, { delayMs: 0 }),
   fault: (message) => { lastErrors.push(clean(message, 160)); if (lastErrors.length > 10) lastErrors.shift(); },
 });

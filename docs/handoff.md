@@ -13949,5 +13949,9 @@ Light sweep (`in_4218`): 279 pictures ship with the Catalogue (`app/public/catal
 
 ## Handoff 3723 — 2027-01-01
 
+<<<<<<< HEAD
 **The Dec 30 processing confirmed better; a comparison script; the world view's wait sign during cleanup (`in_4222`).** `compare.py` was run once
 on a rendered scan (it works; no variant stood out there). Waiting on its result from the person's videos. Wait sign: typecheck only.
+=======
+`in_4222`: full screen is left when filming ends or given videos are sent (`host.windowed`); a scan's own window no longer asks for full screen. The video scans missing from "Your scans": read through (`scanVideo.shelf`, `scanstart.ts`, the server's `/list`), no fault found; **not reproduced**. Asked the human whether the preview was restarted and what `/__scan/list` answers. The first commit of this (9fb124cc4) did not compile; this one does. typecheck and check_docs; not seen in a page.
+>>>>>>> 2b8caa7cb (Video scan: the missing line that leaves full screen (fixes the build), and the record)
