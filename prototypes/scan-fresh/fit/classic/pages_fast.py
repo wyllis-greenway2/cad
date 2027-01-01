@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import cv2
 import numpy as np
+import lens
 
 from poses import solve
 
@@ -73,10 +74,14 @@ def features(sift, page):
     return np.float32(np.concatenate(pts)), np.concatenate(desc)
 
 
+LENS = lens.USUAL  # the focal length worked with, set by sheet_shape
+
+
 def sheet_shape(path):
     """Long side over short side of the sheet, so that nobody has to say what paper it is. The usual two are taken exactly."""
-    cap, ratios, n = cv2.VideoCapture(path), [], 0
-    while len(ratios) < 60:
+    global LENS
+    cap, quads, n, centre = cv2.VideoCapture(path), [], 0, None
+    while len(quads) < 150:
         ok, im = cap.read()
         if not ok:
             break
@@ -87,8 +92,14 @@ def sheet_shape(path):
         if quad is None:
             continue
         centre = np.array([im.shape[1], im.shape[0]]) * 720 / max(im.shape[:2])
-        K = np.float64([[700, 0, centre[0]], [0, 700, centre[1]], [0, 0, 1]])  # a phone's usual lens
-        M = np.linalg.inv(K) @ cv2.getPerspectiveTransform(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), quad)
+        quads.append(cv2.getPerspectiveTransform(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), quad))
+    # the lens is measured and said; it is used only where asked for (SCAN_LENS=measured), until it has been checked
+    focal, sure = lens.measure(quads, centre)
+    LENS = lens.choose(focal, sure) if os.environ.get("SCAN_LENS") == "measured" else lens.USUAL
+    print(f"lens from the sheet: {focal:.0f} ({'sure' if sure else 'unsure'}), worked with: {LENS:.0f}")
+    ratios = []
+    for H in quads[:60]:
+        M = np.linalg.inv([[LENS, 0, centre[0]], [0, LENS, centre[1]], [0, 0, 1]]) @ H
         a, b = np.linalg.norm(M[:, 0]), np.linalg.norm(M[:, 1])
         ratios.append(max(a, b) / min(a, b))
     ratio = float(np.median(ratios)) if ratios else 297 / 210
@@ -241,7 +252,7 @@ def main(work, videos):
             errs.append(np.median(np.linalg.norm(cv2.projectPoints(o, rv, tv, K, d)[0].reshape(-1, 2) - x, axis=1)))
         return float(np.mean(np.minimum(errs, 6)))
 
-    f, k1 = 700, 0.04  # a phone's usual lens; calibrate.py then measures the real one
+    f, k1 = LENS, 0.04  # a phone's usual lens unless measured otherwise; calibrate.py then refines it
     K = np.float64([[f, 0, 720], [0, f, 720], [0, 0, 1]])
     dist = np.float64([k1, 0, 0, 0, 0])
     print("lens", f, "k1", k1, "mean misfit px", round(misfit(f, k1), 2))

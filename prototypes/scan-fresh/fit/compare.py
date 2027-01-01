@@ -42,6 +42,7 @@ VARIANTS = [
     ("7 later page reading", ["pages", "lens", "follow"], {}),
     ("8 all of the later ones", STAGES, STRICT),
     ("9 page reading, old lens", ["pages", "lens", "follow"], {}),
+    ("10 Dec 30, measured lens", [], {}),
 ]
 
 
@@ -69,8 +70,8 @@ def make(number, later, final):
         return made
     shutil.rmtree(work, ignore_errors=True)
     changed = [STAGES.index(s) for s in later] + ([STAGES.index("model")] if final else [])
-    first = 0 if number == 1 else min(changed)
-    if number > 1 and first:
+    first = 0 if number in (1, 10) else min(changed)
+    if first:
         shutil.copytree(os.path.join(out, "1"), work)
     for part in ("", "where", "depth", "rough", "edges", "model"):
         os.makedirs(os.path.join(work, part), exist_ok=True)
@@ -88,6 +89,8 @@ def make(number, later, final):
             print("   ", stage, "(later)" if new else "", flush=True)
             if number == 9 and stage == "pages":
                 env["FOCAL"] = "700"  # (the lens taken as it was on Dec 30, not estimated from the sheet)
+            if number == 10 and stage == "pages":
+                env["SCAN_LENS"] = "measured"
             log.write(f"--- {stage}{' (later)' if new else ''}\n")
             log.flush()
             subprocess.run([sys.executable, "-u", path, *args], env=env, stdout=log, stderr=subprocess.STDOUT, check=True)

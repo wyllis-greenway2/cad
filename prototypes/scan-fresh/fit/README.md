@@ -293,3 +293,8 @@ alike, so the cause has to be found on real videos.
 the later carving code and object finding gave the same model as Dec 30's, so the main path uses them again. The fallback no longer uses the later
 outline fitting or strictness. Suspected in the page reading, not yet shown: the lens estimate (searched from 700 px up, leaning to 1100, on
 renders made with 1300 to 1700; the person's phone is near 700). Variant 9 of `compare.py` tests it.
+
+**A scanner for any phone (`in_4228`, `in_4229`).** `lens.py` measures the focal length from the sheet over many frames, searching 350 to 3200 px
+with no value preferred, and says when the views cannot tell. The main path prints it for every scan and uses it only with `SCAN_LENS=measured`,
+and then only where it is sure and more than a quarter away from the usual 700, so a phone like the person's is worked as before. Not run yet.
+To check: rendered films with lenses of several lengths, and `compare.py` row 10 on real scans.

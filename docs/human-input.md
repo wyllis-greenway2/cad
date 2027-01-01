@@ -18420,3 +18420,13 @@ With a close screenshot of the sphinx model's base, where a corner has a lip.
 Cross Impression's picture places: the needed ones first, then a line for the optional ones; Fine detail begins at 20 % in Impression and Cross Impression. (With a screenshot of the optional places.)
 
 > In the cross impression scan, can we redo the naming of the fields for images? So can we have the top to be required images, then a line that says optional images (extra detail), then they don't need the word optional in each one. Can we also have the fine detail knob default to 20% on the impression tool weather it is used in impression or cross impression
+
+## in_4228 — 2027-01-01 — directive
+After hearing why the overnight changes made real scans worse.
+
+> Okay but doesn't this just mean we need to make our tool much much more tolorant? because we could have all kinds of different lighting and zooms etc, so if it either only works if tuned to your render, or only works if tuned to my phone, then isn't it just too delicate? it needs to be able to detect or handle a wide variety of inputs from different devices in different settings.
+
+## in_4229 — 2027-01-01 — directive
+Answering the AI's proposal to start with the lens.
+
+> okay lets make it tolerant, start with the lens
