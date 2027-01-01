@@ -55,3 +55,12 @@ test("it goes to the body that was last in view; when that is gone, the last one
 test("an empty model offers no reset", () => {
   assert.equal(frame({ ...createState(createSession(kernel)), cam: { ...homeCamera(), target: [9999, 0, 0] } }).resetView, false);
 });
+
+test("Home (zoom to fit) with nothing to fit brings the origin back; with a body it still fits the body (`in_4148`)", () => {
+  const lost: AppState = { ...createState(createSession(kernel)), cam: { ...homeCamera(), target: [-130, 245, -150] } };
+  const out = advance(reduce(lost, { type: "fitAll" }, env), 100000);
+  assert.deepEqual(out.cam.target.map((v) => Math.round(v)), [0, 0, 0], `an empty model: ${out.cam.target}`);
+  const st: AppState = { ...createState(box(createSession(kernel), 60)), cam: { ...homeCamera(), target: [-130, 245, -150] } };
+  const fit = advance(reduce(st, { type: "fitAll" }, env), 100000);
+  assert.ok(Math.abs(fit.cam.target[0] - 65) < 1 && Math.abs(fit.cam.target[2] - 5) < 1, `the body: ${fit.cam.target}`);
+});

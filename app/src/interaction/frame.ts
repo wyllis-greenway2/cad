@@ -837,7 +837,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const listOpen = s.panel === "history" || s.panel === "sketches" || s.panel === "bodies"; // (the list the notice points at is open: the sketch's row is there to see, `in_2003`)
   askRegionEarly(s, shownOp);
   const drawnNow = carried(s, outcome.kernel?.mesh ?? null); // (with the kernel's answers alone: the last answer, its pulled face carried to the arrow)
-  const solidNow = shown && !s.op ? solidShown(s, outcome.kernel?.mesh ?? null) : null;
+  const solidNow = !s.op ? solidShown(s, outcome.kernel?.mesh ?? null) : null; // (a solid being placed is a tool, not an operation: `shown` is null for it and its picture was never drawn, `dec_solids`, `in_4148`)
   const toolNow = solidNow ?? (shown ? toolOf(s, outcome.kernel?.mesh ?? null, outcome.kernel && !outcome.kernel.stale && outcome.kernel.mesh && outcome.kernel.mesh.triangles.length ? outcome.kernel.mesh : null) : null);
   // a body that is dragged and holds a snap: a dashed line in the model from what it lines up with to the part of it that does (`dec_body_alignment` section 3; the sketch's guide and its colour, `in_1889`)
   const snapGuides = s.drag ? s.bodySnap.flatMap((b): [Vec3, Vec3][] => (b.guide && Math.hypot(b.guide[1][0] - b.guide[0][0], b.guide[1][1] - b.guide[0][1], b.guide[1][2] - b.guide[0][2]) > 1e-6 ? [b.guide] : [])) : [];

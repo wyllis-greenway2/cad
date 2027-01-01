@@ -9,7 +9,7 @@ import { dragByHand } from "./bubbledrag.ts";
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says. It can be dragged off its place (`in_3471`).
 export interface ChipWord { name: string; value: string }
-export interface ChipField { /** said before the number, and after it: a surface clearance's sizes (`dec_clearance_tool`), a press on one opens the clearances */ before?: ChipWord[]; more?: ChipWord[]; /** there is no number to type: only the words */ plain?: true; /** a word before the number that says what it is the number of */ tag?: string; /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
+export interface ChipField { /** said before the number, and after it: a surface clearance's sizes (`dec_clearance_tool`), a press on one opens the clearances */ before?: ChipWord[]; more?: ChipWord[]; /** there is no number to type: only the words */ plain?: true; /** a word before the number that says what it is the number of */ tag?: string; /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; /** no lock by this number: it is not kept as a constraint (`in_4148`) */ noLock?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
 const isDegrees = (u: string): boolean => u === "deg" || u === "°";
 export interface ChipHandlers {
   /** a field's text changed by typing in the bubble */
@@ -76,7 +76,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
       hideWin();
       const of = JSON.stringify(fields.map((f) => [f.label, f.index]));
       if (of !== heldFor) { heldFor = of; held = null; }
-      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit, !!f.whole, f.tag, !!f.plain, f.before?.map((w) => w.name), f.more?.map((w) => w.name)]), unit, touch, constraint, fields.map((f) => !!f.pullLock), swap]);
+      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit, !!f.whole, f.tag, !!f.plain, f.before?.map((w) => w.name), f.more?.map((w) => w.name)]), unit, touch, constraint, fields.map((f) => !!f.pullLock), fields.map((f) => !!f.noLock), swap]);
       if (now !== sig) {
         sig = now;
         el.replaceChildren();
@@ -128,7 +128,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           if (f.short) { const tag = document.createElement("span"); tag.textContent = f.short; tag.title = f.label; tag.style.cssText = `font-weight:${WEIGHT.heavy};opacity:.6`; el.appendChild(tag); }
           el.appendChild(input);
           if (isDegrees(f.unit ?? unit)) { const mark = document.createElement("span"); mark.textContent = "°"; mark.style.cssText = `font:${fontOf("body", "strong")};opacity:.65;margin-left:-3px`; el.appendChild(mark); } // (a degree value always has its mark, `in_434`)
-          if (constraint || f.pullLock) {
+          if ((constraint && !f.noLock) || f.pullLock) {
             const lock = document.createElement("span");
             lock.dataset.lock = String(i);
             lock.style.cssText = `display:inline-flex;padding:${SPACE.hair};pointer-events:none`;

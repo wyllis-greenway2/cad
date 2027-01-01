@@ -7,7 +7,7 @@ import type { Intent } from "./shared/input.ts";
 import type { Notice } from "./interaction/notice.ts";
 import { ENVS, ringDemo, leaveFor, LEAVE_SEQ, gameAgain, flyLabels, ARROWS as ARROW_LABELS, letGo, lessonAsSet, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
-import { did as didP, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
+import { did as didP, known, learnedCount, load, markStands, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { BEGINNER, isCourse, lessonList, modelOf, mustOf, mustSay, sequencesOfCourse, teaches } from "./interaction/guide/courses.ts";
 import { factsOf } from "./interaction/guide/read.ts";
 import { NOTICE_SEQ, isNotice, noticeFor, stuckFor } from "./interaction/guide/notice.ts";
@@ -362,9 +362,10 @@ export function createLearn(p: LearnParts) {
       close: () => shut(),
       lesson: (id) => { if (id !== progress.course || over()) choose(id, false); },
       mark: (k) => {
+        const on = currentSeq, same = markStands(progress, list(), k); // (a press where the mark stands, lessons learned out of order: nothing is learned or forgotten, the lesson on show is set up again, `in_4148`)
         resetRun();
-        progress = setMark(progress, list(), k);
-        const rq = list()[Math.round(k)];
+        if (!same) progress = setMark(progress, list(), k);
+        const rq = same ? list().find((q) => q.id === on?.id) ?? list().find((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id)) : list()[Math.round(k)];
         // the bar says where the person wants to be: the practice part is made again as that lesson begins, so what was drawn, hidden or changed since is gone and is asked for again (`in_3154`)
         if (rq && k < list().length) returned(() => doSetup(rq, true));
         if (progress.paused && k < list().length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
@@ -786,6 +787,8 @@ export function createLearn(p: LearnParts) {
     return sh.pts.some((part) => part.some((q) => ok(q[0], q[1])));
   };
   const resolve = (t: Target): Shape[] => (isScreen(t) ? resolveRaw(t) : aimed(resolveRaw(t).filter(inView)));
+  /** what a step points at exists (it may be out of sight): not a part of the page that is not on it, and not the drawn circle once it is no plain disc (another figure cuts it). Every other part of the model counts as there, as before (`in_4148`) */
+  const there = (l: Lesson): boolean => !l.target?.length || l.target.some((t) => (isScreen(t) ? resolveRaw(t).length > 0 : !("region" in t) || Object.values(scene(p.state().session).parts).some((q) => q.kind === "face" && q.origin === "drawn" && !!q.disk)));
 
   // ---- a place for a press that is not aimed at anything ----
   // the ghost pointer must not be seen to click a thing the step does not ask for: the origin, a plane by it, a handle of the orb, a pull arrow, a number bubble, a body, a drawn point. A place is clear when the page
@@ -1131,7 +1134,7 @@ export function createLearn(p: LearnParts) {
       if (found) lostSince = null;
       else if (lostSince === null) lostSince = now;
       // nothing fits what the page shows and it has stayed so for a moment (not the gap between two steps, or a model still being made): the guide says what is wrong and the way back, never nothing (`in_3028`, `notice.ts`)
-      const lone = !found && lostSince !== null && now - lostSince > L.noticeMs && !suspended ? (mini() ? stuckFor(facts, progress.env ?? "mouse") : noticeFor(facts, progress.env ?? "mouse", lessons.filter((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id)), lessons.map((q) => q.id))) : null,
+      const lone = !found && lostSince !== null && now - lostSince > L.noticeMs && !suspended ? (mini() ? stuckFor(facts, progress.env ?? "mouse") : noticeFor(facts, progress.env ?? "mouse", lessons.filter((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id)), lessons.map((q) => q.id), there)) : null,
         got = found ?? (lone ? { seq: NOTICE_SEQ, step: lone } : null),
         want = got?.step ?? null;
       // a step that falls back to an earlier one of its sequence (its part of the page is gone for a moment: a pan, a turn of the view) keeps its place for a little, so a moving view does not throw the lesson back and forth

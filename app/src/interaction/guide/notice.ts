@@ -15,9 +15,10 @@ export const isNotice = (l: { id: string }): boolean => l.id.startsWith("notice:
  * What to say now. `left`: the sequences not learned or put away, in the order of teaching. Null only when none is left (the course is over: silence is right then).
  * The first that holds of: a tool or menu in the way; the part the next step points at is out of sight; the solid the next lessons stand on is gone; Redo has nothing to redo; and last, anything else (undo, or the bar).
  */
-export function noticeFor(f: Facts, env: Env, left: readonly Sequence[], order: readonly string[]): Lesson | null {
+export function noticeFor(f: Facts, env: Env, left: readonly Sequence[], order: readonly string[], there: (l: Lesson) => boolean = () => true): Lesson | null {
   const next = left.find((q) => q.after.every((a) => !left.some((r) => r.id === a))) ?? left[0];
   if (!next) return null;
+  const away = next.steps.some((s) => s.when(f) && there(s)); // (`there`: what the step points at exists, so it can be out of sight; a button that is not on the page or a circle that is no plain circle any more is not "bring it into view", `in_4148`)
   const finger = env === "touch",
     buttons = finger || env === "pen", // (the lessons of both say Undo and Redo as buttons)
     undo = buttons ? "the Undo button" : "Ctrl + Z",
@@ -35,9 +36,9 @@ export function noticeFor(f: Facts, env: Env, left: readonly Sequence[], order: 
   }
   if (f.tool !== null || f.ring.open)
     return make("away", "Put this away first", finger ? "Put the tool or menu away first (the cross at the bottom, or tap an empty spot); the lesson then continues." : "Press Esc to put the tool or menu away; the lesson then continues.", ["Esc"]);
-  if (next.steps.some((s) => s.when(f)) && f.bodies === 0 && f.circles === 0)
+  if (away && f.bodies === 0 && f.circles === 0)
     return make("hiddenEmpty", "Bring the origin into view", finger ? "The place the lesson points at is out of sight. Tap the Z button at the bottom to look from above." : `The place the lesson points at is out of sight. Press ${(settings.input.keys.lookZ?.[0] ?? "z").toUpperCase()}, or the Z button at the bottom, to look from above.`, []);
-  if (next.steps.some((s) => s.when(f)))
+  if (away)
     return make("hidden", "Bring the part into view", finger // (whole sentences, each translated as one)
       ? f.straight ? "The lesson points at a part you cannot see now. You look straight at it: drag the view up or down a good way to turn out of it (sideways only spins it flat; one of the two ways is shut at the pole), or pinch to zoom, until it is in sight." : "The lesson points at a part you cannot see now. Turn the view with one finger, or pinch to zoom, until it is in sight."
       : f.straight ? "The lesson points at a part you cannot see now. You look straight at it: drag the view up or down a good way to turn out of it (sideways only spins it flat; one of the two ways is shut at the pole), or zoom, until it is in sight." : fit ? `The lesson points at a part you cannot see now. Press ${fit} to fit the model in the window, or turn the view, move it or zoom until it is in sight.` : "The lesson points at a part you cannot see now. Turn the view, move it or zoom until it is in sight.", []);
