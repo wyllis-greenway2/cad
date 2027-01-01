@@ -181,6 +181,9 @@ def largest_part(verts, tris):
         if np.array_equal(new, label):
             break
         label = new
+    if not len(tris):  # nothing stands where all the views agree: say so (a made-up shape would be worse)
+        sys.exit("No model could be made: the part could not be told apart from the sheet. Film it in bright, steady light, "
+                 "closer, on a printed sheet, with the whole part in view")
     keep = tris[label[tris[:, 0]] == np.bincount(label[tris[:, 0]]).argmax()]
     used, keep = np.unique(keep, return_inverse=True)
     return verts[used], keep.reshape(-1, 3)
