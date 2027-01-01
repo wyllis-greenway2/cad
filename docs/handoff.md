@@ -13887,3 +13887,9 @@ Catalog (`in_4204`), in `cad-catalog`: a second straightening stage flattens eve
 ## Handoff 3710 — 2027-01-01
 
 Catalog (`in_4207` to `in_4209`): the person wants a reusable processing system and only a light first sweep; proposal in `q_source_pipeline` (open). Nothing processed, no app code changed, no tests run.
+
+## Handoff 3711 — 2027-01-01
+
+`in_4210`: sphinx front and side do not line up. By eye on the two pictures: head and block agree at one scale, but chin to block is about 15 %
+shorter in the front picture, so no one scale or shift fits. "Line up pictures" (three lines) can: chin, block top, lower groove. Offered to
+set the lines automatically; not built. Not known whether the human used the lines.

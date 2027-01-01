@@ -18321,3 +18321,8 @@ On preparing the whole catalog and the recipe for what to extract.
 On making the processing a reusable system instead of processing every source now.
 
 > Okay this sounds pretty good, so here is my idea we are going to have this problem over and over as we get more and more books and sources in the future, so maybe it would make more sense, rather than processing everything now, instead we make a really good processing architecture and process so that we can reuse the system to process further things we find. For now we can only process a limited light sweep to get things started. First how should we think about that system? should it actually be coded into the app as a pathway to input material? What if a user has their own book or scans they want to extract and use in their projects? Or what if we just want to reserve it for admin use but we dont want to have to re-invent the process every-time? And even then maybe the processes are reusable for other things too? For example the image to sketch tool could probably use some of these image cleanup processes for customer so make things symmetric, straighten crooked things etc.
+
+## in_4210 — 2027-01-01 — directive
+With a screenshot of a Cross Impression model of a sphinx and its front and side pictures.
+
+> I just tried the cross impression tool but it still seems to have the scale orient alignment problem. See the front impression doesn't have the block edges alined, or the chin or paws, it looks like the front picture was too low? possible the entire scale and stretch might be off a little?
