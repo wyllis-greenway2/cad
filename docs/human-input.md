@@ -18468,6 +18468,11 @@ After being told how to look at the Catalogue.
 > Okay can we make the catalog go full screen, and have the tiles. Can we have large images, can we have the title of the images not shown until clicked on when it shows a preview.
 
 ## in_4237 — 2027-01-01 — directive
+Asking for help sending the comparison's files, which then arrived: the two flattened sheet pictures, compare.png and the log lines.
+
+> Can you help me get you what you need?
+
+## in_4238 — 2027-01-01 — directive
 Mesh to CAD is to be a generic tool, not mug recognition; it sits under Sculpt; a Mesh to CAD button while meshes are selected, gone once an operation starts.
 
 > I don't want to build mug recognition, I want a generic tool that is robust and versatile to work on a lot of objects. Also the tool should be positioned under sculpt I think. Also we should probably just offer a button Mesh to CAD when meshes are selected but we should probably drop that button when an operation starts to prevent it from getting cluttered.

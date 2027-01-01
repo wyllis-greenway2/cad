@@ -77,22 +77,20 @@ def four_corners(im, mask):
 
 
 def page_corners(im):
-    """Corners of the bright sheet, clockwise from top left as seen in the picture."""
+    """Corners of the bright sheet, clockwise from top left as seen in the picture. The plain rule of 2026-12-30 has
+    the first say, and is passed over only where a side of its outline is no edge in the picture and another rule's
+    outline has edges all round: with the tint taken out first, a real sheet in bluish light lost its left side."""
     soft = cv2.GaussianBlur(im, (5, 5), 0).astype(np.float32)
     quads = (four_corners(im, mask) for mask in paper_masks(soft))
-    first = next(quads, None)  # the tint taken out
-    plain = next(quads, None)
-    if first is not None and plain is not None and lies_within(plain, first) and edged(soft, plain):
-        return plain  # a sheet on a pale board: with the tint taken out, the board passes for paper too
-    for quad in (first, plain):
-        if quad is not None:
+    tinted, plain = next(quads, None), next(quads, None)
+    if plain is not None and edged(soft, plain):
+        return plain
+    found = [plain, tinted]
+    for quad in (tinted, *quads):
+        if quad is not None and edged(soft, quad):
             return quad
-    return next((q for q in quads if q is not None), None)
-
-
-def lies_within(inner, outer):
-    return cv2.contourArea(inner) < 0.9 * cv2.contourArea(outer) and all(
-        cv2.pointPolygonTest(outer, (float(x), float(y)), True) > -12 for x, y in inner)
+        found.append(quad)
+    return next((q for q in found if q is not None), None)
 
 
 def edged(soft, quad):

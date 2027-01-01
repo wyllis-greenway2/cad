@@ -14012,4 +14012,8 @@ default. Next: do models get better with it on long lenses (rendered, needs a go
 
 ## Handoff 3737 — 2027-01-01
 
+**Wrong sheet outline found and mended in the later page reading (`in_4237`).** Not run. Next: the person remakes rows 7 and 9.
+
+## Handoff 3738 — 2027-01-01
+
 `in_4237`: Make CAD is now "Mesh to CAD", under Sculpt in the Shape ring, with a bottom-bar button (`createMeshCadButton`) while a mesh it can read is selected and no tool, operation or window is open. typecheck, check_docs, check_i18n, check_words; not seen in a page (`page-check.mjs` not run). The human wants a generic tool, not mug recognition: proposed, not built: split the mesh into pieces, read each with any builder (a sweep builder is still missing), join and fillet, leftovers as skin.

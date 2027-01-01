@@ -307,3 +307,8 @@ moved about, px: 500: 619 / 655; 700: 742 / 732; 1000: 1022 / 1022; 1400: 1388 /
 **Rows 9 and 10 (`in_4235`).** The later page reading is still bad with the old lens guess, so the lens estimate was **not** what harms it. Next
 suspect: its new sheet outline finding (`paper_masks`), to be seen in `compare/1` and `compare/9` `reference.png`. The measured lens gave the same
 model as Dec 30's on the person's scan.
+
+**The cause in the page reading (`in_4237`).** On the person's scan the later sheet finder cut off the sheet's left side (sheet shape read as 1.464
+for A4's 1.414), so everything built on it was off. `page_corners` now lets Dec 30's rule decide first and uses the others only where its outline
+has a side that is no edge. Not run yet (rows 7 and 9 of `compare.py`). The measured lens said "unsure" on their real bare film (one viewpoint);
+calibration puts their lens at about 696. Their sheet carries personal details: such pictures stay out of the repository.
