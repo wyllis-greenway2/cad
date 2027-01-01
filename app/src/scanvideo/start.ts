@@ -3,11 +3,13 @@ import type { Session } from "../interaction/session.ts";
 import { importAny, IMPORT_DEFAULTS } from "../interaction/importfile.ts";
 import { webFiles, webStore } from "../platform/web-files.ts";
 import { t, language } from "../shared/i18n.ts";
-import { typedLength, unitName, lengthTypedText } from "../shared/units.ts";
+import { unitName, lengthTypedText } from "../shared/units.ts";
 import { turnBetween } from "./compiler/turn.ts";
-import { scanSheet } from "./compiler/sheet.ts";
-import { advise, bandOf, left, noCoverage, sectorOf, BANDS, BARE_NEEDS, SECTORS, DARK, MOVING, type Advice, type Coverage } from "./compiler/coverage.ts";
-import { openCamera, newScanId, sendFile, startScan, startLive, sendPiece, cancelScan, listScans, bareNotes, scanModel, pictureUrl, firstPicture, type Camera, type ScanRecord } from "./platform/capture.ts";
+import { scanSheet, type Paper } from "./compiler/sheet.ts";
+import { findSheet, type Sheet } from "./compiler/findsheet.ts";
+import { modelPicture } from "./compiler/modelpicture.ts";
+import { advise, bandOf, left, noCoverage, sectorOf, BANDS, BARE_NEEDS, SECTORS, DARK, MOVING, TOP_NEEDS, type Advice, type Coverage } from "./compiler/coverage.ts";
+import { openCamera, newScanId, sendFile, startScan, startLive, sendPiece, cancelScan, listScans, bareNotes, scanModel, pictureUrl, pictureOf, firstPicture, type Camera, type ScanRecord } from "./platform/capture.ts";
 import { createCapturePage, type Choices, type Dome, type Filming, type Row } from "./ui/capturepage.ts";
 import { readStl, writeStl, type Seen } from "./compiler/stl.ts";
 import type { Cleaned } from "./compiler/clean.ts";
@@ -19,6 +21,7 @@ export interface ScanVideoHost {
   session(): Session; made(session: Session): void;
   /** the part just added is brought into view */ frame(): void;
   /** a model drawn in the world view in place of the work's; null gives the work back */ show(part: TrialPart | null): void;
+  /** the app takes the whole screen, where the browser lets it */ wholeScreen(): void;
   /** the view comes to a part of this radius round this point */ lookAt(at: [number, number, number], radius: number): void;
   say(message: string): void;
   /** a fault, kept for a help request */ fault(message: string): void;
@@ -32,7 +35,7 @@ const TURN_EVERY = 230, LOOK_EVERY = 150, ASK_EVERY = 3000;
 const ADVICE: Record<Advice, string> = {
   dark: "Too dark: add light.", slower: "Slower.", blurry: "Hold steadier.", showPage: "Show the whole empty page.", lookDown: "Look down at the page more.",
   gotPage: "Got the page.", covered: "All covered.", lower: "Lower the phone.", raise: "Raise the phone.", hold: "Hold here a moment.", turn: "Turn the card a little.",
-  higher: "Now go higher.", lowerNow: "Now go lower.",
+  higher: "Now go higher.", lowerNow: "Now go lower.", lookStraight: "Now look straight down.",
 };
 const HEIGHTS = ["Low", "Middle", "High"];
 /** what to do for each code of the processing's notes (`notes.json`, `notes_bare.json`); a code not here is not said */
@@ -55,23 +58,31 @@ const DOUBTS: Record<string, string> = {
   rough: "The shape may be wrong: check it before relying on it.",
 };
 
-type Stage = "aim" | "bare" | "placing" | "object";
+type Stage = "check" | "placing" | "object";
+
+/** how long no good sheet is seen before a scan without one is offered, and before a started film of it is dropped */
+const OFFER_AFTER = 8000, LOST_AFTER = 4000;
 
 /** the most the server takes for one video */
 const LARGEST = 3e8;
 
 export function createScanVideo(host: ScanVideoHost): { open(): void; close(): void; /** Escape: a step back */ escape(): void; /** the view brought back to the scan shown */ frame(): void; readonly active: boolean } {
-  let active = false, screen: "home" | "prepare" | "files" | "camera" | "tidy" = "home";
+  let active = false, screen: "overview" | "sheet" | "make" | "home" | "files" | "camera" | "tidy" = "overview";
   /** videos filmed beforehand, given instead of filming now */
   let given: { bare: File | null; object: File | null } = { bare: null, object: null };
   // cleaning a finished scan before it is added
   let tidy: { id: string; scan: Seen; /** the object's largest length, mm */ size: number; choices: Choices; result: Cleaned | null; working: boolean; cleaner: Cleaner } | null = null;
   // getting ready
-  let custom = false, long = "";
+  let paper: Paper = "A4";
   // filming
-  let camera: Camera | null = null, stage: Stage = "aim", cover: Coverage = noCoverage(), turned = 0, turnSeen = 0, chosen = 0, id = "";
+  let camera: Camera | null = null, stage: Stage = "check", cover: Coverage = noCoverage(), turned = 0, turnSeen = 0, chosen = 0, id = "";
   let bare: { type: string; data: Blob } | null = null, thumb: Blob | null = null;
   let previous: Float32Array | null = null, kept: Float32Array | null = null, before: Float32Array | null = null, sharps: number[] = [], followedAt = 0, startedAt = 0;
+  // the sheet in view: what was last seen of it, how often of late, and whether its film runs
+  let sheet: (Sheet & { w: number; h: number }) | null = null, recent: boolean[] = [], filmingSheet = false, turning = false, anyway = false, goodAt = 0, openedAt = 0;
+  /** pictures of the scans made from their models */
+  const pictures = new Map<string, string>();
+  let picturing = false, objectKept = 0;
   /** what the check of the empty page's video said, as codes */
   let advised: string[] = [];
   let line = "", coach: "board" | "object" | null = null, asking = false, helper: Filming["helper"] = null, quality: Filming["quality"] = [], opening = false;
@@ -89,18 +100,22 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   const page = createCapturePage(document.body, {
     close: () => close(),
     home: () => home(),
-    fresh: () => { unshow(); screen = "prepare"; show(); },
+    fresh: () => { unshow(); toScreen("overview"); },
+    back: () => back(),
+    yourScans: () => { toScreen("home"); },
+    toSheet: () => { dropCamera(); toScreen("sheet"); },
+    toMake: () => { toScreen("make"); },
+    paper: (chosenPaper) => { paper = chosenPaper; show(); },
+    scanAnyway: () => { anyway = true; void filmSheet(); },
     files: () => { screen = "files"; show(); },
     video: (which, file) => { if (file.size > LARGEST) return host.say(t("The video is too large.")); given = { ...given, [which]: file }; show(); },
     send: () => { void sendGiven(); },
-    sheet: () => webFiles.saveBytes("scan-sheet.pdf", scanSheet(), "application/pdf"),
-    custom: (on) => { custom = on; show(); },
-    long: (text) => { long = text; },
+    sheet: () => webFiles.saveBytes("scan-sheet.pdf", scanSheet(paper), "application/pdf"),
     camera: () => { void openTheCamera(); },
     main: () => { void next(); },
     again: () => { emptyAgain(); },
     height: () => { chosen = (chosen + 1) % BANDS.length; show(); },
-    help: () => { coach = stage === "aim" || stage === "bare" ? "board" : "object"; show(); },
+    help: () => { coach = stage === "check" ? "board" : "object"; show(); },
     gotIt: () => { if (coach) webStore.set(SEEN + coach, "1"); coach = null; show(); },
     row: (scan) => { void act(scan); },
     clean: (change) => { changeTidy(change); },
@@ -121,7 +136,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
 
   function rows(): Row[] {
     const list: Row[] = (scans ?? []).filter((s) => !sending.has(s.id)).map((s) => {
-      const base = { id: s.id, when: when(s.id), picture: s.picture ? pictureUrl(s.id) : null, bar: null as number | null, look: s.state === "done" || s.preview, shown: shown?.id === s.id, doubt: null as string | null, better: [] as string[] };
+      const base = { id: s.id, when: when(s.id), picture: pictures.get(s.id) ?? (s.picture ? pictureUrl(s.id) : null), bar: null as number | null, look: s.state === "done" || s.preview, shown: shown?.id === s.id, doubt: null as string | null, better: [] as string[] };
       if (s.state === "done") return { ...base, status: t("Ready to add"), tone: "green", action: "Clean up", doubt: doubt(s.notes ?? []), better: better(s.notes ?? []).slice(0, 3) };
       if (s.state === "working") return { ...base, status: t("Making the model: step {0} of {1}", s.step, s.steps), tone: "teal", action: null, bar: s.step / Math.max(1, s.steps) };
       if (s.state === "waiting") return { ...base, status: t("Waiting"), tone: "teal", action: null };
@@ -143,6 +158,9 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
 
   function show(): void {
     if (!active) return;
+    if (screen === "overview") return page.show({ screen, scans: !!scans?.length || sending.size > 0 });
+    if (screen === "sheet") return page.show({ screen, paper });
+    if (screen === "make") return page.show({ screen });
     if (screen === "home") return page.show({ screen, rows: rows(), note: scans ? t("No scans yet.") : "…", rough: !!shown?.rough });
     if (screen === "tidy") {
       if (!tidy) return;
@@ -154,18 +172,22 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       if (result && choices.round) found.push(result.round > 0 ? t("Made round: {0}%", Math.round(100 * result.round)) : t("Not round enough to make round."));
       return page.show({ screen, choices, working, found, doubt: doubt(notesOf(tidy.id)), better: better(notesOf(tidy.id)), within: tidy.size ? long(choices.within) : "", width: tidy.size ? long(choices.width) : "", most: Math.max(10, Math.round(tidy.size / 10)) });
     }
-    if (screen === "prepare") return page.show({ screen, custom, long, unit: unitName("mm") });
-    if (screen === "files") return page.show({ screen, custom, long, unit: unitName("mm"), bare: given.bare?.name ?? null, object: given.object?.name ?? null });
-    const first = stage === "aim" || stage === "bare";
+    if (screen === "files") return page.show({ screen, bare: given.bare?.name ?? null, object: given.object?.name ?? null });
+    const check = stage === "check", good = !!sheet?.good;
     const v: Filming = {
-      step: t(first ? "Step 1 of 2: the board" : "Step 2 of 2: the object"), say: line, main: null, urge: false, height: null, bar: null, dome: null,
-      helper: null, frame: false, quality: [], advice: stage === "placing" ? better(advised).slice(0, 3) : [], coach: null, ask: asking ? t("Some sides are missing.") : null,
+      step: t(check ? "Step 1 of 2: the board" : "Step 2 of 2: the object"), say: line, main: null, urge: false, height: null, bar: null, dome: null,
+      helper: null, seen: check ? sheet : null, help: null, place: stage === "placing", quality: [], advice: stage === "placing" ? better(advised).slice(0, 3) : [], coach: null, ask: asking ? t("Some sides are missing.") : null,
     };
-    if (coach) v.coach = { kind: coach, lines: (coach === "board" ? ["Film the empty board with all corners in view."] : ["Put the object on the page, and leave it there.", "Turn the board slowly, at three heights.", "You may move the phone around it instead."]).map((w) => t(w)) };
-    else if (stage === "aim") { v.main = t("Start"); v.urge = true; v.frame = true; }
-    else if (stage === "bare") { v.main = t("Next"); v.urge = cover.bare >= BARE_NEEDS; v.bar = cover.bare / BARE_NEEDS; v.frame = cover.bare < BARE_NEEDS; v.quality = quality; }
-    else if (stage === "placing") { v.main = t("Ready"); v.urge = true; }
-    else { v.main = t("Finish"); v.urge = !left(cover); v.dome = dome(); v.quality = quality; v.helper = helper; v.height = camera?.tilt().down == null ? t(HEIGHTS[chosen]!) : null; }
+    if (coach) { v.place = false; v.coach = { kind: coach, lines: (coach === "board" ? ["Film the empty board with all corners in view."] : ["Put the object on the page, and leave it there.", "Turn the board slowly, at three heights.", "You may move the phone around it instead."]).map((w) => t(w)) }; }
+    else if (check && camera) {
+      if (filmingSheet) { v.main = t("Next"); v.urge = cover.bare >= BARE_NEEDS; v.bar = cover.bare / BARE_NEEDS; v.quality = quality; }
+      if (!good && !anyway && cover.bare < BARE_NEEDS) {
+        const late = performance.now() - openedAt > OFFER_AFTER;
+        v.help = sheet
+          ? { words: t("Draw spirals, squares, circles and triangles all over it."), draw: true, create: true, anyway: late && !filmingSheet }
+          : { words: t("A scan sheet is a piece of paper or other flat surface with track-able markings on it."), draw: false, create: true, anyway: late && !filmingSheet };
+      }
+    } else if (stage === "object") { v.main = t("Finish"); v.urge = !left(cover) && (camera?.tilt().down == null || cover.top >= TOP_NEEDS); v.dome = dome(); v.quality = quality; v.helper = helper; v.height = camera?.tilt().down == null ? t(HEIGHTS[chosen]!) : null; }
     page.show({ screen, ...v });
   }
 
@@ -201,6 +223,31 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       marked[i] = result.kind[Math.floor(i / 3)] ? 1 : 0;
     });
     host.show({ positions, uvs, triangles: Uint32Array.from({ length: n }, (_, i) => i), picture: null, ...(choices.colour ? { marked } : {}) });
+  }
+
+  /** A finished scan's picture is its model: made one at a time, as the list is read. */
+  async function picture(): Promise<void> {
+    if (picturing) return;
+    picturing = true;
+    for (const s of scans ?? []) {
+      if (s.state !== "done" || pictures.has(s.id)) continue;
+      try {
+        const seen = readStl(await scanModel(s.id), s.scale);
+        pictures.set(s.id, pictureOf(modelPicture(seen.positions, seen.triangles, 168, 126), 168, 126));
+      } catch (e) { host.fault(`scan picture: ${(e as Error).message}`); pictures.set(s.id, pictureUrl(s.id)); } // i18n:ok kept for a help request, not shown
+      if (active && screen === "home") show();
+    }
+    picturing = false;
+  }
+
+  function toScreen(next: "overview" | "sheet" | "make" | "home"): void { screen = next; show(); }
+
+  /** One step back: from the camera to the first page, from the first page out. */
+  function back(): void {
+    if (screen === "overview") return close();
+    if (screen === "make") return toScreen("sheet");
+    if (screen === "tidy") return home();
+    dropCamera(); dropTidy(); toScreen("overview");
   }
 
   function dropTidy(): void {
@@ -253,7 +300,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
 
   function dropCamera(): void {
     if (unsent) { cancelScan(unsent); unsent = null; live = null; }
-    camera?.off(); camera = null; coach = null; asking = false;
+    camera?.off(); camera = null; coach = null; asking = false; sheet = null; filmingSheet = false; anyway = false;
   }
 
   function home(): void {
@@ -266,14 +313,21 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     home();
   }
 
-  /** The size typed for a page that is neither A4 nor Letter, in mm; null: none. */
-  const longSide = (): number | null => (custom ? typedLength(long) : null);
+  /** The sheet is looked for anew. */
+  function lookForSheet(): void {
+    stage = "check"; sheet = null; recent = []; filmingSheet = false; anyway = false; cover = noCoverage(); quality = []; previous = kept = before = null; sharps = []; helper = null;
+    goodAt = openedAt = performance.now();
+    line = t("No sheet detected, please put a scan sheet in view.");
+    tick();
+    show();
+  }
 
   async function openTheCamera(): Promise<void> {
     if (opening) return;
     opening = true;
     unshow();
-    screen = "camera"; stage = "aim"; line = t("Starting the camera…"); coach = null; show();
+    dropCamera();
+    screen = "camera"; stage = "check"; line = t("Starting the camera…"); coach = null; show();
     const opened = await openCamera(page.video);
     opening = false;
     if (!("camera" in opened)) {
@@ -282,17 +336,44 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       return show();
     }
     if (!active || screen !== "camera") return opened.camera.off();
-    camera = opened.camera; id = newScanId(); cover = noCoverage(); log = []; advised = [];
-    line = t("Show the whole board, then tap Start.");
-    coach = webStore.get(`${SEEN}board`) ? null : "board";
+    camera = opened.camera; id = newScanId(); log = []; advised = [];
+    lookForSheet();
+  }
+
+  /** The film of the empty sheet starts: it has been seen, or the person goes on without. */
+  async function filmSheet(): Promise<void> {
+    if (!camera || stage !== "check" || filmingSheet || turning) return;
+    turning = true;
+    try {
+      thumb = null; startedAt = turnSeen = goodAt = performance.now(); cover = noCoverage();
+      await camera.record();
+      filmingSheet = true;
+    } catch (e) { fail((e as Error).message); } finally { turning = false; }
     show();
   }
 
+  /** What is seen of the sheet, and its film started or dropped by it. */
+  function checkSheet(now: number): void {
+    const small = camera!.grab(480);
+    if (!small) return;
+    const found = findSheet(small.grey, small.w, small.h);
+    // (a picture or two without it do not count: it must be good in most of the last few)
+    recent = [...recent.slice(-4), !!found?.good];
+    const good = recent.filter(Boolean).length >= 3;
+    sheet = found ? { ...found, good, w: small.w, h: small.h } : null;
+    if (good) { goodAt = now; void filmSheet(); }
+    else if (filmingSheet && !anyway && cover.bare < BARE_NEEDS && now - goodAt > LOST_AFTER && !turning) {
+      turning = true; filmingSheet = false; cover = noCoverage();
+      void camera!.stop().finally(() => { turning = false; });
+    }
+  }
+
   function tick(): void {
-    if (!camera || asking || (stage !== "bare" && stage !== "object")) return;
+    if (!camera || asking || (stage !== "check" && stage !== "object")) return;
     setTimeout(tick, LOOK_EVERY);
     const small = camera.grab(160);
     if (!small || coach) return;
+    if (stage === "check") checkSheet(performance.now());
     const { grey, w, h } = small, { down, roll } = camera.tilt();
     let light = 0, edge = 0, edge2 = 0;
     for (const v of grey) light += v;
@@ -305,7 +386,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     const apart = (other: Float32Array | null): number => (other && other.length === grey.length ? grey.reduce((s, v, i) => s + Math.abs(v - other[i]!), 0) / grey.length : 255);
     const first = !previous, motion = apart(previous), change = apart(kept), now = performance.now();
     previous = grey;
-    if (first) return;
+    if (first) return show();
     if (stage === "object" && now - followedAt >= TURN_EVERY) {
       followedAt = now;
       const big = camera.grab(320)!;
@@ -316,41 +397,47 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     }
     sharps.push(sharp); if (sharps.length > 60) sharps.shift();
     const usual = [...sharps].sort((a, b) => a - b)[sharps.length >> 1]!;
-    const a = advise(cover, stage, { light: light / grey.length, motion, sharp, usual, change }, down, chosen, turned);
-    if (a.keep != null) {
+    const a = advise(cover, stage === "check" ? "bare" : "object", { light: light / grey.length, motion, sharp, usual, change }, down, chosen, turned);
+    // (the empty sheet's pictures count only while it is filmed and seen, unless the person goes on without)
+    const counts = stage === "object" || (filmingSheet && (anyway || !!sheet?.good));
+    if (a.keep != null && counts) {
       kept = grey;
-      if (stage === "bare") cover.bare++;
-      else cover.sides[a.keep]![sectorOf(turned)]!++;
-      if (cover.bare === 3 && stage === "bare") void camera.picture().then((p) => { thumb = p; });
+      if (stage === "check") cover.bare++;
+      else {
+        cover.sides[a.keep]![sectorOf(turned)]!++;
+        // (the picture for the list: the object, a few pictures in)
+        if (++objectKept === 3) void camera.picture().then((p) => { thumb = p; });
+      }
     }
+    if (a.top) { kept = grey; cover.top++; }
     // (looked at from high enough, a page that is not found for some seconds is out of the picture or hidden)
     const unfound = stage === "object" && (live?.missed ?? 0) >= 3 && (down == null || down > 32);
     const lost = stage === "object" && now - turnSeen > 6000 && left(cover) > 0 && a.say !== "dark" && a.say !== "slower";
-    line = t(unfound ? "The page is not being found: show more of it." : lost ? "Turn the card: no turn is seen." : ADVICE[a.say]);
-    helper = a.say === "higher" || a.say === "raise" ? "up" : a.say === "lowerNow" || a.say === "lower" ? "down" : lost || a.say === "turn" ? "turn" : null;
+    if (stage === "check" && !sheet?.good && !anyway && cover.bare < BARE_NEEDS) line = t(sheet ? "The sheet needs more marks." : "No sheet detected, please put a scan sheet in view.");
+    else line = t(unfound ? "The page is not being found: show more of it." : lost ? "Turn the card: no turn is seen." : ADVICE[a.say]);
+    helper = stage === "check" ? null : a.say === "higher" || a.say === "raise" ? "up" : a.say === "lowerNow" || a.say === "lower" ? "down" : lost || a.say === "turn" ? "turn" : null;
     quality = [{ words: t("Light"), good: light / grey.length >= DARK }, { words: t("Steady"), good: motion <= MOVING }, { words: t("Sharp"), good: a.say !== "blurry" }];
-    log.push({ at: Math.round(now - startedAt), stage, say: a.say, down: down && Math.round(down), roll: Math.round(roll), turned: Math.round(turned), motion: +motion.toFixed(1), sharp: Math.round(sharp) });
+    if (stage === "object" || filmingSheet) log.push({ at: Math.round(now - startedAt), stage, say: a.say, down: down && Math.round(down), roll: Math.round(roll), turned: Math.round(turned), motion: +motion.toFixed(1), sharp: Math.round(sharp) });
     show();
   }
 
-  async function film(what: "bare" | "object"): Promise<void> {
+  async function filmObject(): Promise<void> {
     let piece: ((part: Blob) => void) | undefined;
-    if (what === "object") {
-      // the page is looked for on the server while this is filmed, when the empty page's video got there
-      line = t("Starting the camera…"); show();
-      const scan = id;
-      if (await bareSent && await startLive(scan, camera!.kind())) {
-        const sent = { pieces: Promise.resolve(), broken: false, missed: 0 };
-        let n = 0;
-        live = sent;
-        piece = (part) => {
-          const k = n++;
-          sent.pieces = sent.pieces.then(() => (sent.broken ? undefined : sendPiece(scan, k, part).then((a) => { sent.missed = a.missed; }, () => { sent.broken = true; })));
-        };
-      }
-      if (!camera) return;
+    // the page is looked for on the server while this is filmed, when the empty page's video got there
+    line = t("Starting the camera…"); show();
+    const scan = id;
+    if (await bareSent && await startLive(scan, camera!.kind())) {
+      const sent = { pieces: Promise.resolve(), broken: false, missed: 0 };
+      let n = 0;
+      live = sent;
+      piece = (part) => {
+        const k = n++;
+        sent.pieces = sent.pieces.then(() => (sent.broken ? undefined : sendPiece(scan, k, part).then((a) => { sent.missed = a.missed; }, () => { sent.broken = true; })));
+      };
     }
-    stage = what; previous = kept = before = null; sharps = []; turned = 0; helper = null; quality = []; startedAt = turnSeen = performance.now();
+    if (!camera) return;
+    stage = "object"; previous = kept = before = null; sharps = []; turned = 0; objectKept = 0; helper = null; quality = []; startedAt = turnSeen = performance.now();
+    line = t(ADVICE.hold);
     await camera!.record(piece);
     tick();
     show();
@@ -359,9 +446,9 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   async function next(): Promise<void> {
     if (!camera) return;
     try {
-      if (stage === "aim") { line = t(ADVICE.showPage); thumb = null; await film("bare"); }
-      else if (stage === "bare") {
-        stage = "placing"; quality = [];
+      if (stage === "check") {
+        if (!filmingSheet || turning) return;
+        stage = "placing"; quality = []; filmingSheet = false; sheet = null;
         bare = await camera.stop();
         // sent at once, so the page can be looked for while the object is filmed
         const scan = id, video = bare;
@@ -370,13 +457,12 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
         // what could be better is said while the object is put down; nothing waits for it
         advised = [];
         void bareSent.then((ok) => (ok ? bareNotes(scan) : [])).then((codes) => { if (id === scan && stage === "placing") { advised = codes; show(); } });
-        line = t("Put the object on the page, and leave it there.");
-        coach = webStore.get(`${SEEN}object`) ? null : "object";
+        line = "";
         show();
       } else if (stage === "placing") {
         if (opening) return; // (a second tap while the first is still getting ready)
         opening = true;
-        try { await film("object"); } finally { opening = false; }
+        try { await filmObject(); } finally { opening = false; }
       }
       else if (left(cover) > 0 && cover.sides.flat().some((c) => c > 0)) { asking = true; show(); }
       else await finish();
@@ -389,16 +475,15 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     const old = id;
     void bareSent.then(() => cancelScan(old)); // (after it has arrived, or the server would keep it)
     unsent = null; bare = null; thumb = null;
-    id = newScanId(); cover = noCoverage(); log = []; advised = []; coach = null; stage = "aim";
-    line = t("Show the whole board, then tap Start.");
-    show();
+    id = newScanId(); log = []; advised = []; coach = null;
+    lookForSheet();
   }
 
   /** The object's video is stopped, both are sent and the model is asked for. */
   async function finish(): Promise<void> {
-    const scan = id, first = bare!, picture = thumb, seen = { device: navigator.userAgent, coverage: cover, log }, size = longSide();
+    const scan = id, first = bare!, picture = thumb, seen = { device: navigator.userAgent, coverage: cover, log };
     try {
-      stage = "aim";
+      stage = "placing"; // (nothing more is looked at while the film is stopped)
       const object = await camera!.stop(), sent = live;
       unsent = null; live = null;
       sending.set(scan, 0);
@@ -407,9 +492,9 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       if (picture) await sendFile(scan, "thumb.jpg", picture);
       if (!(await bareSent)) await sendFile(scan, `bare.${first.type}`, first.data);
       await sent?.pieces;
-      if (!sent || sent.broken || !(await startScan(scan, size, object.data.size))) {
+      if (!sent || sent.broken || !(await startScan(scan, null, object.data.size))) {
         await sendFile(scan, `object.${object.type}`, object.data, (share) => { sending.set(scan, share); if (screen === "home") show(); });
-        await startScan(scan, size);
+        await startScan(scan);
       }
       webStore.set(PENDING, scan);
       sending.delete(scan);
@@ -419,7 +504,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
 
   /** The two videos given are sent and the model is asked for, as after filming. */
   async function sendGiven(): Promise<void> {
-    const { bare: page_, object } = given, size = longSide();
+    const { bare: page_, object } = given;
     if (!page_ || !object) return;
     const scan = newScanId(), kind = (file: File): string => (file.type.includes("webm") || file.name.toLowerCase().endsWith(".webm") ? "webm" : "mp4"); // (a phone's .mov is read as mp4)
     given = { bare: null, object: null };
@@ -431,7 +516,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       if (picture) await sendFile(scan, "thumb.jpg", picture);
       await sendFile(scan, `bare.${kind(page_)}`, page_);
       await sendFile(scan, `object.${kind(object)}`, object, (share) => { sending.set(scan, share); if (screen === "home") show(); });
-      await startScan(scan, size);
+      await startScan(scan);
       webStore.set(PENDING, scan);
       sending.delete(scan);
       watch();
@@ -445,7 +530,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     const ask = async (): Promise<void> => {
       asked = null;
       const got = await listScans(); // (null: the phone slept or the network blinked: asked again)
-      if (got) scans = got;
+      if (got) { scans = got; void picture(); }
       // the rough model of the scan being waited for is shown as soon as there is one
       const rough = scans?.find((s) => s.preview && s.id === webStore.get(PENDING));
       if (rough && active && screen === "home" && !offered.has(rough.id)) { offered.add(rough.id); void look(rough.id); }
@@ -457,7 +542,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
           host.say(t("The scan is ready: open Video to 3D model to add it."));
         } else host.say(t("The scan failed: {0}", record.why));
       }
-      if (active && screen === "home") show();
+      if (active && (screen === "home" || screen === "overview")) show();
       const busy = scans?.some((s) => s.state === "working" || s.state === "waiting");
       if ((active && (busy || !got)) || webStore.get(PENDING)) asked ??= setTimeout(() => void ask(), ASK_EVERY);
     };
@@ -486,7 +571,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
     if (!active) return;
     dropCamera(); // (a scan half filmed is dropped; one being sent or made goes on)
     dropTidy(); unshow();
-    screen = "home";
+    screen = "overview";
     active = false;
     page.close();
   }
@@ -494,13 +579,15 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   return {
     open(): void {
       active = true;
-      screen = "home";
+      // (a scan being waited for: to the list, where it is; else the first page)
+      screen = webStore.get(PENDING) ? "home" : "overview";
+      host.wholeScreen();
       page.open();
       show();
       watch();
     },
     close,
-    escape(): void { if (screen === "home") close(); else home(); },
+    escape(): void { if (screen === "home") close(); else back(); },
     frame(): void { const at = tidy?.scan ?? shown; if (at) host.lookAt(at.at, at.radius); },
     get active() { return active; },
   };

@@ -13850,4 +13850,12 @@ The rescoring after the polygon change (evenness check included) is done: on 432
 
 ## Handoff 3702 — 2027-01-01
 
-`in_4199`: in Scan to Sketch a clicked circle, arc or straight line of the sketch turns the length box into its size, and typing there scales the whole (`dec_scan_size_by_part`). Typecheck and read checks only; not seen in a browser.
+**The video scan's new way through (`in_4199`, `dec_scan_flow`).** First page, sheet pages, sheet detection with outline and marks, object placed, filmed with a straight-down view at the end; list pictures drawn from the model.
+- Only typecheck and the record, language and word checks were run. **Nothing was seen in a browser**; the sheet detector has never seen a camera picture.
+- Open: the processing finds only a light, four-cornered sheet, so "any flat surface" (the owner's words) is not yet true. The marks check counts trackable spots; it cannot tell repeated marks (squared paper passes) from unique ones.
+- The page size is no longer asked; on paper that is neither A4 nor Letter the size is set afterwards with Scale (longest side, not any measured feature).
+- `tools/check_layers.py` reports `shared/memory.ts` (browser API in the shared layer), not touched here.
+
+## Handoff 3703 — 2027-01-01
+
+`in_4200`: in Scan to Sketch a clicked circle, arc or straight line of the sketch turns the length box into its size, and typing there scales the whole (`dec_scan_size_by_part`). Typecheck and read checks only; not seen in a browser.
