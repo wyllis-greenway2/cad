@@ -13632,3 +13632,11 @@ password; usage statistics are on by default. Asked the human whether to untick 
 
 `in_4137`: design only, nothing built. Feedback never goes through email; it goes to our server for dashboard staff (`q_server_design`,
 `dec_feedback_and_friction`). New `dec_proprietary_files`: a mark on a file that stops it being shared or attached on its own.
+
+## Handoff 3664 — 2027-01-01
+
+`in_4138`: 50 parts through the app with all six pictures; nothing changed in the app. Mean error on a 200 mm part: 2 pictures 9.7, front,
+side and top 8.1, all six 8.2 (the extra three add nothing now). Six with the shape taken from the outlines and depth only as surface detail
+(no sheets, no depth carving, rounding 0): 7.2, better on mugs, pipes and the horse, boxier and ragged-edged on the elephant and dinosaur.
+Opposite pictures share an outline, so six faces give the outlines of three; two diagonal pictures would allow about 5.4 instead of 7.2.
+Asked the human whether to make the change.

@@ -17951,3 +17951,8 @@ A mark left on the mug's wall under the rim after the automatic cleanup (with a 
 To what a help request with a project file risks, and the offer to note in the server design that help emails carry a link, not the file.
 
 > Okay lets put in our design that the feedback data doesn't go through email at all, it is a message that goes directly to our server where only app employees with admin or other dashboard access can read and help and respond. Also lets plan to give customers the ability to mark a file as proprietary which will for now be a boolean that protects it against sharing and getting added automatically in feedback forms and stuff, and in the future it will probably also be used for role based access and maybe even encryption and password protection in order to help users have the best ability to control what is proprietary to them or not.
+
+## in_4138 — 2027-01-01 — directive
+To the offer to ask for a top picture in setup.
+
+> We already ask for top picture but don't require it, we actually allow up to 6 pictures from the surfaces of a cube, do you want to practice if you had more angles what you could do to make it better?
