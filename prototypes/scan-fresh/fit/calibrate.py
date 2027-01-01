@@ -35,6 +35,9 @@ for f in keys[::max(1, len(keys) // FRAMES)]:
     objs.append(np.c_[obj[inl], np.zeros(inl.sum())].astype(np.float32))
     imgs.append(bent.astype(np.float32))
 
+if not objs:  # no frame matched closely enough to measure the lens from: the page finder's stands
+    sys.exit(0)
+
 flags = (cv2.CALIB_USE_INTRINSIC_GUESS | cv2.CALIB_FIX_PRINCIPAL_POINT | cv2.CALIB_FIX_ASPECT_RATIO
          | cv2.CALIB_ZERO_TANGENT_DIST | cv2.CALIB_FIX_K3)
 use = list(range(len(objs)))

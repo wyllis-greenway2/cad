@@ -24,7 +24,9 @@ def step(name, script, *args, **env):
     start = None
     t = time.time()
     print(f"--- {name}", flush=True)
-    subprocess.run([sys.executable, "-u", os.path.join(here, script), *args], check=True, env={**os.environ, **env})
+    done = subprocess.run([sys.executable, "-u", os.path.join(here, script), *args], env={**os.environ, **env})
+    if done.returncode:  # (the step has said why; nothing more is added, so that its sentence is what the app shows)
+        sys.exit(done.returncode)
     took.append((name, time.time() - t))
 
 
@@ -42,7 +44,9 @@ step("depth on 60 frames", "depthcut.py", depth, work, w("where", "mesh_world.np
 step("rough model", "carve.py", w("poses_tracked.npz"), w("depth", "masks.npz"), w("rough"))
 step("fit edges in 180 frames", "hybrid.py", work, w("v1.mp4"), w("frames.npz"), w("edges"),
      ROUGH=w("rough", "mesh_world.npz"))
-step("final model", "carve.py", w("poses_tracked.npz"), w("edges", "masks.npz"), w("model"))
+# (these outlines are close to exact, so fewer views may disagree, and none is excused for points behind the object:
+# with the rough model's leniency a box came out 6 mm too wide on every side)
+step("final model", "carve.py", w("poses_tracked.npz"), w("edges", "masks.npz"), w("model"), QUANTILE="0.03", REACH="0", ALLOWED="0.001")
 shutil.copy(w("model", "mesh.stl"), w("model.stl"))
 print("\n".join(f"{name:28s}{s:6.0f} s" for name, s in took))
 print(f"{'all':28s}{sum(s for _, s in took):6.0f} s")

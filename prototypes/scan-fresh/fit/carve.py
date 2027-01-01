@@ -17,12 +17,12 @@ import export
 import fit
 
 VOXEL = 1.5  # mm on the mat as drawn
-ALLOWED = 0.003  # share of cutout area that trimming the top may lose
+ALLOWED = float(os.environ.get("ALLOWED", 0.003))  # share of cutout area that trimming the top may lose
 # Cutouts often miss a part that only peeks out from behind the object. So a view has no say on a point that lies
 # behind the object's middle (by BEHIND of its width) and just outside the outline (within REACH of its width).
 BEHIND = float(os.environ.get("BEHIND", 0.15))
 REACH = float(os.environ.get("REACH", 0.3))
-MARGIN, TALLEST = 0.0, 200.0
+MARGIN, TALLEST = 0.0, 260.0
 POOL = ThreadPoolExecutor(os.cpu_count())
 
 
@@ -43,7 +43,10 @@ def carve(pts, views, K, dist, quantile, body=None):
         signed = cv2.distanceTransform(m, cv2.DIST_L2, 3) - cv2.distanceTransform(1 - m, cv2.DIST_L2, 3)
         xy = fit.project(pts, view, K, dist)
         depth = pts @ R[2] + t[2]
-        seen = (depth > 1) & np.all((xy > 0) & (xy < fit.SIZE - 1), axis=1)
+        # only the picture itself has a say, not the black the frames are padded to a square with (its middle is the
+        # lens's centre): a part that leaves a portrait picture to one side was carved away by it
+        picture = np.minimum(2 * view[3][:2, 2], fit.SIZE) - 1
+        seen = (depth > 1) & np.all((xy > 0) & (xy < picture), axis=1)
         x, y = xy[seen].astype(np.float32).T
         n = len(x)
         pad = (-n) % 1024
@@ -178,6 +181,9 @@ def largest_part(verts, tris):
         if np.array_equal(new, label):
             break
         label = new
+    if not len(tris):  # nothing stands where all the views agree: say so (a made-up shape would be worse)
+        sys.exit("No model could be made: the part could not be told apart from the sheet. Film it in bright, steady light, "
+                 "closer, on a printed sheet, with the whole part in view")
     keep = tris[label[tris[:, 0]] == np.bincount(label[tris[:, 0]]).argmax()]
     used, keep = np.unique(keep, return_inverse=True)
     return verts[used], keep.reshape(-1, 3)
@@ -229,11 +235,15 @@ def covered(verts, tris, views, K, dist):
 def trim(verts, tris, views, K, dist):
     views = views[::3]
     full = covered(verts, tris, views, K, dist)
+    # a false cap comes of never looking from near the side: with such a view the top is already bounded, and only a
+    # lighter trim is safe (the full one took 2 mm off most parts)
+    low_view = coverage(views, (verts.max(0) + verts.min(0)) / 2)[1]
+    allowed = ALLOWED if low_view < 30 else max(ALLOWED, 0.003)
     low, high = 0.5 * -verts[:, 2].min(), -verts[:, 2].min()  # heights; height is -z
     for _ in range(8):
         mid = (low + high) / 2
         cut = np.c_[verts[:, :2], np.maximum(verts[:, 2], -mid)]
-        if full - covered(cut, tris, views, K, dist) > ALLOWED:
+        if full - covered(cut, tris, views, K, dist) > allowed:
             low = mid
         else:
             high = mid

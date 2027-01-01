@@ -18052,3 +18052,9 @@ Gives one real scan from the app (a coffee mug: the two videos, the report, the 
 Non-commercial models may be tried in throwaway trials; absolute scale does not matter (the user can type one dimension), only relative size.
 
 > yes you can try non-commercial models in throwaway trials, also I am not worried about scale, we can always ask the user for a single dimension to set, I just care about relative size
+
+
+## in_4158 — 2027-01-01 — approval
+To the overnight stress test plan (capped by nothing; fixes on the session's branch): go ahead with 150 parts; asks whether network access or any decision is needed, and accepts the recommendations.
+
+> Okay sounds good, lets do 150 just to really test it good and especially since my tokens would be lost anyway after 9 hours. Also do you need me to give you network access if you need any content online to test? and do you need me to decide anything now so you can just fix what you find to make the best possible scanner tool? I would be okay taking your recommendations on all

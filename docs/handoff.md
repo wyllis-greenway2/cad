@@ -13699,3 +13699,8 @@ Video straight to CAD, prototype only (`prototypes/video-cad/direct.py`): 0.5 to
 ## Handoff 3674 — 2027-01-01
 
 `in_4155` to `in_4157`: overnight research on depth for the video scan, all in `prototypes/scan-depth/` (its `README.md` has the numbers, `BENCH.md` the test bench). Ten shapes with exact truth are ray traced as phone videos and scored for volume overlap and hollows. On perfect outlines and imitated page cameras: matching between frames takes a textured hollow cup from 0.24 to 0.90 overlap and fails on plain surfaces; the app's depth model finds plain hollows (0.23 to 0.56) but not their depth; own shadows safely dig about 40%; shading gave no relief; camera positions from features were closer than the imitated page finder with the page in view. **Not run:** real cutouts, the real page finder, any real video with truth; no app code changed; no tests run (prototype scripts only). The owner's mug scan is kept out of the repo (personal page in view).
+
+
+## Handoff 3675 — 2027-01-01
+
+`in_4144`, `in_4158` (the overnight stress test of Video to 3D; branch `claude/festive-lovelace-82qq85`, **not merged into the main line**). 150 parts filmed by a made phone (`prototypes/scan-stress`), 89 held back and scored with the old and the new scan: good or fair 10 → 32, no model 52 → 17, mean score 0.26 → 0.59, same scan time; 9 parts worse, three of them now without a model. What was fixed and what was not: `prototypes/scan-stress/README.md`. Changed: `prototypes/scan-fresh/fit` (the processing `app/scanserver.ts` runs) only. No real phone video was tried; no unit tests or browser checks were run; no TypeScript changed. **Next:** the person tries their own films and says whether to merge; then a warning for a model that cannot be trusted.
