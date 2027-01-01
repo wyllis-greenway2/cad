@@ -18222,3 +18222,8 @@ To the question whether to start building the context-weighted cleanup with the 
 On the catalog processing pilot, with two screenshots (the columbine border and the wave scroll strips).
 
 > Okay I think we may need to work on tiling just a bit though, it seems like sometimes we miss the larger pattern or dont joint well. The waves have broken sections, and the floral sometimes misses the larger pattern. Can you try processing a few more samples, show me, and then when it all looks right we can do the whole set?
+
+## in_4191 — 2027-01-01 — directive
+On the redone repeating strips, with a screenshot of the grotesque pilaster strip.
+
+> Okay that looks much better, one thing I would say is that it seems like some patterns have other parts like end cap starts or stops, corner part definitions, maybe central pieces etc, so these would be things that don't repeat but would we would want to capture too and offer with a connection side where the repeating pattern can start and match with seamlessly. Also some of them, like the grotesque scroll, seem you be clipped or cropped such that it is cutting some of the stuff off too much?

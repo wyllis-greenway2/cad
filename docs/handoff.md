@@ -13791,3 +13791,7 @@ Catalog (`in_4190`): the strip joins were redone in `cad-catalog` (`tools/proces
 ## Handoff 3691 — 2027-01-01
 
 `in_4181`: rendered and scanned the twelve video to CAD test parts again on the current scanner and ran the prototype on them (measuring only, asked for; no app code changed, no unit tests). The scanner's meshes are much nearer than before (block 1.66 to 0.79 mm); the build as approved gives 0.39 to 0.77 mm against 0.60 to 3.27. Plan updated: new pass numbers, 120 s for each family, `fits` middle 0.85, the sheet's long side from the log, holes stay filled. Numbers: `prototypes/video-cad/README.md`, "Measured again". With the cutout shrink (off, `in_4180` item 5) every part is as good or nearer except plate, nut and pebble by 0.11 mm or less: the owner may want it on. Next: build stage 1.
+
+## Handoff 3692 — 2027-01-01
+
+Catalog (`in_4191`), in `cad-catalog`: eight strips now keep start and end pieces that join the repeat; 15 Loggia pilaster pictures that had been cut too low were re-cut. Not done: corner blocks, centre pieces, a check of the rest of the catalog for clipped crops. No app code changed; no tests run.
