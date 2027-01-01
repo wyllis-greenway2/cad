@@ -188,8 +188,11 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   /** The app's wait sign is up while the scan looked at is being sent or made. */
   function signal(): void {
     const r = active && screen === "scan" ? currentRow() : null;
-    if (r && r.bar !== null || r?.tone === "teal") {
-      if (sign) sign.update(r.status); else sign = host.wait(r.status);
+    // (also while a finished model is read and cleaned, which the window alone said)
+    const mine = !!current && (reading === current || (tidy?.id === current && tidy.working));
+    const words = r && (r.bar !== null || r.tone === "teal") ? r.status : r && mine ? t("Working…") : null;
+    if (words) {
+      if (sign) sign.update(words); else sign = host.wait(words);
     } else { sign?.(); sign = null; }
   }
 
@@ -359,6 +362,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   /** A finished scan is opened for cleaning: shown as it came, then cleaned as usual. */
   async function openTidy(scan: string): Promise<void> {
     reading = scan;
+    signal();
     try {
       const seen = readStl(await scanModel(scan), scans?.find((s) => s.id === scan)?.scale ?? 1);
       if (!active || screen !== "scan" || current !== scan) return;
@@ -372,7 +376,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
       showTidy();
       host.lookAt(seen.at, seen.radius);
       show();
-    } catch (e) { fail((e as Error).message); } finally { if (reading === scan) reading = null; }
+    } catch (e) { fail((e as Error).message); } finally { if (reading === scan) reading = null; signal(); }
   }
 
   /** What is shown, raw or cleaned, is added to the work. */

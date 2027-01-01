@@ -13946,3 +13946,8 @@ Light sweep (`in_4218`): 279 pictures ship with the Catalogue (`app/public/catal
 ## Handoff 3722 — 2027-01-01
 
 `in_4221`: the spinner, refusal and "done" pills stand under the History list (`slot.bottom()`, `--under-list`, `app/src/ui/slot.ts`). The Scan Part page's "Your scans" now has the server's video scans too (`scanVideo.shelf`, `openKept`); the video scan's first page has no "Your scans", has Print scan sheet above the steps, and Upload videos / Start scan at the foot. Photo scans (sketch, impression, views) are kept per browser, so a computer's do not show on a phone: not changed. typecheck, check_docs, check_i18n, check_words; not seen in a page.
+
+## Handoff 3723 — 2027-01-01
+
+**The Dec 30 processing confirmed better; a comparison script; the world view's wait sign during cleanup (`in_4222`).** `compare.py` was run once
+on a rendered scan (it works; no variant stood out there). Waiting on its result from the person's videos. Wait sign: typecheck only.

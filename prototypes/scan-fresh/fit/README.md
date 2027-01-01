@@ -284,3 +284,7 @@ them are at the foot of `notes.py`.
 The person reported that real scans had become much worse after the stress run, which was tuned on rendered videos. `run.py` makes the model
 with `classic/` (the scripts as they were then) and uses the later ones only where that cannot finish. Not yet compared on the same videos:
 which later change did the harm is not known, and the later ones should earn their way back one at a time on real videos.
+
+**Finding the harmful change (`in_4222`).** The person confirms the Dec 30 processing gives much better models. `compare.py` remakes one captured
+scan with each later change alone and writes `compare/compare.png` and `report.txt` beside it. On a rendered scan all variants came out much
+alike, so the cause has to be found on real videos.
