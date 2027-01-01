@@ -13608,3 +13608,5 @@ Leading candidates: Tripo's API (hosted), TripoSG (free, self-hosted, MIT). Pric
 ## Handoff 3659 — 2027-01-01
 
 `in_4133`: a Sculpt brush, Clean edge (`math/cleanedge.ts`, `layEdge` in `sculptmesh.ts`; `dec_sculpt`). Tried by running the brush code in Node, not in the app: on a made 60x40x30 mm box with edges ragged up to 1.3 mm, average distance from the true surface along a dragged edge went from 0.43 to 0.08 mm, round a corner 0.41 to 0.09 mm, flat faces away from the edges unchanged; on the owner's scanned mug a full turn of the top rim took about 2.4 s after the pointer was lifted (worked on the page's thread, like Ridge). Not tried in the app (button, icon, messages, on-screen drag). The ends of a drag fade, so a little raggedness stays where two drags meet unless they overlap. The scan cleanup does not run this brush by itself. Typecheck passes; `check_i18n` fails on three strings of `paint/pincard.ts` (roadmap), none of this change's. No tests run.
+
+(After merging the main line, `check_i18n` passes: the `pincard.ts` strings were marked there, and the roadmap line was taken out.)
