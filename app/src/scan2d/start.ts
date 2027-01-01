@@ -22,6 +22,7 @@ export interface Scan2dHost {
   /** how far along `u` and `v` from `at` a place on the page lies, on that flat plane; null: none */ onPlane(x: number, y: number, at: [number, number, number], u: [number, number, number], v: [number, number, number]): [number, number] | null;
   /** the camera as it is now, to be had back */ eye(): () => void;
   /** the sketch is opened to be drawn in, undo going no further back than step `from`; null: left */ sketch(id: string | null, from?: number): void;
+  /** how near each pixel of the picture is, by the depth model, at the picture's own size; null: it cannot be read */ depth(picture: { data: Uint8ClampedArray; w: number; h: number }): Promise<Float32Array | null>;
   /** the press is on the world view itself */ inView(target: EventTarget | null): boolean; session(): Session; made(session: Session): void }
 
 /** The longest side a part's outline is read at. */
@@ -59,11 +60,11 @@ function fit(from: V[], to: V[]): Map2 | null {
   };
 }
 
-interface Saved { v: 1; id: string; photo: string; as: ScanAs; level: number; /** false: the camera's slant is left as photographed (absent in scans kept before) */ tilt?: boolean; sheet?: Sheet | null; detail: number; dark: number; area: ScanBox | null; erased: { x: number; y: number; r: number }[]; removed: number[]; patterns: PatternSettings | null; width: number }
+interface Saved { v: 1; id: string; photo: string; as: ScanAs; level: number; /** false: the camera's slant is left as photographed (absent in scans kept before) */ tilt?: boolean; sheet?: Sheet | null; detail: number; dark: number; area: ScanBox | null; erased: { x: number; y: number; r: number }[]; removed: number[]; patterns: PatternSettings | null; width: number; /** the depth reading changed the outline */ deep?: boolean }
 
 export function createScan2d(host: Scan2dHost): { open(): void; /** the screen is up */ readonly active: boolean; /** a picture dropped on the page */ drop(file: File): void; /** put away */ close(): void; /** the view brought back to the picture */ frame(): void; /** the box round the picture as it stands; null: none does */ box(): { lo: [number, number, number]; hi: [number, number, number] } | null; /** a scan from "Your scans" */ again(text: string, sketch?: string | null): Promise<void> } {
   // Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the window is up; how to scan (kind, cleanup) while the page is
-  const scan: { photo: Photo | null; result: ScanResult | LineResult | RepeatResult | null; /** the copies of a repeated shape left out by hand */ removed: number[]; as: ScanAs; level: number; tilt: boolean; sheet: Sheet | null; /** a scan opened again keeps the length it was made with */ ownLength: boolean; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean; /** patterns asked for in line art: which are used and how far (`dec_scan_compose`) */ patterns: PatternSettings | null } = { photo: null, result: null, removed: [], as: "part", level: 1, tilt: true, sheet: null, ownLength: false, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false, patterns: null };
+  const scan: { photo: Photo | null; result: ScanResult | LineResult | RepeatResult | null; /** the copies of a repeated shape left out by hand */ removed: number[]; as: ScanAs; level: number; tilt: boolean; sheet: Sheet | null; /** a scan opened again keeps the length it was made with */ ownLength: boolean; /** the depth reading changed the outline */ deep: boolean; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean; /** patterns asked for in line art: which are used and how far (`dec_scan_compose`) */ patterns: PatternSettings | null } = { photo: null, result: null, removed: [], as: "part", level: 1, tilt: true, sheet: null, ownLength: false, deep: false, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false, patterns: null };
   const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
   /** the name in "Your scans" of the one opened again, and what was on the screen before it */
   let scanId: string | null = null, parked: typeof scan | null = null, showing = false;
@@ -132,9 +133,30 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
       const source = sourceOf(scan.photo), k = source.w / scan.photo.w;
       const area = scan.area?.map((v) => Math.round(v * k)) as ScanBox | undefined;
       if (area) { area[2] = Math.min(area[2], source.w - area[0]); area[3] = Math.min(area[3], source.h - area[1]); }
-      return void scanAwait(scanTracer.trace(scan.as !== "repeat" && area ? cropPhoto(source, area) : source, scanSettings()));
+      const shot = scan.as !== "repeat" && area ? cropPhoto(source, area) : source;
+      return void (scan.as === "part" && !scan.sheet ? traceDeeply(shot) : scanAwait(scanTracer.trace(shot, scanSettings())));
     }
     Object.assign(scan, { busy: false, note: scan.photo ? scanHelp() : scan.note });
+    refresh();
+  }
+  // A part lying on something is traced at once from the picture alone, then the depth model is asked which side of the outline is part and
+  // which shadow (`dec_scan_depth_shadow`). A scan kept with that reading in it is read so from the start, to stand as it was left.
+  async function traceDeeply(shot: { data: Uint8ClampedArray; w: number; h: number }): Promise<void> {
+    const of = picture, mine = () => showing && of === picture && scan.as === "part" && !scan.sheet;
+    if (scan.deep) {
+      Object.assign(scan, { busy: true, note: "Tracing the photo…" });
+      scanPanel.show(scanShown());
+      const depth = await host.depth(shot);
+      if (mine()) await scanAwait(scanTracer.trace(depth ? { ...shot, depth } : shot, scanSettings()));
+      return;
+    }
+    await scanAwait(scanTracer.trace(shot, scanSettings()));
+    if (!mine()) return;
+    const depth = await host.depth(shot);
+    if (!depth || !mine()) return;
+    const result = await scanTracer.deepen(depth, scanSettings());
+    if (!result || !mine() || !("pieces" in result) || ("unchanged" in result && result.unchanged)) return;
+    Object.assign(scan, { busy: false, result, deep: true, note: scanHelp() });
     refresh();
   }
   // The sketch is made for real as soon as there is a trace and stands open over its picture, which is laid on the sketch's plane and bent
@@ -201,7 +223,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
   function frame(): void {
     if (standing) host.lookAt(standing.lo, standing.hi, scanPanel.covers());
   }
-  const keyNow = (): string => JSON.stringify([picture, scanSettings(), scan.area, lengthNow()]);
+  const keyNow = (): string => JSON.stringify([picture, scanSettings(), scan.area, lengthNow(), scan.deep]);
   /** The trace made into the sketch, or made anew; one edited by hand only when the person says so (`force`). */
   function draw(force = false): void {
     const result = traced();
@@ -300,7 +322,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     from = null; eyeBack = null;
     picture++; // (an answer still on its way is for no one)
     // what was scanned is done with: its sketch holds the picture now, so the next scan starts empty
-    Object.assign(scan, { photo: null, result: null, removed: [], ownLength: false, area: null, erased: [], width: "", note: null, busy: false, patterns: null });
+    Object.assign(scan, { photo: null, result: null, removed: [], ownLength: false, deep: false, area: null, erased: [], width: "", note: null, busy: false, patterns: null });
     if (parked) { Object.assign(scan, parked, { busy: false }); parked = null; }
   }
   /** the sketch the window was opened from, to be made anew */
@@ -314,8 +336,8 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     live = sketch; mark = null; built = ""; base = null;
     typed = lengthTypedText(saved.width);
     scanId = saved.id;
-    const { as, level, tilt = true, sheet = null, detail, dark, area, erased, removed, patterns } = saved;
-    Object.assign(scan, { photo, result: null, as, level, tilt, sheet, ownLength: true, detail, dark, area, erased, removed, patterns, width: lengthTypedText(saved.width), note: null, busy: false });
+    const { as, level, tilt = true, sheet = null, deep = false, detail, dark, area, erased, removed, patterns } = saved;
+    Object.assign(scan, { photo, result: null, as, level, tilt, sheet, deep, ownLength: true, detail, dark, area, erased, removed, patterns, width: lengthTypedText(saved.width), note: null, busy: false });
     scanOpen();
     scanTrace();
   }
@@ -332,7 +354,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     if (!showing) return;
     if (!photo) { scan.note = "This picture cannot be read."; return scanPanel.show(scanShown()); }
     picture++;
-    Object.assign(scan, { photo, result: null, tilt: true, ownLength: false, erased: [], removed: [], area: null, patterns: null });
+    Object.assign(scan, { photo, result: null, tilt: true, ownLength: false, deep: false, erased: [], removed: [], area: null, patterns: null });
     scanTrace();
   }
   /** A dial or the eraser moved: choose again (the drawing shown stays until the new one is ready). */
@@ -363,7 +385,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     const s = host.session(), part = live && Object.values(sceneOf(s).parts).find((p) => p.kind === "corner" && p.sketch === live);
     if (live && part && scan.photo) {
       const id = scanId ?? newScanId(), { as, level, tilt, sheet, detail, dark, area, erased, removed, patterns } = scan, shot = scan.photo.picture;
-      const saved: Saved = { v: 1, id, photo: (as === "part" ? sourceOf(scan.photo).picture : shot).toDataURL("image/jpeg", 0.92), as, level, tilt, sheet, detail, dark, area, erased, removed, patterns, width: lengthNow() };
+      const saved: Saved = { v: 1, id, photo: (as === "part" ? sourceOf(scan.photo).picture : shot).toDataURL("image/jpeg", 0.92), as, level, tilt, sheet, detail, dark, area, erased, removed, patterns, width: lengthNow(), ...(as === "part" && scan.deep ? { deep: true } : {}) };
       const text = packScan(saved);
       scan.width = width;
       host.sketch(null);

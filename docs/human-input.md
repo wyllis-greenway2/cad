@@ -18336,3 +18336,8 @@ After trying the video scan's camera screens on the phone.
 To the question whether the app should set the line-up lines itself by matching level edges.
 
 > Auto line-up
+
+## in_4213 — 2027-01-01 — approval
+To the question whether to try the depth model as a shadow check in the scanner.
+
+> Try the depth model

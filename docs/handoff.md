@@ -13903,3 +13903,7 @@ set the lines automatically; not built. Not known whether the human used the lin
 `in_4212`: built automatic line-up (`scanviews/compiler/autolines.ts`, called from `start.ts`). Typecheck and file checks only; the TypeScript
 itself has not been run. The numbers in `dec_scan_views` are the Python prototype's. It is a modest fix. `check_layers.py` reports
 `shared/memory.ts` using `navigator` (not from this work).
+
+## Handoff 3714 — 2027-01-01
+
+`in_4213`: Scan to Sketch now asks the depth model which side of an outline is shadow, after the first trace (`dec_scan_depth_shadow`, provisional). Typecheck and a scratch score on drawn pictures; not seen in a browser.

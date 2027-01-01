@@ -679,8 +679,8 @@ function snap(shapes, tol, allow, released = new Set()) {
 const reach = (level, tol) => tol * (level <= 1 ? level : level <= 2 ? 1 + 2 * (level - 1) : 3 + 5 * (level - 2));
 
 /** The whole run: photo pixels in, measured shapes and millimetre pieces out, with the way back so they can be drawn on the photo. */
-function run({ data, w, h, click = null, widthMm, thrFactor = 1, tolPx = 2, tilt = true }) {
-  const found = findLoops(data, w, h, { click, factor: thrFactor });
+function run({ data, w, h, click = null, widthMm, thrFactor = 1, tolPx = 2, tilt = true, depth = null }) {
+  const found = findLoops(data, w, h, { click, factor: thrFactor, depth });
   if (!found) return null;
   const view = tilt ? findTilt(found) : null;
   const loops = view ? found.map((l) => l.map(view.to)) : found;
@@ -699,7 +699,7 @@ function run({ data, w, h, click = null, widthMm, thrFactor = 1, tolPx = 2, tilt
     return view ? view.from(at) : at;
   };
   withDoubt(shapes, found, toPhoto, k0 * k);
-  return { shapes, pieces: build(shapes, [], tol * k), loops: found, toPhoto, tilted: !!view, faint: found.ragged > 0.18, tol: tol * k };
+  return { shapes, pieces: build(shapes, [], tol * k), loops: found, toPhoto, tilted: !!view, deeper: found.deeper, faint: found.ragged > 0.18, tol: tol * k };
 }
 
 export { run, build, snap, reach, sample, deviation };

@@ -1020,6 +1020,7 @@ const motionBar = createMotionBar(document.body, (i) => dispatch(i));
 const backButton = createBackTo3dButton(document.getElementById("bottombar")!, () => drawingLeave());
 const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (id) => dispatch({ type: "runAction", id }));
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
+const viewsDepth = createDepthFrame(); // (Scan to Impression's depth model, lent to the other scans)
 // The 2D scan system, all of it in `scan2d/` (its README says how to take it out)
 const scan2d = createScan2d({
   session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
@@ -1053,6 +1054,11 @@ const scan2d = createScan2d({
     dirty = true;
   },
   inView: (el) => el instanceof HTMLCanvasElement && host.contains(el),
+  // (Scan to Impression's depth model, to tell a part from its shadow, `dec_scan_depth_shadow`)
+  depth: async (picture) => {
+    const read = await viewsDepth.read(inputOf(picture, [0, 0, picture.w, picture.h], 518));
+    return read && resized(read, picture.w, picture.h).data;
+  },
 });
 // The icon of a scan's part, selected or pointed at. It stays a while after the pointer leaves, or it could not be reached.
 const SCAN_ICON_STAYS = 2500;
@@ -1091,7 +1097,7 @@ const scan3d = createScan3d({
   lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "front"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
 });
 // Views to 3D model, straight-on pictures into a solid, all of it in `scanviews/` (`dec_scan_views`)
-const viewsDepth = createDepthFrame(); // (Scan to Impression's depth model, lent to it)
+
 const scanViews = createScanViews({
   session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
   show: (part) => { view.setTrial(part); if (part) view.trialLook(1, part.picture ? 0 : settings.view.allGloss ?? 0.5); dirty = true; }, // (a picture standing to be set up is matte, or the light washes it out)

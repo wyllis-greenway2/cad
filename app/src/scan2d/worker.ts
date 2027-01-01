@@ -17,7 +17,7 @@ export type ScanSettings = { as: "part"; level: number; tilt: boolean; /** a she
 export interface PatternSettings { on: boolean[] | null; perfect: number; strict: number }
 /** Borne out over this much of the picture: ticked from the start. */
 const TICKED = 0.55;
-export interface ScanAsk { id: number; settings: ScanSettings; /** a new picture; without one, the last is used */ photo?: { data: Uint8ClampedArray; w: number; h: number } }
+export interface ScanAsk { id: number; settings: ScanSettings; /** a new picture; without one, the last is used */ photo?: { data: Uint8ClampedArray; w: number; h: number; depth?: Float32Array }; /** the depth reading of the last picture: trace it again with it */ depth?: Float32Array }
 export interface ScanAnswer { id: number; result: ScanResult | (LineResult & { patterns?: PatternSeen[] }) | RepeatResult | null }
 
 let kept: ScanAsk["photo"];
@@ -28,10 +28,16 @@ let found: { box: string; copies: CopyBox[] } | undefined; // (the search is don
 let looked: Partial<Record<LineSource, Looked>> = {};
 let perfected: { key: string; traced: LinesTraced } | undefined;
 self.addEventListener("message", (e: MessageEvent<ScanAsk>) => {
-  const { id, settings, photo } = e.data;
+  const { id, settings, photo, depth } = e.data;
   if (photo) { kept = photo; part = undefined; lines = {}; found = undefined; looked = {}; perfected = undefined; }
   let result: ScanAnswer["result"] = null;
   try {
+    if (depth && kept && settings.as === "part" && !settings.sheet) {
+      kept = { ...kept, depth };
+      const again = tracePhoto(kept, settings.tilt);
+      if (again && again !== "nosheet" && again.deeper) { part = again; partAs = `${settings.tilt} ${settings.sheet}`; }
+      else if (part && part !== "nosheet") return void self.postMessage({ id, result: { ...cleanUp(part, settings.level), unchanged: true } } satisfies ScanAnswer);
+    }
     if (kept && settings.as === "part") {
       const as = `${settings.tilt} ${settings.sheet}`;
       if (as !== partAs) { part = undefined; partAs = as; }

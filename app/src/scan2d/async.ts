@@ -22,7 +22,8 @@ export function createScanTracer() {
     return new Promise((resolve) => { waiting = resolve; worker!.postMessage({ ...q, id: ++id } satisfies ScanAsk); });
   };
   return {
-    trace: (photo: { data: Uint8ClampedArray; w: number; h: number }, settings: ScanSettings) => ask({ settings, photo: { data: photo.data, w: photo.w, h: photo.h } }),
+    trace: (photo: { data: Uint8ClampedArray; w: number; h: number; depth?: Float32Array }, settings: ScanSettings) => ask({ settings, photo: { data: photo.data, w: photo.w, h: photo.h, ...(photo.depth ? { depth: photo.depth } : {}) } }),
+    deepen: (depth: Float32Array, settings: ScanSettings) => ask({ settings, depth }),
     again: (settings: ScanSettings) => ask({ settings }),
   };
 }
