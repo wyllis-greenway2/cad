@@ -1,8 +1,8 @@
 // The Mesh to CAD test bed's scoreboard (prototype: never imported by app code).
-//   node prototypes/mesh-cad/bench.ts [nameFilter] [--noise=exact,fine,scan] [--json=out.json] [--self] [--check]
+//   node prototypes/mesh-cad/bench.ts [nameFilter] [--noise=exact,fine,scan] [--json=out.json] [--self] [--check] [--plans]
 // For each part of the corpus and each kind of noise it asks app/src/meshcad/compiler/convert.ts for a plan, makes the best plan's recipe triangles again and measures how far they stand from the
 // TRUE surface. --self: no converter; the truth's own recipe is scored in its place (what a perfect converter would reach), beside the raw mesh. --check: the test bed's own checks (closed meshes,
-// volumes against formulas, what the scan re-mesher does to a block, timings).
+// volumes against formulas, what the scan re-mesher does to a block, timings). --plans: under each row every plan of the answer (level, kind, its fit to the GIVEN mesh, snaps on, notes).
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import type { Mesh, Recipe, Knobs, Answer, Loop } from "../../app/src/meshcad/compiler/types.ts";
@@ -100,7 +100,7 @@ function check(): void {
 }
 
 // ---------- the scoreboard ----------
-interface Row { part: string; family: string; noise: string; triangles: number; levelExpected: number; levelGot: number | null; kind: string; inputMean: number; mean: number; p95: number; worst: number; gain: number; seconds: number; error?: string }
+interface Row { part: string; family: string; noise: string; triangles: number; levelExpected: number; levelGot: number | null; kind: string; inputMean: number; mean: number; p95: number; worst: number; gain: number; seconds: number; /** what was made perfect in the first plan: snaps that are on */ snaps: number; /** every plan of the answer, in its order */ plans: string[]; error?: string }
 
 async function main(): Promise<void> {
   if (flag("check") !== null) { check(); return; }
@@ -113,13 +113,13 @@ async function main(): Promise<void> {
     }
   }
   const rows: Row[] = [];
-  console.log(`${pad("part", 20)}${pad("family", 8)}${pad("noise", 6)}${padl("tri", 7)}  ${pad("level", 6)}${pad("kind", 9)}${padl("input", 8)}${padl("mean", 8)}${padl("p95", 8)}${padl("worst", 8)}${padl("gain", 8)}${padl("s", 7)}`);
+  console.log(`${pad("part", 20)}${pad("family", 8)}${pad("noise", 6)}${padl("tri", 7)}  ${pad("level", 6)}${pad("kind", 9)}${padl("input", 8)}${padl("mean", 8)}${padl("p95", 8)}${padl("worst", 8)}${padl("gain", 8)}${padl("s", 7)}${padl("snaps", 7)}`);
   console.log(`${pad("", 41)}  ${pad("want/got", 15)}${padl("mean", 8)}${pad("   (the result to the true surface)", 24)}`);
   for (const part of CORPUS) {
     if (filter && !part.name.includes(filter) && part.family !== filter) continue;
     let truth: Prepared | null = null;
     for (const kind of kinds) {
-      const row: Row = { part: part.name, family: part.family, noise: kind, triangles: 0, levelExpected: part.levelExpected, levelGot: null, kind: "-", inputMean: NaN, mean: NaN, p95: NaN, worst: NaN, gain: NaN, seconds: NaN };
+      const row: Row = { part: part.name, family: part.family, noise: kind, triangles: 0, levelExpected: part.levelExpected, levelGot: null, kind: "-", inputMean: NaN, mean: NaN, p95: NaN, worst: NaN, gain: NaN, seconds: NaN, snaps: 0, plans: [] };
       try {
         truth ??= prepared(part.fine());
         const mesh = input(part, kind), given = prepared(mesh);
@@ -127,14 +127,19 @@ async function main(): Promise<void> {
         row.inputMean = fitOf(given, truth, 0.1).mean;
         const t0 = clock();
         let recipe: Recipe | null, level: number;
-        if (convert) { const plan = convert(mesh, { ...DEFAULT_KNOBS, off: [] }).plans[0]; recipe = plan?.recipe ?? null; level = plan?.level ?? 4; } else { recipe = part.truth; level = part.levelExpected; }
+        if (convert) {
+          const answer = convert(mesh, { ...DEFAULT_KNOBS, off: [] }), plan = answer.plans[0];
+          recipe = plan?.recipe ?? null; level = plan?.level ?? 4; row.snaps = plan ? plan.snaps.filter((s) => s.on).length : 0;
+          row.plans = answer.plans.map((p) => `${p.level} ${pad(p.recipe ? p.recipe.kind : "mesh", 8)} to the given mesh: mean ${f(p.fit.mean)} p95 ${f(p.fit.p95)} worst ${f(p.fit.worst)} share ${f(p.fit.share, 2)}  snaps ${p.snaps.filter((s) => s.on).length} on ${p.snaps.filter((s) => !s.on).length} off  ${p.notes.join(" ")}`);
+        } else { recipe = part.truth; level = part.levelExpected; }
         row.seconds = clock() - t0;
         row.levelGot = level; row.kind = recipe ? recipe.kind : "mesh";
         const fit = fitOf(recipe ? prepared(tessellate(recipe)) : given, truth, 0.1); // (level 4: the mesh stays as it came)
-        row.mean = fit.mean; row.p95 = fit.p95; row.worst = fit.worst; row.gain = row.inputMean / Math.max(fit.mean, 1e-9);
+        row.mean = fit.mean; row.p95 = fit.p95; row.worst = fit.worst; row.gain = row.inputMean < 5e-7 && fit.mean < 5e-7 ? 1 : row.inputMean / Math.max(fit.mean, 1e-9); // (both on the true surface: as good as given)
       } catch (e) { row.error = (e as Error).message.split("\n")[0]; }
       rows.push(row);
-      console.log(`${pad(row.part, 20)}${pad(row.family, 8)}${pad(row.noise, 6)}${padl(row.triangles, 7)}  ${pad(`${row.levelExpected}/${row.levelGot ?? "-"}`, 6)}${pad(row.kind, 9)}${padl(f(row.inputMean), 8)}${padl(f(row.mean), 8)}${padl(f(row.p95), 8)}${padl(f(row.worst), 8)}${padl(row.gain > 999 ? ">999" : f(row.gain, 1), 8)}${padl(f(row.seconds, 2), 7)}${row.error ? `  ERROR ${row.error}` : ""}`);
+      console.log(`${pad(row.part, 20)}${pad(row.family, 8)}${pad(row.noise, 6)}${padl(row.triangles, 7)}  ${pad(`${row.levelExpected}/${row.levelGot ?? "-"}`, 6)}${pad(row.kind, 9)}${padl(f(row.inputMean), 8)}${padl(f(row.mean), 8)}${padl(f(row.p95), 8)}${padl(f(row.worst), 8)}${padl(row.gain > 999 ? ">999" : f(row.gain, 1), 8)}${padl(f(row.seconds, 2), 7)}${padl(row.snaps, 7)}${row.error ? `  ERROR ${row.error}` : ""}`);
+      if (flag("plans") !== null) for (const p of row.plans) console.log(`${pad("", 12)}${p}`);
     }
   }
   console.log(`\n${self ? "SELF RUN: the result column is the truth's own recipe (or the raw mesh where the truth is a formula), not a conversion." : "by family"}`);
@@ -144,6 +149,16 @@ async function main(): Promise<void> {
     if (!all.length) continue;
     const avg = (get: (r: Row) => number): number => set.reduce((s, r) => s + get(r), 0) / Math.max(1, set.length), gains = set.map((r) => r.gain).sort((a, b) => a - b);
     console.log(`${pad(family, 8)}${pad(kind, 6)}${padl(all.length, 6)}${padl(all.length - set.length, 7)}${padl(set.filter((r) => r.levelGot === r.levelExpected).length, 9)}${padl(f(avg((r) => r.inputMean)), 8)}${padl(f(avg((r) => r.mean)), 8)}${padl(f(Math.max(0, ...set.map((r) => r.worst))), 8)}${padl(set.length ? (gains[gains.length >> 1]! > 999 ? ">999" : f(gains[gains.length >> 1]!, 1)) : "-", 8)}${padl(f(set.reduce((s, r) => s + r.seconds, 0), 1), 7)}`);
+  }
+  if (!self) {
+    console.log("\nkinds chosen (the first plan), by family");
+    for (const family of ["revolve", "prism", "loft", "mixed", "free"]) for (const kind of kinds) {
+      const set = rows.filter((r) => r.family === family && r.noise === kind);
+      if (!set.length) continue;
+      const n = new Map<string, number>();
+      for (const r of set) { const key = r.error ? "error" : r.kind; n.set(key, (n.get(key) ?? 0) + 1); }
+      console.log(`${pad(family, 8)}${pad(kind, 6)} ${["revolve", "prism", "surfaces", "loft", "mesh", "error"].filter((x) => n.has(x)).map((x) => `${x} ${n.get(x)}`).join(", ")}`);
+    }
   }
   if (json) { mkdirSync(dirname(json), { recursive: true }); writeFileSync(json, JSON.stringify({ self, rows }, null, 1)); console.log(`\nwritten: ${json}`); }
 }

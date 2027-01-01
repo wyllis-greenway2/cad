@@ -146,6 +146,8 @@ import { reliefOf as impressionRelief } from "./scan3d/compiler/relief.ts";
 import { NO_FILTERS } from "./scan3d/compiler/filters.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { doctorData, REPAIR_ID, repairTarget } from "./interaction/doctormesh.ts";
+import { MESHCAD_ID, meshCadTarget } from "./interaction/meshcadtarget.ts";
+import { createMeshCad } from "./meshcad/start.ts";
 import { deflateSync, inflateSync } from "fflate";
 import { setZip } from "./shared/zip.ts";
 import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
@@ -633,6 +635,7 @@ function menuPick(id: string): void {
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
   if (scanVideo.active && !["fullscreen", "settingspage", "settings", "scan", "scan:fresh"].includes(id)) scanVideo.close(); // (the same for the video scan)
+  if (meshCad.active && !["fullscreen", "settingspage", "settings"].includes(id)) meshCad.close(); // (and for Make CAD, `meshcad/`)
   if (scan2d.active && !["fullscreen", "settingspage", "settings", "scan", "scan:part"].includes(id)) scan2d.close();
   if (scan3d.active && !["fullscreen", "settingspage", "settings", "scan", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
   if (scanViews.active && !["fullscreen", "settingspage", "settings", "scan", "scan:views"].includes(id)) scanViews.close();
@@ -702,7 +705,14 @@ function ringPick(id: string): void {
     const q = repairTarget(scene(state.session), selection(state.session));
     closeMenus();
     if (!q.ok) return say(q.why);
-    dropInsert("another tool was opened"); void doctor.show(q.stepId); return;
+    dropInsert("another tool was opened"); meshCad.close(); void doctor.show(q.stepId); return;
+  }
+  if (id === MESHCAD_ID) { // (Shape, Make CAD: the mesh of the part selected built again as CAD, `dec_mesh_to_cad`)
+    if (state.exploded !== null) return say(EXPLODED_SAYS);
+    const q = meshCadTarget(scene(state.session), selection(state.session));
+    closeMenus();
+    if (!q.ok) return say(q.why);
+    dropInsert("another tool was opened"); doctor.close(); meshCad.open(q.stepId); return;
   }
   if (id === CARVE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); void carveFlow(); return; }
   if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
@@ -1101,6 +1111,20 @@ const scanVideo = createScanVideo({
   show: (part) => { view.setTrial(part); dirty = true; },
   lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(state.cam, at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
   say: (message) => say(message),
+  fault: (message) => { lastErrors.push(clean(message, 160)); if (lastErrors.length > 10) lastErrors.shift(); },
+});
+// Make CAD: a mesh built again as CAD, all of it in `meshcad/` (`dec_mesh_to_cad`)
+const meshCad = createMeshCad({
+  session: () => state.session,
+  show: (part) => { view.setTrial(part); dirty = true; },
+  run: (command) => { // (one command of the history; the import made exact faces changes a step that is there, as the file doctor's Apply does: a later step it would break refuses it)
+    const next = run(state.session, command, command.type === "setStepParams" ? { watchAll: true } : {});
+    const refused = next.history.cursor === state.session.history.cursor;
+    state = { ...state, session: next }; dirty = true;
+    return refused ? next.message ?? "" : null;
+  },
+  say: (message) => say(message),
+  redraw: () => { dirty = true; },
   fault: (message) => { lastErrors.push(clean(message, 160)); if (lastErrors.length > 10) lastErrors.shift(); },
 });
 const cutMark = createCutMark(document.body);
@@ -4059,6 +4083,10 @@ function dispatch(i: Intent, again = false) {
     if (i.type === "fit" || i.type === "fitAll") return scanVideo.frame();
     if (!looking(i)) return;
   }
+  if (meshCad.active) { // (Make CAD's window is up: looking goes on, nothing of the model is picked or changed under it, `dec_mesh_to_cad`)
+    if (i.type === "escape" && !menu.open && !ring.open) return meshCad.escape();
+    if ((i.type === "menu" && !i.button) || !looking(i)) return;
+  }
   if (doctor.open) { // (the preview of the file doctor: a click keeps a surface as it was, Esc puts it away, nothing under it is lit, `dec_mesh_restore`)
     if (i.type === "click") return void doctor.tap(i.x, i.y);
     if (i.type === "escape") return doctor.close();
@@ -4486,7 +4514,8 @@ function drawFrame(now: number) {
     const buildsBefore = buildStats.runs;
     view.setScene(m.scene, m.mesh);
     view.setTool(m.pending);
-    const looked = doctor.frame();
+    if (doctor.open && meshCad.active) meshCad.close(); // (the file doctor opened from its own row or notice: one preview at a time)
+    const looked = { hide: doctor.frame().hide ?? meshCad.frame().hide }; // (the import whose bodies are out of view for a preview: the file doctor's, or Make CAD's)
     view.setHiddenBodies(looked.hide ? [...(m.hiddenBodies ?? []), ...(hiddenItemsOf(m.scene, state.session.outcome, bodiesOfStep(m.scene, looked.hide)) ?? [])] : m.hiddenBodies);
     view.setBodyColors(m.bodyColors);
     view.setThin(m.thin);

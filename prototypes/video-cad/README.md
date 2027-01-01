@@ -123,3 +123,107 @@ Its inner corners, holes and hollows are not in the mesh at all, so no fitting c
 
 Not known: how close these rendered videos are to real ones in what matters (real cutouts are worse; the real
 mug agreed on the handle ghost and the filled inside). One run per part, one lens, one lighting.
+
+## The direct path: a recipe straight from the outlines (`direct.py`)
+
+Meant to learn: can a CAD recipe be read from the video's cutouts and cameras without going through the scanner's
+mesh, how close it gets, and which part of the remaining error belongs to the cutouts, to the cameras, and to what
+outlines cannot show.
+
+Run (after `rig.py`; numpy, scipy, cv2 only):
+
+    python3 prototypes/video-cad/direct.py OUT [NAME...]     # RUNS=pipe,fixed,true (default) JOBS=3 LOUD=1 BUDGET=90
+    TABLE=1 RUNS=pipe,fixed,true python3 prototypes/video-cad/direct.py OUT   # only print the kept table
+    python3 prototypes/video-cad/bias.py OUT [NAME...]       # cutouts and cameras against the truth
+    python3 prototypes/video-cad/pagescale.py OUT [NAME...]  # the scale read from the sheet's edges, no truth
+
+Runs: `pipe` the scanner's cutouts and cameras as they are; `fixed` the same with two corrections (page scale from
+`pagescale.py`, cutouts taken in by 0.4 pixels); `true` true outlines and true cameras (the ceiling); `poses` true
+outlines with the scanner's cameras; `masks` the scanner's cutouts with true cameras. Written per part:
+`direct.json` + `direct.stl` (pipe), `direct_true.*`, `direct_<run>.*`, `direct.log`; all scores in
+`OUT/direct_scores.json`. `direct.json` holds `family` (`revolve`, `prism` or `free`), `recipe` in the shape of
+`app/src/meshcad/compiler/types.ts` in the frame of `model.stl` (null when free), `guessed` (heights where a flat
+face was put because no outline shows the place), `notes`, `fits`, `corrections`, `score`. When the answer is free
+the nearest reading is kept apart (`nearest_family`, `nearest_recipe`, `*_nearest.stl`).
+
+Files: `lib.py` (views, signed distance pictures, hull, recipe to mesh, scoring), `gn.py` (least squares of a
+model's outline on the seen outlines, and the two-way outline misfit), `revolve.py` (turned family), `prism.py`
+(pulled family), `direct.py`, `bias.py`, `pagescale.py`.
+
+How: 90 cutouts (three rounds of 30) become signed distance pictures. A hull with no vote gives the box, the axis
+and the level cuts. Turned: at each height the largest ring that stays inside every outline, per round; where the
+three rounds disagree the place is not seen (under a shoulder, over a flat top) and a flat face is put there if an
+exact forward model of that face gives the readings; then lines and arcs, then least squares on shared radii and
+heights. Pulled: level cuts that stay the same become slabs (or a base and a top), outlines become lines, arcs and
+rings, then least squares on shared coordinates and one turn angle; plainer readings (arc to line, two slabs to
+one) are taken when they fit as well. The family whose outline lies on the seen outlines both ways is taken;
+otherwise free.
+
+### Measured (12 parts, one rendered video each)
+
+mm: model to truth mean/p95, truth to model mean/p95, size error x y z, volume ratio. A family in brackets: the
+answer was free, the numbers are the nearest reading's.
+
+| part | scanner `model.stl` | direct, scanner's cutouts and cameras | the same, corrected (`fixed`) | true outlines and cameras (ceiling) |
+|---|---|---|---|---|
+| block | 1.66/3.57 1.67/3.55, +7.5 +9.0 +1.8, 1.14 | prism 0.63/1.44 0.61/1.44, +1.5 +2.4 +0.3, 1.06 | prism 0.45/0.81 0.46/0.82, +0.0 +1.1 -0.4, 1.00 | prism 0.23/0.36 0.23/0.36, -0.3 -0.3 -0.3, 0.98 |
+| shaft | 1.11/2.72 1.29/3.75, +2.5 +1.6 +1.0, 1.15 | revolve 0.54/1.32 0.51/1.29, +1.3 +1.3 -0.1, 1.07 | revolve 0.46/0.81 0.47/0.81, +0.1 +0.1 -1.4, 0.99 | revolve 0.14/0.32 0.14/0.33, -0.1 -0.1 -0.1, 0.99 |
+| bracket | 4.70/15.67 3.99/11.43, +5.0 +8.9 +0.5, 1.87 | prism 0.59/1.55 0.56/1.53, +1.6 +2.8 -0.0, 1.09 | prism 0.38/1.01 0.39/1.01, -0.2 +1.1 -1.0, 1.00 | prism 0.22/0.38 0.22/0.37, -0.3 -0.4 -0.3, 0.97 |
+| bottle | 1.15/2.11 1.53/4.97, +3.0 +1.9 -5.9, 1.09 | revolve 0.83/1.79 1.11/4.05, +1.5 +1.5 -3.0, 1.08 | revolve 0.54/0.90 0.94/4.32, -0.1 -0.1 -3.9, 1.01 | revolve 0.20/0.33 0.37/3.02, 0.0 0.0 0.0, 1.03 |
+| nut | 1.85/8.44 1.92/7.91, +0.9 +4.0 +0.2, 1.39 | prism 0.99/4.65 1.74/9.64, +1.2 +2.2 +0.1, 1.41 | prism 0.92/4.79 1.63/9.39, -0.3 +0.8 -0.5, 1.31 | prism 0.19/0.31 0.19/0.31, -0.2 -0.3 -0.3, 0.97 |
+| mug | 2.54/10.81 3.44/8.73, +2.8 +2.8 +1.9, 3.63 | prism 2.29/11.34 2.89/7.00, +0.9 +1.5 +0.3, 3.57 | prism 2.06/11.17 2.47/7.00, -1.8 +0.2 -1.0, 3.37 | (revolve) 1.62/11.99 2.97/7.02, -29.2 +0.3 -0.1, 3.29 |
+| knob | 1.80/5.75 2.20/6.03, -2.8 -2.7 -0.3, 1.13 | revolve 0.92/2.59 1.13/3.44, -1.4 -1.4 +0.5, 1.06 | revolve 0.67/2.45 1.05/4.33, -2.8 -2.8 -0.4, 0.93 | revolve 0.46/2.47 0.41/2.03, -0.1 -0.1 -0.1, 0.95 |
+| bowl | 4.30/18.01 2.82/6.70, +0.9 +0.3 +1.0, 2.66 | revolve 3.71/21.55 2.20/5.07, +1.2 +1.2 +0.2, 4.02 | revolve 3.67/21.52 1.90/5.00, -0.3 -0.3 -0.8, 3.75 | revolve 3.53/21.84 1.82/5.00, -0.1 -0.1 -0.2, 3.85 |
+| plate | 2.47/5.40 2.99/9.98, -10.5 +1.8 +6.9, 1.41 | (prism) 0.66/2.76 1.04/6.24, -7.4 +0.6 +0.5, 1.06 | (prism) 0.63/3.22 1.05/6.66, -8.6 -0.6 +0.2, 1.01 | prism 0.21/0.33 0.21/0.33, -0.4 -0.4 -0.3, 0.95 |
+| tee | 4.98/15.26 5.11/15.31, +0.4 +2.3 -0.0, 2.32 | prism 0.52/1.56 0.50/1.56, +1.1 +1.7 -0.4, 1.08 | prism 0.53/1.17 0.55/1.18, -0.4 +0.4 -1.1, 0.98 | prism 0.24/0.40 0.24/0.40, -0.3 -0.3 -0.3, 0.95 |
+| pebble | 1.40/4.53 1.45/5.16, +1.8 +1.0 -7.1, 1.01 | (prism) 2.12/6.00 1.73/5.18, +0.9 +0.2 -7.9, 1.02 | prism 1.90/5.19 1.64/5.25, -0.2 -0.0 -8.3, 0.93 (wrong: should be free) | (prism) 3.31/10.11 3.35/11.08 |
+| figure | 1.04/2.31 1.12/2.79, +0.8 +0.5 -4.0, 1.14 | (prism) 2.57/8.13 3.91/13.59 | (prism) 2.44/8.28 3.99/14.12 | (prism) 2.19/7.30 4.10/14.45 |
+
+The error split (model to truth mean, mm; shape alone = mean both ways after a best rigid move):
+
+| part | true outlines, scanner's cameras | scanner's cutouts, true cameras | shape alone: pipe / fixed / true |
+|---|---|---|---|
+| block | 0.39 | 0.31 | 0.58 / 0.27 / 0.22 |
+| shaft | 0.47 | 0.36 | 0.46 / 0.17 / 0.13 |
+| bracket | 0.55 | 0.32 | 0.46 / 0.25 / 0.21 |
+| tee | 0.46 | 0.61 | 0.47 / 0.38 / 0.22 |
+| nut | 0.39 (hole found) | 0.83 (hole lost) | 1.33 / 1.11 / 0.18 |
+| plate | 0.28 (prism, holes found) | free | 0.79 / 0.83 / 0.20 |
+| bottle | 0.65 | 0.42 | 0.95 / 0.47 / 0.29 |
+| knob | 0.68 | 0.69 | 0.90 / 0.73 / 0.44 |
+
+### Learned
+
+- On the turned and pulled parts the direct recipe is 2 to 9 times closer to the truth than the scanner's mesh
+  with the same cutouts and cameras (0.5 to 1.0 mm against 1.1 to 5.0 mm), and it is a recipe, not a mesh. With
+  true outlines and cameras it is 0.14 to 0.24 mm, which is the floor of the measure (0.12 to 0.15 mm, and the
+  truth mesh's rounded edges make flat faces read 0.15 mm small).
+- Systematic error 1, the cutouts (`bias.py`): above 6 mm they are 0.2 to 0.7 pixels bigger than the truth (middle
+  0.43 pixels, 0.33 mm; more from the high round than the low); bottle (-1.5) and plate (-1.1) are smaller. Below
+  6 mm they lose the foot: -0.3 to -3.4 pixels, -1.7 to -5.5 from the low round. Inner corners are filled with
+  blobs, holes through a part are not cut out, and the floor of a bowl seen from above is cut out falsely (so
+  `lib.load_views` fills every hole in a scanner cutout). The direct path ignores outlines below 5 mm for the
+  scanner's cutouts and takes the base from the page.
+- Systematic error 2, the cameras: 6.2 to 7.3 mm from the true place, 5.6 to 6.7 mm of it along the line of sight
+  (farther), focal 705 to 709 against 700. The effect is one scale: the scanner's world is 1.25 percent large
+  (1.5 in x, 1.1 in y, 1.35 in z), the same for every part, and the part sits (-0.6, +0.4) mm off. The cause
+  is the page quad of `prototypes/scan-fresh/fit/pages_fast.py` (`page_corners`), which lies inside the real sheet.
+  The scale CAN be read from the page with no truth (`pagescale.py`: the sheet's edges in the bare page video read
+  212.66 x 300.45 mm, scale 0.9875, the same to 0.0003 on all twelve). The offset cannot (the edges say
+  (-1.2, +0.8), the truth is (-0.6, +0.4)), so about 0.7 mm of placement stays, and it is most of what is left
+  after the corrections.
+- Systematic error 3, what outlines cannot show, and is not invented: hollows (bowl, mug, bottle mouth: drawn
+  solid, volume 3.3 to 4 times), anything flatter than the lowest camera's sight (23 degrees: the underside of
+  the knob's head, its stem), blind holes. Through holes are found from true outlines (nut r 13.18 for 13,
+  plate) and not from the scanner's cutouts. Where a flat face is put on an unseen place, `guessed` says where.
+- Family choice is sure on true outlines (mean misfit 0.21 to 0.26 mm for the right family, 0.4 and more
+  otherwise; mug, pebble, figure come out free). On the scanner's cutouts it is not: their local faults are as big
+  as real features. The rule there (middle distance 0.8 mm, far shares 0.14) is set on these twelve parts and errs
+  both ways: plate is called free though its reading is good (0.66 mm), mug is called a prism (body and handle
+  pulled, solid), pebble is called a prism in the `fixed` run.
+
+Weak spots: one rendered video per part; the 0.4 pixel correction is calibrated on this rig's truth; limits tuned
+on the same twelve parts they are reported on; no tilted axis (the turned model has the parameters, locked); a
+pulled part is only pulled along the page's up; a part that is not pulled costs the pulled family up to 90 s
+(`BUDGET`) before it gives up; times are 10 to 60 s per part and run on a loaded machine, up to 190 s for mug
+and pebble.
