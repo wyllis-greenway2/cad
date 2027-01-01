@@ -13827,5 +13827,7 @@ Catalog (`in_4194`), in `cad-catalog`: strip pieces are cut straight and square 
 
 ## Handoff 3697 — 2027-01-01
 
+`in_4195`: built video to CAD stage 1, `app/scancad/` (the prototype's program, without its truth-only paths; the plan's limits; `cad.json`), and check A, `prototypes/video-cad/check-cad.py`. **Never run.** Read through, parsed, and check_docs, check_i18n, check_words pass. Differences from the plan: recipe-to-mesh stays with the check; the turned reading leads within 0.05 mm, as measured; a scan from one of the scanner's newer fallbacks (missing files) gives no plan. numpy and OpenCV use from `app/` recorded in `docs/licenses.md`. Next: run check A, then stage 3 against fixtures.
+
 `in_4195`: built the outline method in `app/src/scanviews/compiler/solid.ts` (`byOutlines`, on when there is a top picture). Typecheck and the
 file checks only: no test run, nothing built or seen in the app with this code; the numbers are from the same settings in the offline trial.

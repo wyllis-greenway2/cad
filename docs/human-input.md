@@ -18244,6 +18244,10 @@ On straightening, lighting and cut shapes in the catalog's repeating strips, wit
 > Okay there are a few other things we care about too, so just like we want things to be perfected to ortho and repeating etc, we also need to worry about straitening or perfecting lines that we think may have been deformed from the paper surface curving, or the scanning process, or even just the artist drawing imperfect. The grotesque scroll work has a good example once again, the scroll work itself is organic and clearly looks nice, but the trimmed edges of it are clearly wobbling but are supposed to be straight. How can we tell when trim and edges is supposed to be straight and how can we fix things like that? the same might be true for curves, possible a circle that isn't a pure circle, or other curves etc. We might have a similar problem with lighting, where the pattern is clearly supposed to repeat forever, but there is a lighting gradient or blotch that once repeated adds a shadow repeat that isn't supposed to be there etc. What do you think we can do about these problems? Also I am not against joined profile cuts, but I think that patterns need to join with straight square cuts whenever possible because it is just much easier to work with images that have straight edges. I am not against join cuts if they are really needed but they would have to be clearly better.
 
 ## in_4195 — 2027-01-01 — directive
+Build stage 1 of video to CAD (`docs/video_to_cad_plan.md`): the program in `app/scancad/`.
+
+> Build stage 1
+
 To the proposed design: front and side required, a top picture switching on the outline method, the other three pictures for surface detail; asked whether to build it that way.
 
 > Build it
