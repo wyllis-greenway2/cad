@@ -13621,5 +13621,5 @@ Not done: the owner's live sketch in place over the picture (the next piece of w
 
 `in_4135`: no outside image-to-3D service for now. Read `app/` for what leaves the computer: no outside address is set (help and usage
 endpoints empty, fonts and depth model bundled). To settle before launch: a help request has the project and a picture ticked by default;
-Video to 3D model and the depth reading send to the server that serves the app; `tools/preview.sh` serves to the whole local network with no
-password; usage statistics are on by default. Asked the human whether to change the first and third.
+Video to 3D model and the depth reading send to the server that serves the app; with `LAN=1` only, `tools/preview.sh` serves to the local network with no
+password; usage statistics are on by default. Asked the human whether to untick the project by default.
