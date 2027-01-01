@@ -10,7 +10,7 @@ import { sketchCommand, importPlane } from "../../interaction/importfile.ts";
 import { run, scene as sceneOf, selection, type Session } from "../../interaction/session.ts";
 import type { Command } from "../../operation/commands.ts";
 import type { Relation } from "../../operation/scene.ts";
-import { drawnRef, formatId, type Ref } from "../../shared/ref.ts";
+import { drawnRef, formatId, worldRef, type Ref } from "../../shared/ref.ts";
 
 type V = [number, number];
 /** The dial's steps: 0 is as measured. */
@@ -84,7 +84,13 @@ function longest(points: V[]): number {
   return far;
 }
 
-/** The traced drawing as a sketch, its longest length `lengthMm`, with its middle at the plane's origin, on the plane or face selected (else XY).
+/** The plane a scan is drawn on: the plane or face selected, else ZX, where its picture stood (`dec_scan_world`). */
+function scanPlane(scene: ReturnType<typeof sceneOf>, picked: readonly Ref[]): Ref {
+  const chosen = importPlane(scene, picked);
+  return chosen === worldRef("XY") && picked[0] !== chosen ? worldRef("XZ") : chosen;
+}
+
+/** The traced drawing as a sketch, its longest length `lengthMm`, with its middle at the plane's origin, on the plane or face selected (else ZX).
  *  (Not its width: the trace is turned so that long sides lie level, so "across" is not what the person measured on a slanted part.) */
 export function makeScanSketch(s: Session, result: ScanResult, lengthMm: number): { session: Session; made: boolean } {
   const all = result.pieces.flatMap((p) => photoTrace.sample(p, 64)) as V[];
@@ -95,7 +101,7 @@ export function makeScanSketch(s: Session, result: ScanResult, lengthMm: number)
   const at = (p: V): V => [(p[0] - (low[0] + high[0]) / 2) * k, (p[1] - (low[1] + high[1]) / 2) * k];
   const pieces = result.pieces.map((p): ScanPiece => (p.k === "seg" ? { ...p, p: at(p.p), q: at(p.q) } : p.k === "circle" ? { ...p, c: at(p.c), r: p.r * k } : { ...p, c: at(p.c), r: p.r * k, p: at(p.p), q: at(p.q) }));
   const scene = sceneOf(s);
-  const command = sketchCommand(scene, pieces, importPlane(scene, selection(s)));
+  const command = sketchCommand(scene, pieces, scanPlane(scene, selection(s)));
   if (!command || command.type !== "batch") return { session: s, made: false };
   const added = command.commands.flatMap((c) => (c.type === "addPart" ? [c.part] : []));
   const drawn = added.filter((p) => p.kind === "line" || p.kind === "circle");
@@ -131,7 +137,7 @@ export function makeLineSketch(s: Session, result: LineResult, widthMm: number):
   for (const [x, y] of all) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
   const k = widthMm / (x1 - x0 || 1);
   const scene = sceneOf(s);
-  const draw = planeForDrawing(scene, importPlane(scene, selection(s)));
+  const draw = planeForDrawing(scene, scanPlane(scene, selection(s)));
   const withPlane = draw.command ? apply(scene, draw.command) : null;
   const sc = withPlane && withPlane.ok ? withPlane.value : scene;
   const pl = sc.parts[draw.plane] as Plane | undefined;

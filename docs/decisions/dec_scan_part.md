@@ -13,7 +13,7 @@ shown over the photo, one **Cleanup** dial sets how much is put right, and **Mak
 (`scan2d/interaction/scan.ts`, `scan2d/compiler/phototrace.mjs`). Everything after that is sketching.
 
 The AI's choices while building, **not asked** (to be said to the owner): the longest length of the part is typed (default 100 mm; its width until 2026-12-26, which was wrong on a part with slanted sides, since the trace is turned level); the dial starts
-at Tidy; the sketch goes on the selected plane or face, else XY; the photo is not kept in the project. Never tried on real parts with caliper sizes (`q_photo_to_cad`).
+at Tidy; the sketch goes on the selected plane or face, else XY (ZX since `dec_scan_world`); the photo is not kept in the project. Never tried on real parts with caliper sizes (`q_photo_to_cad`).
 
 **Tried 2026-12-25** (page run, the owner's gasket and crops of four Commons photos): flange and cork gasket good; a tab gasket and a
 square gasket fair; a thin glossy ring poor (glare); a pale-middled ring wrong (its grey taken for background). Also: the Cleanup step

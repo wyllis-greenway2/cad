@@ -17877,3 +17877,8 @@ To the offer to build the shared scanner flow the AI suggested, beginning with t
 To the question whether the new upload step may be checked in a headless browser:
 
 > Check upload step
+
+## in_4124 — 2027-01-01 — approval
+To the offer to build the next step of the shared scanner flow, pictures standing in the 3D world.
+
+> Build the next step

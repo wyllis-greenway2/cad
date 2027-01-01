@@ -633,6 +633,7 @@ function menuPick(id: string): void {
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
   if (scanVideo.active && !["fullscreen", "settingspage", "settings", "scan", "scan:fresh"].includes(id)) scanVideo.close(); // (the same for the video scan)
+  if (scan2d.active && !["fullscreen", "settingspage", "settings", "scan", "scan:part"].includes(id)) scan2d.close();
   if (scan3d.active && !["fullscreen", "settingspage", "settings", "scan", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
   if (scanViews.active && !["fullscreen", "settingspage", "settings", "scan", "scan:views"].includes(id)) scanViews.close();
   if (id === "fullscreen") { toggleFullscreen(); return; }
@@ -666,7 +667,7 @@ function menuPick(id: string): void {
   else dispatch({ type: "runAction", id });
 }
 const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runAction", id: `say:${why}` }), rowIcon, () => closeMenus());
-const scanStart = createScanStart(document.body, { pick: (id) => menuPick(id), again: (scan) => { if (state.exploded !== null) return say(EXPLODED_SAYS); scan3d.close(); scanViews.close(); dispatch({ type: "escape" }); void (scan.method === "sketch" ? scan2d : scan.method === "views" ? scanViews : scan3d).again(scan.scan); }, remove: (id) => void dropScan(id), blocked: (why) => dispatch({ type: "runAction", id: `say:${why}` }) });
+const scanStart = createScanStart(document.body, { pick: (id) => menuPick(id), again: (scan) => { if (state.exploded !== null) return say(EXPLODED_SAYS); scan2d.close(); scan3d.close(); scanViews.close(); dispatch({ type: "escape" }); void (scan.method === "sketch" ? scan2d : scan.method === "views" ? scanViews : scan3d).again(scan.scan); }, remove: (id) => void dropScan(id), blocked: (why) => dispatch({ type: "runAction", id: `say:${why}` }) });
 
 /** The ring's items as rows of the ⋯ list: each category's items under it, one group each. */
 
@@ -999,14 +1000,23 @@ const backButton = createBackTo3dButton(document.getElementById("bottombar")!, (
 const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (id) => dispatch({ type: "runAction", id }));
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
 // The 2D scan system, all of it in `scan2d/` (its README says how to take it out)
-const scan2d = createScan2d({ session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; } });
+const scan2d = createScan2d({
+  session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
+  show: (part) => { view.setTrial(part); if (part) view.trialLook(1, 0); dirty = true; }, // (matte, or the light washes the picture out)
+  lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "front"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
+  onWall: (x, y, at) => {
+    const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top), k = (at - o[1]) / d[1];
+    return Number.isFinite(k) && k > 0 ? [o[0] + k * d[0], o[2] + k * d[2]] : null;
+  },
+  inView: (el) => el instanceof HTMLCanvasElement && host.contains(el),
+});
 // The icon of a scan's part, selected or pointed at. It stays a while after the pointer leaves, or it could not be reached.
 const SCAN_ICON_STAYS = 2500;
 let scanPointed: { step: string; at: Vec3; until: number } | null = null, scanTimer = 0;
 function scanIconNow(): { step: string; at: Vec3; pointed: boolean } | null {
   const h = state.session.history;
   // (as the History's pencil: at the end of the list, or while inserting; and not under a tool or while something is being done)
-  if (scan3d.active || scanViews.active || state.tool || state.op || state.drag || state.sketchOn || state.exploded !== null || state.awaiting || state.picking || (h.cursor < h.commands.length && !h.inserting)) { scanPointed = null; return null; }
+  if (scan2d.active || scan3d.active || scanViews.active || state.tool || state.op || state.drag || state.sketchOn || state.exploded !== null || state.awaiting || state.picking || (h.cursor < h.commands.length && !h.inserting)) { scanPointed = null; return null; }
   const sc = scene(state.session), picked = selection(state.session);
   if (picked.length) { scanPointed = null; const got = scanChipOf(sc, picked); return got && { ...got, pointed: false }; }
   const over = state.session.hover, got = over === undefined ? null : scanChipOf(sc, [over]);
@@ -4002,6 +4012,12 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
   if (scanStart.active) { if (i.type === "escape") scanStart.close(); return; } // (the start page of the scans covers the model: nothing under it is picked or changed)
+  if (scan2d.active) { // (while the sketch scan is up, looking goes on and nothing of the model is picked or changed, `dec_scan_world`)
+    if (i.type === "escape" && !menu.open && !ring.open) return scan2d.close();
+    if ((i.type === "fit" || i.type === "fitAll" || i.type === "resetView") && scan2d.box()) return scan2d.frame();
+    if (i.type === "undo" || i.type === "redo") return;
+    if (!looking(i)) return;
+  }
   if (scan3d.active) { // (the model is out of sight while Scan 3's panel is up: looking goes on, nothing is picked or changed, `dec_scan3d`)
     if (i.type === "escape" && !menu.open && !ring.open) return scan3d.cancel();
     if (i.type === "fit" || i.type === "fitAll" || i.type === "resetView") return scan3d.frame();
@@ -4512,7 +4528,7 @@ function drawFrame(now: number) {
       }
     }
     moldingBar.update(dctx.open || covered || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null, trimPick);
-    lookCard.update(dctx.open || scan3d.active || scanViews.active || scanVideo.active || covered ? null : lookShown());
+    lookCard.update(dctx.open || scan2d.active || scan3d.active || scanViews.active || scanVideo.active || covered ? null : lookShown());
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     selectBar.update(!dctx.open && !inHand() && (state.dragSelect || (ctrlHeld && !state.tool && !state.op)) ? { set: pickOf(state) } : null); // (before the bar is laid out below: a lone Ctrl press draws one frame)
     toolChip.name(dctx.open ? null : f.selectedName);
@@ -4524,7 +4540,7 @@ function drawFrame(now: number) {
     previewBar.update(f.previewBar);
     motionBar.update(f.motionBar);
     explodeBar.update(f.explodeBar);
-    const scanned = scan3d.active ? scan3d.box() : scanViews.active ? scanViews.box() : null; // (Scan 3's panel is no body yet: it is looked for by itself)
+    const scanned = scan2d.active ? scan2d.box() : scan3d.active ? scan3d.box() : scanViews.active ? scanViews.box() : null; // (Scan 3's panel is no body yet: it is looked for by itself)
     resetView.update(scanned ? !state.anim && !inView(state.cam, view.size().w, view.size().h, { id: "scan", ...scanned }, projector(state.cam, view.size().w, view.size().h).project as (p: Vec3) => [number, number]) : !dctx.open && f.resetView); // (a sheet has no 3D view to bring back)
     // game mode and the straight (orthographic) view, in and out, cleanly (`in_467`, `in_469`, `in_471`): going in while a straight view is on or on its way puts it away smoothly (the animation is given up
     // properly, so no half-made view is left); a view that becomes straight or goes on its way to it while in game mode ends the game mode

@@ -1,9 +1,9 @@
-// The Scan part screen (`dec_scan_part`): the picture with what was traced drawn over it, and a panel with what to make of it, its dial
+// The Scan part window (`dec_scan_part`): the picture with what was traced drawn over it, stood in the world view (`dec_scan_world`), and a panel with what to make of it, its dial
 // (Cleanup for a part, Detail for line art, Darkness for filled shapes, `dec_scan_line_art`, `dec_scan_area_filled`), the area, the width and the way out. It shows what it is told and says what the person did.
 import { textButton, guardOpenClicks } from "../../ui/look.ts";
 import { createUploadBox } from "../../ui/uploadbox.ts";
 import { panelShell, panelTitle, panelRow, choiceSelect, fillSelect, numberInput, noteBox, setNote, panelButtons } from "../../ui/panelkit.ts";
-import { C, LAYER, SPACE, fontOf } from "../../shared/style.ts";
+import { C, SPACE } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
 import { unitName } from "../../shared/units.ts";
 
@@ -14,19 +14,14 @@ export interface ScanRepeat { copies: { box: ScanBox; used: boolean }[]; combine
 export type ScanBox = [number, number, number, number];
 /** A found pattern as the screen lists it: how much of the picture bears it out, and whether it is used. */
 export interface PatternSeen { kind: "repeat" | "mirror" | "turn"; axis: string; order: number; share: number; on: boolean }
-export interface ScanSays { /** a picture given */ take(file: File): void; as(what: ScanAs): void; cleanup(level: number): void; /** take the camera's slant out, or leave it */ tilt(on: boolean): void; /** the sheet of paper under the part, or none */ sheet(size: "a4" | "letter" | null): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void; /** look for what repeats and mirrors */ find(): void; pattern(i: number, on: boolean): void; perfect(value: number): void; strict(value: number): void }
+export interface ScanSays { /** a picture given */ take(file: File): void; as(what: ScanAs): void; cleanup(level: number): void; /** take the camera's slant out, or leave it */ tilt(on: boolean): void; /** the sheet of paper under the part, or none */ sheet(size: "a4" | "letter" | null): void; detail(value: number): void; dark(value: number): void; /** only this box of the picture is traced (left, top, width, height, its pixels); null: all of it */ area(box: ScanBox | null): void; /** a dab of the eraser, in the picture's pixels */ erase(x: number, y: number, r: number): void; unerase(): void; /** a press on the picture, to leave a copy out or put it back */ press(x: number, y: number): void; make(width: string): void; close(): void; /** look for what repeats and mirrors */ find(): void; pattern(i: number, on: boolean): void; perfect(value: number): void; strict(value: number): void; /** the picture as it is to stand in the world, with the size typed; null: nothing stands */ world(picture: HTMLCanvasElement | null, typed: string): void; /** the picture's pixel under a place on the page, also beyond its edges; null: the view is edge on */ spot(x: number, y: number): [number, number] | null; /** the press is on the world view itself */ inView(target: EventTarget | null): boolean }
 export interface ScanShown { picture: HTMLCanvasElement | null; lines: [number, number][][]; note: string | null; as: ScanAs; erased: boolean; area: ScanBox | null; repeat: ScanRepeat | null; /** null: not looked for */ patterns: PatternSeen[] | null; perfect: number; strict: number; /** null: no slant was found; else whether it is taken out */ tilt: boolean | null; sheet: "a4" | "letter" | null; /** the length measured against the sheet, as typed; null: none */ measured: string | null }
 
 export function createScanPanel(host: HTMLElement, steps: readonly string[], say: ScanSays) {
-  const veil = document.createElement("div");
-  veil.style.cssText = `position:fixed;inset:0;display:none;background:${C.paper};z-index:${LAYER.dialog};font:${fontOf("page")}`;
-  const view = document.createElement("canvas");
-  view.style.cssText = `position:absolute;right:${SPACE.loose};top:50%;transform:translateY(-50%);max-width:calc(100% - 340px);max-height:90%`;
-  const card = panelShell(veil, "scan", () => say.close(), veil, "left");
-  card.style.zIndex = LAYER.dialogCard;
-  const armed = guardOpenClicks(veil);
-  host.appendChild(veil);
-  veil.append(view);
+  const card = panelShell(host, "scan", () => say.close(), undefined, "left");
+  const armed = guardOpenClicks(card);
+  // the picture with what was traced over it: drawn here, and worn by a flat piece standing in the world
+  let view = document.createElement("canvas"), open = false;
 
   const note = noteBox("info");
   const upload = createUploadBox({ take: (file) => say.take(file) });
@@ -81,7 +76,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   };
   // the area: once asked for, the next drag on the picture is the box
   let boxing = false, corner: [number, number] | null = null, box: ScanBox | null = null, shownNow: ScanShown | null = null;
-  const areaPick = textButton("Choose area", { click: () => { boxing = true; box = null; view.style.cursor = "crosshair"; view.style.touchAction = "none"; setNote(note, t("Drag a box on the picture.")); } });
+  const areaPick = textButton("Choose area", { click: () => { boxing = true; box = null; setNote(note, t("Drag a box on the picture.")); } });
   const areaAll = textButton("Whole picture", { click: () => say.area(null) });
   const unerase = textButton("Undo erasing", { click: () => say.unerase() });
   // a repeated shape: one copy beside the combined one, so it is clear what was made
@@ -99,42 +94,65 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     const g = to.getContext("2d")!, im = g.createImageData(from.w, from.h);
     from.data.forEach((v, i) => im.data.set([v, v, v, 255], 4 * i));
     g.putImageData(im, 0, 0);
-    g.strokeStyle = getComputedStyle(veil).getPropertyValue(C.teal.slice(4, -1)) || C.teal;
+    g.strokeStyle = getComputedStyle(card).getPropertyValue(C.teal.slice(4, -1)) || C.teal;
     g.lineWidth = Math.max(1, from.w / 120);
     const kx = from.w / size[0], ky = from.h / size[1];
     for (const line of lines) { g.beginPath(); line.forEach(([x, y], i) => (i ? g.lineTo(x * kx, y * ky) : g.moveTo(x * kx, y * ky))); g.stroke(); }
   };
   // in line art the picture is painted over to erase
   let erasing = false, painting = false, last: [number, number] | null = null;
-  const onPicture = (e: PointerEvent): [number, number] => {
-    const q = view.getBoundingClientRect(), k = view.width / q.width;
-    return [Math.round(Math.min(view.width, Math.max(0, (e.clientX - q.left) * k))), Math.round(Math.min(view.height, Math.max(0, (e.clientY - q.top) * k)))];
+  /** The picture's pixel under the pointer, held inside the picture; `on`: it was on the picture. */
+  const onPicture = (e: PointerEvent): { at: [number, number]; on: boolean } | null => {
+    const p = say.spot(e.clientX, e.clientY);
+    if (!p) return null;
+    const at: [number, number] = [Math.round(Math.min(view.width, Math.max(0, p[0]))), Math.round(Math.min(view.height, Math.max(0, p[1])))];
+    return { at, on: p[0] >= 0 && p[1] >= 0 && p[0] <= view.width && p[1] <= view.height };
   };
+  /** The eraser's dabs of the stroke being painted, shown until the trace is made again without them. */
+  let dabs: [number, number, number][] = [], due = 0;
+  const redraw = (): void => { due ||= requestAnimationFrame(() => { due = 0; if (shownNow && open) draw(shownNow); }); };
   const paint = (e: PointerEvent): void => {
-    const box = view.getBoundingClientRect(), k = view.width / box.width, x = (e.clientX - box.left) * k, y = (e.clientY - box.top) * k, r = 12 * k;
+    const here = say.spot(e.clientX, e.clientY), beside = say.spot(e.clientX + 12, e.clientY);
+    if (!here || !beside) return;
+    const [x, y] = here, r = Math.hypot(beside[0] - x, beside[1] - y); // (12 points of the screen, in the picture's pixels)
     const steps = last ? Math.max(1, Math.ceil(Math.hypot(x - last[0], y - last[1]) / (r / 2))) : 1; // (a quick drag leaves no gaps)
     const from = last ?? [x, y];
-    for (let i = 1; i <= steps; i++) say.erase(from[0] + (x - from[0]) * i / steps, from[1] + (y - from[1]) * i / steps, r);
+    for (let i = 1; i <= steps; i++) { const px = from[0] + (x - from[0]) * i / steps, py = from[1] + (y - from[1]) * i / steps; say.erase(px, py, r); dabs.push([px, py, r]); }
     last = [x, y];
+    redraw();
   };
-  const stop = (): void => { if (painting) { painting = false; last = null; say.detail(Number(detail.value)); } };
-  view.addEventListener("pointerdown", (e) => { if (boxing && e.button === 0) { corner = onPicture(e); view.setPointerCapture(e.pointerId); return; } if (shownNow?.repeat && e.button === 0) { say.press(...onPicture(e)); return; } if (!erasing || e.button !== 0) return; painting = true; view.setPointerCapture(e.pointerId); paint(e); });
-  view.addEventListener("pointermove", (e) => {
-    if (!corner || !shownNow) return;
-    const at = onPicture(e);
-    box = [Math.min(corner[0], at[0]), Math.min(corner[1], at[1]), Math.abs(at[0] - corner[0]), Math.abs(at[1] - corner[1])];
-    draw(shownNow);
-  });
-  view.addEventListener("pointerup", () => {
-    if (!corner) return;
-    corner = null; boxing = false;
-    const picked = box; box = null;
-    if (picked && picked[2] >= 16 && picked[3] >= 16) say.area(picked); else if (shownNow) show(shownNow);
-  });
-  view.addEventListener("pointermove", (e) => { if (painting) { paint(e); const g = view.getContext("2d")!; g.fillStyle = "rgba(128,128,128,.25)"; const box = view.getBoundingClientRect(), k = view.width / box.width; g.beginPath(); g.arc((e.clientX - box.left) * k, (e.clientY - box.top) * k, 12 * k, 0, 7); g.fill(); } });
-  view.addEventListener("pointerup", stop);
-  view.addEventListener("pointercancel", () => { stop(); corner = null; box = null; boxing = false; if (shownNow) show(shownNow); });
-  const width = numberInput({ onInput: () => {}, onEnter: () => say.make(width.value), onEscape: () => say.close() });
+  // a drag that starts on the picture is the picture's, while there is something to do with it; any other turns the view as ever
+  let held: number | null = null;
+  const take = (e: PointerEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); };
+  const onDown = (e: PointerEvent): void => {
+    if (held !== null || e.button !== 0 || !e.isPrimary || !say.inView(e.target) || !(boxing || erasing || shownNow?.repeat)) return;
+    const got = onPicture(e);
+    if (!got?.on) return;
+    take(e);
+    if (boxing) corner = got.at;
+    else if (shownNow?.repeat) return say.press(...got.at);
+    else { painting = true; paint(e); }
+    held = e.pointerId;
+  };
+  const onMove = (e: PointerEvent): void => {
+    if (e.pointerId !== held) return;
+    take(e);
+    if (painting) return paint(e);
+    const got = onPicture(e);
+    if (!corner || !got) return;
+    box = [Math.min(corner[0], got.at[0]), Math.min(corner[1], got.at[1]), Math.abs(got.at[0] - corner[0]), Math.abs(got.at[1] - corner[1])];
+    redraw();
+  };
+  const onUp = (e: PointerEvent): void => {
+    if (e.pointerId !== held) return;
+    take(e);
+    held = null;
+    if (painting) { painting = false; last = null; return say.detail(Number(detail.value)); }
+    const picked = box; corner = null; boxing = false; box = null;
+    if (picked && picked[2] >= 16 && picked[3] >= 16 && e.type === "pointerup") say.area(picked); else if (shownNow) show(shownNow);
+  };
+  const pointers: [string, (e: PointerEvent) => void][] = [["pointerdown", onDown], ["pointermove", onMove], ["pointerup", onUp], ["pointercancel", onUp]];
+  const width = numberInput({ onInput: () => { if (shownNow) say.world(shownNow.picture ? view : null, width.value); }, onEnter: () => say.make(width.value), onEscape: () => say.close() });
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
   const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Make sketch", click: () => say.make(width.value) });
@@ -147,12 +165,10 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     // (Enter is answered here: a key stopped at the window never reaches the box)
     else if (e.type === "keydown" && e.key === "Enter" && !e.repeat && !(e.target instanceof HTMLButtonElement) && widthRow.el.style.display !== "none") { e.preventDefault(); say.make(width.value); }
   };
-  for (const type of ["pointerdown", "wheel", "contextmenu"]) veil.addEventListener(type, (e) => { e.stopPropagation(); if (type === "contextmenu") e.preventDefault(); });
-
   function show(v: ScanShown): void {
     shownNow = v;
+    if (!painting) dabs = [];
     setNote(note, v.note);
-    view.style.display = v.picture ? "block" : "none";
     upload.set(!!v.picture);
     const art = v.as !== "part", filled = v.as === "filled", ready = !!v.picture && v.lines.length > 0;
     kind.value = v.as;
@@ -188,22 +204,22 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     widthRow.el.style.display = ready ? "block" : "none";
     widthRow.label.textContent = art ? t("Width") : t("Longest length"); // (a part's trace is turned, line art is not)
     erasing = art && !repeat && ready;
-    view.style.cursor = erasing || boxing ? "crosshair" : v.repeat ? "pointer" : "default";
-    view.style.touchAction = erasing || boxing ? "none" : "auto";
     draw(v);
   }
   function draw(v: ScanShown): void {
-    if (!v.picture) return;
+    if (!v.picture) return say.world(null, width.value);
     const art = v.as !== "part";
+    view = document.createElement("canvas"); // (a new one each time: the world takes a canvas it has not seen)
     view.width = v.picture.width;
     view.height = v.picture.height;
     const g = view.getContext("2d")!;
+    g.fillStyle = "#fff"; g.fillRect(0, 0, view.width, view.height);
     g.globalAlpha = art ? 0.25 : 1; // (line art is judged by its own lines: the picture stays faint behind)
     g.drawImage(v.picture, 0, 0);
     g.globalAlpha = 1;
     g.lineJoin = "round";
     const wide = art ? Math.max(1, v.picture.width / 700) : Math.max(2, v.picture.width / 350);
-    const paintColour = (colour: string): string => (colour.startsWith("var(") ? getComputedStyle(veil).getPropertyValue(colour.slice(4, -1)) : colour);
+    const paintColour = (colour: string): string => (colour.startsWith("var(") ? getComputedStyle(card).getPropertyValue(colour.slice(4, -1)) : colour);
     for (const [colour, extra] of [[C.paper, 2], [C.teal, 0]] as const) {
       g.strokeStyle = paintColour(colour);
       g.lineWidth = wide + (art ? extra / 2 : extra);
@@ -216,6 +232,9 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     }
     const framed = box ?? v.area;
     if (framed) { g.strokeStyle = paintColour(C.teal); g.lineWidth = wide; g.setLineDash([wide * 5, wide * 4]); g.strokeRect(...framed); g.setLineDash([]); }
+    g.fillStyle = "rgba(128,128,128,.25)";
+    for (const [x, y, r] of dabs) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+    say.world(view, width.value);
   }
 
   return {
@@ -232,12 +251,16 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
       dialRow.hint.textContent = t(steps[level]!);
       width.value = widthText;
       setUnit();
-      veil.style.display = card.style.display = "block";
+      card.style.display = "block";
+      if (!open) for (const [type, heard] of pointers) window.addEventListener(type, heard as EventListener, true);
+      open = true;
       window.addEventListener("keydown", onKey, true);
       window.addEventListener("keyup", onKey, true);
     },
     close(): void {
-      veil.style.display = card.style.display = "none";
+      card.style.display = "none";
+      open = false; held = null; painting = false; dabs = [];
+      for (const [type, heard] of pointers) window.removeEventListener(type, heard as EventListener, true);
       window.removeEventListener("keydown", onKey, true);
       window.removeEventListener("keyup", onKey, true);
     },

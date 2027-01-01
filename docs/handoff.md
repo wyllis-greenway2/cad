@@ -13557,3 +13557,7 @@ pass. The stretch was tried on the sphinx's data in Node; **the window itself ha
 ## Handoff 3648 — 2026-12-31
 
 `in_4123`: the upload step looked at in a headless browser (desktop and emulated phone, all four scanners): works. Mended: the tip on what works best was lost on a phone. Two older faults pinned in the roadmap (the sketch preview on a phone; the video scan's error words). The test videos were blank, so their scan failed as it should; its folder was removed. No full tests.
+
+## Handoff 3649 — 2027-01-01
+
+`in_4124`: Image to sketch's picture now stands in the world view on ZX and its sketch is made there (`dec_scan_world`); the full-screen cover is gone, and with it the sliver preview on a phone pinned under `in_4123`. Typecheck, check_docs, check_i18n, check_words only: **not looked at in a browser.** On `claude/happy-cerf-2ly2cw`, not on the main line.
