@@ -17981,3 +17981,8 @@ To the offer to build tube fitting for thin parts: test first, on far more than 
 Try the pin tool and find what keeps the paint from being solid.
 
 > I am not sure exactly if it was the neon that did it, can you try using the tool and see if you can get it to bet stuck non fully color? Or maybe it is always like this when in pin mode? it looks like I just cant set it to full solid color in pin mode.
+
+## in_4144 — 2027-01-01 — directive
+Wants an overnight stress test of the scan with fixes, fuzzy and hairy parts included; asks what is needed and how many parts.
+
+> Okay and what about fuzzy hairy parts? like a doll with hair etc? lets try everything you can think of to really stress test it. I need to go to bed but I want to get you setup so you can test it while I sleep. What do you need from me? I would like you to stress test it and fix it overnight as you find problems with the goal to making the tool versatile, robust, and work well on many different part scans. What do you need from me in order to set you up to do that? and how many parts do you think you should test? 50? 100? more?
