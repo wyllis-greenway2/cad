@@ -18452,6 +18452,11 @@ Answering whether the AI may check the lens measurement on rendered videos with 
 > Run the lens check
 
 ## in_4234 — 2027-01-01 — directive
+Every scan makes a saved entry without Done.
+
+> The scans are all supposed to make a saved entry even if you don't press done so work is never lost
+
+## in_4235 — 2027-01-01 — directive
 After being told how to look at the Catalogue.
 
 > Okay can we make the catalog go full screen, and have the tiles. Can we have large images, can we have the title of the images not shown until clicked on when it shows a preview.

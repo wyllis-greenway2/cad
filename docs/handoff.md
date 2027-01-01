@@ -14000,4 +14000,8 @@ default. Next: do models get better with it on long lenses (rendered, needs a go
 
 ## Handoff 3734 — 2027-01-01
 
-`in_4234`: the Catalogue is full screen with large unnamed tiles; the name shows on the picture's own view; Escape there goes back to the list. Small pictures re-exported at 560 (folder now 54 MB). typecheck and text checks; **not seen in a page**.
+`in_4234`: Sketch, Impression and Cross Impression keep the scan in "Your scans" by themselves (`createScanKeeper`, `platform/scan-shelf.ts`): 1.5 s after a change, and on leaving, cancelling, another picture, or the page hidden. One entry for each picture. A Cross Impression kept with only one of front and side opens to be set up. Not covered: a video being filmed (still dropped if left), and a Full Model's cleanup settings. typecheck, check_docs, check_i18n; **not seen in a page, and the saving itself is not tried**.
+
+## Handoff 3735 — 2027-01-01
+
+`in_4235`: the Catalogue is full screen with large unnamed tiles; the name shows on the picture's own view; Escape there goes back to the list. Small pictures re-exported at 560 (folder now 54 MB). typecheck and text checks; **not seen in a page**.

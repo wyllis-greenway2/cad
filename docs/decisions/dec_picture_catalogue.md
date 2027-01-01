@@ -3,7 +3,7 @@ id: dec_picture_catalogue
 kind: decision
 status: accepted
 origin: human
-human_input: in_4213, in_4218, in_4234
+human_input: in_4213, in_4218, in_4235
 date: 2027-01-01
 depends_on:
   - dec_scan3d: the catalogue hands its pictures to that tool
@@ -20,7 +20,7 @@ The AI's choices while building, **not asked**: pictures are kept in this browse
 
 A light sweep of 279 pictures ships with the app in `app/public/catalogue/` (Carving 79, Pattern 63, Profile 50, Part 50, Plan 38), and `docs/catalog/recipe.md` keeps how it was made. The AI's choices, **not asked**: which pictures; they are files in the app's repository (about 48 MB), not hosted outside it; grey, at most 1600 on the long side; names are English only.
 
-The catalogue takes the whole screen, its tiles are large pictures, and a picture's name is shown only once it is pressed, on its preview (`in_4234`).
+The catalogue takes the whole screen, its tiles are large pictures, and a picture's name is shown only once it is pressed, on its preview (`in_4235`).
 
 ## Rationale
 
