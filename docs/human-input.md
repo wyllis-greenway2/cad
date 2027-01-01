@@ -18450,3 +18450,8 @@ Cross Impressions are to be in the Scan Part page's list.
 Answering whether the AI may check the lens measurement on rendered videos with several lenses.
 
 > Run the lens check
+
+## in_4234 — 2027-01-01 — directive
+After being told how to look at the Catalogue.
+
+> Okay can we make the catalog go full screen, and have the tiles. Can we have large images, can we have the title of the images not shown until clicked on when it shows a preview.
