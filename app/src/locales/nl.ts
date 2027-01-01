@@ -7696,4 +7696,6 @@ export const NL: Record<string, string> = {
   "Restart": "Opnieuw",
   "Shapes read from the video are listed": "Vormen uit de video staan in de lijst",
   "The video gave no CAD shape": "De video gaf geen CAD-vorm",
+  "Mesh to CAD": "Mesh naar CAD",
+  "Build this mesh again as CAD": "Bouw deze mesh opnieuw op als CAD",
 };

@@ -7696,4 +7696,6 @@ export const SV: Record<string, string> = {
   "Restart": "Börja om",
   "Shapes read from the video are listed": "Former lästa från videon finns i listan",
   "The video gave no CAD shape": "Videon gav ingen CAD-form",
+  "Mesh to CAD": "Mesh till CAD",
+  "Build this mesh again as CAD": "Bygg om det här meshet som CAD",
 };

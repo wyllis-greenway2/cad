@@ -7696,4 +7696,6 @@ export const TR: Record<string, string> = {
   "Restart": "Yeniden başlat",
   "Shapes read from the video are listed": "Videodan okunan şekiller listede",
   "The video gave no CAD shape": "Videodan CAD şekli çıkmadı",
+  "Mesh to CAD": "Mesh'ten CAD'e",
+  "Build this mesh again as CAD": "Bu mesh'i CAD olarak yeniden oluştur",
 };

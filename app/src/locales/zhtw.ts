@@ -7696,4 +7696,6 @@ export const ZHTW: Record<string, string> = {
   "Restart": "重新開始",
   "Shapes read from the video are listed": "從影片讀出的形狀已列出",
   "The video gave no CAD shape": "影片沒有給出CAD形狀",
+  "Mesh to CAD": "網格轉CAD",
+  "Build this mesh again as CAD": "將此網格重建為CAD",
 };

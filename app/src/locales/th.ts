@@ -7696,4 +7696,6 @@ export const TH: Record<string, string> = {
   "Restart": "เริ่มใหม่",
   "Shapes read from the video are listed": "รูปทรงที่อ่านจากวิดีโออยู่ในรายการแล้ว",
   "The video gave no CAD shape": "วิดีโอไม่ให้รูปทรง CAD",
+  "Mesh to CAD": "เมชเป็น CAD",
+  "Build this mesh again as CAD": "สร้างเมชนี้ใหม่เป็น CAD",
 };

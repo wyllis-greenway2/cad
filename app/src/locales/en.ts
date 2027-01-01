@@ -7696,4 +7696,6 @@ export const EN: readonly string[] = [
   "Restart",
   "Shapes read from the video are listed",
   "The video gave no CAD shape",
+  "Mesh to CAD",
+  "Build this mesh again as CAD",
 ];

@@ -221,7 +221,7 @@ export function createCadPanel(host: HTMLElement, say: CadSays) {
   const make = buttons.lastElementChild as HTMLButtonElement;
   make.dataset.act = "make";
 
-  card.append(panelTitle(t("Make CAD")), note, plans, within.el, angle.el, size.el, detail.el, mirror.el, repeat.el, perfectTitle, perfect, more, notes, mesh.el, buttons);
+  card.append(panelTitle(t("Mesh to CAD")), note, plans, within.el, angle.el, size.el, detail.el, mirror.el, repeat.el, perfectTitle, perfect, more, notes, mesh.el, buttons);
   return {
     open(): void { armed(); all = false; plansSig = snapsSig = ""; card.style.display = "block"; },
     close(): void { card.style.display = "none"; },

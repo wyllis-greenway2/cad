@@ -7696,4 +7696,6 @@ export const HI: Record<string, string> = {
   "Restart": "फिर शुरू करें",
   "Shapes read from the video are listed": "वीडियो से पढ़े गए आकार सूची में हैं",
   "The video gave no CAD shape": "वीडियो से कोई CAD आकार नहीं मिला",
+  "Mesh to CAD": "मेश से CAD",
+  "Build this mesh again as CAD": "इस मेश को CAD के रूप में फिर बनाएँ",
 };

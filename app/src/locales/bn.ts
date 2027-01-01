@@ -7696,4 +7696,6 @@ export const BN: Record<string, string> = {
   "Restart": "আবার শুরু",
   "Shapes read from the video are listed": "ভিডিও থেকে পড়া আকৃতি তালিকায় আছে",
   "The video gave no CAD shape": "ভিডিও থেকে কোনো CAD আকৃতি পাওয়া যায়নি",
+  "Mesh to CAD": "মেশ থেকে CAD",
+  "Build this mesh again as CAD": "এই মেশটি আবার CAD হিসেবে তৈরি করুন",
 };

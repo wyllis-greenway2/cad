@@ -7696,4 +7696,6 @@ export const JA: Record<string, string> = {
   "Restart": "やり直す",
   "Shapes read from the video are listed": "動画から読み取った形状を一覧に追加しました",
   "The video gave no CAD shape": "動画からCAD形状は得られませんでした",
+  "Mesh to CAD": "メッシュをCADに",
+  "Build this mesh again as CAD": "このメッシュをCADとして作り直す",
 };

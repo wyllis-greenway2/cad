@@ -7696,4 +7696,6 @@ export const FI: Record<string, string> = {
   "Restart": "Aloita alusta",
   "Shapes read from the video are listed": "Videosta luetut muodot ovat luettelossa",
   "The video gave no CAD shape": "Videosta ei saatu CAD-muotoa",
+  "Mesh to CAD": "Verkko CADiksi",
+  "Build this mesh again as CAD": "Rakenna tämä verkko uudelleen CADina",
 };

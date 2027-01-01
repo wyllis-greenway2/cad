@@ -182,7 +182,7 @@ import { convertNext, withBrep } from "./interaction/brepkeep.ts";
 import { boxesOf, savedBoxes, aroundBoxes, createReadGate, WHILE_READING, READ_SLICE_MS } from "./interaction/loading.ts";
 import { savedExplodes } from "./interaction/explode.ts";
 import type { ExplodeKept } from "./interaction/explode.ts";
-import { createBackTo3dButton, createExitExplodedButton, createReassembleButton, createGroupButtons, createIsolateButtons } from "./ui/isolatebutton.ts";
+import { createBackTo3dButton, createExitExplodedButton, createReassembleButton, createGroupButtons, createIsolateButtons, createMeshCadButton } from "./ui/isolatebutton.ts";
 import { INSERT_ID, ISOLATE_ID, EXPLODE_ID, REASSEMBLE_ID, EXPLODED_SAYS, isolatedNow } from "./interaction/control/assembly.ts";
 import { tickMotion, motionHolds } from "./interaction/motion.ts";
 import { solveContact } from "./interaction/contact.ts";
@@ -1027,6 +1027,7 @@ const motionBar = createMotionBar(document.body, (i) => dispatch(i));
 const backButton = createBackTo3dButton(document.getElementById("bottombar")!, () => drawingLeave());
 const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (id) => dispatch({ type: "runAction", id }));
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
+const meshCadButton = createMeshCadButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: MESHCAD_ID }));
 const viewsDepth = createDepthFrame(); // (Scan to Impression's depth model, lent to the other scans)
 // The 2D scan system, all of it in `scan2d/` (its README says how to take it out)
 const scan2d = createScan2d({
@@ -1186,7 +1187,7 @@ function ctrlLet(): void { if (ctrlTimer !== null) clearTimeout(ctrlTimer); ctrl
 window.addEventListener("keydown", (e) => { if (e.key !== "Control" && e.key !== "Meta") { if (ctrlTimer !== null) { clearTimeout(ctrlTimer); ctrlTimer = null; } return; } if (ctrlHeld || ctrlTimer !== null) return; ctrlTimer = setTimeout(() => { ctrlTimer = null; ctrlHeld = true; dirty = true; }, 350); }, true);
 window.addEventListener("keyup", (e) => { if (e.key === "Control" || e.key === "Meta") ctrlLet(); }, true);
 window.addEventListener("blur", ctrlLet);
-for (const el of [backButton, groupButtons, isolateButtons, lookCard, exitExploded, reassemble, selectBar].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
+for (const el of [backButton, groupButtons, isolateButtons, meshCadButton, lookCard, exitExploded, reassemble, selectBar].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
 toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.repick || state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
 const controls = createControls(document.body, {
   menu: (x, y) => { if (rightSlot.closeTop()) return;
@@ -4617,6 +4618,8 @@ function drawFrame(now: number) {
     moldingBar.update(dctx.open || covered || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null, trimPick);
     lookCard.update(dctx.open || scan2d.active || scan3d.active || scanViews.active || scanVideo.active || covered ? null : lookShown());
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
+    meshCadButton.update(!dctx.open && !tool && !state.tool && !state.op && !state.repeat && !state.repick && !state.picking && !state.awaiting && state.exploded === null && !meshCad.active && !doctor.open
+      && meshCadTarget(scene(state.session), selection(state.session)).ok); // (gone as soon as anything is begun, so the bar stays clear)
     selectBar.update(!dctx.open && !inHand() && (state.dragSelect || (ctrlHeld && !state.tool && !state.op)) ? { set: pickOf(state) } : null); // (before the bar is laid out below: a lone Ctrl press draws one frame)
     toolChip.name(dctx.open ? null : f.selectedName);
     toolChip.normal(!dctx.open);

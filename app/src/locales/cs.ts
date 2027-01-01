@@ -7696,4 +7696,6 @@ export const CS: Record<string, string> = {
   "Restart": "Znovu",
   "Shapes read from the video are listed": "Tvary přečtené z videa jsou v seznamu",
   "The video gave no CAD shape": "Video nedalo žádný CAD tvar",
+  "Mesh to CAD": "Síť na CAD",
+  "Build this mesh again as CAD": "Sestavit tuto síť znovu jako CAD",
 };

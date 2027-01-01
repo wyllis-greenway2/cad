@@ -7696,4 +7696,6 @@ export const VI: Record<string, string> = {
   "Restart": "Bắt đầu lại",
   "Shapes read from the video are listed": "Các hình đọc từ video có trong danh sách",
   "The video gave no CAD shape": "Video không cho hình CAD nào",
+  "Mesh to CAD": "Lưới sang CAD",
+  "Build this mesh again as CAD": "Dựng lại lưới này thành CAD",
 };

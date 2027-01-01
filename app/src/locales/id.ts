@@ -7696,4 +7696,6 @@ export const ID: Record<string, string> = {
   "Restart": "Mulai ulang",
   "Shapes read from the video are listed": "Bentuk dari video ada di daftar",
   "The video gave no CAD shape": "Video tidak menghasilkan bentuk CAD",
+  "Mesh to CAD": "Mesh ke CAD",
+  "Build this mesh again as CAD": "Bangun ulang mesh ini sebagai CAD",
 };

@@ -7696,4 +7696,6 @@ export const DE: Record<string, string> = {
   "Restart": "Neu starten",
   "Shapes read from the video are listed": "Aus dem Video gelesene Formen stehen in der Liste",
   "The video gave no CAD shape": "Das Video ergab keine CAD-Form",
+  "Mesh to CAD": "Netz zu CAD",
+  "Build this mesh again as CAD": "Dieses Netz als CAD neu aufbauen",
 };

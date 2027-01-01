@@ -1,6 +1,6 @@
 # Make CAD (`dec_mesh_to_cad`)
 
-A tool of the Shape ring, beside Repair mesh: it takes the mesh of an import (an STL, a scan) and offers the ways it can be built again as CAD, the best first, each with how far it stands from the mesh. The one picked is put into the
+A tool of the Shape ring, under Sculpt (and a "Mesh to CAD" button in the bottom bar while such a mesh is selected and nothing else is going on): it takes the mesh of an import (an STL, a scan) and offers the ways it can be built again as CAD, the best first, each with how far it stands from the mesh. The one picked is put into the
 history as ordinary steps (a sketch and a revolve, sketches and extrudes, a loft), the import switched off in the same command: one Undo brings the mesh back.
 
 ## How it is laid out
@@ -33,10 +33,11 @@ Where a plan's recipe is of the kind `surfaces` (exact faces), `commandsOf` hand
 ## Taking it out
 1. Delete this folder, and `prototypes/mesh-cad/` (the test bed and `page-check.mjs`).
 2. `interaction/meshcadtarget.ts`: delete it.
-3. `main.ts`: the two imports (`MESHCAD_ID, meshCadTarget` and `createMeshCad`); `const meshCad = createMeshCad({...})`; in `menuPick` the line `if (meshCad.active && ...) meshCad.close()`; in `ringPick` the branch
+3. `ui/isolatebutton.ts`: `createMeshCadButton`, and `meshCadButton` in `main.ts`.
+   `main.ts`: the two imports (`MESHCAD_ID, meshCadTarget` and `createMeshCad`); `const meshCad = createMeshCad({...})`; in `menuPick` the line `if (meshCad.active && ...) meshCad.close()`; in `ringPick` the branch
    `if (id === MESHCAD_ID) {...}` and `meshCad.close();` in the `REPAIR_ID` branch; in `dispatch` the block `if (meshCad.active) {...}`; in the frame loop the line `if (doctor.open && meshCad.active) meshCad.close();` and
    `?? meshCad.frame().hide` (the line goes back to `const looked = doctor.frame();`).
-4. `interaction/control/pointer.ts`: the import of `meshcadtarget.ts`, the `LEAVES` row `{ id: MESHCAD_ID, label: "Make CAD", icon: "meshcad" }`, `MESHCAD_ID` in the `shape` group's items and in `BODY_WAITS`, and the line
+4. `interaction/control/pointer.ts`: the import of `meshcadtarget.ts`, the `LEAVES` row `{ id: MESHCAD_ID, label: "Make CAD", icon: "meshcad" }`, `MESHCAD_ID` in the Sculpt group's items and in `BODY_WAITS`, and the line
    `if (r.id === MESHCAD_ID) {...}`. `interaction/control/modal.ts`: `|| id === "mesh:cad"` in the `pageRun` line.
 5. `ui/icons.ts`: `meshcad`. `tools/check_layers.py`: `"meshcad"` in `FEATURES`.
 6. `locales/`: the texts only this tool has (the check names them: `python3 tools/check_i18n.py` lists every text of `en.ts` that is no longer in the code). `docs/decisions/dec_mesh_to_cad.md`.

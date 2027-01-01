@@ -7696,4 +7696,6 @@ export const ZH: Record<string, string> = {
   "Restart": "重新开始",
   "Shapes read from the video are listed": "从视频读出的形状已列出",
   "The video gave no CAD shape": "视频没有给出CAD形状",
+  "Mesh to CAD": "网格转CAD",
+  "Build this mesh again as CAD": "将此网格重建为CAD",
 };

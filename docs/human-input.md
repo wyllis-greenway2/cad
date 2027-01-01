@@ -18450,3 +18450,8 @@ Cross Impressions are to be in the Scan Part page's list.
 Answering whether the AI may check the lens measurement on rendered videos with several lenses.
 
 > Run the lens check
+
+## in_4234 — 2027-01-01 — directive
+Mesh to CAD is to be a generic tool, not mug recognition; it sits under Sculpt; a Mesh to CAD button while meshes are selected, gone once an operation starts.
+
+> I don't want to build mug recognition, I want a generic tool that is robust and versatile to work on a lot of objects. Also the tool should be positioned under sculpt I think. Also we should probably just offer a button Mesh to CAD when meshes are selected but we should probably drop that button when an operation starts to prevent it from getting cluttered.

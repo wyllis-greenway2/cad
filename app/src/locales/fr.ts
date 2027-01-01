@@ -7696,4 +7696,6 @@ export const FR: Record<string, string> = {
   "Restart": "Recommencer",
   "Shapes read from the video are listed": "Les formes lues dans la vidéo sont listées",
   "The video gave no CAD shape": "La vidéo n’a donné aucune forme CAO",
+  "Mesh to CAD": "Maillage en CAO",
+  "Build this mesh again as CAD": "Reconstruire ce maillage en CAO",
 };

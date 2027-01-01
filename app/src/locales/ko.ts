@@ -7696,4 +7696,6 @@ export const KO: Record<string, string> = {
   "Restart": "다시 시작",
   "Shapes read from the video are listed": "영상에서 읽은 형상이 목록에 있습니다",
   "The video gave no CAD shape": "영상에서 CAD 형상을 얻지 못했습니다",
+  "Mesh to CAD": "메시를 CAD로",
+  "Build this mesh again as CAD": "이 메시를 CAD로 다시 만들기",
 };
