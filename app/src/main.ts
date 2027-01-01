@@ -247,7 +247,7 @@ const chipHandlers = {
   entry: (field: number, text: string): boolean => { // (false: the text was refused and nothing of it is kept, so the box goes back to what is: it showed 1e9 and applied 1, `view-10`, `in_4148`)
     const was = state, same = (a: object, b: object, but: string): boolean => Object.keys(a).every((k) => k === but || (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k]);
     dispatch({ type: "entry", field, text });
-    return !(state.session.message === ENTRY_REFUSED && same(state, was, "session") && same(state.session, was.session, "message"));
+    return !(state.session.message === ENTRY_REFUSED && state.session !== was.session /* (a text that is not a number yet changes nothing and is not a refusal: after one refused key a lone minus was put back to the old number) */ && same(state, was, "session") && same(state.session, was.session, "message"));
   },
   more: () => { if (state.panel !== "fits") dispatch({ type: "runAction", id: "fit:tool" }); }, // (a surface's clearance in its bubble: to the clearances, `dec_clearance_tool`)
   focus: (on: boolean) => dispatch({ type: "fieldFocus", on }),

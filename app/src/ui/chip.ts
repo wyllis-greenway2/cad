@@ -114,7 +114,15 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           let taken = "";
           input.addEventListener("focus", () => { taken = input.value; input.select(); h.focus?.(true); });
           input.addEventListener("blur", () => h.focus?.(false));
-          input.addEventListener("input", () => { if (h.entry(f.index ?? i, input.value) === false) input.value = taken; else taken = input.value; }); // (a refused key does not stay in the box: it showed 1e9 and applied 1, `view-10`, `in_4148`)
+          input.addEventListener("input", (ev) => {
+            if (h.entry(f.index ?? i, input.value) !== false) { taken = input.value; return; }
+            // only the refused signs are taken out, so a number they were typed over stays replaced: the old number came back and the next digits were added to it (30, then q15 over it, made 3015)
+            const d = (ev as InputEvent).data ?? "", at = (input.selectionStart ?? 0) - d.length;
+            const left = d !== "" && at >= 0 && input.value.slice(at, at + d.length) === d ? input.value.slice(0, at) + input.value.slice(at + d.length) : taken;
+            if (left !== taken && h.entry(f.index ?? i, left) === false) { input.value = taken; return; }
+            input.value = taken = left;
+            { const c = Math.max(0, Math.min(at, left.length)); input.setSelectionRange(c, c); }
+          }); // (a refused key does not stay in the box: it showed 1e9 and applied 1, `view-10`, `in_4148`)
           input.addEventListener("keydown", (ev) => {
             ev.stopPropagation(); // the keys typed here are for this bubble
             if (ev.key === "Enter") { ev.preventDefault(); h.enter(); input.blur(); } else if (ev.key === "Escape") { ev.preventDefault(); input.blur(); h.cancel(); }

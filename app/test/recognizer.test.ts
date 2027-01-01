@@ -89,9 +89,14 @@ test("mouse: right click is the menu; middle-drag, Shift + right-drag, Alt + Shi
 test("keys: while a number is typed, Space and the foot mark are typed into it, and Space with a drag still pans (`dec_length_formats`, `in_4148`)", () => {
   const r = createRecognizer({ typing: () => true });
   assert.deepEqual(run(r, [{ kind: "key", key: "'", down: true, mods: none, t: 1 }]), [{ type: "typed", key: "'", shift: false }]);
-  assert.deepEqual(run(r, [{ kind: "key", key: " ", down: true, mods: none, t: 2 }]), [{ type: "typed", key: " ", shift: false }]);
+  assert.deepEqual(run(r, [{ kind: "key", key: " ", down: true, mods: none, t: 2 }]), [], "the space is written when the key is let go");
+  assert.deepEqual(run(r, [{ kind: "key", key: " ", down: false, mods: none, t: 3 }]), [{ type: "typed", key: " ", shift: false }]);
+  run(r, [{ kind: "key", key: " ", down: true, mods: none, t: 4 }]);
   assert.deepEqual(types(run(r, [ev("down", 0, 0), ev("move", 20, 0)])), ["pan"]);
-  assert.deepEqual(run(createRecognizer(), [{ kind: "key", key: " ", down: true, mods: none, t: 1 }]), [], "with no number typed Space is not typed");
+  run(r, [ev("up", 20, 0)]);
+  assert.deepEqual(run(r, [{ kind: "key", key: " ", down: false, mods: none, t: 5 }]), [], "Space held for a pan writes nothing into the number");
+  const none0 = createRecognizer();
+  assert.deepEqual(run(none0, [{ kind: "key", key: " ", down: true, mods: none, t: 1 }, { kind: "key", key: " ", down: false, mods: none, t: 2 }]), [], "with no number typed Space is not typed");
 });
 
 test("mouse: a button that lets go and is down again at once during a drag only bounced: the same drag goes on, with no end and no new beginning (`in_1933`)", () => {
