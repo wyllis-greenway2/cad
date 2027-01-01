@@ -18011,3 +18011,8 @@ Overnight research on the video scan: find ways to get accurate models from vide
 Gives one real scan from the app (a coffee mug: the two videos, the report, the log and the model); the tests must mostly rely on generated or public content.
 
 > I don't have a lot of scan data, basically only this coffee mug from the app so you probably need to mostly rely on your own generated content or public content to test against.
+
+## in_4150 — 2027-01-01 — approval
+Non-commercial models may be tried in throwaway trials; absolute scale does not matter (the user can type one dimension), only relative size.
+
+> yes you can try non-commercial models in throwaway trials, also I am not worried about scale, we can always ask the user for a single dimension to set, I just care about relative size
