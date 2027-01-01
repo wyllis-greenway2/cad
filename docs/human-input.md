@@ -17996,3 +17996,13 @@ Next: extract and organize catalog content from the collected material, to run o
 Approves the overnight catalog plan and a repository named cad-catalog; asks how to organize the content and in what format.
 
 > okay sounds good, use cad-catalog , also what about organization? how should we organize all this content we extract and what format should we extract it in?
+
+## in_4147 — 2027-01-01 — directive
+Asks for an overnight stress test of the app on the branch claude/exciting-ptolemy-rdfums, used as a user would, with product feedback on whether it is ready to launch.
+
+> Dear Claude, happy new year! Can you please help me with this project? I want you to help me with branch claude/exciting-ptolemy-rdfums. I want you to use the app as a user might, and I want you to really stress test it. Try to break things. I want product feedback from you to see if this product is ready to launch. Please let me know about bugs, logical errors, issues with our CAD design, frustrations or confusions a user might have, things that could be better etc. Thank you for always helping me. Please let me know if you need me to answer any questions before you start, I need to go to bed so I want to get you setup to run while I sleep.
+
+## in_4148 — 2027-01-01 — directive
+During the overnight stress test: obvious bugs or errors may be fixed on the spot, with a record of what was fixed.
+
+> Okay I just gave you ultracode abilities if that helps. If you find things that are obvious bugs or errors can you just fix on the spot? but keep a record and let me know what you fixed so nothing changes mysteriously.
