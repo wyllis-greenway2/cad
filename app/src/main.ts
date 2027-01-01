@@ -1015,6 +1015,7 @@ const scan2d = createScan2d({
     state = { ...state, anim: { from: state.cam, to, t0: performance.now() }, mixT0: null, orthoDebt: 0 };
     dirty = true;
   },
+  eye: () => { const cam = state.cam; return () => { state = { ...state, cam }; dirty = true; }; },
   onPlane: (x, y, at, u, v) => {
     const r = host.getBoundingClientRect(), { o, d } = projector(state.cam, view.size().w, view.size().h).ray(x - r.left, y - r.top);
     const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], dot = (a: readonly number[], b: readonly number[]) => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;

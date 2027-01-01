@@ -4,7 +4,7 @@ import { typedLength, lengthTypedText } from "../shared/units.ts";
 import type { Session } from "../interaction/session.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox, type PatternSeen } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "../platform/photo.ts";
-import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult, scanPlacing } from "./interaction/scan.ts";
+import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult, scanPlacing, scanSpot } from "./interaction/scan.ts";
 import { createScanTracer } from "./async.ts";
 import type { PatternSettings } from "./worker.ts";
 import type { Sheet } from "./interaction/scan.ts";
@@ -20,6 +20,7 @@ export interface Scan2dHost {
   /** a part drawn in the world in place of the model; null: the model again */ show(part: TrialPart | null): void;
   /** the view looks at this upright box from the front; `under`: how far down the page a window covers it, to stay clear of (0: none) */ lookAt(lo: [number, number, number], hi: [number, number, number], under: number): void;
   /** how far along `u` and `v` from `at` a place on the page lies, on that flat plane; null: none */ onPlane(x: number, y: number, at: [number, number, number], u: [number, number, number], v: [number, number, number]): [number, number] | null;
+  /** the camera as it is now, to be had back */ eye(): () => void;
   /** the sketch is opened to be drawn in, undo going no further back than step `from`; null: left */ sketch(id: string | null, from?: number): void;
   /** the press is on the world view itself */ inView(target: EventTarget | null): boolean; session(): Session; made(session: Session): void }
 
@@ -61,11 +62,12 @@ function fit(from: V[], to: V[]): Map2 | null {
 interface Saved { v: 1; id: string; photo: string; as: ScanAs; level: number; /** false: the camera's slant is left as photographed (absent in scans kept before) */ tilt?: boolean; sheet?: Sheet | null; detail: number; dark: number; area: ScanBox | null; erased: { x: number; y: number; r: number }[]; removed: number[]; patterns: PatternSettings | null; width: number }
 
 export function createScan2d(host: Scan2dHost): { open(): void; /** the screen is up */ readonly active: boolean; /** a picture dropped on the page */ drop(file: File): void; /** put away */ close(): void; /** the view brought back to the picture */ frame(): void; /** the box round the picture as it stands; null: none does */ box(): { lo: [number, number, number]; hi: [number, number, number] } | null; /** a scan from "Your scans" */ again(text: string, sketch?: string | null): Promise<void> } {
-  // Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the page is, so the screen comes back as it was left
+  // Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the window is up; how to scan (kind, cleanup) while the page is
   const scan: { photo: Photo | null; result: ScanResult | LineResult | RepeatResult | null; /** the copies of a repeated shape left out by hand */ removed: number[]; as: ScanAs; level: number; tilt: boolean; sheet: Sheet | null; /** a scan opened again keeps the length it was made with */ ownLength: boolean; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean; /** patterns asked for in line art: which are used and how far (`dec_scan_compose`) */ patterns: PatternSettings | null } = { photo: null, result: null, removed: [], as: "part", level: 1, tilt: true, sheet: null, ownLength: false, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false, patterns: null };
   const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
   /** the name in "Your scans" of the one opened again, and what was on the screen before it */
   let scanId: string | null = null, parked: typeof scan | null = null, showing = false;
+  const NOT_MADE = "The sketch could not be made.";
   const SCAN_HELP = "A flat part on a plain background, shot from above.";
   const FAINT_HELP = "The part is close in colour to what it lies on. Try a sheet of a very different colour.";
   const SHEET_HELP = "Lay the part on the sheet, with all four corners in the picture, on a surface of another colour.";
@@ -103,7 +105,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
       return void scanAwait(scanTracer.trace(scan.as !== "repeat" && area ? cropPhoto(source, area) : source, scanSettings()));
     }
     Object.assign(scan, { busy: false, note: scan.photo ? scanHelp() : scan.note });
-    scanPanel.show(scanShown());
+    refresh();
   }
   // The sketch is made for real as soon as there is a trace and stands open over its picture, which is laid on the sketch's plane and bent
   // to lie under the traced lines (`dec_scan_live_sketch`).
@@ -140,8 +142,9 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     else { // (nothing traced yet: the whole picture, upright on ZX, as long as the length typed)
       const mm = lengthNow() / Math.max(canvas.width, canvas.height);
       plane = { at: [0, 0, 0], u: [1, 0, 0], v: [0, 0, 1] };
-      ahead = ([x, y]) => [x * mm, (canvas.height - y) * mm];
-      back = ([x, y]) => [x / mm, canvas.height - y / mm];
+      const left = scanSpot(base ?? host.session(), canvas.width * mm, from); // (clear of what is drawn already)
+      ahead = ([x, y]) => [left + x * mm, (canvas.height - y) * mm];
+      back = ([x, y]) => [(x - left) / mm, canvas.height - y / mm];
     }
     const { at, u, v } = plane, n: Vec = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
     const origin = at.map((c, i) => c - n[i]! * BEHIND) as Vec;
@@ -153,10 +156,11 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
       uvs.set([i / N, j / N], 2 * k);
       if (i < N && j < N) triangles.set([k, k + N + 1, k + N + 2, k, k + N + 2, k + 1], 6 * (j * N + i));
     }
-    const kind = `${scan.as} ${!!got}`, fresh = standing?.of !== photo.picture || standing.kind !== kind;
+    const size = (low: Vec, high: Vec): number => Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]);
+    const kind = `${scan.as} ${!!got}`, fresh = standing?.of !== photo.picture || standing.kind !== kind || Math.abs(size(lo, hi) / size(standing.lo, standing.hi) - 1) > 0.2;
     standing = { at: origin, u, v, flat, back, lo, hi, of: photo.picture, kind };
     host.show({ positions, uvs, triangles, picture: canvas, beside: true });
-    // (looked at again for a new picture, its first trace and another way of scanning)
+    // (looked at again for a new picture, its first trace, another way of scanning and another size)
     if (fresh && flat) requestAnimationFrame(frame); // (the window has its height by then)
   }
   function frame(): void {
@@ -175,15 +179,24 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     const keep = { replace: force ? live : from }, on = force ? host.session() : base;
     const done = "curves" in result ? makeLineSketch(on, result, lengthNow(), keep) : makeScanSketch(on, result, lengthNow(), keep);
     asks = false;
-    if (!done.made || !done.sketch) { scan.note = "The sketch could not be made."; return; }
+    if (!done.made || !done.sketch) { scan.note = NOT_MADE; return; }
     built = key;
+    if (scan.note === NOT_MADE) scan.note = scanHelp();
     live = done.sketch;
     host.made(done.session);
     mark = markOf(done.session);
     host.sketch(live, base.history.cursor);
   }
+  /** Nothing traced as things stand (no part, no sheet, no copy boxed): a sketch of an earlier setting does not stay, unless edited by hand. */
+  function undraw(): void {
+    if (scan.busy || traced() || !base || !live || edited()) return;
+    host.sketch(null);
+    host.made(base);
+    live = mark = null; built = "";
+  }
   /** Shown as it is now: the sketch first, so the picture is not drawn under lines that are not there. */
   function refresh(): void {
+    undraw();
     draw();
     scanPanel.show(scanShown());
   }
@@ -221,8 +234,10 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
   function cancel(): void {
     host.sketch(null);
     if (base) host.made(base);
+    eyeBack?.();
     shut();
   }
+  let eyeBack: (() => void) | null = null;
   /** The screen shut; after a scan opened again, what was there before comes back. */
   function shut(): void {
     scanPanel.close();
@@ -230,7 +245,10 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     showing = false;
     base = live = mark = null; built = ""; asks = false; typed = "";
     scanId = null;
-    from = null;
+    from = null; eyeBack = null;
+    picture++; // (an answer still on its way is for no one)
+    // what was scanned is done with: its sketch holds the picture now, so the next scan starts empty
+    Object.assign(scan, { photo: null, result: null, removed: [], ownLength: false, area: null, erased: [], width: "", note: null, busy: false, patterns: null });
     if (parked) { Object.assign(scan, parked, { busy: false }); parked = null; }
   }
   /** the sketch the window was opened from, to be made anew */
@@ -250,6 +268,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     scanTrace();
   }
   function scanOpen(): void {
+    eyeBack ??= host.eye();
     showing = true;
     typed ||= scan.width || lengthTypedText(100);
     scan.note = scan.busy ? "Tracing the photo…" : scanHelp();
@@ -272,8 +291,8 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
   async function scanAwait(answer: Promise<ScanResult | LineResult | RepeatResult | null | undefined>): Promise<void> {
     Object.assign(scan, { busy: true, note: "Tracing the photo…" });
     scanPanel.show(scanShown());
-    const result = await answer;
-    if (result === undefined) return;
+    const of = picture, result = await answer;
+    if (result === undefined || of !== picture) return;
     Object.assign(scan, { busy: false, result });
     scan.note = result ? scanHelp() : scan.as === "part" ? "No part was found. Try a plainer background." : scan.as === "filled" ? "No shapes were found. Try another darkness." : "No lines were found. Try another picture.";
     // (the length the sheet under the part measured is the one the sketch is made with)
