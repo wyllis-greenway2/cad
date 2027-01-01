@@ -4,7 +4,7 @@ The camera page of the app: it films an empty marked page, then the object on it
 
 - `compiler/turn.ts`: how far the card turned between two pictures. `compiler/coverage.ts`: the dome's cells and what to tell the person. `compiler/sheet.ts`: the printable sheet.
 - `platform/capture.ts`: camera, tilt, recording, and the talk with the server.
-- `compiler/clean.ts` and `compiler/fair.ts`: the cleanup of a finished scan (flat faces, round parts; the smoothing for any shape), run on `worker.ts` by `thread.ts`.
+- `compiler/clean.ts`, `compiler/fair.ts` and `compiler/edges.ts`: the cleanup of a finished scan (flat faces, round parts; the smoothing for any shape; the flat faces' borders drawn clean), run on `worker.ts` by `thread.ts`.
 - `compiler/stl.ts`: a made model, for looking at. `ui/capturepage.ts`: the left window and the camera view, made as the app's other tools are. `ui/coach.ts`: its moving pictures.
 - The server's side is `app/scanserver.ts`; it runs the processing of `prototypes/scan-fresh/fit` as a program of its own (nothing of it is imported).
 

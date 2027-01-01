@@ -17911,3 +17911,8 @@ Merge the scanner work into the main line and work there from here on.
 After being told there are tools that make a whole model from pictures.
 
 > okay when we launch the app and go commercial, can you see what solutions might be available? at what cost or license fee and are there any free ones?
+
+## in_4130 — 2027-01-01 — directive
+Scan cleanup: ragged edges of the top and the base, and whether the cleanup works on objects that are not cups (with two screenshots).
+
+> The edges of the top and the base are still pretty raggedy, can we have methods to clean up things like that? Also is this good for generic objects? Things that are not coffee cups?

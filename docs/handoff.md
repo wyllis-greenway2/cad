@@ -13592,3 +13592,7 @@ body with a handle as a turned body plus a handle; unseen-part ambiguity (ghost 
 
 `in_4129`: looked up image-to-3D options for a commercial launch (`docs/sources/README.md`). Nothing decided, nothing added to the app.
 Leading candidates: Tripo's API (hosted), TripoSG (free, self-hosted, MIT). Prices and hosted terms are unverified search summaries.
+
+## Handoff 3656 — 2027-01-01
+
+`in_4130`: the borders of flat faces are drawn clean (`scanvideo/compiler/edges.ts`), and narrow flat faces are no longer refused (`clean.ts`). On made noisy shapes with a known surface, average distance from it, scan then cleaned (mm): bracket 0.37, 0.11; steps 0.36, 0.13; hexagonal prism 0.37, 0.17; peg on a disc 0.36, 0.17; rounded slab 0.37, 0.27; figure of balls and rods 0.37, 0.36. The owner's mug: rim and foot are circles. Left: the peg's small round top comes out five sided, the slab's outline wavy, the top step's sides scooped; a sharp edge between two curved surfaces is rounded. Developed by running the code in Node and reading renders; not run in a browser; no tests run. typecheck, check_docs, check_i18n.

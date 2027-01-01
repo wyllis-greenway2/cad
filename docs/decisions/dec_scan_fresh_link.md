@@ -3,7 +3,7 @@ id: dec_scan_fresh_link
 kind: decision
 status: accepted
 origin: human
-human_input: in_3762, in_3963, in_3971, in_3975, in_3979, in_4107, in_4108, in_4112, in_4116, in_4118, in_4122
+human_input: in_3762, in_3963, in_3971, in_3975, in_3979, in_4107, in_4108, in_4112, in_4116, in_4118, in_4122, in_4130
 date: 2026-12-27
 depends_on:
 alternative_to:
@@ -25,6 +25,8 @@ It is a tool of the app, not a page over it (`in_3979`): the list and the prepar
 **The cleanup uses Sculpt's Smooth form (`in_4118`).** It goes over the whole body, reaching further for a larger one; ridges are made crisp only where a flat face meets them; rounding is blended in widely; **Stay within** starts at 2% or more. The choice among the tools and every number are the AI's, from renders of one mug scan and four test shapes.
 
 **The cleanup is generic (`in_4122`, the person: it works on any shape, round parts are an extra where they are detected, the other parts are cleaned too, and the limit is adjustable and reported).** This replaces the Smooth form of `in_4118`. Built, the method and every number the AI's: `compiler/fair.ts` finds the surface nearest the scan that bends most evenly (bumps narrower than **Smooth bumps up to** go), smooths a thin part over less, holds flat faces flat with sharp borders; Make round runs after it. **Stay within** is in millimetres, 0 to 10 (more for a large object), and the panel says how far points moved and what share is held at the limit.
+
+**Edges drawn clean (`in_4130`, the person asked for a way to clean the ragged edges of the top and base).** Built, the method and every number the AI's (`compiler/edges.ts`): the border of each flat face is made a circle where it all but is one, straight between its corners where it all but is straight, and evenly curving otherwise.
 
 ## Rationale
 
