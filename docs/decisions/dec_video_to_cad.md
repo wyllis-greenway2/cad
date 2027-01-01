@@ -3,7 +3,7 @@ id: dec_video_to_cad
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_4148, in_4151, in_4152
+human_input: in_4153, in_4177, in_4180
 date: 2027-01-01
 depends_on:
   - dec_mesh_to_cad: its recipes are shown as rows of Make CAD and built by Make CAD's own code; a change to the recipe or the panel changes this
@@ -18,7 +18,7 @@ After a video scan's mesh is made, a second program reads the same cutouts and c
 recipes for the part, one turned and one pulled. Make CAD shows them as "From the video" rows beside the rows read
 from the mesh. No new tool, no ring item.
 
-**Approved by the owner (`in_4152`), as the plan's six defaults:**
+**Approved by the owner (`in_4180`), as the plan's six defaults:**
 1. `app/scanserver.ts` and `app/src/scanvideo/start.ts` may be changed for this (about 25 lines and 1 line), by the builder, after telling the scanner's session.
 2. The Python lives in `app/scancad/`, rewritten from `prototypes/video-cad/` with review, run as a program of its own.
 3. The person picks turned or pulled: both rows are shown with how well each lies on the cutouts, the better first.
@@ -32,4 +32,4 @@ from the mesh. No new tool, no ring item.
 
 ## Rationale
 
-Asked in `in_4148` (CAD made directly from what the video scan sees). On twelve rendered videos with a known true part the prototype's recipes stand 0.5 to 1.0 mm from it where the scanner's mesh stands 1.1 to 5.0 mm (`prototypes/video-cad/README.md`). Joining Make CAD keeps one place where a scan becomes a CAD part.
+Asked in `in_4153` (CAD made directly from what the video scan sees). On twelve rendered videos with a known true part the prototype's recipes stand 0.5 to 1.0 mm from it where the scanner's mesh stands 1.1 to 5.0 mm (`prototypes/video-cad/README.md`). Joining Make CAD keeps one place where a scan becomes a CAD part.

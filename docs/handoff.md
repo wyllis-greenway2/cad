@@ -13671,6 +13671,6 @@ Video straight to CAD, prototype only (`prototypes/video-cad/direct.py`): 0.5 to
 
 `in_4150`, `in_4151`: the build plan for video to CAD is written, `docs/video_to_cad_plan.md`, for a session that did not make the prototype: the program (`app/scancad/`, from `prototypes/video-cad/`), the server route and the link (two scanner files, owner to allow), the rows in Make CAD, what must not change, three checks with pass numbers from the twelve rendered videos. **Nothing built; the plan is the AI's own, not reviewed.** Start there: its section 2, six questions with defaults. Also sent to the owner: two picture sheets of the tested parts (not in the repository). Run: check_docs only.
 
-## Handoff 3671 — 2027-01-01
+## Handoff 3684 — 2027-01-01
 
-`in_4152`: the owner approved Make CAD (`dec_mesh_to_cad` is accepted) and the six defaults of `docs/video_to_cad_plan.md` (`dec_video_to_cad`, new, provisional: those six are decided, the rest of the plan is not reviewed). No code changed. Next: a session builds video to CAD from the plan, stage 1 first. Run: check_docs only.
+`in_4180`: the owner approved Make CAD (`dec_mesh_to_cad` is accepted) and the six defaults of `docs/video_to_cad_plan.md` (`dec_video_to_cad`, new, provisional: those six are decided, the rest of the plan is not reviewed). No code changed. Next: a session builds video to CAD from the plan, stage 1 first. Run: check_docs only.

@@ -18022,7 +18022,7 @@ To the AI's offer to write the build plan for video to CAD in this session so th
 
 > yes write the spec
 
-## in_4152 — 2027-01-01 — approval
+## in_4180 — 2027-01-01 — approval
 Approves Make CAD (`dec_mesh_to_cad`) as built, and the six defaults of section 2 of `docs/video_to_cad_plan.md` (the scanner's two files may be changed after telling that session; the Python in `app/scancad/`; the person picks turned or pulled; the scale corrected here from the sheet's edges; the cutout shrink off; hollows not invented).
 
 > approve Make CAD and go with the six defaults

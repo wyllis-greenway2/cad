@@ -1,7 +1,7 @@
 # Video to CAD: build plan
 
 Written 2027-01-01 (`in_4151`) for a session that builds it without the session that made the prototype.
-**Status: the six defaults of section 2 were approved by the owner (`in_4152`); the rest of the plan is the AI's own,
+**Status: the six defaults of section 2 were approved by the owner (`in_4180`); the rest of the plan is the AI's own,
 not reviewed. Nothing is built.** The decision entry: `dec_video_to_cad` (provisional until what is built is approved).
 
 Read first, in this order:
@@ -22,7 +22,7 @@ against 4.70, tee 0.52 against 4.98).
 
 ## 2. For the owner to answer before building
 
-**Answered 2027-01-01 (`in_4152`): every default below is taken.**
+**Answered 2027-01-01 (`in_4180`): every default below is taken.**
 
 | # | Question | Default |
 |---|---|---|
