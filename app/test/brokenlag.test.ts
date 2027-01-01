@@ -1,5 +1,5 @@
 // A parameter set to a number a step tied to it cannot take (a depth of 0), the kernel answering later as in the page: the step that cannot be made is said, with undo, as when the answer is there at once
-// (`in_1365`, `in_4148`; before, the late answer said only a round left out after it, or nothing). Written to be run in a testing session.
+// (`in_1365`, `in_4151`; before, the late answer said only a round left out after it, or nothing). Written to be run in a testing session.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";

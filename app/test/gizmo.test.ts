@@ -2483,7 +2483,7 @@ test("[in_2148] a body dragged free on two arrows after the mover was oriented k
   assert.ok(Math.hypot(after[0]! - before[0]!, after[1]! - before[1]!, after[2]! - before[2]!) < 5, "one pixel moves the body a little, not a jump");
 });
 
-test("a round repeat of more than one copy over 0 degrees is refused in words, and a sign the box does not take is said (`view-09`, `view-03`, `in_4148`)", () => {
+test("a round repeat of more than one copy over 0 degrees is refused in words, and a sign the box does not take is said (`view-09`, `view-03`, `in_4151`)", () => {
   let st = reduce(select(box(), [BODY_OBJECT]), { type: "runAction", id: "op:circular" }, env);
   st = reduce(st, { type: "entry", field: 0, text: "2" }, env);
   st = reduce(st, { type: "entry", field: 1, text: "0" }, env);

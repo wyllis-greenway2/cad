@@ -86,7 +86,7 @@ test("[in_3023] the foot mark can be typed after a number, once, and the inch ma
   assert.equal(appendLength("5mm", "'"), null);
 });
 
-test("[in_3023] a space can be typed after a number or the foot mark: a mixed number, feet then inches (`in_4148`)", () => {
+test("[in_3023] a space can be typed after a number or the foot mark: a mixed number, feet then inches (`in_4151`)", () => {
   let t = ""; for (const k of "1 1/2") t = appendLength(t, k) ?? t;
   assert.equal(t, "1 1/2"); assert.ok(Math.abs(typedLength(t)! - 1.5 * IN) < 1e-9, "one and a half inches, not 11/2");
   t = ""; for (const k of `1' 6"`) t = appendLength(t, k) ?? t;
@@ -146,7 +146,7 @@ test("[in_3023] a sheet has a Dimension format of its own, kept in the drawing; 
   assert.ok(!panelChange(scene, sheet(), null, "styleDenom", "32", {}).ok, "no smallest fraction without a format of its own");
 });
 
-test("[in_4148] a sheet's text size in points is read with a decimal comma, as every number box; what is no size is refused", () => {
+test("[in_4151] a sheet's text size in points is read with a decimal comma, as every number box; what is no size is refused", () => {
   const made = panelChange(scene, sheet(), null, "inkText", "14,4", {});
   assert.ok(made.ok && textPoints(made.value.drawing) === 14.4);
   const unit = panelChange(scene, sheet(), null, "inkText", "12 pt", {});

@@ -9,7 +9,7 @@ import { dragByHand } from "./bubbledrag.ts";
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says. It can be dragged off its place (`in_3471`).
 export interface ChipWord { name: string; value: string }
-export interface ChipField { /** said before the number, and after it: a surface clearance's sizes (`dec_clearance_tool`), a press on one opens the clearances */ before?: ChipWord[]; more?: ChipWord[]; /** there is no number to type: only the words */ plain?: true; /** a word before the number that says what it is the number of */ tag?: string; /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; /** no lock by this number: it is not kept as a constraint (`in_4148`) */ noLock?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
+export interface ChipField { /** said before the number, and after it: a surface clearance's sizes (`dec_clearance_tool`), a press on one opens the clearances */ before?: ChipWord[]; more?: ChipWord[]; /** there is no number to type: only the words */ plain?: true; /** a word before the number that says what it is the number of */ tag?: string; /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; /** no lock by this number: it is not kept as a constraint (`in_4151`) */ noLock?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
 const isDegrees = (u: string): boolean => u === "deg" || u === "°";
 export interface ChipHandlers {
   /** a field's text changed by typing in the bubble */
@@ -122,7 +122,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
             if (left !== taken && h.entry(f.index ?? i, left) === false) { input.value = taken; return; }
             input.value = taken = left;
             { const c = Math.max(0, Math.min(at, left.length)); input.setSelectionRange(c, c); }
-          }); // (a refused key does not stay in the box: it showed 1e9 and applied 1, `view-10`, `in_4148`)
+          }); // (a refused key does not stay in the box: it showed 1e9 and applied 1, `view-10`, `in_4151`)
           input.addEventListener("keydown", (ev) => {
             ev.stopPropagation(); // the keys typed here are for this bubble
             if (ev.key === "Enter") { ev.preventDefault(); h.enter(); input.blur(); } else if (ev.key === "Escape") { ev.preventDefault(); input.blur(); h.cancel(); }

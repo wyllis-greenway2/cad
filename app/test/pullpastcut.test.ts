@@ -195,7 +195,7 @@ test("a body with no round, and a round with the hole made before it, are ordere
   assert.ok(Math.abs(vol(now) - want) < BUILD_NOISE, `${vol(now)} against ${want}`);
 });
 
-test("a body with no round, the top pushed in past the bottom of a hole in it: nothing of the hole is left, and nothing stands where it was (`in_4148`; before, what was under the hole's floor stood on the moved face as a peg)", () => {
+test("a body with no round, the top pushed in past the bottom of a hole in it: nothing of the hole is left, and nothing stands where it was (`in_4151`; before, what was under the hole's floor stood on the moved face as a peg)", () => {
   // (a hole 5 deep, the top pushed in 6: the plain block 14 high. Not run when written, `in_1773`; in the page, a block 40 x 20 x 20 with a hole of 8 by 8 and the top pushed in 15: 4351.86 before, 4000 now)
   const bare: Command[] = [...post.commands.slice(0, ROUNDED - 1), turn()];
   bare.push(...holeOn(post, bare, 110, TOP, BODY, HOLE_AT, HOLE_R, -HOLE_DEEP));

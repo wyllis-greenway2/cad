@@ -1,6 +1,6 @@
 # Fix record: group `scan` (scan-04, scan-10, scan-18, scan-23)
 
-Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix (nothing committed). Go-ahead: `in_4148`. Scripts, logs and screenshots:
+Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix (nothing committed). Go-ahead: `in_4151`. Scripts, logs and screenshots:
 /tmp/claude-0/s/782312896254/scratchpad/t/fixes/scan/ . Checks run: `npm run typecheck` (clean), `python3 tools/check_i18n.py` (OK),
 `python3 tools/check_words.py` (OK), and looks in the real page at port 5174 (mouse and keyboard only). No test was run.
 No test in `app/test` imports `scan2d`, `ui/toolchip`, `interaction/inhand` or `paint/start`, so no assertion had to change; no unit
@@ -71,7 +71,7 @@ index 6fd79fab..80964cba 100644
      const one = pictures[k];
      if (!one) return;
 -    if ((one.used || one.pairs.length > 1) && !confirm("This picture is on the model. Delete it? Its paint stays.")) return; // i18n:ok experimental paint tool
-+    if (one.used ? !confirm("This picture is on the model. Delete it? Its paint stays.") : one.pairs.length > 1 && !confirm("This picture has pins. Delete it?")) return; // i18n:ok experimental paint tool (one pinned but never set down has no paint to stay, `in_4148`)
++    if (one.used ? !confirm("This picture is on the model. Delete it? Its paint stays.") : one.pairs.length > 1 && !confirm("This picture has pins. Delete it?")) return; // i18n:ok experimental paint tool (one pinned but never set down has no paint to stay, `in_4151`)
      const inHand = !!matching && k === current;
      if (inHand) {
        host.decal(null);
@@ -83,10 +83,10 @@ index 4be65b1a..32942cf9 100644
    const markOf = (s: Session): Mark => ({ cursor: s.history.cursor, count: s.history.commands.length, last: s.history.commands[s.history.commands.length - 1] });
    const edited = (): boolean => { if (!live) return false; const now = markOf(host.session()); return !mark || now.cursor !== mark.cursor || now.count !== mark.count || now.last !== mark.last; };
    const lengthNow = (): number => { const mm = typedLength(typed); return mm !== null && mm > 0 ? mm : 100; };
-+  /** what stands in the length box cannot be read as a size above 0 (`in_4148`: it is said, not taken as 100) */
++  /** what stands in the length box cannot be read as a size above 0 (`in_4151`: it is said, not taken as 100) */
 +  const lengthBad = (text: string): boolean => { const mm = typedLength(text); return mm === null || !(mm > 0); };
 +  const BAD_LENGTH = "Type a size above 0.", NOT_MADE = "The sketch could not be made.";
-+  /** the length a sheet measured, while it stands in the box, and what stood there before it (`in_4148`) */
++  /** the length a sheet measured, while it stands in the box, and what stood there before it (`in_4151`) */
 +  let sheetLength = "", handLength = "";
    const traced = (): ScanResult | LineResult | RepeatResult | null => (scan.busy || !scan.result || ("noSheet" in scan.result && scan.result.noSheet) ? null : scan.result);
    /** Pairs of a place in the picture and the place on the plane it belongs to, from the traced lines. */
@@ -97,7 +97,7 @@ index 4be65b1a..32942cf9 100644
      asks = false;
 -    if (!done.made || !done.sketch) { scan.note = "The sketch could not be made."; return; }
 +    if (!done.made || !done.sketch) { scan.note = NOT_MADE; return; }
-+    if (scan.note === NOT_MADE) scan.note = scanHelp(); // (the next sketch that is made takes the words away, `in_4148`)
++    if (scan.note === NOT_MADE) scan.note = scanHelp(); // (the next sketch that is made takes the words away, `in_4151`)
      built = key;
      live = done.sketch;
      host.made(done.session);
@@ -108,7 +108,7 @@ index 4be65b1a..32942cf9 100644
 -    sized: (width) => { typed = width; scan.ownLength = true; refresh(); },
 +    sized: (width) => {
 +      scan.ownLength = true; sheetLength = "";
-+      // (a length that cannot be read is said, and the sketch stays at the last one that could; an empty box is still being typed, `in_4148`)
++      // (a length that cannot be read is said, and the sketch stays at the last one that could; an empty box is still being typed, `in_4151`)
 +      if (lengthBad(width)) { if (width.trim()) scan.note = BAD_LENGTH; return scanPanel.show(scanShown()); }
 +      typed = width;
 +      if (scan.note === BAD_LENGTH) scan.note = scan.busy ? "Tracing the photo…" : scanHelp();
@@ -133,13 +133,13 @@ index 4be65b1a..32942cf9 100644
 -    if (scan.as === "part" && !scan.ownLength && result && "length" in result && result.length) typed = lengthTypedText(Math.round(result.length * 10) / 10);
 +    const measured = scan.as === "part" && !scan.ownLength && result && "length" in result && result.length ? lengthTypedText(Math.round(result.length * 10) / 10) : "";
 +    if (measured) { if (!sheetLength) handLength = typed; typed = sheetLength = measured; }
-+    else { if (sheetLength && !scan.ownLength && typed === sheetLength) typed = handLength; sheetLength = ""; } // (no sheet in this picture: the other one's measure does not size it, `in_4148`)
++    else { if (sheetLength && !scan.ownLength && typed === sheetLength) typed = handLength; sheetLength = ""; } // (no sheet in this picture: the other one's measure does not size it, `in_4151`)
      refresh();
    }
    /** Done: the sketch stays as it stands, and keeps its scan so that it can be opened again. */
    function scanMake(width: string): void {
      if (scan.busy) return;
-+    if (lengthBad(width)) { scan.note = BAD_LENGTH; return scanPanel.show(scanShown()); } // (Done makes nothing at a length that cannot be read: the window stays, `in_4148`)
++    if (lengthBad(width)) { scan.note = BAD_LENGTH; return scanPanel.show(scanShown()); } // (Done makes nothing at a length that cannot be read: the window stays, `in_4151`)
      typed = width;
      draw();
      const s = host.session(), part = live && Object.values(sceneOf(s).parts).find((p) => p.kind === "corner" && p.sketch === live);
@@ -152,7 +152,7 @@ index 4bca1f7a..7027969b 100644
    const paper = choiceSelect(() => say.sheet(paper.value === "none" ? null : (paper.value as "a4" | "letter")));
    const paperRow = panelRow(t("Sheet under the part"), paper);
 -  let measured: string | null = null; // (put in the length box once, so what is typed over it stays)
-+  let measured: string | null = null, byHand = ""; // (put in the length box once, so what is typed over it stays; `byHand`: what stood there before it, `in_4148`)
++  let measured: string | null = null, byHand = ""; // (put in the length box once, so what is typed over it stays; `byHand`: what stood there before it, `in_4151`)
    const detail = document.createElement("input");
    detail.type = "range"; detail.min = "0"; detail.max = "100"; detail.step = "5";
    const detailRow = panelRow(t("Detail"), detail);
@@ -171,7 +171,7 @@ index 4bca1f7a..7027969b 100644
      paper.value = v.sheet ?? "none";
 -    if (v.measured !== null && v.measured !== measured) width.value = v.measured;
 +    if (v.measured !== null && v.measured !== measured) { if (measured === null) byHand = width.value; width.value = v.measured; }
-+    else if (v.measured === null && measured !== null && width.value === measured) width.value = byHand; // (the measure is gone: so is its number, `in_4148`)
++    else if (v.measured === null && measured !== null && width.value === measured) width.value = byHand; // (the measure is gone: so is its number, `in_4151`)
      measured = v.measured;
      const repeat = v.as === "repeat";
      slant.style.display = v.tilt !== null ? "flex" : "none";
@@ -180,7 +180,7 @@ diff --git a/app/src/main.ts b/app/src/main.ts
 --- a/app/src/main.ts
 +++ b/app/src/main.ts
 --
-+      toolChip.update(dctx.open ? drawingToolFrame() : tool ? null : f.tool, dctx.open ? null : tool ? { ...tool.bar(), ...(tool.stays ? { stays: true as const } : {}) } /* (a mode that stays says so in the bar's tips, `in_4148`) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || covered ? [] : f.options, dctx.open ? sheetCanStep() : tool?.canStep?.() ?? f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
++      toolChip.update(dctx.open ? drawingToolFrame() : tool ? null : f.tool, dctx.open ? null : tool ? { ...tool.bar(), ...(tool.stays ? { stays: true as const } : {}) } /* (a mode that stays says so in the bar's tips, `in_4151`) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || covered ? [] : f.options, dctx.open ? sheetCanStep() : tool?.canStep?.() ?? f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
 diff --git a/app/src/ui/toolchip.ts b/app/src/ui/toolchip.ts
 --
 --- a/app/src/ui/toolchip.ts
@@ -189,7 +189,7 @@ diff --git a/app/src/ui/toolchip.ts b/app/src/ui/toolchip.ts
 +    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean; /** what the guide and Teach me call it, when not `kind` */ teach?: string } | null, confirm: { kind: string; label: string; text?: string; done?: true; /** a mode that stays (Sculpt, Spray paint): Enter and a right click do not apply it */ stays?: true; cancelOnly?: true; leaveAction?: string; teach?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null, sketchStateText: string | null = null, cutName: string | null = null): boolean {
 --
 +        chip.title = confirm.stays ? `${confirm.label}: stays on until the check` : `${confirm.label}: ${touch ? "Enter or a right click (or a tap away from it) applies, Esc cancels" : "Enter or a right click applies, Esc cancels"}${opts.length ? ", Tab steps through its options, Shift+Enter flips a switch" : ""}`;
-+        tick.title = COARSE || confirm.stays ? "Apply" : "Apply (Enter or right click)"; // (a finger has no Enter or right click, `touch-desktop-wording-on-phone`; nor do they apply a mode that stays, `dec_tools_in_hand`, `in_4148`)
++        tick.title = COARSE || confirm.stays ? "Apply" : "Apply (Enter or right click)"; // (a finger has no Enter or right click, `touch-desktop-wording-on-phone`; nor do they apply a mode that stays, `dec_tools_in_hand`, `in_4151`)
 ```
 
 ## Review

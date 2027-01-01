@@ -1,4 +1,4 @@
-# Fixes, group `make` (on the spot, `in_4148`)
+# Fixes, group `make` (on the spot, `in_4151`)
 
 Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix (nothing committed). Checks run: `npm run typecheck` (clean), `python3 tools/check_i18n.py` (OK, 7557 texts in 21 languages), `python3 tools/check_words.py` (OK). No test was run. No new text for a person was written: every message used is already in `app/src/locales/`.
 Page scripts (port 5174, mouse and keys only): /tmp/claude-0/s/782312896254/scratchpad/t/fixes/make/ (`c03.mjs`, `c18.mjs`, `c18b.mjs`, `c10.mjs`, `c06.mjs`, driver `lib.mjs` + `my.mjs`). The whole diff of the files only this group touched: /tmp/claude-0/s/782312896254/scratchpad/t/fixes/make/make.diff.
@@ -16,7 +16,7 @@ index 23c06db6..6ac39ec7 100644
 +/** The PDF of the sheets. The fonts its words need beyond the ones at hand are fetched first (`in_3342`); where that fails, or a word is in a script none of them has, the file is still made, and `short` says so. */
 @@ -304 +304,2 @@ export async function drawingPdf(pages: readonly { d: Drawing; lines: Record<str
 -  return { bytes: pdfOf(pages.map((q) => ({ size: sheetMm(q.d), ops: pdfOpsOf(q.d, q.lines, q.no, shaper).ops })), title, shaper), short: failed };
-+  const unwritten = [...words].some((w) => !pdfCanWrite(w, shaper)); // (a word no font at hand can write, as a note in Arabic or an emoji: it comes out as "?", and that is said, `in_4148`)
++  const unwritten = [...words].some((w) => !pdfCanWrite(w, shaper)); // (a word no font at hand can write, as a note in Arabic or an emoji: it comes out as "?", and that is said, `in_4151`)
 +  return { bytes: pdfOf(pages.map((q) => ({ size: sheetMm(q.d), ops: pdfOpsOf(q.d, q.lines, q.no, shaper).ops })), title, shaper), short: failed || unwritten };
 ```
 - Checked (`c03.mjs`, fresh page, Front view, notes typed by keys): Arabic note: message "saved the PDF, but its font was not fetched: some words are English or ?" (before: "saved the drawing as a PDF"), pdftotext `?????`; emoji note: same message, `smile ? end`; with a Japanese note added the message stays (the Arabic is still "?"). A sheet with only Latin text is not touched by this path (`words` is empty, so `unwritten` is false); the existing test of Japanese with fonts (`pdfscripts.test.ts:29-35`, `good.short === false`) still holds by reading: the shaper can write every word there.
@@ -38,19 +38,19 @@ index c16efd6d..bd94897c 100644
 +import { withMark, typedNumber } from "../shared/numbers.ts";
 @@ -72 +72 @@ export function panelChange(scene: Scene, d: Drawing, selected: string | null, i
 -      const pt = Number(text.replace(/\s*(pt|points?)\s*$/i, "")), [lo, hi] = id === "inkText" ? [4, 72] : [0.2, 8];
-+      const pt = typedNumber(text.replace(/\s*(pt|points?)\s*$/i, "").trim()) ?? NaN/* (a decimal comma is read, as in every number box, `dec_typed_numbers_are_read`, `in_4148`) */, [lo, hi] = id === "inkText" ? [4, 72] : [0.2, 8];
++      const pt = typedNumber(text.replace(/\s*(pt|points?)\s*$/i, "").trim()) ?? NaN/* (a decimal comma is read, as in every number box, `dec_typed_numbers_are_read`, `in_4151`) */, [lo, hi] = id === "inkText" ? [4, 72] : [0.2, 8];
 diff --git a/app/src/ui/drawingbox.ts b/app/src/ui/drawingbox.ts
 index 434661cc..7689c3fd 100644
 --- a/app/src/ui/drawingbox.ts
 +++ b/app/src/ui/drawingbox.ts
 @@ -51 +51,3 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
 -      setters.push((n) => { if (n.kind === "text" && document.activeElement !== input) input.value = n.value; });
-+      let held = r.value; // (what the sheet has: a refused text does not stay in the box once it is left, or box and sheet would disagree, `in_4148`)
++      let held = r.value; // (what the sheet has: a refused text does not stay in the box once it is left, or box and sheet would disagree, `in_4151`)
 +      input.addEventListener("blur", () => { input.value = held; });
 +      setters.push((n) => { if (n.kind === "text") { held = n.value; if (document.activeElement !== input) input.value = n.value; } });
 ```
 - Checked (`c06.mjs`): Text size 14.4 at the start. 0, -5, abc, 9999 then Tab: refused with the same message, box reads 14.4 again. The same then Enter: the box keeps the typed text while focused, and reads 14.4 once left. "14,4" Enter: no message, 14.4. "12" Tab: 12. "10 pt" Enter: 10. Line weight: abc refused and back to 1.42; "0,7": 0.7; 99 refused, back to 0.7. These two rows are the only `text` rows of that panel (`data-field` list: inkText, inkLine), so nothing else gets the new blur.
-- Tests: added `[in_4148] a sheet's text size in points is read with a decimal comma...` in `app/test/lengthformats.test.ts` (not run).
+- Tests: added `[in_4151] a sheet's text size in points is read with a decimal comma...` in `app/test/lengthformats.test.ts` (not run).
 - Note: `typedNumber` also reads a sum ("10+2"), as the other number boxes do.
 
 ## make-10: fixed
@@ -63,7 +63,7 @@ index 57626911..2c512d2e 100644
 +++ b/app/src/interaction/appmenu.ts
 @@ -32 +32 @@ export const scanRows = (can: { video?: boolean } = {}): AppRow[] => [
 -export const fabricateRows = (can: { laser?: boolean; laserLayers?: boolean; laserTable?: boolean } = {}, clearance = 0): AppRow[] => [
-+export const fabricateRows = (can: { laser?: boolean; /** why not, when the drawing says it itself (as "on 2 planes"), `in_4148` */ laserWhy?: string; laserLayers?: boolean; laserTable?: boolean } = {}, clearance = 0): AppRow[] => [
++export const fabricateRows = (can: { laser?: boolean; /** why not, when the drawing says it itself (as "on 2 planes"), `in_4151` */ laserWhy?: string; laserLayers?: boolean; laserTable?: boolean } = {}, clearance = 0): AppRow[] => [
 @@ -34 +34 @@ export const fabricateRows = (can: { laser?: boolean; laserLayers?: boolean; las
 -  { id: "laser", label: "Laser cut…", enabled: can.laser ?? true, why: "draw something, or select a sketch first" },
 +  { id: "laser", label: "Laser cut…", enabled: can.laser ?? true, why: can.laserWhy ?? "draw something, or select a sketch first" },
@@ -74,7 +74,7 @@ index 57626911..2c512d2e 100644
 +import { sketchPieces } from "./interaction/exportsketch.ts";
 @@ -613 +621 @@ const settingsPage = createSettings(document.body, () => ({ language: language.c
 -const fabricateList = () => fabricateRows({ laser: canExportFlat(state.session), laserLayers: !whyNoLayers(state.session), laserTable: parseLibrary(webStore.get("cad.library")).library.settings.length > 0 }, scene(state.session).clearance ?? 0);
-+const fabricateList = () => fabricateRows({ ...((flat) => (flat.ok ? { laser: true } : { laser: false, laserWhy: flat.error }))(sketchPieces(scene(state.session), state.session.click.selection))/* (the dimmed row gives the drawing's own reason, not "draw something" when something is drawn, `in_4148`) */, laserLayers: !whyNoLayers(state.session), laserTable: parseLibrary(webStore.get("cad.library")).library.settings.length > 0 }, scene(state.session).clearance ?? 0);
++const fabricateList = () => fabricateRows({ ...((flat) => (flat.ok ? { laser: true } : { laser: false, laserWhy: flat.error }))(sketchPieces(scene(state.session), state.session.click.selection))/* (the dimmed row gives the drawing's own reason, not "draw something" when something is drawn, `in_4151`) */, laserLayers: !whyNoLayers(state.session), laserTable: parseLibrary(webStore.get("cad.library")).library.settings.length > 0 }, scene(state.session).clearance ?? 0);
 ```
 - Checked (`c10.mjs`, `?demo=box`): untouched box, nothing selected: the dialog opens and a file is made (4 cut moves) as before. After one M6 clearance hole in the top face (volume 15434.513), nothing selected: the row now says "The drawing is on 2 planes: select the sketch to export (a figure, its lines, or its plane)". Top face selected: works, 43 cut moves. Empty model (`c06.mjs`, first part): the row says "nothing to export yet: draw something, or select a sketch or a flat face of a body" (the reason Save in 3D already gives; before: "draw something, or select a sketch first"). All these sentences were already in the locale files (the one with a number as a `{0}` pattern, which the page translates when it is shown).
 - Tests: `app/test/laserapp.test.ts`: the existing assertion (no `laserWhy`: the old sentence) holds unchanged; one line added for `laserWhy` (not run).
@@ -92,7 +92,7 @@ index 57083a4f..0767f091 100644
 -import { typedLength, lengthText, lengthWithUnit, unitAfter, units, liveLength } from "../shared/units.ts";
 +import { typedLength, lengthText, lengthBoxText, lengthWithUnit, unitAfter, unitName, units, liveLength } from "../shared/units.ts";
 @@ -334,0 +335 @@ export function inUnits<T extends Entry | null>(e: T): T {
-+  const box = !!e.panel; // (the boxes of a panel are read back: never in fractions but in decimal inches, with the unit's name, `dec_length_formats`; Module read 0" and a retyped 1/8" changed the gear, `in_4148`)
++  const box = !!e.panel; // (the boxes of a panel are read back: never in fractions but in decimal inches, with the unit's name, `dec_length_formats`; Module read 0" and a retyped 1/8" changed the gear, `in_4151`)
 @@ -339 +340 @@ export function inUnits<T extends Entry | null>(e: T): T {
 -    return { ...f, ...(f.typed || f.value === "" || !Number.isFinite(n) ? {} : { value: lengthText(n) }), unit: unitAfter(u) };
 +    return { ...f, ...(f.typed || f.value === "" || !Number.isFinite(n) ? {} : { value: box ? lengthBoxText(n) : lengthText(n) }), unit: box ? unitName(u) : unitAfter(u) };

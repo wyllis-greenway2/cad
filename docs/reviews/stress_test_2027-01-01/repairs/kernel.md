@@ -1,6 +1,6 @@
 # Fixes, group `kernel` (history-09, solid-05)
 
-Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix (nothing committed). Go-ahead: `in_4148`, cited in a comment at each repair.
+Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix (nothing committed). Go-ahead: `in_4151`, cited in a comment at each repair.
 Files changed: `app/src/compiler/kernel/occt/interpreter.mjs`, `app/test/pullpastcut.test.ts`, `app/test/regionround.test.ts`.
 Scripts and screenshots: /tmp/claude-0/s/782312896254/scratchpad/t/fixes/kernel/ (`f09.mjs`, `f05.mjs`, `f05c.mjs`; `lib.mjs`, `hh.mjs`, `sh.mjs` are the testers' drivers pointed at port 5174). The whole diff is at the end, and in `kernel/kernel.diff`.
 
@@ -78,7 +78,7 @@ index ae201c5b..3c262c64 100644
          // a hole in the face (or a post standing on it): what is inside it is taken out of the new material
          let hole = null;
          for (const f of fs) { const s = sideOf(f, true); hole = hole ? hole.intersect(s) : s; }
-+        // (`in_4148`) a push past the floor of a blind hole or pocket in the face (`in_3059`: nothing of the cut is left): what is inside its walls is air only as far down as the walls go, and body below its floor,
++        // (`in_4151`) a push past the floor of a blind hole or pocket in the face (`in_3059`: nothing of the cut is left): what is inside its walls is air only as far down as the walls go, and body below its floor,
 +        // which the push takes with the rest. Taken out of the region all the way down, what stood under the floor was left standing on the moved face as a peg (a hole 8 deep, the top pushed in 15: 4351.86 for 4000)
 +        if (hole && dist < 0 && fs.every((f) => (/^CYLINDR/.test(f.geomType) ? concaveWall(f) : (f.center.x - c.x) * n[0] + (f.center.y - c.y) * n[1] + (f.center.z - c.z) * n[2] <= 1e-9))) {
 +          const low = Math.min(...fs.flatMap((f) => edgesOf(f).flatMap((e) => [e.startPoint, e.endPoint])).map((q) => (q.x - c.x) * n[0] + (q.y - c.y) * n[1] + (q.z - c.z) * n[2]));
@@ -97,7 +97,7 @@ index ae201c5b..3c262c64 100644
      }
      /** the profile of the region for a size: the edge point, the two points where the rounding begins, and the arc of the rolling circle (a fillet) or the straight bevel (a chamfer) */
      const profile = (sz, where) => {
-+      // (`in_4148`) past the size whose arc or bevel stands clear of the whole body (its nearest point is further from the edge than the body reaches) a bigger size takes the same region, the wedge between the two
++      // (`in_4151`) past the size whose arc or bevel stands clear of the whole body (its nearest point is further from the edge than the body reaches) a bigger size takes the same region, the wedge between the two
 +      // faces: it is made at that size, so a tool a thousand kilometres wide is not handed to the boolean (a fillet of 1e9 took a 0.005 mm skin off the body and was kept as a step)
 +      const clear = mode === "chamfer" ? reachAll / Math.cos(alpha / 2) : reachAll / (1 / Math.sin(alpha / 2) - 1);
 +      if (convex && sz > clear) sz = clear;
@@ -112,7 +112,7 @@ index 1ef8b9d4..ce1e4350 100644
    assert.ok(Math.abs(vol(now) - want) < BUILD_NOISE, `${vol(now)} against ${want}`);
  });
  
-+test("a body with no round, the top pushed in past the bottom of a hole in it: nothing of the hole is left, and nothing stands where it was (`in_4148`; before, what was under the hole's floor stood on the moved face as a peg)", () => {
++test("a body with no round, the top pushed in past the bottom of a hole in it: nothing of the hole is left, and nothing stands where it was (`in_4151`; before, what was under the hole's floor stood on the moved face as a peg)", () => {
 +  // (a hole 5 deep, the top pushed in 6: the plain block 14 high. Not run when written, `in_1773`; in the page, a block 40 x 20 x 20 with a hole of 8 by 8 and the top pushed in 15: 4351.86 before, 4000 now)
 +  const bare: Command[] = [...post.commands.slice(0, ROUNDED - 1), turn()];
 +  bare.push(...holeOn(post, bare, 110, TOP, BODY, HOLE_AT, HOLE_R, -HOLE_DEEP));
@@ -135,7 +135,7 @@ index e08dbd50..b8e50940 100644
  
  test("a size that would take all of the body is refused, and says so", () => {
 -  for (const params of [{ value: 100 }, { mode: "chamfer", value: 50 }]) {
-+  // (a size far past the body too, `in_4148`: a fillet of 1e9 was made with a tool so wide that the cut took a skin of 0.005 mm and the step was kept)
++  // (a size far past the body too, `in_4151`: a fillet of 1e9 was made with a tool so wide that the cut took a skin of 0.005 mm and the step was kept)
 +  for (const params of [{ value: 100 }, { mode: "chamfer", value: 50 }, { value: 1e9 }, { mode: "chamfer", value: 1e9 }]) {
      const was = block(), s = set(was, params);
      // typed as the size of a step that is made, it is refused as at its creation and the step keeps its size (in_3176, question 7)

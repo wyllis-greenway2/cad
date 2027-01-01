@@ -1,6 +1,6 @@
 # Fixes, group `solids` (first-16, solid-07, solid-08)
 
-Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix (nothing committed). Go-ahead: `in_4148`.
+Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix (nothing committed). Go-ahead: `in_4151`.
 Scripts and pictures: /tmp/claude-0/s/782312896254/scratchpad/t/fixes/solids/ (f1.mjs, f2.mjs, f3.mjs, lib.mjs and h.mjs pointed at port 5174).
 
 ## solid-07: FIXED
@@ -32,7 +32,7 @@ index aaa606ec..6257cfdd 100644
    return { positions: Float32Array.from(tris), lines: Float32Array.from(lines) };
  }
  
-+/** What is said of the first field whose text cannot be read (a length that is no number, a count that is no whole number), or null (`in_4148`). An empty field is not typed. */
++/** What is said of the first field whose text cannot be read (a length that is no number, a count that is no whole number), or null (`in_4151`). An empty field is not typed. */
 +export function unreadField(st: SolidState): string | null {
 +  for (const [i, f] of SOLIDS[st.shape].fields.entries()) {
 +    const text = (st.typed[i] ?? "").trim();
@@ -47,7 +47,7 @@ index aaa606ec..6257cfdd 100644
  export function makeSolid(s: AppState): AppState {
    const t = s.tool!, pl = planeOf(s, t);
    if (!pl) return s;
-+  const unread = unreadField(t.solid!); // (text that is no number is said, not made at the size the pointer or the start gives, `dec_typed_numbers_are_read`, `in_4148`)
++  const unread = unreadField(t.solid!); // (text that is no number is said, not made at the size the pointer or the start gives, `dec_typed_numbers_are_read`, `in_4151`)
 +  if (unread) return { ...s, session: { ...s.session, message: unread } };
    const sizes = sizesOf(pl, t), why = solidProblem(t.solid!.shape, sizes);
    if (why) return { ...s, session: { ...s.session, message: why } };
@@ -61,7 +61,7 @@ index b569e18c..5d2a079a 100644
    askRegionEarly(s, shownOp);
    const drawnNow = carried(s, outcome.kernel?.mesh ?? null); // (with the kernel's answers alone: the last answer, its pulled face carried to the arrow)
 -  const solidNow = shown && !s.op ? solidShown(s, outcome.kernel?.mesh ?? null) : null;
-+  const solidNow = !s.op ? solidShown(s, outcome.kernel?.mesh ?? null) : null; // (a solid being placed is a tool, not an operation: `shown` is null for it and its picture was never drawn, `dec_solids`, `in_4148`)
++  const solidNow = !s.op ? solidShown(s, outcome.kernel?.mesh ?? null) : null; // (a solid being placed is a tool, not an operation: `shown` is null for it and its picture was never drawn, `dec_solids`, `in_4151`)
    const toolNow = solidNow ?? (shown ? toolOf(s, outcome.kernel?.mesh ?? null, outcome.kernel && !outcome.kernel.stale && outcome.kernel.mesh && outcome.kernel.mesh.triangles.length ? outcome.kernel.mesh : null) : null);
    // a body that is dragged and holds a snap: a dashed line in the model from what it lines up with to the part of it that does (`dec_body_alignment` section 3; the sketch's guide and its colour, `in_1889`)
    const snapGuides = s.drag ? s.bodySnap.flatMap((b): [Vec3, Vec3][] => (b.guide && Math.hypot(b.guide[1][0] - b.guide[0][0], b.guide[1][1] - b.guide[0][1], b.guide[1][2] - b.guide[0][2]) > 1e-6 ? [b.guide] : [])) : [];

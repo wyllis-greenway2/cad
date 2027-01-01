@@ -1,4 +1,4 @@
-# Fixes of group `draw` (2027-01-01, under `in_4148`)
+# Fixes of group `draw` (2027-01-01, under `in_4151`)
 
 Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix (nothing committed). Checks run: `npm run typecheck` (clean), `python3 tools/check_i18n.py` (OK, no text a person reads was added or changed), and targeted looks in the real page at http://localhost:5174/ with mouse and keyboard (scripts and screenshots in /tmp/claude-0/s/782312896254/scratchpad/t/fixes/draw/). No test was run. The tests added below are written to be run later.
 
@@ -18,7 +18,7 @@ Files changed: app/src/interaction/control/pointer.ts, app/src/interaction/tools
 +import { snapOnPlane, guidesOf, concentricGuides, mergeGuides, finish, lineNext, planeForDrawing, armTool, pointOnPlane, canHelix, meshSuggestion, snapToMesh, polygonSides } from "../tools.ts";
 @@ -763 +763,4 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
 -  const figure = t.kind === "line" ? (dist(at, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, at], cursor: at })) : finish(sc, { ...t, cursor: at });
-+  // (a line whose length or angle was typed ends where the numbers put it, the way the click points, as Enter does and as the preview shows; the click's own point was taken and the number thrown away, `dec_dimensions_measure_then_lock` 5, `in_4148`)
++  // (a line whose length or angle was typed ends where the numbers put it, the way the click points, as Enter does and as the preview shows; the click's own point was taken and the number thrown away, `dec_dimensions_measure_then_lock` 5, `in_4151`)
 +  const typedLine = t.kind === "line" && t.typed.some((x) => x !== "");
 +  const end = typedLine ? lineNext({ ...t, cursor: at }, plane) : at;
 +  const figure = t.kind === "line" ? (!end || dist(end, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, end], cursor: end })) : finish(sc, { ...t, cursor: at });
@@ -44,7 +44,7 @@ Files changed: app/src/interaction/control/pointer.ts, app/src/interaction/tools
 --- a/app/src/interaction/tools.ts
 +++ b/app/src/interaction/tools.ts
 @@ -730,0 +731 @@ export function lineNext(t: Tool, pl?: Plane): Vec3 | null {
-+  if (length < 1e-9) return null; // (a typed 0 is no line: Enter then says that nothing is made, as a circle's and a rectangle's 0 do; it made a line of no length, `in_4148`)
++  if (length < 1e-9) return null; // (a typed 0 is no line: Enter then says that nothing is made, as a circle's and a rectangle's 0 do; it made a line of no length, `in_4151`)
 ```
 
 ## sketch-06: fixed
@@ -60,7 +60,7 @@ Files changed: app/src/interaction/control/pointer.ts, app/src/interaction/tools
 +export interface EntryField { /** a surface clearance's sizes beside the number (`ui/chip.ts`) */ before?: { name: string; value: string }[]; more?: { name: string; value: string }[]; plain?: true; /** a word before the number that says what it is the number of */ tag?: string; /** a count (edges, copies, teeth): a whole number, so the bubble has no sign button and a phone's number pad has no point (`in_2808`) */ wh
 @@ -174 +174 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null, /** the
 -  return { fields: labels.map((label, i) => ({ label, ...(label === "Angle" ? { unit: "°" } : {}), value: tool.typed[i as 0 | 1] !== "" ? tool.typed[i as 0 | 1] : live[i] != null ? (label === "Angle" ? degText(live[i]!) : mmText(live[i]!)) : "", active: tool.field === i, typed: tool.typed[i as 0 | 1] !== "", ...(tool.kind === "arc" && arcRadiusShort(tool) !== null ? { bad: true } : {}) })), unit: "mm", constraint: 
-+  return { fields: labels.map((label, i) => ({ label, ...(label === "Angle" ? { unit: "°", noLock: true as const } : {}) /* (a line's typed angle is not made a constraint, `dec_sketch_typed_sizes_hold` 2: it has no padlock to say it is, `in_4148`) */, value: tool.typed[i as 0 | 1] !== "" ? tool.typed[i as 0 | 1] : live[i] != null ? (label === "Angle" ? degText(live[i]!) : mmText(live[i]!)) : "", active: tool.field 
++  return { fields: labels.map((label, i) => ({ label, ...(label === "Angle" ? { unit: "°", noLock: true as const } : {}) /* (a line's typed angle is not made a constraint, `dec_sketch_typed_sizes_hold` 2: it has no padlock to say it is, `in_4151`) */, value: tool.typed[i as 0 | 1] !== "" ? tool.typed[i as 0 | 1] : live[i] != null ? (label === "Angle" ? degText(live[i]!) : mmText(live[i]!)) : "", active: tool.field 
 --- a/app/src/ui/chip.ts
 +++ b/app/src/ui/chip.ts
 @@ -12 +12 @@ export interface ChipWord { name: string; value: string }
@@ -82,7 +82,7 @@ Files changed: app/src/interaction/control/pointer.ts, app/src/interaction/tools
 +++ b/app/src/operation/part.ts
 @@ -413 +413 @@ const circleOps: KindOps<Circle> = {
 -    // sample the ring and take the nearest sample (exact enough for a pointer tolerance of a few pixels)
-+    // sample the ring and take the nearest of the pieces between the samples, as a body's round edge is measured (to the nearest sample it was up to half a piece off, so the edge under a drawn circle always won the click, `in_4148`)
++    // sample the ring and take the nearest of the pieces between the samples, as a body's round edge is measured (to the nearest sample it was up to half a piece off, so the edge under a drawn circle always won the click, `in_4151`)
 @@ -416,6 +416,2 @@ const circleOps: KindOps<Circle> = {
 -    for (let i = 0; i < N; i++) {
 -      const t = (i / N) * Math.PI * 2;
@@ -105,7 +105,7 @@ Files changed: app/src/interaction/control/pointer.ts, app/src/interaction/tools
 +++ b/app/src/interaction/operations.ts
 @@ -1095 +1095 @@ export const LINKED_SIDE = "This side follows the sketch, but no single sketch l
 -const link0 = (figs: { outer: Ref[] }[]): { linked?: 0 } => (figs.some((f) => f.outer.some((r) => /^d\/(?!e_)/.test(r))) ? {} : { linked: 0 });
-+const link0 = (figs: { outer: Ref[] }[]): { linked?: 0 } => (figs.some((f) => f.outer.some((r) => /^d\/(?!e_|(?:seg|arc)@e_)/.test(r))) ? {} : { linked: 0 }); // (the pieces of drawn lines that cross, `d/seg@e_…`, `d/arc@e_…`, are the drawing's, no record's: such a figure starts unlinked as any other; it started linked, `in_4148`)
++const link0 = (figs: { outer: Ref[] }[]): { linked?: 0 } => (figs.some((f) => f.outer.some((r) => /^d\/(?!e_|(?:seg|arc)@e_)/.test(r))) ? {} : { linked: 0 }); // (the pieces of drawn lines that cross, `d/seg@e_…`, `d/arc@e_…`, are the drawing's, no record's: such a figure starts unlinked as any other; it started linked, `in_4151`)
 ```
 
 ## sketch-20: left for the owner
@@ -117,7 +117,7 @@ Files changed: app/src/interaction/control/pointer.ts, app/src/interaction/tools
 --- a/app/test/picking.test.ts
 +++ b/app/test/picking.test.ts
 @@ -127,0 +128,9 @@ test("a circle: its ring is a line-class candidate, its inside is a disk", () =>
-+test("a circle's ring is measured to the ring, not to the nearest of its sample points: a large one is picked anywhere on it (`in_4148`)", () => {
++test("a circle's ring is measured to the ring, not to the nearest of its sample points: a large one is picked anywhere on it (`in_4151`)", () => {
 +  const c = drawCircle(newHistory().scene, XY, [0, 0, 0], 300);
 +  const scene = withDerived(must(exec(newHistory(), c.command)).scene);
 +  const t = Math.PI / 96; // (half way between two of the 96 samples, which are 19.6 apart here)
@@ -129,7 +129,7 @@ Files changed: app/src/interaction/control/pointer.ts, app/src/interaction/tools
 --- a/app/test/tools.test.ts
 +++ b/app/test/tools.test.ts
 @@ -136,0 +137,23 @@ test("line: two clicks make one segment and the tool is put away; an open line i
-+test("line: a typed length confirmed with a click is the line's length and is locked; a typed 0 makes no line and says so (`in_4148`)", () => {
++test("line: a typed length confirmed with a click is the line's length and is locked; a typed 0 makes no line and says so (`in_4151`)", () => {
 +  let st = top();
 +  st = reduce(st, { type: "begin", name: "line" }, env);
 +  st = click(st, [5, 5, 0]);
@@ -153,7 +153,7 @@ Files changed: app/src/interaction/control/pointer.ts, app/src/interaction/tools
 +});
 +
 @@ -220,0 +244,15 @@ test("extrude: pick a closed figure, type a distance, Enter: one step, the body
-+test("extrude: a figure made of the pieces of drawn lines that cross starts unlinked, as any drawn figure does (`dec_sketch_body_link`, `in_4148`)", () => {
++test("extrude: a figure made of the pieces of drawn lines that cross starts unlinked, as any drawn figure does (`dec_sketch_body_link`, `in_4151`)", () => {
 +  let st = top();
 +  st = reduce(st, { type: "begin", name: "rect" }, env);
 +  for (const at of [[3, 3, 0], [23, 13, 0], [13, 8, 0], [33, 18, 0]] as Vec3[]) st = click(st, at); // (two rectangles that overlap, the tool staying on between them)

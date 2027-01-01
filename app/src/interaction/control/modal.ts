@@ -687,7 +687,7 @@ export function doTyped(s: AppState, key: string): AppState {
 }
 function typedOrRefused(s: AppState, key: string): AppState {
   const boxOpen = !!s.op || s.tool?.kind === "solid" || !!s.repeat || !!s.tool?.points.length || numberTyping(s);
-  if (!/^[A-Za-z"]$/.test(key) && !(boxOpen && key.length === 1 && !/^[0-9 \-]$/.test(key))) return typedKey(s, key); // (any other sign the box does not take is said too, not dropped: `5;5` was 55, `view-03`, `in_4148`)
+  if (!/^[A-Za-z"]$/.test(key) && !(boxOpen && key.length === 1 && !/^[0-9 \-]$/.test(key))) return typedKey(s, key); // (any other sign the box does not take is said too, not dropped: `5;5` was 55, `view-03`, `in_4151`)
   // a second point, a sign out of place: said as a letter is, and what is in the box is what Enter applies (`in_3176`)
   // a letter: the unit after a length (mm, cm, m, in, "), or a parameter's name in the pencil of a step; any other is refused in words, the number stays as it is (`dec_typed_numbers_are_read`: read, or refused in view)
   const out = typedKey(s, key);
@@ -852,7 +852,7 @@ function typedKey(s: AppState, key: string): AppState {
   return commitFigure(s, finish(sceneOf(s.session), next ? { ...t, points: [t.points[0]!, next] } : t));
 }
 
-export const ENTRY_REFUSED = "that key is not allowed in a number box (digits, + - * /, brackets)"; // (the page reads it: a text refused does not stay in the box, `view-10`, `in_4148`)
+export const ENTRY_REFUSED = "that key is not allowed in a number box (digits, + - * /, brackets)"; // (the page reads it: a text refused does not stay in the box, `view-10`, `in_4151`)
 /** The text of a field of the value box changed: the operation's number, or a size of the figure being drawn. */
 export function doEntry(s: AppState, field: number, text: string): AppState {
   if (s.tool?.kind === "solid" && !s.op) return { ...s, tool: solidTyped(s.tool, field, text) };
@@ -1283,7 +1283,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   }
   if (id === "view:hide") { // the selected bodies are hidden (the eye of a body is in the View menu, `in_697`)
     const sc = sceneOf(s.session);
-    const under = s.menu?.over && !selectionOf(s.session).length && sc.parts[s.menu.over]?.origin === "body" ? [s.menu.over] : []; // (nothing selected: the body the right click was on, as Copy takes it, `view-13`, `in_4148`)
+    const under = s.menu?.over && !selectionOf(s.session).length && sc.parts[s.menu.over]?.origin === "body" ? [s.menu.over] : []; // (nothing selected: the body the right click was on, as Copy takes it, `view-13`, `in_4151`)
     const refs = selectedBodies(sc, [...selectionOf(s.session), ...under]);
     if (refs.length) return { ...doHideBodies(closed, refs, true), justHid: { bodies: refs } };
     return Object.values(sc.parts).some((p) => p.kind === "body") ? waitFor(closed, "view:hide", "Hide body", "eyeOff", "select a body to hide") : { ...closed, session: { ...s.session, message: "no bodies yet" } };
@@ -1378,7 +1378,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "motion:unpivot") return doStopTurning(closed);
   if (id === "motion:align") return startAlign(closed); // (the Align tool: two clicks, or the rows of the whole bodies selected, `dec_body_alignment`)
   if (id === MATES_ID) return { ...closed, panel: "constraints" }; // (the mates are rows of the Constraints list, named by their kind and their two bodies, `dec_feature_assembly_aids`)
-  if (id === ISOLATE_ID) { // (nothing selected: the body the right click was on is the one kept in view, as Copy takes it, and nothing is left selected, `view-13`, `in_4148`)
+  if (id === ISOLATE_ID) { // (nothing selected: the body the right click was on is the one kept in view, as Copy takes it, and nothing is left selected, `view-13`, `in_4151`)
     const over = s.menu?.over;
     if (!over || selectionOf(s.session).length || isolatedNow(s).length || sceneOf(s.session).parts[over]?.origin !== "body") return doIsolate(closed);
     const done = doIsolate({ ...closed, session: { ...closed.session, click: { ...closed.session.click, selection: [over] } } });
@@ -2183,7 +2183,7 @@ export function doRepeatApply(s: AppState): AppState {
   const countAt = linear ? [0, 2, 4] : [0];
   const badCount = countAt.find((k) => vals[k] === undefined || !Number.isFinite(vals[k]!) || vals[k]! < 1 || Math.abs(vals[k]! - Math.round(vals[k]!)) > 1e-9);
   if (badCount !== undefined) return { ...s, session: { ...s.session, message: `a number of copies is a whole number, 1 or more (it is ${vals[badCount] ?? "not a number"})` } }; // (said, not made into another number: -3 was 1 and 2.5 was 3, `bodies-10`)
-  const flat = linear ? [[0, 1], [2, 3], [4, 5]].find(([n, d]) => vals[n!]! > 1 && Math.abs(vals[d!]!) < 1e-9) : vals[0]! > 1 && Math.abs(vals[1] ?? 0) < 1e-9 ? [0, 1] : undefined; // (round: copies spread over 0 degrees lie on each other too, it made a step of nothing, `view-09`, `in_4148`)
+  const flat = linear ? [[0, 1], [2, 3], [4, 5]].find(([n, d]) => vals[n!]! > 1 && Math.abs(vals[d!]!) < 1e-9) : vals[0]! > 1 && Math.abs(vals[1] ?? 0) < 1e-9 ? [0, 1] : undefined; // (round: copies spread over 0 degrees lie on each other too, it made a step of nothing, `view-09`, `in_4151`)
   if (flat) return { ...s, repeat: { ...s.repeat, typing: undefined }, session: { ...s.session, message: COPIES_FLAT } }; // (the next number typed begins anew)
   const total = linear ? countAt.reduce((n, k) => n * vals[k]!, 1) : vals[0]!;
   if (total > MOST) return { ...s, session: { ...s.session, message: `Limit of ${MOST} copies before invalid geometry: lower the number of copies` } }; // (it made nothing and said nothing, `view-03`, `in_2670`)

@@ -13649,9 +13649,9 @@ password; usage statistics are on by default. Asked the human whether to untick 
 
 `in_4143`: run in headless Chromium on the owner’s project with a red picture. At full opacity the pin preview is solid (green and blue 0); neon on then off leaves it as it was. It is faded, whatever the slider says, while the eye button is on and while a point on the picture waits for its spot on the model (asked for earlier); a new picture starts at half. No code changed; offered: full opacity in the slider always shows solid.
 
-## Handoff 3668 — 2027-01-01
+## Handoff 3671 — 2027-01-01
 
-`in_4147`, `in_4148`: overnight stress test of `app/` in a browser, with repairs of the obvious faults. Report: `docs/reviews/stress_test_2027-01-01.md` (verdict, every repair, every finding); testers' notes and repair records in `docs/reviews/stress_test_2027-01-01/`.
+`in_4150`, `in_4151`: overnight stress test of `app/` in a browser, with repairs of the obvious faults. Report: `docs/reviews/stress_test_2027-01-01.md` (verdict, every repair, every finding); testers' notes and repair records in `docs/reviews/stress_test_2027-01-01/`.
 200 findings: 48 repaired fully or in part (each seen again by a second tester, tried in the page, read by a reviewer), 107 left for the owner (choices, or they touch an accepted decision), 37 open (pinned in `docs/roadmap.md`), 8 not real.
 A side-by-side replay of 268 tester scripts against the app before and after found three faults the repairs had made in typed number boxes (`ui/chip.ts`, `main.ts`, `interaction/recognizer.ts`); corrected and tried again.
 **Not run: any unit test.** Typecheck, check_docs, check_i18n, check_words and the page only. Tests were written or changed for the repairs and never run; the roadmap names them for the next testing session.

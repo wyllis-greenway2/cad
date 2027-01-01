@@ -59,7 +59,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const armed = guardOpenClicks(page); // (the press that opened the page must not click on it, `in_674`)
   let capturing: { action: string; index: number } | null = null;
   let note = "";
-  let noteAt = ""; // (the action whose key the note is about: it is said in that action's row, `in_4148`)
+  let noteAt = ""; // (the action whose key the note is about: it is said in that action's row, `in_4151`)
   let showSent = false; // (the list of what would be sent, shown under the usage choice)
   let showOther = false; // (on a touch screen: the mouse and keyboard sections are shown only after the one control at the end of the page is pressed, `in_2808`, `in_2809` item 5)
   // the question open over the page (`in_2707`): save the settings first (`then` is what was asked for: a profile, or every key put back), save them as a profile, rename a saved profile, delete one, or the preview
@@ -107,7 +107,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     const b = squareButton(document.createElement("button"), { state: on ? "chosen" : "pale", size: "body", strong: true, height: BAR_BTN });
     b.type = "button";
     b.textContent = t(label); // (in the language chosen, `q_languages`)
-    b.setAttribute("aria-pressed", String(on)); // (which one is chosen is said, not only shown, `in_4148`)
+    b.setAttribute("aria-pressed", String(on)); // (which one is chosen is said, not only shown, `in_4151`)
     b.addEventListener("click", click);
     return b;
   };
@@ -168,13 +168,13 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     (add as HTMLButtonElement).type = "button";
     add.addEventListener("click", () => { capturing = adding ? null : { action: a.id, index: list.length }; note = ""; draw(); });
     all.append(add);
-    if (note && noteAt === a.id) { const w = warnNote(note); w.style.flex = "1 0 100%"; w.style.boxSizing = "border-box"; r.append(w); } // (under the key it is about: at the top of the list it was out of view, and a refused key seemed to do nothing, `in_4148`)
+    if (note && noteAt === a.id) { const w = warnNote(note); w.style.flex = "1 0 100%"; w.style.boxSizing = "border-box"; r.append(w); } // (under the key it is about: at the top of the list it was out of view, and a refused key seemed to do nothing, `in_4151`)
     return r;
   };
 
   // the search (`in_3240`): one box kept through every redraw, so typing is not interrupted; it hides what does not match, and draws nothing again
   const search = document.createElement("input");
-  search.type = "search"; search.placeholder = "Search settings"; search.setAttribute("aria-label", "Search settings"); // (in English, for the page to put into the language as it does every text: said once in the language of the start, it stayed in it, `in_4148`)
+  search.type = "search"; search.placeholder = "Search settings"; search.setAttribute("aria-label", "Search settings"); // (in English, for the page to put into the language as it does every text: said once in the language of the start, it stayed in it, `in_4151`)
   plainField(search, "name");
   search.style.cssText = `flex:1;width:100%;min-width:0;border:0;padding:0;margin:0;outline:none;background:transparent;font:inherit;color:${C.ink};-webkit-appearance:none;appearance:none`;
   // the box it stands in is the pill the Done button is (`in_3320`), with a looking glass at its left; a label, so a press anywhere on it types; its edge is teal while it is typed in
@@ -251,7 +251,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     const tag = (text: string): string => t("{0} (default)", text); // the value the app starts with is in the list with its own number, and says so (`in_3076`)
     const STEP_DEFAULT_MM = 0.1;
     const mmText = (m: number): string => `${fxn(m, 2)} mm`; // (with the decimal mark chosen, as every other number of the page)
-    const stepChoices = (first: string | null, mms: number[], texts: string[], tagged = true): { v: string; t: string }[] => [...(first === null ? [] : [{ v: "usual", t: first }]), ...mms.map((m, i) => ({ v: String(m), t: tagged && m === STEP_DEFAULT_MM ? tag(texts[i]!) : texts[i]! }))]; // (`tagged` off for the grid: its default is "Automatic", not 0.1 mm, `dec_settings_more`, `in_4148`)
+    const stepChoices = (first: string | null, mms: number[], texts: string[], tagged = true): { v: string; t: string }[] => [...(first === null ? [] : [{ v: "usual", t: first }]), ...mms.map((m, i) => ({ v: String(m), t: tagged && m === STEP_DEFAULT_MM ? tag(texts[i]!) : texts[i]! }))]; // (`tagged` off for the grid: its default is "Automatic", not 0.1 mm, `dec_settings_more`, `in_4151`)
     const stepPick = (mm: number | null, list: { v: string }[]): string => (mm === null ? (list.some((x) => x.v === "usual") ? "usual" : String(STEP_DEFAULT_MM)) : list.reduce((a, x) => (Math.abs(Number(x.v) - mm) < Math.abs(Number(a.v) - mm) || a.v === "usual" ? x : a)).v);
     const gridList = inch ? stepChoices(t("Automatic"), [1.5875, 3.175, 6.35, 12.7, 25.4], ['1/16"', '1/8"', '1/4"', '1/2"', '1"']) : stepChoices(t("Automatic"), [0.1, 0.5, 1, 5, 10], [0.1, 0.5, 1, 5, 10].map(mmText), false);
     const stepList = inch ? stepChoices(tag(`${fxn(STEP_DEFAULT_MM, 1)} mm`), [0.0254, 0.254, 0.79375, 1.5875, 3.175], ['0.001"', '0.01"', '1/32"', '1/16"', '1/8"']) : stepChoices(null, [0.01, 0.1, 0.5, 1, 5], [0.01, 0.1, 0.5, 1, 5].map(mmText));

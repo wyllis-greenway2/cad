@@ -46,7 +46,7 @@ test("the gear tool's entry is a panel with each number's label and hint; in inc
 });
 
 import { lengthFormat } from "../src/shared/units.ts";
-test("in fractional inches the gear box stays decimal inches: a box that is read back is never in fractions (`dec_length_formats`, `in_4148`)", () => {
+test("in fractional inches the gear box stays decimal inches: a box that is read back is never in fractions (`dec_length_formats`, `in_4151`)", () => {
   const sc = scene(createSession(kernel));
   const t = { ...armTool("gear"), plane: worldRef("XY"), points: [[0, 0, 0] as [number, number, number]], cursor: [10, 0, 0] as [number, number, number] };
   const e = entryOf(sc, t, null)!;

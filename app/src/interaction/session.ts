@@ -70,7 +70,7 @@ export interface Session {
   /** the same for the radius of a round wall pulled (`wallPullTold`) */
   readonly checkPull?: { before: Scene; body: string | undefined; part: boolean };
   readonly checkSteps?: string[];
-  /** the steps that were in error before the change whose answer is awaited: one newly in error is said when the answer comes (`refresh`, `in_4148`) */
+  /** the steps that were in error before the change whose answer is awaited: one newly in error is said when the answer comes (`refresh`, `in_4151`) */
   readonly checkErrors?: string[];
   /** a sketch put on a face picked anew while the answer was awaited: taken back if the answer says the face did not take it (`interaction/repick.ts`) */
   readonly checkPlace?: { sketch: string; made: Command };
@@ -482,7 +482,7 @@ const matesOffSaid = (off: ReturnType<typeof mateStatus>): string => {
 /** What is said of the steps made before that a change leaves unable to be made (`in_1365`). */
 const cannotBeMadeSaid = (scene: Scene, broke: readonly string[], outcome: Session["outcome"]): string => broke.length && broke.every((id) => outcome.passed?.includes(id)) ? skippedNamed(scene, broke, outcome.errors[broke[0]!]!, true) : lostALine(scene, broke) ? `${stepRowName(scene, broke[0]!)} has lost a line of its sketch: open the sketch and draw it again there, Unlink the body, or undo` : `${broke.map((id) => stepRowName(scene, id)).join(", ")} cannot be made any more: ${plainError(outcome.errors[broke[0]!], scene)}; undo takes the change back`;
 /** Whether the first of these is a linked extrusion with a line of its sketch gone (`relinkline.ts`). */
-const lostALine = (scene: Scene, broke: readonly string[]): boolean => { const st = scene.steps.find((x) => x.id === broke[0]); if (st?.type !== "extrude" || !isLinked(st)) return false; const lost = lostRefs(scene), refs = figureRefs(st); return refs.some((r) => lost.has(r)) && !refs.every((r) => lost.has(r)); }; // (all of its figure gone: there may be no sketch left to draw in, so the plain sentence with undo is said, `in_4148`)
+const lostALine = (scene: Scene, broke: readonly string[]): boolean => { const st = scene.steps.find((x) => x.id === broke[0]); if (st?.type !== "extrude" || !isLinked(st)) return false; const lost = lostRefs(scene), refs = figureRefs(st); return refs.some((r) => lost.has(r)) && !refs.every((r) => lost.has(r)); }; // (all of its figure gone: there may be no sketch left to draw in, so the plain sentence with undo is said, `in_4151`)
 /** A step that was there before the command and is now only left out, the rest built (`dec_skip_broken_step`): such a change is not refused or taken back, it is made and the step is said. A step the command makes (`own`) is not: it is refused as any that cannot be made. */
 const onlySkipped = (o: Session["outcome"], id: string, own: readonly string[]): boolean => !!o.passed?.includes(id) && !own.includes(id);
 
@@ -631,7 +631,7 @@ function runOnce(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: 
   c = freezeNew(s.history.scene, c); // (a new extrusion starts unlinked: the figures it is made of are kept in the same step of the history, `dec_sketch_body_link`)
   if (!opts.tool) c = relinkRedrawn(s, c).command; // (a lost line of a linked step drawn again is that line, `relinkline.ts`)
   // `watchAll`: the command changes a step already in the history, so any step after it may stop working: those that worked before are watched too
-  let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id] && !s.outcome.skipped?.[id]) : [...stepsOf(c), ...resized(s, c)]; // (a round that was already left out did not work before: it does not stop the change, `in_4148`)
+  let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id] && !s.outcome.skipped?.[id]) : [...stepsOf(c), ...resized(s, c)]; // (a round that was already left out did not work before: it does not stop the change, `in_4151`)
   // a command that is only a refusal (an action that could not make its command): said, shown, and never kept as a step (`in_1109`)
   const refuse = (function find(x: Command): Extract<Command, { type: "refuse" }> | null { return x.type === "refuse" ? x : x.type === "batch" ? x.commands.map(find).find((y) => !!y) ?? null : null; })(c);
   if (refuse) return { ...s, message: refuse.why, already: undefined, conflict: refuse.soften?.length ? { culprits: [], victims: [], soften: refuse.soften, parts: refuse.into ?? [], ...(refuse.retry ? { retry: refuse.retry } : {}) } : refuse.victims?.length ? { culprits: [], victims: refuse.victims, ...(refuse.retry ? { retry: refuse.retry } : {}) } : null };
@@ -701,7 +701,7 @@ function runOnce(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: 
   const fresh = after.planes.filter((p) => !before.planes.includes(p));
   if (fresh.length) {
     const culprits = relationsOf(c);
-    const ends = new Set(s.history.scene.relations.filter((r) => r.kind === "arcEnds").map((r) => r.id)); // (an arc's own tie to its ends is not the person's to delete or to read of, `in_4148`)
+    const ends = new Set(s.history.scene.relations.filter((r) => r.kind === "arcEnds").map((r) => r.id)); // (an arc's own tie to its ends is not the person's to delete or to read of, `in_4151`)
     const fresher = after.ids.filter((id) => !culprits.includes(id) && !before.ids.includes(id) && !ends.has(id));
     const all = fresher.length ? fresher : after.ids.filter((id) => !culprits.includes(id) && !ends.has(id)); // (a sketch that was already in conflict moves to a new plane with the body: its conflicting constraints are named all the same, `in_1045`)
     const victims = opts.trial ? all : fewest(s, c, all, opts); // (only what must go to make it, not all that are in the conflict, `constraints-02`, `in_2590`)
@@ -877,7 +877,7 @@ function refreshed(s: Session): Session {
   // (a step the change newly left out, seen only now that the answer is here)
   const passedNow = !now.outcome.kernel?.stale && s.checkSteps ? (now.outcome.passed ?? []).filter((id) => !s.outcome.passed?.includes(id)) : [];
   const skippedNow = passedNow.length ? cannotBeMadeSaid(now.history.scene, passedNow, now.outcome) : null;
-  // (a step the change newly left unable to be made, known only now: said first, as when the answer is there at once; before, only a round left out after it was said, `in_4148`)
+  // (a step the change newly left unable to be made, known only now: said first, as when the answer is there at once; before, only a round left out after it was said, `in_4151`)
   const brokeNow = !now.outcome.kernel?.stale && s.checkSteps && s.checkErrors ? Object.keys(now.outcome.errors).filter((id) => !s.checkErrors!.includes(id)) : [];
   const brokeSaid = brokeNow.length ? cannotBeMadeSaid(now.history.scene, brokeNow, now.outcome) : null;
   const unseated = fresh && s.checkSeats ? unseatedSaid(s.checkSeats, now.history.scene) : null;

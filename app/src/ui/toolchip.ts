@@ -316,7 +316,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       sketchingNow = sketching || !!cutName;
       context = `${on?.kind ?? ""}|${confirm?.kind ?? ""}|${sketching ? sketchName ?? "" : ""}|${selected?.id ?? ""}`;
       if (!on) {
-        said = ""; chip.title = ""; // (no tool on: the tip of the last one does not stay on the bar, `view-16`, `in_4148`)
+        said = ""; chip.title = ""; // (no tool on: the tip of the last one does not stay on the bar, `view-16`, `in_4151`)
         optionsShown = ""; tick.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false);
         icon.style.display = "none"; x.style.display = "none"; // (an open sketch with no tool: the Exit sketch button alone, pulsing, in place of the pencil's icon and the cross, `in_2815`, `in_2852`, `in_2963`)
         shown = bare ? "bare" : "";
@@ -361,7 +361,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
         tick.title = "Done: what is selected stays";
       } else if (confirm) {
         chip.title = confirm.stays ? `${confirm.label}: stays on until the check` : `${confirm.label}: ${touch ? "Enter or a right click (or a tap away from it) applies, Esc cancels" : "Enter or a right click applies, Esc cancels"}${opts.length ? ", Tab steps through its options, Shift+Enter flips a switch" : ""}`;
-        tick.title = COARSE || confirm.stays ? "Apply" : "Apply (Enter or right click)"; // (a finger has no Enter or right click, `touch-desktop-wording-on-phone`; nor do they apply a mode that stays, `dec_tools_in_hand`, `in_4148`)
+        tick.title = COARSE || confirm.stays ? "Apply" : "Apply (Enter or right click)"; // (a finger has no Enter or right click, `touch-desktop-wording-on-phone`; nor do they apply a mode that stays, `dec_tools_in_hand`, `in_4151`)
         x.title = COARSE ? "Cancel" : "Cancel (Esc)";
       } else if (drawing) {
         chip.title = COARSE ? `${on.label}: the check finishes the figure, the cross gives it up` : `${on.label}: Enter or the pulsing button finishes the figure, Esc or the cross gives it up`;

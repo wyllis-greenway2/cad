@@ -302,7 +302,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id === "motion:unglue") { const has = sel.some((x) => { const b = sc.parts[x]; return b?.kind === "body" && !!b.id && !!glueOf(sc, b.id); }); return [r.id, { ...base, enabled: has, why: has ? null : "select a glued body" }]; }
     if (r.id === "motion:unpivot") { const has = sel.some((x) => !!pivotOfBody(sc, x)); return [r.id, { ...base, enabled: has, why: has ? null : "select a body that was made to turn" }]; }
     if (r.id === MATES_ID) { const any = sc.relations.some((x) => x.kind === "mate"); return [r.id, { ...base, enabled: any, why: any ? null : "no mates yet: a constraint between parts of two bodies (Constraints), or the lock of an alignment, makes one" }]; }
-    if (r.id === ISOLATE_ID) { const on = !!view.isolated, why = on ? null : whyNoIsolate(sc, !sel.length && over && sc.parts[over]?.origin === "body" ? [over] : sel) /* (nothing selected: the body the right click was on, as the item then takes it, `view-13`, `in_4148`) */; return [r.id, { ...base, label: on ? "Exit isolate" : "Isolate", enabled: !why, why }]; }
+    if (r.id === ISOLATE_ID) { const on = !!view.isolated, why = on ? null : whyNoIsolate(sc, !sel.length && over && sc.parts[over]?.origin === "body" ? [over] : sel) /* (nothing selected: the body the right click was on, as the item then takes it, `view-13`, `in_4151`) */; return [r.id, { ...base, label: on ? "Exit isolate" : "Isolate", enabled: !why, why }]; }
     if (r.id === EXPLODE_ID) { const on = !!view.exploded, why = on ? null : whyNoExplode(sc); return [r.id, { ...base, label: on ? "Assembled view" : "Exploded view", enabled: !why, why }]; }
     if (r.id === INSERT_ID) return [r.id, { ...base, enabled: true, why: null }]; // (it asks for the file, and then for the click, itself)
     if (r.id === SCREW_ID) { const q = screwAndHole(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
@@ -760,7 +760,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     if (Math.hypot(fx - i.x, fy - i.y) < settings.pick.pointPx / 2) return { ...base, session: { ...sess, message: "second point is on the first: move away and click, or type the size" } };
   }
   // a rectangle, a circle, a line: the second click finishes it and the tool is put away (a line is one segment: leave it open, or draw the next to close a shape)
-  // (a line whose length or angle was typed ends where the numbers put it, the way the click points, as Enter does and as the preview shows; the click's own point was taken and the number thrown away, `dec_dimensions_measure_then_lock` 5, `in_4148`)
+  // (a line whose length or angle was typed ends where the numbers put it, the way the click points, as Enter does and as the preview shows; the click's own point was taken and the number thrown away, `dec_dimensions_measure_then_lock` 5, `in_4151`)
   const typedLine = t.kind === "line" && t.typed.some((x) => x !== "");
   const end = typedLine ? lineNext({ ...t, cursor: at }, plane) : at;
   const figure = t.kind === "line" ? (!end || dist(end, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, end], cursor: end })) : finish(sc, { ...t, cursor: at });

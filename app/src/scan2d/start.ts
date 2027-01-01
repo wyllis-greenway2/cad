@@ -117,10 +117,10 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
   const markOf = (s: Session): Mark => ({ cursor: s.history.cursor, count: s.history.commands.length, last: s.history.commands[s.history.commands.length - 1] });
   const edited = (): boolean => { if (!live) return false; const now = markOf(host.session()); return !mark || now.cursor !== mark.cursor || now.count !== mark.count || now.last !== mark.last; };
   const lengthNow = (): number => { const mm = typedLength(typed); return mm !== null && mm > 0 ? mm : 100; };
-  /** what stands in the length box cannot be read as a size above 0 (`in_4148`: it is said, not taken as 100) */
+  /** what stands in the length box cannot be read as a size above 0 (`in_4151`: it is said, not taken as 100) */
   const lengthBad = (text: string): boolean => { const mm = typedLength(text); return mm === null || !(mm > 0); };
   const BAD_LENGTH = "Type a size above 0.", NOT_MADE = "The sketch could not be made.";
-  /** the length a sheet measured, while it stands in the box, and what stood there before it (`in_4148`) */
+  /** the length a sheet measured, while it stands in the box, and what stood there before it (`in_4151`) */
   let sheetLength = "", handLength = "";
   const traced = (): ScanResult | LineResult | RepeatResult | null => (scan.busy || !scan.result || ("noSheet" in scan.result && scan.result.noSheet) ? null : scan.result);
   /** Pairs of a place in the picture and the place on the plane it belongs to, from the traced lines. */
@@ -181,7 +181,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     const done = "curves" in result ? makeLineSketch(on, result, lengthNow(), keep) : makeScanSketch(on, result, lengthNow(), keep);
     asks = false;
     if (!done.made || !done.sketch) { scan.note = NOT_MADE; return; }
-    if (scan.note === NOT_MADE) scan.note = scanHelp(); // (the next sketch that is made takes the words away, `in_4148`)
+    if (scan.note === NOT_MADE) scan.note = scanHelp(); // (the next sketch that is made takes the words away, `in_4151`)
     built = key;
     live = done.sketch;
     host.made(done.session);
@@ -199,7 +199,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     inView: (target) => host.inView(target),
     sized: (width) => {
       scan.ownLength = true; sheetLength = "";
-      // (a length that cannot be read is said, and the sketch stays at the last one that could; an empty box is still being typed, `in_4148`)
+      // (a length that cannot be read is said, and the sketch stays at the last one that could; an empty box is still being typed, `in_4151`)
       if (lengthBad(width)) { if (width.trim()) scan.note = BAD_LENGTH; return scanPanel.show(scanShown()); }
       typed = width;
       if (scan.note === BAD_LENGTH) scan.note = scan.busy ? "Tracing the photo…" : scanHelp();
@@ -292,13 +292,13 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     // (the length the sheet under the part measured is the one the sketch is made with)
     const measured = scan.as === "part" && !scan.ownLength && result && "length" in result && result.length ? lengthTypedText(Math.round(result.length * 10) / 10) : "";
     if (measured) { if (!sheetLength) handLength = typed; typed = sheetLength = measured; }
-    else { if (sheetLength && !scan.ownLength && typed === sheetLength) typed = handLength; sheetLength = ""; } // (no sheet in this picture: the other one's measure does not size it, `in_4148`)
+    else { if (sheetLength && !scan.ownLength && typed === sheetLength) typed = handLength; sheetLength = ""; } // (no sheet in this picture: the other one's measure does not size it, `in_4151`)
     refresh();
   }
   /** Done: the sketch stays as it stands, and keeps its scan so that it can be opened again. */
   function scanMake(width: string): void {
     if (scan.busy) return;
-    // (Done makes nothing at a length that cannot be read: the window stays; with the box not shown, nothing traced, it closes at the last length as before, `in_4148`)
+    // (Done makes nothing at a length that cannot be read: the window stays; with the box not shown, nothing traced, it closes at the last length as before, `in_4151`)
     if (lengthBad(width)) { if (scan.photo && scanLines().length) { scan.note = BAD_LENGTH; return scanPanel.show(scanShown()); } width = typed; }
     typed = width;
     draw();

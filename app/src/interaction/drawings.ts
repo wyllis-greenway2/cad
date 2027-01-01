@@ -301,7 +301,7 @@ export async function drawingPdf(pages: readonly { d: Drawing; lines: Record<str
   const words = new Set(pages.flatMap((q) => sheetOpsOf(q.d, q.lines, q.no)).flatMap((o) => (o.k === "text" && !pdfCanWrite(o.text) ? [o.text] : [])));
   let shaper: Shaper | undefined, failed = false;
   if (words.size && fonts) try { shaper = await prepareShaper([...words], language.code, fonts); } catch { failed = true; }
-  const unwritten = [...words].some((w) => !pdfCanWrite(w, shaper)); // (a word no font at hand can write, as a note in Arabic or an emoji: it comes out as "?", and that is said, `in_4148`)
+  const unwritten = [...words].some((w) => !pdfCanWrite(w, shaper)); // (a word no font at hand can write, as a note in Arabic or an emoji: it comes out as "?", and that is said, `in_4151`)
   return { bytes: pdfOf(pages.map((q) => ({ size: sheetMm(q.d), ops: pdfOpsOf(q.d, q.lines, q.no, shaper).ops })), title, shaper), short: failed || unwritten };
 }
 /** The file of a drawing (or of all of them, as a PDF): the kernel is asked for the lines of each (what it answered before is kept). */

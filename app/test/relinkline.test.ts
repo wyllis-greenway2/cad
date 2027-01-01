@@ -167,7 +167,7 @@ test("Unlink of a broken extrusion keeps the depth given since", () => {
   assert.equal(volume(run(broken, made.cmd)), volume(s) / 2);
 });
 
-test("a linked extrusion whose whole figure was deleted says the plain sentence with undo: there may be no sketch left to draw a line again in (`in_4148`)", () => {
+test("a linked extrusion whose whole figure was deleted says the plain sentence with undo: there may be no sketch left to draw a line again in (`in_4151`)", () => {
   const { s, ex, lines } = box();
   const gone = drop(s, lines);
   assert.ok(gone.outcome.errors[ex]);

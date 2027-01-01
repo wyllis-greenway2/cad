@@ -56,7 +56,7 @@ const orderOf = (f: Partial<ProjectFile>): { order?: number[] } => {
 /** The `failed` of a file, when it is a list (an entry that is no place in the list of commands names none). */
 const failedOf = (f: Partial<ProjectFile>): { failed?: ReadonlySet<number> } => (Array.isArray(f.failed) ? { failed: new Set(f.failed) } : {});
 
-/** Every command of the list is an object, and so is every command inside a batch (`in_4148`). */
+/** Every command of the list is an object, and so is every command inside a batch (`in_4151`). */
 const wholeCommands = (cs: readonly unknown[]): boolean => cs.every((c) => { if (!c || typeof c !== "object") return false; const inner = (c as { commands?: unknown }).commands; return !Array.isArray(inner) || wholeCommands(inner); });
 
 /** The project's text read: its base, its commands and where the cursor stands; or why it is not a project. */
@@ -71,7 +71,7 @@ function readProject(text: string): Result<{ base: Scene; commands: Command[]; c
   if (!f || f.format !== "cad-project") return err("this is not a project file");
   if (f.version !== 1) return err(`this project file is from a newer version (${String(f.version)})`);
   if (!f.base || !Array.isArray(f.commands) || typeof f.cursor !== "number") return err("this project file is damaged");
-  if (!(f.cursor >= 0) || !wholeCommands(f.commands)) return err("this project file is damaged"); // (a cursor below 0 would be undone towards for ever, and a command that is no object gave the program's own error text: `in_4148`)
+  if (!(f.cursor >= 0) || !wholeCommands(f.commands)) return err("this project file is damaged"); // (a cursor below 0 would be undone towards for ever, and a command that is no object gave the program's own error text: `in_4151`)
   try {
     const read = f.linkMark === LINK_MARK ? { base: f.base, commands: f.commands } : beforeLink(f.base, f.commands);
     return ok({ base: fromJSON(read.base), commands: read.commands, cursor: f.cursor, ...orderOf(f), ...failedOf(f) });

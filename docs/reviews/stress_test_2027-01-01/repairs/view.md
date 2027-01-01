@@ -1,4 +1,4 @@
-# Fixes, group `view` (in_4148)
+# Fixes, group `view` (in_4151)
 Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screenshots: /tmp/claude-0/s/782312896254/scratchpad/t/fixes/view/. Checks run: `npm run typecheck` (clean), `python3 tools/check_i18n.py` (OK), `python3 tools/check_words.py` (OK); no test was run. No text a person reads was added or changed.
 
 ## view-03: fixed
@@ -12,19 +12,19 @@ Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screensho
 # app/src/interaction/input/keys.ts
 @@ -31 +31 @@ export function keyIntents(e: Key, I: typeof settings.input, typingNow = false):
 -  if (!a) return [];
-+  if (!a) return typingNow && !e.mods.ctrl && !e.mods.alt && e.key.length === 1 && e.key !== " " ? [{ type: "typed", key: e.key, shift: e.mods.shift }] : []; // (any other sign pressed into a number being typed is told on, so the box can refuse it in words: `5;5` was 55 with no word, `view-03`, `in_4148`)
++  if (!a) return typingNow && !e.mods.ctrl && !e.mods.alt && e.key.length === 1 && e.key !== " " ? [{ type: "typed", key: e.key, shift: e.mods.shift }] : []; // (any other sign pressed into a number being typed is told on, so the box can refuse it in words: `5;5` was 55 with no word, `view-03`, `in_4151`)
 ```
 ```diff
 # app/src/interaction/control/modal.ts
 @@ -690 +690 @@ function typedOrRefused(s: AppState, key: string): AppState {
 -  if (!/^[A-Za-z"]$/.test(key) && !(boxOpen && /^[.,+*/()]$/.test(key))) return typedKey(s, key);
-+  if (!/^[A-Za-z"]$/.test(key) && !(boxOpen && key.length === 1 && !/^[0-9 \-]$/.test(key))) return typedKey(s, key); // (any other sign the box does not take is said too, not dropped: `5;5` was 55, `view-03`, `in_4148`)
++  if (!/^[A-Za-z"]$/.test(key) && !(boxOpen && key.length === 1 && !/^[0-9 \-]$/.test(key))) return typedKey(s, key); // (any other sign the box does not take is said too, not dropped: `5;5` was 55, `view-03`, `in_4151`)
 ```
 ```diff
 # app/test/gizmo.test.ts
 @@ -2484,0 +2485,18 @@ test("[in_2148] a body dragged free on two arrows after the mover was oriented k
 +
-+test("a round repeat of more than one copy over 0 degrees is refused in words, and a sign the box does not take is said (`view-09`, `view-03`, `in_4148`)", () => {
++test("a round repeat of more than one copy over 0 degrees is refused in words, and a sign the box does not take is said (`view-09`, `view-03`, `in_4151`)", () => {
 +  let st = reduce(select(box(), [BODY_OBJECT]), { type: "runAction", id: "op:circular" }, env);
 +  st = reduce(st, { type: "entry", field: 0, text: "2" }, env);
 +  st = reduce(st, { type: "entry", field: 1, text: "0" }, env);
@@ -45,7 +45,7 @@ Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screensho
 ```diff
 # app/test/preferences.test.ts
 @@ -64,0 +65,8 @@ test("a binding set on the page works as a key: Q starts the rectangle tool; the
-+test("a sign that is no key of anything, pressed while a number is typed, is told on as typed, so the box can refuse it in words; with no number typed it is nothing (`view-03`, `in_4148`)", () => {
++test("a sign that is no key of anything, pressed while a number is typed, is told on as typed, so the box can refuse it in words; with no number typed it is nothing (`view-03`, `in_4151`)", () => {
 +  const press = (key: string, typing: boolean, ctrl = false) => keyIntents({ kind: "key", key, down: true, mods: { shift: false, ctrl, alt: false }, t: 0 }, settings.input, typing);
 +  assert.deepEqual(press(";", true), [{ type: "typed", key: ";", shift: false }]);
 +  assert.deepEqual(press(";", false), []);
@@ -65,12 +65,12 @@ Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screensho
 ```diff
 # app/src/main.ts
 @@ -3923,0 +3933 @@ let selectWhenMade: { refs: Ref[]; cursor: number } | null = null;
-+let pasteBusy = false; // (a body paste is being made: a Ctrl+V meanwhile is not another paste of a body that is not there yet, `view-08`, `in_4148`)
++let pasteBusy = false; // (a body paste is being made: a Ctrl+V meanwhile is not another paste of a body that is not there yet, `view-08`, `in_4151`)
 ```
 ```diff
 # app/src/main.ts
 @@ -4022,0 +4033 @@ function dispatch(i: Intent, again = false) {
-+    if (pasteBusy || (selectWhenMade && selectWhenMade.refs.some((r) => state.clipboard?.includes(r)))) return; // (the copy before this one has not arrived: "what was copied is gone" was said of it, and was not true, `view-08`, `in_4148`)
++    if (pasteBusy || (selectWhenMade && selectWhenMade.refs.some((r) => state.clipboard?.includes(r)))) return; // (the copy before this one has not arrived: "what was copied is gone" was said of it, and was not true, `view-08`, `in_4151`)
 ```
 ```diff
 # app/src/main.ts
@@ -90,13 +90,13 @@ Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screensho
 # app/src/interaction/control/modal.ts
 @@ -2179 +2186 @@ export function doRepeatApply(s: AppState): AppState {
 -  const flat = linear ? [[0, 1], [2, 3], [4, 5]].find(([n, d]) => vals[n!]! > 1 && Math.abs(vals[d!]!) < 1e-9) : undefined;
-+  const flat = linear ? [[0, 1], [2, 3], [4, 5]].find(([n, d]) => vals[n!]! > 1 && Math.abs(vals[d!]!) < 1e-9) : vals[0]! > 1 && Math.abs(vals[1] ?? 0) < 1e-9 ? [0, 1] : undefined; // (round: copies spread over 0 degrees lie on each other too, it made a step of nothing, `view-09`, `in_4148`)
++  const flat = linear ? [[0, 1], [2, 3], [4, 5]].find(([n, d]) => vals[n!]! > 1 && Math.abs(vals[d!]!) < 1e-9) : vals[0]! > 1 && Math.abs(vals[1] ?? 0) < 1e-9 ? [0, 1] : undefined; // (round: copies spread over 0 degrees lie on each other too, it made a step of nothing, `view-09`, `in_4151`)
 ```
 ```diff
 # app/test/gizmo.test.ts
 @@ -2484,0 +2485,18 @@ test("[in_2148] a body dragged free on two arrows after the mover was oriented k
 +
-+test("a round repeat of more than one copy over 0 degrees is refused in words, and a sign the box does not take is said (`view-09`, `view-03`, `in_4148`)", () => {
++test("a round repeat of more than one copy over 0 degrees is refused in words, and a sign the box does not take is said (`view-09`, `view-03`, `in_4151`)", () => {
 +  let st = reduce(select(box(), [BODY_OBJECT]), { type: "runAction", id: "op:circular" }, env);
 +  st = reduce(st, { type: "entry", field: 0, text: "2" }, env);
 +  st = reduce(st, { type: "entry", field: 1, text: "0" }, env);
@@ -139,7 +139,7 @@ Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screensho
 # app/src/ui/chip.ts
 @@ -116 +117 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
 -          input.addEventListener("input", () => h.entry(f.index ?? i, input.value));
-+          input.addEventListener("input", () => { if (h.entry(f.index ?? i, input.value) === false) input.value = taken; else taken = input.value; }); // (a refused key does not stay in the box: it showed 1e9 and applied 1, `view-10`, `in_4148`)
++          input.addEventListener("input", () => { if (h.entry(f.index ?? i, input.value) === false) input.value = taken; else taken = input.value; }); // (a refused key does not stay in the box: it showed 1e9 and applied 1, `view-10`, `in_4151`)
 ```
 ```diff
 # app/src/main.ts
@@ -151,7 +151,7 @@ Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screensho
 # app/src/main.ts
 @@ -247 +247,5 @@ const chipHandlers = {
 -  entry: (field: number, text: string) => dispatch({ type: "entry", field, text }),
-+  entry: (field: number, text: string): boolean => { // (false: the text was refused and nothing of it is kept, so the box goes back to what is: it showed 1e9 and applied 1, `view-10`, `in_4148`)
++  entry: (field: number, text: string): boolean => { // (false: the text was refused and nothing of it is kept, so the box goes back to what is: it showed 1e9 and applied 1, `view-10`, `in_4151`)
 +    const was = state, same = (a: object, b: object, but: string): boolean => Object.keys(a).every((k) => k === but || (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k]);
 +    dispatch({ type: "entry", field, text });
 +    return !(state.session.message === ENTRY_REFUSED && same(state, was, "session") && same(state.session, was.session, "message"));
@@ -160,7 +160,7 @@ Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screensho
 ```diff
 # app/src/interaction/control/modal.ts
 @@ -854,0 +855 @@ function typedKey(s: AppState, key: string): AppState {
-+export const ENTRY_REFUSED = "that key is not allowed in a number box (digits, + - * /, brackets)"; // (the page reads it: a text refused does not stay in the box, `view-10`, `in_4148`)
++export const ENTRY_REFUSED = "that key is not allowed in a number box (digits, + - * /, brackets)"; // (the page reads it: a text refused does not stay in the box, `view-10`, `in_4151`)
 ```
 ```diff
 # app/src/interaction/control/modal.ts
@@ -186,12 +186,12 @@ Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screensho
 @@ -79 +80,2 @@ export function doSelectBodies(s: AppState): AppState {
 -  const refs = Object.values(sceneOf(s.session).parts).filter((q) => q.kind === "body").map((q) => q.ref);
 +  const sc = sceneOf(s.session);
-+  const refs = Object.values(sc.parts).filter((q) => q.kind === "body" && !isBodyHidden(sc, q.ref)).map((q) => q.ref); // (a hidden body is not selected, `dec_hidden_bodies` point 3: Ctrl+A and Delete took what was not on screen, `view-12`, `in_4148`)
++  const refs = Object.values(sc.parts).filter((q) => q.kind === "body" && !isBodyHidden(sc, q.ref)).map((q) => q.ref); // (a hidden body is not selected, `dec_hidden_bodies` point 3: Ctrl+A and Delete took what was not on screen, `view-12`, `in_4151`)
 ```
 ```diff
 # app/test/assemblyaids.test.ts
 @@ -135,0 +136,16 @@ test("Isolate of a face keeps the face's body; with nothing selected, or no othe
-+test("All bodies leaves a hidden body out; Hide body and Isolate from a right click on a body with nothing selected take that body (`view-12`, `view-13`, `in_4148`)", () => {
++test("All bodies leaves a hidden body out; Hide body and Isolate from a right click on a body with nothing selected take that body (`view-12`, `view-13`, `in_4151`)", () => {
 +  const s = three();
 +  const [a, b, c] = bodies(s);
 +  const all = reduce(stateOf(run(s, { type: "hideBodies", refs: [c!.ref], hidden: true } as never)), { type: "runAction", id: "select:bodies" }, env);
@@ -220,20 +220,20 @@ Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screensho
 # app/src/interaction/control/pointer.ts
 @@ -305 +305 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
 -    if (r.id === ISOLATE_ID) { const on = !!view.isolated, why = on ? null : whyNoIsolate(sc, sel); return [r.id, { ...base, label: on ? "Exit isolate" : "Isolate", enabled: !why, why }]; }
-+    if (r.id === ISOLATE_ID) { const on = !!view.isolated, why = on ? null : whyNoIsolate(sc, !sel.length && over && sc.parts[over]?.origin === "body" ? [over] : sel) /* (nothing selected: the body the right click was on, as the item then takes it, `view-13`, `in_4148`) */; return [r.id, { ...base, label: on ? "Exit isolate" : "Isolate", enabled: !why, why }]; }
++    if (r.id === ISOLATE_ID) { const on = !!view.isolated, why = on ? null : whyNoIsolate(sc, !sel.length && over && sc.parts[over]?.origin === "body" ? [over] : sel) /* (nothing selected: the body the right click was on, as the item then takes it, `view-13`, `in_4151`) */; return [r.id, { ...base, label: on ? "Exit isolate" : "Isolate", enabled: !why, why }]; }
 ```
 ```diff
 # app/src/interaction/control/modal.ts
 @@ -1285 +1286,2 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
 -    const refs = selectedBodies(sc, selectionOf(s.session));
-+    const under = s.menu?.over && !selectionOf(s.session).length && sc.parts[s.menu.over]?.origin === "body" ? [s.menu.over] : []; // (nothing selected: the body the right click was on, as Copy takes it, `view-13`, `in_4148`)
++    const under = s.menu?.over && !selectionOf(s.session).length && sc.parts[s.menu.over]?.origin === "body" ? [s.menu.over] : []; // (nothing selected: the body the right click was on, as Copy takes it, `view-13`, `in_4151`)
 +    const refs = selectedBodies(sc, [...selectionOf(s.session), ...under]);
 ```
 ```diff
 # app/src/interaction/control/modal.ts
 @@ -1379 +1381,6 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
 -  if (id === ISOLATE_ID) return doIsolate(closed);
-+  if (id === ISOLATE_ID) { // (nothing selected: the body the right click was on is the one kept in view, as Copy takes it, and nothing is left selected, `view-13`, `in_4148`)
++  if (id === ISOLATE_ID) { // (nothing selected: the body the right click was on is the one kept in view, as Copy takes it, and nothing is left selected, `view-13`, `in_4151`)
 +    const over = s.menu?.over;
 +    if (!over || selectionOf(s.session).length || isolatedNow(s).length || sceneOf(s.session).parts[over]?.origin !== "body") return doIsolate(closed);
 +    const done = doIsolate({ ...closed, session: { ...closed.session, click: { ...closed.session.click, selection: [over] } } });
@@ -243,7 +243,7 @@ Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screensho
 ```diff
 # app/test/assemblyaids.test.ts
 @@ -135,0 +136,16 @@ test("Isolate of a face keeps the face's body; with nothing selected, or no othe
-+test("All bodies leaves a hidden body out; Hide body and Isolate from a right click on a body with nothing selected take that body (`view-12`, `view-13`, `in_4148`)", () => {
++test("All bodies leaves a hidden body out; Hide body and Isolate from a right click on a body with nothing selected take that body (`view-12`, `view-13`, `in_4151`)", () => {
 +  const s = three();
 +  const [a, b, c] = bodies(s);
 +  const all = reduce(stateOf(run(s, { type: "hideBodies", refs: [c!.ref], hidden: true } as never)), { type: "runAction", id: "select:bodies" }, env);
@@ -271,7 +271,7 @@ Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screensho
 ```diff
 # app/src/main.ts
 @@ -713,0 +722 @@ function ringPick(id: string): void {
-+  if (id === "view:light") { closeMenus(); lookMenu.toggle(); return; } // (the page's own window, as its key and the sun button open it: the ring's item did nothing, `view-14`, `in_4148`)
++  if (id === "view:light") { closeMenus(); lookMenu.toggle(); return; } // (the page's own window, as its key and the sun button open it: the ring's item did nothing, `view-14`, `in_4151`)
 ```
 
 ## view-16: fixed
@@ -285,7 +285,7 @@ Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix. Scripts and screensho
 # app/src/ui/toolchip.ts
 @@ -319 +319 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
 -        said = "";
-+        said = ""; chip.title = ""; // (no tool on: the tip of the last one does not stay on the bar, `view-16`, `in_4148`)
++        said = ""; chip.title = ""; // (no tool on: the tip of the last one does not stay on the bar, `view-16`, `in_4151`)
 ```
 
 ## Review

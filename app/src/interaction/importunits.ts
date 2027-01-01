@@ -7,7 +7,7 @@ const HEAD = 400_000; // (the units stand near the top of every file that has th
 const latin = (b: Uint8Array): string => new TextDecoder("latin1").decode(b.subarray(0, HEAD));
 
 function stepUnits(t: string): Unit | null {
-  if (/CONVERSION_BASED_UNIT\(\s*'(INCH|IN)'/i.test(t)) return "in"; // (first: an inch file also has a millimetre line, the base its inch is stated in, `in_4148`)
+  if (/CONVERSION_BASED_UNIT\(\s*'(INCH|IN)'/i.test(t)) return "in"; // (first: an inch file also has a millimetre line, the base its inch is stated in, `in_4151`)
   const m = /LENGTH_UNIT\(\)[^;]*?SI_UNIT\(\s*(\.(MILLI|CENTI|KILO|MICRO)\.|\$)\s*,\s*\.METRE\.\s*\)/i.exec(t);
   if (m) return m[2]?.toUpperCase() === "MILLI" ? "mm" : m[2]?.toUpperCase() === "CENTI" ? "cm" : m[2] ? null : "m";
   return null;

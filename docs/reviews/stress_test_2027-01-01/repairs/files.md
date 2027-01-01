@@ -1,4 +1,4 @@
-# Fixes of group `files` (2027-01-01, on the owner's go-ahead `in_4148`)
+# Fixes of group `files` (2027-01-01, on the owner's go-ahead `in_4151`)
 
 Working copy: /tmp/claude-0/s/782312896254/scratchpad/fix (nothing committed). Checks run: `npm run typecheck` (clean), `python3 tools/check_i18n.py`
 (OK: 7557 texts in 21 languages; no text a person reads was added or changed), and the original steps in the real page at http://localhost:5174/
@@ -17,7 +17,7 @@ which other fixers edit too).
   2 steps, volume 9000 (30 x 20 x 15), so the kernel lives. `commands_null_items.cad.json`: "This project file is damaged", nothing after it.
   Neighbours: `cursor_2.cad.json` opens at cursor 2 of 6 (volume 16000) as before; `cursor_big.cad.json` says "does not replay: the replay and the file
   do not agree" as before; a good file (`dl/project__model.cad.json`) opens, 2 steps, volume 16000. No console errors.
-- Tests: added to `app/test/file.test.ts`: "[in_4148] a cursor below 0, or a command that is no object, is a damaged file said plainly ..." (not run).
+- Tests: added to `app/test/file.test.ts`: "[in_4151] a cursor below 0, or a command that is no object, is a damaged file said plainly ..." (not run).
   No existing assertion changed.
 - Left for the owner: files-08 (nonsense numbers inside a command open as fine) is not touched: a check of every command's values is larger work.
 
@@ -59,7 +59,7 @@ which other fixers edit too).
   triangles, 50 × 50 × 50 mm, 25.8 MB; with the original triangles of sphere_517k.stl, not the simplified ones", file 25,848,084 bytes, 516,960
   triangles (before: 99,516). Neighbour `verify/lump_517k.stl` (not symmetrical): still 516,960 triangles with the original, as before.
   (Two runs of the lump were spoilt by the page reloading under the script while other fixers saved files; the third ran through.)
-- Tests: added to `app/test/meshkeep.test.ts`: "[in_4148] a copy that stands as it came, or only moved and evenly scaled, is found first ..." (not run).
+- Tests: added to `app/test/meshkeep.test.ts`: "[in_4151] a copy that stands as it came, or only moved and evenly scaled, is found first ..." (not run).
   It checks the new first placing on a cube; a ball big enough to run the search out is too large for a unit test. No existing assertion changed
   (a placing the search already finds is not listed twice, so the counts of the tetrahedron cases stay 1).
 - Left for the owner: (1) a ball that a step has turned (Move with a rotation, a pattern) is still not found, and the export still says it "was changed
@@ -79,7 +79,7 @@ index b54cf9bc..c812b717 100644
    const firsts = rs.filter((r) => like(len(r), len(b1)));
    const seconds = rs.filter((r) => like(len(r), len(b2)));
    const fb = frame(b1, b2), out: Placing[] = [];
-+  const same: Placing = { from: a.middle, to: b.middle, scale, R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], mirrored: false }; // (as it came, or only moved and evenly scaled: tried first, so a ball, where the search runs out of tries, is still found, `in_4148`)
++  const same: Placing = { from: a.middle, to: b.middle, scale, R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], mirrored: false }; // (as it came, or only moved and evenly scaled: tried first, so a ball, where the search runs out of tries, is still found, `in_4151`)
 +  if (corners.every((q) => near(unplaced(same, q)))) out.push(same);
    let tried = 0;
    for (const r1 of firsts) for (const r2 of seconds) {
@@ -92,7 +92,7 @@ index 4d2bbbfa..29b4c418 100644
  const latin = (b: Uint8Array): string => new TextDecoder("latin1").decode(b.subarray(0, HEAD));
  
  function stepUnits(t: string): Unit | null {
-+  if (/CONVERSION_BASED_UNIT\(\s*'(INCH|IN)'/i.test(t)) return "in"; // (first: an inch file also has a millimetre line, the base its inch is stated in, `in_4148`)
++  if (/CONVERSION_BASED_UNIT\(\s*'(INCH|IN)'/i.test(t)) return "in"; // (first: an inch file also has a millimetre line, the base its inch is stated in, `in_4151`)
    const m = /LENGTH_UNIT\(\)[^;]*?SI_UNIT\(\s*(\.(MILLI|CENTI|KILO|MICRO)\.|\$)\s*,\s*\.METRE\.\s*\)/i.exec(t);
    if (m) return m[2]?.toUpperCase() === "MILLI" ? "mm" : m[2]?.toUpperCase() === "CENTI" ? "cm" : m[2] ? null : "m";
 -  if (/CONVERSION_BASED_UNIT\(\s*'(INCH|IN)'/i.test(t)) return "in";
@@ -107,7 +107,7 @@ index a90e3152..d3c8063c 100644
  /** The `failed` of a file, when it is a list (an entry that is no place in the list of commands names none). */
  const failedOf = (f: Partial<ProjectFile>): { failed?: ReadonlySet<number> } => (Array.isArray(f.failed) ? { failed: new Set(f.failed) } : {});
  
-+/** Every command of the list is an object, and so is every command inside a batch (`in_4148`). */
++/** Every command of the list is an object, and so is every command inside a batch (`in_4151`). */
 +const wholeCommands = (cs: readonly unknown[]): boolean => cs.every((c) => { if (!c || typeof c !== "object") return false; const inner = (c as { commands?: unknown }).commands; return !Array.isArray(inner) || wholeCommands(inner); });
 +
  /** The project's text read: its base, its commands and where the cursor stands; or why it is not a project. */
@@ -117,7 +117,7 @@ index a90e3152..d3c8063c 100644
    if (!f || f.format !== "cad-project") return err("this is not a project file");
    if (f.version !== 1) return err(`this project file is from a newer version (${String(f.version)})`);
    if (!f.base || !Array.isArray(f.commands) || typeof f.cursor !== "number") return err("this project file is damaged");
-+  if (!(f.cursor >= 0) || !wholeCommands(f.commands)) return err("this project file is damaged"); // (a cursor below 0 would be undone towards for ever, and a command that is no object gave the program's own error text: `in_4148`)
++  if (!(f.cursor >= 0) || !wholeCommands(f.commands)) return err("this project file is damaged"); // (a cursor below 0 would be undone towards for ever, and a command that is no object gave the program's own error text: `in_4151`)
    try {
      const read = f.linkMark === LINK_MARK ? { base: f.base, commands: f.commands } : beforeLink(f.base, f.commands);
      return ok({ base: fromJSON(read.base), commands: read.commands, cursor: f.cursor, ...orderOf(f), ...failedOf(f) });
@@ -130,7 +130,7 @@ index efe9dbaa..54d8645d 100644
          await run("readwrite", (s) => s.put(row));
          return { ok: true, meta: metaOf(row) };
 -      } catch (e) { return { ok: false, kind: "refused", error: e instanceof Error ? e.message : String(e) }; }
-+      } catch (e) { return { ok: false, kind: "refused", error: e instanceof Error ? e.message || e.name : String(e) }; } // (a full store's error has no message, only its name: `in_4148`)
++      } catch (e) { return { ok: false, kind: "refused", error: e instanceof Error ? e.message || e.name : String(e) }; } // (a full store's error has no message, only its name: `in_4151`)
      },
      async remove(id) { try { await run("readwrite", (s) => s.delete(id)); } catch { /* (nothing to take away) */ } },
    };
@@ -142,7 +142,7 @@ index 789e6829..7970f127 100644
    assert.match(bad(JSON.stringify(j)), /does not replay/);
  });
  
-+test("[in_4148] a cursor below 0, or a command that is no object, is a damaged file said plainly (not a wait without end, not the program's own error)", () => {
++test("[in_4151] a cursor below 0, or a command that is no object, is a damaged file said plainly (not a wait without end, not the program's own error)", () => {
 +  const bad = (text: string) => { const r = openSession(kernel, text); assert.equal(r.ok, false); return r.ok ? "" : r.error; };
 +  const file = (change: (j: { commands: unknown[]; cursor: number }) => void) => { const j = JSON.parse(saveText(project().s)); change(j); return JSON.stringify(j); };
 +  assert.match(bad(file((j) => { j.cursor = -5; })), /damaged$/);
@@ -161,7 +161,7 @@ index 89fa5ad5..322153e3 100644
    }
  });
  
-+test("[in_4148] a copy that stands as it came, or only moved and evenly scaled, is found first, before the search (a ball runs the search out of tries)", () => {
++test("[in_4151] a copy that stands as it came, or only moved and evenly scaled, is found first, before the search (a ball runs the search out of tries)", () => {
 +  for (const body of [cube, mapped(cube, (x, y, z) => [x * 3 + 7, y * 3, z * 3 - 2])]) {
 +    const first = placings(cube, body)[0]!;
 +    assert.equal(first.mirrored, false);
@@ -177,7 +177,7 @@ index 89fa5ad5..322153e3 100644
 +import { stepLabel as stepLabelOf, stepsBehind, rowsBroken, rowsUnsure, bodiesOfStep, clipName } from "./interaction/panels.ts";
 @@ -3688 +3697 @@ async function projectsList(mode: "open" | "delete" = "open") {
 -    return { label: `${here}${m.name} · ${steps} · ${when}${waiting}` };
-+    return { label: `${here}${clipName(m.name, 40)} · ${steps} · ${when}${waiting}` }; // (a long name cut with "…": the list grew as wide as the name and left the window, `in_4148`)
++    return { label: `${here}${clipName(m.name, 40)} · ${steps} · ${when}${waiting}` }; // (a long name cut with "…": the list grew as wide as the name and left the window, `in_4151`)
 ```
 
 ## Review (second pair of eyes, 2027-01-01)
@@ -206,7 +206,7 @@ scripts and outputs: /tmp/claude-0/s/782312896254/scratchpad/t/fixes/files/revie
   trash cans inside the 1280 window; a 40-letter name and a short one are whole; choosing a row opens that project, whose full name is still the title).
   Fault found: a name with an emoji at the cut (38 letters then 🚀) was cut through the middle of the emoji and showed a broken sign before "…".
   What I changed: `app/src/interaction/panels.ts`, `clipName`: a first half of such a sign left at the end of the cut is dropped
-  (`.replace(/[\ud800-\udbff]$/, "")`, comment cites `in_4148`). The helper's two other users (the "Edit …" buttons of `frame.ts`) gain the same and
+  (`.replace(/[\ud800-\udbff]$/, "")`, comment cites `in_4151`). The helper's two other users (the "Edit …" buttons of `frame.ts`) gain the same and
   nothing else changes for them. Seen after it: the row reads "aaaa…a…" with no broken sign. Not changed: the list is still as wide as its longest row
   (40 wide characters make it 730 px), which a narrow phone window may not hold; that is the list's layout, not this repair.
 - **files-15: kept.** The new first placing passes the same test as every placing of the search (every corner of the body is a corner of the copy,

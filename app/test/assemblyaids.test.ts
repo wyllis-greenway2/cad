@@ -133,7 +133,7 @@ test("Isolate of a face keeps the face's body; with nothing selected, or no othe
   assert.equal(scene(none.session).hiddenBodies, undefined);
 });
 
-test("All bodies leaves a hidden body out; Hide body and Isolate from a right click on a body with nothing selected take that body (`view-12`, `view-13`, `in_4148`)", () => {
+test("All bodies leaves a hidden body out; Hide body and Isolate from a right click on a body with nothing selected take that body (`view-12`, `view-13`, `in_4151`)", () => {
   const s = three();
   const [a, b, c] = bodies(s);
   const all = reduce(stateOf(run(s, { type: "hideBodies", refs: [c!.ref], hidden: true } as never)), { type: "runAction", id: "select:bodies" }, env);

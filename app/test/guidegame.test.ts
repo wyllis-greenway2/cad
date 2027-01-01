@@ -288,7 +288,7 @@ test("[in_2707] as the app starts (Space held, W A S D, D for Dimension), the le
   }
 });
 
-test("[in_4148] the bar's mark pressed where it stands, with lessons learned out of order, is told from a move of the mark", () => {
+test("[in_4151] the bar's mark pressed where it stands, with lessons learned out of order, is told from a move of the mark", () => {
   const seqs = sequencesFor("mouse"),
     p = { ...fresh(), learned: ["orbit", "pan", "zoom", "plane", "undo", "redo"] }, // (game mode not done; Undo and Redo learned by their keys, early)
     k = learnedCount(p, seqs);
@@ -301,7 +301,7 @@ test("[in_4148] the bar's mark pressed where it stands, with lessons learned out
   assert.deepEqual(setMark(inOrder, seqs, 4).learned, inOrder.learned);
 });
 
-test("[in_4148] \"Bring the part into view\" is said only of a part that is there", () => {
+test("[in_4151] \"Bring the part into view\" is said only of a part that is there", () => {
   const seqs = sequencesFor("mouse"),
     left = seqs.slice(seqs.findIndex((q) => q.id === "solid")),
     order = seqs.map((q) => q.id),

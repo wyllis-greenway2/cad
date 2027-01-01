@@ -362,7 +362,7 @@ export function createLearn(p: LearnParts) {
       close: () => shut(),
       lesson: (id) => { if (id !== progress.course || over()) choose(id, false); },
       mark: (k) => {
-        const on = currentSeq, same = markStands(progress, list(), k); // (a press where the mark stands, lessons learned out of order: nothing is learned or forgotten, the lesson on show is set up again, `in_4148`)
+        const on = currentSeq, same = markStands(progress, list(), k); // (a press where the mark stands, lessons learned out of order: nothing is learned or forgotten, the lesson on show is set up again, `in_4151`)
         resetRun();
         if (!same) progress = setMark(progress, list(), k);
         const rq = same ? list().find((q) => q.id === on?.id) ?? list().find((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id)) : list()[Math.round(k)];
@@ -787,7 +787,7 @@ export function createLearn(p: LearnParts) {
     return sh.pts.some((part) => part.some((q) => ok(q[0], q[1])));
   };
   const resolve = (t: Target): Shape[] => (isScreen(t) ? resolveRaw(t) : aimed(resolveRaw(t).filter(inView)));
-  /** what a step points at exists (it may be out of sight): not a part of the page that is not on it, and not the drawn circle once it is no plain disc (another figure cuts it). Every other part of the model counts as there, as before (`in_4148`) */
+  /** what a step points at exists (it may be out of sight): not a part of the page that is not on it, and not the drawn circle once it is no plain disc (another figure cuts it). Every other part of the model counts as there, as before (`in_4151`) */
   const there = (l: Lesson): boolean => !l.target?.length || l.target.some((t) => (isScreen(t) ? resolveRaw(t).length > 0 : !("region" in t) || Object.values(scene(p.state().session).parts).some((q) => q.kind === "face" && q.origin === "drawn" && !!q.disk)));
 
   // ---- a place for a press that is not aimed at anything ----

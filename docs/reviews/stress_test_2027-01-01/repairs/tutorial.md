@@ -1,6 +1,6 @@
 # Fixes, group `tutorial` (findings first-01, first-02, first-03, first-11, first-13)
 
-Working copy: `/tmp/claude-0/s/782312896254/scratchpad/fix` (nothing committed). Go-ahead: `in_4148`, cited in a short comment at each repair.
+Working copy: `/tmp/claude-0/s/782312896254/scratchpad/fix` (nothing committed). Go-ahead: `in_4151`, cited in a short comment at each repair.
 Checks run: `npm run typecheck` (clean, tests included in the compile), `python3 tools/check_i18n.py` (OK; no text a person reads was added or changed, so `check_words` had nothing to read), and targeted looks in the real page at port 5174 (scripts, logs and pictures in `/tmp/claude-0/s/782312896254/scratchpad/t/fixes/tutorial/`). No test suite was run. The whole diff is also in `/tmp/claude-0/s/782312896254/scratchpad/t/fixes/tutorial/tutorial.diff` (lines below are cut at 900 characters).
 
 Files changed: `app/src/learn.ts`, `app/src/interaction/guide/progress.ts`, `app/src/interaction/guide/notice.ts`, `app/src/interaction/control/viewing.ts`, `app/src/ui/guide.ts`, `app/test/guidegame.test.ts`, `app/test/resetview.test.ts`.
@@ -10,7 +10,7 @@ Files changed: `app/src/learn.ts`, `app/src/interaction/guide/progress.ts`, `app
 **Cause:** the mark is drawn at "how many lessons are learned", but a press was read as "the first k lessons of the course are the learned ones" (`setMark`).
 **Changed:** `progress.ts`: new `markStands(p, seqs, k)` (true when k is where the mark stands and the learned lessons are not simply the first k). `learn.ts`, the bar's `mark` handler: when `markStands`, the record of what is learned is left alone and the lesson on show is set up again (what a press on the bar does already, `in_2626`); otherwise exactly as before. A press with lessons learned in order is unchanged.
 **Checked (page, `v1.mjs undo`, `v1.log`):** before the press `learned=orbit,pan,zoom,plane,undo,redo`; after press and release with no movement `learned=orbit,pan,zoom,plane,undo,redo` (was `orbit,pan,zoom,game,plane,circle`). The lesson's model is made again (history 1 to 0), as a press on the bar always did. Neighbour (`n1.mjs`): with game mode put away and the circle learned, a press in place keeps `learned=orbit,pan,zoom,plane,circle` and shows the solid lesson from its start.
-**Tests (not run):** `app/test/guidegame.test.ts`, "[in_4148] the bar's mark pressed where it stands ...".
+**Tests (not run):** `app/test/guidegame.test.ts`, "[in_4151] the bar's mark pressed where it stands ...".
 **Left for the owner:** a real drag still means "the first k in course order", so one notch left of a mark that counts out-of-order lessons still swaps lessons, and the tip under the mark still names lesson number `count` ("Next: Make it a solid" while the card is on the circle). Making the line itself honest (for example the mark at the first unlearned lesson) is a design choice about `dec_learn_guide` rule 5.
 
 ## first-02: (a) FIXED; (b) not reproduced by the second tester, nothing changed for it
@@ -25,7 +25,7 @@ Files changed: `app/src/learn.ts`, `app/src/interaction/guide/progress.ts`, `app
 **The proposed patch was NOT taken as written:** it asked "does the target resolve to anything before the in-view filter" (`resolveRaw`), but `resolveRaw` itself returns nothing for parts that are only out of the picture (a world pane flown off the screen, `in_3068`; anything behind the eye). With that patch the true "Bring the origin into view" would have been lost and replaced by "This lesson cannot go on from here".
 **Changed instead (narrow):** `notice.ts` `noticeFor` takes a fifth, optional argument `there(step)` (default: always true, so other callers and the old behaviour stand) and says "hidden"/"hiddenEmpty" only for a step whose target is there. `learn.ts` passes `there`: a target of the page (a button, a ring item, a row) is there only if it is on the page; the drawn-circle target (`region`) only if a plain disc exists; every other part of the model counts as there, as before.
 **Checked (page, `v2.mjs overlap`, `v2.log`):** rectangle (600,380)-(690,440), circle (700,450)-(760,450), Exit: the card is now "This lesson cannot go on from here: Take back a step with Ctrl + Z, or drag the mark of the bar to pick a lesson up again" (was "Bring the part into view ... Press Home"); Home leaves it. Neighbours (`n1.mjs`): a plain circle, Exit: the lesson goes on ("Pull it into a solid"); that circle panned out of the window: "Bring the part into view ... Press Home" still comes, and Home brings the lesson back. (b) and (c) of the finding were not re-run; by the code (b) now falls to "Click Sketches" (the step's row is not on the page); (c) is unchanged if its step points at a part of the body.
-**Tests (not run):** `app/test/guidegame.test.ts`, "[in_4148] \"Bring the part into view\" is said only of a part that is there".
+**Tests (not run):** `app/test/guidegame.test.ts`, "[in_4151] \"Bring the part into view\" is said only of a part that is there".
 **Left for the owner:** (1) what the lesson should do with a circle cut by another figure: accept it, or say "this lesson needs one plain circle" (new text in 21 languages; the first tester notes that clicking inside the cut circle does go on, and then leads to (c)). "This lesson cannot go on from here" is true but not yet helpful. (2) (c), the same false sentence over a notched solid: telling "not there" from "out of sight" for the body's parts needs `resolveRaw` (230 lines) to say which it is; too large for an on-the-spot fix. (3) Seen on the way, not touched: with the world panes panned out of sight on an empty model the tutorial passes over "Choose a plane" and shows "Open the circle menu" (first-02 (b) says the same).
 
 ## first-11: LEFT FOR THE OWNER
@@ -54,7 +54,7 @@ index 8ac77f5d..0d4e7661 100644
  export function doFitAll(s: AppState, env: Env): AppState {
    const b = fitBounds(sceneOf(s.session));
 -  return b ? animateTo(s, frame(s.cam, b.centre, b.radius), env.now) : s;
-+  return b ? animateTo(s, frame(s.cam, b.centre, b.radius), env.now) : doHome(s, env); // (nothing to fit: the origin and its planes come back, so a view lost over an empty model has a way home, `in_4148`)
++  return b ? animateTo(s, frame(s.cam, b.centre, b.radius), env.now) : doHome(s, env); // (nothing to fit: the origin and its planes come back, so a view lost over an empty model has a way home, `in_4151`)
  }
  export const doHome = (s: AppState, env: Env): AppState => animateTo(s, { ...homeCamera(), target: pivotOf(s.session) ?? [0, 0, 0] }, env.now);
  
@@ -70,7 +70,7 @@ index ab5a842c..ddc7d239 100644
 +export function noticeFor(f: Facts, env: Env, left: readonly Sequence[], order: readonly string[], there: (l: Lesson) => boolean = () => true): Lesson | null {
    const next = left.find((q) => q.after.every((a) => !left.some((r) => r.id === a))) ?? left[0];
    if (!next) return null;
-+  const away = next.steps.some((s) => s.when(f) && there(s)); // (`there`: what the step points at exists, so it can be out of sight; a button that is not on the page or a circle that is no plain circle any more is not "bring it into view", `in_4148`)
++  const away = next.steps.some((s) => s.when(f) && there(s)); // (`there`: what the step points at exists, so it can be out of sight; a button that is not on the page or a circle that is no plain circle any more is not "bring it into view", `in_4151`)
    const finger = env === "touch",
      buttons = finger || env === "pen", // (the lessons of both say Undo and Redo as buttons)
      undo = buttons ? "the Undo button" : "Ctrl + Z",
@@ -94,7 +94,7 @@ index 2cecc5dc..e57e3d57 100644
    const others = p.learned.filter((id) => !seqs.some((q) => q.id === id)); // (a sequence of another way of working keeps its mark)
    return { ...p, learned: [...others, ...before], skipped: p.skipped.filter((id) => !after.has(id) && !before.includes(id)) };
  }
-+/** the mark pressed where it stands while lessons were learned out of order (Undo by its key, early): the mark stands at how many are learned, not at "the first k", so that press must not rewrite what is learned (`in_4148`) */
++/** the mark pressed where it stands while lessons were learned out of order (Undo by its key, early): the mark stands at how many are learned, not at "the first k", so that press must not rewrite what is learned (`in_4151`) */
 +export function markStands(p: Progress, seqs: readonly Sequence[], k: number): boolean {
 +  const at = Math.round(k);
 +  return at === learnedCount(p, seqs) && seqs.slice(0, at).some((q) => !isLearned(p, q.id));
@@ -116,7 +116,7 @@ index 7a57eb57..18829aec 100644
        close: () => shut(),
        lesson: (id) => { if (id !== progress.course || over()) choose(id, false); },
        mark: (k) => {
-+        const on = currentSeq, same = markStands(progress, list(), k); // (a press where the mark stands, lessons learned out of order: nothing is learned or forgotten, the lesson on show is set up again, `in_4148`)
++        const on = currentSeq, same = markStands(progress, list(), k); // (a press where the mark stands, lessons learned out of order: nothing is learned or forgotten, the lesson on show is set up again, `in_4151`)
          resetRun();
 -        progress = setMark(progress, list(), k);
 -        const rq = list()[Math.round(k)];
@@ -129,7 +129,7 @@ index 7a57eb57..18829aec 100644
      return sh.pts.some((part) => part.some((q) => ok(q[0], q[1])));
    };
    const resolve = (t: Target): Shape[] => (isScreen(t) ? resolveRaw(t) : aimed(resolveRaw(t).filter(inView)));
-+  /** what a step points at exists (it may be out of sight): not a part of the page that is not on it, and not the drawn circle once it is no plain disc (another figure cuts it). Every other part of the model counts as there, as before (`in_4148`) */
++  /** what a step points at exists (it may be out of sight): not a part of the page that is not on it, and not the drawn circle once it is no plain disc (another figure cuts it). Every other part of the model counts as there, as before (`in_4151`) */
 +  const there = (l: Lesson): boolean => !l.target?.length || l.target.some((t) => (isScreen(t) ? resolveRaw(t).length > 0 : !("region" in t) || Object.values(scene(p.state().session).parts).some((q) => q.kind === "face" && q.origin === "drawn" && !!q.disk)));
  
    // ---- a place for a press that is not aimed at anything ----
@@ -153,7 +153,7 @@ index 670b99c6..23fbc074 100644
      `@media (max-width:600px),(max-height:700px){[data-guide=env-card]{width:min(340px,calc(100vw - 16px))!important;top:calc(${BAR_H + 52 + 8}px + (100% - ${BAR_H + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + 52 + 16}px);overflow-y:auto}}` +
 -    `@media (max-width:600px){[data-guide=env-card]{top:calc(${BAR_H + ROW2 + TOP + 52 + 8}px + (100% - ${BAR_H + ROW2 + TOP + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + ROW2 + TOP + 52 + 16}px)}}`;
 +    `@media (max-width:600px){[data-guide=env-card]{top:calc(${BAR_H + ROW2 + TOP + 52 + 8}px + (100% - ${BAR_H + ROW2 + TOP + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + ROW2 + TOP + 52 + 16}px)}}` +
-+    `@media (min-width:601px) and (min-height:701px){[data-guide=tongues]{max-height:min(45vh,calc(72vh - 300px))!important}}`; // (the card is centred at 36%: a list this high keeps its head below the Tutorial button, which covered the title on a window under some 1080 px high, `in_4148`)
++    `@media (min-width:601px) and (min-height:701px){[data-guide=tongues]{max-height:min(45vh,calc(72vh - 300px))!important}}`; // (the card is centred at 36%: a list this high keeps its head below the Tutorial button, which covered the title on a window under some 1080 px high, `in_4151`)
    document.head.appendChild(narrow);
    stop(bar);
    bar.addEventListener("pointerdown", () => on.barTouched(), true);
@@ -184,7 +184,7 @@ index 83cc210c..5deae464 100644
    }
  });
 +
-+test("[in_4148] the bar's mark pressed where it stands, with lessons learned out of order, is told from a move of the mark", () => {
++test("[in_4151] the bar's mark pressed where it stands, with lessons learned out of order, is told from a move of the mark", () => {
 +  const seqs = sequencesFor("mouse"),
 +    p = { ...fresh(), learned: ["orbit", "pan", "zoom", "plane", "undo", "redo"] }, // (game mode not done; Undo and Redo learned by their keys, early)
 +    k = learnedCount(p, seqs);
@@ -197,7 +197,7 @@ index 83cc210c..5deae464 100644
 +  assert.deepEqual(setMark(inOrder, seqs, 4).learned, inOrder.learned);
 +});
 +
-+test("[in_4148] \"Bring the part into view\" is said only of a part that is there", () => {
++test("[in_4151] \"Bring the part into view\" is said only of a part that is there", () => {
 +  const seqs = sequencesFor("mouse"),
 +    left = seqs.slice(seqs.findIndex((q) => q.id === "solid")),
 +    order = seqs.map((q) => q.id),
@@ -216,7 +216,7 @@ index 20db6052..a82877cc 100644
    assert.equal(frame({ ...createState(createSession(kernel)), cam: { ...homeCamera(), target: [9999, 0, 0] } }).resetView, false);
  });
 +
-+test("Home (zoom to fit) with nothing to fit brings the origin back; with a body it still fits the body (`in_4148`)", () => {
++test("Home (zoom to fit) with nothing to fit brings the origin back; with a body it still fits the body (`in_4151`)", () => {
 +  const lost: AppState = { ...createState(createSession(kernel)), cam: { ...homeCamera(), target: [-130, 245, -150] } };
 +  const out = advance(reduce(lost, { type: "fitAll" }, env), 100000);
 +  assert.deepEqual(out.cam.target.map((v) => Math.round(v)), [0, 0, 0], `an empty model: ${out.cam.target}`);

@@ -36,7 +36,7 @@ test("a copy moved, turned, scaled or mirrored is found and the original follows
   }
 });
 
-test("[in_4148] a copy that stands as it came, or only moved and evenly scaled, is found first, before the search (a ball runs the search out of tries)", () => {
+test("[in_4151] a copy that stands as it came, or only moved and evenly scaled, is found first, before the search (a ball runs the search out of tries)", () => {
   for (const body of [cube, mapped(cube, (x, y, z) => [x * 3 + 7, y * 3, z * 3 - 2])]) {
     const first = placings(cube, body)[0]!;
     assert.equal(first.mirrored, false);

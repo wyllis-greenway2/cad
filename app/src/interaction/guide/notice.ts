@@ -18,7 +18,7 @@ export const isNotice = (l: { id: string }): boolean => l.id.startsWith("notice:
 export function noticeFor(f: Facts, env: Env, left: readonly Sequence[], order: readonly string[], there: (l: Lesson) => boolean = () => true): Lesson | null {
   const next = left.find((q) => q.after.every((a) => !left.some((r) => r.id === a))) ?? left[0];
   if (!next) return null;
-  const away = next.steps.some((s) => s.when(f) && there(s)); // (`there`: what the step points at exists, so it can be out of sight; a button that is not on the page or a circle that is no plain circle any more is not "bring it into view", `in_4148`)
+  const away = next.steps.some((s) => s.when(f) && there(s)); // (`there`: what the step points at exists, so it can be out of sight; a button that is not on the page or a circle that is no plain circle any more is not "bring it into view", `in_4151`)
   const finger = env === "touch",
     buttons = finger || env === "pen", // (the lessons of both say Undo and Redo as buttons)
     undo = buttons ? "the Undo button" : "Ctrl + Z",

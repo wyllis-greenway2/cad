@@ -134,7 +134,7 @@ test("line: two clicks make one segment and the tool is put away; an open line i
   near(Math.max(...corners(st).filter((c) => c[1] < 4 && c[0] > 10).map((c) => c[0])), 16);
 });
 
-test("line: a typed length confirmed with a click is the line's length and is locked; a typed 0 makes no line and says so (`in_4148`)", () => {
+test("line: a typed length confirmed with a click is the line's length and is locked; a typed 0 makes no line and says so (`in_4151`)", () => {
   let st = top();
   st = reduce(st, { type: "begin", name: "line" }, env);
   st = click(st, [5, 5, 0]);
@@ -241,7 +241,7 @@ test("extrude: pick a closed figure, type a distance, Enter: one step, the body 
   assert.equal(st.session.outcome.kernel, null);
 });
 
-test("extrude: a figure made of the pieces of drawn lines that cross starts unlinked, as any drawn figure does (`dec_sketch_body_link`, `in_4148`)", () => {
+test("extrude: a figure made of the pieces of drawn lines that cross starts unlinked, as any drawn figure does (`dec_sketch_body_link`, `in_4151`)", () => {
   let st = top();
   st = reduce(st, { type: "begin", name: "rect" }, env);
   for (const at of [[3, 3, 0], [23, 13, 0], [13, 8, 0], [33, 18, 0]] as Vec3[]) st = click(st, at); // (two rectangles that overlap, the tool staying on between them)

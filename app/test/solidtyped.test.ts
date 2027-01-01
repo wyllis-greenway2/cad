@@ -1,4 +1,4 @@
-// A ready-made solid's box: text that cannot be read is said when the solid is made, not put aside for the pointer's size (`dec_typed_numbers_are_read`, `in_4148`).
+// A ready-made solid's box: text that cannot be read is said when the solid is made, not put aside for the pointer's size (`dec_typed_numbers_are_read`, `in_4151`).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { armedSolid, unreadField, type SolidState } from "../src/interaction/control/solids.ts";

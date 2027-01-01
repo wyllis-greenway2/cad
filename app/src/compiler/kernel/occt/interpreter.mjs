@@ -2980,7 +2980,7 @@ const OPS = {
         // a hole in the face (or a post standing on it): what is inside it is taken out of the new material
         let hole = null;
         for (const f of fs) { const s = sideOf(f, true); hole = hole ? hole.intersect(s) : s; }
-        // (`in_4148`) a push past the floor of a blind hole or pocket in the face (`in_3059`: nothing of the cut is left): what is inside its walls is air only as far down as the walls go, and body below its floor,
+        // (`in_4151`) a push past the floor of a blind hole or pocket in the face (`in_3059`: nothing of the cut is left): what is inside its walls is air only as far down as the walls go, and body below its floor,
         // which the push takes with the rest. Taken out of the region all the way down, what stood under the floor was left standing on the moved face as a peg (a hole 8 deep, the top pushed in 15: 4351.86 for 4000)
         if (hole && dist < 0 && fs.every((f) => (/^CYLINDR/.test(f.geomType) ? concaveWall(f) : (f.center.x - c.x) * n[0] + (f.center.y - c.y) * n[1] + (f.center.z - c.z) * n[2] <= 1e-9))) {
           const low = Math.min(...fs.flatMap((f) => edgesOf(f).flatMap((e) => [e.startPoint, e.endPoint])).map((q) => (q.x - c.x) * n[0] + (q.y - c.y) * n[1] + (q.z - c.z) * n[2]));
@@ -2995,7 +2995,7 @@ const OPS = {
       // (the same amount about the same middle: told with no boolean, the kernel's memory being given back only between runs)
       const [want, got] = [measureShapeVolumeProperties(prism), measureShapeVolumeProperties(region)];
       const all = want.volume;
-      // (past a floor the region is the face's own prism and what is under the floor, `in_4148`: the prism is told in it by taking that away, amount and middle)
+      // (past a floor the region is the face's own prism and what is under the floor, `in_4151`: the prism is told in it by taking that away, amount and middle)
       let [vol, sum] = [got.volume, got.centerOfMass.map((v) => v * got.volume)];
       for (const u of underFloor) { const m = measureShapeVolumeProperties(u); vol -= m.volume; sum = sum.map((v, i) => v - m.centerOfMass[i] * m.volume); }
       if (Math.abs(vol - all) > all * 1e-6 || Math.hypot(...sum.map((v, i) => v / vol - want.centerOfMass[i])) > 1e-5) region = prism;
@@ -5485,7 +5485,7 @@ function regionRound(t, set0, size, mode, stations) {
     }
     /** the profile of the region for a size: the edge point, the two points where the rounding begins, and the arc of the rolling circle (a fillet) or the straight bevel (a chamfer) */
     const profile = (sz, where) => {
-      // (`in_4148`) past the size whose arc or bevel stands clear of the whole body (its nearest point is further from the edge than the body reaches) a bigger size takes the same region, the wedge between the two
+      // (`in_4151`) past the size whose arc or bevel stands clear of the whole body (its nearest point is further from the edge than the body reaches) a bigger size takes the same region, the wedge between the two
       // faces: it is made at that size, so a tool a thousand kilometres wide is not handed to the boolean (a fillet of 1e9 took a 0.005 mm skin off the body and was kept as a step)
       const clear = mode === "chamfer" ? reachAll / Math.cos(alpha / 2) : reachAll / (1 / Math.sin(alpha / 2) - 1);
       if (convex && sz > clear) sz = clear;

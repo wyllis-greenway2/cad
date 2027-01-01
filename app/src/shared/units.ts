@@ -146,7 +146,7 @@ function feetInches(raw: string): number | null {
 export const typedLength = (s: string): number | null => {
   if (/'/.test(s) || MIXED.test(s.trim())) { const inch = feetInches(s); return inch === null ? null : fromInch(inch); } // (`5'-3 1/2"`, `5'`, `1 3/8`: always inches, whatever the system, `dec_length_formats`)
   const m = /^(.*?)\s*(mm|cm|m|in|")$/i.exec(s.trim());
-  if (m) { const n = MIXED.test(m[1]!) ? feetInches(m[1]!) : typedNumber(m[1]!), u = UNIT_MM[m[2]!.toLowerCase()]!; return n === null ? null : u === MM_PER_INCH ? fromInch(n) : n * u; } // (a mixed number before a unit is one and a half of it: `1 1/2 in` was read as 11/2, `in_4148`)
+  if (m) { const n = MIXED.test(m[1]!) ? feetInches(m[1]!) : typedNumber(m[1]!), u = UNIT_MM[m[2]!.toLowerCase()]!; return n === null ? null : u === MM_PER_INCH ? fromInch(n) : n * u; } // (a mixed number before a unit is one and a half of it: `1 1/2 in` was read as 11/2, `in_4151`)
   const v = typedNumber(s);
   return v === null ? null : lengthIn(v);
 };
@@ -159,7 +159,7 @@ export function appendLength(cur: string, key: string): string | null {
   if (key === "Backspace") return cur.slice(0, -1);
   const num = withoutUnit(cur), unit = cur.slice(num.length).trim().toLowerCase();
   if (key === "'") return unit === "" && /[0-9.]$/.test(cur) && !cur.includes("'") ? cur + key : null; // (the foot mark: `5'`, then `-3` or `3`)
-  if (key === " ") return unit === "" && /[0-9']$/.test(cur) ? cur + key : null; // (a mixed number, or feet then inches: `1 1/2`, `5' 3`; typed by the keys it made 11/2 and 16 inches, `in_4148`)
+  if (key === " ") return unit === "" && /[0-9']$/.test(cur) ? cur + key : null; // (a mixed number, or feet then inches: `1 1/2`, `5' 3`; typed by the keys it made 11/2 and 16 inches, `in_4151`)
   if (/^[A-Za-z"]$/.test(key)) return /[0-9.)] ?$/.test(num) && ["m", "mm", "c", "cm", "i", "in", '"'].includes(unit + key.toLowerCase()) ? cur + key.toLowerCase() : null;
   return unit !== "" ? null : appendTyped(cur, key);
 }

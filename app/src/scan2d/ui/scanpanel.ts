@@ -40,7 +40,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const kindRow = panelRow(t("Scan as"), kind);
   const paper = choiceSelect(() => say.sheet(paper.value === "none" ? null : (paper.value as "a4" | "letter")));
   const paperRow = panelRow(t("Sheet under the part"), paper);
-  let measured: string | null = null, byHand = ""; // (put in the length box once, so what is typed over it stays; `byHand`: what stood there before it, `in_4148`)
+  let measured: string | null = null, byHand = ""; // (put in the length box once, so what is typed over it stays; `byHand`: what stood there before it, `in_4151`)
   const detail = document.createElement("input");
   detail.type = "range"; detail.min = "0"; detail.max = "100"; detail.step = "5";
   const detailRow = panelRow(t("Detail"), detail);
@@ -183,7 +183,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     paperRow.el.style.display = art ? "none" : "block";
     paper.value = v.sheet ?? "none";
     if (v.measured !== null && v.measured !== measured) { if (measured === null) byHand = width.value; width.value = v.measured; }
-    else if (v.measured === null && measured !== null && width.value === measured) width.value = byHand; // (the measure is gone: so is its number, `in_4148`)
+    else if (v.measured === null && measured !== null && width.value === measured) width.value = byHand; // (the measure is gone: so is its number, `in_4151`)
     measured = v.measured;
     const repeat = v.as === "repeat";
     slant.style.display = v.tilt !== null ? "flex" : "none";

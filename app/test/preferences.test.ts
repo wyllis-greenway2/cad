@@ -62,7 +62,7 @@ test("a binding set on the page works as a key: Q starts the rectangle tool; the
   assert.deepEqual(press2("z", true), [], "the old Ctrl+Z no longer undoes");
 });
 
-test("a sign that is no key of anything, pressed while a number is typed, is told on as typed, so the box can refuse it in words; with no number typed it is nothing (`view-03`, `in_4148`)", () => {
+test("a sign that is no key of anything, pressed while a number is typed, is told on as typed, so the box can refuse it in words; with no number typed it is nothing (`view-03`, `in_4151`)", () => {
   const press = (key: string, typing: boolean, ctrl = false) => keyIntents({ kind: "key", key, down: true, mods: { shift: false, ctrl, alt: false }, t: 0 }, settings.input, typing);
   assert.deepEqual(press(";", true), [{ type: "typed", key: ";", shift: false }]);
   assert.deepEqual(press(";", false), []);
