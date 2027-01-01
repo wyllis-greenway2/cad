@@ -18204,3 +18204,7 @@ Go-ahead to tag all catalog pictures by type and route and to process a pilot of
 ## in_4186 — 2027-01-01 — directive
 
 > look into why the gasket lines sit 1 mm off the photo
+
+## in_4187 — 2027-01-01 — preference
+
+> Okay we want to keep lines on edges, but we also want to tidy up things we think are probably noise, since we know some information about real world parts already, such as parts generally were made with cad and therefor have pure curves, tangent alignments, inset amounts, offsets, etc. So how can we balance these two tensions? it seems like perhaps part of the reason is that our recipe is off and pursuing the wrong alignment snaps as part of the problem. What do you think? We want the line on the edges but sometimes the edge detection is off, skewed by shadows, blurred, or sometimes there is a damaged or worn or squished part slightly etc.
