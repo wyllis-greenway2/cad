@@ -13835,3 +13835,7 @@ file checks only: no test run, nothing built or seen in the app with this code; 
 ## Handoff 3698 — 2027-01-01
 
 `in_4197` (the owner's first try): small hex holes came out round and a small chamfer joined its side as one curve; both mended in the tracer (`polygon`, and an arc split into two straight runs). The picture now lies 0.01 mm behind its sketch (was 0.3, which showed lines beside the edges from a slant), has a strength slider (half), a "Picture over the sketch" tick and the wheel-held peek (`dec_scan_picture_seen`). Typecheck and read checks pass; the picture controls were not seen in a browser; rescoring of the test pictures was still running at this commit.
+
+## Handoff 3699 — 2027-01-01
+
+Catalog (`in_4198`), in `cad-catalog`: ruled borders are now traced as bent paths and levelled in two passes; nearly symmetrical strips are cut on a mirror axis, with an exactly mirrored extra version. Not done: circles and curves, blotches. No app code changed; no tests run.
