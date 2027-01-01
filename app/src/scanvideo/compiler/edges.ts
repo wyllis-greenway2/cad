@@ -162,7 +162,7 @@ function nearestOn(line: readonly P2[], p: P2): P2 {
 
 /** The borders of `flats` in `X` made clean, and what is within a few corners of them carried along; `onto` puts the faces' points back on their planes. */
 export function cleanBorders(m: Net, X: Float64Array, flats: readonly FlatFace[], width: number, within: number, onto: () => void): void {
-  const { n, start, to } = m, move = new Float64Array(3 * n), held = new Uint8Array(n);
+  const { n } = m, move = new Float64Array(3 * n), held = new Uint8Array(n);
   for (const { ids, plane: { n: f, o } } of flats) {
     const side = Math.abs(f[0]) < 0.8 ? [1, 0, 0] : [0, 1, 0];
     let e = [f[1] * side[2]! - f[2] * side[1]!, f[2] * side[0]! - f[0] * side[2]!, f[0] * side[1]! - f[1] * side[0]!];
