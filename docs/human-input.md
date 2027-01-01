@@ -17971,3 +17971,8 @@ To the offer to run that comparison of cleanup methods.
 Deleting a picture: Undo, and ask first when it is on the model; neon leaves the textures half clear.
 
 > okay a few problems, if you delete a picture, then ctrl z doesn't undo the delete, it should probably ask to confirm if the image is on the model already. Also if you set shadows to neon it seems to permanently set the textures to semi transparent?
+
+## in_4142 — 2027-01-01 — directive
+To the offer to build tube fitting for thin parts: test first, on far more than the one mug; asks to brainstorm a stress test.
+
+> wouldn't tube fitting mostly only help with coffee cup handles? Its not a bad idea but lets test first, I am worried that we optimized too much for this one model I can scan. How can we get you a bunch of data to practice on, I don't have a bunch of objects to scan, and also you probably don't have videos of objects being rotated on papers online, so can you help me brainstorm how we can stress test this? Maybe we make a bunch of our own models in a computer render, and rotate and video? Basically make our own video with the known true model to compare with after? we would need to set it up properly to have all kinds of real world noise. Camera lensing of random and different amounts, lighting changes, blur, poor lighting, shadows, shaking, unknown camera position or error, moving papers with bent torn edges sometimes, hard to see marks on the paper, really odd objects or maybe objecst that move like rubber or soft dolls etc. What else can you think of? How can we really stress test it?
