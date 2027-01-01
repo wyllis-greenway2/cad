@@ -13771,3 +13771,7 @@ Video straight to CAD, prototype only (`prototypes/video-cad/direct.py`): 0.5 to
 ## Handoff 3686 — 2027-01-01
 
 Catalog (`in_4175` and the processing question after it): proposals in `docs/catalog/app_catalog_plan.md` and `docs/catalog/processing_trial.md`. Waiting for the owner's choice; no app code or catalog picture changed; no tests run.
+
+## Handoff 3687 — 2027-01-01
+
+`in_4186`: why the gasket lines sit 1 mm off. Investigation only, no app code changed. Cleanup is the cause (roadmap has the figures and the candidate fix); ask the owner which Cleanup level they used and whether to change it. No test suite was run.

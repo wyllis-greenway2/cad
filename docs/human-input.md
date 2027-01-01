@@ -18200,3 +18200,7 @@ Goals for processing the catalog pictures: sketches to extrude or cut flat, pict
 ## in_4185 — 2027-01-01 — approval
 Go-ahead to tag all catalog pictures by type and route and to process a pilot of about 30.
 > Tag and run the pilot
+
+## in_4186 — 2027-01-01 — directive
+
+> look into why the gasket lines sit 1 mm off the photo

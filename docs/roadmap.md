@@ -519,3 +519,5 @@ Open: where the processing runs.
 - **Pinned (`in_1614`):** `python3 tools/check_layers.py` reports `shared/memory.ts: browser API in the shared layer (navigator)`; not looked into.
 
 - Sketch scan, found by the overnight stress run (2027-01-01), not fixed: gear teeth only a few pixels wide come out as bulging half-circles, with cleanup off too; "Line art from a drawing" of a solid black shape draws its straight bottom edge bowed; a box chosen through a part (not round it) slants the rest of the picture under the sketch.
+
+- Sketch scan, looked into for `in_4186`, not changed: on the owner's head gasket, Cleanup moves lines off the traced edge (Tidy locally up to 0.8 mm, Designed up to 1.3 mm at 100 mm). The picture's placing under the sketch is exact. Causes: `snap` may move a piece as far as its own worst error or more; the level angle is the length-weighted mean (0.84 degrees on a level part); "a flat arc is straight" turns curves into chords. Candidate, measured in a scratch copy only: a move cap of 1.5 x tol, the angle from the direction most long sides agree on, and a stricter straight rule (the last tried on the gasket alone).
