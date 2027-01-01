@@ -7517,6 +7517,8 @@ export const JA: Record<string, string> = {
   "Later sculpting may still show the old shape": "後のスカルプトは古い形のままの場合があります",
   "This scan cannot be opened.": "このスキャンは開けません。",
   "Correct camera tilt": "カメラの傾きを補正",
+  "Picture": "画像",
+  "Picture over the sketch": "画像をスケッチの上に表示",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "部品と下地の色が似ています。大きく違う色の紙をお試しください。",
   "Sheet under the part": "部品の下の用紙",
   "No sheet": "用紙なし",

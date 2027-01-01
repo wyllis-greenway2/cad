@@ -7517,6 +7517,8 @@ export const SV: Record<string, string> = {
   "Later sculpting may still show the old shape": "Senare skulptering kan fortfarande visa den gamla formen",
   "This scan cannot be opened.": "Den här skanningen kan inte öppnas.",
   "Correct camera tilt": "Korrigera kamerans lutning",
+  "Picture": "Bild",
+  "Picture over the sketch": "Bild över skissen",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Delen har nästan samma färg som underlaget. Prova ett ark i en helt annan färg.",
   "Sheet under the part": "Ark under delen",
   "No sheet": "Inget ark",

@@ -18251,3 +18251,8 @@ Build stage 1 of video to CAD (`docs/video_to_cad_plan.md`): the program in `app
 To the proposed design: front and side required, a top picture switching on the outline method, the other three pictures for surface detail; asked whether to build it that way.
 
 > Build it
+
+## in_4196 — 2027-01-01 — directive
+With picture 09 (hex holes) and screenshots of its scan.
+
+> It still has several problems, see ht turns all the hex holes into circles. Also I think we need some thing to switch the image on and off, or bring it to the front or back to make it easier to see either the sketch or the image based off what you want to see, maybe we have something like the paint texture tool has here the middle scroll wheel press down turns the image transparency to mostly transparent? and maybe a slider to adjust the transparency and a default set to 50% or so? It can also be really hard to see sketch parts like the dashes arrows to show dimensions, hopefully the transparency fixes this.

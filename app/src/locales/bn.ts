@@ -7517,6 +7517,8 @@ export const BN: Record<string, string> = {
   "Later sculpting may still show the old shape": "পরের স্কাল্পটিং এখনও পুরনো আকার দেখাতে পারে",
   "This scan cannot be opened.": "এই স্ক্যান খোলা যাচ্ছে না।",
   "Correct camera tilt": "ক্যামেরার হেলে থাকা ঠিক করুন",
+  "Picture": "ছবি",
+  "Picture over the sketch": "স্কেচের উপরে ছবি",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "যন্ত্রাংশের রং নিচের তলের কাছাকাছি। খুব আলাদা রঙের কাগজ ব্যবহার করে দেখুন।",
   "Sheet under the part": "যন্ত্রাংশের নিচের কাগজ",
   "No sheet": "কাগজ নেই",

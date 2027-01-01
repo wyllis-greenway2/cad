@@ -7517,6 +7517,8 @@ export const TH: Record<string, string> = {
   "Later sculpting may still show the old shape": "การปั้นภายหลังอาจยังแสดงรูปทรงเดิม",
   "This scan cannot be opened.": "เปิดการสแกนนี้ไม่ได้",
   "Correct camera tilt": "แก้ความเอียงของกล้อง",
+  "Picture": "ภาพ",
+  "Picture over the sketch": "ภาพอยู่เหนือสเก็ตช์",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "ชิ้นงานมีสีใกล้กับพื้นรอง ลองใช้กระดาษสีที่ต่างกันมาก",
   "Sheet under the part": "กระดาษใต้ชิ้นงาน",
   "No sheet": "ไม่มีกระดาษ",

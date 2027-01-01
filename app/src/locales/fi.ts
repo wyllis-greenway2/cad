@@ -7517,6 +7517,8 @@ export const FI: Record<string, string> = {
   "Later sculpting may still show the old shape": "Myöhempi muotoilu voi yhä näyttää vanhan muodon",
   "This scan cannot be opened.": "Tätä skannausta ei voi avata.",
   "Correct camera tilt": "Korjaa kameran kallistus",
+  "Picture": "Kuva",
+  "Picture over the sketch": "Kuva luonnoksen päällä",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "Osa on väriltään lähellä alustaa. Kokeile aivan eriväristä arkkia.",
   "Sheet under the part": "Arkki osan alla",
   "No sheet": "Ei arkkia",

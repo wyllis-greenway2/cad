@@ -7517,6 +7517,8 @@ export const FR: Record<string, string> = {
   "Later sculpting may still show the old shape": "La sculpture ultérieure peut encore montrer l'ancienne forme",
   "This scan cannot be opened.": "Impossible d'ouvrir ce scan.",
   "Correct camera tilt": "Corriger l’inclinaison de l’appareil",
+  "Picture": "Image",
+  "Picture over the sketch": "Image sur l'esquisse",
   "The part is close in colour to what it lies on. Try a sheet of a very different colour.": "La pièce a une couleur proche de son support. Essayez une feuille d’une couleur très différente.",
   "Sheet under the part": "Feuille sous la pièce",
   "No sheet": "Sans feuille",

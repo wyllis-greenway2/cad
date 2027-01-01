@@ -109,8 +109,8 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
   }
   // The sketch is made for real as soon as there is a trace and stands open over its picture, which is laid on the sketch's plane and bent
   // to lie under the traced lines (`dec_scan_live_sketch`).
-  /** the picture lies this far behind its plane, so the sketch is in front of it */
-  const BEHIND = 0.3;
+  /** the picture lies this far behind its plane: a hair, or from a slant the sketch would seem to be beside it */
+  const BEHIND = 0.01;
   type Vec = [number, number, number];
   let standing: { at: Vec; u: Vec; v: Vec; flat: boolean; back: Map2; lo: Vec; hi: Vec; of: HTMLCanvasElement; kind: string } | null = null;
   /** before the window changed anything; the sketch it made or opened; the history as the window left it (null: edited from the start); what the sketch was made from */
@@ -136,7 +136,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     own.forEach((line, i) => line.forEach((p, j) => { const px = lines[i]?.[j]; if (px && j % 4 === 0) { out.from.push(px); out.to.push("curves" in result ? placing.to(result.lines[i]![j]!) : placing.to(p)); } }));
     return out;
   }
-  function stand(canvas: HTMLCanvasElement | null): void {
+  function stand(canvas: HTMLCanvasElement | null, seen: { opacity: number; front: boolean } = { opacity: 1, front: false }): void {
     const photo = scan.photo;
     if (!showing) return; // (an answer that comes after the window is shut draws nothing)
     if (!canvas || !photo) { standing = null; host.show(null); return; }
@@ -164,7 +164,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     const size = (low: Vec, high: Vec): number => Math.hypot(high[0] - low[0], high[1] - low[1], high[2] - low[2]);
     const kind = `${scan.as} ${!!got}`, fresh = standing?.of !== photo.picture || standing.kind !== kind || Math.abs(size(lo, hi) / size(standing.lo, standing.hi) - 1) > 0.2;
     standing = { at: origin, u, v, flat, back, lo, hi, of: photo.picture, kind };
-    host.show({ positions, uvs, triangles, picture: canvas, beside: true });
+    host.show({ positions, uvs, triangles, picture: canvas, beside: true, ...seen });
     // (looked at again for a new picture, its first trace, another way of scanning and another size)
     if (fresh && flat) requestAnimationFrame(frame); // (the window has its height by then)
   }
@@ -206,7 +206,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     scanPanel.show(scanShown());
   }
   const scanPanel = createScanPanel(document.body, CLEANUPS, {
-    world: (canvas) => stand(canvas),
+    world: (canvas, _typed, seen) => stand(canvas, seen),
     spot: (x, y) => { const at = standing && host.onPlane(x, y, standing.at, standing.u, standing.v); return at ? standing!.back(at) : null; },
     inView: (target) => host.inView(target),
     sized: (width) => {

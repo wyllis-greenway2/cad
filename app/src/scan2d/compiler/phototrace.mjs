@@ -5,7 +5,7 @@
 const hyp = Math.hypot;
 
 import { findLoops, resample } from "./phototrace-mask.mjs";
-import { fitLine, fitCircle, segment } from "./phototrace-fit.mjs";
+import { fitLine, fitCircle, segment, polygon } from "./phototrace-fit.mjs";
 import { findTilt } from "./phototrace-tilt.mjs";
 
 
@@ -46,7 +46,7 @@ function measure(loops, tol) {
   const shapes = loops.map((loop) => {
     const p = resample(loop, tol * 0.6, 4000);
     const whole = fitCircle(p, 0, p.length - 1);
-    if (whole && whole.max <= 2.5 * tol && Math.sqrt(whole.mse) <= tol && Math.abs(whole.sweep) > 5.8) return { circle: { ...whole, k: "circle", sweep: TURN, pts: p } };
+    if (whole && whole.max <= 2.5 * tol && Math.sqrt(whole.mse) <= tol && Math.abs(whole.sweep) > 5.8) return polygon(p, whole, tol) ?? { circle: { ...whole, k: "circle", sweep: TURN, pts: p } };
     return segment(p, tol);
   }).filter((f) => f.circle || f.prims.length > 1 || f.prims[0].k !== "line"); // (a sliver thinner than the tolerance: one line, no feature)
   return { shapes, angle: levelOf(shapes) };
