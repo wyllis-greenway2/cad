@@ -9,6 +9,11 @@ Read first, in this order:
 2. `app/src/meshcad/README.md` and `docs/decisions/dec_mesh_to_cad.md` (Make CAD, which this joins).
 3. `app/src/meshcad/compiler/types.ts` (the `Recipe` the prototype already writes).
 
+**Measured again 2027-01-01 (`in_4181`) on the scanner as it is after its stress run** (new renders and scans of the
+twelve parts; table in `prototypes/video-cad/README.md`, "Measured again"). Sections 1, 2, 4, 8 and 10 are brought up
+to date with it. The build as approved (scale corrected, no shrink) gives 0.39 to 0.77 mm on the turned and pulled
+parts where the scanner's mesh now gives 0.60 to 3.27 mm.
+
 ## 1. What is built, in one paragraph
 
 After a video scan's mesh is made, a second program reads the same cutouts and camera places and writes up to two
@@ -16,9 +21,10 @@ CAD recipes for the part: one turned, one pulled. When the person opens **Make C
 extra rows ("From the video") beside the rows read from the mesh. The person picks the row; Make CAD builds it
 with the code it already has. No new tool, no new ring item, no new panel.
 
-Why it is worth building: on rendered videos with a known true part, the recipe read from the cutouts is 0.5 to
-1.0 mm from the true part where the scanner's mesh is 1.1 to 5.0 mm, and inner corners stay sharp (bracket 0.59
-against 4.70, tee 0.52 against 4.98).
+Why it is worth building: on rendered videos with a known true part, the recipe read from the cutouts is 0.4 to
+0.8 mm from the true part where the scanner's mesh is 0.6 to 3.3 mm. The gain is large where there are inner corners
+(bracket 0.66 against 2.26, tee 0.65 against 3.27, plate 0.57 against 1.84) and small on turned parts (shaft 0.42
+against 0.60, bottle 0.48 against 0.60).
 
 ## 2. For the owner to answer before building
 
@@ -29,7 +35,7 @@ against 4.70, tee 0.52 against 4.98).
 | Q1 | May `app/scanserver.ts` and `app/src/scanvideo/start.ts` be changed for this (about 25 lines and 1 line, section 5)? They belong to the scanner's session. | Yes, by the builder, after telling that session. |
 | Q2 | Where does the Python live? The prototype is throwaway code (rule 9: rewritten or reviewed before it is product code). | `app/scancad/`, a folder of its own beside `scanserver.ts`, run as a program the way `run.py` is. |
 | Q3 | Who picks turned or pulled? On the scanner's cutouts the prototype's own choice is wrong on 3 of 12 parts. | The person. Both rows are shown with how well each lies on the cutouts; the better one is picked to start with. |
-| Q4 | The scanner's world is about 1.25 % too large (`pages_fast.page_corners`). Correct it here, or wait for a fix there? | Correct it here from the sheet's edges (`pagescale.py`, needs no truth). It reads about 1.000 by itself once the scanner is fixed. |
+| Q4 | The scanner's world is too large (1.25 % when asked, 0.54 % measured again; `pages_fast.page_corners`). Correct it here, or wait for a fix there? | Correct it here from the sheet's edges (`pagescale.py`, needs no truth). It reads about 1.000 by itself once the scanner is fixed. |
 | Q5 | Take the cutouts in by 0.4 pixel? It helped on the rig (block 0.63 to 0.45 mm) but the number comes from rendered videos only. | Off. One constant, turned on only after real scans are measured. |
 | Q6 | Hollows and holes the cutouts do not show (mug, bowl, bottle mouth, the nut's hole). | Not invented. The row carries the note "inside-guessed". |
 
@@ -52,7 +58,7 @@ against 4.70, tee 0.52 against 4.98).
 | `fit.py` | `gn.py` | all | |
 | `turned.py` | `revolve.py` | all | |
 | `pulled.py` | `prism.py` | all | |
-| `sheet.py` | `pagescale.py` | `estimate` | the printing |
+| `sheet.py` | `pagescale.py` | `estimate`, with the sheet's long side taken from the shape in `WORK/log.txt` (below) | the printing |
 | `README.md` | | what it reads and writes, how to remove it | |
 
 Needs numpy, scipy, cv2 only (already what the scanner needs; no new dependency; if one turns out to be needed,
@@ -92,8 +98,19 @@ Needs numpy, scipy, cv2 only (already what the scanner needs; no new dependency;
   code word (`nothing`, `time`, `failed`).
 - Differences from the prototype's `fit_part`, on purpose: both families are always tried (the "prism: not tried"
   shortcut stays, it only saves time on round parts); nothing is thrown away as "free"; `nearest` is gone.
-- `BUDGET`: 60 s for each family, 120 s for the whole program. At the limit it writes what it has.
+- `BUDGET`: 120 s for each family, 180 s for the whole program. At the limit it writes what it has. (Alone on 2
+  cores the pulled family took 95 s on the bracket, 82 s on the pebble, 53 s on the mug; 60 s was too short. The
+  person is not kept waiting: the model is ready before this starts.)
 - `shrink` is the constant of Q5, 0 unless the owner says otherwise.
+- **`fits` takes `middle <= 0.85`**, not the prototype's 0.8: the bracket's good reading has 0.80 and was called free.
+  The change lets in nothing else among the twelve parts. Like the other limits it is tuned on these parts.
+- **The sheet's long side** (`pagescale.py` takes A4, `H = W * 297 / 210`): read `sheet shape R` from `WORK/log.txt`
+  (the rig writes `scan.log` instead) and use `H = W * R`, A4 when there is none. As it is, a Letter sheet finds no
+  far edge and gets no correction (by reading; no Letter sheet was rendered).
+- **Keep filling every hole in a cutout** (`lib.load_views`), and keep `floor` 5.0. Both were tried otherwise on the
+  new cutouts. Holes kept: nut 0.77 to 0.40 and plate 0.57 to 0.40, but block 0.39 to 0.97 (a false hole) and knob
+  0.63 to 1.14 (wrong family), and the fit score does not tell the good from the bad. Floor 1.5 mm: knob 0.63 to
+  0.60, but bracket 0.66 to 0.85 and tee 0.65 to 1.10.
 - Every limit the prototype has as a bare number (`floor` 5.0, `tol` 0.6, 0.8, 0.14, 0.996, 0.05) goes to one
   block of named constants at the top of `cad.py` with a line each saying what it is and that it was set on
   twelve rendered parts.
@@ -156,17 +173,18 @@ None of these is run by the builder unless the owner asks for it (CLAUDE.md, tes
 
 **A. `prototypes/video-cad/check-cad.py OUT [NAME...]`** runs `app/scancad/cad.py` on each `OUT/NAME/work` and scores the plans against `OUT/NAME/truth.stl` with `score.py`'s measure. `OUT` is made by `python3 prototypes/video-cad/rig.py all OUT` (about 6 minutes a part, 70 MB a part, outside the repository). Pass, for the family named, mean distance of the model to the true part in mm, with Q5 off:
 
-| part | family | at most | prototype |
-|---|---|---|---|
-| block | pulled | 0.55 | 0.63 uncorrected, 0.45 with both corrections |
-| bracket | pulled | 0.55 | 0.59, 0.38 |
-| tee | pulled | 0.60 | 0.52, 0.53 |
-| shaft | turned | 0.55 | 0.54, 0.46 |
-| bottle | turned | 0.80 | 0.83, 0.54 |
-| knob | turned | 0.95 | 0.92, 0.67 |
-| nut | pulled | 1.10 | 0.99, 0.92 |
+| part | family | at most | measured again, as built | with the shrink (Q5, off) |
+|---|---|---|---|---|
+| block | pulled | 0.50 | 0.39 | 0.34 |
+| bracket | pulled | 0.80 | 0.66 | 0.46 |
+| tee | pulled | 0.80 | 0.65 | 0.59 |
+| shaft | turned | 0.55 | 0.42 | 0.33 |
+| bottle | turned | 0.60 | 0.48 | 0.38 |
+| knob | turned | 0.80 | 0.63 | 0.61 |
+| nut | pulled | 0.90 | 0.77 | 0.78 |
 
-The limits sit between the two prototype columns because this build has the scale correction but not the shrink. Also: each of these seven has its family as the first plan with `fits` true; `plate` has a pulled plan at most 0.80 mm (its `fits` may be false); no part throws; every part ends in 120 s on 2 cores; `scale` reads 0.985 to 0.990 on all twelve.
+The limits are the measured value and about 0.13 mm. One run per part.
+Also: each of these seven has its family as the first plan with `fits` true; `plate` has a pulled plan at most 0.70 mm (its `fits` may be false); no part throws; every part ends in 180 s on 2 cores; `scale` reads 0.993 to 0.996 on all twelve.
 
 **B. `prototypes/mesh-cad/check-video.ts`** (Node, as `check-history.ts`): for block, bracket, shaft and nut, the `cad.json` recipes (copied into the check as small JSON fixtures) go through `videoPlan` and `commandsOf` and the kernel. Pass: one body; volume within 1 % of the tessellated recipe; the STEP has planes and cylinders, no facets; one Undo brings the mesh back; a recipe with a crossing outline gives no row; a mesh 10 % larger than the recipe gives no row.
 
@@ -188,5 +206,7 @@ Stages 1 and 3 touch no file of the scanner and can be built before Q1 is answer
 
 - Every number comes from rendered videos, one per part, and the limits were set on the same twelve parts.
 - About 0.7 mm of the part's place on the page cannot be read from the sheet; the placing of section 6 hides it by laying the recipe on the mesh's box.
-- The scanner's cutouts lose the lowest 5 mm of a part; the base is taken from the page.
+- The scanner's cutouts lose the lowest 5 mm of a part (the depth step more); the base is taken from the page.
+- The knob's recipe is about 4 mm too wide in x and y at its widest, though its mean distance is good.
+- The pebble (free-form) still reads as a pulled part that fits.
 - A part that is neither turned nor pulled still gets rows (mug: pulled, solid). `fits: false` puts them last; it does not always catch them (mug reads `fits: true`). This is the piece that needs design, not building: say what was seen and leave it.

@@ -13787,3 +13787,7 @@ Catalog, "Tag and run the pilot": all 7,308 pictures tagged (`tags.csv`, `TAGS.m
 ## Handoff 3690 — 2027-01-01
 
 Catalog (`in_4190`): the strip joins were redone in `cad-catalog` (`tools/process.py`: long repeats searched first, then the drawing bent from one copy into the next) and ten more strips added; 17 of 20 repeat cleanly by eye, listed in `pilot/README.md`. Waiting for the owner's view before the whole set is processed. No app code changed; no tests run.
+
+## Handoff 3691 — 2027-01-01
+
+`in_4181`: rendered and scanned the twelve video to CAD test parts again on the current scanner and ran the prototype on them (measuring only, asked for; no app code changed, no unit tests). The scanner's meshes are much nearer than before (block 1.66 to 0.79 mm); the build as approved gives 0.39 to 0.77 mm against 0.60 to 3.27. Plan updated: new pass numbers, 120 s for each family, `fits` middle 0.85, the sheet's long side from the log, holes stay filled. Numbers: `prototypes/video-cad/README.md`, "Measured again". With the cutout shrink (off, `in_4180` item 5) every part is as good or nearer except plate, nut and pebble by 0.11 mm or less: the owner may want it on. Next: build stage 1.
