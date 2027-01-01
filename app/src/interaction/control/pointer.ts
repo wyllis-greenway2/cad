@@ -181,7 +181,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "op:mirror", label: "Mirror copy", icon: "mirror", op: "mirror" },
   { id: "op:scale", label: "Scale", icon: "scale", op: "scale" },
   { id: REPAIR_ID, label: "Repair mesh", icon: "bandaid" }, // (the file doctor on the body selected, `dec_mesh_restore`)
-  { id: MESHCAD_ID, label: "Mesh to CAD", icon: "meshcad" }, // (the mesh of the body selected built again as CAD, `dec_mesh_to_cad`, `meshcad/`) // words:ok the person's name for the tool (in_4234)
+  { id: MESHCAD_ID, label: "Mesh to CAD", icon: "meshcad" }, // (the mesh of the body selected built again as CAD, `dec_mesh_to_cad`, `meshcad/`) // words:ok the person's name for the tool (in_4237)
   { id: "op:move", label: "Move", icon: "move", op: "move" },
   { id: "op:rotate", label: "Rotate", icon: "rotate", op: "rotate" },
   { id: "op:copy", label: "Copy", icon: "copy", op: "copy" },

@@ -303,3 +303,7 @@ To check: rendered films with lenses of several lengths, and `compare.py` row 10
 moved about, px: 500: 619 / 655; 700: 742 / 732; 1000: 1022 / 1022; 1400: 1388 / 1408; 2000: 2050 / 2022. All reported sure. Within 5% from
 700 up; 25 to 30% high at 500, which the band around 700 then leaves at 700. Only the measurement was checked, not the models made with it.
 (The stress films' lenses were 975 to 1275 px in these units, not 1300 to 1700.)
+
+**Rows 9 and 10 (`in_4235`).** The later page reading is still bad with the old lens guess, so the lens estimate was **not** what harms it. Next
+suspect: its new sheet outline finding (`paper_masks`), to be seen in `compare/1` and `compare/9` `reference.png`. The measured lens gave the same
+model as Dec 30's on the person's scan.

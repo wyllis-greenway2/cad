@@ -1,9 +1,9 @@
 // The catalogue's window (`dec_picture_catalogue`): its pictures by category, one picture with what can be done with it, and Add to catalogue.
 // It draws and says what was pressed; what a press does is `../start.ts`'s.
-import { onPress, textButton, squareButton, fieldCss, WINDOW, ROW_HOVER, windowFrame, ICON_AT } from "../../ui/look.ts";
+import { onPress, textButton, squareButton, fieldCss, guardOpenClicks, windowFrame } from "../../ui/look.ts";
 import { plainField } from "../../ui/plainfield.ts";
 import { iconSvg } from "../../ui/icons.ts";
-import { C, LAYER, SPACE, TEXT_SIZE, WEIGHT } from "../../shared/style.ts";
+import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
 import { CATEGORIES, type Category, type At, type Item, type Shown, type Recipe } from "../shared/item.ts";
 
@@ -18,13 +18,21 @@ export interface Presses {
 }
 
 export function createCatalogPanel(presses: Presses) {
-  const el = document.createElement("div");
-  const under = ICON_AT.top + ICON_AT.size + 8; // (below the round buttons at the corners)
-  el.style.cssText = `position:fixed;display:none;left:50%;top:${under}px;transform:translateX(-50%);width:min(420px,calc(100vw - 16px));max-height:calc(100vh - ${under + 8}px);box-sizing:border-box;z-index:${LAYER.menu};${WINDOW}`;
-  for (const kind of ["pointerdown", "wheel", "contextmenu"]) el.addEventListener(kind, (e) => e.stopPropagation());
+  const el = document.createElement("div"); // (the whole screen, over everything, as the Settings page is)
+  el.style.cssText = `position:fixed;inset:0;display:none;box-sizing:border-box;z-index:${LAYER.page};background:${C.page};color:${C.ink};font:${fontOf("page")};padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);outline:none;user-select:none;-webkit-user-select:none`;
+  el.tabIndex = -1; // (it takes the keys, so that none of them works the model behind it)
+  for (const kind of ["pointerdown", "pointerup", "click", "wheel", "contextmenu"]) el.addEventListener(kind, (e) => e.stopPropagation());
+  el.addEventListener("keydown", (e) => e.stopPropagation());
   document.body.appendChild(el);
+  const armed = guardOpenClicks(el); // (the press that opened it does not choose a picture)
+  /** On a picture or on Add to catalogue: Escape goes back to the list, not out. */
+  let inner = false;
   const shut = (): void => { el.style.display = "none"; };
-  window.addEventListener("keydown", (e) => { if (e.key === "Escape" && el.style.display !== "none") { e.stopPropagation(); shut(); } }, true);
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || el.style.display === "none") return;
+    e.stopPropagation();
+    if (inner) presses.list(); else shut();
+  }, true);
 
   let filter: Category | "All" = "All";
   let urls: string[] = [];
@@ -37,7 +45,7 @@ export function createCatalogPanel(presses: Presses) {
     const img = document.createElement("img");
     if (typeof of === "string") img.src = of;
     else { const url = URL.createObjectURL(of); urls.push(url); img.src = url; }
-    img.style.cssText = "display:block;max-width:100%;max-height:45vh;margin:0 auto";
+    img.style.cssText = "display:block;width:100%;height:calc(100vh - 220px);min-height:240px;object-fit:contain";
     return img;
   };
   const field = (label: string, value: string, set: (v: string) => void): HTMLElement => {
@@ -45,7 +53,8 @@ export function createCatalogPanel(presses: Presses) {
     box.type = "text"; box.value = value; box.placeholder = t(label); plainField(box, "name");
     box.style.cssText = fieldCss() + ";flex:1;min-width:0";
     box.addEventListener("input", () => set(box.value));
-    box.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") shut(); });
+    box.addEventListener("keydown", (e) => e.stopPropagation());
+    box.style.userSelect = "text";
     return row(box);
   };
   let titled = "";
@@ -57,16 +66,20 @@ export function createCatalogPanel(presses: Presses) {
     if (listing?.isConnected) listAt = listing.scrollTop;
     listing = null;
     urls.forEach((u) => URL.revokeObjectURL(u)); urls = [];
+    if (el.style.display === "none") armed();
     el.style.display = "flex";
+    inner = back;
     const { head, body } = windowFrame(el);
+    el.focus({ preventScroll: true });
     const close = squareButton(document.createElement("div"), { height: 28, min: 28, pad: 0 }, "flex:none");
     close.innerHTML = iconSvg("cross"); close.title = t("Close");
     onPress(close, back ? presses.list : shut);
-    const top = row(words(t(title), `flex:1;font-weight:${WEIGHT.strong}`), close);
-    head.append(top);
+    head.append(row(words(t(title), `flex:1;font-size:${TEXT_SIZE.title};font-weight:${WEIGHT.strong}`), close));
     if (was) queueMicrotask(() => { body.scrollTop = was; }); // (drawn again where it stood)
     return body;
   };
+  /** A column in the middle, for one picture and what goes with it. */
+  const column = (body: HTMLElement): HTMLElement => { const x = document.createElement("div"); x.style.cssText = "max-width:900px;margin:0 auto"; body.append(x); return x; };
   const chooser = (): void => {
     const input = document.createElement("input");
     input.type = "file"; input.accept = "image/*";
@@ -112,29 +125,34 @@ export function createCatalogPanel(presses: Presses) {
     close: shut,
     list(items: readonly Shown[]): void {
       const body = frame("Catalogue", false);
-      body.append(row(textButton("Add to catalogue", { tone: "primary", click: chooser })));
-      body.append(row(...(["All", ...CATEGORIES] as const).map((c) => textButton(c, { on: filter === c, click: () => { filter = c; listing = null; listAt = 0; panel.list(items); } }))));
+      el.firstElementChild!.append(row(
+        textButton("Add to catalogue", { tone: "primary", click: chooser }),
+        ...(["All", ...CATEGORIES] as const).map((c) => textButton(c, { on: filter === c, click: () => { filter = c; listing = null; listAt = 0; panel.list(items); } })),
+      ));
       listing = body;
       const at = listAt;
       if (at) queueMicrotask(() => { body.scrollTop = at; });
       const shown = items.filter((i) => filter === "All" || i.category === filter);
       if (!shown.length) return void body.append(faded(t("No pictures yet.")));
       const grid = document.createElement("div");
-      grid.style.cssText = `display:grid;grid-template-columns:repeat(3,1fr);gap:${SPACE.tight};padding:${SPACE.tight}`;
+      grid.style.cssText = `display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,44vw),1fr));gap:${SPACE.row};padding:${SPACE.row}`;
       for (const item of shown) {
-        const tile = document.createElement("div"), img = document.createElement("img");
-        tile.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:2px;padding:${SPACE.close};border-radius:10px;cursor:pointer;font-size:12px;min-width:0;text-align:center`;
-        img.loading = "lazy"; img.src = item.thumb; img.style.cssText = "width:100%;height:80px;object-fit:contain";
-        tile.append(img, words(item.name, "overflow-wrap:anywhere"));
-        tile.addEventListener("pointerenter", () => { tile.style.background = ROW_HOVER; });
-        tile.addEventListener("pointerleave", () => { tile.style.background = ""; });
+        const tile = document.createElement("div");
+        const img = picture(typeof item.picture === "string" ? item.thumb : item.picture); // (one added here has only a very small `thumb`)
+        tile.style.cssText = `aspect-ratio:1;border:${lineOf(C.line)};border-radius:${RADIUS.card};background:${C.paper};padding:${SPACE.close};cursor:pointer;min-width:0;min-height:0;overflow:hidden`;
+        tile.setAttribute("aria-label", item.name); // (the name is shown once the picture is pressed, `in_4236`)
+        img.loading = "lazy"; img.alt = ""; img.draggable = false;
+        img.style.cssText = "display:block;width:100%;height:100%;object-fit:contain";
+        tile.append(img);
+        tile.addEventListener("pointerenter", () => { tile.style.borderColor = C.teal; });
+        tile.addEventListener("pointerleave", () => { tile.style.borderColor = C.line; });
         onPress(tile, () => panel.one(item));
         grid.append(tile);
       }
       body.append(grid);
     },
     one(item: Shown): void {
-      const body = frame("Catalogue", true);
+      const body = column(frame("Catalogue", true));
       body.append(picture(item.picture), row(words(item.name, `font-weight:${WEIGHT.strong}`)));
       if (item.source) body.append(faded(item.source));
       body.append(row(
@@ -146,7 +164,7 @@ export function createCatalogPanel(presses: Presses) {
     },
     /** A new picture: `file` as read, with the corners on it, and `result` as the recipe makes it. */
     adding(file: HTMLCanvasElement, result: HTMLCanvasElement, recipe: Recipe, name: string): void {
-      const body = frame("Add to catalogue", true);
+      const body = column(frame("Add to catalogue", true));
       said.name = said.name || name;
       result.style.cssText = "display:block;max-width:100%;max-height:30vh;margin:0 auto";
       body.append(faded(t("Drag the corners round the picture.")), cornered(file, recipe.corners));

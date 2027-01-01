@@ -15,7 +15,7 @@ alternative_to:
 
 The human asked for it (`in_4153`) and let the AI build it overnight on its own defaults (`in_4154`). **Built by the AI, not reviewed by the human: provisional until they approve or reject it.**
 
-**What it does.** Mesh to CAD (`in_4234`: Shape ring under Sculpt, and a button in the bottom bar while a mesh is selected and nothing else is going on; called Make CAD before) takes the mesh of an import (an STL, or a scan) and offers the ways it can be built again as CAD, the best first, each with how far it stands from the mesh:
+**What it does.** Mesh to CAD (`in_4237`: Shape ring under Sculpt, and a button in the bottom bar while a mesh is selected and nothing else is going on; called Make CAD before) takes the mesh of an import (an STL, or a scan) and offers the ways it can be built again as CAD, the best first, each with how far it stands from the mesh:
 
 1. **Exact shapes**: a turned part (one sketch, one revolve), a pulled part or a stack of pulled steps (sketches and extrudes, holes as real circles), or exact faces (flats, rounds, cones, balls) sewn by Repair mesh's builder. Outlines are straight lines and arcs.
 2. **Partly free outline**: turned or pulled, where part of the outline is a free curve.

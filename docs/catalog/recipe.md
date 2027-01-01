@@ -24,7 +24,7 @@ Read this when asked to find, process or add catalogue material. It is the way i
 5. Commit both repositories.
 
 ## Limits to keep in mind
-- The app repository holds the pictures (about 48 MB for 279). Past a few hundred, host them outside the repository instead
+- The app repository holds the pictures (about 54 MB for 279). Past a few hundred, host them outside the repository instead
   (`docs/catalog/app_catalog_plan.md`), which is not built.
 - A shipped picture is grey, at most 1600 on the long side (what Image to sketch reads). The full size one stays in cad-catalog.
 - Most shipped pictures are as cut from the book, **not** straightened or made seamless; only the `pilot/` tiles went through

@@ -18452,6 +18452,22 @@ Answering whether the AI may check the lens measurement on rendered videos with 
 > Run the lens check
 
 ## in_4234 — 2027-01-01 — directive
+Every scan makes a saved entry without Done.
+
+> The scans are all supposed to make a saved entry even if you don't press done so work is never lost
+
+## in_4235 — 2027-01-01 — directive
+The comparison's rows 9 and 10 on the person's scan, pasted with the rows before them unchanged.
+
+> 9 page reading, old lens    roughness 6.7  size 128 x 93 x 102  from base 4.4 / 32.7 mm
+> 10 Dec 30, measured lens    roughness 4.0  size 116 x 91 x 98  from base 0.0 / 0.0 mm
+
+## in_4236 — 2027-01-01 — directive
+After being told how to look at the Catalogue.
+
+> Okay can we make the catalog go full screen, and have the tiles. Can we have large images, can we have the title of the images not shown until clicked on when it shows a preview.
+
+## in_4237 — 2027-01-01 — directive
 Mesh to CAD is to be a generic tool, not mug recognition; it sits under Sculpt; a Mesh to CAD button while meshes are selected, gone once an operation starts.
 
 > I don't want to build mug recognition, I want a generic tool that is robust and versatile to work on a lot of objects. Also the tool should be positioned under sculpt I think. Also we should probably just offer a button Mesh to CAD when meshes are selected but we should probably drop that button when an operation starts to prevent it from getting cluttered.
