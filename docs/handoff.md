@@ -13859,3 +13859,7 @@ The rescoring after the polygon change (evenness check included) is done: on 432
 ## Handoff 3703 — 2027-01-01
 
 `in_4200`: a `backdrop` colour in `app/src/shared/style.ts` (light: pale, as before; dark: Settings' background) on the drawing stage and the video scan's two full pages; the scan start page takes `C.page`. Left alone: the picture painter's own near-black veil (`paint/ui/picture.ts`, `#111e`, the same in both themes), windows and cards that float over the view, and the drawing's white sheet. typecheck and check_docs run; not seen in a page.
+
+## Handoff 3704 — 2027-01-01
+
+Catalog (`in_4201`), in `cad-catalog`: exactly mirrored versions are now made only where marked after an eye check; weaves and overlaps get none. No app code changed; no tests run.

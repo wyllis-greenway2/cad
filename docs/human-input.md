@@ -18276,3 +18276,8 @@ After trying the video scan on the phone: the way through its screens.
 The Settings page's dark background for the drawing page, and as the default background in dark mode for what is not the world view.
 
 > Can we set the drawing page dark background to be the same as the settings dark background in dark mode? in fact can we have that as a default background in dark mode for things that need a background (things that are not in the world view)
+
+## in_4201 — 2027-01-01 — directive
+On the catalog's mirrored strips, with screenshots of the mirrored and drawn strap scroll.
+
+> Okay I think there are exceptions to the mirror like for example with the strap scroll because that is supposed to have one vine wrap under another one and the mirror gets rid of that spiral through detail
