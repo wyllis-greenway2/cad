@@ -13616,3 +13616,10 @@ Leading candidates: Tripo's API (hosted), TripoSG (free, self-hosted, MIT). Pric
 `in_4134`, on the owner's head gasket. Fixed: an arc whose circle missed the side next to it was redrawn through the moved end and ballooned (`build`, `scan2d/compiler/phototrace.mjs`: it keeps its circle, a short straight piece closes the gap); the fill of a face with many holes lost triangles (`withHoles2d`, `operation/polygon.ts`: links crossed holes not yet linked; this is the app's fill, not only scans'). Added: an edge curving round a hole takes the hole's centre; a scan is a sketch of its own, lower left on the origin or beside what is there (`dec_scan_placing`); its sketch opens the scan again (`dec_scan_sketch_reopen`). The tracer and the fill were run on the owner's picture and file in node; the placing and reopening are typechecked only, **not run**, and nothing was looked at in a browser.
 
 Not done: the owner's live sketch in place over the picture (the next piece of work; it needs their word on what a re-run does to hand edits). On snap indications they chose to try first (nothing built).
+
+## Handoff 3661 — 2027-01-01
+
+`in_4135`: no outside image-to-3D service for now. Read `app/` for what leaves the computer: no outside address is set (help and usage
+endpoints empty, fonts and depth model bundled). To settle before launch: a help request has the project and a picture ticked by default;
+Video to 3D model and the depth reading send to the server that serves the app; `tools/preview.sh` serves to the whole local network with no
+password; usage statistics are on by default. Asked the human whether to change the first and third.
