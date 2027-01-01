@@ -13666,3 +13666,16 @@ side and top 8.1, all six 8.2 (the extra three add nothing now). Six with the sh
 (no sheets, no depth carving, rounding 0): 7.2, better on mugs, pipes and the horse, boxier and ragged-edged on the elephant and dinosaur.
 Opposite pictures share an outline, so six faces give the outlines of three; two diagonal pictures would allow about 5.4 instead of 7.2.
 Asked the human whether to make the change.
+
+## Handoff 3671 — 2027-01-01
+
+`in_4150`, `in_4151`: overnight stress test of `app/` in a browser, with repairs of the obvious faults. Report: `docs/reviews/stress_test_2027-01-01.md` (verdict, every repair, every finding); testers' notes and repair records in `docs/reviews/stress_test_2027-01-01/`.
+200 findings: 48 repaired fully or in part (each seen again by a second tester, tried in the page, read by a reviewer), 107 left for the owner (choices, or they touch an accepted decision), 37 open (pinned in `docs/roadmap.md`), 8 not real.
+A side-by-side replay of 268 tester scripts against the app before and after found three faults the repairs had made in typed number boxes (`ui/chip.ts`, `main.ts`, `interaction/recognizer.ts`); corrected and tried again.
+**Not run: any unit test.** Typecheck, check_docs, check_i18n, check_words and the page only. Tests were written or changed for the repairs and never run; the roadmap names them for the next testing session.
+Known change in behaviour: a space between two digits in millimetres (`5 0`) is refused with words where it was read as 50.
+Verdict given to the owner: not ready for the public, close for invited testers; the list of what stops it is at the top of the report. Nothing in `docs/decisions/` was changed.
+
+## Handoff 3672 — 2027-01-01
+
+`in_4152`: merged `claude/dazzling-hawking-85bz9o` (the stress test and its repairs) into `claude/exciting-ptolemy-rdfums`. Both branches had used `in_4147`, `in_4148` and Handoff 3668: the stress test's are now `in_4150`, `in_4151` and Handoff 3671. One code conflict (`scan2d/start.ts`, the same line added twice). Added "Before launch" at the top of `docs/roadmap.md` and a pointer to it in `CLAUDE.md`. No tests run; the stress test's repairs still need a testing session.

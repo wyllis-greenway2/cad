@@ -102,6 +102,8 @@ export function placings(copy: Mesh, body: Body): Placing[] {
   const firsts = rs.filter((r) => like(len(r), len(b1)));
   const seconds = rs.filter((r) => like(len(r), len(b2)));
   const fb = frame(b1, b2), out: Placing[] = [];
+  const same: Placing = { from: a.middle, to: b.middle, scale, R: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], mirrored: false }; // (as it came, or only moved and evenly scaled: tried first, so a ball, where the search runs out of tries, is still found, `in_4151`)
+  if (corners.every((q) => near(unplaced(same, q)))) out.push(same);
   let tried = 0;
   for (const r1 of firsts) for (const r2 of seconds) {
     if (!like(len(sub(r1, r2)), len(sub(b1, b2)))) continue;

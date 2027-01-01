@@ -67,10 +67,23 @@ export function solidPicture(s: AppState): { positions: Float32Array; lines: Flo
   return { positions: Float32Array.from(tris), lines: Float32Array.from(lines) };
 }
 
+/** What is said of the first field whose text cannot be read (a length that is no number, a count that is no whole number), or null (`in_4151`). An empty field is not typed. */
+export function unreadField(st: SolidState): string | null {
+  for (const [i, f] of SOLIDS[st.shape].fields.entries()) {
+    const text = (st.typed[i] ?? "").trim();
+    if (text === "") continue;
+    if (f.role === "sides" && !Number.isInteger(Number(text))) return "the sides are a whole number from 3 to 64"; // (6.0 is 6, as it was read before)
+    if (f.role === "detail" && !Number.isInteger(Number(text))) return "the detail is a whole number from 1 to 8";
+    if (f.role !== "sides" && f.role !== "detail" && typedLength(text) === null) return "not a number: use digits, a point or comma, + - * / and brackets, and mm cm m in";
+  }
+  return null;
+}
 /** The solid made, and the tool put away; refused with the reason while its numbers make none. */
 export function makeSolid(s: AppState): AppState {
   const t = s.tool!, pl = planeOf(s, t);
   if (!pl) return s;
+  const unread = unreadField(t.solid!); // (text that is no number is said, not made at the size the pointer or the start gives, `dec_typed_numbers_are_read`, `in_4151`)
+  if (unread) return { ...s, session: { ...s.session, message: unread } };
   const sizes = sizesOf(pl, t), why = solidProblem(t.solid!.shape, sizes);
   if (why) return { ...s, session: { ...s.session, message: why } };
   const { o, u, n } = frameOfSolid(pl, t, sizes), r = (x: number): number => Math.round(x * 1e9) / 1e9 + 0;

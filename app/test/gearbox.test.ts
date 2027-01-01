@@ -45,6 +45,24 @@ test("the gear tool's entry is a panel with each number's label and hint; in inc
   } finally { units.system = "mm"; }
 });
 
+import { lengthFormat } from "../src/shared/units.ts";
+test("in fractional inches the gear box stays decimal inches: a box that is read back is never in fractions (`dec_length_formats`, `in_4151`)", () => {
+  const sc = scene(createSession(kernel));
+  const t = { ...armTool("gear"), plane: worldRef("XY"), points: [[0, 0, 0] as [number, number, number]], cursor: [10, 0, 0] as [number, number, number] };
+  const e = entryOf(sc, t, null)!;
+  units.system = "in"; lengthFormat.kind = "fractional";
+  try {
+    const shown = inUnits(e)!;
+    const lengths = e.fields.map((f, i) => [f, shown.fields[i]!] as const).filter(([f]) => (f.unit ?? e.unit) === "mm" && f.value !== "");
+    assert.ok(lengths.length > 0);
+    for (const [was, now] of lengths) {
+      assert.equal(now.unit, "in", `${was.label}: the unit's name, not the inch mark`);
+      assert.ok(!/["\/]/.test(now.value), `${was.label}: ${now.value} is not a fraction`);
+      assert.ok(Math.abs(Number(now.value) * 25.4 - Number(was.value)) < 0.002, `${was.label}: ${now.value} in is the ${was.value} mm it was, not a sixteenth near it`);
+    }
+  } finally { units.system = "mm"; lengthFormat.kind = "decimal"; }
+});
+
 import { meshGearTool, gearProblem, gearLive } from "../src/interaction/tools.ts";
 import type { GearRecord } from "../src/operation/gearscene.ts";
 test("a partner made with nothing typed is one that meshes: a gear in a ring has half the ring's teeth, a ring round a gear twice the gear's (`in_686`)", () => {

@@ -40,7 +40,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   const kindRow = panelRow(t("Scan as"), kind);
   const paper = choiceSelect(() => say.sheet(paper.value === "none" ? null : (paper.value as "a4" | "letter")));
   const paperRow = panelRow(t("Sheet under the part"), paper);
-  let measured: string | null = null; // (put in the length box once, so what is typed over it stays)
+  let measured: string | null = null, byHand = ""; // (put in the length box once, so what is typed over it stays; `byHand`: what stood there before it, `in_4151`)
   const detail = document.createElement("input");
   detail.type = "range"; detail.min = "0"; detail.max = "100"; detail.step = "5";
   const detailRow = panelRow(t("Detail"), detail);
@@ -159,7 +159,7 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
   let eraser = false;
   const erase = textButton("Erase", { click: () => { eraser = !eraser; if (shownNow) show(shownNow); } });
   const pointers: [string, (e: PointerEvent) => void][] = [["pointerdown", onDown], ["pointermove", onMove], ["pointerup", onUp], ["pointercancel", onUp]];
-  const width = numberInput({ onInput: () => say.sized(width.value), onEnter: () => width.blur(), onEscape: () => width.blur() });
+  const width = numberInput({ onInput: () => { measured = null; say.sized(width.value); }, onEnter: () => width.blur(), onEscape: () => width.blur() });
   const widthRow = panelRow(t("Width"), width, unitName("mm"));
   const setUnit = (): void => { widthRow.unit.textContent = unitName("mm"); }; // (the setting may have changed since the panel was built)
   const buttons = panelButtons({ label: "Cancel", click: () => say.close() }, { label: "Done", click: () => say.make(width.value) });
@@ -182,7 +182,8 @@ export function createScanPanel(host: HTMLElement, steps: readonly string[], say
     dialRow.el.style.display = ready && !art ? "block" : "none";
     paperRow.el.style.display = art ? "none" : "block";
     paper.value = v.sheet ?? "none";
-    if (v.measured !== null && v.measured !== measured) width.value = v.measured;
+    if (v.measured !== null && v.measured !== measured) { if (measured === null) byHand = width.value; width.value = v.measured; }
+    else if (v.measured === null && measured !== null && width.value === measured) width.value = byHand; // (the measure is gone: so is its number, `in_4151`)
     measured = v.measured;
     const repeat = v.as === "repeat";
     slant.style.display = v.tilt !== null ? "flex" : "none";

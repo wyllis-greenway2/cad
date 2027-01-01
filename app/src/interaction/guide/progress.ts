@@ -99,3 +99,8 @@ export function setMark(p: Progress, seqs: readonly Sequence[], k: number): Prog
   const others = p.learned.filter((id) => !seqs.some((q) => q.id === id)); // (a sequence of another way of working keeps its mark)
   return { ...p, learned: [...others, ...before], skipped: p.skipped.filter((id) => !after.has(id) && !before.includes(id)) };
 }
+/** the mark pressed where it stands while lessons were learned out of order (Undo by its key, early): the mark stands at how many are learned, not at "the first k", so that press must not rewrite what is learned (`in_4151`) */
+export function markStands(p: Progress, seqs: readonly Sequence[], k: number): boolean {
+  const at = Math.round(k);
+  return at === learnedCount(p, seqs) && seqs.slice(0, at).some((q) => !isLearned(p, q.id));
+}

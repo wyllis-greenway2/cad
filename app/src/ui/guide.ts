@@ -273,7 +273,8 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   narrow.textContent = `@keyframes cadTutorial { 0% { box-shadow: 0 0 0 0 ${C.tealGlow} } 70% { box-shadow: 0 0 0 10px transparent } 100% { box-shadow: 0 0 0 0 transparent } } @media (prefers-reduced-motion: reduce) { [data-guide="toggle"] { animation: none !important } }` +
     `@container guidebar (max-width: 720px) { [data-guide="env"] > span { display: none } [data-guide="env"] { min-width: ${BAR_BTN}px !important; width: ${BAR_BTN}px !important; padding: 0 !important } }` +
     `@media (max-width:600px),(max-height:700px){[data-guide=env-card]{width:min(340px,calc(100vw - 16px))!important;top:calc(${BAR_H + 52 + 8}px + (100% - ${BAR_H + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + 52 + 16}px);overflow-y:auto}}` +
-    `@media (max-width:600px){[data-guide=env-card]{top:calc(${BAR_H + ROW2 + TOP + 52 + 8}px + (100% - ${BAR_H + ROW2 + TOP + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + ROW2 + TOP + 52 + 16}px)}}`;
+    `@media (max-width:600px){[data-guide=env-card]{top:calc(${BAR_H + ROW2 + TOP + 52 + 8}px + (100% - ${BAR_H + ROW2 + TOP + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + ROW2 + TOP + 52 + 16}px)}}` +
+    `@media (min-width:601px) and (min-height:701px){[data-guide=tongues]{max-height:min(45vh,calc(72vh - 300px))!important}}`; // (the card is centred at 36%: a list this high keeps its head below the Tutorial button, which covered the title on a window under some 1080 px high, `in_4151`)
   document.head.appendChild(narrow);
   stop(bar);
   bar.addEventListener("pointerdown", () => on.barTouched(), true);
@@ -616,6 +617,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       card.replaceChildren();
       const tongues = document.createElement("div");
       tongues.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row};max-height:45vh;overflow-y:auto`;
+      tongues.dataset.guide = "tongues";
       for (const l of LANGUAGES) {
         const b = document.createElement("div");
         b.lang = l.code;

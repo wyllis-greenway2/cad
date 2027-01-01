@@ -195,6 +195,17 @@ test("a body with no round, and a round with the hole made before it, are ordere
   assert.ok(Math.abs(vol(now) - want) < BUILD_NOISE, `${vol(now)} against ${want}`);
 });
 
+test("a body with no round, the top pushed in past the bottom of a hole in it: nothing of the hole is left, and nothing stands where it was (`in_4151`; before, what was under the hole's floor stood on the moved face as a peg)", () => {
+  // (a hole 5 deep, the top pushed in 6: the plain block 14 high. Not run when written, `in_1773`; in the page, a block 40 x 20 x 20 with a hole of 8 by 8 and the top pushed in 15: 4351.86 before, 4000 now)
+  const bare: Command[] = [...post.commands.slice(0, ROUNDED - 1), turn()];
+  bare.push(...holeOn(post, bare, 110, TOP, BODY, HOLE_AT, HOLE_R, -HOLE_DEEP));
+  bare.push(pullOf(post, bare, "s_120", TOP, -(HOLE_DEEP + 1)));
+  const now = openIn(post, bare);
+  assert.deepEqual(now.outcome.errors, {});
+  const want = LONG * WIDE * (HIGH - HOLE_DEEP - 1);
+  assert.ok(Math.abs(vol(now) - want) < BUILD_NOISE, `${vol(now)} against ${want}`);
+});
+
 // ---- row 10: a block 60 x 40 x 10, a fillet of 6 on the top edge at x = 30 (`x_s_016`), a hole of 10 through at (22, 0) (`x_s_020`) which the fillet meets ----
 const drilled = read("modelling-fillet-after-hole-in_2991.cad.json");
 const SIDE = "x_s_015:side:d/e_001.s1";

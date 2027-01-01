@@ -41,7 +41,7 @@ import type { Hint } from "../hints.ts";
 import { SNAP_OF, madeItself } from "../snapmap.ts";
 import { snapCommand } from "../suggest.ts";
 import { curveHit, planeTouchingFace } from "../curveplane.ts";
-import { snapOnPlane, guidesOf, concentricGuides, mergeGuides, finish, planeForDrawing, armTool, pointOnPlane, canHelix, meshSuggestion, snapToMesh, polygonSides } from "../tools.ts";
+import { snapOnPlane, guidesOf, concentricGuides, mergeGuides, finish, lineNext, planeForDrawing, armTool, pointOnPlane, canHelix, meshSuggestion, snapToMesh, polygonSides } from "../tools.ts";
 import { splineEdit } from "../splineedit.ts";
 import { startPlain } from "../motion.ts";
 import { gearOfBody } from "../../operation/gearcouple.ts";
@@ -302,7 +302,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id === "motion:unglue") { const has = sel.some((x) => { const b = sc.parts[x]; return b?.kind === "body" && !!b.id && !!glueOf(sc, b.id); }); return [r.id, { ...base, enabled: has, why: has ? null : "select a glued body" }]; }
     if (r.id === "motion:unpivot") { const has = sel.some((x) => !!pivotOfBody(sc, x)); return [r.id, { ...base, enabled: has, why: has ? null : "select a body that was made to turn" }]; }
     if (r.id === MATES_ID) { const any = sc.relations.some((x) => x.kind === "mate"); return [r.id, { ...base, enabled: any, why: any ? null : "no mates yet: a constraint between parts of two bodies (Constraints), or the lock of an alignment, makes one" }]; }
-    if (r.id === ISOLATE_ID) { const on = !!view.isolated, why = on ? null : whyNoIsolate(sc, sel); return [r.id, { ...base, label: on ? "Exit isolate" : "Isolate", enabled: !why, why }]; }
+    if (r.id === ISOLATE_ID) { const on = !!view.isolated, why = on ? null : whyNoIsolate(sc, !sel.length && over && sc.parts[over]?.origin === "body" ? [over] : sel) /* (nothing selected: the body the right click was on, as the item then takes it, `view-13`, `in_4151`) */; return [r.id, { ...base, label: on ? "Exit isolate" : "Isolate", enabled: !why, why }]; }
     if (r.id === EXPLODE_ID) { const on = !!view.exploded, why = on ? null : whyNoExplode(sc); return [r.id, { ...base, label: on ? "Assembled view" : "Exploded view", enabled: !why, why }]; }
     if (r.id === INSERT_ID) return [r.id, { ...base, enabled: true, why: null }]; // (it asks for the file, and then for the click, itself)
     if (r.id === SCREW_ID) { const q = screwAndHole(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
@@ -760,18 +760,21 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     if (Math.hypot(fx - i.x, fy - i.y) < settings.pick.pointPx / 2) return { ...base, session: { ...sess, message: "second point is on the first: move away and click, or type the size" } };
   }
   // a rectangle, a circle, a line: the second click finishes it and the tool is put away (a line is one segment: leave it open, or draw the next to close a shape)
-  const figure = t.kind === "line" ? (dist(at, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, at], cursor: at })) : finish(sc, { ...t, cursor: at });
+  // (a line whose length or angle was typed ends where the numbers put it, the way the click points, as Enter does and as the preview shows; the click's own point was taken and the number thrown away, `dec_dimensions_measure_then_lock` 5, `in_4151`)
+  const typedLine = t.kind === "line" && t.typed.some((x) => x !== "");
+  const end = typedLine ? lineNext({ ...t, cursor: at }, plane) : at;
+  const figure = t.kind === "line" ? (!end || dist(end, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, end], cursor: end })) : finish(sc, { ...t, cursor: at });
   const fin = figure && !(t.construction && drawsConstruction(t.kind)) ? relinkFigure(base.session, figure) : figure; // (a lost line drawn again keeps its ref, so the constraints below go to it, `relinkline.ts`)
   if (!fin && (t.kind === "rect" || t.kind === "circle")) return { ...base, session: { ...sess, message: `that makes nothing: the points coincide or are in line. Put the second point elsewhere` } }; // (a figure that could not be made said nothing, `in_1351`)
   // everything the click makes: the figure and the constraints of the kinds that are switched on. `guides`: the constraints of the level and upright guides (`in_2706`), put into the figure's own command.
   const settle = (guides: readonly Command[]): AppState => {
-    let done = t.kind === "line" && !fin ? base : commitFigure(base, fin, true, guides);
+    let done = t.kind === "line" && !fin && !typedLine ? base : commitFigure(base, fin, true, guides); // (a typed 0 says that nothing is made, as Enter does)
     // the line or arc made with the constraints it was close to: its ends on a line or a circle, and the rest (level, upright, parallel, square, as long as, tangent): one way for both (`in_281`)
     const curve = t.kind === "line" || t.kind === "arc" ? fin?.select[0] : undefined;
     const isOn = isPlace;
-    const ends: Hint[][] = t.kind === "arc" ? (t.ends ?? []) : [t.ends?.[0] ?? [], (hint?.hints ?? []).filter(isOn)];
+    const ends: Hint[][] = t.kind === "arc" ? (t.ends ?? []) : [t.ends?.[0] ?? [], typedLine ? [] : (hint?.hints ?? []).filter(isOn)]; // (a typed end was not put on what the click was near)
     const chord = t.kind === "arc" ? (t.ends?.[1] ?? []).filter((h) => h.kind === "horizontal" || h.kind === "vertical") : []; // (the other end was placed level or upright with the first)
-    const rest = [...chord, ...(hint?.hints ?? []).filter((h) => t.kind === "line" ? !isOn(h) : true)];
+    const rest = [...chord, ...(hint?.hints ?? []).filter((h) => t.kind === "line" ? !isOn(h) && (!typedLine || (t.typed[1] === "" && (h.kind === "horizontal" || h.kind === "vertical" || ((h.kind === "parallel" || h.kind === "perpendicular") && !!h.ref)))) : true)]; // (a typed length keeps the way the line ran, a typed angle does not, as `typedSnaps`)
     // what the snaps of this figure are paired with (`in_1926`): offered when the click is done, but a kind the person has switched on in Settings is made at once in place of its offer (`dec_auto_constraint_toggles`,
     // `in_2693`, `in_2694`: one switch a kind, all off unless set; they are what the one switch of `in_1329` was)
     const snapped: { kind: string; parts: Ref[] }[] = [];
@@ -827,6 +830,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   // sketching goes on while you keep clicking on vertices (`in_150`): a figure finished on an existing vertex leaves the same tool ready (a line starts its next segment from that vertex); finished anywhere else, the tool is put away
   const vertex = refs.map((r) => sc.parts[r]).find((p) => p?.kind === "corner" && p.origin === "drawn");
   if (!vertex || vertex.kind !== "corner" || done === base || (done.tool && done.tool.points.length) || done.session.message) return done;
+  if (typedLine && (!end || dist(vertex.at, end) > 1e-6)) return done; // (a typed line did not end on the vertex the click was on: no next segment starts there)
   return t.kind === "line" ? { ...done, tool: { ...armTool("line"), plane: t.plane, made: (t.made ?? 0) + 1, ...(t.reveal ? { reveal: true as const } : {}), ...(t.construction ? { construction: true as const } : {}) /* (the Construction switch stays as it was set from segment to segment, `dec_feature_construction_geometry`) */, points: [vertex.at], cursor: vertex.at } } : done;
 }
 

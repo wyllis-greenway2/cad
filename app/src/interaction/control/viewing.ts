@@ -176,7 +176,7 @@ export function doResetView(s: AppState, env: Env): AppState {
 /** The camera comes to the whole model, what is drawn beside its bodies too, from the direction it looks from now. */
 export function doFitAll(s: AppState, env: Env): AppState {
   const b = fitBounds(sceneOf(s.session));
-  return b ? animateTo(s, frame(s.cam, b.centre, b.radius), env.now) : s;
+  return b ? animateTo(s, frame(s.cam, b.centre, b.radius), env.now) : doHome(s, env); // (nothing to fit: the origin and its planes come back, so a view lost over an empty model has a way home, `in_4151`)
 }
 export const doHome = (s: AppState, env: Env): AppState => animateTo(s, { ...homeCamera(), target: pivotOf(s.session) ?? [0, 0, 0] }, env.now);
 

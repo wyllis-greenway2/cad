@@ -18010,3 +18010,18 @@ Yes to: “Should the slider at full always show it solid, even while a point is
 To the offer to ask for a top picture in setup.
 
 > We already ask for top picture but don't require it, we actually allow up to 6 pictures from the surfaces of a cube, do you want to practice if you had more angles what you could do to make it better?
+
+## in_4150 — 2027-01-01 — directive
+Asks for an overnight stress test of the app on the branch claude/exciting-ptolemy-rdfums, used as a user would, with product feedback on whether it is ready to launch.
+
+> Dear Claude, happy new year! Can you please help me with this project? I want you to help me with branch claude/exciting-ptolemy-rdfums. I want you to use the app as a user might, and I want you to really stress test it. Try to break things. I want product feedback from you to see if this product is ready to launch. Please let me know about bugs, logical errors, issues with our CAD design, frustrations or confusions a user might have, things that could be better etc. Thank you for always helping me. Please let me know if you need me to answer any questions before you start, I need to go to bed so I want to get you setup to run while I sleep.
+
+## in_4151 — 2027-01-01 — directive
+During the overnight stress test: obvious bugs or errors may be fixed on the spot, with a record of what was fixed.
+
+> Okay I just gave you ultracode abilities if that helps. If you find things that are obvious bugs or errors can you just fix on the spot? but keep a record and let me know what you fixed so nothing changes mysteriously.
+
+## in_4152 — 2027-01-01 — directive
+Merge the stress-test branch into claude/exciting-ptolemy-rdfums, and keep its findings where a later session will find them when asked what to polish before launch.
+
+> Good morning good sir. Can you please help me? I want to merge claude/dazzling-hawking-85bz9o work into claude/exciting-ptolemy-rdfums branch. This work was all about testing the product and finding a checklist of things to fix before launch. Can you please make sure the work is put somewhere we can find it later? So if I ever ask a future Claude to help me review what needs to be polished before launch then he will find all this work?

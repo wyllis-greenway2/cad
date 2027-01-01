@@ -134,6 +134,29 @@ test("line: two clicks make one segment and the tool is put away; an open line i
   near(Math.max(...corners(st).filter((c) => c[1] < 4 && c[0] > 10).map((c) => c[0])), 16);
 });
 
+test("line: a typed length confirmed with a click is the line's length and is locked; a typed 0 makes no line and says so (`in_4151`)", () => {
+  let st = top();
+  st = reduce(st, { type: "begin", name: "line" }, env);
+  st = click(st, [5, 5, 0]);
+  st = move(st, [25, 5, 0]);
+  st = typeText(st, "30");
+  assert.deepEqual(entryOf(scene(st.session), st.tool, null)!.fields.map((f) => !!f.noLock), [false, true], "the angle is not kept as a constraint: it has no padlock (`dec_sketch_typed_sizes_hold` 2)");
+  st = click(st, [27, 5, 0]);
+  st = stays(st);
+  near(Math.max(...corners(st).map((c) => c[0])), 35); // (30 from the start, not where the click was)
+  assert.ok(scene(st.session).relations.some((r) => r.kind === "length" && r.value === 30 && r.locked), "the typed length is a locked dimension");
+  for (const how of ["Enter", "click"]) {
+    let z = top();
+    z = reduce(z, { type: "begin", name: "line" }, env);
+    z = click(z, [5, 5, 0]);
+    z = move(z, [25, 5, 0]);
+    z = typeText(z, "0");
+    z = how === "Enter" ? key(z, "Enter") : click(z, [25, 5, 0]);
+    assert.equal(Object.values(scene(z.session).parts).filter((p) => p.kind === "line" && p.origin === "drawn").length, 0, `${how}: no line of no length`);
+    assert.match(z.session.message ?? "", /nothing is made/);
+  }
+});
+
 test("curve: two clicks for the ends, a third for how far it bows out; it is an arc about a centre point, it can close a shape, and the shape extrudes round", () => {
   let st = top();
   st = reduce(st, { type: "begin", name: "arc" }, env);
@@ -216,6 +239,21 @@ test("extrude: pick a closed figure, type a distance, Enter: one step, the body 
   assert.equal(scene(st.session).steps.length, 1);
   st = { ...st, session: undoLast(st.session) };
   assert.equal(st.session.outcome.kernel, null);
+});
+
+test("extrude: a figure made of the pieces of drawn lines that cross starts unlinked, as any drawn figure does (`dec_sketch_body_link`, `in_4151`)", () => {
+  let st = top();
+  st = reduce(st, { type: "begin", name: "rect" }, env);
+  for (const at of [[3, 3, 0], [23, 13, 0], [13, 8, 0], [33, 18, 0]] as Vec3[]) st = click(st, at); // (two rectangles that overlap, the tool staying on between them)
+  st = stays(st);
+  st = click(st, [18, 10.5, 0]); // (inside both rectangles: the region of their four pieces)
+  st = reduce(st, { type: "begin", name: "extrude" }, env);
+  st = key(typeText(st, "10"), "Enter");
+  const step = scene(st.session).steps.find((x) => x.type === "extrude")!;
+  assert.ok(step.parts.some((r) => r.startsWith("d/seg@e_")), "the figure is made of pieces");
+  assert.equal(Number(step.params.linked), 0, "not linked");
+  assert.ok(step.params.frozen, "with its own copy of the figure");
+  near(volume(st), 10 * 5 * 10, 0.1);
 });
 
 test("extrude: the pointer pulls the distance along the normal; a negative distance on a body cuts it", () => {

@@ -410,15 +410,11 @@ const circleOps: KindOps<Circle> = {
     const c = circleOf(get, part.ref);
     const pl = part.plane ? get(part.plane) : undefined;
     if (!c || !pl || pl.kind !== "plane") return null;
-    // sample the ring and take the nearest sample (exact enough for a pointer tolerance of a few pixels)
+    // sample the ring and take the nearest of the pieces between the samples, as a body's round edge is measured (to the nearest sample it was up to half a piece off, so the edge under a drawn circle always won the click, `in_4151`)
     let best = Infinity;
     const N = 96;
-    for (let i = 0; i < N; i++) {
-      const t = (i / N) * Math.PI * 2;
-      const p = add(c.center, add(scale(pl.u, Math.cos(t) * c.radius), scale(pl.v, Math.sin(t) * c.radius)));
-      const [x, y] = px(pv, p);
-      best = Math.min(best, Math.hypot(pv.x - x, pv.y - y));
-    }
+    const q = Array.from({ length: N + 1 }, (_, i) => { const t = (i / N) * Math.PI * 2; return px(pv, add(c.center, add(scale(pl.u, Math.cos(t) * c.radius), scale(pl.v, Math.sin(t) * c.radius)))); });
+    for (let i = 0; i < N; i++) best = Math.min(best, distToSegment2d([pv.x, pv.y], q[i]!, q[i + 1]!));
     return best;
   },
   outline: (get, part) => {

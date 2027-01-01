@@ -24,6 +24,8 @@ Current decisions live in `docs/decisions/`. This file is the short version of h
 3. Run `python3 tools/check_docs.py`. Fix anything it reports before other work.
 4. If the human has not said what to do, ask; do not guess from the roadmap alone.
 
+Asked what needs polishing or fixing before launch: start at "Before launch" at the top of `docs/roadmap.md`, which points to the checklist in `docs/reviews/` (`in_4152`).
+
 ## The record
 - `docs/decisions/*.md`: one file per principle, invariant, decision or open question. Format below.
 - `docs/human-input.md`: **verbatim** human input that steers the project (provenance record).
