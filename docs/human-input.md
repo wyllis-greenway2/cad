@@ -18227,3 +18227,8 @@ On the catalog processing pilot, with two screenshots (the columbine border and 
 On the redone repeating strips, with a screenshot of the grotesque pilaster strip.
 
 > Okay that looks much better, one thing I would say is that it seems like some patterns have other parts like end cap starts or stops, corner part definitions, maybe central pieces etc, so these would be things that don't repeat but would we would want to capture too and offer with a connection side where the repeating pattern can start and match with seamlessly. Also some of them, like the grotesque scroll, seem you be clipped or cropped such that it is cutting some of the stuff off too much?
+
+## in_4192 — 2027-01-01 — directive
+To the question whether to test that the app can find a random photo's angle by itself.
+
+> Test angle finding

@@ -13804,3 +13804,11 @@ Catalog (`in_4191`), in `cad-catalog`: eight strips now keep start and end piece
 - Not run: the app and server half (no browser), server with processing together, the live filming path with the new code, and the two fixes made after review (a cut-off page no longer reported as a bad surface; notes limited to 30 s and one pass over the film), which were only read and parsed.
 - No real phone film. `glare` and the "table merges with the page" half of `surface` never fired on any film. The finished model waits about 7 to 11 s for its notes.
 - Open: the owner has not reviewed the sentences, the thresholds or the translations.
+
+## Handoff 3694 — 2027-01-01
+
+`in_4192`: offline trial, nothing changed in the app. 200 random-angle pictures of the 50 parts (perfect cut-outs), angle searched by matching
+outline and shading. Matched against the true shape: within 10 degrees 77 to 82 %. Against the app's front, side and top model (outline
+method): 44 %, over 45 degrees out 28 %, and a good overlap score does not tell a right answer from a wrong one. Trimming that model by four
+extra outlines (mm error, voxelised baseline 7.8, as built 7.4): found angles 7.7, true angles 7.4, true angles and exact alignment 7.0.
+So extra angled pictures are not worth building now; the first model is the limit.
