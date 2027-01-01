@@ -42,3 +42,9 @@ Where a plan's recipe is of the kind `surfaces` (exact faces), `commandsOf` hand
 6. `locales/`: the texts only this tool has (the check names them: `python3 tools/check_i18n.py` lists every text of `en.ts` that is no longer in the code). `docs/decisions/dec_mesh_to_cad.md`.
 
 A project saved after Make CAD was used opens without it: what it made are ordinary sketches, extrudes, revolves and lofts, and a suppressed import.
+
+## Rows from a scan's video (`dec_video_to_cad`)
+A step made from a video scan keeps the scan's id (`params.videoScan`; not `scan`, which the scan tools use). `start.ts` asks the host for what was read from the video (`videoPlans`, asked again every 3 s while
+the server says "working"). `compiler/video.ts` looks each recipe over (`faultOf`), lays it on the imported mesh (scaled by the sheet scale, box middle and bottom put on the mesh's, no turn; none when the boxes
+differ by over 8 %), moves it as later steps moved the body, perfects it against its own skin and measures it against the mesh. It is not judged by that distance. Order: video rows that fit the outlines, the
+mesh's rows, video rows that do not, "Stays a mesh". Anything failing means no video rows. Checks (testing sessions): `prototypes/mesh-cad/check-video.ts`, and a case in `page-check.mjs`.

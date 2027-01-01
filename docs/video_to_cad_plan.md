@@ -3,7 +3,7 @@
 Written 2027-01-01 (`in_4177`) for a session that builds it without the session that made the prototype.
 **Status: the six defaults of section 2 were approved by the owner (`in_4180`); the rest of the plan is the AI's own,
 not reviewed. Stage 1 is built (`in_4195`, `app/scancad/`), and check A
-passed on 2027-01-01 (table in `docs/handoff.md`). Stages 2 and 3 are not built.** The decision entry: `dec_video_to_cad` (provisional until what is built is approved).
+passed on 2027-01-01 (table in `docs/handoff.md`). Stages 2 and 3 are built (`in_4199`) and not run; one change from section 5: the step keeps `params.videoScan`, not `params.scan`, which the scan tools use.** The decision entry: `dec_video_to_cad` (provisional until what is built is approved).
 
 Read first, in this order:
 1. `prototypes/video-cad/README.md`, section "The direct path" (what the prototype does and its measured numbers).

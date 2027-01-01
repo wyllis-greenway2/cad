@@ -167,3 +167,15 @@ export async function scanModel(id: string, rough = false): Promise<Uint8Array> 
   if (!r.ok) throw new Error(await r.text());
   return new Uint8Array(await r.arrayBuffer());
 }
+/** The CAD recipes the server read from a scan's video (`dec_video_to_cad`, `app/scancad/README.md`), as its `/cad` answers them; `sheet`: what the model was multiplied by. */
+export interface CadFile { sheet: number; plans: { recipe: unknown; misfit: { model_to_seen: number; seen_to_model: number }; fits: boolean; notes: string[] }[] }
+/** "working": it is being read; null: there is none (an old server, a scan it no longer has, a failure). */
+export async function scanCad(id: string): Promise<CadFile | "working" | null> {
+  try {
+    const r = await fetch(`/__scan/cad?session=${id}`);
+    if (r.status === 202) return "working";
+    if (!r.ok) return null;
+    const file = (await r.json()) as CadFile;
+    return Array.isArray(file.plans) ? file : null;
+  } catch { return null; }
+}

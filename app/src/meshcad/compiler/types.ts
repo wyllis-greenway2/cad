@@ -35,6 +35,11 @@ export type Outline = Loop | Ring;
 export interface Region { outer: Outline; holes: Outline[] }
 export const isRing = (o: Outline): o is Ring => (o as Ring).r !== undefined;
 
+// ---------- what was read from a scan's video ----------
+/** The server's answer for a video scan (`dec_video_to_cad`, `app/scancad/README.md`). A recipe is in the frame of the scanner's model, which the app multiplied by `sheet` as it imported it.
+ * `recipe` is unchecked here: `video.ts` looks it over. */
+export interface VideoFile { sheet: number; plans: { recipe: unknown; misfit: { model_to_seen: number; seen_to_model: number }; fits: boolean; notes: string[] }[] }
+
 // ---------- what a part can be rebuilt as ----------
 /** A cut through the part: the regions, drawn in the frame's x y plane, taken away from z0 to z1 along the frame's z (a hole across, a slot). */
 export interface Cut { frame: Frame; regions: Region[]; z0: number; z1: number }
@@ -74,7 +79,7 @@ export interface Snap { id: string; kind: SnapKind; what: number[]; moved: numbe
 export type Level = 1 | 2 | 3 | 4;
 
 /** One way the part can be rebuilt, and how well it fits. `recipe` is null at level 4. `notes` are codes (one word each) for what the person should know, see `NOTES`. */
-export interface Plan { level: Level; recipe: Recipe | null; fit: Fit; snaps: Snap[]; notes: string[] }
+export interface Plan { level: Level; recipe: Recipe | null; fit: Fit; snaps: Snap[]; notes: string[]; /** read from a scan's video, not from the mesh (`video.ts`) */ from?: "video"; /** how far its outlines stand from the video's, mm */ misfit?: number }
 
 /** What the person sets. Every one has a default from the mesh itself when left at -1.
  * - `within`: how far the rebuilt part may stand from the mesh, mm. The default comes from the noise measured on the mesh and its size.

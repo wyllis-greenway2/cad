@@ -7666,4 +7666,7 @@ export const TH: Record<string, string> = {
   "For a better model:": "เพื่อให้ได้โมเดลที่ดีขึ้น:",
   "Film the empty page again": "ถ่ายหน้าเปล่าอีกครั้ง",
   "The scan was added. Its shape may be wrong: check it.": "เพิ่มสแกนแล้ว รูปทรงอาจผิด: โปรดตรวจสอบ",
+  "From the video · {0}": "จากวิดีโอ · {0}",
+  "Off the video's outlines by {0}": "ห่างจากเส้นขอบในวิดีโอ {0}",
+  "Reading the video…": "กำลังอ่านวิดีโอ…",
 };

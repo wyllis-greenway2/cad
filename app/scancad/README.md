@@ -1,9 +1,11 @@
 # Video to CAD, the program (`dec_video_to_cad`, stage 1)
 
 Reads a video scan's cutouts and camera places and writes up to two CAD recipes for the part, one turned and one
-pulled. Plan and later stages: `docs/video_to_cad_plan.md`. **Nothing starts it yet** (the server and Make CAD are
-stages 2 and 3). Its check, `prototypes/video-cad/check-cad.py` (rendered parts only, testing sessions), passed on
-2027-01-01.
+pulled. Plan: `docs/video_to_cad_plan.md`. **Who runs it:** `app/scanserver.ts`, after a scan ends well, one at a time and
+never beside a scan being made (`GET /__scan/cad?session=ID`: 200 the file and `sheet`, 202 being read, 404 none; log in
+`work/cad.log`). Make CAD shows its recipes as "From the video" rows (`app/src/meshcad/compiler/video.ts`). Its check on
+rendered parts (`prototypes/video-cad/check-cad.py`, testing sessions) passed on 2027-01-01; **the link from server to
+window has not been run.**
 
     python3 app/scancad/cad.py WORK      # WORK: a scan's work/ folder after run.py ended well
 
@@ -32,4 +34,6 @@ scanner's mm times `scale` (real mm). `why` is empty, or with no plan `nothing`,
 so it stays in the prototype's `lib.py` and the check uses that. Where both readings are built, the turned one leads
 unless the pulled one is more than 0.05 mm nearer, as the prototype measured (the plan says nearest first).
 
-**To remove:** delete this folder and the `app/scancad/` line in `docs/licenses.md`.
+**To remove:** delete this folder and its line in `docs/licenses.md`; in `scanserver.ts` everything named `cad`; `scanCad` and
+`CadFile` (`capture.ts`); `videoScan` (`importfile.ts`, `scanvideo/start.ts`); in `meshcad/` `compiler/video.ts`,
+`VideoFile`, `videoPlans` and the video rows of `start.ts` and `cadpanel.ts`; the line in `main.ts`; three texts.

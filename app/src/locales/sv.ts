@@ -7666,4 +7666,7 @@ export const SV: Record<string, string> = {
   "For a better model:": "För en bättre modell:",
   "Film the empty page again": "Filma det tomma papperet igen",
   "The scan was added. Its shape may be wrong: check it.": "Skanningen lades till. Formen kan vara fel: kontrollera den.",
+  "From the video · {0}": "Från videon · {0}",
+  "Off the video's outlines by {0}": "Avviker {0} från videons konturer",
+  "Reading the video…": "Läser videon…",
 };

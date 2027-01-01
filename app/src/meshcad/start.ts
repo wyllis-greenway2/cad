@@ -9,17 +9,18 @@ import { t } from "../shared/i18n.ts";
 import { units } from "../shared/units.ts";
 import { applyPoint, NONE } from "../operation/frames.ts";
 import { isScan, meshCadStanding, meshOfStep, type Standing } from "../interaction/meshcadtarget.ts";
-import { DEFAULT_KNOBS, type Knobs, type Mesh, type Plan } from "./interaction/engine.ts";
+import { DEFAULT_KNOBS, prepared, videoPlan, type Knobs, type Mesh, type Plan, type Prepared, type VideoFile } from "./interaction/engine.ts";
 import { commandsOf, type Refused } from "./interaction/history.ts";
 import { createCadPanel, farText, sizeStep, type CadView } from "./ui/cadpanel.ts";
 import { createMaker, type Maker } from "./thread.ts";
-import type { Result } from "./job.ts";
+import { previewOf, type Result } from "./job.ts";
 
 export interface MeshCadHost {
   session(): Session;
   /** a part drawn in the world view beside the model; null takes it away */ show(part: TrialPart | null): void;
   /** the command run as one step of the history; the words of why not, or null when it was done */ run(command: Command): string | null;
   say(message: string): void;
+  /** the CAD recipes read from a scan's video (`dec_video_to_cad`); "working": ask again; null: there are none */ videoPlans(scan: string): Promise<VideoFile | "working" | null>;
   redraw(): void;
   /** kept for a help request, not shown */ fault(message: string): void;
 }
@@ -31,9 +32,19 @@ interface Open {
   stepId: string; model: string; name: string; maker: Maker;
   /** where the body stands against the mesh in its step (the mesh measured is the one moved there), and the length of the mesh's box's diagonal, mm */ stands: Standing; size: number;
   /** the knobs as the person set them */ set: Knobs;
-  result: Result | null; parts: (TrialPart | null)[]; wrong: string | null; waiting: boolean;
-  picked: number; showMesh: boolean; /** what is drawn: the answer's number and the plan's */ serial: number; drawn: string;
+  result: Result | null; rows: Row[]; video: Video; wrong: string | null; waiting: boolean;
+  picked: number; /** whether the person picked a row: else the first stays picked as rows come */ chose: boolean; showMesh: boolean; /** what is drawn: the answer's number and the plan's */ serial: number; drawn: string;
 }
+
+/** How often the server is asked again while it reads the video, and for how long at most, ms. */
+const ASK_VIDEO = 3000, ASK_VIDEO_MOST = 10 * 60 * 1000;
+
+const partOf = (p: { positions: Float32Array; triangles: Uint32Array } | null): TrialPart | null => (p ? { positions: p.positions, uvs: new Float32Array((p.positions.length / 3) * 2), triangles: p.triangles, picture: null, beside: true } : null);
+
+/** One row of the window: a plan and the part drawn for it. */
+interface Row { plan: Plan; part: TrialPart | null }
+/** What was read from the video, and what laying it needs: the imported mesh, the mesh measured made ready, and how the body was moved. */
+interface Video { file: VideoFile | null; reading: boolean; imported: Mesh; mesh: Mesh; ready: Prepared | null; timer: ReturnType<typeof setTimeout> | null }
 
 const refusedWords = (why: Refused): string => (why === "step" ? t("The mesh is no longer in the model") : t("This shape could not be drawn as CAD: pick another row"));
 
@@ -50,15 +61,52 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
   };
   let open: Open | null = null;
 
-  const planNow = (o: Open): Plan | null => o.result?.answer.plans[o.picked] ?? null;
+  const planNow = (o: Open): Plan | null => o.rows[o.picked]?.plan ?? null;
+
+  /** The rows of the window: the video's plans that fit its outlines, the mesh's plans, the video's others before "Stays a mesh". The row the person picked stays picked. */
+  function layRows(o: Open): void {
+    const result = o.result;
+    if (!result) return;
+    const was = planNow(o);
+    const mesh: Row[] = result.answer.plans.map((plan, i) => ({ plan, part: partOf(result.previews[i] ?? null) }));
+    const fit: Row[] = [], far: Row[] = [], v = o.video, knobs = { ...DEFAULT_KNOBS, ...o.set, off: [...o.set.off] };
+    // (a level of smooth skin or of mesh asked for: the video has neither)
+    if (v.file && knobs.level !== 3 && knobs.level !== 4) {
+      const motion = o.stands.motion, place = { sheet: v.file.sheet, k: motion.k, move: (p: [number, number, number]): [number, number, number] => { const q = applyPoint(motion, p); return [q[0], q[1], q[2]]; } };
+      for (const given of [...v.file.plans].sort((a, b) => Math.max(a.misfit.model_to_seen, a.misfit.seen_to_model) - Math.max(b.misfit.model_to_seen, b.misfit.seen_to_model))) {
+        v.ready ??= prepared(v.mesh);
+        const plan = videoPlan(given, v.imported, v.ready, place, knobs);
+        if (typeof plan === "string") host.fault(`make cad: video plan not used: ${plan}`); // i18n:ok kept for a help request, not shown
+        else (given.fits ? fit : far).push({ plan, part: partOf(previewOf(plan.recipe!, result.answer.size)) });
+      }
+    }
+    const last = mesh.findIndex((r) => r.plan.level === 4), cut = last < 0 ? mesh.length : last;
+    o.rows = [...fit, ...mesh.slice(0, cut), ...far, ...mesh.slice(cut)];
+    // (the same way of making it, from the same source, else the first)
+    const again = was && o.chose ? o.rows.findIndex((r) => r.plan.from === was.from && r.plan.level === was.level && r.plan.recipe?.kind === was.recipe?.kind) : -1;
+    o.picked = again >= 0 ? again : 0;
+    o.serial++;
+  }
+
+  /** Asks for what the video gave, again while the server reads it; any failure leaves the window as it is without. */
+  function askVideo(o: Open, scan: string, since = Date.now()): void {
+    void host.videoPlans(scan).catch(() => null).then((got) => {
+      if (open !== o) return;
+      const reading = got === "working" && Date.now() - since < ASK_VIDEO_MOST;
+      o.video.reading = reading;
+      if (reading) o.video.timer = setTimeout(() => askVideo(o, scan, since), ASK_VIDEO);
+      else if (got && got !== "working") { o.video.file = got; layRows(o); }
+      render();
+    });
+  }
   const view = (o: Open): CadView => {
     const a = o.result?.answer ?? null, plan = planNow(o);
     const words = o.wrong ?? (o.waiting || !o.result ? t("Measuring the mesh") : t("{0} triangles, roughness {1}", o.result.triangles.toLocaleString("en-US"), farText(a!.noise)));
     const notes = plan ? [...plan.notes, ...(o.result?.reduced && !plan.notes.includes("reduced") ? ["reduced"] : [])] : [];
     // (the mesh itself comes first when nothing fits it as allowed: said, with what can be done about it, or the person sees a dimmed button and no reason)
-    const drawn = a ? a.plans.filter((p) => p.recipe).length : 0;
-    const advice = !a || o.wrong || a.plans[0]?.recipe ? null : drawn ? t("Nothing fits within the limit: the rows under Stays a mesh stand further off") : t("No CAD shape fits this mesh: try a larger Stay within");
-    return { words, wrong: !!o.wrong, advice, plans: a?.plans ?? [], picked: o.picked, used: a?.knobs ?? null, set: o.set, size: a?.size ?? 0, notes, showMesh: o.showMesh, waiting: o.waiting };
+    const plans = o.rows.map((r) => r.plan), drawn = plans.filter((p) => p.recipe).length;
+    const advice = !a || o.wrong || plans[0]?.recipe ? null : drawn ? t("Nothing fits within the limit: the rows under Stays a mesh stand further off") : t("No CAD shape fits this mesh: try a larger Stay within");
+    return { words, wrong: !!o.wrong, advice, plans, reading: o.video.reading, picked: o.picked, used: a?.knobs ?? null, set: o.set, size: a?.size ?? 0, notes, showMesh: o.showMesh, waiting: o.waiting };
   };
   const render = (): void => { if (open) panel.show(view(open)); host.redraw(); };
   // (sizes are rounded to a step of the person's unit: the engine's own is 0.5 or 1 mm, by the size of the part; in inches the like of it, unless the person set one)
@@ -66,11 +114,12 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
 
   function close(): void {
     if (!open) return;
+    if (open.video.timer !== null) clearTimeout(open.video.timer);
     open.maker.close(); open = null;
     panel.close(); host.show(null); host.redraw();
   }
   const panel = createCadPanel(document.body, {
-    pick: (index) => { if (!open?.result?.answer.plans[index]) return; open.picked = index; render(); },
+    pick: (index) => { if (!open?.rows[index]) return; open.picked = index; open.chose = true; render(); },
     knob: (name, value) => { if (!open) return; open.set = { ...open.set, [name]: value }; ask(open); },
     snap: (id, on) => { if (!open) return; open.set = { ...open.set, off: on ? open.set.off.filter((x) => x !== id) : [...new Set([...open.set.off, id])] }; ask(open); },
     showMesh: (on) => { if (!open) return; open.showMesh = on; render(); },
@@ -118,15 +167,12 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
         }
       }
       const name = (sc.names?.[`x_${stepId}`] ?? String(step.params.name ?? "")).replace(/\.(stl|obj|3mf)$/i, "");
-      const o: Open = { stepId, model: model(), name, stands: { motion: stands.motion, carried: stands.carried }, size, set: { ...DEFAULT_KNOBS, off: [] }, result: null, parts: [], wrong: null, waiting: true, picked: 0, showMesh: false, serial: 0, drawn: "", maker: null as unknown as Maker };
+      const o: Open = { stepId, model: model(), name, stands: { motion: stands.motion, carried: stands.carried }, size, set: { ...DEFAULT_KNOBS, off: [] }, result: null, rows: [], video: { file: null, reading: false, imported: read, mesh, ready: null, timer: null }, wrong: null, waiting: true, picked: 0, chose: false, showMesh: false, serial: 0, drawn: "", maker: null as unknown as Maker };
       o.maker = createMaker(mesh, { scan: isScan(step) }, {
         done: (result) => {
           if (open !== o) return;
-          // (the row picked stays picked when the plans come again: the same level made the same way, else the best)
-          const was = planNow(o), again = was ? result.answer.plans.findIndex((p) => p.level === was.level && p.recipe?.kind === was.recipe?.kind) : -1;
-          o.result = result; o.waiting = false; o.wrong = null; o.serial++;
-          o.picked = again >= 0 ? again : 0;
-          o.parts = result.previews.map((p) => (p ? { positions: p.positions, uvs: new Float32Array((p.positions.length / 3) * 2), triangles: p.triangles, picture: null, beside: true } : null));
+          o.result = result; o.waiting = false; o.wrong = null;
+          layRows(o);
           render();
         },
         failed: (why) => {
@@ -139,13 +185,14 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
       open = o;
       panel.open();
       ask(o);
+      if (typeof step.params.videoScan === "string") askVideo(o, step.params.videoScan);
     },
     close,
     escape: close,
     frame() {
       if (open && open.model !== model()) close(); // (the steps changed under it: what it read is no longer what is there)
       if (!open) return { hide: null };
-      const part = open.parts[open.picked] ?? null, key = `${open.serial}:${open.picked}`;
+      const part = open.rows[open.picked]?.part ?? null, key = `${open.serial}:${open.picked}`;
       if (key !== open.drawn) { open.drawn = key; host.show(part); }
       return { hide: part && !open.showMesh ? open.stepId : null };
     },

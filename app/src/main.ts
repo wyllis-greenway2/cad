@@ -148,6 +148,7 @@ import { createDoctor } from "./doctor-page.ts";
 import { doctorData, REPAIR_ID, repairTarget } from "./interaction/doctormesh.ts";
 import { MESHCAD_ID, meshCadTarget } from "./interaction/meshcadtarget.ts";
 import { createMeshCad } from "./meshcad/start.ts";
+import { scanCad } from "./scanvideo/platform/capture.ts";
 import { deflateSync, inflateSync } from "fflate";
 import { setZip } from "./shared/zip.ts";
 import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
@@ -1134,6 +1135,7 @@ const meshCad = createMeshCad({
   },
   say: (message) => say(message),
   redraw: () => { dirty = true; },
+  videoPlans: scanCad, // (`dec_video_to_cad`)
   fault: (message) => { lastErrors.push(clean(message, 160)); if (lastErrors.length > 10) lastErrors.shift(); },
 });
 const cutMark = createCutMark(document.body);

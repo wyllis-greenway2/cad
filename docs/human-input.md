@@ -18266,3 +18266,8 @@ With picture 09 (hex holes) and screenshots of its scan.
 On the catalog's repeating strips, with screenshots of the straightened grotesque border, the Celtic interlace and the iris frieze.
 
 > What can we do to straighten better? this is still pretty bent. Also it seems like for our pattern repeats, some of them probably just want to be cut to a symmetrical repeating pattern cut at a symmetry point. Maybe we should look for that first, then cut to an organic repeating point that disrupts the pattern least as we already do. Here are a few that are close to symmetry. Symmetry is useful because then it can be inset as a one off patter all on its own because it is centered, or it can be repeated so it is a more useful pattern overall
+
+## in_4199 — 2027-01-01 — directive
+Build stages 2 and 3 of `docs/video_to_cad_plan.md`: the server's link to `app/scancad/`, and the video rows in Make CAD.
+
+> Build stages 2 and 3

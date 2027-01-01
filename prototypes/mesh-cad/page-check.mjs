@@ -8,9 +8,12 @@
 //   2. the body is selected, Make CAD is chosen (`runAction mesh:cad`), the plans are waited for, the window and the view are photographed;
 //   3. Make CAD is pressed: the history must now hold a sketch plane and a revolve (the cylinder) or an extrude (the plate), and the import must be suppressed; one Undo must bring the import back;
 //   4. Repair mesh is chosen on the exact plate: its bar must open (that tool is not to be broken by this one).
+//   5. a scan with CAD read from its video (the server's answer stood in for): the video's row comes first and Make CAD adds an extrude, Undo brings the mesh back; with the server answering 404 the
+//      window is as for any mesh.
 // Pictures go to OUT (default: the session's scratch folder). Exit code 1 when a check fails.
 import { createRequire } from "node:module";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
+import { tessellate } from "../../app/src/meshcad/compiler/tessellate.ts";
 import { CORPUS } from "./corpus.ts";
 import { noisy } from "./noise.ts";
 import { stlBytes } from "./stl.ts";
@@ -123,6 +126,35 @@ async function makeCad(key) {
   await shot(`${key}-4-undone`);
 }
 
+/** A scan whose video gave a recipe (check C of docs/video_to_cad_plan.md). The server is stood in for; the step is told which scan it is by hand. */
+async function videoRows(found) {
+  const word = found ? "video" : "video 404";
+  await fresh();
+  const given = JSON.parse(readFileSync(new URL("./fixtures/video-block.json", import.meta.url), "utf8"));
+  await page.unroute("**/__scan/cad**");
+  await page.route("**/__scan/cad**", (route) => (found ? route.fulfill({ json: given }) : route.fulfill({ status: 404, body: "no CAD" })));
+  const id = await importFile({ name: "scan.stl", bytes: stlBytes(tessellate(given.plans[0].recipe, 0.1)) });
+  if (!id) return;
+  await ev((id) => { window.__cad.state.session.history.scene.steps.find((s) => s.id === id).params.videoScan = "20270101-000000"; }, id);
+  await selectBodyOf(id);
+  await page.waitForTimeout(300);
+  await ev(() => window.__cad.dispatch({ type: "runAction", id: "mesh:cad" }));
+  if (!(await until(`${word}: the plans`, () => document.querySelectorAll("[data-plan]").length > 0, null, 180000))) return;
+  await page.waitForTimeout(2000);
+  const first = await ev(() => document.querySelector("[data-plan]").innerText);
+  await shot(`${found ? "video" : "video-404"}-plans`);
+  check(/From the video/.test(first) === found, `${word}: the first row is ${found ? "" : "not "}the video's`);
+  if (!found) return;
+  const before = await steps();
+  await page.locator('button[data-act="make"]').click().catch(() => {});
+  await page.waitForTimeout(1500);
+  const added = (await steps()).filter((s) => !before.some((b) => b.id === s.id));
+  check(added.some((s) => s.type === "extrude"), `${word}: the history has an extrude step`);
+  await ev(() => window.__cad.dispatch({ type: "undo" }));
+  await page.waitForTimeout(1500);
+  check((await steps()).length === before.length, `${word}: one Undo brings the mesh back`);
+}
+
 async function repairStillOpens() {
   await fresh();
   const id = await importFile(FILES.plate);
@@ -141,6 +173,8 @@ async function repairStillOpens() {
 try {
   await makeCad("cylinder");
   await makeCad("plate");
+  await videoRows(true);
+  await videoRows(false);
   await repairStillOpens();
 } catch (e) { check(false, `the script stopped: ${String(e).slice(0, 300)}`); await shot("stopped").catch(() => {}); }
 if (log.length) { console.log("page errors:"); for (const l of [...new Set(log)].slice(0, 20)) console.log("  " + l); }

@@ -7666,4 +7666,7 @@ export const DA: Record<string, string> = {
   "For a better model:": "For en bedre model:",
   "Film the empty page again": "Film den tomme side igen",
   "The scan was added. Its shape may be wrong: check it.": "Scanningen blev tilføjet. Formen kan være forkert: tjek den.",
+  "From the video · {0}": "Fra videoen · {0}",
+  "Off the video's outlines by {0}": "Afviger {0} fra videoens omrids",
+  "Reading the video…": "Læser videoen…",
 };

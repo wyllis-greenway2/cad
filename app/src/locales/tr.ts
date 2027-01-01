@@ -7666,4 +7666,7 @@ export const TR: Record<string, string> = {
   "For a better model:": "Daha iyi bir model için:",
   "Film the empty page again": "Boş sayfayı yeniden çek",
   "The scan was added. Its shape may be wrong: check it.": "Tarama eklendi. Şekli yanlış olabilir: kontrol edin.",
+  "From the video · {0}": "Videodan · {0}",
+  "Off the video's outlines by {0}": "Videodaki dış hatlardan {0} sapıyor",
+  "Reading the video…": "Video okunuyor…",
 };

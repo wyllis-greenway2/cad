@@ -7666,4 +7666,7 @@ export const ZHTW: Record<string, string> = {
   "For a better model:": "要得到更好的模型：",
   "Film the empty page again": "重新拍攝空白頁",
   "The scan was added. Its shape may be wrong: check it.": "掃描已加入。形狀可能有誤：請檢查。",
+  "From the video · {0}": "來自影片 · {0}",
+  "Off the video's outlines by {0}": "與影片輪廓相差 {0}",
+  "Reading the video…": "正在讀取影片…",
 };

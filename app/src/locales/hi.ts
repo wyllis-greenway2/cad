@@ -7666,4 +7666,7 @@ export const HI: Record<string, string> = {
   "For a better model:": "बेहतर मॉडल के लिए:",
   "Film the empty page again": "खाली पन्ना फिर फ़िल्माएँ",
   "The scan was added. Its shape may be wrong: check it.": "स्कैन जोड़ा गया। आकार ग़लत हो सकता है: जाँचें।",
+  "From the video · {0}": "वीडियो से · {0}",
+  "Off the video's outlines by {0}": "वीडियो की रूपरेखा से {0} दूर",
+  "Reading the video…": "वीडियो पढ़ा जा रहा है…",
 };

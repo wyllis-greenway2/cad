@@ -7666,4 +7666,7 @@ export const BN: Record<string, string> = {
   "For a better model:": "আরও ভালো মডেলের জন্য:",
   "Film the empty page again": "খালি পাতা আবার তুলুন",
   "The scan was added. Its shape may be wrong: check it.": "স্ক্যান যোগ হয়েছে। আকৃতি ভুল হতে পারে: যাচাই করুন।",
+  "From the video · {0}": "ভিডিও থেকে · {0}",
+  "Off the video's outlines by {0}": "ভিডিওর রূপরেখা থেকে {0} দূরে",
+  "Reading the video…": "ভিডিও পড়া হচ্ছে…",
 };

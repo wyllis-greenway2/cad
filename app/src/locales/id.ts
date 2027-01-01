@@ -7666,4 +7666,7 @@ export const ID: Record<string, string> = {
   "For a better model:": "Untuk model yang lebih baik:",
   "Film the empty page again": "Rekam ulang halaman kosong",
   "The scan was added. Its shape may be wrong: check it.": "Pindaian ditambahkan. Bentuknya mungkin salah: periksa.",
+  "From the video · {0}": "Dari video · {0}",
+  "Off the video's outlines by {0}": "Berjarak {0} dari garis luar video",
+  "Reading the video…": "Membaca video…",
 };

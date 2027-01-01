@@ -7666,4 +7666,7 @@ export const NL: Record<string, string> = {
   "For a better model:": "Voor een beter model:",
   "Film the empty page again": "Leeg blad opnieuw filmen",
   "The scan was added. Its shape may be wrong: check it.": "Scan toegevoegd. De vorm kan fout zijn: controleer hem.",
+  "From the video · {0}": "Uit de video · {0}",
+  "Off the video's outlines by {0}": "Wijkt {0} af van de omtrekken in de video",
+  "Reading the video…": "Video wordt gelezen…",
 };

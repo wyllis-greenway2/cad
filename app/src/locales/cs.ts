@@ -7666,4 +7666,7 @@ export const CS: Record<string, string> = {
   "For a better model:": "Pro lepší model:",
   "Film the empty page again": "Natočit prázdnou stránku znovu",
   "The scan was added. Its shape may be wrong: check it.": "Sken byl přidán. Tvar může být chybný: zkontrolujte ho.",
+  "From the video · {0}": "Z videa · {0}",
+  "Off the video's outlines by {0}": "Od obrysů z videa o {0}",
+  "Reading the video…": "Čtení videa…",
 };

@@ -1,6 +1,6 @@
 // The server's side of the video scan (`dec_scan_fresh_link`), under `/__scan/` on the dev server and on the built copy that `BUILD=1` of
 // `tools/preview.sh` serves: it saves what the phone sends, runs the processing of `prototypes/scan-fresh/fit` as a program of its own (one scan
-// at a time) and hands out the model. What is sent is kept in `prototypes/scan-fresh/capture/captures/`, not in git.
+// at a time) and hands out the model. Afterwards `app/scancad/cad.py` reads CAD recipes from the same pictures (`dec_video_to_cad`). What is sent is kept in `prototypes/scan-fresh/capture/captures/`, not in git.
 import { spawn, type ChildProcess, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
@@ -32,6 +32,10 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
   const lives = new Map<string, Live>();
   const checks = new Map<string, { child: ChildProcess; done: Promise<void> }>();
   let queue: Promise<void> = Promise.resolve();
+  // CAD read from a finished scan's pictures (`dec_video_to_cad`): one program at a time, and never beside a scan being made (they would share the processor)
+  const cadWanted = new Set<string>(), cadGivenUp = new Set<string>();
+  type CadRun = { id: string; child: ChildProcessWithoutNullStreams; stopped: boolean };
+  let cad: CadRun | null = null;
   const model = (id: string): string => resolve(captures, id, "work", "model.stl");
   const metaOf = (id: string): Meta => { try { return JSON.parse(readFileSync(resolve(captures, id, "meta.json"), "utf8")) as Meta; } catch { return {}; } };
   const keep = (id: string, add: Meta): void => { mkdirSync(resolve(captures, id), { recursive: true }); writeFileSync(resolve(captures, id, "meta.json"), JSON.stringify({ ...metaOf(id), ...add })); };
@@ -61,6 +65,36 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
 
   const videoOf = (id: string, name: string): string | undefined => ["webm", "mp4"].map((x) => resolve(captures, id, `${name}.${x}`)).find((f) => existsSync(f));
 
+  const cadFile = (id: string): string => resolve(captures, id, "work", "cad.json");
+  const scanning = (): boolean => [...jobs.values()].some((s) => s.state === "waiting" || s.state === "working") || [...lives.values()].some((l) => l.child.exitCode === null && l.child.signalCode === null);
+  const nextCad = (): void => {
+    const id = cadWanted.values().next().value;
+    if (cad || id === undefined || scanning()) return;
+    const work = resolve(captures, id, "work"), log = resolve(work, "cad.log");
+    let mine: CadRun;
+    try {
+      writeFileSync(log, "");
+      // (the program ends itself after three minutes; the time limit here is for one that hangs)
+      mine = cad = { id, child: spawn(python, ["-u", resolve(root, "scancad", "cad.py"), work], { timeout: 6 * 60 * 1000 }), stopped: false };
+    } catch (e) { console.error(e); cadWanted.delete(id); cadGivenUp.add(id); return nextCad(); }
+    const said = (data: Buffer): void => { try { appendFileSync(log, data); } catch { /* the scan was dropped */ } };
+    mine.child.stdout.on("data", said);
+    mine.child.stderr.on("data", said);
+    let ended = false;
+    const end = (): void => {
+      if (ended) return;
+      ended = true;
+      cad = null;
+      if (!mine.stopped) { cadWanted.delete(id); if (!existsSync(cadFile(id))) { cadGivenUp.add(id); console.log(`scan ${id}: no CAD was read from the video; log in ${log}`); } }
+      nextCad();
+    };
+    mine.child.on("error", (e) => { said(Buffer.from(String(e))); end(); });
+    mine.child.on("close", end);
+  };
+  /** Ends the reading that runs, for a scan about to be made; it stays wanted and is begun again after. */
+  const stopCad = (): void => { if (!cad) return; cad.stopped = true; cad.child.kill(); };
+  const wantCad = (id: string): void => { cadWanted.add(id); nextCad(); };
+
   const endCheck = (id: string): void => { checks.get(id)?.child.kill(); checks.delete(id); };
 
   /** Looks at the empty page's video alone, beside everything else: nothing waits for it but the phone that asks what it said. */
@@ -81,6 +115,7 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
   const startLive = (id: string, ext: string): boolean => {
     const bare = videoOf(id, "bare"), work = resolve(captures, id, "work");
     if (!bare) return false;
+    stopCad();
     mkdirSync(work, { recursive: true });
     writeFileSync(resolve(captures, id, `object.${ext}`), "");
     const log = resolve(work, "log.txt");
@@ -118,9 +153,12 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
     const status: Status = { state: "working", step: found ? 1 : 0, steps: STEPS, why: "" }; // (found: the first step is done)
     jobs.set(id, status);
     const bare = videoOf(id, "bare"), object = videoOf(id, "object");
-    if (!bare || !object) { Object.assign(status, { state: "failed", why: "a video did not arrive" }); return done(); }
+    if (!bare || !object) { Object.assign(status, { state: "failed", why: "a video did not arrive" }); done(); return nextCad(); }
     mkdirSync(work, { recursive: true });
     rmSync(model(id), { force: true });
+    rmSync(cadFile(id), { force: true }); // (of an earlier run)
+    cadGivenUp.delete(id);
+    cadWanted.delete(id);
     rmSync(resolve(work, "rough", "mesh.stl"), { force: true });
     const log = resolve(work, "log.txt");
     if (!found) rmSync(resolve(work, "notes.json"), { force: true }); // (of an earlier run)
@@ -147,7 +185,9 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
       }
       keep(id, { state: status.state === "done" ? "done" : "failed", why: status.why, ...(status.state === "done" ? { scale: scaleOf(id) } : {}) });
       console.log(`scan ${id}: ${status.state} ${status.why}`);
+      if (status.state === "done") cadWanted.add(id); // (begun when no scan waits: `nextCad` below)
       done();
+      nextCad();
     });
     });
   });
@@ -166,6 +206,16 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
     if (req.method === "GET" && url.pathname === "/model") {
       const file = url.searchParams.has("rough") ? resolve(captures, id, "work", "rough", "mesh.stl") : model(id);
       return existsSync(file) ? answer(200, readFileSync(file), "model/stl") : answer(404, "no model");
+    }
+    if (req.method === "GET" && url.pathname === "/cad") {
+      if (existsSync(cadFile(id))) {
+        // (`sheet`: what the app multiplied the model by, which the recipes have to be multiplied by too)
+        try { return json({ ...(JSON.parse(readFileSync(cadFile(id), "utf8")) as object), sheet: metaOf(id).scale ?? scaleOf(id) }); } catch { return answer(404, "no CAD"); }
+      }
+      if (cadGivenUp.has(id)) return answer(404, "no CAD");
+      if (!cadWanted.has(id)) { if (!existsSync(model(id)) || ["waiting", "working"].includes(jobs.get(id)?.state ?? "")) return answer(404, "no CAD"); wantCad(id); } // (an older scan: asked for now)
+      nextCad(); // (a reading may wait with nothing left to begin it, as after a phone that stopped sending)
+      return answer(202, JSON.stringify({ state: "working" }), "application/json");
     }
     if (req.method === "GET" && url.pathname === "/bare") {
       void (checks.get(id)?.done ?? Promise.resolve()).then(() => json({ notes: notesOf(id, "notes_bare.json") }));
@@ -199,6 +249,7 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
     if (url.pathname === "/cancel") {
       endLive(id);
       endCheck(id);
+      setTimeout(nextCad, 1000); // (the page finding ended has let go of the processor)
       if (!busy && !existsSync(model(id))) rmSync(resolve(captures, id), { recursive: true, force: true }); // (a scan dropped half filmed)
       return answer(200, "ok");
     }
@@ -213,6 +264,7 @@ export function scanServer(root: string): (req: IncomingMessage, res: ServerResp
         let ahead: Promise<boolean> | null = null;
         if (live && whole) { clearTimeout(live.idle); live.child.stdin.end(); ahead = live.done; lives.delete(id); } else endLive(id);
         jobs.set(id, { state: "waiting", step: 0, steps: STEPS, why: "" });
+        stopCad();
         queue = queue.then(() => run(id, ahead)).catch((e) => console.error(e));
       }
       return answer(200, "ok");

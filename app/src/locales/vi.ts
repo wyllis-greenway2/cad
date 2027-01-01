@@ -7666,4 +7666,7 @@ export const VI: Record<string, string> = {
   "For a better model:": "Để có mô hình tốt hơn:",
   "Film the empty page again": "Quay lại trang trống",
   "The scan was added. Its shape may be wrong: check it.": "Đã thêm bản quét. Hình có thể sai: hãy kiểm tra.",
+  "From the video · {0}": "Từ video · {0}",
+  "Off the video's outlines by {0}": "Lệch {0} so với đường viền trong video",
+  "Reading the video…": "Đang đọc video…",
 };

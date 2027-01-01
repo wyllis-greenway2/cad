@@ -7666,4 +7666,7 @@ export const IT: Record<string, string> = {
   "For a better model:": "Per un modello migliore:",
   "Film the empty page again": "Riprendi di nuovo il foglio vuoto",
   "The scan was added. Its shape may be wrong: check it.": "Scansione aggiunta. La forma potrebbe essere errata: controllala.",
+  "From the video · {0}": "Dal video · {0}",
+  "Off the video's outlines by {0}": "Si scosta di {0} dai contorni del video",
+  "Reading the video…": "Lettura del video…",
 };

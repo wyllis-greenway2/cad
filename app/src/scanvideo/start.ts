@@ -473,7 +473,7 @@ export function createScanVideo(host: ScanVideoHost): { open(): void; close(): v
   /** The scan is added: the server's model, or `made` from it, which is already its real size. */
   async function add(scan: string, made?: Uint8Array): Promise<void> {
     try {
-      const r = await importAny(host.session(), "scan.stl", made ?? await scanModel(scan), { ...IMPORT_DEFAULTS, as: "mesh", place: "floor", scale: made ? 1 : scans?.find((s) => s.id === scan)?.scale ?? 1 });
+      const r = await importAny(host.session(), "scan.stl", made ?? await scanModel(scan), { ...IMPORT_DEFAULTS, as: "mesh", place: "floor", videoScan: scan, scale: made ? 1 : scans?.find((s) => s.id === scan)?.scale ?? 1 });
       if (!r.ok) return fail(r.error);
       close(); // (the model shown for looking goes first, so the work is back)
       host.made(r.session);

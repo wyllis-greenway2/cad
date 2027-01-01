@@ -13,6 +13,7 @@ export interface CadView {
   /** the line under the title, and whether it says something went wrong */ words: string; wrong: boolean;
   /** what to do when no plan that makes a part comes first; null when one does */ advice: string | null;
   plans: readonly Plan[]; picked: number;
+  /** rows from the scan's video are still to come */ reading: boolean;
   /** the knobs as the engine used them (null before the first answer), and as the person set them (-1: left to the mesh) */ used: Knobs | null; set: Knobs;
   /** the mesh's size, mm */ size: number;
   /** codes of what the person should know of the picked plan */ notes: readonly string[];
@@ -112,14 +113,14 @@ const logPos = (v: number, lo: number, hi: number): number => Math.round((100 * 
 export function createCadPanel(host: HTMLElement, say: CadSays) {
   const card = panelShell(host, "meshcad", () => say.close(), undefined, "left");
   const armed = guardOpenClicks(card);
-  const note = noteBox("info"), wrong = noteBox("warn"), advice = noteBox("info");
+  const note = noteBox("info"), wrong = noteBox("warn"), advice = noteBox("info"), reading = noteBox("info");
 
   // the plans: rows to pick from
   const plans = document.createElement("div");
   plans.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.tight};margin:${SPACE.close} 0`;
   let plansSig = "";
   function planRows(v: CadView): void {
-    const sig = JSON.stringify([v.picked, v.plans.map((p) => [p.level, p.recipe?.kind ?? "", p.fit])]);
+    const sig = JSON.stringify([v.picked, v.plans.map((p) => [p.level, p.recipe?.kind ?? "", p.fit, p.from ?? "", p.misfit ?? 0])]);
     if (sig === plansSig) return;
     plansSig = sig;
     plans.replaceChildren(...v.plans.map((p, i) => {
@@ -134,10 +135,10 @@ export function createCadPanel(host: HTMLElement, say: CadSays) {
       words.style.cssText = "flex:1;min-width:0";
       const name = document.createElement("div");
       name.style.fontWeight = WEIGHT.strong;
-      name.textContent = p.recipe ? `${levelWords(p.level)} · ${howWords(p.recipe.kind)}` : levelWords(4);
+      name.textContent = !p.recipe ? levelWords(4) : p.from === "video" ? t("From the video · {0}", howWords(p.recipe.kind)) : `${levelWords(p.level)} · ${howWords(p.recipe.kind)}`;
       const fit = document.createElement("div");
       fit.style.cssText = `font-size:${TEXT_SIZE.hint};color:${C.faded};line-height:${LEADING.hint}`;
-      fit.textContent = p.recipe ? t("Off by {0} on average, {1} or less nearly everywhere; {2}% within the limit", farText(p.fit.mean), farText(p.fit.p95), String(Math.round(Math.min(1, Math.max(0, p.fit.share)) * 100))) : t("Leave it as it is");
+      fit.textContent = p.from === "video" ? t("Off the video's outlines by {0}", farText(p.misfit ?? 0)) : p.recipe ? t("Off by {0} on average, {1} or less nearly everywhere; {2}% within the limit", farText(p.fit.mean), farText(p.fit.p95), String(Math.round(Math.min(1, Math.max(0, p.fit.share)) * 100))) : t("Leave it as it is");
       words.append(name, fit);
       row.append(mark, words);
       row.addEventListener("click", () => say.pick(i));
@@ -222,7 +223,7 @@ export function createCadPanel(host: HTMLElement, say: CadSays) {
   const make = buttons.lastElementChild as HTMLButtonElement;
   make.dataset.act = "make";
 
-  card.append(panelTitle(t("Make CAD")), note, wrong, plans, advice, within.el, angle.el, size.el, detail.el, mirror.el, repeat.el, perfectTitle, perfect, more, notes, mesh.el, buttons);
+  card.append(panelTitle(t("Make CAD")), note, wrong, plans, reading, advice, within.el, angle.el, size.el, detail.el, mirror.el, repeat.el, perfectTitle, perfect, more, notes, mesh.el, buttons);
   return {
     open(): void { armed(); all = false; plansSig = snapsSig = ""; card.style.display = "block"; },
     close(): void { card.style.display = "none"; },
@@ -232,6 +233,7 @@ export function createCadPanel(host: HTMLElement, say: CadSays) {
       setNote(wrong, v.wrong ? v.words : null);
       planRows(v);
       setNote(advice, v.advice);
+      setNote(reading, v.reading ? t("Reading the video…") : null);
       detailMost = Math.max(5, Number((v.size / 4).toPrecision(2)) || 5);
       const k = v.used;
       for (const s of [within, angle, size, detail]) s.el.style.display = k ? "" : "none";

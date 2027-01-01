@@ -7666,4 +7666,7 @@ export const KO: Record<string, string> = {
   "For a better model:": "더 나은 모델을 위해:",
   "Film the empty page again": "빈 종이 다시 촬영",
   "The scan was added. Its shape may be wrong: check it.": "스캔을 추가했습니다. 형상이 틀릴 수 있으니 확인하세요.",
+  "From the video · {0}": "영상에서 · {0}",
+  "Off the video's outlines by {0}": "영상의 윤곽선과 {0} 차이",
+  "Reading the video…": "영상을 읽는 중…",
 };

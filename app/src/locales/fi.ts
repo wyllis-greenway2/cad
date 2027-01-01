@@ -7666,4 +7666,7 @@ export const FI: Record<string, string> = {
   "For a better model:": "Parempaan malliin:",
   "Film the empty page again": "Kuvaa tyhjä sivu uudelleen",
   "The scan was added. Its shape may be wrong: check it.": "Skannaus lisätty. Muoto voi olla väärä: tarkista se.",
+  "From the video · {0}": "Videosta · {0}",
+  "Off the video's outlines by {0}": "Poikkeaa videon ääriviivoista {0}",
+  "Reading the video…": "Luetaan videota…",
 };

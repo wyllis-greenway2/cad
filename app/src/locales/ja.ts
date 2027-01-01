@@ -7666,4 +7666,7 @@ export const JA: Record<string, string> = {
   "For a better model:": "よりよいモデルにするには：",
   "Film the empty page again": "空の紙を撮り直す",
   "The scan was added. Its shape may be wrong: check it.": "スキャンを追加しました。形が違う可能性があるので確認してください。",
+  "From the video · {0}": "動画から · {0}",
+  "Off the video's outlines by {0}": "動画の輪郭とのずれ {0}",
+  "Reading the video…": "動画を読み込み中…",
 };

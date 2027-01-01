@@ -13847,3 +13847,7 @@ Check A of video to CAD run as asked (2 cores, the twelve rendered parts already
 ## Handoff 3701 — 2027-01-01
 
 The rescoring after the polygon change (evenness check included) is done: on 432 pictures no set is worse, DXF parts slightly better, no errors. The picture controls are still not seen in a browser; no test suite run.
+
+## Handoff 3702 — 2027-01-01
+
+`in_4199`: video to CAD stages 2 and 3 built. `scanserver.ts` runs `app/scancad/cad.py` after a good scan (one at a time, stopped for a new scan) and answers `/__scan/cad`; the import step keeps `params.videoScan`; Make CAD shows "From the video" rows (`meshcad/compiler/video.ts`), three new texts in 21 languages. The scanner's two active sessions were told first. Differences from the plan: `videoScan` instead of `scan` (that name gives a step the scan tools' pencil); the frame is squared up before it is checked; the note "ends-flat" of the program is not shown (the app's sentence for it means something else); the rows that do not fit stand before "Stays a mesh", not after the mesh's other rows. **Not run:** typecheck, check_docs, check_i18n, check_words pass (check_layers: the one pinned problem); checks B and C are written and never run; the server was not started. Next: a testing session for B and C, then a real video on the phone.

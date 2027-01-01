@@ -7666,4 +7666,7 @@ export const ZH: Record<string, string> = {
   "For a better model:": "要得到更好的模型：",
   "Film the empty page again": "重新拍摄空白页",
   "The scan was added. Its shape may be wrong: check it.": "扫描已添加。形状可能有误：请检查。",
+  "From the video · {0}": "来自视频 · {0}",
+  "Off the video's outlines by {0}": "与视频轮廓相差 {0}",
+  "Reading the video…": "正在读取视频…",
 };

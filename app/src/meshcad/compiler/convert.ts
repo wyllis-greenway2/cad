@@ -56,7 +56,7 @@ function judge(m: Prepared, recipe: Recipe, within: number, far: number): Judged
 }
 
 /** The level a recipe is of: exact shapes (1) unless an outline has a free curve in it (2); a skin is 3. */
-function levelOf(r: Recipe): Level {
+export function levelOf(r: Recipe): Level {
   if (r.kind === "loft") return 3;
   if (r.kind === "surfaces") return 1;
   const loops = r.kind === "revolve" ? [r.profile] : r.slabs.flatMap((s) => s.regions.flatMap((g) => [g.outer, ...g.holes]));

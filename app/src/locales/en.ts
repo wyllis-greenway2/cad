@@ -7666,4 +7666,7 @@ export const EN: readonly string[] = [
   "For a better model:",
   "Film the empty page again",
   "The scan was added. Its shape may be wrong: check it.",
+  "From the video · {0}",
+  "Off the video's outlines by {0}",
+  "Reading the video…",
 ];
