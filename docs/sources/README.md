@@ -822,3 +822,9 @@ Looked up by a research helper. Vendor sites were blocked in the session, so eve
 | Tripo (https://developers.tripo3d.ai/en/pricing, /terms): about $0.20-0.40 a model; API outputs the customer's, not trained on, embedding allowed | searched | vendor terms | hosted candidate | handoff |
 | Meshy (https://www.meshy.ai/pricing), Rodin (https://hyper3d.ai/pricing), Stability (https://stability.ai/terms-of-service), Tencent cloud, fal.ai, Replicate: prices and terms | searched | vendor terms | compared | handoff |
 | Licence files: TripoSR, TripoSG, TRELLIS, TRELLIS.2 (MIT; the last needs non-commercial nvdiffrast and RMBG-2.0), Step1X-3D (Apache 2.0), Hunyuan3D 2.x (Tencent: excludes EU, UK, South Korea), SF3D / SPAR3D (free under US$1M revenue), Zero123++ weights (non-commercial), on GitHub / Hugging Face | read, second hand | per file | self-hosted candidates | handoff |
+
+## Scan stress test (`prototypes/scan-stress`, `in_4147`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Google Research, *Google Scanned Objects* (1,033 scanned household objects), from Gazebo Fuel (https://app.gazebosim.org/GoogleResearch; models by https://fuel.gazebosim.org/1.0/GoogleResearch/models), 2027-01-01 | read (downloaded in the session) | CC BY 4.0 | true shapes to render films from and score the scan against; the files are not kept in the repository | `prototypes/scan-stress/README.md` |
