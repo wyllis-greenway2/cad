@@ -104,7 +104,7 @@ function aimLines(lines, tryIt, tol) {
   }
 }
 
-const ORDER = ["straight", "square", "aim", "collinear", "circle", "equal", "concentric", "place", "tangent"];
+const ORDER = ["straight", "square", "aim", "collinear", "circle", "equal", "concentric", "place", "about", "tangent"];
 /** The changes the person asked for, laid over a copy of what was measured. */
 function apply(shapes, ops) {
   const S = deep(shapes), at = byId(S), all = ops.flatMap((op) => op.parts || [op]); // one change may have parts: a corner is a size and two smooth joins
@@ -158,6 +158,10 @@ function apply(shapes, ops) {
       const c = [0, 1].map((i) => round.reduce((t, pr) => t + pr.c[i], 0) / round.length);
       for (const pr of round) { pr.c = [...c]; pr.set = true; }
     }
+    if (type === "about") { // an edge curving round a hole takes the hole's centre; its radius is what its own points say about that centre
+      const hole = at.get(op.hole);
+      if (hole) for (const pr of round) { const got = around(pr, hole.c); pr.c = [...hole.c]; pr.r = got.r; pr.set = true; }
+    }
     if (type === "tangent") {
       const lines = new Map();
       for (const [ia, ib] of op.pairs) {
@@ -182,6 +186,12 @@ function apply(shapes, ops) {
   return S;
 }
 
+/** How an arc's own points (all but the few at its ends) lie about a centre: their mean distance, and the furthest any strays from it. */
+function around(pr, c) {
+  const end = pr.pts.length > 12 ? 3 : 0, d = pr.pts.slice(end, pr.pts.length - end).map((p) => hyp(p[0] - c[0], p[1] - c[1])), r = d.reduce((t, v) => t + v, 0) / d.length;
+  return { r, max: Math.max(...d.map((v) => Math.abs(v - r))) };
+}
+
 /** Measured shapes plus the chosen changes, as closed lines, arcs and circles. Each piece says which measured ids it is. */
 function build(shapes, ops, tol) {
   const pieces = [];
@@ -195,22 +205,32 @@ function build(shapes, ops, tol) {
     }
     if (list.length === 1) { pieces.push({ k: "circle", c: list[0].pr.c, r: list[0].pr.r, ids: list[0].ids }); return; }
     const n = list.length;
-    const v = list.map((e, k) => {
+    // Where each piece starts and the one before it ends: one point, unless that point lies well off an arc's own circle (a line that
+    // misses the circle at a rounded corner). The arc then keeps its circle and a short straight piece closes the gap: an end moved off
+    // the circle would draw the arc again through it, and that is a different arc altogether.
+    const onto = (pr, p) => { const d = hyp(p[0] - pr.c[0], p[1] - pr.c[1]); return d > 1e-9 ? [pr.c[0] + (p[0] - pr.c[0]) * pr.r / d, pr.c[1] + (p[1] - pr.c[1]) * pr.r / d] : p; };
+    const off = (pr, p) => pr.k === "arc" ? Math.abs(hyp(p[0] - pr.c[0], p[1] - pr.c[1]) - pr.r) : 0;
+    const starts = [], ends = [];
+    list.forEach((e, k) => {
       const before = list[(k - 1 + n) % n].pr;
       let q = join(before, e.pr, e.from, tol);
       const arc = e.pr.set ? e.pr : before.set && before.k === "arc" ? before : null;
-      if (arc && arc.k === "arc") { const d = hyp(q[0] - arc.c[0], q[1] - arc.c[1]); if (d > 1e-9 && Math.abs(d - arc.r) > 1e-9) q = [arc.c[0] + (q[0] - arc.c[0]) * arc.r / d, arc.c[1] + (q[1] - arc.c[1]) * arc.r / d]; }
-      return q;
+      if (arc && arc.k === "arc" && off(arc, q) <= tol) q = onto(arc, q);
+      starts[k] = off(e.pr, q) > tol ? onto(e.pr, e.from) : q;
+      ends[(k - 1 + n) % n] = off(before, q) > tol ? onto(before, e.from) : q;
     });
     list.forEach(({ pr, ids }, k) => {
-      const p = v[k], q = v[(k + 1) % n], chord = hyp(q[0] - p[0], q[1] - p[1]);
-      if (chord < 1e-6) return;
-      if (pr.k === "line") { pieces.push({ k: "seg", p, q, ids }); return; }
+      const p = starts[k], q = ends[k], chord = hyp(q[0] - p[0], q[1] - p[1]);
+      const next = starts[(k + 1) % n], gap = hyp(next[0] - q[0], next[1] - q[1]) > 1e-9;
+      const close = () => { if (gap) pieces.push({ k: "seg", p: q, q: next, ids: [...ids] }); };
+      if (chord < 1e-6) { close(); return; }
+      if (pr.k === "line") { pieces.push({ k: "seg", p, q, ids }); close(); return; }
       const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], u = [-(q[1] - p[1]) / chord, (q[0] - p[0]) / chord];
       let t = (pr.c[0] - m[0]) * u[0] + (pr.c[1] - m[1]) * u[1]; // the centre's place on the bisector: through both ends exactly
       if (pr.set && pr.r >= chord / 2) t = (Math.sign(t) || 1) * Math.sqrt(pr.r ** 2 - chord ** 2 / 4);
       const c = [m[0] + t * u[0], m[1] + t * u[1]];
       pieces.push({ k: "arc", c, r: hyp(p[0] - c[0], p[1] - c[1]), p, q, ccw: pr.sweep > 0, ids });
+      close();
     });
   });
   return pieces;
@@ -482,6 +502,21 @@ function snap(shapes, tol, allow, released = new Set()) {
     const v = mean(run, (q) => q.gap), to = {};
     for (const q of run) for (const id of q.ids) to[id] = { ...to[id], [q.axis]: q.near + q.sign * v };
     tryIt({ type: "place", ids: run.flatMap((q) => q.ids), to, label: `${run.length} insets from the sides are ${v.toFixed(2)} mm` }, "position"); // i18n:ok a change's own note, not shown in the app
+  }
+
+  // an edge that curves round a hole (a boss in the outline, a cutout's side beside a bolt hole) is centred on the hole
+  const holes = [...now()].filter(([id, pr]) => pr.k === "circle" && where(id)[0] > 0);
+  for (const [id, pr] of [...now()]) {
+    if (!free(id) || pr.k !== "arc" || Math.abs(pr.sweep) < 0.5 || Math.abs(pr.sweep) > 5) continue;
+    const mid = pr.pts[pr.pts.length >> 1];
+    let best = null;
+    for (const [hole, h] of holes) {
+      // round the hole: a little bigger than it, curving the same way about it
+      if (hyp(mid[0] - h.c[0], mid[1] - h.c[1]) > 3 * h.r || dot([pr.c[0] - mid[0], pr.c[1] - mid[1]], [h.c[0] - mid[0], h.c[1] - mid[1]]) <= 0) continue;
+      const got = around(pr, h.c);
+      if (got.r > 1.1 * h.r && got.r < 3 * h.r && got.max <= tol + allow.position && (!best || got.max < best.max)) best = { hole, max: got.max };
+    }
+    if (best) tryIt({ type: "about", ids: [id], hole: best.hole, label: "an edge is centred on a hole" }, "position"); // i18n:ok a change's own note, not shown in the app
   }
 
   // Position, last: lines and arcs that all but touch run smoothly into each other.

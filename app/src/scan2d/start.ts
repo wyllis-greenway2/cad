@@ -4,7 +4,7 @@ import { typedLength, lengthTypedText } from "../shared/units.ts";
 import type { Session } from "../interaction/session.ts";
 import { createScanPanel, type ScanShown, type ScanAs, type ScanBox, type PatternSeen } from "./ui/scanpanel.ts";
 import { cropPhoto, readPhoto, type Photo } from "../platform/photo.ts";
-import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult } from "./interaction/scan.ts";
+import { CLEANUPS, makeScanSketch, makeLineSketch, type ScanResult, type LineResult, type RepeatResult, scanSpot } from "./interaction/scan.ts";
 import { createScanTracer } from "./async.ts";
 import type { PatternSettings } from "./worker.ts";
 import type { Sheet } from "./interaction/scan.ts";
@@ -25,7 +25,7 @@ const FINE_SIDE = 1600;
 /** A scan as "Your scans" keeps it (`dec_scan_reopen`): the picture and every setting; the width in mm. */
 interface Saved { v: 1; id: string; photo: string; as: ScanAs; level: number; /** false: the camera's slant is left as photographed (absent in scans kept before) */ tilt?: boolean; sheet?: Sheet | null; detail: number; dark: number; area: ScanBox | null; erased: { x: number; y: number; r: number }[]; removed: number[]; patterns: PatternSettings | null; width: number }
 
-export function createScan2d(host: Scan2dHost): { open(): void; /** the screen is up */ readonly active: boolean; /** a picture dropped on the page */ drop(file: File): void; /** put away */ close(): void; /** the view brought back to the picture */ frame(): void; /** the box round the picture as it stands; null: none does */ box(): { lo: [number, number, number]; hi: [number, number, number] } | null; /** a scan from "Your scans" */ again(text: string): Promise<void> } {
+export function createScan2d(host: Scan2dHost): { open(): void; /** the screen is up */ readonly active: boolean; /** a picture dropped on the page */ drop(file: File): void; /** put away */ close(): void; /** the view brought back to the picture */ frame(): void; /** the box round the picture as it stands; null: none does */ box(): { lo: [number, number, number]; hi: [number, number, number] } | null; /** a scan from "Your scans" */ again(text: string, sketch?: string | null): Promise<void> } {
   // Scan part (`dec_scan_part`, `dec_scan_line_art`): the picture and what was made of it are kept while the page is, so the screen comes back as it was left
   const scan: { photo: Photo | null; result: ScanResult | LineResult | RepeatResult | null; /** the copies of a repeated shape left out by hand */ removed: number[]; as: ScanAs; level: number; tilt: boolean; sheet: Sheet | null; /** a scan opened again keeps the length it was made with */ ownLength: boolean; detail: number; dark: number; /** only this box of the picture is traced */ area: ScanBox | null; erased: { x: number; y: number; r: number }[]; width: string; note: string | null; /** the trace is being worked out */ busy: boolean; /** patterns asked for in line art: which are used and how far (`dec_scan_compose`) */ patterns: PatternSettings | null } = { photo: null, result: null, removed: [], as: "part", level: 1, tilt: true, sheet: null, ownLength: false, detail: 30, dark: 50, area: null, erased: [], width: "", note: null, busy: false, patterns: null };
   const scanTracer = createScanTracer(); // (in a thread of its own: the page is never held)
@@ -70,10 +70,10 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     Object.assign(scan, { busy: false, note: scan.photo ? scanHelp() : scan.note });
     scanPanel.show(scanShown());
   }
-  // the picture stood upright on the ZX plane (`dec_scan_world`), its traced part's middle at the origin and as long as the size typed
+  // the picture stood upright on the ZX plane (`dec_scan_world`), its traced part's lower left corner at the origin or beside what is drawn and as long as the size typed
   /** just in front of the plane, so the axes do not cut through it */
   const WALL = -0.5;
-  let standing: { part: TrialPart; mm: number; middle: [number, number]; lo: [number, number, number]; hi: [number, number, number]; of: HTMLCanvasElement; kind: string } | null = null, framed = 0;
+  let standing: { part: TrialPart; mm: number; corner: [number, number]; x: number; lo: [number, number, number]; hi: [number, number, number]; of: HTMLCanvasElement; kind: string } | null = null, framed = 0;
   function stand(picture: HTMLCanvasElement | null, typed: string): void {
     const photo = scan.photo;
     if (!showing) return; // (an answer that comes after the window is shut draws nothing)
@@ -84,11 +84,12 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     for (const line of lines) for (const [x, y] of line) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
     if (x0 >= x1) [x0, y0, x1, y1] = [0, 0, picture.width, picture.height];
     const length = typedLength(typed), mm = (length !== null && length > 0 ? length : 100) / Math.max(x1 - x0, y1 - y0, 1); // (mm to a pixel)
-    const middle: [number, number] = [(x0 + x1) / 2, (y0 + y1) / 2];
-    const left = -middle[0] * mm, right = (picture.width - middle[0]) * mm, top = middle[1] * mm, foot = (middle[1] - picture.height) * mm;
+    // (the traced part's lower left corner where the sketch's will be, `dec_scan_placing`)
+    const corner: [number, number] = [x0, y1], at = scanSpot(host.session(), (x1 - x0) * mm, from);
+    const left = at - x0 * mm, right = at + (picture.width - x0) * mm, top = y1 * mm, foot = (y1 - picture.height) * mm;
     const part: TrialPart = { positions: Float32Array.of(left, WALL, top, left, WALL, foot, right, WALL, foot, right, WALL, top), uvs: Float32Array.of(0, 0, 0, 1, 1, 1, 1, 0), triangles: Uint32Array.of(0, 1, 2, 0, 2, 3), picture };
     const kind = `${scan.as} ${lines.length > 0}`, fresh = standing?.of !== photo.picture || standing.kind !== kind;
-    standing = { part, mm, middle, lo: [left, WALL, foot], hi: [right, WALL, top], of: photo.picture, kind };
+    standing = { part, mm, corner, x: at, lo: [left, WALL, foot], hi: [right, WALL, top], of: photo.picture, kind };
     host.show(part);
     // (looked at again for a new picture, its first trace, another way of scanning, and a size typed that changes it much)
     const across = Math.max(right - left, top - foot);
@@ -100,7 +101,7 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
   }
   const scanPanel = createScanPanel(document.body, CLEANUPS, {
     world: (picture, typed) => stand(picture, typed),
-    spot: (x, y) => { const at = standing && host.onWall(x, y, WALL); return at ? [at[0] / standing!.mm + standing!.middle[0], standing!.middle[1] - at[1] / standing!.mm] : null; },
+    spot: (x, y) => { const at = standing && host.onWall(x, y, WALL); return at ? [(at[0] - standing!.x) / standing!.mm + standing!.corner[0], standing!.corner[1] - at[1] / standing!.mm] : null; },
     inView: (target) => host.inView(target),
     take: (file) => void scanTake(file),
     as: (what) => { scan.as = what; scan.patterns = null; scanTrace(); },
@@ -131,13 +132,17 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     stand(null, "");
     showing = false;
     scanId = null;
+    from = null;
     if (parked) { Object.assign(scan, parked, { busy: false }); parked = null; }
   }
-  async function again(text: string): Promise<void> {
+  /** the sketch the window was opened from, to be made anew */
+  let from: string | null = null;
+  async function again(text: string, sketch: string | null = null): Promise<void> {
     const saved = unpackScan<Saved>(text);
     const photo = saved?.v === 1 ? await readPhoto(bytesOfDataUrl(saved.photo), FINE_SIDE) : null;
     if (!saved || !photo) { scanOpen(); scan.note = "This scan cannot be opened."; return scanPanel.show(scanShown()); }
     parked ??= { ...scan };
+    from = sketch;
     scanId = saved.id;
     const { as, level, tilt = true, sheet = null, detail, dark, area, erased, removed, patterns } = saved;
     Object.assign(scan, { photo, result: null, as, level, tilt, sheet, ownLength: true, detail, dark, area, erased, removed, patterns, width: lengthTypedText(saved.width), note: null, busy: false });
@@ -176,13 +181,16 @@ export function createScan2d(host: Scan2dHost): { open(): void; /** the screen i
     const mm = typedLength(width);
     if (mm === null || !(mm > 0)) { scan.note = "Type the width of the part."; return scanPanel.show(scanShown()); }
     scan.width = width;
-    const done = "curves" in scan.result ? makeLineSketch(host.session(), scan.result, mm) : makeScanSketch(host.session(), scan.result, mm);
-    if (!done.made) { scan.note = "The sketch could not be made."; return scanPanel.show(scanShown()); }
-    host.made({ ...done.session, message: "Sketch made from the photo" });
     const id = scanId ?? newScanId(), { as, level, tilt, sheet, detail, dark, area, erased, removed, patterns } = scan, picture = scan.photo!.picture;
     const saved: Saved = { v: 1, id, photo: (as === "part" ? sourceOf(scan.photo!).picture : picture).toDataURL("image/jpeg", 0.92), as, level, tilt, sheet, detail, dark, area, erased, removed, patterns, width: mm };
-    void keepScan({ id, method: "sketch", at: Date.now(), thumb: thumbOf(picture), scan: packScan(saved) });
+    const text = packScan(saved), keep = { scan: text, replace: from };
+    const done = "curves" in scan.result ? makeLineSketch(host.session(), scan.result, mm, keep) : makeScanSketch(host.session(), scan.result, mm, keep);
+    if (!done.made) { scan.note = "The sketch could not be made."; return scanPanel.show(scanShown()); }
+    host.made({ ...done.session, message: "Sketch made from the photo" });
+    void keepScan({ id, method: "sketch", at: Date.now(), thumb: thumbOf(picture), scan: text });
+    const box = standing && { lo: standing.lo, hi: standing.hi };
     shut();
+    if (box) host.lookAt(box.lo, box.hi, 0); // (the sketch stands where its picture did, perhaps beside what was in view)
   }
   return {
     get active() { return showing; },

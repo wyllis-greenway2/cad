@@ -104,6 +104,7 @@ type Change =
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
   /** "Keep it" on a row with a "?": the marks of what was answered (`compiler/keptchoice.ts`), and the flags of a guess by likeness taken off, each only while the curve or the anchor is still the one answered about */
   | { type: "keepChoice"; marks: Record<string, string>; curves?: { id: string; name: number; was: string }[]; anchors?: { id: string; ref: Ref; was: string }[]; picks?: { id: string; guess: string }[]; /** by step: its record of how its figures stand on the body, written anew (`compiler/footing.ts`) */ footing?: Record<string, string> }
+  | { type: "sketchScan"; /** a part of the sketch that keeps it */ ref: Ref; /** the scan, whole */ scan: string } // (`dec_scan_sketch_reopen`)
   | { type: "sketchEyes"; set: Record<string, boolean | null> } // (null: the person's eye is forgotten, the usual rule again)
   /** a named parameter is given a formula, or made (`dec_named_parameters`); the numbers tied to it are made again */
   | { type: "setParameter"; name: string; expr: string; as?: "in" | "length" }
@@ -652,6 +653,10 @@ function applyCore(asked: Scene, c: Command): Result<Scene> {
       return ok(Object.keys(now).length ? { ...rest, bodyGloss: now } : rest);
     }
     case "keepChoice": return ok(keepChoice(s, c));
+    case "sketchScan": {
+      const part = s.parts[c.ref], sketch = part && "sketch" in part ? part.sketch : undefined;
+      return ok(sketch ? { ...s, sketchScans: { ...s.sketchScans, [sketch]: c.scan } } : s);
+    }
     case "sketchEyes": {
       const eyes = { ...(s.sketchEyes ?? {}) };
       for (const [k, on] of Object.entries(c.set)) if (on === null) delete eyes[k]; else eyes[k] = on;

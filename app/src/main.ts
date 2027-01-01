@@ -645,6 +645,7 @@ function menuPick(id: string): void {
   else if (id === "export") void exportDialogFlow();
   else if (id === "scan:part") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else scan2d.open(); } // (`dec_scan_part`)
   else if (id === "scan:three") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scan3d.open(); } } // (`dec_scan3d`)
+  else if (id.startsWith("scanagain:sketch:")) { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { const sketch = id.slice(17), text = scene(state.session).sketchScans?.[sketch]; if (text) { dispatch({ type: "escape" }); void scan2d.again(text, sketch); } } } // (`dec_scan_sketch_reopen`)
   else if (id.startsWith("scanagain:")) { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { const scan = state.session.history.scene.steps.find((s) => s.id === id.slice(10))?.params.scan; void (typeof scan === "string" && scanMethod(scan) === "views" ? scanViews : scan3d).edit(id.slice(10)); } } // (the pencil of a scan's row in the History, `dec_scan_reopen`; the History stays under the scan's panel and is there again after it)
   else if (id === "scan:views") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanViews.open(); } } // (`dec_scan_views`)
   else if (id === "scan:fresh") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanVideo.open(); } } // (`dec_scan_fresh_link`)
@@ -1031,7 +1032,7 @@ function scanIconNow(): { step: string; at: Vec3; pointed: boolean } | null {
   if (picked.length) { scanPointed = null; const got = scanChipOf(sc, picked); return got && { ...got, pointed: false }; }
   const over = state.session.hover, got = over === undefined ? null : scanChipOf(sc, [over]);
   if (got) scanPointed = { ...got, until: performance.now() + SCAN_ICON_STAYS };
-  else if (over !== undefined || (scanPointed && (performance.now() > scanPointed.until || !sc.steps.some((s) => s.id === scanPointed!.step)))) scanPointed = null;
+  else if (over !== undefined || (scanPointed && (performance.now() > scanPointed.until || !(scanPointed.step.startsWith("sketch:") || sc.steps.some((s) => s.id === scanPointed!.step))))) scanPointed = null;
   clearTimeout(scanTimer);
   if (scanPointed && !got) scanTimer = window.setTimeout(() => { dirty = true; }, Math.max(0, scanPointed.until - performance.now()) + 20);
   return scanPointed && { ...scanPointed, pointed: true };

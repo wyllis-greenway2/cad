@@ -105,15 +105,22 @@ export function withHoles2d(outer: [number, number][], holes: [number, number][]
     const o = (p: [number, number], q: [number, number], r: [number, number]) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
     return o(a, b, c) * o(a, b, d) < -1e-12 && o(c, d, a) * o(c, d, b) < -1e-12;
   };
-  for (const h0 of [...holes].sort((a, b) => Math.max(...b.map((p) => p[0])) - Math.max(...a.map((p) => p[0])))) {
-    const hole = orient(h0) < 0 ? [...h0].reverse() : [...h0]; // clockwise
+  const queue = [...holes].sort((a, b) => Math.max(...b.map((p) => p[0])) - Math.max(...a.map((p) => p[0]))).map((h) => (orient(h) < 0 ? [...h].reverse() : [...h])); // clockwise
+  const turn = (p: [number, number], q: [number, number], r: [number, number]) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  // the way from ring[j] to `to` leaves into the ring's own side (a corner an earlier bridge used is there twice, and only one copy faces `to`)
+  const faces = (j: number, to: [number, number]) => {
+    const a = ring[(j + ring.length - 1) % ring.length]!, b = ring[j]!, c = ring[(j + 1) % ring.length]!;
+    return turn(a, b, c) > 0 ? turn(a, b, to) > 0 && turn(b, c, to) > 0 : turn(a, b, to) > 0 || turn(b, c, to) > 0;
+  };
+  for (let n = 0; n < queue.length; n++) {
+    const hole = queue[n]!, waiting = queue.slice(n + 1); // (a bridge must not cross a hole still to be joined either)
     let best: { i: number; j: number; d: number } | null = null;
     for (let i = 0; i < hole.length; i++) for (let j = 0; j < ring.length; j++) {
       const d = Math.hypot(hole[i]![0] - ring[j]![0], hole[i]![1] - ring[j]![1]);
-      if (best && d >= best.d) continue;
+      if ((best && d >= best.d) || !faces(j, hole[i]!)) continue;
       const edges: [[number, number], [number, number]][] = [];
       for (let k = 0; k < ring.length; k++) edges.push([ring[k]!, ring[(k + 1) % ring.length]!]);
-      for (let k = 0; k < hole.length; k++) edges.push([hole[k]!, hole[(k + 1) % hole.length]!]);
+      for (const h of [hole, ...waiting]) for (let k = 0; k < h.length; k++) edges.push([h[k]!, h[(k + 1) % h.length]!]);
       if (edges.some(([a, b]) => crosses(hole[i]!, ring[j]!, a, b))) continue;
       best = { i, j, d };
     }
