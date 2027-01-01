@@ -18410,3 +18410,8 @@ The comparison of the processing changes on the person's own scan, pasted.
 > 6 later object finding      roughness 4.0  size 116 x 91 x 98  from base 0.0 / 0.0 mm
 > 7 later page reading        roughness 7.1  size 120 x 95 x 102  from base 4.9 / 33.4 mm
 > 8 all of the later ones     roughness 7.5  size 94 x 93 x 101  from base 4.5 / 22.3 mm
+
+## in_4226 — 2027-01-01 — directive
+With a close screenshot of the sphinx model's base, where a corner has a lip.
+
+> Okay better, it still does some weird things with the rounding together rules, cant it be smart enough to plan the joints together better? see this hammer head shape because the side rounds sooner and differently and doesn't meet with the front rounds

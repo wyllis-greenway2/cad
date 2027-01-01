@@ -13964,3 +13964,9 @@ on a rendered scan (it works; no variant stood out there). Waiting on its result
 
 **The harmful scan changes found (`in_4225`).** Page reading most, then outline fitting and carving strictness. Main path: later carving and object
 finding back; fallback: earlier outline fitting and strictness. Not run. Waiting on variant 9 (the lens guess) from the person.
+
+## Handoff 3727 — 2027-01-01
+
+`in_4226`: lip at a corner of the sphinx's base. From reading `fitted.ts`: the front sheet and the flank sheets each round where their own
+reading turns, and the flank cut is lifted where the front owns the ground, so they need not meet. Proposed: one corner for each height from the
+two outlines, each picture's sheet easing into it near its edges; to be tried offline first. Asked the human.
