@@ -4006,6 +4006,7 @@ export const JA: Record<string, string> = {
   "this cut is kept through the part of the body it was made through; further along it ends inside another part of the body, which it cuts only to its own depth (make the cut deeper, or make a second cut, to go through that part too)": "このカットは作成時に貫通した部分は維持されますが、その先ではボディの別の部分の中で終わり、そこは自身の深さまでしか切れません (その部分も貫通するには、カットを深くするか、2 つ目のカットをしてください)",
   "this cut is kept through the body, but the longer cut could not be made here, so it is made at its own depth: check that it still goes through": "このカットはボディを貫通したまま維持しようとしましたが、延長したカットを作れなかったため、自身の深さで作成されます: まだ貫通しているか確認してください",
   "the wall could not be made at this thickness: the body is thinner than twice the wall somewhere, or the kernel cannot offset its shape": "この厚さでは壁を作れませんでした: ボディのどこかが壁の 2 倍より薄いか、カーネルが形状をオフセットできません",
+  "an added part could not take this wall and was left solid": "追加した部分にはこの壁を作れないため、中実のままにしました",
   "no edge": "エッジがありません",
   "the chamfer was made together with the edge that meets it at a corner: the kernel cannot blend that corner with this edge alone": "面取りは角で接するエッジと一緒に作成されました: カーネルはこのエッジ単独ではその角をなじませられません",
   "the chamfer was made together with {0} edges that meet it at a corner: the kernel cannot blend that corner with this edge alone": "面取りは角で接する {0} 本のエッジと一緒に作成されました: カーネルはこのエッジ単独ではその角をなじませられません",

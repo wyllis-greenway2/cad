@@ -4032,6 +4032,11 @@ const OPS = {
     let open;
     const named = (list) => list.map((r) => { if (!r.name) return r; const names = ctx.peek(op.target, "solid").faceNames; const found = refOfName(names, r.name); if (found) return found; if (!names) return r; throw new Error(`face not found (${r.name} is not a face of the body any more)`); }); // (a face left open or kept that has a lasting name is found by it, and a name the body has lost is an error, not the nearest face, `in_3071`, item 7)
     const facesFor = (list) => [...named(list.filter((r) => !r.curved)).map((r) => findFace(t, r, ctx.note)), ...list.filter((r) => r.curved).flatMap((r) => curvedFacesOf(t, r, ctx.peek(op.target, "solid").faceNames, ctx.note))];
+    // where the wall cannot be made on the body as it is, parts added to it that are too thin for the wall are left solid (`thinPartsSolid`)
+    const orThinSolid = (make) => {
+      try { return { kind: "solid", shape: make() }; }
+      catch (e) { const done = th > 0 ? thinPartsSolid(t, op, ctx, th) : null; if (done) return { kind: "solid", shape: done, note: THIN_LEFT_SOLID }; throw e; }
+    };
     if (op.keep) { const keepH = new Set(facesFor(op.keep).map((f) => f.hashCode)); open = facesOf(t).filter((f) => !keepH.has(f.hashCode)); }
     else if (op.closed) open = [];
     else open = [...new Map(facesFor(op.refs ?? []).map((f) => [f.hashCode, f])).values()];
@@ -4046,10 +4051,44 @@ const OPS = {
       return { kind: "solid", shape: wall };
     }
     // the corners stay sharp whichever way the wall goes: the join is made by meeting the offset faces, not by rounding them
-    if (!op.closed) return { kind: "solid", shape: thickSolidChecked(t, open, th) };
-    return { kind: "solid", shape: closedWall(t, th) };
+    return orThinSolid(() => (op.closed ? closedWall(t, th) : thickSolidChecked(t, open, th)));
   },
 };
+
+const THIN_LEFT_SOLID = "an added part could not take this wall and was left solid";
+/**
+ * A wall that cannot be made because a part added to the body (a mug's handle) is thinner than twice the wall (`dec_hollow_thin_parts_solid`): the body as it was before that part is hollowed, and only its
+ * cavity is taken out of the body as it is now, so the added part and the rounds where it joins stay as they were. `op.bases` are the bodies before each addition, nearest first, so that as little as
+ * possible is left solid. Null when none of them gives a wall.
+ */
+function thinPartsSolid(t, op, ctx, th) {
+  const whole = measureVolume(t);
+  for (const id of op.bases ?? []) {
+    try {
+      const base = ctx.get(id, "solid").shape;
+      // (only what was added: a base that stands out of the body as it is now was cut since, and its wall would not be made round the cut)
+      const out = measureVolume(base.clone().cut(t.clone()));
+      if (!(Math.abs(out) <= 1e-3 * whole)) continue;
+      let wall;
+      if (op.closed) wall = closedWall(base, th);
+      else {
+        const names = ctx.peek(id, "solid").faceNames;
+        const open = (op.refs ?? []).flatMap((r) => {
+          if (r.curved) return curvedFacesOf(base, r, names, ctx.note);
+          const found = r.name ? refOfName(names, r.name) : r;
+          if (!found) throw new Error("the open face is on the added part"); // i18n:ok caught here, never shown
+          return [findFace(base, found, ctx.note)];
+        });
+        wall = thickSolidChecked(base, [...new Map(open.map((f) => [f.hashCode, f])).values()], th);
+      }
+      const cavity = base.clone().cut(wall);
+      const made = t.clone().cut(cavity);
+      const left = measureVolume(made);
+      if (isValidSolid(made) && left > 1e-9 && left < whole * (1 - 1e-6)) return made;
+    } catch { /* the body from before the addition before */ }
+  }
+  return null;
+}
 
 /** The wall of a body with no face open: the offset solid alone is the kernel's shell with nothing removed, so the wall is what lies between that and the body (an outward offset of some bodies comes back turned inside out, a negative volume: turned right again before it is used). */
 /** Whether `o` (turned right way round) is a valid solid that stands wholly outside `t`'s box on every side: what an outward offset must be. */

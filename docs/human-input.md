@@ -18566,3 +18566,13 @@ Answering the AI's outline of cleaner surfaces against real surface detail.
 To the proposal to group the catalogue by purpose and type with style as a filter, and to cut parts out of whole compositions.
 
 > Okay so what is our new recipe for extracting stuff? Are we going to try to extract more components, and perfect things better, and get more repeating patterns? Okay go ahead and regroup the catalog
+
+## in_4255 — 2027-01-02 — directive
+Why a scanned mug with a swept handle cannot be hollowed, and what to do about it.
+
+> Why doe this hollow fail? because the handle part hallows past itself? Should we make it so that when a portion hollows past itself then it just stays solid? or what else could we do?
+
+## in_4256 — 2027-01-02 — approval
+Answering the AI's offer to leave thin added parts solid automatically.
+
+> Keep thin parts solid

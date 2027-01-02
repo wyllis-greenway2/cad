@@ -4014,6 +4014,7 @@ export const EN: readonly string[] = [
   "this cut is kept through the part of the body it was made through; further along it ends inside another part of the body, which it cuts only to its own depth (make the cut deeper, or make a second cut, to go through that part too)",
   "this cut is kept through the body, but the longer cut could not be made here, so it is made at its own depth: check that it still goes through",
   "the wall could not be made at this thickness: the body is thinner than twice the wall somewhere, or the kernel cannot offset its shape",
+  "an added part could not take this wall and was left solid",
   "no edge",
   "the chamfer was made together with the edge that meets it at a corner: the kernel cannot blend that corner with this edge alone",
   "the chamfer was made together with {0} edges that meet it at a corner: the kernel cannot blend that corner with this edge alone",

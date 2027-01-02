@@ -4006,6 +4006,7 @@ export const TH: Record<string, string> = {
   "this cut is kept through the part of the body it was made through; further along it ends inside another part of the body, which it cuts only to its own depth (make the cut deeper, or make a second cut, to go through that part too)": "การตัดนี้คงไว้ผ่านส่วนของชิ้นงานที่เคยตัด ไกลออกไปจบในส่วนอื่นของชิ้นงาน ซึ่งตัดเท่าความลึกของมันเท่านั้น (ตัดให้ลึกขึ้น หรือตัดครั้งที่สอง เพื่อทะลุส่วนนั้นด้วย)",
   "this cut is kept through the body, but the longer cut could not be made here, so it is made at its own depth: check that it still goes through": "การตัดนี้คงไว้ให้ทะลุชิ้นงาน แต่สร้างการตัดที่ยาวขึ้นตรงนี้ไม่ได้ จึงตัดตามความลึกของมันเอง: ตรวจว่ายังทะลุอยู่",
   "the wall could not be made at this thickness: the body is thinner than twice the wall somewhere, or the kernel cannot offset its shape": "สร้างผนังที่ความหนานี้ไม่ได้: บางจุดชิ้นงานบางกว่าสองเท่าของผนัง หรือเคอร์เนลออฟเซตรูปทรงไม่ได้",
+  "an added part could not take this wall and was left solid": "ส่วนที่เพิ่มเข้ามาทำผนังนี้ไม่ได้ จึงปล่อยให้ตันไว้",
   "no edge": "ไม่มีขอบ",
   "the chamfer was made together with the edge that meets it at a corner: the kernel cannot blend that corner with this edge alone": "สร้างชามเฟอร์พร้อมขอบที่มาพบกันที่มุม: เคอร์เนลผสมมุมนั้นด้วยขอบนี้อย่างเดียวไม่ได้",
   "the chamfer was made together with {0} edges that meet it at a corner: the kernel cannot blend that corner with this edge alone": "สร้างชามเฟอร์พร้อม {0} ขอบที่มาพบกันที่มุม: เคอร์เนลผสมมุมนั้นด้วยขอบนี้อย่างเดียวไม่ได้",

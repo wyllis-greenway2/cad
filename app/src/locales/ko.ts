@@ -4006,6 +4006,7 @@ export const KO: Record<string, string> = {
   "this cut is kept through the part of the body it was made through; further along it ends inside another part of the body, which it cuts only to its own depth (make the cut deeper, or make a second cut, to go through that part too)": "이 컷은 만들 때 관통한 바디 부분은 유지되지만, 그 너머에서는 바디의 다른 부분 안에서 끝나 자체 깊이만큼만 자릅니다 (그 부분도 관통하려면 컷을 더 깊게 하거나 두 번째 컷을 만드세요)",
   "this cut is kept through the body, but the longer cut could not be made here, so it is made at its own depth: check that it still goes through": "이 컷은 바디를 관통하도록 유지하려 했으나 더 긴 컷을 만들 수 없어 자체 깊이로 만들었습니다: 여전히 관통하는지 확인하세요",
   "the wall could not be made at this thickness: the body is thinner than twice the wall somewhere, or the kernel cannot offset its shape": "이 두께로는 벽을 만들 수 없습니다: 바디의 어딘가가 벽의 두 배보다 얇거나 커널이 형상을 오프셋하지 못합니다",
+  "an added part could not take this wall and was left solid": "추가한 부분에는 이 벽을 만들 수 없어 속을 채운 채로 두었습니다",
   "no edge": "모서리 없음",
   "the chamfer was made together with the edge that meets it at a corner: the kernel cannot blend that corner with this edge alone": "모따기는 꼭짓점에서 만나는 모서리와 함께 만들어졌습니다: 커널이 이 모서리만으로는 그 꼭짓점을 이어 주지 못합니다",
   "the chamfer was made together with {0} edges that meet it at a corner: the kernel cannot blend that corner with this edge alone": "모따기는 꼭짓점에서 만나는 모서리 {0}개와 함께 만들어졌습니다: 커널이 이 모서리만으로는 그 꼭짓점을 이어 주지 못합니다",
