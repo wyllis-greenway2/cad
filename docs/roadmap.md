@@ -523,3 +523,5 @@ Open: where the processing runs.
 - Sketch scan, found by the overnight stress run (2027-01-01), not fixed: gear teeth only a few pixels wide come out as bulging half-circles, with cleanup off too; "Line art from a drawing" of a solid black shape draws its straight bottom edge bowed; a box chosen through a part (not round it) slants the rest of the picture under the sketch.
 
 - Sketch scan cleanup rebuilt (`dec_scan_cleanup_trust`, `in_4189`): the move limit is point by point by edge doubt and trust, so the gasket's 1 mm drift (`in_4186`) is reduced. Open: mirroring and symmetry, marking places where a line left the edge, round numbers; new rules seen only on the gasket and drawn pictures; never run in the browser.
+
+- **Mesh to CAD stress test, first run** (`prototypes/stress/`): 59 good, 22 rough, 2 wrong, 25 stay a mesh of 108. Open faults: a needle hole along the axis on several turned bodies with handles (`compiler/pieces.ts`); handles out of one plane, pieces joined at one end and attachments on flat bodies are not read.

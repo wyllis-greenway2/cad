@@ -18566,3 +18566,10 @@ Answering the AI's outline of cleaner surfaces against real surface detail.
 To the proposal to group the catalogue by purpose and type with style as a filter, and to cut parts out of whole compositions.
 
 > Okay so what is our new recipe for extracting stuff? Are we going to try to extract more components, and perfect things better, and get more repeating patterns? Okay go ahead and regroup the catalog
+
+## in_4255 — 2027-01-02 — directive
+Asked how to stress test Mesh to CAD on all sorts of shapes, and then whether to build the generated-shape test and run it once.
+
+> Okay it worked great! So what can we do to stress test and make this a robust tool? how can we test it on all sorts of different shapes?
+
+> Build and run it

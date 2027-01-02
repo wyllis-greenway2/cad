@@ -14088,3 +14088,7 @@ pictures for the jar's pits (glass) and mend what they show, judged by the score
 `tools/groups.py`); pictures added in a browser before are mapped to the new groups; 59 new strings in 22 languages. The new recipe is in
 `docs/catalog/recipe.md`. Next, if wanted: a pilot of cutting parts and making repeats. Typecheck, docs, i18n and words pass;
 `check_layers` reports only `shared/memory.ts`. Not seen in a page.
+
+## Handoff 3752 — 2027-01-02
+
+`in_4255`: built `prototypes/stress/` and ran it once (108 shapes): 59 good, 22 rough, 2 wrong, 25 stay a mesh; table in its README, faults pinned in the roadmap. No app code changed. The human confirmed the mug conversion works in the app. Next (asked): fix the needle hole, then pieces joined at one end.
