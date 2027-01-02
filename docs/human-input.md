@@ -18704,3 +18704,8 @@ Answering whether to build outlines from depth edges first, then the scan of the
 With a zip of 57 pictures of carvings ("Italin Renaissance.zip").
 
 > Can you help me with the scan to impression tool? can you please run these files through it and see what we can do to make the impressions come out looking more exactly like the images with really nice quality?
+
+## in_4279 — 2027-01-02 — rejection
+After seeing the before and after comparisons of `in_4278`.
+
+> It just looks like a lot of fine detail gets washed out, how can we make that better? Even the mesh detail doesn't seem to bring it back

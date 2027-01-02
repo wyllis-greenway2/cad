@@ -14205,3 +14205,10 @@ part of the scan. Next: the person runs it on real scans; then the scan of the u
 1600), starts **Mesh detail** at 50% and holds **Fine detail** back on flat ground. Compared offline (the app's compiler and model in Node) on the
 person's carvings; typecheck and record checks only, not run in the browser. Sliders now answer more slowly (about 5 s against 1.6 s on noise input).
 On branch `claude/bold-ptolemy-x0vbqh`, not on the main line. Next: the person tries it in the app and says whether it goes to the main line.
+
+## Handoff 3774 — 2027-01-02
+
+**Washed-out fine detail (`in_4279`).** Tried offline on three crops, nothing in the app changed. Mesh detail cannot help: the detail is not in the
+heights. A: depth read in about 448-point pieces of the photo, enlarged: cleaner faces, petals, hair, some flutes; 60-70 s a panel here against
+about 9. B: A plus the photo's fine light and shade on what stands over the ground: flutes and leaf cuts come back, but surfaces go pitted and grain
+shows. Asked which to build (the AI suggested A, with B as a slider starting at 0).
