@@ -14091,4 +14091,13 @@ pictures for the jar's pits (glass) and mend what they show, judged by the score
 
 ## Handoff 3752 — 2027-01-02
 
+`dec_hollow_thin_parts_solid` (`in_4255`, `in_4256`) built: `bases` in `graph.ts`, `thinPartsSolid` in `interpreter.mjs`, the note in 21 languages. Replayed the owner's mug in node (a script, no tests, no page): 2, 3.3 and 5.5 mm now make 65336, 100968 and 157705 mm3, one body; 1 mm as before. **Slow:** the whole compile of that hollow is about 17 s in node (sweep 4 s, hollow 5 s, the inside twin of the handle rounding 4.5 s, the rounding 4 s). No test written; a hollow test that expects the wall to fail on a body with an added part may now be out of date. **Not seen in a page.**
+
+## Handoff 3753 — 2027-01-02
+
+`in_4257`: pilot run in cad-catalog (`tools/parts.py`, `tools/repeat.py`, `pilot/parts/`, `pilot/repeats/`): 26 parts from five compositions, seven
+repeating bands. Nothing added to the app; waiting on the owner's look. No app code changed.
+
+## Handoff 3754 — 2027-01-02
+
 `in_4255`: built `prototypes/stress/` and ran it once (108 shapes): 59 good, 22 rough, 2 wrong, 25 stay a mesh; table in its README, faults pinned in the roadmap. No app code changed. The human confirmed the mug conversion works in the app. Next (asked): fix the needle hole, then pieces joined at one end.

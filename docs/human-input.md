@@ -18568,6 +18568,21 @@ To the proposal to group the catalogue by purpose and type with style as a filte
 > Okay so what is our new recipe for extracting stuff? Are we going to try to extract more components, and perfect things better, and get more repeating patterns? Okay go ahead and regroup the catalog
 
 ## in_4255 — 2027-01-02 — directive
+Why a scanned mug with a swept handle cannot be hollowed, and what to do about it.
+
+> Why doe this hollow fail? because the handle part hallows past itself? Should we make it so that when a portion hollows past itself then it just stays solid? or what else could we do?
+
+## in_4256 — 2027-01-02 — approval
+Answering the AI's offer to leave thin added parts solid automatically.
+
+> Keep thin parts solid
+
+## in_4257 — 2027-01-02 — approval
+To the offer to run a pilot of cutting parts out of compositions and making repeats on about ten pictures.
+
+> Run the pilot
+
+## in_4258 — 2027-01-02 — directive
 Asked how to stress test Mesh to CAD on all sorts of shapes, and then whether to build the generated-shape test and run it once.
 
 > Okay it worked great! So what can we do to stress test and make this a robust tool? how can we test it on all sorts of different shapes?

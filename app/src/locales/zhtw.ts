@@ -4006,6 +4006,7 @@ export const ZHTW: Record<string, string> = {
   "this cut is kept through the part of the body it was made through; further along it ends inside another part of the body, which it cuts only to its own depth (make the cut deeper, or make a second cut, to go through that part too)": "此切除保持貫穿建立時所切的本體部分；更遠處它終止於本體另一部分內部，只切到自身深度（加深切除或再做一次切除，才能貫穿該部分）",
   "this cut is kept through the body, but the longer cut could not be made here, so it is made at its own depth: check that it still goes through": "此切除應保持貫穿本體，但這裡無法產生加長切除，因此按自身深度製作：請檢查是否仍然貫穿",
   "the wall could not be made at this thickness: the body is thinner than twice the wall somewhere, or the kernel cannot offset its shape": "無法以此厚度產生壁：本體某處薄於兩倍壁厚，或核心無法偏移其形狀",
+  "an added part could not take this wall and was left solid": "加上的部分無法做出此壁厚，已保留為實心",
   "no edge": "沒有邊",
   "the chamfer was made together with the edge that meets it at a corner: the kernel cannot blend that corner with this edge alone": "倒角與在角點處相接的邊一起製作：核心無法僅以此邊混合該角",
   "the chamfer was made together with {0} edges that meet it at a corner: the kernel cannot blend that corner with this edge alone": "倒角與在角點處相接的 {0} 條邊一起製作：核心無法僅以此邊混合該角",
