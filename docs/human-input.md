@@ -18709,3 +18709,8 @@ With a zip of 57 pictures of carvings ("Italin Renaissance.zip").
 After seeing the before and after comparisons of `in_4278`.
 
 > It just looks like a lot of fine detail gets washed out, how can we make that better? Even the mesh detail doesn't seem to bring it back
+
+## in_4280 — 2027-01-02 — rejection
+After seeing the two fine-detail experiments of `in_4279`.
+
+> Okay but the detail kind of always just makes it look rough and messy, it doesn't preserve and transfer actual fine features, like look at the fine lines on the flowers and the vase body

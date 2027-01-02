@@ -14212,3 +14212,10 @@ On branch `claude/bold-ptolemy-x0vbqh`, not on the main line. Next: the person t
 heights. A: depth read in about 448-point pieces of the photo, enlarged: cleaner faces, petals, hair, some flutes; 60-70 s a panel here against
 about 9. B: A plus the photo's fine light and shade on what stands over the ground: flutes and leaf cuts come back, but surfaces go pitted and grain
 shows. Asked which to build (the AI suggested A, with B as a slider starting at 0).
+
+## Handoff 3775 — 2027-01-02
+
+**Fine lines (`in_4280`).** Tried offline, nothing in the app changed. Finding the photo's long dark lines on a copy enlarged twice (a long narrow
+filter turned 12 ways, plain edges left out) and cutting only those as round grooves, on the base of A, brings back the flutes of the bowl and
+vase, ladder marks and leaf cuts, without pitting. Still wrong: wood grain cut into the ground where it is strong (a depth gate did not stop it),
+some cuts broken or wobbly. Asked whether to build it, as editable strokes in place of the present **Carved lines**.
