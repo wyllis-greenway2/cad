@@ -10,6 +10,9 @@ const FRONTAL = 0.87, FLANK = 0.5, USUAL_DEPTH = 20;
 // the facing (cosine) from which a sheet starts to own a place and from which it owns it wholly; how near the sheet a place must be for that, as
 // a share of the width; and the least a flank leaves of the half width
 const FROM = 0.5, WHOLLY = 0.8, REACH = 0.15, LEAST = 0.6;
+// how far the front face falls away towards its edges, as a share of the half width there, up to which its corners are left square and from
+// which they are rounded as usual; and how far out that is looked at
+const SQUARE = 0.05, ROUNDED = 0.15, OUT = 0.75;
 // of the picture's height: the rows about that steady a row's nearest place, the smoothing of the rows' placing, and how far behind most of its
 // row a sheet may run (at its outline a reading runs away backwards in shreds)
 const STEADY = 0.02, SOFT = 0.0175, RUNAWAY = 0.06;
@@ -97,6 +100,8 @@ export interface Sheets {
    *  much the place is owned (0 to 1) */
   at(x: number, y: number, z: number, cuts: Float64Array): number;
   count: number;
+  /** how flat the front face is out to its edges at a height (`v`: 0 the head, 1 the foot): 1 flat, so the corners there are square */
+  flat(v: number): number;
 }
 
 /** The sheets of a job, or null when the front or the side has none (a line drawing, no reading, "Depth" at 0): then the block is carved. */
@@ -136,8 +141,18 @@ export function sheetsOf(job: Job, width: number, depth: number): Sheets | null 
   const middles = Float64Array.from({ length: front.h }, (_, y) => across((y + 0.5) / front.h)?.[0] ?? NaN);
   for (let y = 1; y < front.h; y++) if (Number.isNaN(middles[y]!)) middles[y] = middles[y - 1]!;
   for (let y = front.h - 2; y >= 0; y--) if (Number.isNaN(middles[y]!)) middles[y] = middles[y + 1]!;
+  // (a box's face stands as far forward near its edges as in its middle; a round thing's runs back)
+  const face = placed[0]!;
+  const flats = blurred(Float64Array.from({ length: front.h }, (_, y) => {
+    const v = (y + 0.5) / front.h, a = across(v);
+    if (!a || !length(v)) return 0;
+    const at = (out: number): number => face.far[Math.round(v * (face.h - 1)) * face.w + Math.round(Math.min(1, Math.max(0, face.u(a[0] + out * a[1], 0))) * (face.w - 1))]!;
+    const fall = (Math.max(at(-OUT), at(OUT)) - at(0)) / Math.max(1e-6, a[1]);
+    return Math.min(1, Math.max(0, (ROUNDED - fall) / (ROUNDED - SQUARE)));
+  }), Math.max(1, 0.015 * front.h));
   return {
     reach, count: placed.length,
+    flat: (v) => flats[Math.min(front.h - 1, Math.max(0, Math.floor(v * front.h)))]!,
     at(x, y, z, cuts) {
       const v = Math.min(1, Math.max(0, (height - z) / height)), m = middles[Math.min(front.h - 1, Math.floor(v * front.h))] || 0;
       let owned = 0;

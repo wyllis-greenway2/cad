@@ -3,7 +3,7 @@ id: dec_scan_views
 kind: decision
 status: accepted
 origin: human
-human_input: in_4035, in_4195, in_4212, in_4216
+human_input: in_4035, in_4195, in_4212, in_4216, in_4247
 date: 2026-12-30
 ---
 # Views to 3D model: its own path from straight-on pictures to a solid
@@ -93,3 +93,10 @@ shifted, the error fell only from 1.27 to 1.04 % (better 36, worse 14). On the h
 On a background that is not plain, a small low piece under an upright view's object (no taller than 10 % of it, under a quarter as wide as what
 stands on it) is removed when the other view stays wide at those heights (`withoutStub`, `compiler/setup.ts`). Plain backgrounds are left
 alone, and so are pieces elsewhere than underneath.
+
+## The app picks the rounding height by height (`in_4247`)
+
+With fitted sheets (front and side, no top) and no rounding set by the person, each height is rounded by how far its front face falls away
+towards its edges (`flat`, `compiler/fitted.ts`): flat to the edges leaves square corners, a face that runs back is rounded as before. The
+rounding otherwise pulled the flanks in behind a full-width face, a lip at the corner. Measured offline on 50 known shapes, two pictures (mean
+error, mm on 200 tall): 9.68 to 9.22, 7 better, 4 worse. The Rounding slider, once moved, sets one value everywhere as before.

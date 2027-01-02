@@ -14050,6 +14050,11 @@ and words pass; `check_layers` reports only `shared/memory.ts`. Not seen in a pa
 
 ## Handoff 3745 — 2027-01-01
 
-`in_4247`: pictures with a rectangular outline are made true rectangles (16, cad-catalog `square.boxed`); the St. Denis scroll ships mirrored as a
+`in_4247`: built the automatic rounding (`fitted.ts` `flat`, `solid.ts`). Typecheck and file checks; the numbers and the sphinx picture are from
+the same code run offline, not from the app in a browser.
+
+## Handoff 3746 — 2027-01-01
+
+`in_4248`: pictures with a rectangular outline are made true rectangles (16, cad-catalog `square.boxed`); the St. Denis scroll ships mirrored as a
 repeat (`mirror` in `sweep.tsv`); picture addresses carry a hash of the file, as a browser showed a saved thumbnail. Typecheck and docs pass.
 Not seen in a page.

@@ -187,7 +187,9 @@ export function solidOf(asked: Job): Made {
   const seenFront = frontY && reading(front), seenBack = backY && reading(back!), seenSide = nearFlank && reading(side), seenOther = farFlank && reading(other!);
   const carved = !!(sheets || frontY || nearFlank);
   // how square the cross-section is: the power of its superellipse (where the depth readings shape the surface, the dial does less)
-  const power = round > 0 ? Math.min(24, 2 / (carved ? 0.75 * round : round)) : 0;
+  const powerOf = (r: number): number => (r > 0 ? Math.min(24, 2 / (carved ? 0.75 * r : r)) : 0);
+  // (with fitted sheets, and no rounding asked for, each height takes its own: square where the front face is flat to its edges)
+  const ownRound = job.round === null && sheets ? sheets : null;
 
   const limit = 3 * cell;
   /** what the top and bottom pictures' outlines leave */
@@ -204,6 +206,7 @@ export function solidOf(asked: Job): Made {
     const rowF = fr[Math.min(front.h - 1, Math.max(0, Math.floor(vf)))]!, rowS = sr[Math.min(side.h - 1, Math.max(0, Math.floor(vs)))]!;
     const sd = Array.from({ length: ny }, (_, j) => inSide(sideU(Y(j)) - 0.5, vs - 0.5) * ss);
     const sw = Array.from({ length: ny }, (_, j) => within(rowS, sideU(Y(j))));
+    const here = ownRound ? Math.max(OUTLINES_ROUND, round * (1 - ownRound.flat((height - z) / height))) : round, power = powerOf(here);
     const across = rowF.length ? [rowF[0]![0] - rowF[0]![1], rowF.at(-1)![0] + rowF.at(-1)![1]] : [0, front.w];
     const middle = ((across[0]! + across[1]!) / 2) * sf - width / 2, floor = NARROWEST * ((across[1]! - across[0]!) / 2) * sf;
     // where the side outline begins and ends at this height, front to back
@@ -214,7 +217,7 @@ export function solidOf(asked: Job): Made {
       const x = X(i), uf = (x + width / 2) / sf, fd = inFront(uf - 0.5, vf - 0.5) * sf, [a, rx] = within(rowF, uf);
       for (let j = 0; j < ny; j++) {
         // (where two of the things that bound the solid meet, the ridge is blended, over a reach that goes with the thickness there)
-        const k_ = BLEND * round * Math.min(rx * sf, sw[j]![1] * ss);
+        const k_ = BLEND * here * Math.min(rx * sf, sw[j]![1] * ss);
         const sm = (p: number, q: number): number => { const h = k_ > 0 ? Math.max(k_ - Math.abs(p - q), 0) / k_ : 0; return Math.min(p, q) - h * h * k_ * 0.25; };
         const y = Y(j);
         let f = sm(fd, sd[j]!), owned = 0, bare = f;

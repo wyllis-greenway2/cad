@@ -3,7 +3,7 @@ id: dec_picture_catalogue
 kind: decision
 status: accepted
 origin: human
-human_input: in_4213, in_4218, in_4236, in_4244, in_4247
+human_input: in_4213, in_4218, in_4236, in_4244, in_4248
 date: 2027-01-01
 depends_on:
   - dec_scan3d: the catalogue hands its pictures to that tool
@@ -28,7 +28,7 @@ A slant is straightened, even one drawn so in the book, unless it is obviously m
 
 The AI's choices, **not asked**: a marked part can also be downloaded or added as a picture of its own; which 23 pictures are Inspiration; a near-front photograph is brought round to face front by its four corners (one so far).
 
-## True rectangles and repeats (`in_4247`)
+## True rectangles and repeats (`in_4248`)
 
 Textures are to be exact: a tapered rectangular piece is stretched to a true rectangle, and a design that mirrors into a repeat ships as the repeat.
 
