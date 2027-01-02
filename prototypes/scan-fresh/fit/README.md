@@ -330,3 +330,7 @@ real scan and is how a change is judged. The jar's pits are false (smooth glass)
 the handle). The jar's outlines cut off its metal lid, mostly where wooden floor is behind it; that, not the glass, is the first thing to mend.
 Suspect, not confirmed: `locate.py` only counts what differs on the sheet, and a tall part's top falls outside it. `stages.py WORKDIR` shows each
 step's outline to settle it.
+
+**The jar's lid (from `stages.py`).** `locate.py` found only the jar's lower two thirds (the lid stands out past the sheet), and `depthcut.py`
+looked only inside a box made from that, cutting its outlines off flat. `classic/depthcut.py` now raises the box (40 mm at a time, up to 120)
+for a view whose outline runs into it; views that end inside are as before. Not run yet.

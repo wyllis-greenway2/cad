@@ -92,6 +92,8 @@ os.makedirs(board, exist_ok=True)
 rows, sheet = [], []
 for folder in sorted(glob.glob(os.path.join(captures, "2*"))):
     scan = os.path.basename(folder)
+    if os.environ.get("ONLY", "") not in scan:  # ONLY=19-44-36 makes just that one
+        continue
     videos = [glob.glob(os.path.join(folder, name + ".*")) for name in ("bare", "object")]
     if not all(videos):
         continue

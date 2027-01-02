@@ -14141,3 +14141,9 @@ drops the lid; judge with `scorecard.py NAME now`.
 `in_4266`: cad-catalog records fixed (authors and years from the libraries, `plates.csv`, export refuses an incomplete source) and a search log
 started (`searched.csv`). `app/public/catalogue/index.json` now carries author, plate, page and rights; the shown source line names them.
 Next: hosting outside the repository before the batch grows toward 2000; the second pilot set is not in the app. No app code changed; no tests run.
+
+## Handoff 3763 — 2027-01-02
+
+**Lid fix (`classic/depthcut.py`), not run.** Next: the person runs `ONLY=19-44-36 scorecard.py lid now` and `stages.py` on the jar, then
+`scorecard.py lid now` for all. If the log says boxes were raised on mugs too, compare them closely. `locate.py` itself still misses what is off
+the sheet.
