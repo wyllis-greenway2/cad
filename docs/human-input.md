@@ -18729,3 +18729,9 @@ After seeing the surface-direction model's results (`in_4281`).
 Answering what the licence rules are, after the report on Marigold and StableNormal (`in_4282`).
 
 > Okay our only license rules is that we dont want to have any issues using it commercially
+
+## in_4284 — 2027-01-02 — approval
+To "Should I carry on with Marigold, starting with whole panels?", after the recommendation to use it and keep building, with a lawyer's clearance
+before release (`in_4283`).
+
+> Carry on with Marigold

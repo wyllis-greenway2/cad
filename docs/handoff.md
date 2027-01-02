@@ -14238,3 +14238,12 @@ binds is not settled, and two training sets' terms were not seen. StableNormal i
 **The licence test (`in_4283`): no trouble using it commercially.** MoGe-2's weights and DSINE are non-commercial: ruled out. StableNormal is
 labelled Apache-2.0 but names neither its base model nor its training data on the pages read, so the label does not clear it. No model found is
 free of all doubt; Depth Anything V2, already in the app, has its own unchecked training data. Told the human; asked which way to go. Nothing adopted.
+
+## Handoff 3779 — 2027-01-02
+
+**Whole panels with Marigold (`in_4284`).** Offline, nothing in the app. Three panels read in 512 px pieces (each read at 768, overlaps feathered):
+15 or 16 pieces, 14 to 16 min a panel on 4 cores, no joins seen. Heights: least squares on the model's slopes at their own strength, held to the
+depth reading only at wavelengths above about 140 px; scaling the depth by the two readings' agreement fails on a whole panel (do not). Results far
+closer to the photos, whole panel and close up. Faults: plain flat bands and the backdrop swell gently (from the depth reading); the urn came out
+32 mm deep for 20 asked. To build it in: where it runs (a graphics card is wanted), ONNX export or a Python process, a decision entry,
+`docs/licenses.md`. Scripts are in the session's scratchpad only.
