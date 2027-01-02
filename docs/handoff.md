@@ -14187,3 +14187,9 @@ frames with the camera's position, judged by `scorecard.py`.
 The front's cut-out fails: on a wood background the depth cut keeps only the proud carving and drops the low fluted field (at most 45 % of the
 picture kept at any Tolerance), and the model falls apart. With both outlines traced by hand (transparent background) it makes a recognisable
 bracket; the overhanging leaves are ragged and the side rosettes have flat patches. Asked whether to fix the cut-out.
+
+## Handoff 3771 — 2027-01-02
+
+**Depth cross-check (`in_4275`, `in_4276`).** `fit/crosscheck.py` re-carves finished scans with depth's additions, beside the scan's own files.
+Better outlines on the jar views; no better model on a rendered jar. Next: the person runs it on real scans; only then wire it in. Hollows and
+surface pattern not started.

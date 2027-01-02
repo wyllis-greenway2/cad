@@ -28,3 +28,11 @@ Overlap with the true outline (1 is exact), and the edge's mean distance from it
   (phone sideways, sheet mostly out of sight). The real pictures were 360 px cuts from a report picture, which handicaps the new methods; the
   hand tracing is good to a few pixels; one object. The sheet was traced by hand where the scan would use the camera's position.
 - Not tried: the sheet's plane from the camera's position on full-size frames, several frames agreeing, a trained cut-out network.
+
+## The cross-check (`../scan-fresh/fit/combine.py`, `crosscheck.py`)
+The scan's outline is kept and only **added to** where depth clearly finds more at an edge it can see; nothing is cut. First try, untuned:
+
+- Outlines, real jar (12 views, against the scan's own before the lid fix): overlap 0.879 to 0.948, edge 4.9 to 2.1 px, all 12 better.
+- Outlines, rendered views (on the depth step's own rule): 0.847 to 0.859, 12 better, none worse.
+- **Models: not shown yet.** On a rendered jar scanned whole (which had lost little to begin with) the lid's missing pieces came back in
+  some views but the model got no nearer the truth: mean 1.83 to 1.92 mm on shape alone. Not part of the scan until real scans show a gain.
