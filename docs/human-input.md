@@ -18603,3 +18603,35 @@ On seeing the pilot's repeating bands and cut-out parts (screenshots of two flow
 Asked whether to fix the needle hole and then add pieces joined at one end, and rerun the stress test.
 
 > Fix both
+
+## in_4262 — 2027-01-01 — directive
+Overnight research on the video scan: find ways to get accurate models from video beyond outlines (depth, shadows, hollows), say what test apparatus is needed, and optionally try capture without the marker page.
+
+> Happy new year! Can you please help me work on claude/exciting-ptolemy-rdfums ? I have another claude working on the Video to 3D scan tool to make its profile version of identifying a model more robust. So you don't conflict with them you may need to get the work from this branch and then work on a different branch. What I want you to do is to see if you can find any other ways to make the scanner better, it is really bad with depth information for example, it works basically just off profiles. So maybe you could see if you could use some of the depth work we already did from the image to impression scan tool which does depth impressions, and maybe use that to map impression from shadow data into the model as well? It might also help solve hollows etc? And in order to research and try to solve this problem, what testing apparatus do you think you may need? I believe the other claude setup a render system that had a few methods to simulate noise that a real video would have, shadows, blur, lensing distortion, blur, unkown camera postition, really flobby hairy shiny difficult models etc. The idea was if you already have a known real model, then you render it into video, then use the video to re derive the model, then you have the original model to see how well you did. An alternative method of using real video would probably be good idea to pair with at the same time since renders never match problems in the real world perfectly and the real world always has noise we dont think of. The current video to 3D needs a special paper under the model with markers and needs it to rotate etc, I am not sure if you want to dabble with methods that dont need that setup, or replicate that setup, if we dabble with methods that dont need it then we could potentially have more video input sources. I will leave that up to you if you want to dabble. If it seems like we cannot realistically extract high quality models without that setup then we shouldn't dabble.  I need to go to bed and I want to set you up to work on this while I sleep. Is the goal clear? The goal is to find ways to get high quality accurate models out of video feed, learning with the tools we already have, and finding new and novel ways if required or mixing matching and pairing methods we have to arrive at high quality accurate models. What do you need from me to set up before you can start?
+
+## in_4263 — 2027-01-01 — directive
+Gives one real scan from the app (a coffee mug: the two videos, the report, the log and the model); the tests must mostly rely on generated or public content.
+
+> I don't have a lot of scan data, basically only this coffee mug from the app so you probably need to mostly rely on your own generated content or public content to test against.
+
+## in_4264 — 2027-01-01 — approval
+Non-commercial models may be tried in throwaway trials; absolute scale does not matter (the user can type one dimension), only relative size.
+
+> yes you can try non-commercial models in throwaway trials, also I am not worried about scale, we can always ask the user for a single dimension to set, I just care about relative size
+
+## in_4265 — 2027-01-01 — question
+Asks about the status, then whether to change the capture, try other methods, or combine outline cutting with something else; proposes wrapping the surface's picture round the part and running a depth impression on it for surface detail.
+
+> What is the status? How are we doing?
+
+> Okay so do we need to change the video capture system to capture images needed for the depth mapping as well? Or do we just need to try different methods to get better models? maybe not the depth at all? maybe combine our profile cutting method with something else? Also how about surface details? like the mosaic pattern on the outside of the coffee mug? isn't the depth model good for that? those types of things work really well on our image to impression tool, so wouldn't it be possible to capture that texture, wrap it around the part, and then do a depth impression to capture it? What do you think?
+
+## in_4266 — 2027-01-01 — question
+Asks for the summary: whether depth information makes better models in general (holes, a patterned cup) or only surface impressions, and why relief cannot be applied automatically instead of per section by the user.
+
+> So what is the summary? Can depth information be used to make better models in general? say a block with holes in it etc, or the cup with a surface pattern? Or do you think it is strictly only usable for surface impressions? And even then why can't we do it automatically? We instead need users to apply per specific section?
+
+## in_4267 — 2027-01-02 — directive
+Asks to wrap up sooner without losing work, so the owner can test it before more time is invested.
+
+> what can you do to wrap up sooner without losing any work so I can test it myself before we invest too much time into it?

@@ -142,3 +142,17 @@ See `BENCH.md` for the bench, and the "Reproduce" or "Commands" part of each `me
 Data is not in the repo: `/tmp/claude-0/s/895284824290/scratchpad/scan-depth-data/` (`SCAN_DEPTH_DATA`).
 Dependencies used: numpy, OpenCV, open3d, onnxruntime / OpenVINO, pycolmap (BSD), matplotlib. `ceiling` alone
 used research-only weights (CC BY-NC), which cannot ship.
+
+## Round 2 and the wrap trial (2027-01-01 to 01-02): where to read
+
+This file above still describes round 1. Round 2 was stopped before its own write-up; the notes of each track stand in for it.
+
+- `methods/real/NOTES.md`: scan-fresh's own outlines and page finder on bench videos.
+- `methods/cams/NOTES.md`: page cameras refined by feature tracks.
+- `methods/mug/NOTES.md`: the owner's real mug.
+- `methods/wrap/NOTES.md`: unrolled surface, placing the skin, relief routes.
+- `methods/combo/NOTES.md`: the one combined automatic method and its frozen settings. `python3 combo.py CASE [key=value ...]` runs it on a bench case.
+- `methods/combo/review/FROZEN_PARTIAL.md`: the frozen test's saved scores on held-out shapes and looks, and with found outlines. No verdict was written.
+- `bench/NOTES.md`: the held-out shapes, the harder looks and the turntable light added in round 2.
+
+The bench cases and all working data lived outside the repository and are gone with the session; `bench/make_all.py` renders them again.
