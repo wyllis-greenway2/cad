@@ -18016,15 +18016,3 @@ Gives one real scan from the app (a coffee mug: the two videos, the report, the 
 Non-commercial models may be tried in throwaway trials; absolute scale does not matter (the user can type one dimension), only relative size.
 
 > yes you can try non-commercial models in throwaway trials, also I am not worried about scale, we can always ask the user for a single dimension to set, I just care about relative size
-
-## in_4151 — 2027-01-01 — question
-Asks about the status, then whether to change the capture, try other methods, or combine outline cutting with something else; proposes wrapping the surface's picture round the part and running a depth impression on it for surface detail.
-
-> What is the status? How are we doing?
-
-> Okay so do we need to change the video capture system to capture images needed for the depth mapping as well? Or do we just need to try different methods to get better models? maybe not the depth at all? maybe combine our profile cutting method with something else? Also how about surface details? like the mosaic pattern on the outside of the coffee mug? isn't the depth model good for that? those types of things work really well on our image to impression tool, so wouldn't it be possible to capture that texture, wrap it around the part, and then do a depth impression to capture it? What do you think?
-
-## in_4152 — 2027-01-01 — question
-Asks for the summary: whether depth information makes better models in general (holes, a patterned cup) or only surface impressions, and why relief cannot be applied automatically instead of per section by the user.
-
-> So what is the summary? Can depth information be used to make better models in general? say a block with holes in it etc, or the cup with a surface pattern? Or do you think it is strictly only usable for surface impressions? And even then why can't we do it automatically? We instead need users to apply per specific section?
