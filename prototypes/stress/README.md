@@ -142,3 +142,5 @@ total of 108 {'good': 58, 'rough': 34, 'stays-mesh': 16}
 ```
 
 `page-check.mjs` takes STL files through the tool in the app itself (the Mesh to CAD button, Make CAD, Undo).
+
+**Hard and damaged scans (2027-01-02), `run_scans.py DIR`** (every STL of a folder through import, Mesh to CAD, the kernel). On 24 harder YCB scans all import; 5 close (within 1% of size at p95), 5 rough (within 3%), 14 stay a mesh (wrench, wood blocks, two clamps, hammer, knife, Lego, padlock, plate, scissors, skillet, spoon, toy plane, glass-cleaner bottle). Damaged copies of the mug: small holes and inside out come out close; noise of 0.5 mm with lumps of 1 mm is refused by the kernel (said); an open bottom is refused at import; in metres it stays a mesh; with a second object only the larger is made (the window says so). No crash, hang or part in several bodies. The 108 made shapes after the same day's changes: 87, 12, 9 as before.

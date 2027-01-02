@@ -849,4 +849,4 @@ Looked up by a research helper. Vendor sites were blocked in the session, so eve
 
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
-| YCB Object and Model Set, Google-scanner 16k meshes of 12 household objects (https://ycb-benchmarks.s3.amazonaws.com/data/google/025_mug_google_16k.tgz and the like), 2027-01-02 | read (downloaded, scaled to mm; not kept in the repository) | CC BY 4.0, as search results of the AWS Open Data registry give it (licence page not opened) | trying Mesh to CAD on scans the project did not make | `docs/roadmap.md` |
+| YCB Object and Model Set, Google-scanner 16k meshes of 36 household objects and tools (https://ycb-benchmarks.s3.amazonaws.com/data/google/025_mug_google_16k.tgz and the like), 2027-01-02 | read (downloaded, scaled to mm; not kept in the repository) | CC BY 4.0, as search results of the AWS Open Data registry give it (licence page not opened) | trying Mesh to CAD on scans the project did not make | `docs/roadmap.md` |

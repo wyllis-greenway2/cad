@@ -14210,3 +14210,7 @@ the width) behind the front sheet. The person's method (each picture's depth onl
 blended near 45 degrees, band 5 % of the height) restores the bracket's rosettes with no flat patches. Sphinx: sides intact; squarer
 headdress and ledges along the forelegs where the two skins meet; the back is the outline stretched. 50 parts, two pictures: mean 9.10 to 9.16
 mm, median 7.01 to 7.20, 9 better, 17 worse. Not built; asked.
+
+## Handoff 3775 — 2027-01-02
+
+`in_4282`: stress run on 24 harder YCB scans and 6 damaged ones (`prototypes/stress/scans.ts`, `run_scans.py`), and the 108 made shapes again (87/12/9, unchanged). Results in `prototypes/stress/README.md`. No code of the app changed. Next offered: the open bottom at import, and the plate.

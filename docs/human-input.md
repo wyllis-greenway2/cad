@@ -18719,3 +18719,8 @@ A different way to build the solid.
 To the question whether to try that method on the bracket and the sphinx.
 
 > Try my method
+
+## in_4282 — 2027-01-02 — directive
+After real scans got through import; asking for a harder test.
+
+> Can you check some very difficult meshes to try to stress test it?
