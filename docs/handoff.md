@@ -14120,3 +14120,9 @@ whether to add the pilot's repeats to the app, and whether to try rebuilding an 
 `in_4262`: offline trial, not in the app: no overall rounding with fitted sheets, and a rounded join only where the front or back surface meets a
 side one. 50 parts, two pictures, mean error 9.22 (app now) to 9.11, 8 better, 3 worse; the join at 6 mm and 14 mm scores the same, so why it
 beats plain Rounding 0 (9.79) is not understood. The sphinx looks about as now; a mug's top edge is a little more ragged. Asked to build it.
+
+## Handoff 3759 — 2027-01-02
+
+`in_4263`: the pilot's 7 repeating bands are in `app/public/catalogue/` (five replace the unjoined strip of the same frieze; egg-and-dart and
+bead-and-reel are new; 281 pictures). A rosette rebuilt from its clean quarter and a second small set from Meyer's plates are in cad-catalog,
+waiting on the owner's look. No app code changed; no tests run.

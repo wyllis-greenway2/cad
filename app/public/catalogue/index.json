@@ -924,8 +924,8 @@
 "url": "https://archive.org/details/gri_33125008545630"
 },
 {
-"id": "Pugin_p0109_quatrefoil-beasts-frieze",
-"v": "fb02debc",
+"id": "beast-quatrefoils",
+"v": "f0e8d642",
 "name": "Wooden frieze of beasts in quatrefoils, Rouen cathedral, repeats",
 "category": "Trim and borders",
 "type": "Friezes",
@@ -968,8 +968,8 @@
 "url": "https://archive.org/details/gri_33125013937236"
 },
 {
-"id": "Alhambra_details_1842_p0010_stucco-arch-frieze",
-"v": "c45fadcd",
+"id": "alhambra-arches",
+"v": "fd2a9e82",
 "name": "Stucco frieze of small arches with Kufic, repeats",
 "category": "Trim and borders",
 "type": "Friezes",
@@ -990,8 +990,8 @@
 "url": "https://archive.org/details/gri_33125011695489"
 },
 {
-"id": "Colling_vol1_p0025_strawberry-leaf-cresting-ludham",
-"v": "8b62e47f",
+"id": "strawberry-cresting",
+"v": "457dad65",
 "name": "Wooden strawberry leaf cresting, Ludham church, repeats mirrored",
 "category": "Trim and borders",
 "type": "Rails and crestings",
@@ -1067,8 +1067,8 @@
 "url": "https://archive.org/details/planteetsesappl00Gras"
 },
 {
-"id": "Plant_study_Verneuil_1903_p0194_iris-glass",
-"v": "c0cd5326",
+"id": "iris-glass",
+"v": "5bf4891c",
 "name": "Iris leaded glass border, fig. 242, repeats",
 "category": "Trim and borders",
 "type": "Borders",
@@ -1122,8 +1122,8 @@
 "url": "https://archive.org/details/gri_33125005941725"
 },
 {
-"id": "Terms_and_caryatids_Sambin_1572_p0011_headpiece-circles",
-"v": "3b012de3",
+"id": "circle-lozenge-band",
+"v": "1bf31ac2",
 "name": "Band of circles and lozenges filled with foliage, repeats and mirrored",
 "category": "Trim and borders",
 "type": "Borders",
@@ -3067,5 +3067,27 @@
 "repeats": true,
 "source": "Designs for carving and gilding, used as interior decoration and furniture : with original patterns for dressing glasses, in a variety of styles, including that of Louis XIV, which being at present highly fashionable, is displayed in many examples, 1836",
 "url": "https://archive.org/details/designsforcarvin00king"
+},
+{
+"id": "egg-and-dart",
+"v": "50eebe05",
+"name": "Egg and dart moulding, Temple of Jupiter Stator",
+"category": "Trim and borders",
+"type": "Mouldings and cornices",
+"style": "Classical",
+"repeats": true,
+"source": "Examples of ornamental sculpture in architecture drawn from the originals of bronze, marble and terra cot[ta] in Greece, Asia Minor and Italy, 1823",
+"url": "https://archive.org/details/gri_33125010877245"
+},
+{
+"id": "bead-and-reel",
+"v": "7c53c4a8",
+"name": "Bead and reel moulding, Temple of Jupiter Stator",
+"category": "Trim and borders",
+"type": "Mouldings and cornices",
+"style": "Classical",
+"repeats": true,
+"source": "Examples of ornamental sculpture in architecture drawn from the originals of bronze, marble and terra cot[ta] in Greece, Asia Minor and Italy, 1823",
+"url": "https://archive.org/details/gri_33125010877245"
 }
 ]
