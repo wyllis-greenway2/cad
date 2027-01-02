@@ -18593,3 +18593,8 @@ Asked how to stress test Mesh to CAD on all sorts of shapes, and then whether to
 The hollow of the mug with a handle, about 17 s, to be made faster.
 
 > Speed up the hollow
+
+## in_4260 — 2027-01-02 — preference
+On seeing the pilot's repeating bands and cut-out parts (screenshots of two flower parts and of a sheet of parts on a darker ground).
+
+> Okay the repeats look great now thank you! the component cutouts look pretty good too, but I think we need some more rules about that because some of them are probably not useful. I think generally what we are looking for are pieces that would make a good part or sculpture all on there own, a few of the flower pieces come close, but they are incomplete, they would work if we could rebuild them into a whole part, or just leave and not collect them, the collection of images here with the darker background don't really show an element perse, the angles come kind of close, but the other parts are mostly messy things that wouldn't be good as a stand alone element or repeat well. If something would be a good element alone , or incorporate into something that could repeat well, then I think that might be worth capturing. What do you think?
