@@ -14076,3 +14076,8 @@ the "Carved lines" dial is the tool, untried on these pictures. Ridge: no pictur
 extruded between the two flank surfaces; the depth limits (`LEAST`, `RUNAWAY`) are not the cause. Drawing the sides in towards the side
 outline's top, behind the chest, removes it (the base's rear end gets arched too; not scored on the 50 parts; not built). Whether rounding
 should default to off: asked, not decided.
+
+## Handoff 3750 — 2027-01-01
+
+**A scorecard over all real scans (`in_4253`).** `fit/scorecard.py`, not run. Next: the person runs it with the label `now`; read the outline
+pictures for the jar's pits (glass) and mend what they show, judged by the scorecard against `now`.

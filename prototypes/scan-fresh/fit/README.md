@@ -321,3 +321,7 @@ predates both fixes.
 **A second real scan, a jar (`in_4249`).** The mended page reading and the measured lens give the same model as Dec 30's (rows 7, 9, 10). Stricter
 carving, later outline fitting and later depth cutout are again further off (the depth cutout more than on the mug: 127 mm tall against 118).
 Later carving code stays within 1.2 mm. The jar's true size has not been measured yet.
+
+**The aim from here (`in_4252`, `in_4253`).** A good part from the outline (profile) method, routinely, on any device and in any conditions;
+proportions and surface matter, absolute scale does not; surface detail from depth is worked on elsewhere. `scorecard.py LABEL` remakes every kept
+real scan and is how a change is judged. The jar's pits are false (smooth glass). Not run yet.

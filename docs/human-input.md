@@ -18551,3 +18551,13 @@ Correcting how the scroll frieze was mirrored, and asking about parts cut out of
 With screenshots of the sphinx model: the base's carvings washed out, and a ridge standing off along the back.
 
 > Also what is happening with the bottom? the image has clear patterns but they are almost entirely washed out in the model. Also maybe it doesn't make sense to default to rounding at all? we should do it better if the user wants it for sure, but ideally the depth would have already rounded the faces together where they join at the seam. Also why does the back of the sphinx stop so abruptly in this stand off ridge? Is it because the depth image stops at a certain point to a flat back? or the impression tool is trying to make a flat back then has to cut it? it seems like maybe the depth range is fighting us here and just setting a wall at a certain depth?
+
+## in_4252 — 2027-01-01 — preference
+Asked to measure the scanned jar.
+
+> I don't really have a way to measure at all, also I am not worried about overall scale, I only care about relative size and capturing the surface and detail accurately
+
+## in_4253 — 2027-01-01 — directive
+Answering the AI's outline of cleaner surfaces against real surface detail.
+
+> Those pits arent real at all it is a smooth glass jar. Also lets not focus on the real surface detail just yet, I have a surface depth model working on that right now, what I want to focus on is mainly just routinely getting a high quality part from our profile method under all kinds of devices and circumstances
