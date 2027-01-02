@@ -14202,3 +14202,11 @@ part of the scan. Next: the person runs it on real scans; then the scan of the u
 ## Handoff 3773 — 2027-01-02
 
 `in_4274`: real scans. Import now drops fins of no thickness (`dropFins`; 5 of 12 YCB scans were refused). Small unreadable patches no longer stop the piece reader. A kernel refusal that comes late is no longer reported as made. An outline that is one closed curve is drawn as two halves. 12 of 12 import, 10 build. Not run: the stress test and the other checks (ask first). typecheck and the scans themselves only.
+
+## Handoff 3774 — 2027-01-02
+
+`in_4279` to `in_4281`: offline trials, nothing changed in the app. The front eats the side because a flank's cut is lifted within `REACH` (15 % of
+the width) behind the front sheet. The person's method (each picture's depth only sinks into the face of the outlines' block it looks at,
+blended near 45 degrees, band 5 % of the height) restores the bracket's rosettes with no flat patches. Sphinx: sides intact; squarer
+headdress and ledges along the forelegs where the two skins meet; the back is the outline stretched. 50 parts, two pictures: mean 9.10 to 9.16
+mm, median 7.01 to 7.20, 9 better, 17 worse. Not built; asked.

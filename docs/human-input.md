@@ -18704,3 +18704,18 @@ Answering whether to build outlines from depth edges first, then the scan of the
 Asked whether to work on getting real scans (the YCB set) through import and Mesh to CAD.
 
 > Work on real scans
+
+## in_4279 — 2027-01-02 — directive
+With a picture of the bracket's side, its rosette cut flat.
+
+> Okay that doesn't look terrible, but I think we should have a few rules that the two profiles must remain fully intact so one can't eat another. It looks like the front impression is eating the side impression?
+
+## in_4280 — 2027-01-02 — directive
+A different way to build the solid.
+
+> what if we thought about it this way, what if we tried to extract the profiles of each view, and say those cut a surface and then that surface is what the corresponding side has available for its depth impressions to work on? So for example in the case of the spinx, the front cuts the sides that the side projects on, and the sides cut the front that the front projects on (the sides also happen to cut the back that nothing projects on) but a top would project on it if a top existed. Once we have surfaces for things to project on, then we make the depth skin and use our methods to join it at around the 45 degree seams?
+
+## in_4281 — 2027-01-02 — directive
+To the question whether to try that method on the bracket and the sphinx.
+
+> Try my method
