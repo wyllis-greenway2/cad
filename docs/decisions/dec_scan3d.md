@@ -99,6 +99,10 @@ the flat ground alone.
 **Two halves** (`in_3965`; the AI's): **Sharp detail** reads the panel's two halves larger, in place of one larger reading, and takes less blur off the
 merge, which was making a glow round tall shapes.
 
+**Closer to the picture** (`in_4278`; the changes and numbers the AI's, tried on the human's carvings): the photo is read at up to 1800 points, the
+screen's grid is 1400 cells and the saved file's 1600, **Mesh detail** starts at 50%, and **Fine detail** is held back on flat ground. This
+replaces the grid sizes and the Mesh detail start above.
+
 **Smaller readings** (`in_3968`; the AI's): the first reading is 518 when halves follow, and a half has at most 610k points. No new sliders: the
 methods' own values stay fixed.
 

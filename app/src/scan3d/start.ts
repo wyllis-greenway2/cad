@@ -52,7 +52,9 @@ export interface Scan3dHost extends Seen {
 }
 
 // cells along the longer side: the most for the screen and the model, for the saved file, and for the shape that moves while the depth is read
-const SHOWN = 800, SAVED = 1000, LOADING = 240;
+const SHOWN = 1400, SAVED = 1600, LOADING = 240;
+// the longest side the photo is read at: a panel is no finer than its picture
+const SEEN = 1800;
 // points on the longer side of what the depth model is given: finer finds more, and takes far more memory and time
 const MODEL = 770;
 // (less when the halves are read after it: only its broad shape is kept then)
@@ -86,7 +88,7 @@ function within(lines: [number, number][][], dabs: [number, number, number][], n
 
 export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** closed, and the part being made dropped */ cancel(): void; /** a picture dropped on the page */ drop(file: File): void; /** the scan kept in this step, opened again (`dec_scan_reopen`) */ edit(stepId: string): Promise<void>; /** a scan from "Your scans" */ again(scan: string): Promise<void>; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; /** the box round what is shown; null: nothing is */ box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
   // a panel not yet begun
-  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0.2, boost: 1, carved: 0, share: 20, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 1, lines: null, paint: null });
+  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0.2, boost: 1, carved: 0, share: 50, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 1, lines: null, paint: null });
   const kept: {
     photo: Photo | null;
     /** what the relief is made from: the photo, or the panel laid flat by its corners */
@@ -745,7 +747,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     make();
   }
   async function take(bytes: Uint8Array): Promise<void> {
-    const photo = await readPhoto(bytes);
+    const read_ = await readPhoto(bytes, SEEN), photo = read_?.fine ?? read_;
     if (!active) return;
     if (!photo) return show("This picture cannot be read.");
     keeper.now();
@@ -783,7 +785,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   /** A kept scan put back: into its step, or (`stepId` null) to be added to the model anew. */
   async function reopen(text: unknown, stepId: string | null): Promise<void> {
     const saved = typeof text === "string" ? unpackScan<Saved>(text) : null;
-    const photo = saved?.v === 1 ? await readPhoto(bytesOfDataUrl(saved.photo)) : null;
+    const held = saved?.v === 1 ? await readPhoto(bytesOfDataUrl(saved.photo), SEEN) : null, photo = held?.fine ?? held;
     if (again) cancel();
     if (!saved || !photo) { api.open(); return show("This scan cannot be opened."); }
     const aside = kept.photo ? { ...kept, reading: false, loading: null } : null;

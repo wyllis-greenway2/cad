@@ -141,7 +141,7 @@ function sampled({ data, w, h }: Depth, nx: number, ny: number, inside: Uint8Arr
   return out.map((d, k) => d - (a * ((k % (nx + 1)) / nx - 0.5) + b * (((k / (nx + 1)) | 0) / ny - 0.5) + c));
 }
 
-export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0, boost = 1, filters: Filters = NO_FILTERS, carved = 0): Relief {
+export function reliefOf(picture: Pixels, found: Found, long: number, smoothing: number, depth: Depth | null = null, detail = 0, boost = 1, filters: Filters = NO_FILTERS, carved = 0, calm = false): Relief {
   const [bx, by, bw, bh] = found.box;
   const k = Math.min(1, long / Math.max(bw, bh));
   const nx = Math.max(2, Math.round(bw * k)), ny = Math.max(2, Math.round(bh * k)), w = nx + 1, n = w * (ny + 1);
@@ -176,7 +176,8 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
     let model = levelled(sampled(depth, nx, ny, inside), inside, 0);
     if (detail > 0) {
       const fine = fineOf(picture, `${found.box.join()} ${nx} ${ny} ${smoothing}`, height, light, inside, w, ny + 1);
-      model = model.map((d, i) => d + 0.5 * detail * fine[i]!);
+      const heed = calm ? carvingOf(model, w, ny + 1) : null;
+      model = model.map((d, i) => d + 0.5 * detail * fine[i]! * (heed ? heed[i]! : 1));
     }
     height = boosted(filtered(model, inside, w, ny + 1, filters), inside, w, ny + 1, Math.round(side / 30), boost);
   } else height = filtered(height, inside, w, ny + 1, filters);
@@ -187,6 +188,15 @@ export function reliefOf(picture: Pixels, found: Found, long: number, smoothing:
   }
   if (depth && carved > 0) height = incised(height, linesOf(picture, `${found.box.join()} ${nx} ${ny}`, light, w, ny + 1), inside, carved);
   return { nx, ny, height, inside };
+}
+
+// how much the model's depth must vary near a point for it to count as carving, from hardly to wholly; and the share of Fine detail left on flat ground
+const FLAT = 0.008, CARVING = 0.025, LEFT_FLAT = 0.1;
+/** How far Fine detail is heeded at each point: wholly on the carving, little on flat ground, where the light's finer part is the wood's grain. */
+function carvingOf(model: Float32Array, w: number, h: number): Float32Array {
+  const r = Math.max(2, Math.round((Math.max(w, h) - 1) / 90)), mean = blur(model, w, h, r);
+  const busy = blur(model.map((d, i) => Math.abs(d - mean[i]!)), w, h, r);
+  return busy.map((v) => { const k = Math.min(1, Math.max(0, (v - FLAT) / (CARVING - FLAT))); return LEFT_FLAT + (1 - LEFT_FLAT) * k * k * (3 - 2 * k); });
 }
 
 const grooves = new WeakMap<Pixels, { key: string; lines: Float32Array }>();

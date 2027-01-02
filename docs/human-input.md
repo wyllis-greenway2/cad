@@ -18699,3 +18699,8 @@ Answering the AI's three stages (cross-check the outline, then hollows, then sur
 Answering whether to build outlines from depth edges first, then the scan of the underside (object turned over).
 
 > Depth edges, then flip
+
+## in_4278 — 2027-01-02 — directive
+With a zip of 57 pictures of carvings ("Italin Renaissance.zip").
+
+> Can you help me with the scan to impression tool? can you please run these files through it and see what we can do to make the impressions come out looking more exactly like the images with really nice quality?

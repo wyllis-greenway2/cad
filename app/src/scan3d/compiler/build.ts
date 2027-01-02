@@ -75,7 +75,7 @@ export function createBuilder() {
   /** The surface with one setting at another value. */
   function otherwise(work: Work, long: number, setting: Exclude<Setting, "depth" | "mesh">, value: number): Relief {
     const changed: Work = setting === "edges" || setting === "ground" || setting === "crisp" || setting === "even" ? { ...work, filters: { ...work.filters, [setting]: value } } : { ...work, [setting]: value };
-    return reliefOf(changed.source, changed.found, long, changed.smoothing, depthNow(changed), changed.detail, changed.boost, changed.filters, changed.carved);
+    return reliefOf(changed.source, changed.found, long, changed.smoothing, depthNow(changed), changed.detail, changed.boost, changed.filters, changed.carved, true);
   }
   function localNow(work: Work, long: number, base: Relief): Relief {
     if (!work.paint) return base;
@@ -94,7 +94,7 @@ export function createBuilder() {
   }
   function linedNow(work: Work, long: number): Relief {
     const depth = depthNow(work), of = [work.source, work.found, long, work.smoothing, depth, work.detail, work.boost, JSON.stringify(work.filters), work.carved];
-    if (!surface || of.some((v, i) => v !== surface!.of[i])) surface = { of, relief: reliefOf(work.source, work.found, long, work.smoothing, depth, work.detail, work.boost, work.filters, work.carved) };
+    if (!surface || of.some((v, i) => v !== surface!.of[i])) surface = { of, relief: reliefOf(work.source, work.found, long, work.smoothing, depth, work.detail, work.boost, work.filters, work.carved, true) };
     const made = localNow(work, long, surface.relief);
     if (!work.lines) return made;
     if (edited?.base !== made || edited.lines !== work.lines) edited = { base: made, lines: work.lines, relief: raised(made, work.lines) };

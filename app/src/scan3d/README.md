@@ -23,9 +23,10 @@ nothing) adds the light's finer part to the model's shape, cleaned
 (`compiler/detail.ts`: no spikes, smoothed along each ridge, tops levelled), up to 200%, and only in and beside the photo's
 shadows, so that open faces stay smooth. **Detail depth** (100% is the model as it is) makes the relief within each
 area deeper or shallower and leaves the broad shape. **Smooth features** (ripples go, steps stay), **Flat background** (what is nearly on the floor is laid flat) and **Steep cuts** (slopes
-become walls) and **Even depth** (the depth scale evened so high points meet one top and low points one floor, the carving kept) start at nothing and work on the depth already read (`compiler/filters.ts`); pushed far they damage the carving. **Mesh detail** (5 to 100%, starting at 20%) sets how many triangles the panel has, and the count is shown. On a whole rectangle they are placed
-where the shape needs them, along ridges and grooves (`compiler/tin.ts`); a panel cut to its outline keeps square cells, joined where flat. The grid
-measured is up to 800 cells on the longer side (1000 in the saved file, which has the most triangles). **Carved lines** (0 to 200%, starting at 0) cuts the photo's thin dark lines into the carving, not the flat ground. **Sharp detail** (0 to 200%, starting at 100) has the depth model read the panel's two halves again, larger (each up to 1288 on its longer side),
+become walls) and **Even depth** (the depth scale evened so high points meet one top and low points one floor, the carving kept) start at nothing and work on the depth already read (`compiler/filters.ts`); pushed far they damage the carving. **Mesh detail** (5 to 100%, starting at 50%) sets how many triangles the panel has, and the count is shown. On a whole rectangle they are placed
+where the shape needs them, along ridges and grooves (`compiler/tin.ts`); a panel cut to its outline keeps square cells, joined where flat. The photo is read at up to 1800 points on its longer side, and the grid
+measured is up to 1400 cells on it (1600 in the saved file, which has the most triangles). On flat ground only a tenth of **Fine detail** is
+applied, or the wood's grain would be pressed into it. **Carved lines** (0 to 200%, starting at 0) cuts the photo's thin dark lines into the carving, not the flat ground. **Sharp detail** (0 to 200%, starting at 100) has the depth model read the panel's two halves again, larger (each up to 1288 on its longer side),
 after the first shape is shown, and takes from those readings what is finer. **Remove background** cuts nothing when carving would be left outside the cut.
 
 While the depth is read the light and shade's guess comes slowly up in the flat photo, to half its height at most, then goes over into the model's

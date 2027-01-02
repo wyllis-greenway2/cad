@@ -14198,3 +14198,10 @@ surface pattern not started.
 
 **Outlines from depth alone (`in_4277`)**, `EDGES=depth fit/crosscheck.py` on finished scans; results in `prototypes/depth-edge/README.md`. Not
 part of the scan. Next: the person runs it on real scans; then the scan of the underside (turn the object over, line the two up), not started.
+
+## Handoff 3773 — 2027-01-02
+
+**Impressions closer to the picture (`in_4278`).** Scan to Impression now reads the photo at up to 1800 points (was 1100), builds 1400 cells (saved
+1600), starts **Mesh detail** at 50% and holds **Fine detail** back on flat ground. Compared offline (the app's compiler and model in Node) on the
+person's carvings; typecheck and record checks only, not run in the browser. Sliders now answer more slowly (about 5 s against 1.6 s on noise input).
+On branch `claude/bold-ptolemy-x0vbqh`, not on the main line. Next: the person tries it in the app and says whether it goes to the main line.
