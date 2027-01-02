@@ -156,3 +156,4 @@ This file above still describes round 1. Round 2 was stopped before its own writ
 - `bench/NOTES.md`: the held-out shapes, the harder looks and the turntable light added in round 2.
 
 The bench cases and all working data lived outside the repository and are gone with the session; `bench/make_all.py` renders them again.
+- `methods/edges/NOTES.md`: depth-guided outlines plus depth shaping, through the app's scan steps (2027-01-02).

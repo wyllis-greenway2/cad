@@ -11,5 +11,5 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scan-fresh" / "fit"))
 import pages_fast  # noqa: E402
 
-pages_fast.sheet_shape = lambda path: 297 / 210
+pages_fast.sheet_shape = lambda path: (297 / 210, 700.0)  # (and the lens guess it would make itself)
 pages_fast.main(sys.argv[1], sys.argv[2:])

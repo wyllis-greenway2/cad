@@ -18635,3 +18635,9 @@ Asks for the summary: whether depth information makes better models in general (
 Asks to wrap up sooner without losing work, so the owner can test it before more time is invested.
 
 > what can you do to wrap up sooner without losing any work so I can test it myself before we invest too much time into it?
+
+## in_4271 — 2027-01-02 — question
+Asks, on the branch claude/relaxed-heisenberg-fxkwwp, whether the depth model could also find the part's edge better for the profile method the video scan already uses, and then give better 3D parts; asks to see if it is plausible.
+
+> Hello dear sir, can you help me with claude/relaxed-heisenberg-fxkwwp, we are working on a method to do video to 3D using the depth AI model. the goal is to have something much better then the current video to 3D model we already have which is actually fairly okay but entirely ignores depth. I was originally thinking that the two methods would be combined for the best result, but now I am thinking the two methods could be combined with only depth information, because I think that depth information would also detect the edge of the part better to get the part profile for the profile mapping method we already use, then if used with the depth information, I think you could get better 3D parts. Can you please see if this is plausible?
+
