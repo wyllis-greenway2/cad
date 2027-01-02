@@ -18735,3 +18735,8 @@ To "Should I carry on with Marigold, starting with whole panels?", after the rec
 before release (`in_4283`).
 
 > Carry on with Marigold
+
+## in_4285 — 2027-01-02 — question
+After the three whole panels read with the surface-direction model (`in_4284`).
+
+> wow this looks great! So does this replace the other depth model or work with it?
