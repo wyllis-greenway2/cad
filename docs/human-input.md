@@ -18635,3 +18635,8 @@ The first scorecard's report, attached with models.png and the jar's outline pic
 > 2027-01-01-19-26-03  overlap 0.954  roughness 3.7  size 120 x 91 x 97
 > 2027-01-01-19-44-36  overlap 0.919  roughness 3.5  size 68 x 70 x 120
 > 2027-01-01-22-40-36  overlap 0.955  roughness 3.3  size 106 x 97 x 96
+
+## in_4266 — 2027-01-02 — directive
+To the offer to fix the source records before a large batch, after asking how much had been processed.
+
+> Okay fix the record. Okay How about we shoot for about 2000? that is less than 10 times what we have so far, does that sound reasonable? Remember we should probably record what we already searched through in the books as well and where we stopped so that a second round doesn't need to re search everything again but instead can pickup where the last left off

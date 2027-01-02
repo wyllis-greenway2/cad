@@ -14135,3 +14135,9 @@ waiting on the owner's look. No app code changed; no tests run.
 
 **The jar loses its lid (`in_4265`).** `fit/stages.py`, not run. Next: the person runs it on the jar's scorecard folder; mend the step that
 drops the lid; judge with `scorecard.py NAME now`.
+
+## Handoff 3762 — 2027-01-02
+
+`in_4266`: cad-catalog records fixed (authors and years from the libraries, `plates.csv`, export refuses an incomplete source) and a search log
+started (`searched.csv`). `app/public/catalogue/index.json` now carries author, plate, page and rights; the shown source line names them.
+Next: hosting outside the repository before the batch grows toward 2000; the second pilot set is not in the app. No app code changed; no tests run.
