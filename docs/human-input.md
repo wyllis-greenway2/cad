@@ -18640,3 +18640,8 @@ The first scorecard's report, attached with models.png and the jar's outline pic
 To the offer to fix the source records before a large batch, after asking how much had been processed.
 
 > Okay fix the record. Okay How about we shoot for about 2000? that is less than 10 times what we have so far, does that sound reasonable? Remember we should probably record what we already searched through in the books as well and where we stopped so that a second round doesn't need to re search everything again but instead can pickup where the last left off
+
+## in_4267 — 2027-01-02 — directive
+After hearing the sizes of the pictures and how the app would store them.
+
+> So can you do the batch of 2000 now, and then give me to download in the morning? or will that take up too much space for you?
