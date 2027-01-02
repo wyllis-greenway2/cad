@@ -14181,6 +14181,24 @@ numbers from the app's code run offline, not in a browser.
 and a colour fit it about equals the present scan on the jar, no clear win. The scanner is unchanged. Next, if asked: the same on full-size
 frames with the camera's position, judged by `scorecard.py`.
 
-## Handoff 3770 — 2027-01-02
+## Handoff 3770 — 2027-01-01
+
+`in_4274`: ran Cross Impression in the app (headless) on the person's front and side pictures of a carved bracket; nothing changed in the app.
+The front's cut-out fails: on a wood background the depth cut keeps only the proud carving and drops the low fluted field (at most 45 % of the
+picture kept at any Tolerance), and the model falls apart. With both outlines traced by hand (transparent background) it makes a recognisable
+bracket; the overhanging leaves are ragged and the side rosettes have flat patches. Asked whether to fix the cut-out.
+
+## Handoff 3771 — 2027-01-02
+
+**Depth cross-check (`in_4275`, `in_4276`).** `fit/crosscheck.py` re-carves finished scans with depth's additions, beside the scan's own files.
+Better outlines on the jar views; no better model on a rendered jar. Next: the person runs it on real scans; only then wire it in. Hollows and
+surface pattern not started.
+
+## Handoff 3772 — 2027-01-02
+
+**Outlines from depth alone (`in_4277`)**, `EDGES=depth fit/crosscheck.py` on finished scans; results in `prototypes/depth-edge/README.md`. Not
+part of the scan. Next: the person runs it on real scans; then the scan of the underside (turn the object over, line the two up), not started.
+
+## Handoff 3773 — 2027-01-02
 
 `in_4274`: real scans. Import now drops fins of no thickness (`dropFins`; 5 of 12 YCB scans were refused). Small unreadable patches no longer stop the piece reader. A kernel refusal that comes late is no longer reported as made. An outline that is one closed curve is drawn as two halves. 12 of 12 import, 10 build. Not run: the stress test and the other checks (ask first). typecheck and the scans themselves only.

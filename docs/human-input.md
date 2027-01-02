@@ -18680,7 +18680,27 @@ After the readiness pass, asking for meshes to test Mesh to CAD with.
 
 > Can we try some real meshes we didn't make? is there anywhere online we can get some real mesh scans?
 
-## in_4274 — 2027-01-02 — directive
+## in_4274 — 2027-01-01 — directive
+With two line drawings of a carved bracket, its front and its side, after two photographs made from them had been taken as two separate panels.
+
+> No it is supposed to be two views of the same part it was made from these sketches
+
+## in_4275 — 2027-01-02 — directive
+After the edge experiment.
+
+> Okay so could we combine the two to get the best of all their strengths? so we find the profile the normal way, and then we also run depth both to cross check the profile and also to get depth information, like for example a straight down shot of a bowl or cup could get the hollow of the mug of bowl, it can also get the impression pattern on the coffee mug etc.
+
+## in_4276 — 2027-01-02 — approval
+Answering the AI's three stages (cross-check the outline, then hollows, then surface pattern) and its question whether to start with the first.
+
+> Start the cross-check
+
+## in_4277 — 2027-01-02 — approval
+Answering whether to build outlines from depth edges first, then the scan of the underside (object turned over).
+
+> Depth edges, then flip
+
+## in_4278 — 2027-01-02 — directive
 Asked whether to work on getting real scans (the YCB set) through import and Mesh to CAD.
 
 > Work on real scans

@@ -28,3 +28,33 @@ Overlap with the true outline (1 is exact), and the edge's mean distance from it
   (phone sideways, sheet mostly out of sight). The real pictures were 360 px cuts from a report picture, which handicaps the new methods; the
   hand tracing is good to a few pixels; one object. The sheet was traced by hand where the scan would use the camera's position.
 - Not tried: the sheet's plane from the camera's position on full-size frames, several frames agreeing, a trained cut-out network.
+
+## The cross-check (`../scan-fresh/fit/combine.py`, `crosscheck.py`)
+The scan's outline is kept and only **added to** where depth clearly finds more at an edge it can see; nothing is cut. First try, untuned:
+
+- Outlines, real jar (12 views, against the scan's own before the lid fix): overlap 0.879 to 0.948, edge 4.9 to 2.1 px, all 12 better.
+- Outlines, rendered views (on the depth step's own rule): 0.847 to 0.859, 12 better, none worse.
+- **Models: not shown yet.** On a rendered jar scanned whole (which had lost little to begin with) the lid's missing pieces came back in
+  some views but the model got no nearer the truth: mean 1.83 to 1.92 mm on shape alone. Not part of the scan until real scans show a gain.
+
+## Outlines from depth alone, as a model (`EDGES=depth crosscheck.py`)
+No colour step: the depth edge for each view, closed at the bottom from the ground the rough shape stands on.
+
+Rendered jar (true size 68 x 68 x 124), scanned whole through a phone's lens, error on shape alone:
+
+| outlines | mean error | within 2 mm | size |
+|---|---|---|---|
+| the scan's own | 0.69 mm | 99% | 70 x 70 x 126 |
+| with depth's additions (added in no view) | 0.69 mm | 99% | the same |
+| from depth alone | 0.80 mm | 97% | 67 x 68 x 124 |
+| perfect, drawn from the true shape | 0.85 mm | 99% | |
+
+So it works, and this part is too easy to tell the methods apart. Depth alone leaves a slight waist and flare at the base. Real scans decide.
+
+**A first rendered jar was invalid** (the "1.83 to 1.92 mm" above, and an EDGES=depth 2.39): it was filmed through a long lens (1200 px where a
+phone is about 700). The scan read the sheet as 1.29 long to wide instead of 1.41 and placed the camera wrongly. That is also a real
+limit: **a phone with a very different lens would scan badly today.**
+
+**The cross-check on real scans (2027-01-02, pictures seen, not measured).** Made on the first scorecard's scans (before the lid fix): the jar got
+its lid and the groove under it back; one mug lost a ragged nick in its rim; the other mug was as before. The webs inside the mug handles and
+the lumpy surface are unchanged. `EDGES=depth` on the same three: awaited.
