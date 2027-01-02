@@ -18641,3 +18641,7 @@ Asks, on the branch claude/relaxed-heisenberg-fxkwwp, whether the depth model co
 
 > Hello dear sir, can you help me with claude/relaxed-heisenberg-fxkwwp, we are working on a method to do video to 3D using the depth AI model. the goal is to have something much better then the current video to 3D model we already have which is actually fairly okay but entirely ignores depth. I was originally thinking that the two methods would be combined for the best result, but now I am thinking the two methods could be combined with only depth information, because I think that depth information would also detect the edge of the part better to get the part profile for the profile mapping method we already use, then if used with the depth information, I think you could get better 3D parts. Can you please see if this is plausible?
 
+## in_4272 — 2027-01-02 — directive
+To the offer, after the depth outline trial, to try it next on the owner's own scan files.
+
+> Try my real scans

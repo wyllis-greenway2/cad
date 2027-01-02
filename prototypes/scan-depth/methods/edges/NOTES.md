@@ -35,3 +35,6 @@ bracket textured 0.919, 0.959; pocket box 0.952, 0.968; block 0.964, 0.967; cup 
 
 Run: `pipe.py SHAPE__LOOK`, `edges.py CASE`, `full.py CASE`, `picture.py` (`pictures/finished.jpg`), with
 `SCAN_DEPTH_DATA` set. Needs the packages of `prototypes/scan-fresh/fit` plus openvino.
+
+`real_scan.py SCAN_FOLDER OUT_FOLDER` runs one real scan (its two videos) three ways and draws them side by side. No truth, no score.
+Tried on one rendered video only.

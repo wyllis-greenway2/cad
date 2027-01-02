@@ -14131,3 +14131,9 @@ brackets and the pocket box; today's outlines plus depth shaping is best on bloc
 the pocket box. Renders only, no app code changed, no tests run. `methods/real/pages_a4.py` mended for the new `sheet_shape` (the app's
 classic path still needs `edges/pipe.py` to get A4). Next, if the owner agrees: try it on their real scan zips; find a rule for which outlines to use.
 On branch `claude/zealous-hawking-qh58mk`, built on `claude/relaxed-heisenberg-fxkwwp`.
+
+## Handoff 3776 — 2027-01-02
+
+`in_4272`: the owner wants their real scans tried. None are in the repository or this container. `prototypes/scan-depth/methods/edges/real_scan.py`
+takes one scan's two videos and writes today's model, the two depth models and `compare.jpg` outside the repository; run once on a rendered
+video. Waiting for the owner's videos.
