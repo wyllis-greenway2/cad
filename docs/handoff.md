@@ -14047,3 +14047,9 @@ and words pass; `check_layers` reports only `shared/memory.ts`. Not seen in a pa
 ## Handoff 3744 — 2027-01-02
 
 `in_4243`: Mesh to CAD fillets the joins of swept pieces (`blendOf`, `withFillets`). Run while building on the human's mug scan only: radius 7.5 mm, 10 edges, one body, no errors; the built solid compared by renders with the scan. The window's preview and distances do not show the fillets. Not seen in the app; no checks run.
+
+## Handoff 3745 — 2027-01-01
+
+`in_4247`: pictures with a rectangular outline are made true rectangles (16, cad-catalog `square.boxed`); the St. Denis scroll ships mirrored as a
+repeat (`mirror` in `sweep.tsv`); picture addresses carry a hash of the file, as a browser showed a saved thumbnail. Typecheck and docs pass.
+Not seen in a page.

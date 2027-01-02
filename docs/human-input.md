@@ -18517,3 +18517,8 @@ The same message, on whole compositions and the parts in them.
 Asked whether to add the fillets where the mug's handle joins.
 
 > Add the fillets
+
+## in_4247 — 2027-01-01 — directive
+With a chimneypiece whose small picture was still turned, a Celtic carved block tapered on its right side, and an acanthus scroll frieze.
+
+> Okay I think that the fireplace has a different thumbnail than the actual image, the actual image seems squared and true now, but the thumbnail is still rotated. Also there seems to be a few other problems like see this celtic brick with the carvings on its surface, it is straight on the left side, but the right side is tilted so that it is tapered at the top, I think maybe this needs a skew so the top is stretched enough to arrive at a rectangle with virtical left and right and horizontal top and bottom? Remember we are trying to get perfect textures. ALso look at this scroll work pattern, this would be much more useful if it was a tiling pattern, and it basically already is, if you just had the left have mirrored on the horizontal axis then it would join with itself and that pattern could repeat forever.

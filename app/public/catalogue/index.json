@@ -1,6 +1,7 @@
 [
 {
 "id": "Alhambra_details_1842_p0013_stucco-diaper-inscription",
+"v": "42e90edb",
 "name": "Stucco diaper with inscriptions and interlace, repeats",
 "category": "Carving",
 "repeats": true,
@@ -9,6 +10,7 @@
 },
 {
 "id": "Colling_vol1_p0015_poppy-head-paston-a",
+"v": "408ae8a0",
 "name": "Wooden poppy head finial, Paston church, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -17,6 +19,7 @@
 },
 {
 "id": "Colling_vol2_p0067_ely-label-termination-knot",
+"v": "67772bdb",
 "name": "Stone label stop, knot of stalks and leaves, Ely cathedral",
 "category": "Carving",
 "repeats": false,
@@ -25,6 +28,7 @@
 },
 {
 "id": "Meyer_artsmithing_1896_p0167_sign-frame-fig167",
+"v": "e2df2fdb",
 "name": "Sign board frame of acanthus scrolls, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -33,6 +37,7 @@
 },
 {
 "id": "OwenJones_p0068_mattei-lunette",
+"v": "657f2e89",
 "name": "Marble lunette of acanthus rinceaux and rosettes, Mattei Palace Rome, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -41,6 +46,7 @@
 },
 {
 "id": "Peasant_art_Sweden_Iceland_1910_p0243_brass-panel-77",
+"v": "7b65e5de",
 "name": "Repousse brass panel with leaf scrolls (no. 77), mirrored",
 "category": "Carving",
 "repeats": false,
@@ -49,6 +55,7 @@
 },
 {
 "id": "Pugin_p0119_winchester-oak-leaves",
+"v": "51920c15",
 "name": "Stone ornament: spread oak leaves and acorns, Winchester cathedral",
 "category": "Carving",
 "repeats": false,
@@ -57,6 +64,7 @@
 },
 {
 "id": "Vulliamy_p0042_greek-church-rinceau-fragment",
+"v": "c43ab6f3",
 "name": "Marble acanthus scroll fragment from a church at Athens",
 "category": "Carving",
 "repeats": false,
@@ -65,6 +73,7 @@
 },
 {
 "id": "Animal_terms_Boillot_p0061_bear-skeleton",
+"v": "c3ea273a",
 "name": "Bear term holding a skeleton, animal term pillar",
 "category": "Carving",
 "repeats": false,
@@ -73,6 +82,7 @@
 },
 {
 "id": "Celtic_art_Allen_1904_p0270_penannular-brooch",
+"v": "dd61d9f8",
 "name": "Silver penannular brooch from Ireland",
 "category": "Carving",
 "repeats": false,
@@ -81,6 +91,7 @@
 },
 {
 "id": "Gibbons_woodwork_1914_p0096_panel-cullen",
+"v": "ddd3d13b",
 "name": "Trophy panel with birds at Cullen",
 "category": "Carving",
 "repeats": false,
@@ -89,6 +100,7 @@
 },
 {
 "id": "Japanese_transom_patterns_v1_1852_p0030_carp-weed",
+"v": "b02d1cf1",
 "name": "Transom (ranma) panel design: carp among water weed",
 "category": "Carving",
 "repeats": false,
@@ -97,6 +109,7 @@
 },
 {
 "id": "Norway_stave_churches_1892_p0299_torpe-dragon-plank",
+"v": "ebc53c72",
 "name": "Carved plank with beast head and interlace, Torpe",
 "category": "Carving",
 "repeats": false,
@@ -105,6 +118,7 @@
 },
 {
 "id": "Oseberg_ship_1921_p0007_post-animal-heads",
+"v": "ee638b66",
 "name": "Detail of Oseberg post carved with interlaced gripping beasts, repeats",
 "category": "Carving",
 "repeats": true,
@@ -113,6 +127,7 @@
 },
 {
 "id": "Pugin_p0021_misericord-dragon",
+"v": "a51c9cea",
 "name": "Sub sella (misericord) carving of a dragon, New College chapel Oxford",
 "category": "Carving",
 "repeats": false,
@@ -121,6 +136,7 @@
 },
 {
 "id": "Tatham_p0085_egyptian-lion-back-termini",
+"v": "05ca1b40",
 "name": "Egyptian lion of basalt at the Fontana delle Terme, back view",
 "category": "Inspiration",
 "repeats": false,
@@ -129,6 +145,7 @@
 },
 {
 "id": "Vulliamy_p0007_lion-head-cymatium-athens",
+"v": "9e58030e",
 "name": "Marble cornice fragment with lion heads and anthemion, Athens, repeats",
 "category": "Carving",
 "repeats": true,
@@ -137,6 +154,7 @@
 },
 {
 "id": "Colling_vol1_p0019_lincoln-cloister-capital-vine",
+"v": "2e6f9266",
 "name": "Vine capital from the cloisters, Lincoln cathedral",
 "category": "Carving",
 "repeats": false,
@@ -145,6 +163,7 @@
 },
 {
 "id": "Colling_vol2_p0066_ely-galilee-capital-b",
+"v": "0d9140b7",
 "name": "Stone capital with curled leaves, Galilee porch, Ely cathedral",
 "category": "Carving",
 "repeats": false,
@@ -153,6 +172,7 @@
 },
 {
 "id": "Norway_stave_churches_1892_p0237_urnes-capital-beast",
+"v": "d4051610",
 "name": "Urnes church capital with interlaced beast",
 "category": "Carving",
 "repeats": false,
@@ -161,6 +181,7 @@
 },
 {
 "id": "Vulliamy_p0022_didyma-capital-side-lower",
+"v": "af3434b8",
 "name": "Side of a second capital from Didyma: scrolls and leaves, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -169,6 +190,7 @@
 },
 {
 "id": "Chippendale_p0287_chimney-piece-terms",
+"v": "419b56cf",
 "name": "Chimney piece with satyr and nymph supporters, mirrored frame",
 "category": "Carving",
 "repeats": false,
@@ -177,6 +199,7 @@
 },
 {
 "id": "Piranesi_chimneypieces_1769_p0064_chimney-figure-panels",
+"v": "0c9365b6",
 "name": "Chimneypiece with figure panels and rinceau lintel, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -185,6 +208,7 @@
 },
 {
 "id": "Terms_and_caryatids_Sambin_1572_p0054_term13-b",
+"v": "73bbb30a",
 "name": "Term 13 of Sambin, Composite, right-hand plate, with its capital and entablature block",
 "category": "Carving",
 "repeats": false,
@@ -193,6 +217,7 @@
 },
 {
 "id": "Carriages_coachmakers_handbook_1875_p0264_medallion-head",
+"v": "4bcdb8b4",
 "name": "Scrolled ornament with female bust, No.5",
 "category": "Carving",
 "repeats": false,
@@ -201,6 +226,7 @@
 },
 {
 "id": "Celtic_monuments_Scotland_1903_p0365_meigle-horseman",
+"v": "85cc6df1",
 "name": "Meigle No. 4 back: horseman with knotwork beast",
 "category": "Carving",
 "repeats": false,
@@ -209,6 +235,7 @@
 },
 {
 "id": "Chippendale_p0271_slab-frame-figures",
+"v": "0b603f1a",
 "name": "Table frame for a marble slab with two figures and mask, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -217,6 +244,7 @@
 },
 {
 "id": "Colling_vol1_p0095_lynn-poppy-head-figure",
+"v": "77301891",
 "name": "Oak poppy head with seated figure in a roundel, Lynn, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -225,6 +253,7 @@
 },
 {
 "id": "Colling_vol2_p0077_beverley-percy-bracket",
+"v": "2896bedb",
 "name": "Bracket with figure and vine from the Percy shrine, Beverley minster",
 "category": "Carving",
 "repeats": false,
@@ -233,6 +262,7 @@
 },
 {
 "id": "French_18th_century_decoration_1900_p0207_pediment-sculpture",
+"v": "f5c11c0f",
 "name": "Pediment with allegorical figures and clock, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -241,6 +271,7 @@
 },
 {
 "id": "Norway_stave_churches_1892_p0097_hyllestad-plank-b",
+"v": "90161935",
 "name": "Hyllestad portal plank with Sigurd scenes",
 "category": "Carving",
 "repeats": false,
@@ -249,6 +280,7 @@
 },
 {
 "id": "Piranesi_vases_candelabra_1778_p0019_relief-galley",
+"v": "63ce4f4f",
 "name": "Relief of a war galley with soldiers",
 "category": "Carving",
 "repeats": false,
@@ -257,6 +289,7 @@
 },
 {
 "id": "Gibbons_woodwork_1914_p0094_lace-cravat",
+"v": "e892daf5",
 "name": "Carved lace cravat, formerly Horace Walpole",
 "category": "Carving",
 "repeats": false,
@@ -265,6 +298,7 @@
 },
 {
 "id": "Japanese_ornamental_arts_1882_p0277_iris-rock-relief",
+"v": "461ce071",
 "name": "Irises, rock and water in metal relief",
 "category": "Carving",
 "repeats": false,
@@ -273,6 +307,7 @@
 },
 {
 "id": "Colling_vol2_p0126_wells-corbel-serpents",
+"v": "374aa740",
 "name": "Stone angle corbel with entwined serpents and mask, Wells cathedral",
 "category": "Carving",
 "repeats": false,
@@ -281,6 +316,7 @@
 },
 {
 "id": "Meyer_artsmithing_1896_p0144_knocker-fig136",
+"v": "b1329b4f",
 "name": "Renaissance door knocker with mask and ring (drawn sideways)",
 "category": "Carving",
 "repeats": false,
@@ -289,6 +325,7 @@
 },
 {
 "id": "Wrought_iron_1888_p0063_banner-holder-florence",
+"v": "e207eefb",
 "name": "Banner holder as a winged dragon with human head, Florence, Pl. XXVI",
 "category": "Inspiration",
 "repeats": false,
@@ -297,6 +334,7 @@
 },
 {
 "id": "Alhambra_details_1842_p0035_niche-xxix",
+"v": "a26d22b9",
 "name": "Niche with lobed arch and interlace, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -305,6 +343,7 @@
 },
 {
 "id": "Arabian_antiquities_Spain_1815_p0134_arabesque-serpents",
+"v": "0f2f0386",
 "name": "Tall arabesque panel with beast heads, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -313,6 +352,7 @@
 },
 {
 "id": "Celtic_art_Allen_1904_p0143_collar-wraxhall",
+"v": "40f4e26d",
 "name": "Bronze collar from Wraxhall with repeating ornament",
 "category": "Carving",
 "repeats": false,
@@ -321,6 +361,7 @@
 },
 {
 "id": "Chambers_civil_architecture_1791_p0194_chimneypiece-terms",
+"v": "c9753010",
 "name": "Chimneypiece with term figures and garlanded frieze, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -329,6 +370,7 @@
 },
 {
 "id": "Chippendale_p0291_picture-frame-trophies",
+"v": "031db958",
 "name": "Picture frame with crown, putti and trophies",
 "category": "Carving",
 "repeats": false,
@@ -337,6 +379,7 @@
 },
 {
 "id": "Colling_vol1_p0028_southwell-spandrel-ivy",
+"v": "4e247fd6",
 "name": "Stone spandrel of ivy leaves, Southwell minster",
 "category": "Carving",
 "repeats": false,
@@ -345,6 +388,7 @@
 },
 {
 "id": "Colling_vol2_p0105_wells-spandrel-quatrefoil",
+"v": "3af62517",
 "name": "Stone triforium spandrel with quatrefoil, Wells cathedral, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -353,6 +397,7 @@
 },
 {
 "id": "Dolmetsch_p0058_alhambra-arch-panel",
+"v": "2b559d17",
 "name": "Carved stucco arched panel with arabesques and inscription, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -361,6 +406,7 @@
 },
 {
 "id": "French_18th_century_decoration_1900_p0220_balcony-iron-scrolls",
+"v": "ee7a2928",
 "name": "Wrought iron balcony panel of plain scrolls, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -369,6 +415,7 @@
 },
 {
 "id": "Gibbons_woodwork_1914_p0077_throne-room-overdoor",
+"v": "2093cbb2",
 "name": "Carving over the east door of the throne room",
 "category": "Carving",
 "repeats": false,
@@ -377,6 +424,7 @@
 },
 {
 "id": "Grotesques_Baths_of_Titus_French_1786_p0023_ceiling-medallion-cross",
+"v": "16efffb7",
 "name": "Square ceiling with grotesque compartments around a central relief, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -385,6 +433,7 @@
 },
 {
 "id": "Japanese_ornamental_arts_1882_p0282_fan-flowers-relief",
+"v": "434a3d03",
 "name": "Open fan among autumn flowers, relief lacquer panel",
 "category": "Carving",
 "repeats": false,
@@ -393,6 +442,7 @@
 },
 {
 "id": "Meyer_artsmithing_1896_p0133_gate-1751-fig126",
+"v": "51661e82",
 "name": "Richly ornamented gate with monogram, 1751, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -401,6 +451,7 @@
 },
 {
 "id": "Norway_stave_churches_1892_p0083_gol-triforium-cross",
+"v": "92de8e48",
 "name": "Triforium cross with leaf arms from Gol church, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -409,6 +460,7 @@
 },
 {
 "id": "Oseberg_ship_1921_p0011_sledge",
+"v": "784615c3",
 "name": "Richly carved Oseberg sledge",
 "category": "Inspiration",
 "repeats": false,
@@ -417,6 +469,7 @@
 },
 {
 "id": "OwenJones_p0162_cross-slab",
+"v": "05b801eb",
 "name": "Carved cross slab with interlace, key patterns and beasts",
 "category": "Carving",
 "repeats": false,
@@ -425,6 +478,7 @@
 },
 {
 "id": "Peasant_art_Sweden_Iceland_1910_p0065_painted-cupboard-skane",
+"v": "215bcbeb",
 "name": "Painted and carved cupboard from Skane dated 1845, twisted columns and panels, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -433,6 +487,7 @@
 },
 {
 "id": "Piranesi_chimneypieces_1769_p0050_chimney-putti-frieze",
+"v": "754e62c2",
 "name": "Chimneypiece with putti frieze and painted overmantel arabesque, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -441,6 +496,7 @@
 },
 {
 "id": "Plant_ornament_Grasset_1896_p0049_wisteria-pierced-pl48",
+"v": "7a2ad616",
 "name": "Pierced wisteria panel in a frame, Pl. 48",
 "category": "Carving",
 "repeats": false,
@@ -449,6 +505,7 @@
 },
 {
 "id": "Pugin_p0159_oak-panel-thistle-leaves",
+"v": "06fb186a",
 "name": "Oak panel of carved leaves",
 "category": "Carving",
 "repeats": false,
@@ -457,6 +514,7 @@
 },
 {
 "id": "Sanders_p0064_hanging-closet",
+"v": "d2578e99",
 "name": "Hanging closet doors carved with fans, rosettes and lozenges, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -465,6 +523,7 @@
 },
 {
 "id": "Sheraton_furniture_1802_p0643_pilaster-commode-c",
+"v": "0c35769d",
 "name": "Pilaster for a commode, scroll and flowers; mirrored",
 "category": "Carving",
 "repeats": false,
@@ -473,6 +532,7 @@
 },
 {
 "id": "Swan_chimneypieces_1765_p0070_overmantel-scroll-pediment",
+"v": "047845fe",
 "name": "Overmantel with scrolled pediment, cartouche and columns, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -481,6 +541,7 @@
 },
 {
 "id": "Vulliamy_p0017_florentine-lily-shield",
+"v": "5fea2c5b",
 "name": "Florentine lily on a shield, carved in marble, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -489,6 +550,7 @@
 },
 {
 "id": "Wrought_iron_1888_p0038_window-grille-lattice-3",
+"v": "c5993e95",
 "name": "Square lattice grille with central scroll medallion, mirrored, Pl. I No. 3",
 "category": "Carving",
 "repeats": false,
@@ -497,6 +559,7 @@
 },
 {
 "id": "Arabian_antiquities_Spain_1815_p0150_inscription-medallion",
+"v": "9cbb7c59",
 "name": "Round inscription medallion in relief",
 "category": "Carving",
 "repeats": false,
@@ -505,6 +568,7 @@
 },
 {
 "id": "Celtic_monuments_Scotland_1903_p0105_tarbat-boss-wreath",
+"v": "95bdfb59",
 "name": "Boss with key-pattern wreath, Tarbat, repeats round the ring",
 "category": "Carving",
 "repeats": false,
@@ -513,6 +577,7 @@
 },
 {
 "id": "Colling_vol1_p0057_westminster-boss",
+"v": "3933e3f7",
 "name": "Large stone boss of leaves and berries, Westminster abbey, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -521,6 +586,7 @@
 },
 {
 "id": "Colling_vol2_p0113_wells-subsellium-vine-roundel",
+"v": "dd61fe74",
 "name": "Oak misericord roundel of leaves, Wells cathedral",
 "category": "Carving",
 "repeats": false,
@@ -529,6 +595,7 @@
 },
 {
 "id": "Meyer_artsmithing_1896_p0069_door-knocker-augsburg-fig47",
+"v": "b44597d2",
 "name": "Late Gothic pierced round door-knocker, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -537,6 +604,7 @@
 },
 {
 "id": "Pugin_p0171_wooden-boss-openwork",
+"v": "e70bb3c3",
 "name": "Wooden boss of leaves and balls, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -545,6 +613,7 @@
 },
 {
 "id": "Vulliamy_p0011_coffer-jupiter-stator",
+"v": "76c74191",
 "name": "Rose coffer from the cornice of the Temple of Jupiter Stator, egg and dart frame, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -553,6 +622,7 @@
 },
 {
 "id": "Carriages_coachmakers_handbook_1875_p0260_panel-scroll-5",
+"v": "5c44d45d",
 "name": "Panel scroll No.5",
 "category": "Carving",
 "repeats": false,
@@ -561,6 +631,7 @@
 },
 {
 "id": "Celtic_art_Allen_1904_p0297_ravenna-vine-scroll",
+"v": "6fd4d6c1",
 "name": "Pierced slab with vine scrolls, S. Apollinare Nuovo, Ravenna",
 "category": "Carving",
 "repeats": false,
@@ -569,6 +640,7 @@
 },
 {
 "id": "Celtic_monuments_Scotland_1903_p0521_jedburgh-inhabited-scroll",
+"v": "0068a214",
 "name": "Jedburgh slab: inhabited vine scroll with birds and beasts, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -577,6 +649,7 @@
 },
 {
 "id": "Colling_vol1_p0070_westminster-spandrel-scrolls",
+"v": "fb907b53",
 "name": "Stone spandrel of scrolling foliage, Westminster abbey",
 "category": "Carving",
 "repeats": false,
@@ -585,6 +658,7 @@
 },
 {
 "id": "French_18th_century_decoration_1900_p0083_rocaille-dolphin-scroll",
+"v": "5ee9f7a9",
 "name": "Rocaille wave and shell scroll for fire ornaments",
 "category": "Carving",
 "repeats": false,
@@ -593,6 +667,7 @@
 },
 {
 "id": "Gibbons_woodwork_1914_p0043_staircase-tredegar",
+"v": "37c850d4",
 "name": "Pierced acanthus staircase panel, Tredegar Park, circa 1665",
 "category": "Inspiration",
 "repeats": false,
@@ -601,6 +676,7 @@
 },
 {
 "id": "Meyer_artsmithing_1896_p0142_hinges-liege-fig134",
+"v": "9e822608",
 "name": "Liege cathedral door with scroll hinges, 13th century, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -609,6 +685,7 @@
 },
 {
 "id": "Meyer_p0051_crest-scrolls",
+"v": "8f113270",
 "name": "Carved crest of paired spiral scrolls, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -617,6 +694,7 @@
 },
 {
 "id": "Piranesi_vases_candelabra_1778_p0007_relief-vase-sphinxes",
+"v": "f57f013e",
 "name": "Relief of winged figures, vase and rinceau scrolls, mirrored",
 "category": "Carving",
 "repeats": false,
@@ -625,6 +703,7 @@
 },
 {
 "id": "Vulliamy_p0031_parthenon-antefix",
+"v": "72551de2",
 "name": "Ornamental termination of the marble tiles of the Parthenon (antefix), mirrored",
 "category": "Carving",
 "repeats": false,
@@ -633,6 +712,7 @@
 },
 {
 "id": "Alhambra_details_1842_p0017_diaper-xi",
+"v": "5bd01b5e",
 "name": "Painted relief diaper of scrolls, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -641,6 +721,7 @@
 },
 {
 "id": "Tatham_p0072_frieze-aldobrandini-rinceau",
+"v": "1c20a541",
 "name": "Grand acanthus rinceau frieze, Villa Aldobrandini, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -649,6 +730,7 @@
 },
 {
 "id": "Vulliamy_p0012_cornice-soffit-jupiter-stator",
+"v": "4bb48f6c",
 "name": "Part of the band in the soffit of the Temple of Jupiter Stator: acanthus, rosettes, egg and dart, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -657,6 +739,7 @@
 },
 {
 "id": "Grotesques_Baths_of_Titus_1776_p0063_panther-mask-border",
+"v": "86c2c688",
 "name": "Upright border of panthers and a mask in scrolls, mirrored",
 "category": "Pattern",
 "repeats": true,
@@ -665,6 +748,7 @@
 },
 {
 "id": "Japanese_ornamental_arts_1882_p0183_butterfly-brocade",
+"v": "66326c5b",
 "name": "Brocade of butterflies and ribbons, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -673,6 +757,7 @@
 },
 {
 "id": "Pugin_p0109_quatrefoil-beasts-frieze",
+"v": "fb02debc",
 "name": "Wooden frieze of beasts in quatrefoils, Rouen cathedral, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -681,6 +766,7 @@
 },
 {
 "id": "Carving_and_gilding_designs_1836_p0033_cornice-gothic-lattice",
+"v": "e85f51c8",
 "name": "Window cornice with gothic lattice; repeats",
 "category": "Pattern",
 "repeats": true,
@@ -689,6 +775,7 @@
 },
 {
 "id": "Sheraton_furniture_1802_p0620_border-pier-table-ribbon",
+"v": "2a89b1fb",
 "name": "Pier table border, crossing laurel scrolls; repeats",
 "category": "Pattern",
 "repeats": true,
@@ -697,6 +784,7 @@
 },
 {
 "id": "Pugin_p0109_quatrefoil-figures-frieze",
+"v": "3cddf696",
 "name": "Wooden frieze of figures in quatrefoils, Rouen cathedral, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -705,6 +793,7 @@
 },
 {
 "id": "Alhambra_details_1842_p0010_stucco-arch-frieze",
+"v": "c45fadcd",
 "name": "Stucco frieze of small arches with Kufic, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -713,6 +802,7 @@
 },
 {
 "id": "Chippendale_p0307_border-leaf-swags",
+"v": "f1b48500",
 "name": "Border of leafage and swags, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -721,6 +811,7 @@
 },
 {
 "id": "Colling_vol1_p0025_strawberry-leaf-cresting-ludham",
+"v": "8b62e47f",
 "name": "Wooden strawberry leaf cresting, Ludham church, repeats mirrored",
 "category": "Pattern",
 "repeats": true,
@@ -729,6 +820,7 @@
 },
 {
 "id": "Colling_vol2_p0045_salisbury-hollow-band-four-leaf",
+"v": "f782a99a",
 "name": "Band of four-leaf flowers in a hollow, Salisbury, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -737,6 +829,7 @@
 },
 {
 "id": "Hepplewhite_furniture_p0143_window-cornice-paterae",
+"v": "a40517f8",
 "name": "Cornice with row of paterae, Pl.109; repeats",
 "category": "Pattern",
 "repeats": true,
@@ -745,6 +838,7 @@
 },
 {
 "id": "Meyer_artsmithing_1896_p0014_grille-scroll-frieze-p14",
+"v": "f74f013a",
 "name": "Wrought-iron frieze of collared scrolls, repeats and mirrored",
 "category": "Pattern",
 "repeats": true,
@@ -753,6 +847,7 @@
 },
 {
 "id": "Norway_stave_churches_1892_p0394_austad-plank-a",
+"v": "9cb699d3",
 "name": "Austad portal plank, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -761,6 +856,7 @@
 },
 {
 "id": "OwenJones_p0070_st-denis-scroll",
+"v": "f44093a8",
 "name": "Running acanthus scroll with rosettes, Abbey of St. Denis Paris, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -769,6 +865,7 @@
 },
 {
 "id": "Plant_ornament_Grasset_1896_p0046_dandelion-seed-corner-pl44",
+"v": "be37d100",
 "name": "Dandelion seed-head border turning a corner, repeats, Pl. 44",
 "category": "Pattern",
 "repeats": true,
@@ -777,6 +874,7 @@
 },
 {
 "id": "Plant_study_Verneuil_1903_p0194_iris-glass",
+"v": "c0cd5326",
 "name": "Iris leaded glass border, fig. 242, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -785,6 +883,7 @@
 },
 {
 "id": "Pugin_p0143_st-albans-leaf-thistle-cresting",
+"v": "4e296c43",
 "name": "Stone cresting of leaves and flowers, St Albans abbey, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -793,6 +892,7 @@
 },
 {
 "id": "Sheraton_furniture_1802_p0622_pilaster-cornice-frieze",
+"v": "7551e7c8",
 "name": "Cornice and frieze for a pilaster; repeats",
 "category": "Pattern",
 "repeats": true,
@@ -801,6 +901,7 @@
 },
 {
 "id": "Speltz_p0582_adam-lion-unicorn-frieze",
+"v": "c830124c",
 "name": "Frieze of lion and unicorn in acanthus scrolls, Adam, mirrored",
 "category": "Pattern",
 "repeats": true,
@@ -809,6 +910,7 @@
 },
 {
 "id": "Tatham_p0095_frieze-aldobrandini-swags",
+"v": "e911964f",
 "name": "Frieze of leaf swags with ribbons, Villa Aldobrandini, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -817,6 +919,7 @@
 },
 {
 "id": "Terms_and_caryatids_Sambin_1572_p0011_headpiece-circles",
+"v": "3b012de3",
 "name": "Band of circles and lozenges filled with foliage, repeats and mirrored",
 "category": "Pattern",
 "repeats": true,
@@ -825,6 +928,7 @@
 },
 {
 "id": "Vulliamy_p0025_anthemion-minerva-ilissus",
+"v": "7b7d9d4b",
 "name": "Anthemion band, Temple of Minerva Polias at Athens, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -833,6 +937,7 @@
 },
 {
 "id": "Wrought_iron_1888_p0047_rail-scroll-band",
+"v": "526a5fcb",
 "name": "Low rail of running scrolls and rosettes, repeats, Pl. X",
 "category": "Pattern",
 "repeats": true,
@@ -841,6 +946,7 @@
 },
 {
 "id": "Alhambra_details_1842_p0012_stucco-star-lattice",
+"v": "01054ba6",
 "name": "Stucco star and cross interlace, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -849,6 +955,7 @@
 },
 {
 "id": "Arabian_antiquities_Spain_1815_p0110_doorway-panel",
+"v": "11e3c51a",
 "name": "Interlace panel at doorway of Comares tower, mirrored",
 "category": "Pattern",
 "repeats": false,
@@ -857,6 +964,7 @@
 },
 {
 "id": "Japanese_ornamental_arts_1882_p0188_tortoise-medallion-brocade",
+"v": "2d591f5b",
 "name": "Brocade of small medallions in rows, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -865,6 +973,7 @@
 },
 {
 "id": "Japanese_transom_patterns_v1_1852_p0008_diamond-lattice",
+"v": "9cc0363e",
 "name": "Transom (ranma) panel design: diamond lattice, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -873,6 +982,7 @@
 },
 {
 "id": "Grotesques_Baths_of_Titus_1776_p0088_leaf-candelabrum-border",
+"v": "c9fa494c",
 "name": "Upright border of leaf candelabra, grotesque heads and scrolls, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -881,6 +991,7 @@
 },
 {
 "id": "Arabian_antiquities_Spain_1815_p0112_comares-knot-panel",
+"v": "94380f7f",
 "name": "Square knot interlace panel with inscriptions, mirrored",
 "category": "Pattern",
 "repeats": false,
@@ -889,6 +1000,7 @@
 },
 {
 "id": "Celtic_art_Allen_1904_p0331_triangular-knot-dunfallandy",
+"v": "963023e7",
 "name": "Triangular knotwork square from Dunfallandy, mirrored",
 "category": "Pattern",
 "repeats": false,
@@ -897,6 +1009,7 @@
 },
 {
 "id": "Celtic_monuments_Scotland_1903_p0258_eassie-interlace",
+"v": "5ac15dc8",
 "name": "Circular interlaced work diagram, Eassie cross-shaft, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -905,6 +1018,7 @@
 },
 {
 "id": "Carving_and_gilding_designs_1836_p0031_cornice-anthemion",
+"v": "3bf8439c",
 "name": "Window cornice with anthemion band and tongues; repeats",
 "category": "Pattern",
 "repeats": true,
@@ -913,6 +1027,7 @@
 },
 {
 "id": "Dolmetsch_p0054_arab-star-panel",
+"v": "8a10bc5a",
 "name": "Carved geometric star panel, wood, mirrored",
 "category": "Pattern",
 "repeats": true,
@@ -921,6 +1036,7 @@
 },
 {
 "id": "Meyer_artsmithing_1896_p0124_balustrade-dussault-fig117",
+"v": "0e6c74c2",
 "name": "Balustrade of rosette squares, repeats (drawn sideways)",
 "category": "Pattern",
 "repeats": true,
@@ -929,6 +1045,7 @@
 },
 {
 "id": "OwenJones_p0112_interlace-panel",
+"v": "3c4c85cf",
 "name": "Moorish interlaced strapwork panel, Alhambra, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -937,6 +1054,7 @@
 },
 {
 "id": "Plant_ornament_Grasset_1896_p0038_solomons-seal-panel-pl35",
+"v": "673f6933",
 "name": "Solomon's seal curling leaf panel, repeats and mirrored, Pl. 35",
 "category": "Pattern",
 "repeats": true,
@@ -945,6 +1063,7 @@
 },
 {
 "id": "Plant_study_Verneuil_1903_p0168_freesia-repeat",
+"v": "ae82c4d0",
 "name": "Freesia fan pattern, fig. 217, repeats and mirrored",
 "category": "Pattern",
 "repeats": true,
@@ -953,6 +1072,7 @@
 },
 {
 "id": "Speltz_p0192_wal-interlace",
+"v": "3ea30aa0",
 "name": "Interlaced panel, church at Wal",
 "category": "Pattern",
 "repeats": true,
@@ -961,6 +1081,7 @@
 },
 {
 "id": "Japanese_ornamental_arts_1882_p0179_medallion-brocade",
+"v": "534284b6",
 "name": "Brocade of round crest medallions, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -969,6 +1090,7 @@
 },
 {
 "id": "Chippendale_p0309_wave-scroll",
+"v": "c494f02d",
 "name": "Wave of leafy scrolls, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -977,6 +1099,7 @@
 },
 {
 "id": "Grotesques_Baths_of_Titus_1776_p0047_volute-scroll-border",
+"v": "de5e0e1d",
 "name": "Large running volute scroll with rosettes, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -985,6 +1108,7 @@
 },
 {
 "id": "Japanese_ornamental_arts_1882_p0197_peony-wavy-lattice",
+"v": "81f76687",
 "name": "Peonies over a wavy vertical lattice, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -993,6 +1117,7 @@
 },
 {
 "id": "Meyer_p0223_pilaster-panel-rinceau",
+"v": "a69da75e",
 "name": "Pilaster panel with rinceau, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -1001,6 +1126,7 @@
 },
 {
 "id": "Plant_study_Verneuil_1903_p0292_bramble-grille",
+"v": "fcafd8a5",
 "name": "Wrought-iron bramble grille, fig. 339, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -1009,6 +1135,7 @@
 },
 {
 "id": "Vulliamy_p0045_sparta-rinceau-a",
+"v": "97256e7d",
 "name": "Marble scroll frieze near the Museum at Sparta, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -1017,6 +1144,7 @@
 },
 {
 "id": "Fretwork_and_carving_1875_p0024_corner-bracket",
+"v": "3e182bfb",
 "name": "Corner bracket, Plate II; mirrored",
 "category": "Profile",
 "repeats": false,
@@ -1025,6 +1153,7 @@
 },
 {
 "id": "Fretwork_and_carving_1875_p0033_wall-bracket-vine",
+"v": "1d1de48b",
 "name": "Wall bracket with vine, Plate III; mirrored",
 "category": "Profile",
 "repeats": false,
@@ -1033,6 +1162,7 @@
 },
 {
 "id": "Fretwork_and_carving_1875_p0042_table-easel",
+"v": "4d00ca54",
 "name": "Interlaced table easel, Plate IV; mirrored",
 "category": "Profile",
 "repeats": false,
@@ -1041,6 +1171,7 @@
 },
 {
 "id": "Fretwork_and_carving_1875_p0049_book-slide-end",
+"v": "c4aa7878",
 "name": "Interlaced end for a book slide, Plate V; mirrored",
 "category": "Profile",
 "repeats": false,
@@ -1049,6 +1180,7 @@
 },
 {
 "id": "Fretwork_and_carving_1875_p0056_picture-frame",
+"v": "22d368b1",
 "name": "Picture frame with strapwork and overlay, Plate VI; mirrored",
 "category": "Profile",
 "repeats": false,
@@ -1057,6 +1189,7 @@
 },
 {
 "id": "Fretwork_and_carving_1875_p0067_wall-pocket",
+"v": "a25ed391",
 "name": "Wall pocket with ivy and rustic branches, Plate VII; mirrored",
 "category": "Profile",
 "repeats": false,
@@ -1065,6 +1198,7 @@
 },
 {
 "id": "Fretwork_cutting_and_inlay_1920_p0071_cat-fret",
+"v": "a8cde109",
 "name": "Grotesque cat fret in straight lines; mirrored",
 "category": "Profile",
 "repeats": false,
@@ -1073,6 +1207,7 @@
 },
 {
 "id": "Fretwork_cutting_and_inlay_1920_p0170_scroll-bracket",
+"v": "362fb177",
 "name": "Decorative scroll bracket",
 "category": "Profile",
 "repeats": false,
@@ -1081,6 +1216,7 @@
 },
 {
 "id": "Fretwork_cutting_and_inlay_1920_p0189_ivy-trellis-overlay",
+"v": "7a3c0c7b",
 "name": "Ivy overlay on a fretted trellis ground",
 "category": "Profile",
 "repeats": false,
@@ -1089,6 +1225,7 @@
 },
 {
 "id": "Fretwork_cutting_and_inlay_1920_p0190_interlacing-overlay",
+"v": "b1697c40",
 "name": "Interlacing strap overlay; repeats",
 "category": "Profile",
 "repeats": true,
@@ -1097,6 +1234,7 @@
 },
 {
 "id": "Fretwork_cutting_and_inlay_1920_p0193_indian-roundel",
+"v": "36ca4661",
 "name": "Indian ornament roundel; mirrored",
 "category": "Profile",
 "repeats": false,
@@ -1105,6 +1243,7 @@
 },
 {
 "id": "Fretwork_cutting_and_inlay_1920_p0233_wax-inlay-panel",
+"v": "963da9d2",
 "name": "Panel with strap border and drops for wax inlaying; mirrored",
 "category": "Profile",
 "repeats": false,
@@ -1113,6 +1252,7 @@
 },
 {
 "id": "Fretwork_marquetry_1895_p0157_scroll-inlay-sand-shaded",
+"v": "fffc781c",
 "name": "Half design of scroll inlay shaded with hot sand; mirrored",
 "category": "Profile",
 "repeats": false,
@@ -1121,6 +1261,7 @@
 },
 {
 "id": "Fretwork_marquetry_1895_p0159_interlaced-border",
+"v": "41e38eb0",
 "name": "Shaded interlaced inlaid border; repeats",
 "category": "Profile",
 "repeats": true,
@@ -1129,6 +1270,7 @@
 },
 {
 "id": "Moulding_book_1891_p0066_bracket-circle-1882",
+"v": "720a1684",
 "name": "Sawed bracket with circle fret No.1882",
 "category": "Profile",
 "repeats": false,
@@ -1137,6 +1279,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0054_plate-2-easel-ivy",
+"v": "b2a4438d",
 "name": "Scroll-saw design, plate 2 easel ivy",
 "category": "Profile",
 "repeats": false,
@@ -1145,6 +1288,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0058_plate-6-frame-ivy",
+"v": "e11adb0f",
 "name": "Scroll-saw design, plate 6 frame ivy",
 "category": "Profile",
 "repeats": false,
@@ -1153,6 +1297,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0060_plate-8-frame-ivy",
+"v": "cc86d28e",
 "name": "Scroll-saw design, plate 8 frame ivy",
 "category": "Profile",
 "repeats": false,
@@ -1161,6 +1306,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0061_plate-9-shrine-frame",
+"v": "9f10d211",
 "name": "Scroll-saw design, plate 9 shrine frame",
 "category": "Profile",
 "repeats": false,
@@ -1169,6 +1315,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0071_plate-19-easel-reeds",
+"v": "53153aeb",
 "name": "Scroll-saw design, plate 19 easel reeds",
 "category": "Profile",
 "repeats": false,
@@ -1177,6 +1324,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0078_plate-26-silhouettes-1",
+"v": "0efb4699",
 "name": "Cut-out silhouette, plate 26 silhouettes",
 "category": "Profile",
 "repeats": false,
@@ -1185,6 +1333,7 @@
 },
 {
 "id": "Meyer_artsmithing_1896_p0071_bracket-late-gothic-fig49",
+"v": "7dd6bc2f",
 "name": "Late Gothic bracket with leaves and tracery",
 "category": "Profile",
 "repeats": false,
@@ -1193,6 +1342,7 @@
 },
 {
 "id": "Plant_study_Verneuil_1903_p0291_andirons-teasel",
+"v": "cbc35023",
 "name": "Wrought-iron andiron with teasel head, one of the pair, fig. 338",
 "category": "Profile",
 "repeats": false,
@@ -1201,6 +1351,7 @@
 },
 {
 "id": "Plant_study_Verneuil_1903_p0299_thistle-lantern",
+"v": "69c00704",
 "name": "Wrought-iron thistle lantern, fig. 346, mirrored",
 "category": "Profile",
 "repeats": false,
@@ -1209,6 +1360,7 @@
 },
 {
 "id": "Wrought_iron_1888_p0053_hinge-swiss-scale",
+"v": "2678d309",
 "name": "Long strap hinge with scale-chased ends, Pl. XVI",
 "category": "Profile",
 "repeats": false,
@@ -1217,6 +1369,7 @@
 },
 {
 "id": "Wrought_iron_1888_p0067_bracket-scroll-16c",
+"v": "6f28f214",
 "name": "Triangular scroll bracket, 16th century, Pl. XXX",
 "category": "Profile",
 "repeats": false,
@@ -1225,6 +1378,7 @@
 },
 {
 "id": "Meyer_p0191_finial-pineapple",
+"v": "80d2a942",
 "name": "Large pine cone finial on stem",
 "category": "Profile",
 "repeats": false,
@@ -1233,6 +1387,7 @@
 },
 {
 "id": "Meyer_p0192_pendant-leaf",
+"v": "75b1f8dc",
 "name": "Turned pendant with leaf carving",
 "category": "Profile",
 "repeats": false,
@@ -1241,6 +1396,7 @@
 },
 {
 "id": "Meyer_p0192_pendant-tripod",
+"v": "0f836dff",
 "name": "Long turned pendant knob, fluted",
 "category": "Profile",
 "repeats": false,
@@ -1249,6 +1405,7 @@
 },
 {
 "id": "Meyer_p0235_baluster-fluted",
+"v": "0e84eb7b",
 "name": "Fluted square baluster",
 "category": "Profile",
 "repeats": false,
@@ -1257,6 +1414,7 @@
 },
 {
 "id": "Meyer_p0235_baluster-square-faceted",
+"v": "faaa7c40",
 "name": "Square wooden baluster",
 "category": "Profile",
 "repeats": false,
@@ -1265,6 +1423,7 @@
 },
 {
 "id": "Meyer_p0324_phiale-slender",
+"v": "9a95c5d6",
 "name": "Slender flask with lid",
 "category": "Profile",
 "repeats": false,
@@ -1273,6 +1432,7 @@
 },
 {
 "id": "Tatham_p0066_pedestal-column-vase-albani",
+"v": "56def700",
 "name": "Circular pedestal with ivy carving and vase, Villa Albani",
 "category": "Profile",
 "repeats": false,
@@ -1281,6 +1441,7 @@
 },
 {
 "id": "Tatham_p0068_bacchanalian-vase-on-altar",
+"v": "8a52c3e3",
 "name": "Bacchanalian vase on an altar pedestal, Villa Borghese",
 "category": "Profile",
 "repeats": false,
@@ -1289,6 +1450,7 @@
 },
 {
 "id": "Tatham_p0071_bacchanalian-vase-borghese",
+"v": "dad9d524",
 "name": "Bacchanalian krater vase of parian marble, Villa Borghese",
 "category": "Profile",
 "repeats": false,
@@ -1297,6 +1459,7 @@
 },
 {
 "id": "Boats_canoe_and_boat_building_1889_p0046_fig12-stem-rabbet",
+"v": "663a70dd",
 "name": "Fig 12: stem end with rabbet",
 "category": "Part",
 "repeats": false,
@@ -1305,6 +1468,7 @@
 },
 {
 "id": "Toys_making_in_school_and_home_1916_p0091_fig173-tudor-ship",
+"v": "ccf7ad68",
 "name": "Tudor ship",
 "category": "Part",
 "repeats": false,
@@ -1313,6 +1477,7 @@
 },
 {
 "id": "Carriages_coachmakers_handbook_1875_p0152_no-11-stays",
+"v": "062c5948",
 "name": "Gearing No.11: stays for rockaway drop pole",
 "category": "Part",
 "repeats": false,
@@ -1321,6 +1486,7 @@
 },
 {
 "id": "Clocks_escapements_1904_p0043_fig27-bridge-layout",
+"v": "a35e43da",
 "name": "Fig 27: layout of bridge and hole positions on main plate",
 "category": "Part",
 "repeats": false,
@@ -1329,6 +1495,7 @@
 },
 {
 "id": "Clocks_modern_study_1905_p0488_fig160-pallet-cock",
+"v": "51687c85",
 "name": "Pallet arbor cock, Fig 160",
 "category": "Part",
 "repeats": false,
@@ -1337,6 +1504,7 @@
 },
 {
 "id": "House_Hazlett_Wheeling_p0001_fanlight",
+"v": "cf796ed9",
 "name": "Hazlett house: stained glass fanlight",
 "category": "Part",
 "repeats": false,
@@ -1345,6 +1513,7 @@
 },
 {
 "id": "Engines_model_making_1888_p0053_bed-plate-drilling",
+"v": "d0e30f00",
 "name": "Bed-plate with holes marked, Fig 26",
 "category": "Part",
 "repeats": false,
@@ -1353,6 +1522,7 @@
 },
 {
 "id": "Engines_model_making_1888_p0113_bed-plate",
+"v": "04bcd9f2",
 "name": "Bed plate with openings, Fig 71",
 "category": "Part",
 "repeats": false,
@@ -1361,6 +1531,7 @@
 },
 {
 "id": "Engines_model_steam_turbines_1904_p0053_fixing-blades-plan",
+"v": "1819b2a5",
 "name": "Fixing the blades, Fig 35",
 "category": "Part",
 "repeats": false,
@@ -1369,6 +1540,7 @@
 },
 {
 "id": "Engines_model_making_1888_p0103_standard-plate",
+"v": "2792b48c",
 "name": "Standard, Fig 66",
 "category": "Part",
 "repeats": false,
@@ -1377,6 +1549,7 @@
 },
 {
 "id": "Toys_making_in_school_and_home_1916_p0266_fig476-bird-glider",
+"v": "3e3f4345",
 "name": "Bird glider pattern",
 "category": "Part",
 "repeats": false,
@@ -1385,6 +1558,7 @@
 },
 {
 "id": "Kites_25_that_fly_1929_p0035_outline-grid",
+"v": "7570e9ca",
 "name": "Imp kite outline on squared grid",
 "category": "Part",
 "repeats": false,
@@ -1393,6 +1567,7 @@
 },
 {
 "id": "Planes_model_airplane_news_1929_08_p0031_wing-no12",
+"v": "be963b27",
 "name": "Plate No.12: wing tip",
 "category": "Part",
 "repeats": false,
@@ -1401,6 +1576,7 @@
 },
 {
 "id": "Planes_model_airplane_news_1929_07_p0034_rudder",
+"v": "08682e7d",
 "name": "Full size layout: rudder F",
 "category": "Part",
 "repeats": false,
@@ -1409,6 +1585,7 @@
 },
 {
 "id": "Toys_american_school_toys_1920_p0071_plate51-bird-template",
+"v": "11b9eb8c",
 "name": "Plate 51: full-size bird template for scissors holder",
 "category": "Part",
 "repeats": false,
@@ -1417,6 +1594,7 @@
 },
 {
 "id": "Toys_when_mother_lets_us_1915_p0107_rocking-horse-pattern-p107",
+"v": "45ef5ae1",
 "name": "Pattern of rocking horse",
 "category": "Part",
 "repeats": false,
@@ -1425,6 +1603,7 @@
 },
 {
 "id": "Toys_electric_1914_p0130_armature-lamination",
+"v": "76052ff1",
 "name": "Armature lamination pattern",
 "category": "Part",
 "repeats": false,
@@ -1433,6 +1612,7 @@
 },
 {
 "id": "Toys_electric_1914_p0096_end-piece",
+"v": "15d09dc4",
 "name": "End piece of the induction coil frame",
 "category": "Part",
 "repeats": false,
@@ -1441,6 +1621,7 @@
 },
 {
 "id": "Toys_making_in_school_and_home_1916_p0118_fig207-car-net",
+"v": "08690034",
 "name": "Airship car net",
 "category": "Part",
 "repeats": false,
@@ -1449,6 +1630,7 @@
 },
 {
 "id": "Toys_making_in_school_and_home_1916_p0243_fig430-camel",
+"v": "bccbb5e8",
 "name": "Camel",
 "category": "Inspiration",
 "repeats": false,
@@ -1457,6 +1639,7 @@
 },
 {
 "id": "Toys_american_school_toys_1920_p0028_plate10-clown-front",
+"v": "69e9025c",
 "name": "Plate 10: clown, front view",
 "category": "Part",
 "repeats": false,
@@ -1465,6 +1648,7 @@
 },
 {
 "id": "Toys_making_in_school_and_home_1916_p0251_fig454-cyclist",
+"v": "1c00e556",
 "name": "Cyclist and bicycle",
 "category": "Part",
 "repeats": false,
@@ -1473,6 +1657,7 @@
 },
 {
 "id": "Toys_making_in_school_and_home_1916_p0259_fig462-464-dog-monkey-3",
+"v": "4506077f",
 "name": "Figs. 462-464: dog body frame and monkey",
 "category": "Part",
 "repeats": false,
@@ -1481,6 +1666,7 @@
 },
 {
 "id": "Trains_model_locomotive_1904_p0073_auxiliary-frame",
+"v": "dc0df11f",
 "name": "Auxiliary frame, Fig 51",
 "category": "Part",
 "repeats": false,
@@ -1489,6 +1675,7 @@
 },
 {
 "id": "Models_model_making_1919_p0365_precession-fork",
+"v": "9d586f48",
 "name": "Top of the gyroscope with precession fork, Fig 291",
 "category": "Part",
 "repeats": false,
@@ -1497,6 +1684,7 @@
 },
 {
 "id": "Trains_model_locomotive_1904_p0217_chimney-ltsr",
+"v": "8c474cb9",
 "name": "L.T.S.R. standard chimney, Fig 286",
 "category": "Part",
 "repeats": false,
@@ -1505,6 +1693,7 @@
 },
 {
 "id": "Engines_model_making_1888_p0041_bedplate-pattern",
+"v": "8b81e4bc",
 "name": "Bed-plate, Fig 21",
 "category": "Part",
 "repeats": false,
@@ -1513,6 +1702,7 @@
 },
 {
 "id": "Mechanisms_movements_devices_1903_p0265_1038-needle-bar-slot-cam",
+"v": "f15b6ac6",
 "name": "Movement 1038: needle-bar slot cam of a sewing machine",
 "category": "Part",
 "repeats": false,
@@ -1521,6 +1711,7 @@
 },
 {
 "id": "Mechanisms_507_movements_1908_p0060_227-chain-sprocket-227",
+"v": "0e382e16",
 "name": "Movement 227: chain and chain pulley",
 "category": "Part",
 "repeats": false,
@@ -1529,6 +1720,7 @@
 },
 {
 "id": "Mechanisms_appliances_1927_p0229_612-sprocket-sun-planet",
+"v": "622c36a1",
 "name": "Movement 612: sun and planet motion by sprockets and chain",
 "category": "Part",
 "repeats": false,
@@ -1537,6 +1729,7 @@
 },
 {
 "id": "Clocks_modern_study_1905_p0372_fig120-brocot-wheels",
+"v": "f714e3c7",
 "name": "Brocot calendar wheels with tooth numbers, Fig 120",
 "category": "Part",
 "repeats": false,
@@ -1545,6 +1738,7 @@
 },
 {
 "id": "Mechanisms_movements_devices_1903_p0294_1173-clock-train",
+"v": "cbcaa1bc",
 "name": "Movement 1173: clock train with maintaining spring",
 "category": "Part",
 "repeats": false,
@@ -1553,6 +1747,7 @@
 },
 {
 "id": "Toys_making_for_amateurs_1889_p0149_rocking-devices-1",
+"v": "16331757",
 "name": "Eccentric wheel and device",
 "category": "Part",
 "repeats": false,
@@ -1561,6 +1756,7 @@
 },
 {
 "id": "Mechanisms_appliances_1927_p0253_690-phenakistoscope",
+"v": "d5ffb21a",
 "name": "Movement 690: phenakistoscope disc",
 "category": "Part",
 "repeats": false,
@@ -1569,6 +1765,7 @@
 },
 {
 "id": "Clocks_escapements_1904_p0028_fig19-lever-circular",
+"v": "59211855",
 "name": "Fig 19: ratchet-tooth lever escapement with circular pallets",
 "category": "Part",
 "repeats": false,
@@ -1577,6 +1774,7 @@
 },
 {
 "id": "Clocks_modern_study_1905_p0133_fig37-brocot-visible-120",
+"v": "89678642",
 "name": "Brocot visible escapement over 120 degrees, Fig 37",
 "category": "Part",
 "repeats": false,
@@ -1585,6 +1783,7 @@
 },
 {
 "id": "Clocks_modern_study_1905_p0200_fig63-lever-escape-wheel",
+"v": "c439c849",
 "name": "Escape wheel and lever drawing, Fig 63",
 "category": "Part",
 "repeats": false,
@@ -1593,6 +1792,7 @@
 },
 {
 "id": "Mechanisms_507_movements_1908_p0078_310-three-legged-gravity",
+"v": "9d99ec5b",
 "name": "Movement 310: three legged gravity escapement",
 "category": "Part",
 "repeats": false,
@@ -1601,6 +1801,7 @@
 },
 {
 "id": "Mechanisms_movements_devices_1903_p0295_1181-jewelled-lever",
+"v": "703b56c4",
 "name": "Movement 1181: jewelled detached lever escapement",
 "category": "Part",
 "repeats": false,
@@ -1609,6 +1810,7 @@
 },
 {
 "id": "Clocks_modern_study_1905_p0228_fig71-pinion-too-large",
+"v": "46b315c7",
 "name": "Pinion too large, Fig 71",
 "category": "Part",
 "repeats": false,
@@ -1617,6 +1819,7 @@
 },
 {
 "id": "Mechanisms_507_movements_1908_p0122_505-epicyclic-annular",
+"v": "8b19813f",
 "name": "Movement 505: epicyclic train with annular wheel",
 "category": "Part",
 "repeats": false,
@@ -1625,6 +1828,7 @@
 },
 {
 "id": "Mechanisms_movements_devices_1903_p0245_942-planetary-pinion-bands",
+"v": "047f525d",
 "name": "Movement 942: pinion revolving about its own and a common centre",
 "category": "Part",
 "repeats": false,
@@ -1633,6 +1837,7 @@
 },
 {
 "id": "Mechanisms_appliances_1927_p0227_604-volute-tappet-gear",
+"v": "3acfc37b",
 "name": "Movement 604: volute tappet gear",
 "category": "Part",
 "repeats": false,
@@ -1641,6 +1846,7 @@
 },
 {
 "id": "Mechanisms_507_movements_1908_p0028_92-crank-motion",
+"v": "c702e4b5",
 "name": "Movement 92: ordinary crank and connecting rod",
 "category": "Part",
 "repeats": false,
@@ -1649,6 +1855,7 @@
 },
 {
 "id": "Mechanisms_appliances_1927_p0228_608-elliptic-linkage",
+"v": "a778d149",
 "name": "Movement 608: elliptic linkage from elliptic gears",
 "category": "Part",
 "repeats": false,
@@ -1657,6 +1864,7 @@
 },
 {
 "id": "Mechanisms_movements_devices_1903_p0273_1079-equalizing-toes",
+"v": "301f6fbe",
 "name": "Movement 1079: equalizing levers or toes",
 "category": "Part",
 "repeats": false,
@@ -1665,6 +1873,7 @@
 },
 {
 "id": "Mechanisms_appliances_1927_p0238_631-seven-link",
+"v": "da5b8225",
 "name": "Movement 631: parallel motion with seven links",
 "category": "Part",
 "repeats": false,
@@ -1673,6 +1882,7 @@
 },
 {
 "id": "Mechanisms_507_movements_1908_p0068_269-mutilated-rack-frame",
+"v": "c0a0c10b",
 "name": "Movement 269: frame with mutilated racks turning a spur gear alternately",
 "category": "Part",
 "repeats": false,
@@ -1681,6 +1891,7 @@
 },
 {
 "id": "Mechanisms_movements_devices_1903_p0247_953-sector-rack-frame",
+"v": "b05b737e",
 "name": "Movement 953: alternating straight motion by sector in a rack frame",
 "category": "Part",
 "repeats": false,
@@ -1689,6 +1900,7 @@
 },
 {
 "id": "Mechanisms_507_movements_1908_p0050_188-eccentric-disengage-188",
+"v": "7d2f2f59",
 "name": "Movement 188: disengaging gear for eccentric rod, third form",
 "category": "Part",
 "repeats": false,
@@ -1697,6 +1909,7 @@
 },
 {
 "id": "Birdhouses_and_kites_1920_p0023_front",
+"v": "ce7c0cdf",
 "name": "Revolving feed shelter, front elevation",
 "category": "Plan",
 "repeats": false,
@@ -1705,6 +1918,7 @@
 },
 {
 "id": "Birdhouses_and_kites_1920_p0011_side",
+"v": "cb7d5052",
 "name": "Robin shelter, side elevation",
 "category": "Plan",
 "repeats": false,
@@ -1713,6 +1927,7 @@
 },
 {
 "id": "Birdhouses_and_kites_1920_p0007_side",
+"v": "ecd93b68",
 "name": "Wren house with curved roof, side elevation",
 "category": "Plan",
 "repeats": false,
@@ -1721,6 +1936,7 @@
 },
 {
 "id": "Boats_canoe_and_boat_building_1889_p0167_lassie-body-plan",
+"v": "fe43aa6d",
 "name": "Body plan of the canoe Lassie",
 "category": "Plan",
 "repeats": false,
@@ -1729,6 +1945,7 @@
 },
 {
 "id": "Boats_miniature_boat_building_1928_p0186_fig182-shaping",
+"v": "496fc4f2",
 "name": "Fig 182: shaping the hull",
 "category": "Inspiration",
 "repeats": false,
@@ -1737,6 +1954,7 @@
 },
 {
 "id": "Boats_miniature_boat_building_1928_p0181_fig177-rigging-plan",
+"v": "70462473",
 "name": "Fig 177: rigging plan",
 "category": "Inspiration",
 "repeats": false,
@@ -1745,6 +1963,7 @@
 },
 {
 "id": "Boats_model_yachts_1880_p0015_fig8-diana-deck",
+"v": "63c838af",
 "name": "Diagram 8: deck lines of Diana with widths, 39 in over all",
 "category": "Plan",
 "repeats": false,
@@ -1753,6 +1972,7 @@
 },
 {
 "id": "Ship_schooner_Lettie_Howard_p0011_deck-structure-fwd",
+"v": "1e14df0c",
 "name": "Lettie Howard sheet 11: main deck structural plan, forward, deck scantlings",
 "category": "Plan",
 "repeats": false,
@@ -1761,6 +1981,7 @@
 },
 {
 "id": "Furniture_box_furniture_1915_p0186_chafing-dish-table-figure-p186",
+"v": "393f763b",
 "name": "Chafing dish table, further figure",
 "category": "Inspiration",
 "repeats": false,
@@ -1769,6 +1990,7 @@
 },
 {
 "id": "Furniture_box_furniture_1915_p0304_combination-desk-reading-table-and-bookcase-drawing-p304",
+"v": "b9db3dfe",
 "name": "Combination desk, reading table and bookcase, drawing",
 "category": "Inspiration",
 "repeats": false,
@@ -1777,6 +1999,7 @@
 },
 {
 "id": "Furniture_box_furniture_1915_p0267_corner-washstand-drawing-p267",
+"v": "2c38ae8c",
 "name": "Corner washstand, drawing",
 "category": "Inspiration",
 "repeats": false,
@@ -1785,6 +2008,7 @@
 },
 {
 "id": "Furniture_box_furniture_1915_p0245_single-wardrobe-drawing-p245",
+"v": "9c0a8567",
 "name": "Single wardrobe, drawing",
 "category": "Inspiration",
 "repeats": false,
@@ -1793,6 +2017,7 @@
 },
 {
 "id": "Furniture_box_furniture_1915_p0283_washstand-and-dresser-figure-p283",
+"v": "7c60eecf",
 "name": "Washstand and dresser, further figure",
 "category": "Inspiration",
 "repeats": false,
@@ -1801,6 +2026,7 @@
 },
 {
 "id": "Bridge_covered_Cedarburg_p0005_cutaway-perspective",
+"v": "49b423a2",
 "name": "Cutaway perspective with member names and sizes",
 "category": "Inspiration",
 "repeats": false,
@@ -1809,6 +2035,7 @@
 },
 {
 "id": "House_Eckhart_Wheeling_p0003_second-floor-plan",
+"v": "6ddcb194",
 "name": "Eckhart house: second floor plan",
 "category": "Plan",
 "repeats": false,
@@ -1817,6 +2044,7 @@
 },
 {
 "id": "House_Hazlett_Wheeling_p0003_second-floor-plan",
+"v": "9c761087",
 "name": "Hazlett house: second floor plan",
 "category": "Plan",
 "repeats": false,
@@ -1825,6 +2053,7 @@
 },
 {
 "id": "House_Holmes_octagon_p0002_basement-plan",
+"v": "87236d57",
 "name": "Holmes octagon house: basement plan with dimensions",
 "category": "Plan",
 "repeats": false,
@@ -1833,6 +2062,7 @@
 },
 {
 "id": "Houses_Radford_1903_p0199_floor-plans",
+"v": "48458179",
 "name": "Radford design 533: floor plan(s) with overall size",
 "category": "Plan",
 "repeats": false,
@@ -1841,6 +2071,7 @@
 },
 {
 "id": "Houses_Sears_modern_homes_1911_p0056_front",
+"v": "4588e602",
 "name": "Sears Modern Home No. 160: picture of the house",
 "category": "Inspiration",
 "repeats": false,
@@ -1849,6 +2080,7 @@
 },
 {
 "id": "Engines_model_making_1888_p0063_cylinder-on-faceplate",
+"v": "93ce5296",
 "name": "Cylinder chucked on the face plate, Fig 43",
 "category": "Inspiration",
 "repeats": false,
@@ -1857,6 +2089,7 @@
 },
 {
 "id": "Engines_model_making_1888_p0033_plan",
+"v": "ddbcb7dc",
 "name": "Plan of the oscillating engine, Fig 13",
 "category": "Plan",
 "repeats": false,
@@ -1865,6 +2098,7 @@
 },
 {
 "id": "Kites_25_that_fly_1929_p0040_outline-frame-grid",
+"v": "c14dbe6b",
 "name": "Outline and frame on squared grid",
 "category": "Plan",
 "repeats": false,
@@ -1873,6 +2107,7 @@
 },
 {
 "id": "Kites_25_that_fly_1929_p0101_reel-set-up",
+"v": "8bed9d90",
 "name": "The reel set up",
 "category": "Inspiration",
 "repeats": false,
@@ -1881,6 +2116,7 @@
 },
 {
 "id": "Kites_and_aeroplanes_1903_p0061_motor-front",
+"v": "e03f13e3",
 "name": "Rubber-band motor, front elevation",
 "category": "Plan",
 "repeats": false,
@@ -1889,6 +2125,7 @@
 },
 {
 "id": "Lighthouse_Bodie_Island_p0005_lantern-elevation",
+"v": "53503e88",
 "name": "Gallery and lantern west elevation",
 "category": "Plan",
 "repeats": false,
@@ -1897,6 +2134,7 @@
 },
 {
 "id": "Models_model_making_1919_p0333_hoist-plan",
+"v": "17832ec2",
 "name": "Plan of the electric double-drum hoist, Fig 262",
 "category": "Plan",
 "repeats": false,
@@ -1905,6 +2143,7 @@
 },
 {
 "id": "Toys_advanced_toy_making_1922_p0110_plate34-ducky-loo",
+"v": "d8cc0e4b",
 "name": "Plate 34: Ducky Loo rocker pattern on grid with cut list",
 "category": "Plan",
 "repeats": false,
@@ -1913,6 +2152,7 @@
 },
 {
 "id": "Toys_making_for_amateurs_1889_p0171_fig-oscillating-engine",
+"v": "0fd02d18",
 "name": "Oscillating cylinder engine",
 "category": "Inspiration",
 "repeats": false,
@@ -1921,6 +2161,7 @@
 },
 {
 "id": "Toys_when_mother_lets_us_1915_p0078_cottage-finished-p78",
+"v": "09712bec",
 "name": "Two-story cottage, finished",
 "category": "Inspiration",
 "repeats": false,
@@ -1929,6 +2170,7 @@
 },
 {
 "id": "Toys_when_mother_lets_us_1915_p0116_coupe-finished-p116",
+"v": "df00cab8",
 "name": "Coupe carriage, finished",
 "category": "Inspiration",
 "repeats": false,
@@ -1937,6 +2179,7 @@
 },
 {
 "id": "Toys_electric_1914_p0118_ano-kato",
+"v": "92241dda",
 "name": "Ano-Kato static electricity box",
 "category": "Inspiration",
 "repeats": false,
@@ -1945,6 +2188,7 @@
 },
 {
 "id": "Toys_electric_1914_p0094_induction-coil-section",
+"v": "9c76fb34",
 "name": "Induction coil, section, lettered",
 "category": "Plan",
 "repeats": false,
@@ -1953,6 +2197,7 @@
 },
 {
 "id": "Toys_making_in_school_and_home_1916_p0280_fig504-lift",
+"v": "c9b305ea",
 "name": "Lift",
 "category": "Inspiration",
 "repeats": false,
@@ -1961,6 +2206,7 @@
 },
 {
 "id": "Toys_american_school_toys_1920_p0050_plate30-lion-on-wheels",
+"v": "ad81d60b",
 "name": "Plate 30: lion on wheels",
 "category": "Plan",
 "repeats": false,
@@ -1969,6 +2215,7 @@
 },
 {
 "id": "Toys_making_for_amateurs_1889_p0074_fig-home-roller",
+"v": "85bbdb13",
 "name": "Roller frame",
 "category": "Inspiration",
 "repeats": false,
@@ -1977,6 +2224,7 @@
 },
 {
 "id": "Toys_making_for_amateurs_1889_p0123_fig-mechanism",
+"v": "fdf44aa7",
 "name": "Mechanism of sand toy",
 "category": "Plan",
 "repeats": false,
@@ -1985,6 +2233,7 @@
 },
 {
 "id": "Trains_model_locomotive_1904_p0263_midland-side",
+"v": "4bd9ce3e",
 "name": "Model Midland locomotive No. 2631, side elevation, Fig 361",
 "category": "Plan",
 "repeats": false,
@@ -1993,6 +2242,7 @@
 },
 {
 "id": "Trains_model_locomotive_1904_p0029_lbscr-single",
+"v": "25d282eb",
 "name": "L.B.S.C.R. single express locomotive, Fig 16",
 "category": "Plan",
 "repeats": false,
@@ -2001,6 +2251,7 @@
 },
 {
 "id": "Fretwork_cutting_and_inlay_1920_p0206_metal-escutcheon",
+"v": "ff03c7c2",
 "name": "Escutcheon cut in metal; mirrored",
 "category": "Profile",
 "repeats": false,
@@ -2009,6 +2260,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0045_silhouette-dancing-children",
+"v": "c9e04c98",
 "name": "Cut-out silhouette, silhouette dancing children",
 "category": "Profile",
 "repeats": false,
@@ -2017,6 +2269,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0055_plate-3-frame-ivy",
+"v": "b5a6cc21",
 "name": "Scroll-saw design, plate 3 frame ivy",
 "category": "Profile",
 "repeats": false,
@@ -2025,6 +2278,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0057_plate-5-frame-oak",
+"v": "c135d462",
 "name": "Scroll-saw design, plate 5 frame oak",
 "category": "Profile",
 "repeats": false,
@@ -2033,6 +2287,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0059_plate-7-frame-scroll",
+"v": "107db22d",
 "name": "Scroll-saw design, plate 7 frame scroll",
 "category": "Profile",
 "repeats": false,
@@ -2041,6 +2296,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0068_plate-16-alphabet-q-z-7",
+"v": "4037fc8d",
 "name": "Cut-out silhouette, plate 16 alphabet q z",
 "category": "Profile",
 "repeats": false,
@@ -2049,6 +2305,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0070_plate-18-bracket-scroll",
+"v": "68b06576",
 "name": "Scroll-saw design, plate 18 bracket scroll",
 "category": "Profile",
 "repeats": false,
@@ -2057,6 +2314,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0072_plate-20-easel-leg-and-shelf-1",
+"v": "da2c248e",
 "name": "Scroll-saw design, plate 20 easel leg and shelf",
 "category": "Profile",
 "repeats": false,
@@ -2065,6 +2323,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0072_plate-20-easel-leg-and-shelf-3",
+"v": "463cf66a",
 "name": "Scroll-saw design, plate 20 easel leg and shelf",
 "category": "Profile",
 "repeats": false,
@@ -2073,6 +2332,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0075_plate-23-silhouettes-2",
+"v": "721947c8",
 "name": "Cut-out silhouette, plate 23 silhouettes",
 "category": "Profile",
 "repeats": false,
@@ -2081,6 +2341,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0076_plate-24-silhouettes-3",
+"v": "9a9b13d3",
 "name": "Cut-out silhouette, plate 24 silhouettes",
 "category": "Profile",
 "repeats": false,
@@ -2089,6 +2350,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0077_plate-25-silhouettes-1",
+"v": "a0ae97dd",
 "name": "Cut-out silhouette, plate 25 silhouettes",
 "category": "Profile",
 "repeats": false,
@@ -2097,6 +2359,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0077_plate-25-silhouettes-2",
+"v": "a6d48957",
 "name": "Cut-out silhouette, plate 25 silhouettes",
 "category": "Profile",
 "repeats": false,
@@ -2105,6 +2368,7 @@
 },
 {
 "id": "Inlay_sorrento_designs_1877_p0078_plate-26-silhouettes-2",
+"v": "cf4b4154",
 "name": "Cut-out silhouette, plate 26 silhouettes",
 "category": "Profile",
 "repeats": false,
@@ -2113,6 +2377,7 @@
 },
 {
 "id": "Tatham_p0014_tripod-tazza-lion-supports",
+"v": "2ff4cf40",
 "name": "Antique tripod tazza of verd antique with lion supports",
 "category": "Inspiration",
 "repeats": false,
@@ -2121,6 +2386,7 @@
 },
 {
 "id": "tile-gothic-foliage",
+"v": "2ec70416",
 "name": "Stone band of flowers and stems, Henry VII chapel, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -2129,6 +2395,7 @@
 },
 {
 "id": "tile-celtic-interlace",
+"v": "71cde2f0",
 "name": "Circular interlaced work diagram, Eassie cross-shaft, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -2137,6 +2404,7 @@
 },
 {
 "id": "tile-nouveau-leaf-border",
+"v": "ef63b957",
 "name": "Solomon's seal leaf band, repeats, Pl. 36",
 "category": "Pattern",
 "repeats": true,
@@ -2145,6 +2413,7 @@
 },
 {
 "id": "tile-anthemion-frieze",
+"v": "fa4096d9",
 "name": "Anthemion and shell frieze, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -2153,6 +2422,7 @@
 },
 {
 "id": "tile-gothic-leaf-frieze",
+"v": "7c1c66d3",
 "name": "Stone cresting of leaves and flowers, St Albans abbey, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -2161,6 +2431,7 @@
 },
 {
 "id": "tile-wave-scroll",
+"v": "cf782444",
 "name": "Wave of leafy scrolls, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -2169,6 +2440,7 @@
 },
 {
 "id": "tile-columbine-border",
+"v": "0382974d",
 "name": "Columbine frieze, repeats, Pl. 11",
 "category": "Pattern",
 "repeats": true,
@@ -2177,6 +2449,7 @@
 },
 {
 "id": "tile-leaf-cresting",
+"v": "7ccd5cc1",
 "name": "Border of small shells and husks, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -2185,6 +2458,7 @@
 },
 {
 "id": "tile-strap-scroll",
+"v": "84401d2f",
 "name": "Border of interlaced foliate rings, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -2193,6 +2467,7 @@
 },
 {
 "id": "tile-iron-railing",
+"v": "539d25e0",
 "name": "Low rail of running scrolls and rosettes, repeats, Pl. X",
 "category": "Pattern",
 "repeats": true,
@@ -2201,6 +2476,7 @@
 },
 {
 "id": "tile-sunflower-border",
+"v": "1be18498",
 "name": "Two-tile sunflower border, fig. 164, repeats",
 "category": "Pattern",
 "repeats": true,
@@ -2209,6 +2485,7 @@
 },
 {
 "id": "tile-waterlily-border",
+"v": "4e659b65",
 "name": "Water-lily and arrowhead border, fig. 224, repeats and mirrored",
 "category": "Pattern",
 "repeats": true,
@@ -2217,6 +2494,7 @@
 },
 {
 "id": "tile-iris-frieze",
+"v": "dd7bb1fa",
 "name": "Carved and pierced wood iris frieze, fig. 43, repeats and mirrored",
 "category": "Pattern",
 "repeats": true,
@@ -2225,6 +2503,7 @@
 },
 {
 "id": "tile-dentil-cornice",
+"v": "05a1545a",
 "name": "Window cornice with lambrequin tongues; repeats",
 "category": "Pattern",
 "repeats": true,
