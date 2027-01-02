@@ -54,3 +54,7 @@ So it works, and this part is too easy to tell the methods apart. Depth alone le
 **A first rendered jar was invalid** (the "1.83 to 1.92 mm" above, and an EDGES=depth 2.39): it was filmed through a long lens (1200 px where a
 phone is about 700). The scan read the sheet as 1.29 long to wide instead of 1.41 and placed the camera wrongly. That is also a real
 limit: **a phone with a very different lens would scan badly today.**
+
+**The cross-check on real scans (2027-01-02, pictures seen, not measured).** Made on the first scorecard's scans (before the lid fix): the jar got
+its lid and the groove under it back; one mug lost a ragged nick in its rim; the other mug was as before. The webs inside the mug handles and
+the lumpy surface are unchanged. `EDGES=depth` on the same three: awaited.
