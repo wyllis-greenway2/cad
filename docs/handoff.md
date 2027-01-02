@@ -14219,3 +14219,10 @@ shows. Asked which to build (the AI suggested A, with B as a slider starting at 
 filter turned 12 ways, plain edges left out) and cutting only those as round grooves, on the base of A, brings back the flutes of the bowl and
 vase, ladder marks and leaf cuts, without pitting. Still wrong: wood grain cut into the ground where it is strong (a depth gate did not stop it),
 some cuts broken or wobbly. Asked whether to build it, as editable strokes in place of the present **Carved lines**.
+
+## Handoff 3776 — 2027-01-02
+
+**Surface-direction model (`in_4281`).** Offline on three crops, nothing in the app changed. Marigold Normals v1-1 (4 steps) reads the flutes,
+ladder marks, faces and grapes and ignores the wood grain; its slopes integrated into a height field, with the depth reading for the broad shape,
+give a clean mesh far closer to the picture than anything tried before. Not solved: 2.5 GB, Python (a server, not the browser), 25 to 50 s a crop
+on 4 cores, a whole panel needs pieces (not tried), a false curl where a crop held the black backdrop, licence to be read. Asked whether to go on.

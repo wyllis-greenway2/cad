@@ -18714,3 +18714,8 @@ After seeing the before and after comparisons of `in_4278`.
 After seeing the two fine-detail experiments of `in_4279`.
 
 > Okay but the detail kind of always just makes it look rough and messy, it doesn't preserve and transfer actual fine features, like look at the fine lines on the flowers and the vase body
+
+## in_4281 — 2027-01-02 — rejection
+After seeing the carved-lines experiment of `in_4280`.
+
+> It still doesn't look quite right, can you try to just get the mesh to look like the actual image?

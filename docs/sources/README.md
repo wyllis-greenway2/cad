@@ -850,3 +850,10 @@ Looked up by a research helper. Vendor sites were blocked in the session, so eve
 | Source | Status | Rights | Used for | Recorded in |
 |---|---|---|---|---|
 | YCB Object and Model Set, Google-scanner 16k meshes of 12 household objects (https://ycb-benchmarks.s3.amazonaws.com/data/google/025_mug_google_16k.tgz and the like), 2027-01-02 | read (downloaded, scaled to mm; not kept in the repository) | CC BY 4.0, as search results of the AWS Open Data registry give it (licence page not opened) | trying Mesh to CAD on scans the project did not make | `docs/roadmap.md` |
+
+## Surface directions from a photo (Scan to Impression, `in_4281`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| Marigold Normals v1-1, model card and weights (https://huggingface.co/prs-eth/marigold-normals-v1-1), 2027-01-02 | read (card's header), weights downloaded, not kept in the repository | openrail++ (terms not read in full) | an offline trial on crops of the human's carvings | `docs/handoff.md` (3776) |
+| MoGe-2 normal ONNX model pages (https://huggingface.co/Ruicheng/moge-2-vits-normal-onnx), 2027-01-02 | searched (the listing's licence field) | listed as CC BY-NC-SA 4.0 | nothing | `docs/handoff.md` (3776) |
