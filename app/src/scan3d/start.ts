@@ -18,6 +18,7 @@ import { type Shapes, type Zone } from "./compiler/shapes.ts";
 import { USUAL_WIDTH, type Line } from "./compiler/lines.ts";
 import { t } from "../shared/i18n.ts";
 import { createDepthFrame } from "./platform/depthframe.ts";
+import { createDetail } from "./platform/detail.ts";
 import { createReliefPanel, type ReliefTyped, type ShapeSeen } from "./ui/reliefpanel.ts";
 import { createCropMarks, type Seen } from "./ui/cropmarks.ts";
 import { createLineMarks } from "./ui/linemarks.ts";
@@ -53,6 +54,8 @@ export interface Scan3dHost extends Seen {
 
 // cells along the longer side: the most for the screen and the model, for the saved file, and for the shape that moves while the depth is read
 const SHOWN = 1400, SAVED = 1600, LOADING = 240;
+// Fine detail as a new panel has it
+const USUAL_DETAIL = 0.2;
 // the longest side the photo is read at: a panel is no finer than its picture
 const SEEN = 1800;
 // points on the longer side of what the depth model is given: finer finds more, and takes far more memory and time
@@ -88,7 +91,7 @@ function within(lines: [number, number][][], dabs: [number, number, number][], n
 
 export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** closed, and the part being made dropped */ cancel(): void; /** a picture dropped on the page */ drop(file: File): void; /** the scan kept in this step, opened again (`dec_scan_reopen`) */ edit(stepId: string): Promise<void>; /** a scan from "Your scans" */ again(scan: string): Promise<void>; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; /** the box round what is shown; null: nothing is */ box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
   // a panel not yet begun
-  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0.2, boost: 1, carved: 0, share: 50, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 1, lines: null, paint: null });
+  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: USUAL_DETAIL, boost: 1, carved: 0, share: 50, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 1, lines: null, paint: null });
   const kept: {
     photo: Photo | null;
     /** what the relief is made from: the photo, or the panel laid flat by its corners */
@@ -108,6 +111,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     /** the brush's strokes, in the order made. Changed by replacing */ paint: Stroke[] | null;
   } = fresh();
   const model = createDepthFrame();
+  /** the fine shape from the surface-direction model, where the server has one */
+  const surface = createDetail();
   /** the step whose scan is open again (null: a new panel), and the unfinished new one set aside meanwhile */
   let redoing: string | null = null, parked: typeof kept | null = null;
   /** the scan shown was opened again, from its step or from "Your scans" */
@@ -527,6 +532,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     redoing = null; parked = null; again = false;
     job++;
     model.stop();
+    surface.stop();
     thread.stop();
     shown = null;
     fading++; fadeDue = false;
@@ -666,6 +672,19 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   /** The panel read again, in two larger halves, for the finer shape. */
   async function sharpen(source: Pixels, found: Found, depth: Depth): Promise<{ gpu: boolean; why: string; local: boolean } | undefined> {
     const mine = job, [bx, by, bw, bh] = found.box, whole = resized(depth, bw, bh), shape = fineShape(whole);
+    // (the surface-direction model where there is one: what it adds to the first reading is what Sharp detail sets; else the depth model's halves)
+    const [width, rise] = kept.sizes, carvedIn = await surface.read(source, found.box, whole, rise / width);
+    if (mine !== job || kept.source !== source) return;
+    if (carvedIn) {
+      fines.set(source, (kept.fine = { whole, add: carvedIn.data.map((v, i) => v - whole.data[i]!) }));
+      // (the photo's light adds grain that this surface does not want: Fine detail, left as it came, goes to nothing)
+      if (!again && kept.detail === USUAL_DETAIL) {
+        kept.detail = 0;
+        const [w, d, z] = kept.sizes;
+        panel.set(kept.typed ?? { width: lengthTypedText(w), depth: lengthTypedText(d), thickness: lengthTypedText(z) }, kept.smoothing, kept.detail, kept.boost, kept.share, kept.filters, colour);
+      }
+      return { gpu: false, why: "", local: true };
+    }
     let used = { gpu: false, why: "", local: false };
     for (const box of halves(bw, bh)) {
       if (kept.source === source && !kept.marking && !kept.loading) show("Sharpening the detail");

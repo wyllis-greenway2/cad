@@ -14247,3 +14247,12 @@ depth reading only at wavelengths above about 140 px; scaling the depth by the t
 closer to the photos, whole panel and close up. Faults: plain flat bands and the backdrop swell gently (from the depth reading); the urn came out
 32 mm deep for 20 asked. To build it in: where it runs (a graphics card is wanted), ONNX export or a Python process, a decision entry,
 `docs/licenses.md`. Scripts are in the session's scratchpad only.
+
+## Handoff 3780 — 2027-01-02
+
+**The surface-direction model built into Scan to Impression (`in_4286`).** `app/scandetail/detail.py` (Marigold Normals on the graphics card),
+`app/scandetailserver.ts` (`/__detail`), `scan3d/platform/detail.ts`; in `start.ts` it takes the halves' place in `sharpen` and comes out as
+`fine.add`, so **Sharp detail** sets it; **Fine detail** goes to 0 when it arrives. Without Python, the packages, the fetched model or a card,
+everything is as before. Setup: `app/scandetail/README.md`. **Never run:** the Python worker, the server route and the app path (typecheck,
+`check_docs`, `check_i18n` only); the numbers were tried only by the session's offline scripts, which differ in the depth they start from. Before
+a release: the licence (`docs/licenses.md`). `check_layers` still reports `shared/memory.ts` (pinned before).

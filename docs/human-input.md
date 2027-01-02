@@ -18740,3 +18740,8 @@ before release (`in_4283`).
 After the three whole panels read with the surface-direction model (`in_4284`).
 
 > wow this looks great! So does this replace the other depth model or work with it?
+
+## in_4286 — 2027-01-02 — directive
+To "Should I build it into the app that way?" (the new model's surface with the current model's depth, on the app's server, `in_4285`).
+
+> Build it into the app

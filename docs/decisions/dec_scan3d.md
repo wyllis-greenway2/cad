@@ -71,8 +71,11 @@ kept; Depth from 1 to 100 mm. This replaces the Depth model box, the light slide
 so it is then given close-ups a third of the panel across, and their finer shape is added to the whole's (**Sharp detail**). Nothing is taken from the
 photo's lines or grain. **Smooth all** is applied last. The panel's grid on the screen goes up to 640 cells on the longer side.
 
-**A second model** (`in_3940`; open, not in the app): a surface-direction model tried in a prototype looks closer to the photo. Its licence for sale is
-not settled (`docs/sources/README.md`), so it waits for the human's word.
+**A second model** (`in_3940`, then `in_4281` to `in_4286`, the human's; the model and method proposed by the AI): a surface-direction model, Marigold
+Normals, gives the carving's fine shape and the depth model keeps the broad one. It runs on the computer serving the app, on its graphics card
+(`app/scandetail/`); without one the panel is made as before. Approved to carry on and to build in; **not to be released before a lawyer has cleared
+its licence** (`in_4283`, `docs/licenses.md`). The AI's choices, not reviewed: it is set by **Sharp detail** and takes the halves' place; **Fine
+detail** goes to nothing when it arrives; it is not used without a graphics card.
 
 **Fine detail cleaned** (`in_3944`, the human's idea; the method the AI's, `compiler/detail.ts`): no lone specks, smoothed along each ridge and groove and
 not across, faint grain to nothing, tops levelled; the dial goes to 200%.

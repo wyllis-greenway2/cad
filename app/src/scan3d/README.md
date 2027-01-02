@@ -36,6 +36,13 @@ and a matte-or-gloss slider for the part.
 The photo and the panel are drawn in the world view (`ui/view/trial.ts`, the app's own) with the model out of sight; looking round and game
 mode work, nothing else is picked or changed, Esc leaves. Undo and Redo step through what was done in Scan 3, not the model's history. The panel's lower left corner is at the origin, there and in the model.
 
+## Surface detail
+
+Where the computer serving the app can run it (`app/scandetail/README.md`: Python, a graphics card, a 2.5 GB model fetched once), a second model
+(Marigold Normals) reads which way each point of the carving faces, and its fine shape is put on the depth model's broad one (`platform/detail.ts`,
+`app/scandetailserver.ts`). It takes the place of the halves' readings: **Sharp detail** sets how much of it there is, and **Fine detail** goes to
+nothing. Without it the panel is made as before. To take it out: `app/scandetail/`, `app/scandetailserver.ts`, its line in `vite.config.ts`.
+
 ## The depth model
 
 `model/depth-anything-v2-small.onnx` (50 MB, the 16 bit form; Apache-2.0, `model/LICENSE.txt`, checksum in `docs/licenses.md`), run by onnxruntime-web

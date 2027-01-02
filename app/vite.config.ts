@@ -9,6 +9,7 @@ import { basename, resolve } from "node:path";
 import { cssVariables } from "./src/shared/style.ts";
 import { scanServer } from "./scanserver.ts";
 import { depthServer } from "./scandepthserver.ts";
+import { detailServer } from "./scandetailserver.ts";
 
 const git = (cmd: string): string => {
   try { return execSync(cmd, { encoding: "utf8" }).trim(); } catch { return "unknown"; }
@@ -102,8 +103,8 @@ const scanFresh = (): Plugin => ({
 const scanDepth = (): Plugin => ({
   name: "scan-depth",
   apply: "serve",
-  configureServer(server) { server.middlewares.use("/__depth", depthServer(server.config.root)); },
-  configurePreviewServer(server) { server.middlewares.use("/__depth", depthServer(server.config.root)); },
+  configureServer(server) { server.middlewares.use("/__depth", depthServer(server.config.root)); server.middlewares.use("/__detail", detailServer(server.config.root)); },
+  configurePreviewServer(server) { server.middlewares.use("/__depth", depthServer(server.config.root)); server.middlewares.use("/__detail", detailServer(server.config.root)); },
 });
 export default defineConfig({
   optimizeDeps: { exclude: ["harfbuzzjs"] }, // (it finds its WebAssembly beside its own file, which the bundler's packing of a dependency would move)
