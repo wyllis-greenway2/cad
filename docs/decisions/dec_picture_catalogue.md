@@ -3,7 +3,7 @@ id: dec_picture_catalogue
 kind: decision
 status: accepted
 origin: human
-human_input: in_4213, in_4218, in_4236, in_4244, in_4248, in_4250
+human_input: in_4213, in_4218, in_4236, in_4244, in_4248, in_4250, in_4254
 date: 2027-01-01
 depends_on:
   - dec_scan3d: the catalogue hands its pictures to that tool
@@ -14,7 +14,7 @@ alternative_to:
 
 The app has a **Catalogue** with **Add to catalogue** (`app/src/catalog/`). It is to be kept to admins when the app launches; it is open to all until then.
 
-The AI's choices while building, **not asked**: pictures are kept in this browser only; a picture is added one at a time from an image file (not a PDF page); cleaning is four corners, quarter turns and white paper; categories are Carving, Pattern, Profile, Part and Plan; the file as given is kept with its recipe. Straightening of ruled lines, seamless repeats and symmetry are not in it yet (the catalog repository's scripts have them, see `q_source_pipeline`).
+The AI's choices while building, **not asked**: pictures are kept in this browser only; a picture is added one at a time from an image file (not a PDF page); cleaning is four corners, quarter turns and white paper; categories were Carving, Pattern, Profile, Part and Plan (replaced below); the file as given is kept with its recipe. Straightening of ruled lines, seamless repeats and symmetry are not in it yet (the catalog repository's scripts have them, see `q_source_pipeline`).
 
 ## The first pictures (`in_4218`)
 
@@ -31,6 +31,12 @@ The AI's choices, **not asked**: a marked part can also be downloaded or added a
 ## True rectangles and repeats (`in_4248`)
 
 Textures are to be exact: a tapered rectangular piece is stretched to a true rectangle, and a design that mirrors into a repeat ships as the repeat.
+
+## Purpose, type, style (`in_4254`)
+
+The catalogue is grouped by what a picture is for, then by type; style and "repeats" are filters. The ten purposes and their types are in `app/src/catalog/shared/item.ts`.
+
+The AI's choices, **not asked**: the names of the types and styles; where each of the 279 pictures went, judged from thumbnails.
 
 ## Rationale
 

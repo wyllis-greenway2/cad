@@ -18561,3 +18561,8 @@ Asked to measure the scanned jar.
 Answering the AI's outline of cleaner surfaces against real surface detail.
 
 > Those pits arent real at all it is a smooth glass jar. Also lets not focus on the real surface detail just yet, I have a surface depth model working on that right now, what I want to focus on is mainly just routinely getting a high quality part from our profile method under all kinds of devices and circumstances
+
+## in_4254 — 2027-01-02 — directive
+To the proposal to group the catalogue by purpose and type with style as a filter, and to cut parts out of whole compositions.
+
+> Okay so what is our new recipe for extracting stuff? Are we going to try to extract more components, and perfect things better, and get more repeating patterns? Okay go ahead and regroup the catalog

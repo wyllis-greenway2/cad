@@ -6,10 +6,10 @@ import { iconSvg } from "../../ui/icons.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
 import { createViewer, type Part } from "./viewer.ts";
-import { CATEGORIES, type Category, type At, type Item, type Shown, type Recipe } from "../shared/item.ts";
+import { CATEGORIES, TYPES, STYLES, type Category, type At, type Item, type Shown, type Recipe } from "../shared/item.ts";
 
 export type Use = "sketch" | "impression";
-export interface Said { name: string; category: Category; source: string; repeats: boolean }
+export interface Said { name: string; category: Category; type: string; style: string; source: string; repeats: boolean }
 export interface Presses {
   /** a file chosen to be added */ take(file: File): void;
   turn(): void; white(on: boolean): void; corners(to: Recipe["corners"]): void;
@@ -37,9 +37,10 @@ export function createCatalogPanel(presses: Presses) {
     if (inner) presses.list(); else shut();
   }, true);
 
-  let filter: Category | "All" = "All";
+  /** What the list is narrowed to; "" is any. */
+  const wanted: { category: Category | ""; type: string; style: string; repeats: boolean } = { category: "", type: "", style: "", repeats: false };
   let urls: string[] = [];
-  const said: Said = { name: "", category: "Carving", source: "", repeats: false };
+  const said: Said = { name: "", category: "Ornaments", type: "", style: "", source: "", repeats: false };
 
   const words = (text: string, css = ""): HTMLElement => { const x = document.createElement("div"); x.textContent = text; x.style.cssText = css; return x; };
   const row = (...of: HTMLElement[]): HTMLElement => { const x = document.createElement("div"); x.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.tight};padding:${SPACE.tight};align-items:center`; x.append(...of); return x; };
@@ -127,14 +128,33 @@ export function createCatalogPanel(presses: Presses) {
     close: shut,
     list(items: readonly Shown[]): void {
       const body = frame("Catalogue", false);
-      el.firstElementChild!.append(row(
+      const narrow = (to: Partial<typeof wanted>): void => { Object.assign(wanted, to); listing = null; listAt = 0; panel.list(items); };
+      /** One line of choices, moved sideways where it does not fit. */
+      const line = (...of: HTMLElement[]): HTMLElement => {
+        const x = row(...of);
+        x.style.flexWrap = "nowrap"; x.style.overflowX = "auto";
+        of.forEach((b) => { b.style.flex = "none"; });
+        return x;
+      };
+      const chip = (label: string, on: boolean, to: Partial<typeof wanted>): HTMLElement => textButton(label, { on, click: () => narrow(to) });
+      el.firstElementChild!.append(line(
         textButton("Add to catalogue", { tone: "primary", click: chooser }),
-        ...(["All", ...CATEGORIES] as const).map((c) => textButton(c, { on: filter === c, click: () => { filter = c; listing = null; listAt = 0; panel.list(items); } })),
+        chip("All", !wanted.category, { category: "", type: "", style: "" }),
+        ...CATEGORIES.map((c) => chip(c, wanted.category === c, { category: c, type: "", style: "" })),
+      ));
+      const inPurpose = items.filter((i) => (wanted.category ? i.category === wanted.category : i.category !== "Inspiration"));
+      // only the kinds and styles that have pictures are offered
+      const types = wanted.category ? TYPES[wanted.category].filter((k) => inPurpose.some((i) => i.type === k)) : [];
+      if (types.length > 1) el.firstElementChild!.append(line(...types.map((k) => chip(k, wanted.type === k, { type: wanted.type === k ? "" : k, style: "" }))));
+      const inType = inPurpose.filter((i) => !wanted.type || i.type === wanted.type);
+      el.firstElementChild!.append(line(
+        chip("Repeats across", wanted.repeats, { repeats: !wanted.repeats }),
+        ...STYLES.filter((y) => wanted.style === y || inType.some((i) => i.style === y)).map((y) => chip(y, wanted.style === y, { style: wanted.style === y ? "" : y })),
       ));
       listing = body;
       const at = listAt;
       if (at) queueMicrotask(() => { body.scrollTop = at; });
-      const shown = items.filter((i) => filter === "All" ? i.category !== "Inspiration" : i.category === filter);
+      const shown = inType.filter((i) => (!wanted.style || i.style === wanted.style) && (!wanted.repeats || i.repeats));
       if (!shown.length) return void body.append(faded(t("No pictures yet.")));
       const grid = document.createElement("div");
       grid.style.cssText = `display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,44vw),1fr));gap:${SPACE.row};padding:${SPACE.row}`;
@@ -186,12 +206,14 @@ export function createCatalogPanel(presses: Presses) {
       body.append(faded(t("Drag the corners round the picture.")), cornered(file, recipe.corners));
       body.append(row(textButton("Turn", { click: presses.turn }), textButton("White paper", { on: recipe.white, click: () => presses.white(!recipe.white) })));
       body.append(result, field("Name", said.name, (v) => { said.name = v; }), field("Source and rights", said.source, (v) => { said.source = v; }));
-      const kinds = row(), draw = (): void => {
-        kinds.replaceChildren(...CATEGORIES.map((c) => textButton(c, { on: said.category === c, click: () => { said.category = c; draw(); } })),
+      const kinds = row(), types = row(), styles = row(), draw = (): void => {
+        kinds.replaceChildren(...CATEGORIES.map((c) => textButton(c, { on: said.category === c, click: () => { said.category = c; said.type = ""; draw(); } })),
           textButton("Repeats across", { on: said.repeats, click: () => { said.repeats = !said.repeats; draw(); } }));
+        types.replaceChildren(...TYPES[said.category].map((k) => textButton(k, { on: said.type === k, click: () => { said.type = said.type === k ? "" : k; draw(); } })));
+        styles.replaceChildren(...STYLES.map((y) => textButton(y, { on: said.style === y, click: () => { said.style = said.style === y ? "" : y; draw(); } })));
       };
       draw();
-      body.append(faded(t("Category")), kinds, row(textButton("Save", { tone: "primary", click: () => presses.add({ ...said, name: said.name.trim() || name }) })));
+      body.append(faded(t("Category")), kinds, types, faded(t("Style")), styles, row(textButton("Save", { tone: "primary", click: () => presses.add({ ...said, name: said.name.trim() || name }) })));
     },
     /** The next picture starts with no name; its category stays, and its source unless one comes with it, as the next is often from the same place. */
     added(source = ""): void { said.name = ""; if (source) said.source = source; },

@@ -6,10 +6,14 @@ import type { Part } from "./ui/viewer.ts";
 import { listItems, keepItem, dropItem } from "./platform/catalog-shelf.ts";
 import { listShipped } from "./platform/shipped.ts";
 import { thumbOf } from "../platform/scan-shelf.ts";
-import { WHOLE, type Item, type Shown, type Recipe } from "./shared/item.ts";
+import { WHOLE, type Item, type Shown, type Recipe, type Category } from "./shared/item.ts";
 
 /** What the catalogue needs of the app. */
 export interface CatalogHost { /** the picture is given to a scan tool */ use(file: File, what: Use): void }
+
+/** A picture kept before the catalogue was grouped by purpose, put where its old group now is. */
+const OLD: Record<string, Category> = { Carving: "Ornaments", Pattern: "Patterns", Profile: "Profiles and cut parts", Part: "Mechanisms", Plan: "Furniture and buildings" };
+const regrouped = (item: Item): Item => ({ ...item, category: OLD[item.category] ?? item.category, type: item.type ?? "", style: item.style ?? "" });
 
 /** The longest side a picture is kept at. */
 const LONG_SIDE = 2400;
@@ -48,7 +52,8 @@ export function createCatalog(host: CatalogHost): { open(): void; close(): void;
 
   const list = async (): Promise<void> => {
     adding = null;
-    const [own, shipped] = await Promise.all([listItems(), listShipped()]);
+    const [kept, shipped] = await Promise.all([listItems(), listShipped()]);
+    const own = kept.map(regrouped);
     if (panel.open && !adding) panel.list([...own, ...shipped]);
   };
   /** The picture, or the marked part of it, as a file; null where it cannot be fetched or read. */

@@ -14081,3 +14081,10 @@ should default to off: asked, not decided.
 
 **A scorecard over all real scans (`in_4253`).** `fit/scorecard.py`, not run. Next: the person runs it with the label `now`; read the outline
 pictures for the jar's pits (glass) and mend what they show, judged by the scorecard against `now`.
+
+## Handoff 3751 — 2027-01-02
+
+`in_4254`: the Catalogue is grouped by purpose (10) and type, with style and repeats filters; all 279 pictures assigned (cad-catalog
+`tools/groups.py`); pictures added in a browser before are mapped to the new groups; 59 new strings in 22 languages. The new recipe is in
+`docs/catalog/recipe.md`. Next, if wanted: a pilot of cutting parts and making repeats. Typecheck, docs, i18n and words pass;
+`check_layers` reports only `shared/memory.ts`. Not seen in a page.

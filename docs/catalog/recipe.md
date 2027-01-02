@@ -14,11 +14,24 @@ Read this when asked to find, process or add catalogue material. It is the way i
 | What is in the app now | cad-catalog `tools/sweep.tsv` → `app/public/catalogue/` |
 | The app's Catalogue | `app/src/catalog/` (`dec_picture_catalogue`) |
 
+## The recipe for each source (`in_4254`)
+The aim is more pieces, truer pictures and more repeats.
+1. **Whole first, then its parts.** Keep a composition, and cut what is usable out of it (rosettes, heads, beasts, mouldings, borders). Each
+   part keeps which picture it came from, its box on the page and its size in pixels, so it can be cut again from a better scan.
+2. **Grade by size.** Long side 600 pixels or more: ready to use. Smaller: marked to be redrawn by an image AI first (ornament only, never a
+   plan or mechanism, where sizes matter). The 600 is the AI's figure, not asked.
+3. **Perfect it:** rectangles true, lines level and plumb, paper and lighting even, true symmetry made exact.
+4. **Try a repeat on every border, frieze and pattern:** face to face, running (half, then turned top to bottom: `tools/glide.py`), or a
+   straight cut at a quiet place. Look at it three times over before it ships; where none works it ships as one piece.
+5. **Place it:** purpose, type, style.
+
+Not yet done: no parts have been cut out, no size grade is stored or shown, and most borders have not been tried as repeats.
+
 ## Adding pictures to the app
 1. Take in the source as cad-catalog `CLAUDE.md` says (rights in `sources.csv`, cut, tag, process).
 2. **Look at every picture before it ships**, on contact sheets: drop clipped or faint ones, title pages, scene photographs, paintings,
    fragments that make nothing on their own, near copies, and offensive caricatures. Ask about borderline ones.
-3. Add a line to `tools/sweep.tsv` for each: file, category (Carving, Pattern, Profile, Part, Plan, Inspiration), `yes` if it repeats, and for
+3. Add a line to `tools/sweep.tsv` for each: file, purpose (`category`), type, style (the words in `app/src/catalog/shared/item.ts`), `yes` if it repeats, and for
    a processed picture the catalog picture it was made from. Solid things and views from an angle are **Inspiration**, not textures. A
    photograph taken a little to one side takes its face's four corners in `corners`, and is brought round to face front. A picture with a warning in `catalog.csv` does not ship.
    A running scroll drawn as one pair of turns: `tools/glide.py` makes its repeat (half, then that half turned top to bottom); list the
