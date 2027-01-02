@@ -2,9 +2,13 @@
 
 usage: render.py SHAPE LOOK CAPTURE [VIEWS_PER_RING]     (writes one case folder, see ../BENCH.md)
 
-LOOK: textured (matte, fine 3D texture), plain (matte, one colour), glossy (plain with a strong highlight).
+LOOK: textured (matte, fine 3D texture), plain (matte, one colour), glossy (plain with a strong highlight),
+and from round 2: wood (grain, low contrast), faint (the texture at a tenth of its contrast), logo (plain with a
+few printed marks), ceramic (pale, glossy, a faint embossed band).
 CAPTURE: clean (no lens distortion, blur or noise; cameras exactly on their rings) or phone (shake, roll,
-motion blur, lens distortion, uneven light, glare, noise: scan-fresh's imitation).
+motion blur, lens distortion, uneven light, glare, noise: scan-fresh's imitation), and from round 2: turntable
+(the page and the object turn on a disc, the phone, the room and the lamp stand still; phone-like frames) and
+turntable_clean (the same with clean frames). Any look goes with any capture.
 
 Light: one soft lamp (an area light, so shadows have soft edges) plus light from all round. What the lamp and the
 surroundings reach is worked out once per shape, at every mesh corner and on the table, by shadow rays. That part
@@ -41,7 +45,12 @@ PAGE_SEED = 7  # scan-fresh's page
 # base colour BGR 0..255, texture on/off, highlight (strength, sharpness)
 LOOKS = {"textured": ((105, 140, 175), True, (0.03, 16)),
          "plain": ((150, 110, 70), False, (0.03, 16)),
-         "glossy": ((150, 110, 70), False, (0.8, 150))}
+         "glossy": ((150, 110, 70), False, (0.8, 150)),
+         # round 2. What is painted on them is in paint() below.
+         "wood": ((105, 150, 190), True, (0.05, 24)),
+         "faint": ((105, 140, 175), True, (0.03, 16)),
+         "logo": ((150, 110, 70), False, (0.03, 16)),
+         "ceramic": ((208, 222, 230), False, (0.8, 150))}
 NOISY_PX = 3.5  # error of each page mark, pixels, when imitating the page finder's camera positions
 THREADS = fresh.THREADS
 
@@ -57,13 +66,14 @@ def sphere_dirs(n):
     return np.c_[np.sqrt(1 - z * z) * np.cos(a), np.sqrt(1 - z * z) * np.sin(a), z].astype(np.float32)
 
 
-def lamp_dirs(n):
+def lamp_dirs(n, light=None):
     """n directions spread over the lamp's disc."""
+    light = LIGHT if light is None else light
     i = np.arange(n) + 0.5
     r, a = LAMP * np.sqrt(i / n), i * np.pi * (3 - np.sqrt(5))
-    side = np.cross(LIGHT, [0, 0, 1.0])
+    side = np.cross(light, [0, 0, 1.0])
     side /= np.linalg.norm(side)
-    d = LIGHT + np.outer(r * np.cos(a), side) + np.outer(r * np.sin(a), np.cross(LIGHT, side))
+    d = light + np.outer(r * np.cos(a), side) + np.outer(r * np.sin(a), np.cross(light, side))
     return (d / np.linalg.norm(d, axis=1, keepdims=True)).astype(np.float32)
 
 
@@ -105,6 +115,14 @@ class Model:
             sky[use] += w[use] * got
             weight += w
         return lamp / 48, sky / np.maximum(weight, 1e-6)
+
+    def lamp_share(self, pts, light, n=48):
+        """Share of a lamp towards `light` that each point sees (0..1)."""
+        pts = pts.astype(np.float32)
+        lamp = np.zeros(len(pts), np.float32)
+        for d in lamp_dirs(n, light):
+            lamp += ~self.blocked(pts, d)
+        return lamp / n
 
 
 def table_picture(model=None):
@@ -153,6 +171,203 @@ def texture(p):
     return out
 
 
+def noise(c, q):
+    return ndimage.map_coordinates(NOISE[c], q.T, order=1, mode="grid-wrap")
+
+
+def wood(p):
+    """Grain: growth rings 2 to 3 mm apart round an axis that lies along x below the object, and fine streaks
+    along it. About 0.85..1.1, a quarter of the contrast of `textured`, and nearly nothing along the grain."""
+    q = p - np.float32([shapes.CX, shapes.CY + 25, 70])
+    across = np.hypot(q[:, 1] + 0.12 * q[:, 0], q[:, 2] - 0.2 * q[:, 0])  # the axis leans a little
+    ring = 0.5 + 0.5 * np.sin(2 * np.pi * (across / 2.6 + 1.6 * noise(0, p / np.float32([60, 14, 14]))))
+    streak = noise(1, p / np.float32([18, 0.9, 0.9])) - 0.5
+    m = 1.04 - 0.14 * ring ** 3 + 0.10 * streak
+    return 1 + (m - 1)[:, None] * np.float32([1.3, 1.0, 0.8])  # dark rings are browner, not greyer
+
+
+LOGOS = (("CAD", (35, 35, 40)), ("27", (40, 40, 200)), ("ml", (35, 35, 40)), ("O=", (230, 230, 230)), ("X4", (35, 35, 40)))
+LOGO_PX = 10  # bitmap pixels per mm; a mark is 22 x 11 mm, its strokes 1.2 mm
+
+
+def logos(model):
+    """Five printed marks: where (a mesh corner), facing, right and down on the surface, bitmap, ink. Spread over
+    the open outside of the shape (farthest first), seeded by the shape's name."""
+    if not hasattr(model, "logos"):
+        rng = np.random.default_rng(zlib.crc32(model.name.encode()))
+        ok = np.nonzero((model.normals[:, 2] < 0.3) & (model.sky > 0.55))[0]
+        ok = ok[rng.choice(len(ok), min(len(ok), 20000), replace=False)]
+        from scipy.spatial import cKDTree
+        near = cKDTree(model.verts).query_ball_point(model.verts[ok], 9.0)  # keep places with room for a mark:
+        full = np.median([len(k) for k in near])  # the surface runs on for 9 mm all round, facing much the same way
+        roomy = [len(k) > 0.8 * full and (model.normals[k] @ model.normals[i] > 0.8).mean() > 0.9 for i, k in zip(ok, near)]
+        ok = ok[np.array(roomy)] if sum(roomy) >= len(LOGOS) else ok
+        pick, far = [ok[0]], np.full(len(ok), np.inf)
+        for _ in LOGOS[1:]:
+            far = np.minimum(far, np.linalg.norm(model.verts[ok] - model.verts[pick[-1]], axis=1))
+            pick.append(ok[far.argmax()])
+        model.logos = []
+        for i, (text, ink) in zip(pick, LOGOS):
+            n = model.normals[i].astype(np.float64)
+            right = np.cross([0, 0, 1.0], -n)
+            right = right / np.linalg.norm(right) if np.linalg.norm(right) > 0.3 else np.float64([1, 0, 0])
+            down = np.cross(-n, right)
+            bitmap = np.zeros((11 * LOGO_PX, 22 * LOGO_PX), np.uint8)
+            cv2.putText(bitmap, text, (8, 90), cv2.FONT_HERSHEY_DUPLEX, 3.2, 255, 12, cv2.LINE_AA)
+            model.logos.append((model.verts[i].astype(np.float64), n, right, down / np.linalg.norm(down),
+                                np.float32(bitmap) / 255, ink))
+    return model.logos
+
+
+def band(p, top):
+    """Height of the ceramic look's embossing in mm (0 to about 0.2): a belt round the object between 45% and 62%
+    of its height, with a raised rim and a dimple pattern 6 mm apart. Too low to be in the truth; it only tilts
+    the shading."""
+    h = -p[:, 2] / top
+    belt = np.clip((h - 0.45) / 0.012, 0, 1) * np.clip((0.62 - h) / 0.012, 0, 1)
+    belt = belt * belt * (3 - 2 * belt)
+    return belt * (0.10 + 0.08 * np.sin(2 * np.pi * (p[:, 0] + p[:, 1]) / 6) * np.sin(2 * np.pi * (p[:, 0] - p[:, 1] + 2 * p[:, 2]) / 6))
+
+
+def paint(look, model, p, n):
+    """What a look puts on the surface: the colour (linear, [m,3]) and the normal to shade with."""
+    base = LOOKS[look][0]
+    if look == "wood":
+        return linear(np.clip(np.float32(base) * wood(p), 0, 255)), n
+    if look == "faint":
+        return linear(np.clip(np.float32(base) * (0.85 + 0.1 * (texture(p) - 0.85)), 0, 255)), n
+    if LOOKS[look][1]:
+        return linear(np.clip(np.float32(base) * texture(p), 0, 255)), n
+    colour = np.broadcast_to(linear(base), p.shape)
+    if look == "logo":
+        colour = colour.copy()
+        for at, facing, right, down, bitmap, ink in logos(model):
+            q = p - at
+            u, v = (q @ right + 11) * LOGO_PX, (q @ down + 5.5) * LOGO_PX
+            near = (np.abs(q @ facing) < 3) & (n @ facing > 0.5) & (u > 0) & (u < bitmap.shape[1] - 1) & (v > 0) & (v < bitmap.shape[0] - 1)
+            a = ndimage.map_coordinates(bitmap, [v[near], u[near]], order=1)[:, None]
+            colour[near] = (1 - a) * colour[near] + a * linear(ink)
+    if look == "ceramic":
+        top = float(-model.lo[2])
+        colour = colour * (0.985 + 0.03 * noise(2, p / 9.0))[:, None]  # the glaze is not perfectly even
+        slope = np.stack([band(p + d, top) - band(p - d, top) for d in np.eye(3, dtype=np.float32) * 0.05], 1) / 0.1
+        n = n - (slope - (slope * n).sum(1, keepdims=True) * n)  # tilt by the embossing's slope along the surface
+        n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9)
+    return colour, n
+
+
+def glaze(p, ray, n, angle):
+    """What a glazed surface mirrors of the room, added to the ceramic look: a bright window with a cross bar
+    (40 degrees wide, to one side of where the walk-around starts), a pale ceiling, a dim rest. ray: from the eye,
+    n: normals, both in page coordinates; angle: how far the disc is turned (0 in a walk-around, where the room
+    stands still on the page). Strength follows the angle of view as on glass (4% head on, all at a glance)."""
+    ray = ray / np.linalg.norm(ray, axis=1, keepdims=True)
+    cos = -(ray * n).sum(1, keepdims=True)
+    r = (ray + 2 * cos * n) @ turned(-angle).T.astype(np.float32)  # mirrored, in the room's coordinates
+    around = np.degrees(np.arctan2(r[:, 1], r[:, 0]))
+    up = -r[:, 2] / (np.hypot(r[:, 0], r[:, 1]) + 1e-6)
+    soft = lambda v, lo, hi, w: np.clip((v - lo) / w, 0, 1) * np.clip((hi - v) / w, 0, 1)
+    pane = soft(around, 35, 75, 2) * soft(up, 0.1, 0.9, 0.04)
+    pane = pane * (1 - soft(around, 53.5, 56.5, 0.5)) * (1 - soft(up, 0.47, 0.53, 0.01))
+    room = 0.25 + 6 * pane + 1.2 * np.clip((up - 2.0) / 0.5, 0, 1)
+    m = ray + 2 * cos * n  # looking down, the glaze mirrors the white sheet where that is what lies there
+    with np.errstate(divide="ignore", invalid="ignore"):
+        far = np.where(m[:, 2] > 1e-3, -p[:, 2] / m[:, 2], -1)
+    x, y = p[:, 0] + far * m[:, 0], p[:, 1] + far * m[:, 1]
+    room = np.where((far > 0) & (x > 0) & (x < 210) & (y > 0) & (y < 297), 0.85, room)
+    return (0.04 + 0.96 * (1 - np.clip(cos[:, 0], 0, 1)) ** 5) * room
+
+
+def turned(angle):
+    a = np.radians(angle)
+    return np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+
+
+class Turntable:
+    """The "turntable" capture: the page lies on a disc that turns under the object; the phone, the room and the
+    lamp stand still. Everything is still worked out in page coordinates, where the camera goes round as in a
+    walk-around. So in page coordinates the lamp goes round with the camera, and whatever is off the disc (the
+    room's table, 1.2 m square, and the wall behind it) goes round with it too."""
+    RADIUS = 200.0  # of the disc, mm, middle at the page's middle
+    HALF, ROOM_PX = 600.0, 2  # half the room table's side in mm; its picture's pixels per mm
+    WALL_PX, WALL_UP, WALL_DOWN = 6, 0.7, 1.6  # wall picture: pixels per degree round; slope it covers up and down
+
+    def __init__(self):
+        rng = np.random.default_rng(11)
+        table = fresh.render.scene(np.random.default_rng(PAGE_SEED))
+        middle = tuple(int(v) for v in np.round((np.float64([shapes.CX, shapes.CY]) - ORIGIN) * PX))
+        cv2.circle(table, middle, int(self.RADIUS * PX) - 6, (40, 40, 40), 12, cv2.LINE_AA)  # the disc's rim
+        half = cv2.resize(table, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)
+        self.mips = [table, half, cv2.resize(half, None, fx=0.5, fy=0.5, interpolation=cv2.INTER_AREA)]
+        n = int(2 * self.HALF * self.ROOM_PX)
+        soft = lambda size, blur: cv2.resize(cv2.GaussianBlur(rng.normal(0, 1, (size, size, 3)).astype(np.float32), (0, 0), blur), (n, n))
+        cloth = np.float32([120, 150, 140]) + 38 * soft(n // 8, 1.2) + 60 * soft(n // 80, 1.5)  # mottled, 5 and 60 mm
+        for k in range(0, n, 90 * self.ROOM_PX):  # a check pattern every 90 mm
+            cloth[k:k + 8 * self.ROOM_PX] *= 0.8
+            cloth[:, k:k + 8 * self.ROOM_PX] *= 0.8
+        for _ in range(40):  # things lying on the table
+            c = tuple(int(v) for v in rng.integers(0, n, 2))
+            cv2.circle(cloth, c, int(rng.integers(8, 30)) * self.ROOM_PX, tuple(float(v) for v in rng.integers(30, 230, 3)), -1, cv2.LINE_AA)
+        self.cloth = np.clip(cv2.GaussianBlur(cloth, (0, 0), 1.5), 0, 255).astype(np.uint8)
+        w, h = 360 * self.WALL_PX, int((self.WALL_UP + self.WALL_DOWN) * 400)
+        wall = np.float32([150, 160, 165]) + 25 * cv2.resize(rng.normal(0, 1, (8, 48, 3)).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
+        for _ in range(160):  # furniture, frames, books: still things with edges, in dull colours
+            x, y = int(rng.integers(0, w)), int(rng.integers(0, h))
+            colour = rng.integers(40, 220) + rng.integers(-35, 35, 3)
+            cv2.rectangle(wall, (x, y), (x + int(rng.integers(10, 160)), y + int(rng.integers(10, 200))),
+                          tuple(float(v) for v in colour), -1 if rng.random() < 0.7 else 6)
+        wall[int(self.WALL_UP * 400):] = wall[int(self.WALL_UP * 400):] * 0.55 + 20  # below eye level: the floor, darker
+        self.wall = np.clip(cv2.GaussianBlur(wall, (0, 0), 2), 0, 255).astype(np.uint8)
+        self.angle, self.light, self.lamp, self.ground = 0.0, LIGHT, None, None
+
+    def turn(self, angle, model):
+        """Set the disc to `angle` (degrees; the camera's angle round the object in page coordinates)."""
+        self.angle = angle
+        self.light = turned(angle) @ LIGHT
+        self.ground = None
+        if model is None:
+            return
+        self.lamp = model.lamp_share(model.verts + 0.05 * model.normals, self.light)
+        if not hasattr(model, "ground_sky"):  # light from all round on the disc: the same at every angle
+            lo, hi = np.maximum(model.lo[:2] - 170, ORIGIN + 1), np.minimum(model.hi[:2] + 170, ORIGIN + TABLE - 1)
+            gx, gy = np.meshgrid(np.arange(lo[0], hi[0], 1.0), np.arange(lo[1], hi[1], 1.0))
+            pts = np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, -0.02)]
+            sky = model.lit(pts, np.broadcast_to(np.float32([0, 0, -1]), pts.shape))[1].reshape(gx.shape)
+            edge = np.minimum.reduce([gx - lo[0], hi[0] - gx, gy - lo[1], hi[1] - gy]) / 30
+            model.ground_sky = (lo, 1 + (cv2.GaussianBlur(sky, (0, 0), 0.7) - 1) * np.clip(edge, 0, 1))
+        lo, hi = model.lo[:2] - 110, model.hi[:2] + 110  # a shadow is at most 0.65 of the height long
+        gx, gy = np.meshgrid(np.arange(lo[0], hi[0], 1.0), np.arange(lo[1], hi[1], 1.0))
+        lamp = model.lamp_share(np.c_[gx.ravel(), gy.ravel(), np.full(gx.size, -0.02)], self.light, 24)
+        self.ground = (lo, cv2.GaussianBlur(lamp.reshape(gx.shape), (0, 0), 0.7), *model.ground_sky)
+
+    def backdrop(self, im, C, d, s):
+        """Put the still room round the disc and the object's shadow on the disc. im: the table picture as drawn
+        ([h,w,3] uint8); C, d, s: camera middle, ray directions [h*w,3] and how far along each the page plane is."""
+        shape = im.shape[:2]
+        hit = s > 0
+        x = np.where(hit, C[0] + s * d[:, 0], 1e6).astype(np.float32).reshape(shape)
+        y = np.where(hit, C[1] + s * d[:, 1], 1e6).astype(np.float32).reshape(shape)
+        back = turned(-self.angle)[:2, :2].astype(np.float32)  # page coordinates to the room's
+        rx, ry = (back @ np.stack([x.ravel() - shapes.CX, y.ravel() - shapes.CY])).reshape(2, *shape)
+        dx, dy = (back @ d[:, :2].T).reshape(2, *shape)
+        around = np.degrees(np.arctan2(dy, dx)) % 360
+        slope = np.clip(d[:, 2].reshape(shape) / np.hypot(dx, dy), -self.WALL_UP, self.WALL_DOWN)
+        room = cv2.remap(self.wall, around * self.WALL_PX, (slope + self.WALL_UP) * 400, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+        table = (np.abs(rx) < self.HALF) & (np.abs(ry) < self.HALF) & hit.reshape(shape)
+        cloth = cv2.remap(self.cloth, (rx + self.HALF) * self.ROOM_PX, (ry + self.HALF) * self.ROOM_PX, cv2.INTER_LINEAR)
+        room[table] = cloth[table]
+        disc = np.hypot(x - shapes.CX, y - shapes.CY) < self.RADIUS
+        im = np.where(disc[..., None], im, room)
+        if self.ground is not None:
+            lo, lamp, lo2, sky = self.ground
+            lo, lo2 = np.float32(lo), np.float32(lo2)
+            light = (SKY * cv2.remap(sky, x - lo2[0], y - lo2[1], cv2.INTER_LINEAR, borderValue=1.0)
+                     + SUN * -LIGHT[2] * cv2.remap(lamp, x - lo[0], y - lo[1], cv2.INTER_LINEAR, borderValue=1.0)) / (SKY + SUN * -LIGHT[2])
+            dark = (light < 0.997) & disc
+            im[dark] = np.clip(255 * (linear(im[dark]) * light[dark][:, None]) ** (1 / 2.2) + 0.5, 0, 255)
+        return im
+
+
 def box_in_frame(model, R, t, dist):
     """Pixel rectangle that surely holds the object."""
     xy = cv2.projectPoints(model.corners, cv2.Rodrigues(R)[0], t, K, dist)[0].reshape(-1, 2)
@@ -161,8 +376,10 @@ def box_in_frame(model, R, t, dist):
     return x0, y0, x1, y1
 
 
-def draw(mips, model, look, R, t, dirs, dirs1, dist):
-    """One sharp frame (BGR uint8), its true outline (bool) and true object depth (float32 mm, nan elsewhere)."""
+def draw(mips, model, look, R, t, dirs, dirs1, dist, stage=None):
+    """One sharp frame (BGR uint8), its true outline (bool) and true object depth (float32 mm, nan elsewhere).
+    stage: a Turntable set to this frame's angle, or None for a walk-around."""
+    light = LIGHT if stage is None else stage.light
     C = (-R.T @ t).astype(np.float32)
     R32 = R.astype(np.float32)
     d = dirs.reshape(-1, 3) @ R32  # world directions, camera z = 1 along each
@@ -179,6 +396,8 @@ def draw(mips, model, look, R, t, dirs, dirs1, dist):
             f = 2 ** level
             small = cv2.remap(mips[level], (u + 0.5) / f - 0.5, (v + 0.5) / f - 0.5, cv2.INTER_LINEAR, borderValue=GREY)
             im[far] = small[far]
+    if stage is not None:
+        im = stage.backdrop(im, C, d, s)
     mask, depth = np.zeros((H, W), bool), np.full((H, W), np.nan, np.float32)
     if model is None:
         return cv2.resize(im, (W, H), interpolation=cv2.INTER_AREA), mask, depth
@@ -196,18 +415,18 @@ def draw(mips, model, look, R, t, dirs, dirs1, dist):
     p = C + far[hit, None] * ray
     n = np.einsum("ij,ijk->ik", w, model.normals[tri])
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9
-    lamp = np.einsum("ij,ij->i", w, model.lamp[tri])
+    lamp = np.einsum("ij,ij->i", w, (model.lamp if stage is None else stage.lamp)[tri])
     sky = np.einsum("ij,ij->i", w, model.sky[tri])
-    base, textured, (shine, sharp) = LOOKS[look]
-    colour = np.broadcast_to(linear(base), p.shape)
-    if textured:
-        colour = linear(np.clip(np.float32(base) * texture(p), 0, 255))
-    facing = np.maximum(n @ LIGHT.astype(np.float32), 0)
+    shine, sharp = LOOKS[look][2]
+    colour, n = paint(look, model, p, n)
+    facing = np.maximum(n @ light.astype(np.float32), 0)
     out = colour * ((SKY * sky + SUN * lamp * facing) / (SKY + SUN * -LIGHT[2]))[:, None]
     to_eye = -ray / np.linalg.norm(ray, axis=1, keepdims=True)
-    half = to_eye + LIGHT.astype(np.float32)
+    half = to_eye + light.astype(np.float32)
     half /= np.linalg.norm(half, axis=1, keepdims=True)
     out = out + (shine * lamp * (facing > 0) * np.maximum(np.einsum("ij,ij->i", n, half), 0) ** sharp)[:, None]
+    if look == "ceramic":
+        out = out + (glaze(p, ray, n, 0.0 if stage is None else stage.angle) * np.clip(2 * sky - 0.6, 0, 1))[:, None]
     box = im[y0 * SS:y1 * SS, x0 * SS:x1 * SS]
     flat = box.reshape(-1, 3)
     flat[hit] = 255 * np.clip(out, 0, 1) ** (1 / 2.2) + 0.5
@@ -294,11 +513,13 @@ def make_case(shape, look, capture, views=24, model=None, log=print):
     name = f"{shape}__{look}__{capture}" + ("" if views == 24 else f"__{views}")
     out = CASES / name
     (out / "frames").mkdir(parents=True, exist_ok=True)
-    phone = capture == "phone"
+    phone = capture in ("phone", "turntable")
+    stage = Turntable() if capture.startswith("turntable") else None
+    lights = []
     dist = DIST if phone else np.zeros(5)
     rng = np.random.default_rng(zlib.crc32(name.encode()))
     dirs, dirs1 = pixel_dirs(dist, SS), pixel_dirs(dist, 1)
-    if not hasattr(model, "mips"):
+    if stage is None and not hasattr(model, "mips"):
         model.mips = table_picture(model)
     yy, xx = np.mgrid[0:H, 0:W]
     vignette = 1.04 - 0.3 * (((xx - W / 2) ** 2 + (yy - H / 2) ** 2) / (H / 2) ** 2)
@@ -315,7 +536,10 @@ def make_case(shape, look, capture, views=24, model=None, log=print):
                 R, t = roll(R, t, 1.5 * np.sin(n / 9 + 1) + 0.4 * shake[1])
             else:
                 R, t = fresh.render.camera(angle, down, far, aim)
-            im, mask, depth = draw(mips, thing, look, R, t, dirs, dirs1, dist)
+            if stage is not None:
+                stage.turn(angle, thing)
+                lights.append(stage.light.tolist())
+            im, mask, depth = draw(mips, thing, look, R, t, dirs, dirs1, dist, stage)
             if phone:
                 here = cv2.projectPoints(aim[None], cv2.Rodrigues(R)[0], t, K, dist)[0].ravel() + 8 * scale * np.sin([n / 7, n / 11])
                 moved = np.zeros(2) if last is None else here - last + rng.normal(0, 3 * scale, 2)
@@ -332,8 +556,9 @@ def make_case(shape, look, capture, views=24, model=None, log=print):
         return kept
 
     if phone:
-        film("empty", [(a, 68, 520) for a in np.linspace(80, 100, 60)], None, table_picture())
-    kept = film("object", shots(views), model, model.mips)
+        film("empty", [(a, 68, 520) for a in np.linspace(80, 100, 60)], None, stage.mips if stage else table_picture())
+        lights = []
+    kept = film("object", shots(views), model, stage.mips if stage else model.mips)
     R, t, masks, depth, Rn, tn = (np.array(a) for a in zip(*kept))
     np.savez(out / "cams.npz", K=K, dist=dist, R=R, t=t, R_noisy=Rn, t_noisy=tn)
     np.savez_compressed(out / "masks_true.npz", masks=masks)
@@ -355,6 +580,9 @@ def make_case(shape, look, capture, views=24, model=None, log=print):
                 noisy_camera_position_error_mm=dict(median=float(np.median(where)), max=float(where.max())),
                 noisy_camera_turn_error_degrees=dict(median=float(np.median(turn)), max=float(turn.max())),
                 units="mm, page coordinates, up is -z", page_seed=PAGE_SEED)
+    if stage is not None:  # the lamp stands still in the room, so in page coordinates it goes round with the camera
+        meta.update(turntable=True, light_towards=lights[0], light_towards_by_frame=lights,
+                    turntable_radius_mm=stage.RADIUS)
     (out / "meta.json").write_text(json.dumps(meta, indent=1))
     log(f"{name}: {len(R)} frames, noisy cameras off by {np.median(where):.1f} mm and {np.median(turn):.2f} degrees (median)")
     return out

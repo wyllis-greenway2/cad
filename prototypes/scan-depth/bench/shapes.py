@@ -106,6 +106,65 @@ def lump(p):
     return np.minimum(f, -p[:, 2])
 
 
+def ellipsoid(p, centre, radii):
+    """Rough distance to an ellipsoid (exact sign, exact size for a ball)."""
+    q = (np.stack(local(p), 1) - centre) / radii
+    return (1 - np.linalg.norm(q, axis=1)) * min(radii)
+
+
+def capsule(p, a, b, radius):
+    """Rod with round ends from a to b, both (x, y, height)."""
+    q, a, b = np.stack(local(p), 1), np.float64(a), np.float64(b)
+    s = np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+    return radius - np.linalg.norm(q - a - s[:, None] * (b - a), axis=1)
+
+
+# ---- held-out shapes (round 2): no method was tuned on these ----
+VASE = ((0, 10, 35, 62, 80, 92, 100), (24, 32, 38, 23, 15, 16, 20))  # height, outer radius: belly 76, neck 30 across
+
+
+def heldout_vase(p):
+    """Vase 100 high, turned: belly 76 across at height 35, neck 30 across at 80, lip 40. Wall 3.5, floor 5.
+    The opening is 23 across, so cameras see little of the inside."""
+    from scipy.interpolate import PchipInterpolator
+    x, y, h = local(p)
+    radius = PchipInterpolator(*VASE)
+    hc = np.clip(h, 0, 100)
+    lean = np.sqrt(1 + radius(hc, 1) ** 2)  # the wall leans, so the gap along the radius is longer than the true one
+    rho = np.hypot(x, y)
+    outer = np.minimum((radius(hc) - rho) / lean, np.minimum(h, 100 - h))
+    inner = np.minimum((radius(hc) - 3.5 - rho) / lean, np.minimum(h - 5, 101 - h))
+    return cut(outer, inner)
+
+
+def heldout_part(p):
+    """Machined part 80 x 50: a high half (30) and a step down to 16 at x > 5. Blind hole 16 across, 18 deep, in
+    the high half. Slot 10 wide, 30 long with round ends, through the low half down to the page."""
+    body = join(box(p, (-40, -25, 0), (5, 25, 30)), box(p, (-40, -25, 0), (40, 25, 16)))
+    hole = rod(p, (-18, 0), 8, 12, 31)
+    x, y, h = local(p)
+    slot = np.minimum(5 - np.hypot(x - 22, y - np.clip(y, -10, 10)), np.minimum(h + 1, 17 - h))
+    return cut(body, hole, slot)
+
+
+def heldout_tray(p):
+    """Open tray 100 x 70 x 24, walls and floor 2.5 thick, two dividers 2 thick and 19 high: three compartments."""
+    shell = cut(box(p, (-50, -35, 0), (50, 35, 24)), box(p, (-47.5, -32.5, 2.5), (47.5, 32.5, 25)))
+    return join(shell, box(p, (-11, -35, 0), (-9, 35, 19)), box(p, (-10, -1, 0), (50, 1, 19)))
+
+
+def heldout_figure(p):
+    """Figure-like lump 90 high: body, head, one arm held away from the body (a gap between them, hand free),
+    and the back (+y) scooped out like a hollow cast figure."""
+    f = ellipsoid(p, (0, 0, 30), (26, 20, 36))
+    f = blend(f, ball(p, (0, -2, 74), 16), 8)
+    f = blend(f, ellipsoid(p, (0, 0, 4), (30, 24, 10)), 10)  # a foot to stand on
+    f = blend(f, capsule(p, (20, 0, 56), (48, -4, 58), 6.5), 6)  # upper arm, out from the shoulder
+    f = join(f, capsule(p, (48, -4, 58), (54, -8, 26), 6))  # forearm hangs down, 20 mm clear of the body
+    f = cut(f, ellipsoid(p, (0, 22, 34), (17, 22, 24)))  # 20 deep
+    return np.minimum(f, -p[:, 2])
+
+
 SHAPES = {
     "block": lambda p: box(p, (-35, -25, 0), (35, 25, 40)),
     "cylinder": lambda p: rod(p, (0, 0), 30, 0, 60),
@@ -117,6 +176,10 @@ SHAPES = {
     "pocket_box": pocket_box,
     "relief_block": relief_block,
     "lump": lump,
+    "heldout_vase": heldout_vase,
+    "heldout_part": heldout_part,
+    "heldout_tray": heldout_tray,
+    "heldout_figure": heldout_figure,
 }
 
 

@@ -7,8 +7,11 @@ depth, shading or shadows are built on it and measured against the truth. Code: 
 Run everything from `bench/` with `OMP_NUM_THREADS=2`. All code caps itself at 2 threads.
 
     python3 make_all.py                       # the default set (20 cases, 72 frames each), with baseline
+    python3 make_all.py set=round2            # the second default set (28 cases), see "Round 2" at the end
     python3 make_all.py shapes=cup,mug looks=glossy captures=phone views=48    # any other combination
+    python3 make_all.py shapes=cup looks=wood captures=turntable frames=36    # frames=N is views=N/3
     python3 render.py SHAPE LOOK CAPTURE [VIEWS_PER_RING]                      # one case, no baseline
+    # looks: textured plain glossy wood faint logo ceramic; captures: clean phone turntable turntable_clean
     python3 baseline.py CASE...               # outline carve, writes hull*.npz and baseline.json
     python3 score.py CASE MESH [OUT.json]     # score a result
     python3 verify.py CASE...                 # check a case's files against each other
@@ -321,3 +324,253 @@ Not fixed:
 - With 24 views a ring the frames are 15 degrees apart. scan-fresh's page follower (`track.py`) needs close frames:
   for the real page finder build with more views (`views=90`).
 - Rendered frames are no proof for a depth network: Depth Anything saw real photos, these are drawings.
+
+
+## Round 2 (2027-01-01): held-out shapes, real looks, a turntable, fewer frames
+Round 1 tuned every method on the ten shapes and the speckle. Nothing above changed: the ten shapes, three looks,
+two captures, file formats and options work as before. Today's `render.py` and the committed one give the same
+bytes for `cup__textured__clean` and `cup__plain__phone` (frames, cameras, masks, depth, score grid; both run today).
+Pictures: `bench/pics/round2_heldout_shapes.jpg`, `round2_looks.jpg`, `round2_turntable.jpg`.
+
+### Held-out shapes (`shapes.py`, names start with `heldout_`)
+No method has seen these. Do not tune on them: run a finished method on them once and report.
+
+| name | what | size mm (x, y, height) | volume outlines cannot remove, cm3 |
+|---|---|---|---|
+| `heldout_vase` | turned vase, belly 76 across at height 35, neck 30 across at 80, lip 40. Wall 3.5, floor 5, opening 23 across | 76 x 76 x 100 | 187.3 |
+| `heldout_part` | machined part: high half 30, step down to 16 at x > 5. Blind hole 16 across, 18 deep, in the high half. Slot 10 wide, 30 long, round ends, through the low half to the page | 80 x 50 x 30 | 11.8 |
+| `heldout_tray` | open tray, walls and floor 2.5 thick, two dividers 2 thick and 19 high (5 below the rim): three compartments | 100 x 70 x 24 | 158.4 |
+| `heldout_figure` | body, head, foot; one arm held out at +x with the forearm hanging 20 mm clear of the body; the back (+y) scooped out 20 deep | 90.5 x 48.4 x 90 | 11.1 |
+
+`make_all.py` with no arguments still builds only the ten round 1 shapes.
+
+### Looks (`render.LOOKS`, `render.paint`)
+| look | what | pattern, spread / mean of the painted grey |
+|---|---|---|
+| `wood` | light brown, growth rings 2 to 3 mm apart round an axis along x, fine streaks along the grain. Nearly nothing changes along the grain | 0.050 |
+| `faint` | `textured` with the pattern at a tenth of its contrast, same colour | 0.0071 (`textured`: 0.071) |
+| `logo` | `plain` (one blue) with five printed marks, each 22 x 11 mm with 1.2 mm strokes, spread over the open outside, at the same places in every case of a shape | none off the marks |
+| `ceramic` | pale glaze: colour uneven by 3% over 9 mm, a strong sharp highlight, a mirror picture of the room (a window with a cross bar, the ceiling, the white sheet below), and an embossed belt between 45% and 62% of the height, at most 0.2 mm high, dimples 6 mm apart | none |
+
+- The belt is NOT in the truth mesh, the masks or the depth. It only tilts the shading. 0.2 mm is under the 1 mm
+  score grid, so a method that finds it gains nothing in score and one that turns it into a groove is punished.
+- The mirror picture slides over the surface as the camera moves (walk-around) or as the object turns (turntable).
+  It is one bounce of a painted room, not ray traced: the object does not mirror itself or the page's print.
+- Any look goes with any capture.
+
+What a frame shows of the pattern (`checks/check_round2.py` A: fine contrast on the object, robust to edges and
+marks; it also picks up shading on curved faces and sensor noise, about 0.013 on the vase with no pattern at all):
+
+| case | fine contrast |
+|---|---|
+| heldout_vase textured clean | 0.049 |
+| heldout_vase faint clean (24 frames) | 0.015 |
+| heldout_vase faint phone | 0.016 |
+| heldout_vase ceramic phone (no pattern) | 0.013 |
+| block wood / logo / ceramic, phone | 0.042 / 0.012 / 0.005 |
+| cup wood / logo / ceramic, phone | 0.032 / 0.020 / 0.013 |
+
+So in a single frame the faint pattern is about as strong as noise plus shading. It is there (a tenth of the
+paint's spread), but a matcher has to pull it out over a window.
+
+### Turntable capture (`render.Turntable`; captures `turntable` and `turntable_clean`)
+The page lies on a disc (radius 200 mm, dark rim) that turns with the object. The phone, the room and the lamp stand
+still. Off the disc there is a still room table (1.2 m, mottled cloth, check lines, things lying on it) and a wall.
+- **Files and coordinates are the same as in a walk-around.** `cams.npz` is in page coordinates, in which the camera
+  goes round, so outlines, depth, scoring and the baseline work unchanged. `turntable` has phone-like frames (shake,
+  blur, lens, noise, `empty.mp4`, `object.mp4`), `turntable_clean` has clean ones.
+- **In page coordinates the lamp goes round with the camera.** `meta.json` has `turntable: true`,
+  `light_towards_by_frame` [n,3] (page coordinates) and `turntable_radius_mm`. In camera coordinates the lamp stays
+  within 1.3 to 2.5 degrees inside a ring (hand shake), in `turntable_clean` within 0.0.
+- So the light on a surface point changes from frame to frame, the shadow on the page sweeps round the object
+  (it stays on the same side of the picture), and the highlight and the mirror picture stay put in the picture
+  while the object turns under them.
+- What a fair method may read: `meta.turntable` (the person knows how they filmed). `light_towards_by_frame`,
+  `light_towards` and `turntable_radius_mm` are truth.
+- Everything off the disc is still while the page turns. Feature tracks on the room contradict the page
+  cameras; a page-free camera solver has to use the disc only, or solve the room as a second rigid scene.
+
+Measured (`checks/check_round2.py`; log `DATA/check_logs/round2.log`):
+
+| | walk-around (phone) | turntable |
+|---|---|---|
+| room pixels, two frames a quarter turn apart, mean grey difference | not measured (no room) | 5.5 to 6.3, 3.8 in the 36 frame case (the disc in the same frames: 42 to 45) |
+| same surface point, next frame of the ring (15 degrees on), brightness change, median / 90%: cup ceramic | 0.014 / 0.082 | 0.041 / 0.115 |
+| pocket_box ceramic | 0.011 / 0.035 | 0.027 / 0.065 |
+| relief_block ceramic | 0.010 / 0.036 | 0.011 / 0.048 |
+| block ceramic | 0.007 / 0.030 | 0.007 / 0.045 |
+| cup logo `turntable_clean`, 24 frames (45 degrees on) | | 0.107 / 0.33 |
+
+Flat-faced shapes change little at the median because a top face keeps its angle to the lamp when the disc turns.
+The shadow side test in that script (darkest part of the sheet near the foot, as a direction in the picture) gave
+-162 to -101 degrees in 22 of 24 frames and -52 and -50 in two low-ring frames (block, relief block): it is rough
+when the object hides its own shadow. By eye (12 frames) the shadow stays to the left of the object in every frame.
+
+### Fewer frames
+`frames=N` in `make_all.py` is `views=N/3`. The case name carries the views per ring: 36 frames is `...__12`,
+24 frames is `...__8`. Rendered and verified: `heldout_part__ceramic__turntable__12`, `heldout_part__wood__phone__8`,
+`cup__logo__turntable_clean__8`, `heldout_vase__faint__clean__8` (no baseline for the last).
+
+| heldout_part, baseline | 72 frames | 36 frames | 24 frames |
+|---|---|---|---|
+| `hull` volume overlap | 0.876 | 0.864 | 0.856 |
+| `hull_noisy` | 0.788 | 0.781 | 0.771 |
+| `hull_noisy_strict` | 0.868 | 0.867 | 0.857 |
+
+(The three columns are different looks and captures; the baseline reads only the true masks.)
+
+### The second default set (`make_all.py set=round2`, 28 cases, 72 frames each)
+The four held-out shapes as textured + clean, faint + phone, ceramic + phone; cup, block, pocket_box and relief_block
+as wood + phone, logo + phone, ceramic + phone, ceramic + turntable. Baseline as above (TRUE outlines), scored by
+score.py, run 2027-01-01; also in `DATA/baseline_table_round2.md` and each case's `baseline.json`.
+
+| case | run | volume overlap | cavity recall | false carve | extra | to truth mm (median / 95% / 99%) | from truth mm (median / 95% / 99%) |
+|---|---|---|---|---|---|---|---|
+| heldout_vase__textured__clean | hull | 0.248 | 0.00 | 0.025 | 2.939 | 0.07 / 0.31 / 8.21 | 0.16 / 3.49 / 5.00 |
+| heldout_vase__textured__clean | hull_noisy | 0.247 | 0.00 | 0.002 | 3.045 | 0.23 / 0.98 / 8.47 | 0.77 / 4.21 / 5.00 |
+| heldout_vase__textured__clean | hull_noisy_strict | 0.234 | 0.00 | 0.081 | 2.936 | 0.24 / 0.66 / 8.14 | 0.51 / 3.41 / 5.00 |
+| heldout_vase__faint__phone | hull | 0.248 | 0.00 | 0.025 | 2.937 | 0.08 / 0.32 / 8.30 | 0.15 / 3.48 / 5.00 |
+| heldout_vase__faint__phone | hull_noisy | 0.247 | 0.00 | 0.002 | 3.045 | 0.24 / 0.96 / 8.60 | 0.76 / 4.20 / 5.00 |
+| heldout_vase__faint__phone | hull_noisy_strict | 0.234 | 0.00 | 0.079 | 2.936 | 0.23 / 0.66 / 8.34 | 0.50 / 3.42 / 5.00 |
+| heldout_vase__ceramic__phone | hull | 0.248 | 0.00 | 0.025 | 2.938 | 0.08 / 0.31 / 8.21 | 0.16 / 3.47 / 5.00 |
+| heldout_vase__ceramic__phone | hull_noisy | 0.247 | 0.00 | 0.002 | 3.042 | 0.23 / 0.96 / 8.37 | 0.74 / 4.23 / 5.00 |
+| heldout_vase__ceramic__phone | hull_noisy_strict | 0.233 | 0.00 | 0.084 | 2.934 | 0.25 / 0.69 / 8.38 | 0.54 / 3.48 / 5.00 |
+| heldout_part__textured__clean | hull | 0.876 | 0.02 | 0.004 | 0.137 | 0.14 / 3.74 / 6.05 | 0.17 / 9.86 / 15.17 |
+| heldout_part__textured__clean | hull_noisy | 0.788 | 0.00 | 0.002 | 0.267 | 0.76 / 5.88 / 7.96 | 0.78 / 11.23 / 16.00 |
+| heldout_part__textured__clean | hull_noisy_strict | 0.868 | 0.02 | 0.011 | 0.139 | 0.22 / 3.89 / 6.13 | 0.26 / 9.97 / 15.23 |
+| heldout_part__faint__phone | hull | 0.875 | 0.01 | 0.004 | 0.138 | 0.14 / 3.81 / 6.09 | 0.16 / 9.93 / 15.18 |
+| heldout_part__faint__phone | hull_noisy | 0.788 | 0.00 | 0.002 | 0.266 | 0.77 / 5.83 / 7.84 | 0.80 / 11.18 / 15.97 |
+| heldout_part__faint__phone | hull_noisy_strict | 0.868 | 0.06 | 0.016 | 0.133 | 0.20 / 3.67 / 5.99 | 0.24 / 9.67 / 15.13 |
+| heldout_part__ceramic__phone | hull | 0.875 | 0.02 | 0.004 | 0.138 | 0.14 / 3.79 / 6.15 | 0.17 / 9.86 / 15.20 |
+| heldout_part__ceramic__phone | hull_noisy | 0.789 | 0.00 | 0.002 | 0.266 | 0.79 / 5.58 / 7.68 | 0.84 / 11.17 / 15.91 |
+| heldout_part__ceramic__phone | hull_noisy_strict | 0.864 | 0.06 | 0.023 | 0.131 | 0.23 / 3.67 / 5.93 | 0.28 / 9.80 / 15.16 |
+| heldout_tray__textured__clean | hull | 0.184 | 0.00 | 0.011 | 4.364 | 0.10 / 15.63 / 18.21 | 1.82 / 10.55 / 15.13 |
+| heldout_tray__textured__clean | hull_noisy | 0.171 | 0.00 | 0.005 | 4.803 | 0.79 / 17.14 / 19.29 | 2.16 / 11.01 / 16.15 |
+| heldout_tray__textured__clean | hull_noisy_strict | 0.182 | 0.01 | 0.027 | 4.336 | 0.20 / 15.54 / 18.10 | 1.59 / 10.49 / 15.04 |
+| heldout_tray__faint__phone | hull | 0.185 | 0.00 | 0.011 | 4.346 | 0.15 / 15.54 / 18.16 | 1.80 / 10.52 / 15.01 |
+| heldout_tray__faint__phone | hull_noisy | 0.172 | 0.00 | 0.005 | 4.776 | 0.81 / 17.16 / 19.33 | 2.12 / 10.95 / 16.09 |
+| heldout_tray__faint__phone | hull_noisy_strict | 0.183 | 0.00 | 0.021 | 4.357 | 0.20 / 15.55 / 18.24 | 1.69 / 10.54 / 14.98 |
+| heldout_tray__ceramic__phone | hull | 0.185 | 0.00 | 0.011 | 4.331 | 0.10 / 15.34 / 18.22 | 1.79 / 10.49 / 14.89 |
+| heldout_tray__ceramic__phone | hull_noisy | 0.172 | 0.00 | 0.005 | 4.800 | 0.80 / 16.98 / 19.26 | 2.13 / 11.00 / 16.06 |
+| heldout_tray__ceramic__phone | hull_noisy_strict | 0.182 | 0.01 | 0.032 | 4.313 | 0.18 / 15.35 / 18.13 | 1.70 / 10.44 / 14.86 |
+| heldout_figure__textured__clean | hull | 0.894 | 0.01 | 0.011 | 0.105 | 0.09 / 3.27 / 10.70 | 0.10 / 8.52 / 13.83 |
+| heldout_figure__textured__clean | hull_noisy | 0.842 | 0.00 | 0.003 | 0.185 | 0.28 / 3.65 / 11.60 | 0.29 / 9.99 / 16.17 |
+| heldout_figure__textured__clean | hull_noisy_strict | 0.871 | 0.02 | 0.036 | 0.107 | 0.26 / 3.23 / 10.82 | 0.28 / 8.68 / 13.98 |
+| heldout_figure__faint__phone | hull | 0.894 | 0.01 | 0.012 | 0.105 | 0.09 / 3.23 / 10.47 | 0.10 / 8.54 / 13.84 |
+| heldout_figure__faint__phone | hull_noisy | 0.844 | 0.00 | 0.003 | 0.182 | 0.26 / 3.75 / 11.67 | 0.28 / 9.81 / 15.98 |
+| heldout_figure__faint__phone | hull_noisy_strict | 0.869 | 0.03 | 0.041 | 0.103 | 0.27 / 3.32 / 10.66 | 0.29 / 8.42 / 13.69 |
+| heldout_figure__ceramic__phone | hull | 0.894 | 0.01 | 0.012 | 0.106 | 0.09 / 3.10 / 10.60 | 0.10 / 8.55 / 13.85 |
+| heldout_figure__ceramic__phone | hull_noisy | 0.843 | 0.00 | 0.002 | 0.183 | 0.25 / 3.60 / 11.60 | 0.26 / 9.92 / 16.19 |
+| heldout_figure__ceramic__phone | hull_noisy_strict | 0.866 | 0.01 | 0.043 | 0.106 | 0.25 / 3.40 / 10.88 | 0.28 / 8.59 / 13.87 |
+| cup__wood__phone | hull | 0.240 | 0.00 | 0.024 | 3.058 | 0.09 / 12.72 / 24.97 | 0.17 / 6.00 / 6.00 |
+| cup__wood__phone | hull_noisy | 0.239 | 0.00 | 0.002 | 3.179 | 0.44 / 13.36 / 25.14 | 0.61 / 6.00 / 6.00 |
+| cup__wood__phone | hull_noisy_strict | 0.227 | 0.00 | 0.079 | 3.054 | 0.30 / 13.17 / 25.29 | 0.66 / 6.00 / 6.00 |
+| cup__logo__phone | hull | 0.240 | 0.00 | 0.024 | 3.057 | 0.09 / 12.49 / 24.86 | 0.17 / 6.00 / 6.00 |
+| cup__logo__phone | hull_noisy | 0.239 | 0.00 | 0.002 | 3.167 | 0.41 / 12.78 / 25.38 | 0.57 / 6.00 / 6.00 |
+| cup__logo__phone | hull_noisy_strict | 0.226 | 0.00 | 0.083 | 3.049 | 0.29 / 12.94 / 25.22 | 0.72 / 6.00 / 6.00 |
+| cup__ceramic__phone | hull | 0.240 | 0.00 | 0.024 | 3.060 | 0.09 / 12.84 / 24.98 | 0.17 / 6.00 / 6.00 |
+| cup__ceramic__phone | hull_noisy | 0.239 | 0.00 | 0.002 | 3.175 | 0.43 / 13.11 / 25.45 | 0.59 / 6.00 / 6.00 |
+| cup__ceramic__phone | hull_noisy_strict | 0.229 | 0.00 | 0.072 | 3.051 | 0.25 / 13.08 / 24.92 | 0.63 / 6.00 / 6.00 |
+| cup__ceramic__turntable | hull | 0.240 | 0.00 | 0.024 | 3.066 | 0.09 / 12.91 / 25.02 | 0.17 / 6.00 / 6.00 |
+| cup__ceramic__turntable | hull_noisy | 0.239 | 0.00 | 0.003 | 3.172 | 0.40 / 13.12 / 25.38 | 0.58 / 6.00 / 6.00 |
+| cup__ceramic__turntable | hull_noisy_strict | 0.222 | 0.00 | 0.101 | 3.056 | 0.33 / 12.85 / 24.90 | 0.91 / 6.00 / 6.00 |
+| block__wood__phone | hull | 0.942 | 0.04 | 0.003 | 0.059 | 0.13 / 4.31 / 6.31 | 0.13 / 3.98 / 5.94 |
+| block__wood__phone | hull_noisy | 0.856 | 0.00 | 0.001 | 0.166 | 1.15 / 5.70 / 7.84 | 1.10 / 5.30 / 7.53 |
+| block__wood__phone | hull_noisy_strict | 0.933 | 0.06 | 0.011 | 0.061 | 0.16 / 4.26 / 6.30 | 0.17 / 3.93 / 5.94 |
+| block__logo__phone | hull | 0.935 | 0.01 | 0.003 | 0.067 | 0.14 / 4.37 / 6.39 | 0.15 / 4.05 / 6.05 |
+| block__logo__phone | hull_noisy | 0.858 | 0.00 | 0.001 | 0.165 | 1.13 / 5.78 / 8.04 | 1.08 / 5.35 / 7.62 |
+| block__logo__phone | hull_noisy_strict | 0.932 | 0.03 | 0.005 | 0.067 | 0.17 / 4.34 / 6.38 | 0.18 / 4.02 / 6.07 |
+| block__ceramic__phone | hull | 0.935 | 0.03 | 0.003 | 0.067 | 0.17 / 4.32 / 6.47 | 0.17 / 4.04 / 6.08 |
+| block__ceramic__phone | hull_noisy | 0.853 | 0.00 | 0.001 | 0.171 | 1.17 / 5.93 / 8.07 | 1.11 / 5.56 / 7.77 |
+| block__ceramic__phone | hull_noisy_strict | 0.929 | 0.11 | 0.009 | 0.067 | 0.25 / 4.36 / 6.53 | 0.26 / 4.01 / 6.14 |
+| block__ceramic__turntable | hull | 0.938 | 0.03 | 0.003 | 0.064 | 0.14 / 4.39 / 6.41 | 0.14 / 4.05 / 6.07 |
+| block__ceramic__turntable | hull_noisy | 0.856 | 0.00 | 0.001 | 0.168 | 1.18 / 5.72 / 8.07 | 1.11 / 5.34 / 7.61 |
+| block__ceramic__turntable | hull_noisy_strict | 0.939 | 0.06 | 0.004 | 0.061 | 0.26 / 4.37 / 6.42 | 0.27 / 4.04 / 6.07 |
+| pocket_box__wood__phone | hull | 0.781 | 0.00 | 0.002 | 0.278 | 0.12 / 5.42 / 12.65 | 0.16 / 15.27 / 20.00 |
+| pocket_box__wood__phone | hull_noisy | 0.710 | 0.00 | 0.001 | 0.407 | 1.29 / 6.84 / 13.51 | 1.57 / 17.72 / 20.00 |
+| pocket_box__wood__phone | hull_noisy_strict | 0.779 | 0.01 | 0.005 | 0.277 | 0.26 / 5.54 / 12.81 | 0.34 / 15.38 / 20.00 |
+| pocket_box__logo__phone | hull | 0.781 | 0.00 | 0.003 | 0.277 | 0.10 / 5.15 / 12.45 | 0.14 / 15.22 / 20.00 |
+| pocket_box__logo__phone | hull_noisy | 0.712 | 0.00 | 0.001 | 0.404 | 1.30 / 6.48 / 13.26 | 1.59 / 17.68 / 20.00 |
+| pocket_box__logo__phone | hull_noisy_strict | 0.773 | 0.01 | 0.014 | 0.275 | 0.17 / 5.27 / 12.53 | 0.25 / 15.10 / 20.00 |
+| pocket_box__ceramic__phone | hull | 0.781 | 0.01 | 0.003 | 0.277 | 0.12 / 5.28 / 12.58 | 0.16 / 15.26 / 20.00 |
+| pocket_box__ceramic__phone | hull_noisy | 0.710 | 0.00 | 0.001 | 0.407 | 1.29 / 6.65 / 13.42 | 1.57 / 17.65 / 20.00 |
+| pocket_box__ceramic__phone | hull_noisy_strict | 0.762 | 0.02 | 0.031 | 0.273 | 0.26 / 5.31 / 12.72 | 0.34 / 15.17 / 20.00 |
+| pocket_box__ceramic__turntable | hull | 0.780 | 0.01 | 0.003 | 0.279 | 0.10 / 5.31 / 12.57 | 0.14 / 15.32 / 20.00 |
+| pocket_box__ceramic__turntable | hull_noisy | 0.711 | 0.00 | 0.001 | 0.406 | 1.24 / 6.92 / 13.45 | 1.55 / 17.65 / 20.00 |
+| pocket_box__ceramic__turntable | hull_noisy_strict | 0.775 | 0.02 | 0.012 | 0.275 | 0.20 / 5.23 / 12.38 | 0.31 / 15.22 / 20.00 |
+| relief_block__wood__phone | hull | 0.923 | 0.02 | 0.002 | 0.081 | 0.13 / 5.08 / 6.93 | 0.15 / 5.02 / 7.25 |
+| relief_block__wood__phone | hull_noisy | 0.844 | 0.00 | 0.001 | 0.184 | 1.18 / 6.79 / 8.45 | 1.29 / 6.65 / 9.00 |
+| relief_block__wood__phone | hull_noisy_strict | 0.914 | 0.03 | 0.008 | 0.086 | 0.19 / 5.12 / 6.95 | 0.22 / 5.09 / 7.34 |
+| relief_block__logo__phone | hull | 0.918 | 0.03 | 0.002 | 0.087 | 0.17 / 5.07 / 6.79 | 0.20 / 5.00 / 7.19 |
+| relief_block__logo__phone | hull_noisy | 0.842 | 0.00 | 0.001 | 0.186 | 1.21 / 6.83 / 8.44 | 1.32 / 6.71 / 9.02 |
+| relief_block__logo__phone | hull_noisy_strict | 0.918 | 0.11 | 0.011 | 0.077 | 0.20 / 5.01 / 6.72 | 0.24 / 4.95 / 7.12 |
+| relief_block__ceramic__phone | hull | 0.917 | 0.02 | 0.002 | 0.088 | 0.18 / 5.08 / 6.92 | 0.21 / 5.00 / 7.26 |
+| relief_block__ceramic__phone | hull_noisy | 0.844 | 0.00 | 0.001 | 0.184 | 1.14 / 6.87 / 8.38 | 1.25 / 6.72 / 8.96 |
+| relief_block__ceramic__phone | hull_noisy_strict | 0.918 | 0.08 | 0.005 | 0.083 | 0.26 / 4.92 / 6.79 | 0.31 / 4.80 / 7.05 |
+| relief_block__ceramic__turntable | hull | 0.922 | 0.02 | 0.002 | 0.082 | 0.17 / 4.82 / 6.55 | 0.21 / 4.81 / 6.92 |
+| relief_block__ceramic__turntable | hull_noisy | 0.846 | 0.00 | 0.001 | 0.181 | 1.17 / 6.72 / 8.15 | 1.27 / 6.61 / 8.85 |
+| relief_block__ceramic__turntable | hull_noisy_strict | 0.914 | 0.02 | 0.009 | 0.085 | 0.30 / 4.76 / 6.53 | 0.34 / 4.79 / 6.89 |
+
+What the table says:
+- `heldout_vase` 0.25 and `heldout_tray` 0.18 volume overlap: the two big hollows are not found at all (cavity
+  recall 0.00), as with cup, mug and bowl. The tray is the worst case on the bench: `extra` 4.3 times its volume.
+- `heldout_part` 0.88 and `heldout_figure` 0.89 look fine on overlap, but what is missing is the point of them:
+  the blind hole and the slot (from truth 95% 9.9 mm, 99% 15.2) and the hollow back (95% 8.5, 99% 13.8). The
+  outline does carve the gap between the figure's arm and body. Judge these two by `from_truth_mm` and cavity recall.
+- Look and capture do not move the baseline (it reads the true masks): the same shape agrees within 0.01 across
+  looks and between walk-around and turntable.
+- With the usual 8% (`hull_noisy`) the part swells from 0.88 to 0.79 and the figure from 0.89 to 0.84.
+
+### How dark are hollows (`checks/check_hollow_light.py`, log `DATA/check_logs/hollow_light.log`)
+Median grey of surface pixels that lie behind more than 8 mm of outline hull, against pixels on the hull's skin.
+
+| case | hollow share of object pixels | hollow / open grey | hollow pixels darker than the darkest 5% of open ones |
+|---|---|---|---|
+| cup textured clean / plain phone / wood phone / logo phone | 0.32 | 0.68 / 0.63 / 0.62 / 0.62 | 0.64 to 0.66 |
+| cup ceramic phone | 0.32 | 0.58 | 0.68 |
+| cup ceramic turntable | 0.32 | 0.77 | 0.48 |
+| pocket_box textured clean / plain / wood / ceramic phone | 0.26 | 0.84 / 0.83 / 0.82 / 0.80 | 0.45 to 0.47 |
+| pocket_box ceramic turntable | 0.26 | 0.83 | 0.67 |
+| heldout_vase textured clean / faint phone / ceramic phone | 0.08 | 0.69 / 0.64 / 0.63 | 0.50 to 0.58 |
+| heldout_tray textured clean / faint phone / ceramic phone | 0.67 | 0.97 / 0.96 / 0.93 | 0.35 to 0.36 |
+| heldout_figure textured clean / faint phone / ceramic phone | 0.05 | 0.67 / 0.66 / 0.66 | 0.73 to 0.81 |
+| heldout_part textured clean / faint phone / ceramic phone | 0.12 | 1.10 / 1.16 / 1.07 | 0.30 to 0.32 |
+| block ceramic phone (no hollow at all) | 0.10 | 1.37 | 0.00 |
+
+- The tray's hollows are as bright as its outside (0.93 to 0.97): wide and shallow, so "dark means hollow" fails there.
+- The block row shows the flaw of this measure: rays that graze a flat top pass through the cap the outlines
+  leave and count as hollow. The part and the pocket box carry some of that too (bright top pixels in the hollow
+  group), so their ratios read too high.
+- On the turntable the cup's inside is lit by the lamp in more frames (0.77 against 0.58).
+
+### Checked
+- `verify.py` on all 28 cases and the three fewer-frame cases with a baseline (log `DATA/verify_round2.log`): score
+  of the truth mesh perfect in 31 of 31; truth mesh drawn through `cams.npz` against `masks_true` 0.979 to 0.991,
+  no pixel more than 1 px apart; `depth_true` on the formula: 99% under 0.10 mm, worst 0.22 mm; projecting back
+  gives the pixel; against a fresh ray cast worst 0.003 mm, none missed.
+- `checks/check_truth.py` on all 14 shapes: closed, normals out, winding agrees, sdf sign equals the formula's,
+  nothing under the page (log `DATA/check_logs/truth_round2.log`). `checks/check_load.py`: 0 cases with problems.
+- `checks/check_texture.py` on the four held-out textured clean cases: pattern fixed to the object, best shift
+  within 0.06 px (mean), the same points 15 degrees apart agree 0.88 to 0.93, moved by 8 px 0.30 or less.
+- Looked at about 80 frames enlarged: every new look on at least two shapes, every held-out shape in two looks,
+  twelve turntable frames (cup and block). Seen: wood has rings on the top and lines along the sides, marks are
+  readable and not mirrored, the belt shows on cup, pocket box and part (faintly on the block), the window's
+  picture sits on the ceramic figure, the neck of the vase hides most of its inside, the page shows through the
+  part's slot, the room stays put while the page turns and the shadow stays on the left of the object.
+
+### Not run, and limits of the new pieces
+- No method of round 1 was run on any round 2 case. Only the outline baseline.
+- `faint`, `wood` and `logo` were not rendered with `turntable`; `glossy` and `plain` not on the held-out shapes.
+  The options exist (`looks=... captures=...`).
+- The real page finder was not run on the turntable videos. The disc's rim and the still room may disturb it.
+- The stored round 1 cases are not byte for byte what today's code gives: `cup__plain__phone` rendered again
+  differs in 3 mask pixels of 72 frames, depth by at most 0.004 mm, 20 frames by at most 6 grey levels in a few
+  pixels. The committed `render.py` run today gives the same as today's, so this is the machine (the ray caster),
+  not the code. Nothing was rendered over.
+- The turntable's room is painted: blobs, rectangles and check lines, blurred. It gives features to match but is
+  no proof that a real room works. The lamp's shadow on the room table is not drawn (only on the disc).
+- `ceramic` has no light bouncing inside hollows either, so a pale cup's inside is darker here (0.58 of the
+  outside) than a real white mug's would be.
+- `wood` is a formula, the same grain on every shape; `logo` marks are flat ink, never a relief or a sticker edge.
+- The turntable turns exactly about the page's middle, where the object stands, and the hand shake is the same
+  imitation as in `phone`.
