@@ -7680,6 +7680,8 @@ export const PT: Record<string, string> = {
   "Too shaky: move more slowly.": "Muito tremido: mova mais devagar.",
   "Blurry: hold steady, or wipe the lens.": "Desfocado: segure firme ou limpe a lente.",
   "Add to catalogue": "Adicionar ao catálogo",
+  "Select a part": "Selecionar uma parte",
+  "Inspiration": "Inspiração",
   "Category": "Categoria",
   "Source and rights": "Fonte e direitos",
   "White paper": "Papel branco",

@@ -2,6 +2,7 @@
 import { straighten, type Pixels } from "../compiler/straighten.ts";
 import { turned, whitePaper } from "./compiler/cleanup.ts";
 import { createCatalogPanel, type Use } from "./ui/catalogpanel.ts";
+import type { Part } from "./ui/viewer.ts";
 import { listItems, keepItem, dropItem } from "./platform/catalog-shelf.ts";
 import { listShipped } from "./platform/shipped.ts";
 import { thumbOf } from "../platform/scan-shelf.ts";
@@ -50,11 +51,21 @@ export function createCatalog(host: CatalogHost): { open(): void; close(): void;
     const [own, shipped] = await Promise.all([listItems(), listShipped()]);
     if (panel.open && !adding) panel.list([...own, ...shipped]);
   };
-  /** The picture as a file, or null where it cannot be fetched. */
-  const fileOf = async ({ name, picture }: Shown): Promise<File | null> => {
+  /** The picture, or the marked part of it, as a file; null where it cannot be fetched or read. */
+  const fileOf = async ({ name, picture }: Shown, part: Part | null): Promise<File | null> => {
     try {
-      const blob = typeof picture === "string" ? await (await fetch(picture)).blob() : picture;
-      const kind = typeof picture === "string" ? "webp" : "png";
+      let blob = typeof picture === "string" ? await (await fetch(picture)).blob() : picture;
+      let kind = typeof picture === "string" ? "webp" : "png";
+      if (part) {
+        const whole = await createImageBitmap(blob), [x0, y0, x1, y1] = part;
+        const c = document.createElement("canvas");
+        c.width = Math.max(8, Math.round((x1 - x0) * whole.width)); c.height = Math.max(8, Math.round((y1 - y0) * whole.height));
+        c.getContext("2d")!.drawImage(whole, x0 * whole.width, y0 * whole.height, c.width, c.height, 0, 0, c.width, c.height);
+        whole.close();
+        const cut = await new Promise<Blob | null>((done) => c.toBlob(done, "image/png"));
+        if (!cut) return null;
+        blob = cut; kind = "png";
+      }
       return new File([blob], `${name}.${kind}`, { type: `image/${kind}` });
     } catch { return null; }
   };
@@ -64,11 +75,11 @@ export function createCatalog(host: CatalogHost): { open(): void; close(): void;
     adding.result = canvasOf(made(source, adding.recipe));
     panel.adding(canvasOf(source), adding.result, adding.recipe, name(adding.file));
   };
-  const take = async (file: File): Promise<void> => {
+  const take = async (file: File, source_ = ""): Promise<void> => {
     const source = await read(file);
     if (!source) return panel.message("This picture cannot be read.");
     adding = { file, source, recipe: { turn: 0, corners: [...WHOLE], white: true }, result: document.createElement("canvas") };
-    panel.added();
+    panel.added(source_);
     show();
   };
   const panel = createCatalogPanel({
@@ -85,14 +96,20 @@ export function createCatalog(host: CatalogHost): { open(): void; close(): void;
         void keepItem(item).then((kept) => (kept ? list() : panel.message("Not kept: the browser's storage is full")));
       }, "image/png");
     },
-    use(item, what) {
-      void fileOf(item).then((file) => {
+    use(item, what, part) {
+      void fileOf(item, part).then((file) => {
         if (!file) return panel.message("This picture cannot be read.");
         panel.close(); host.use(file, what);
       });
     },
-    download(item) {
-      void fileOf(item).then((file) => {
+    keepPart(item, part) {
+      void fileOf(item, part).then((file) => {
+        if (!file) return panel.message("This picture cannot be read.");
+        void take(file, item.source);
+      });
+    },
+    download(item, part) {
+      void fileOf(item, part).then((file) => {
         if (!file) return panel.message("This picture cannot be read.");
         const a = document.createElement("a"), url = URL.createObjectURL(file);
         a.href = url; a.download = file.name; a.click();

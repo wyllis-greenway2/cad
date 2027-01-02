@@ -3,7 +3,7 @@ id: dec_picture_catalogue
 kind: decision
 status: accepted
 origin: human
-human_input: in_4213, in_4218, in_4236
+human_input: in_4213, in_4218, in_4236, in_4244
 date: 2027-01-01
 depends_on:
   - dec_scan3d: the catalogue hands its pictures to that tool
@@ -18,9 +18,15 @@ The AI's choices while building, **not asked**: pictures are kept in this browse
 
 ## The first pictures (`in_4218`)
 
-A light sweep of 279 pictures ships with the app in `app/public/catalogue/` (Carving 79, Pattern 63, Profile 50, Part 50, Plan 38), and `docs/catalog/recipe.md` keeps how it was made. The AI's choices, **not asked**: which pictures; they are files in the app's repository (about 48 MB), not hosted outside it; grey, at most 1600 on the long side; names are English only.
+A light sweep of 279 pictures ships with the app in `app/public/catalogue/` (Carving 79, Pattern 63, Profile 50, Part 50, Plan 38), and `docs/catalog/recipe.md` keeps how it was made. The AI's choices, **not asked**: which pictures; they are files in the app's repository (about 68 MB), not hosted outside it; grey, at most 3000 on the long side (the full scan); names are English only.
 
 The catalogue takes the whole screen, its tiles are large pictures, and a picture's name is shown only once it is pressed, on its preview (`in_4236`).
+
+## Straight, Inspiration, a closer look (`in_4244`)
+
+A slant is straightened, even one drawn so in the book, unless it is obviously meant. Views from an angle and solid things go in **Inspiration**, to be looked at: they are not in All and have no scan tools. A picture's view can be zoomed and moved, and a part marked to be used.
+
+The AI's choices, **not asked**: a marked part can also be downloaded or added as a picture of its own; which 23 pictures are Inspiration; a near-front photograph is brought round to face front by its four corners (one so far).
 
 ## Rationale
 

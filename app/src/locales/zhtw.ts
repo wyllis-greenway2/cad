@@ -7680,6 +7680,8 @@ export const ZHTW: Record<string, string> = {
   "Too shaky: move more slowly.": "太晃：請放慢移動。",
   "Blurry: hold steady, or wipe the lens.": "模糊：請拿穩，或擦拭鏡頭。",
   "Add to catalogue": "新增到目錄",
+  "Select a part": "選取局部",
+  "Inspiration": "靈感",
   "Category": "類別",
   "Source and rights": "來源與版權",
   "White paper": "白紙",

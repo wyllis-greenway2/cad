@@ -7680,6 +7680,8 @@ export const BN: Record<string, string> = {
   "Too shaky: move more slowly.": "বেশি কাঁপছে: আরও ধীরে নাড়ান।",
   "Blurry: hold steady, or wipe the lens.": "ঝাপসা: স্থির রাখুন বা লেন্স মুছুন।",
   "Add to catalogue": "ক্যাটালগে যোগ করুন",
+  "Select a part": "একটি অংশ বেছে নিন",
+  "Inspiration": "অনুপ্রেরণা",
   "Category": "বিভাগ",
   "Source and rights": "উৎস ও স্বত্ব",
   "White paper": "সাদা কাগজ",

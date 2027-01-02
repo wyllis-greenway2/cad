@@ -18498,7 +18498,22 @@ Asked whether to start on the piece-by-piece approach to Mesh to CAD.
 
 > Start building it
 
-## in_4243 — 2027-01-02 — directive
+## in_4243 — 2027-01-01 — question
+With three catalogue pictures taken at an angle: a carved railing, a sledge and a trophy panel.
+
+> Was the capital tilting actually an error or was it actually tilted in the real book? Also I have some questions about the strategy we have here for building the catalog. Like for example if it is organized by purpose, what could someone use these photographs of non ortho or not at least close to ortho enough that we can stretch to ortho images? Can these actually be used for anything?
+
+## in_4244 — 2027-01-01 — directive
+After being told the capital's slant is on the printed plate. With a chimneypiece, a soffit plate and crops of their parts.
+
+> Okay even if it is slightly tilted in the drawing I think it is okay to straighten things in general as long as they arent obviously supposed to be tilted because it makes them more useful. I think when you are in detail view of a particular image it should let you zoom in, pan and crop sections to select to use. Okay so I think it might be okay to get 3d non ortho images like this but we should probably put them in inspiration or something just for people to look at and not put into our pure place that is generally supposed to be pure usable textures.
+
+## in_4245 — 2027-01-01 — question
+The same message, on whole compositions and the parts in them.
+
+> I don't think the composures are bad, they are good and useful, if someone wants to make an entire fireplace all at once for example, but also they are made from lots of really useful components, that could be extracted and added to moldings, carvings etc to have a really nice full ctalogue, although I don't know if our resolution is good enough? Are we preserving good resolution or is it much worse than the books we extracted it from?
+
+## in_4246 — 2027-01-02 — directive
 Asked whether to add the fillets where the mug's handle joins.
 
 > Add the fillets

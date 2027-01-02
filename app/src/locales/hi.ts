@@ -7680,6 +7680,8 @@ export const HI: Record<string, string> = {
   "Too shaky: move more slowly.": "बहुत हिल रहा है: धीरे चलाएँ।",
   "Blurry: hold steady, or wipe the lens.": "धुंधला: स्थिर रखें या लेंस पोंछें।",
   "Add to catalogue": "कैटलॉग में जोड़ें",
+  "Select a part": "एक हिस्सा चुनें",
+  "Inspiration": "प्रेरणा",
   "Category": "श्रेणी",
   "Source and rights": "स्रोत और अधिकार",
   "White paper": "सफ़ेद कागज़",

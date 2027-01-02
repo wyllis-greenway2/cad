@@ -14037,6 +14037,13 @@ unchanged (Dec 30 page reading). Open: strictness that follows the footage, and 
 
 `in_4242`: Mesh to CAD's piece-by-piece reader, first step (`compiler/pieces.ts`, `Recipe.revolve.sweeps`, sweep steps in `interaction/history.ts`). Run while building, on the human's mug scan only (not a testing session): revolve + sweep, mean 0.20 mm, p95 0.67 mm, one body in the real kernel, 0.3 % off the scan's volume; seen in renders, not in the app. Before this there was no plan but "Stays a mesh". Not run: the mesh-cad corpus or any check (the reader is asked for every mesh no turned or pulled plan explains, so it can add a plan to parts that had none). Next: fillets at the joins, pieces with one join, bodies that are not turned; a test set of varied scans.
 
-## Handoff 3743 — 2027-01-02
+## Handoff 3743 — 2027-01-01
+
+`in_4243`–`in_4245`: Inspiration category (23 pictures, left out of All, no scan tools); zoom, pan and part selection on a picture's view
+(`app/src/catalog/ui/viewer.ts`); pictures ship at full scan size (68 MB); 19 that had been cut smaller than their scan were cut again;
+squaring runs a second pass; one photograph fronted by its four corners (`corners` in cad-catalog `tools/sweep.tsv`). Typecheck, docs, i18n
+and words pass; `check_layers` reports only `shared/memory.ts`. Not seen in a page: the viewer has never been tried.
+
+## Handoff 3744 — 2027-01-02
 
 `in_4243`: Mesh to CAD fillets the joins of swept pieces (`blendOf`, `withFillets`). Run while building on the human's mug scan only: radius 7.5 mm, 10 edges, one body, no errors; the built solid compared by renders with the scan. The window's preview and distances do not show the fillets. Not seen in the app; no checks run.

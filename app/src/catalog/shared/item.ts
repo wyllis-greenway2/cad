@@ -1,7 +1,8 @@
 // A picture in the catalogue (`dec_picture_catalogue`): the file as given and how it was cleaned (so it can be cleaned again, better, later),
 // and the cleaned picture that is used.
 
-export const CATEGORIES = ["Carving", "Pattern", "Profile", "Part", "Plan"] as const;
+/** Inspiration is to be looked at (solid things, views from an angle), not used as a texture: it is left out of All and has no scan tools. */
+export const CATEGORIES = ["Carving", "Pattern", "Profile", "Part", "Plan", "Inspiration"] as const;
 export type Category = (typeof CATEGORIES)[number];
 
 /** A place on the picture as parts of its width and height, 0 to 1. */

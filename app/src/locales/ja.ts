@@ -7680,6 +7680,8 @@ export const JA: Record<string, string> = {
   "Too shaky: move more slowly.": "ぶれています：もっとゆっくり動かしてください。",
   "Blurry: hold steady, or wipe the lens.": "ぼやけています：しっかり持つか、レンズを拭いてください。",
   "Add to catalogue": "カタログに追加",
+  "Select a part": "一部を選択",
+  "Inspiration": "インスピレーション",
   "Category": "カテゴリー",
   "Source and rights": "出典と権利",
   "White paper": "紙を白く",

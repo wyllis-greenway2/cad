@@ -7680,6 +7680,8 @@ export const TH: Record<string, string> = {
   "Too shaky: move more slowly.": "สั่นเกินไป: ขยับให้ช้าลง",
   "Blurry: hold steady, or wipe the lens.": "ภาพเบลอ: ถือให้นิ่งหรือเช็ดเลนส์",
   "Add to catalogue": "เพิ่มลงแคตตาล็อก",
+  "Select a part": "เลือกบางส่วน",
+  "Inspiration": "แรงบันดาลใจ",
   "Category": "หมวดหมู่",
   "Source and rights": "ที่มาและสิทธิ์",
   "White paper": "กระดาษขาว",
