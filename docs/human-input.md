@@ -18517,3 +18517,8 @@ The same message, on whole compositions and the parts in them.
 Asked whether to add the fillets where the mug's handle joins.
 
 > Add the fillets
+
+## in_4247 — 2027-01-01 — directive
+To the offer to have the app pick the rounding itself, square where the front is flat and soft where it is round.
+
+> Pick it automatically
