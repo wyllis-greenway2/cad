@@ -14232,3 +14232,9 @@ on 4 cores, a whole panel needs pieces (not tried), a false curl where a crop he
 **Licence of the surface-direction model (`in_4282`).** Marigold's weights are Open RAIL++-M, not among the allowed licences in
 `docs/licenses.md`: the human's decision. Commercial and hosted use are not barred; its use limits must be passed on to users; which list of limits
 binds is not settled, and two training sets' terms were not seen. StableNormal is labelled Apache-2.0, untried. Nothing adopted.
+
+## Handoff 3778 — 2027-01-02
+
+**The licence test (`in_4283`): no trouble using it commercially.** MoGe-2's weights and DSINE are non-commercial: ruled out. StableNormal is
+labelled Apache-2.0 but names neither its base model nor its training data on the pages read, so the label does not clear it. No model found is
+free of all doubt; Depth Anything V2, already in the app, has its own unchecked training data. Told the human; asked which way to go. Nothing adopted.

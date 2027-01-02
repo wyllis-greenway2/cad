@@ -5,6 +5,7 @@ legal advice: have an IP lawyer review it before any paid release (see `dec_huma
 planned licensing review).
 
 ## Policy
+- **The owner's test** (`in_4283`), in their words: "we dont want to have any issues using it commercially". The lists below are how it is applied.
 - **Allowed:** MIT, BSD, ISC, Apache-2.0, and similar permissive licenses. Keep the notices.
 - **Allowed with care:** MPL-2.0 (file-level copyleft; fine if we don't modify the files and mostly for
   build tools), LGPL-2.1/3 (see OCCT below).

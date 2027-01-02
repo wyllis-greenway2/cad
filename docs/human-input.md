@@ -18724,3 +18724,8 @@ After seeing the carved-lines experiment of `in_4280`.
 After seeing the surface-direction model's results (`in_4281`).
 
 > Wow that looks way better, how does it work with our license requirements?
+
+## in_4283 — 2027-01-02 — preference
+Answering what the licence rules are, after the report on Marigold and StableNormal (`in_4282`).
+
+> Okay our only license rules is that we dont want to have any issues using it commercially
