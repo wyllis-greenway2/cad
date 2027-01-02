@@ -9,7 +9,7 @@ import type { Plane } from "../operation/part.ts";
 import { parseSvg, parseDxf, binaryDxfText } from "./enginefiles.ts";
 import { parseFcstd } from "./enginefiles.ts";
 import { parseStl, parseObj, parse3mf, weld, shellsOf, MAX_MESH_TRIANGLES } from "./enginefiles.ts";
-import { fillHoles, closePinches, decimate, meshVolume } from "./enginefiles.ts";
+import { fillHoles, closePinches, decimate, meshVolume, dropFins } from "./enginefiles.ts";
 import type { Mesh } from "./enginefiles.ts";
 import { encodeMesh, packShells } from "./enginefiles.ts";
 import { pack } from "./enginefiles.ts";
@@ -146,6 +146,17 @@ function shellsFrom(corners: ArrayLike<number>, label: string, repair = false, /
       r = shellsOf(mesh, FLAKE_MM); // (a tangled surface comes with flakes of no real thickness, which no solid can be made of)
       if (r.ok && r.value.flakes) notes.push(r.value.flakes === 1 ? "1 loose flake thinner than 0.001 mm left out" : `${r.value.flakes} loose flakes thinner than 0.001 mm left out`);
       if (r.ok) notes.push(p.closed === 1 ? "1 pinch in the surface closed (an edge under 0.01 mm shared by too many triangles)" : `${p.closed} pinches in the surface closed (edges under 0.01 mm shared by too many triangles)`);
+    }
+  }
+  if (!r.ok && repair) { // fins of no thickness standing on an edge of the surface
+    const d = dropFins(mesh);
+    if (d.dropped) {
+      const again = shellsOf(fillHoles(d.mesh).mesh, FLAKE_MM);
+      if (again.ok) {
+        r = again;
+        const left = d.dropped + (again.value.flakes ?? 0);
+        notes.push(left === 1 ? "1 loose flake thinner than 0.001 mm left out" : `${left} loose flakes thinner than 0.001 mm left out`);
+      }
     }
   }
   if (!r.ok && repair && large) {

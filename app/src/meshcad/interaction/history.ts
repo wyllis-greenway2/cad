@@ -59,7 +59,12 @@ function drawOutline(w: Work, s: Sheet, o: Outline): Ref[] | null {
     w.commands.push({ type: "addPart", part: { ...base, ref: centre, kind: "corner", at: put(s, o.c) } }, { type: "addPart", part: { ...base, ref: circle, kind: "circle", center: centre, radius: o.r } });
     return [circle];
   }
-  const sides = o.sides.filter((x, i) => !(x.kind === "line" && same(x.to, i ? o.sides[i - 1]!.to : o.start))); // (a line of no length is no side)
+  let sides = o.sides.filter((x, i) => !(x.kind === "line" && same(x.to, i ? o.sides[i - 1]!.to : o.start))); // (a line of no length is no side)
+  const only = sides.length === 1 ? sides[0]! : null;
+  if (only?.kind === "curve" && only.through.length >= 3 && same(only.to, o.start)) { // (one closed curve: drawn as its two halves, since a side has two ends)
+    const h = only.through.length >> 1;
+    sides = [{ kind: "curve", to: only.through[h]!, through: only.through.slice(0, h) }, { kind: "curve", to: only.to, through: only.through.slice(h + 1) }];
+  }
   const n = sides.length;
   if (n < 2 || !fine(o.start) || !same(sides[n - 1]!.to, o.start)) return null;
   const at: V2[] = [o.start, ...sides.slice(0, -1).map((x) => x.to)];
@@ -284,7 +289,7 @@ function joinEdges(after: Scene, recipe: Extract<Recipe, { kind: "revolve" | "pr
 export interface Building {
   run(command: Command): string | null;
   undo(): void;
-  settled(): Promise<{ scene: Scene; failed: boolean } | null>;
+  settled(): Promise<{ scene: Scene; failed: boolean; /** the kernel refused the command and it is off the history again */ gone?: boolean } | null>;
 }
 
 /** What `commandsOf` made, built. Of a body with pieces it is also looked at: a step that failed or a piece left loose is taken back (nothing broken is handed over), and the joins are rounded, in the same
@@ -294,9 +299,10 @@ export async function buildRecipe(made: Made, recipe: Recipe, before: Scene, at:
   const pieces = recipe.kind === "revolve" || recipe.kind === "prism" ? [...(recipe.sweeps ?? []), ...(recipe.turns ?? [])] : [];
   const no = at.run(made.command);
   if (no !== null) return { why: no };
-  if (!pieces.length || made.command.type !== "batch") return "made";
-  const first = await at.settled();
+  const first = await at.settled(); // (a kernel that answers later may still refuse: nothing is said to be made before it has answered)
   if (!first) return "made";
+  if (first.gone) return { why: "" };
+  if (!pieces.length || made.command.type !== "batch") return "made";
   const bodies = (s: Scene): number => Object.values(s.parts).filter((p) => p.kind === "body").length;
   if (first.failed || bodies(first.scene) > bodies(before)) { at.undo(); await at.settled(); return { why: "" }; } // (the import's body goes as the new one comes: one more than before is a piece left loose)
   if (recipe.kind !== "revolve" && recipe.kind !== "prism") return "made";
@@ -313,6 +319,7 @@ export async function buildRecipe(made: Made, recipe: Recipe, before: Scene, at:
     if (at.run(command) !== null) continue;
     const got = await at.settled();
     if (!got) return "made";
+    if (got.gone) continue; // (the kernel would not make this fillet: nothing to take back)
     if (!got.failed && bodies(got.scene) <= bodies(before)) return "made";
     at.undo();
     if (!(await at.settled())) return "made";

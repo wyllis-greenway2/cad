@@ -14180,3 +14180,7 @@ numbers from the app's code run offline, not in a browser.
 **Edges from depth (`in_4272`), `prototypes/depth-edge/`.** Depth finds tops and sides, not where a part meets the table; with the sheet's plane
 and a colour fit it about equals the present scan on the jar, no clear win. The scanner is unchanged. Next, if asked: the same on full-size
 frames with the camera's position, judged by `scorecard.py`.
+
+## Handoff 3770 — 2027-01-02
+
+`in_4274`: real scans. Import now drops fins of no thickness (`dropFins`; 5 of 12 YCB scans were refused). Small unreadable patches no longer stop the piece reader. A kernel refusal that comes late is no longer reported as made. An outline that is one closed curve is drawn as two halves. 12 of 12 import, 10 build. Not run: the stress test and the other checks (ask first). typecheck and the scans themselves only.

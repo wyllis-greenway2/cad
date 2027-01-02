@@ -18679,3 +18679,8 @@ After the readiness pass, asking for meshes to test Mesh to CAD with.
 > do you have some test meshes I can try it on?
 
 > Can we try some real meshes we didn't make? is there anywhere online we can get some real mesh scans?
+
+## in_4274 — 2027-01-02 — directive
+Asked whether to work on getting real scans (the YCB set) through import and Mesh to CAD.
+
+> Work on real scans

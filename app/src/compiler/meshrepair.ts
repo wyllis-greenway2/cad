@@ -125,6 +125,21 @@ export function closePinches(mesh: Mesh): { mesh: Mesh; closed: number } {
   return closed ? { mesh: { vertices: v, triangles: Uint32Array.from(t) }, closed } : { mesh, closed };
 }
 
+/** Fins taken out: two triangles on the same three corners facing each other hold nothing, and where they stand on an edge of the surface that edge has four triangles (scans leave them). */
+export function dropFins(mesh: Mesh): { mesh: Mesh; dropped: number } {
+  const t = mesh.triangles, seen = new Map<string, { at: number; way: number }[]>(), gone = new Uint8Array(t.length / 3);
+  let dropped = 0;
+  for (let i = 0; i < t.length / 3; i++) {
+    const c = [t[3 * i]!, t[3 * i + 1]!, t[3 * i + 2]!], s = [...c].sort((x, y) => x - y), way = c[(c.indexOf(s[0]!) + 1) % 3] === s[1] ? 1 : -1, key = s.join();
+    const list = seen.get(key) ?? seen.set(key, []).get(key)!, against = list.findIndex((q) => q.way !== way);
+    if (against < 0) { list.push({ at: i, way }); continue; }
+    gone[i] = gone[list[against]!.at] = 1;
+    list.splice(against, 1);
+    dropped++;
+  }
+  return dropped ? { mesh: { vertices: mesh.vertices, triangles: t.filter((_, i) => !gone[Math.floor(i / 3)]) }, dropped } : { mesh, dropped };
+}
+
 /** The volume a closed mesh holds (positive when it runs outward). */
 export function meshVolume(mesh: Mesh): number {
   const { vertices: v, triangles: t } = mesh;

@@ -252,6 +252,9 @@ function endOf(m: Prepared, group: number[], ring: V3[], inBody: Inside): { turn
   return { sweep: { ...sweep, fillet: blendOf(m, rings, 1, inBody) } };
 }
 
+/** The most of the surface a piece that cannot be read may be, and the part still be offered. */
+const SMALL = 0.06;
+
 /** Each piece read by itself, against the body it stands on; null for one that cannot be. */
 function readPiece(m: Prepared, group: number[], inBody: Inside, k: Knobs): { turn: Turn } | { sweep: Sweep } | null {
   const got = tube(m, group);
@@ -267,7 +270,7 @@ function onTurned(m: Prepared, k: Knobs): Recipe | null {
   const parts = split(m);
   if (!parts) return null;
   const pieces = parts.pieces.filter((g) => g.length >= 0.005 * m.nt);
-  if (!pieces.length || pieces.length > 4) return null;
+  if (!pieces.length || pieces.length > 8) return null;
   // (most of the surface must be the body's: otherwise there is no body, only a mesh that happens to have an axis)
   if (pieces.reduce((a, g) => a + areaOfGroup(m, g), 0) > 0.4 * m.area) return null;
   // (an outline that comes up to the axis has no hole there: a corner left a hair off it would make a needle of a hole right through)
@@ -278,7 +281,8 @@ function onTurned(m: Prepared, k: Knobs): Recipe | null {
   const sweeps: Sweep[] = [], turns: Turn[] = [];
   for (const g of pieces) {
     const got = readPiece(m, g, inBody, k);
-    if (!got) return null;
+    // (a small patch that is no piece that can be read, a blemish of a scan, is left to the body; whether the part is then near enough is the measuring's to say)
+    if (!got) { if (areaOfGroup(m, g) > SMALL * m.area) return null; continue; }
     if ("turn" in got) turns.push(got.turn); else sweeps.push(got.sweep);
   }
   const clean = prepared(spun(parts.frame, parts.profile)), body = turnedOf(clean, k);

@@ -19,7 +19,7 @@ export interface MeshCadHost {
   session(): Session;
   /** a part drawn in the world view beside the model; null takes it away */ show(part: TrialPart | null): void;
   /** the last command taken back */ undo(): void;
-  /** the model once the kernel has answered; null when the person has done something else meanwhile */ settled(): Promise<{ scene: Scene; failed: boolean } | null>;
+  /** the model once the kernel has answered; null when the person has done something else meanwhile */ settled(): Promise<{ scene: Scene; failed: boolean; gone?: boolean } | null>;
   /** the command run as one step of the history; the words of why not, or null when it was done */ run(command: Command): string | null;
   say(message: string): void;
   /** the CAD recipes read from a scan's video (`dec_video_to_cad`); "working": ask again; null: there are none */ videoPlans(scan: string): Promise<VideoFile | "working" | null>;

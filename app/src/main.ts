@@ -1146,7 +1146,9 @@ const meshCad = createMeshCad({
   undo: () => { dispatch({ type: "undo" }); meshCadSeen.history = state.session.history; },
   settled: async () => {
     while (state.session.outcome.kernel?.stale) await new Promise((go) => setTimeout(go, 50));
-    if (state.session.history.cursor !== (meshCadSeen.history as { cursor: number } | null)?.cursor) return null;
+    const at = (meshCadSeen.history as { cursor: number } | null)?.cursor ?? 0;
+    if (state.session.history.cursor === at - 1) return { scene: scene(state.session), failed: true, gone: true }; // (taken back: the kernel refused it when it answered)
+    if (state.session.history.cursor !== at) return null;
     return { scene: scene(state.session), failed: Object.keys(state.session.outcome.errors).length > meshCadSeen.errors };
   },
   session: () => state.session,

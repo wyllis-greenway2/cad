@@ -24,8 +24,9 @@ for (const file of process.argv.slice(2)) {
   for (let i = 0; i < 3; i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(200); }
   const had = (await steps()).length;
   await ev(({ bytes }) => { const data = new DataTransfer(); data.items.add(new File([new Uint8Array(bytes)], "scan.stl")); window.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true })); }, { bytes: [...readFileSync(file)] });
-  await page.waitForTimeout(2000);
   const button = page.locator("button", { hasText: /^Import$/ }).first();
+  await button.waitFor({ state: "visible", timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(6000); // (the panel reads the file before Import takes)
   if (await button.isVisible().catch(() => false)) await button.click(); else await page.keyboard.press("Enter");
   await page.waitForFunction((n) => window.__cad.state.session.history.scene.steps.length > n, had, { timeout: 90000 });
   await page.waitForTimeout(5000);
