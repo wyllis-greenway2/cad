@@ -14147,3 +14147,9 @@ Next: hosting outside the repository before the batch grows toward 2000; the sec
 **Lid fix (`classic/depthcut.py`), not run.** Next: the person runs `ONLY=19-44-36 scorecard.py lid now` and `stages.py` on the jar, then
 `scorecard.py lid now` for all. If the log says boxes were raised on mugs too, compare them closely. `locate.py` itself still misses what is off
 the sheet.
+
+## Handoff 3764 — 2027-01-02
+
+Batch toward 2000: 2235 more cut pictures chosen by reviewing contact sheets (cad-catalog `tools/batch.tsv`, made into pictures by
+`python3 -I tools/export.py <folder> tools/batch.tsv`), sent to the owner with the app's 281 as zips. Not in the app. Dropping nudity was the AI's
+rule, not the owner's. Open: whether to delete the caricature cuts from cad-catalog; the owner's look at the batch. No app code changed; no tests run.
