@@ -21,7 +21,8 @@ Read this when asked to find, process or add catalogue material. It is the way i
 3. Add a line to `tools/sweep.tsv` for each: file, category (Carving, Pattern, Profile, Part, Plan, Inspiration), `yes` if it repeats, and for
    a processed picture the catalog picture it was made from. Solid things and views from an angle are **Inspiration**, not textures. A
    photograph taken a little to one side takes its face's four corners in `corners`, and is brought round to face front. A picture with a warning in `catalog.csv` does not ship.
-   Where half a design mirrors into a repeat (`in_4248`), give the strip in `mirror` ("x0 x1", thousandths of the width).
+   A running scroll drawn as one pair of turns: `tools/glide.py` makes its repeat (half, then that half turned top to bottom); list the
+   result in `sweep.tsv` with its `from`.
 4. From cad-catalog: `python3 -I tools/export.py <path of cad>` (needs Pillow). It rewrites `app/public/catalogue/` whole,
    making each picture square first (`tools/square.py`: a piece with a rectangular outline is made a true rectangle, the rest squared by long lines). Compare before and after; straighten slight slants even where the book draws
    them (`in_4244`), and mark `no` in the `square` column only where a slant is obviously meant (perspective, tapers).

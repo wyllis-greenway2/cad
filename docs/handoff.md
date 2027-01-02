@@ -14062,3 +14062,9 @@ Not seen in a page.
 ## Handoff 3747 — 2027-01-01
 
 **Jar comparison (`in_4249`).** Agrees with the mug. Waiting on the jar's measured height and width and on compare.png.
+
+## Handoff 3748 — 2027-01-02
+
+`in_4250`: the St. Denis scroll's repeat was mirrored the wrong way (left to right); it is now half the frieze followed by that half turned top to
+bottom (cad-catalog `tools/glide.py`, `pilot/tile-acanthus-running-scroll/`). Asked and answered in chat, not decided: cutting parts out of whole
+compositions, and grouping by purpose with style as a filter. Not seen in a page.

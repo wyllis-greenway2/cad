@@ -18541,3 +18541,8 @@ The comparison run on a second real scan, a peanut butter jar, pasted.
 > 8 all of the later ones     roughness 5.7  size 67 x 68 x 128  from base 1.4 / 9.2 mm
 > 9 page reading, old lens    roughness 3.4  size 68 x 71 x 118  from base 0.0 / 1.1 mm
 > 10 Dec 30, measured lens    roughness 3.4  size 68 x 71 x 118  from base 0.0 / 1.1 mm
+
+## in_4250 — 2027-01-02 — directive
+Correcting how the scroll frieze was mirrored, and asking about parts cut out of whole compositions and about how the catalogue is organised.
+
+> But what do you think about my idea in general that we extract components out of the composures so we get a lot more pieces and parts to fill out the catalogue? So We might not always have the resolution to do it, but even then it still might be useful because we can have our AI imagine a higher resolution version of it, so it might be useful to always do it but sort by resolution for further processing? Also I think we need to organize our catalog further, I think we need it by purpose and then by style. For example it could have panels, trim, models, mechanics, sculpture, carving, etc. The sections could then be further categorized either by style or other type. Like carvings could have celtic, chinese, italian renaissance. Mechanics could be sub organized into clock parts, engine parts, or maybe gears, springs etc. Models could be broken down into planes, trains, boats etc. What do you think is a good categorization structure? I was saying the scroll trim could be repeated by taking the left half, mirroring it on the horizontal axis, and then connecting it to itself.

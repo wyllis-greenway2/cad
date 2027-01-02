@@ -3,7 +3,7 @@ id: dec_picture_catalogue
 kind: decision
 status: accepted
 origin: human
-human_input: in_4213, in_4218, in_4236, in_4244, in_4248
+human_input: in_4213, in_4218, in_4236, in_4244, in_4248, in_4250
 date: 2027-01-01
 depends_on:
   - dec_scan3d: the catalogue hands its pictures to that tool
