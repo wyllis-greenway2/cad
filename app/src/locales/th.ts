@@ -7758,4 +7758,6 @@ export const TH: Record<string, string> = {
   "Build this mesh again as CAD": "สร้างเมชนี้ใหม่เป็น CAD",
   "Turned and swept": "หมุนและกวาด",
   "Made CAD, with sharp joins: Undo brings the mesh back": "สร้าง CAD แล้ว รอยต่อยังคม: เลิกทำเพื่อคืนเมช",
+  "Making the CAD part": "กำลังสร้างชิ้นส่วน CAD",
+  "The preview is sharp: Make CAD rounds the joins": "ตัวอย่างยังคม: Make CAD จะลบมุมรอยต่อ",
 };

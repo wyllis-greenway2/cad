@@ -146,7 +146,7 @@ function sweptOf(m: Prepared, got: { rings: number; stations: V3[] }, inBody: In
   if (!path.sides.length) return null;
   // both ends carried straight on into the body, so the two join
   const into = (from: V2, t: V2): V2 | null => {
-    for (let d = 0.5; d < 0.25 * m.size; d += 0.5) {
+    for (let d = Math.max(0.5, 0.004 * m.size); d < 0.25 * m.size; d += Math.max(0.5, 0.004 * m.size)) {
       const q: V2 = [from[0] + d * t[0], from[1] + d * t[1]];
       if (inBody(add(add(mid, px, q[0]), py, q[1]))) return [q[0] + 0.012 * m.size * t[0], q[1] + 0.012 * m.size * t[1]];
     }
@@ -232,7 +232,7 @@ function endOf(m: Prepared, group: number[], ring: V3[], inBody: Inside): { turn
   const axis = add(add(foot, x, c[0]), y, c[1]), widest = Math.max(...cuts.map((q) => q.r));
   // the foot carried back until the whole end is inside the body
   let start: number | null = null;
-  for (let h = from; h > from - 0.35 * m.size; h -= 0.5) if (Array.from({ length: 24 }, (_, i) => add(add(add(axis, d, h), x, cuts[0]!.r * Math.cos((i * Math.PI) / 12)), y, cuts[0]!.r * Math.sin((i * Math.PI) / 12))).every(inBody)) { start = h - 0.5; break; }
+  for (let h = from, step = Math.max(0.5, 0.004 * m.size); h > from - 0.35 * m.size; h -= step) if (Array.from({ length: 24 }, (_, i) => add(add(add(axis, d, h), x, cuts[0]!.r * Math.cos((i * Math.PI) / 12)), y, cuts[0]!.r * Math.sin((i * Math.PI) / 12))).every(inBody)) { start = h - step; break; }
   if (start === null) return null;
   if (core.every((q) => q.uneven < 0.06)) {
     const side = thinned([...cuts.map((q): V2 => [q.r, q.h]), [cuts[cuts.length - 1]!.r, tip]], 0.004 * m.size);
@@ -248,7 +248,7 @@ function endOf(m: Prepared, group: number[], ring: V3[], inBody: Inside): { turn
   const outline = fitOutline(mid.loop.map((p): V2 => [p[0] - mid.c[0], p[1] - mid.c[1]]), { within: 0.003 * m.size, angle: 3, detail: 0.01 * m.size }).outline;
   // (the section's frame: the path's plane normal is x here, as a swept piece has it)
   const sweep: Sweep = { section: { frame: { o: add(axis, d, start), x, y, z: d }, outline }, path: { frame: { o: axis, x: d, y: cross(x, d), z: x }, start: [start, 0], sides: [{ kind: "line", to: [tip, 0] }] } };
-  const rings = sweepRings(sweep, 0.1);
+  const rings = sweepRings(sweep, Math.max(0.1, 1e-3 * m.size));
   return { sweep: { ...sweep, fillet: blendOf(m, rings, 1, inBody) } };
 }
 
@@ -257,7 +257,7 @@ function readPiece(m: Prepared, group: number[], inBody: Inside, k: Knobs): { tu
   const got = tube(m, group);
   if (got.rings === 1) return endOf(m, group, got.ring, inBody);
   const s = sweptOf(m, got, inBody, k);
-  return s && { sweep: { ...s, fillet: blendOf(m, sweepRings(s, 0.05), 2, inBody) } };
+  return s && { sweep: { ...s, fillet: blendOf(m, sweepRings(s, Math.max(0.05, 4e-4 * m.size)), 2, inBody) } };
 }
 
 const areaOfGroup = (m: Prepared, g: number[]): number => g.reduce((s, t) => s + m.ta[t]!, 0);

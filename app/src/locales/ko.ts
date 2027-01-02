@@ -7758,4 +7758,6 @@ export const KO: Record<string, string> = {
   "Build this mesh again as CAD": "이 메시를 CAD로 다시 만들기",
   "Turned and swept": "회전과 스윕",
   "Made CAD, with sharp joins: Undo brings the mesh back": "CAD로 만들었지만 이음새는 각진 상태: 실행 취소하면 메시가 돌아옵니다",
+  "Making the CAD part": "CAD 부품 만드는 중",
+  "The preview is sharp: Make CAD rounds the joins": "미리보기는 각진 상태: Make CAD가 이음새를 둥글게 합니다",
 };

@@ -279,19 +279,44 @@ function joinEdges(after: Scene, recipe: Extract<Recipe, { kind: "revolve" | "pr
   return { refs, radius: Math.min(...fillets.map((x) => x.radius)) };
 }
 
-/** What `commandsOf` made, with the joins of its swept pieces rounded, in the same command. The edges are only there once the kernel has made the body, so `tried` runs a command aside and gives the scene it
- * leads to (null: refused). A radius the kernel cannot make is tried smaller; with none it can make, the part is left sharp. */
-export function withFillets(made: Made, recipe: Recipe, tried: (command: Command) => Scene | null): Made {
-  if ((recipe.kind !== "revolve" && recipe.kind !== "prism") || ![...(recipe.sweeps ?? []), ...(recipe.turns ?? [])].some((x) => x.fillet) || made.command.type !== "batch") return made;
-  const first = tried(made.command);
-  if (!first) return made;
-  const { refs, radius } = joinEdges(first, recipe);
-  if (!refs.length) return made;
-  const names = refs.map((r) => { const p = first.parts[r]; return p?.kind === "line" && p.stable ? p.stable : ""; });
+/** The page (or a check) as `buildRecipe` works with it. The kernel answers after the command that asked it, so each step waits: `settled` gives the model once it is made, `failed` when a step of it failed
+ * since `buildRecipe` began; null when the person has done something else meanwhile (nothing more is then touched). */
+export interface Building {
+  run(command: Command): string | null;
+  undo(): void;
+  settled(): Promise<{ scene: Scene; failed: boolean } | null>;
+}
+
+/** What `commandsOf` made, built. Of a body with pieces it is also looked at: a step that failed or a piece left loose is taken back (nothing broken is handed over), and the joins are rounded, in the same
+ * command of the history (the edges are only there once the body is made, so it is made, looked at, taken back and made again with the fillet; a radius the kernel cannot make is tried smaller).
+ * "made": done. "sharp": done, but no fillet could be made where one was read. `why`: nothing was done, in the words of the kernel or "". */
+export async function buildRecipe(made: Made, recipe: Recipe, before: Scene, at: Building): Promise<"made" | "sharp" | { why: string }> {
+  const pieces = recipe.kind === "revolve" || recipe.kind === "prism" ? [...(recipe.sweeps ?? []), ...(recipe.turns ?? [])] : [];
+  const no = at.run(made.command);
+  if (no !== null) return { why: no };
+  if (!pieces.length || made.command.type !== "batch") return "made";
+  const first = await at.settled();
+  if (!first) return "made";
+  const bodies = (s: Scene): number => Object.values(s.parts).filter((p) => p.kind === "body").length;
+  if (first.failed || bodies(first.scene) > bodies(before)) { at.undo(); await at.settled(); return { why: "" }; } // (the import's body goes as the new one comes: one more than before is a piece left loose)
+  if (recipe.kind !== "revolve" && recipe.kind !== "prism") return "made";
+  if (!pieces.some((x) => x.fillet)) return "made";
+  const { refs, radius } = joinEdges(first.scene, recipe);
+  if (!refs.length) return "sharp";
+  const names = refs.map((r) => { const p = first.scene.parts[r]; return p?.kind === "line" && p.stable ? p.stable : ""; });
+  const id = formatId("s", first.scene.counter + 1);
+  at.undo();
+  if (!(await at.settled())) return "made";
   for (const share of [1, 0.65, 0.4]) {
-    const id = formatId("s", first.counter + 1), value = Math.max(0.25, Math.round(radius * share * 4) / 4);
+    const value = Math.max(0.25, Math.round(radius * share * 4) / 4);
     const command: Command = { type: "batch", commands: [...made.command.commands, { type: "addStep", step: { id, type: "edgeMod", parts: refs, params: { mode: "fillet", value, ...(names.some(Boolean) ? { enames: names.join(";") } : {}) } } }] };
-    if (tried(command)) return { command, steps: [...made.steps, id] };
+    if (at.run(command) !== null) continue;
+    const got = await at.settled();
+    if (!got) return "made";
+    if (!got.failed && bodies(got.scene) <= bodies(before)) return "made";
+    at.undo();
+    if (!(await at.settled())) return "made";
   }
-  return made;
+  const again = at.run(made.command);
+  return again === null ? "sharp" : { why: again };
 }

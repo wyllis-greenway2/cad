@@ -88,3 +88,57 @@ tee-pipe                 4     1  1 wrong                      | 4x revolve+1 tu
 
 total of 108 {'good': 86, 'rough': 12, 'stays-mesh': 9, 'wrong': 1}
 ```
+
+**After the readiness pass (2027-01-02).** 87 good:
+
+```
+family                good rough other   what came out
+cylinder-steps           6     0                               | 6x revolve
+vase                     6     0                               | 6x revolve
+block                    5     1                               | 6x prism
+plate-with-holes         6     0                               | 6x prism
+L-bracket                6     0                               | 6x prism
+hex-prism                6     0                               | 6x prism
+mug                      6     0                               | 6x revolve+1 sweep
+two-handled-pot          6     0                               | 6x revolve+2 sweep
+thick-thin-handle        2     2  2 stays-mesh                 | 4x revolve+1 sweep, 2x -
+twisted-handle           0     0  6 stays-mesh                 | 6x -
+boss-on-side             6     0                               | 6x revolve+1 turn
+spout                    3     2  1 stays-mesh                 | 5x revolve+1 turn, 1x -
+knob                     6     0                               | 6x revolve
+block-with-pull          6     0                               | 4x prism, 2x prism+1 sweep
+block-with-bosses        6     0                               | 6x prism+2 turn
+hollow-cup               6     0                               | 6x revolve
+soft-pebble              0     6                               | 6x loft
+tee-pipe                 5     1                               | 5x revolve+1 turn, 1x surfaces
+
+total of 108 {'good': 87, 'rough': 12, 'stays-mesh': 9}
+```
+
+The same shapes as a poorer scan (`ROUGH=1`: about three times the grain and unevenness), 58 good, none wrong or broken:
+
+```
+family                good rough other   what came out
+cylinder-steps           6     0                               | 6x revolve
+vase                     5     1                               | 6x revolve
+block                    5     1                               | 6x prism
+plate-with-holes         4     2                               | 6x prism
+L-bracket                5     1                               | 6x prism
+hex-prism                3     3                               | 6x prism
+mug                      5     0  1 stays-mesh                 | 5x revolve+1 sweep, 1x -
+two-handled-pot          6     0                               | 6x revolve+2 sweep
+thick-thin-handle        1     2  3 stays-mesh                 | 3x -, 3x revolve+1 sweep
+twisted-handle           0     0  6 stays-mesh                 | 6x -
+boss-on-side             3     2  1 stays-mesh                 | 3x revolve+1 turn, 2x loft, 1x -
+spout                    4     0  2 stays-mesh                 | 4x revolve+1 turn, 2x -
+knob                     2     4                               | 6x revolve
+block-with-pull          1     5                               | 5x prism, 1x prism+1 sweep
+block-with-bosses        3     3                               | 5x prism+2 turn, 1x prism
+hollow-cup               5     1                               | 6x revolve
+soft-pebble              0     6                               | 6x loft
+tee-pipe                 0     3  3 stays-mesh                 | 3x -, 2x revolve+1 turn, 1x surfaces
+
+total of 108 {'good': 58, 'rough': 34, 'stays-mesh': 16}
+```
+
+`page-check.mjs` takes STL files through the tool in the app itself (the Mesh to CAD button, Make CAD, Undo).

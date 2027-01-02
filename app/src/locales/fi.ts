@@ -7758,4 +7758,6 @@ export const FI: Record<string, string> = {
   "Build this mesh again as CAD": "Rakenna tämä verkko uudelleen CADina",
   "Turned and swept": "Sorvattu ja pyyhkäisty",
   "Made CAD, with sharp joins: Undo brings the mesh back": "CAD valmis, liitokset teräviä: Kumoa palauttaa verkon",
+  "Making the CAD part": "Luodaan CAD-osaa",
+  "The preview is sharp: Make CAD rounds the joins": "Esikatselu on teräväreunainen: Make CAD pyöristää liitokset",
 };

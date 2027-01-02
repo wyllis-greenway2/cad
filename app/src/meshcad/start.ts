@@ -10,7 +10,7 @@ import { units } from "../shared/units.ts";
 import { applyPoint, NONE } from "../operation/frames.ts";
 import { isScan, meshCadStanding, meshOfStep, type Standing } from "../interaction/meshcadtarget.ts";
 import { DEFAULT_KNOBS, prepared, videoPlan, type Knobs, type Mesh, type Plan, type Prepared, type VideoFile } from "./interaction/engine.ts";
-import { commandsOf, withFillets, type Refused } from "./interaction/history.ts";
+import { buildRecipe, commandsOf, type Refused } from "./interaction/history.ts";
 import { createCadPanel, farText, sizeStep, type CadView } from "./ui/cadpanel.ts";
 import { createMaker, type Maker } from "./thread.ts";
 import { previewOf, type Result } from "./job.ts";
@@ -18,7 +18,8 @@ import { previewOf, type Result } from "./job.ts";
 export interface MeshCadHost {
   session(): Session;
   /** a part drawn in the world view beside the model; null takes it away */ show(part: TrialPart | null): void;
-  /** the scene the command would lead to, nothing changed; null when it is refused or a step of it fails */ tried(command: Command): Scene | null;
+  /** the last command taken back */ undo(): void;
+  /** the model once the kernel has answered; null when the person has done something else meanwhile */ settled(): Promise<{ scene: Scene; failed: boolean } | null>;
   /** the command run as one step of the history; the words of why not, or null when it was done */ run(command: Command): string | null;
   say(message: string): void;
   /** the CAD recipes read from a scan's video (`dec_video_to_cad`); "working": ask again; null: there are none */ videoPlans(scan: string): Promise<VideoFile | "working" | null>;
@@ -99,7 +100,9 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
     // (a mesh that nothing fits as allowed: said with what can be done about it, or the person sees a dimmed button and no reason)
     const text = o.wrong ?? (!a ? "" : !plans[0]?.recipe ? (plans.some((p) => p.recipe) ? t("Nothing fits within the limit: the rows under Stays a mesh stand further off") : t("No CAD shape fits this mesh: try a larger Stay within"))
       : fromVideo ? t("Shapes read from the video are listed") : o.video.asked ? t("The video gave no CAD shape") : "");
-    if (text && text !== o.said) { o.said = text; host.say(text); }
+    const shown = o.rows[o.picked]?.plan.recipe, joins = !!shown && (shown.kind === "revolve" || shown.kind === "prism") && [...(shown.sweeps ?? []), ...(shown.turns ?? [])].some((x) => x.fillet);
+    const said = !text && joins ? t("The preview is sharp: Make CAD rounds the joins") : text;
+    if (said && said !== o.said) { o.said = said; host.say(said); }
   }
 
   /** Asks for what the video gave, again while the server reads it; any failure leaves the window as it is without. */
@@ -134,7 +137,7 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
     panel.close(); host.show(null); host.redraw();
   }
   const panel = createCadPanel(document.body, {
-    pick: (index) => { if (!open?.rows[index]) return; open.picked = index; open.chose = true; render(); },
+    pick: (index) => { if (!open?.rows[index]) return; open.picked = index; open.chose = true; report(open); render(); },
     knob: (name, value) => { if (!open) return; open.set = { ...open.set, [name]: value }; ask(open); },
     snap: (id, on) => { if (!open) return; open.set = { ...open.set, off: on ? open.set.off.filter((x) => x !== id) : [...new Set([...open.set.off, id])] }; ask(open); },
     showMesh: (on) => { if (!open) return; open.showMesh = on; render(); },
@@ -142,17 +145,23 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
     close: () => close(),
   });
 
+  let making = false;
+  /** Make CAD pressed: the window goes, the wait sign is up until the part is built (and looked at: `buildRecipe`). */
   function make(): void {
     const o = open, plan = o && planNow(o);
-    if (!o || o.waiting || !plan?.recipe) return;
+    if (!o || o.waiting || making || !plan?.recipe) return;
     if (o.model !== model()) return close();
-    const made = commandsOf(sceneOf(host.session()), plan.recipe, { ...(o.name ? { name: o.name } : {}), replace: o.stepId, stands: o.stands });
+    const before = sceneOf(host.session()), recipe = plan.recipe;
+    const made = commandsOf(before, recipe, { ...(o.name ? { name: o.name } : {}), replace: o.stepId, stands: o.stands });
     if ("error" in made) { host.fault(`make cad: ${made.error}`); return host.say(refusedWords(made.error)); } // i18n:ok kept for a help request, not shown
-    const whole = withFillets(made, plan.recipe, (c) => host.tried(c)), sharp = whole === made && (plan.recipe.kind === "revolve" || plan.recipe.kind === "prism") && !!(plan.recipe.sweeps?.length || plan.recipe.turns?.length);
-    const no = host.run(whole.command);
-    if (no !== null) return host.say(no || t("This shape could not be made: pick another row")); // (refused: the mesh stays, and so does the window)
+    making = true;
     close();
-    host.say(sharp ? t("Made CAD, with sharp joins: Undo brings the mesh back") : t("The mesh is now a CAD part: Undo brings the mesh back"));
+    const done = host.wait(t("Making the CAD part"));
+    // (a moment first, so the sign is painted before the kernel is asked)
+    void new Promise((go) => setTimeout(go, 60)).then(() => buildRecipe(made, recipe, before, host)).then((got) => {
+      if (typeof got === "object") return host.say(got.why || t("This shape could not be made: pick another row")); // (nothing was done: the mesh stays)
+      host.say(got === "sharp" ? t("Made CAD, with sharp joins: Undo brings the mesh back") : t("The mesh is now a CAD part: Undo brings the mesh back"));
+    }).finally(() => { making = false; done(); });
   }
 
   return {

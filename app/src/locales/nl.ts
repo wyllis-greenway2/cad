@@ -7758,4 +7758,6 @@ export const NL: Record<string, string> = {
   "Build this mesh again as CAD": "Bouw deze mesh opnieuw op als CAD",
   "Turned and swept": "Gedraaid en geveegd",
   "Made CAD, with sharp joins: Undo brings the mesh back": "CAD gemaakt met scherpe aansluitingen: Ongedaan maken geeft de mesh terug",
+  "Making the CAD part": "CAD-onderdeel maken",
+  "The preview is sharp: Make CAD rounds the joins": "Het voorbeeld is scherp: Make CAD rondt de aansluitingen af",
 };

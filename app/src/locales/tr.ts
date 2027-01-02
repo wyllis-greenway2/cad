@@ -7758,4 +7758,6 @@ export const TR: Record<string, string> = {
   "Build this mesh again as CAD": "Bu mesh'i CAD olarak yeniden oluştur",
   "Turned and swept": "Döndürülmüş ve süpürülmüş",
   "Made CAD, with sharp joins: Undo brings the mesh back": "CAD yapıldı, birleşimler keskin: Geri al mesh'i getirir",
+  "Making the CAD part": "CAD parçası oluşturuluyor",
+  "The preview is sharp: Make CAD rounds the joins": "Önizleme keskin: Make CAD birleşimleri yuvarlar",
 };

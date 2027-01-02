@@ -5,7 +5,7 @@ import type { Answer, Fit, Knobs, Level, Mesh, Plan, Recipe, Snap } from "./type
 import { isRing } from "./types.ts";
 import { prepared, nearestOn, samples, type Prepared } from "./prepare.ts";
 import { resolved, edgeOf, SCAN, type Hint } from "./knobs.ts";
-import { tessellate } from "./tessellate.ts";
+import { tessellate, covered } from "./tessellate.ts";
 import { piecesOf } from "./pieces.ts";
 import { turnedOf } from "./revolve.ts";
 import { prismFit } from "./prism.ts";
@@ -42,18 +42,18 @@ const NONE: Judged = { fit: { mean: Infinity, p95: Infinity, worst: Infinity, sh
 
 /** The recipe against the mesh, both ways (see `Judged`). `within`: the distance allowed; `far`: the distance beyond which a point belongs to nothing of the other. */
 function judge(m: Prepared, recipe: Recipe, within: number, far: number): Judged {
-  let model: Prepared;
+  let model: Prepared, hidden: ReturnType<typeof covered>;
   // (no coarser than a quarter of `within`, and no finer than 0.02 mm unless the part is under 40 mm: a hole of 0.03 mm in a part of half a millimetre was measured as a square)
-  try { model = prepared(tessellate(recipe, Math.min(0.2, Math.max(Math.min(0.02, 5e-4 * m.size), within / 4)))); } catch { return NONE; }
+  try { const chord = Math.min(0.2, Math.max(Math.min(0.02, 5e-4 * m.size), within / 4)); model = prepared(tessellate(recipe, chord, true)); hidden = covered(recipe, chord); } catch { return NONE; }
   if (model.nt < 4 || !(model.area > 0)) return NONE;
   const a = samples(m, POINTS, 1).points, b = samples(model, POINTS, 2).points, toModel = nearestOn(model), toMesh = nearestOn(m), na = a.length / 3, nb = b.length / 3, d = new Float64Array(na + nb);
   if (!na || !nb) return NONE;
   let k = 0, sum = 0, inside = 0, twice = 0, left = 0, unseen = 0;
   for (let i = 0; i < a.length; i += 3) { const x = toModel(a[i]!, a[i + 1]!, a[i + 2]!).d; if (x <= within) inside++; if (x <= 2 * within) twice++; if (x > far) left++; sum += x; d[k++] = x; }
-  for (let i = 0; i < b.length; i += 3) { const x = toMesh(b[i]!, b[i + 1]!, b[i + 2]!).d; if (x > far) unseen++; sum += x; d[k++] = x; }
+  for (let i = 0; i < b.length; i += 3) { const x = toMesh(b[i]!, b[i + 1]!, b[i + 2]!).d; if (x > within && hidden([b[i]!, b[i + 1]!, b[i + 2]!])) continue; if (x > far) unseen++; sum += x; d[k++] = x; }
   if (!Number.isFinite(sum)) return NONE;
-  d.sort();
-  return { fit: { mean: sum / k, p95: d[Math.min(k - 1, Math.floor(0.95 * k))]!, worst: d[k - 1]!, share: inside / na }, twice: twice / na, left: left / na, unseen: unseen / nb };
+  const used = d.subarray(0, k).sort();
+  return { fit: { mean: sum / k, p95: used[Math.min(k - 1, Math.floor(0.95 * k))]!, worst: used[k - 1]!, share: inside / na }, twice: twice / na, left: left / na, unseen: unseen / nb };
 }
 
 /** The level a recipe is of: exact shapes (1) unless an outline has a free curve in it (2); a skin is 3. */

@@ -7758,4 +7758,6 @@ export const ES: Record<string, string> = {
   "Build this mesh again as CAD": "Reconstruir esta malla como CAD",
   "Turned and swept": "Torneado y barrido",
   "Made CAD, with sharp joins: Undo brings the mesh back": "CAD creado con uniones vivas: Deshacer recupera la malla",
+  "Making the CAD part": "Creando la pieza CAD",
+  "The preview is sharp: Make CAD rounds the joins": "La vista previa es viva: Make CAD redondea las uniones",
 };

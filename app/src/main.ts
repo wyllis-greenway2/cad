@@ -1141,16 +1141,21 @@ const scanVideo = createScanVideo({
   fault: (message) => { lastErrors.push(clean(message, 160)); if (lastErrors.length > 10) lastErrors.shift(); },
 });
 // Make CAD: a mesh built again as CAD, all of it in `meshcad/` (`dec_mesh_to_cad`)
+const meshCadSeen = { history: null as unknown, errors: 0 };
 const meshCad = createMeshCad({
+  undo: () => { dispatch({ type: "undo" }); meshCadSeen.history = state.session.history; },
+  settled: async () => {
+    while (state.session.outcome.kernel?.stale) await new Promise((go) => setTimeout(go, 50));
+    if (state.session.history.cursor !== (meshCadSeen.history as { cursor: number } | null)?.cursor) return null;
+    return { scene: scene(state.session), failed: Object.keys(state.session.outcome.errors).length > meshCadSeen.errors };
+  },
   session: () => state.session,
   show: (part) => { view.setTrial(part); dirty = true; },
-  tried: (command) => { // (run aside, for the edges the kernel makes: the fillets at a swept piece's joins need them)
-    const next = run(state.session, command);
-    return next.history.cursor === state.session.history.cursor || Object.keys(next.outcome.errors).length > Object.keys(state.session.outcome.errors).length ? null : scene(next);
-  },
   run: (command) => { // (one command of the history; the import made exact faces changes a step that is there, as the file doctor's Apply does: a later step it would break refuses it)
+    meshCadSeen.errors = Object.keys(state.session.outcome.errors).length;
     const next = run(state.session, command, command.type === "setStepParams" ? { watchAll: true } : {});
     const refused = next.history.cursor === state.session.history.cursor;
+    meshCadSeen.history = next.history;
     state = { ...state, session: next }; dirty = true;
     return refused ? next.message ?? "" : null;
   },

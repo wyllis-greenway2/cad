@@ -7758,4 +7758,6 @@ export const EN: readonly string[] = [
   "Build this mesh again as CAD",
   "Turned and swept",
   "Made CAD, with sharp joins: Undo brings the mesh back",
+  "Making the CAD part",
+  "The preview is sharp: Make CAD rounds the joins",
 ];

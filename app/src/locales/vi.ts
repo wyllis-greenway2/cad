@@ -7758,4 +7758,6 @@ export const VI: Record<string, string> = {
   "Build this mesh again as CAD": "Dựng lại lưới này thành CAD",
   "Turned and swept": "Xoay tròn và quét",
   "Made CAD, with sharp joins: Undo brings the mesh back": "Đã thành CAD, chỗ nối còn sắc: Hoàn tác để lấy lại lưới",
+  "Making the CAD part": "Đang tạo chi tiết CAD",
+  "The preview is sharp: Make CAD rounds the joins": "Bản xem trước còn sắc: Make CAD bo tròn chỗ nối",
 };

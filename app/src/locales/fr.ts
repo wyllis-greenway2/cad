@@ -7758,4 +7758,6 @@ export const FR: Record<string, string> = {
   "Build this mesh again as CAD": "Reconstruire ce maillage en CAO",
   "Turned and swept": "Tourné et balayé",
   "Made CAD, with sharp joins: Undo brings the mesh back": "CAO créée, jonctions vives : Annuler rend le maillage",
+  "Making the CAD part": "Création de la pièce CAO",
+  "The preview is sharp: Make CAD rounds the joins": "Aperçu à arêtes vives : Make CAD arrondit les jonctions",
 };

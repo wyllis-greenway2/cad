@@ -2,11 +2,11 @@
 import { writeFileSync } from "node:fs";
 const R = "../../app/src/";
 const { kernel } = await import(R + "compiler/kernel/index.ts");
-const { createSession, scene, run } = await import(R + "interaction/session.ts");
+const { createSession, scene, run, undoUser } = await import(R + "interaction/session.ts");
 const { importAny, IMPORT_DEFAULTS } = await import(R + "interaction/importfile.ts");
 const { exportFile } = await import(R + "interaction/exportfile.ts");
 const { meshOfStep } = await import(R + "interaction/meshcadtarget.ts");
-const { commandsOf, withFillets } = await import(R + "meshcad/interaction/history.ts");
+const { commandsOf, buildRecipe } = await import(R + "meshcad/interaction/history.ts");
 const { convert } = await import(R + "meshcad/compiler/convert.ts");
 const { prepared, nearestOn, samples } = await import(R + "meshcad/compiler/prepare.ts");
 const { DEFAULT_KNOBS } = await import(R + "meshcad/compiler/types.ts");
@@ -21,9 +21,10 @@ const n = [0, 1, 2].map((i) => Math.ceil((shape.max[i]! - shape.min[i]!) / cell)
 const value = new Float32Array(n[0]! * n[1]! * n[2]!);
 for (let k = 0; k < n[2]!; k++) for (let j = 0; j < n[1]!; j++) for (let i = 0; i < n[0]!; i++) value[(k * n[1]! + j) * n[0]! + i] = shape.field(origin[0] + i * cell, origin[1] + j * cell, origin[2] + k * cell);
 const truth = surfaceNets(value, n[0]!, n[1]!, n[2]!, origin, cell);
-const scan = noisy(truth, { grain: 0.03, lumps: 0.15, edge: 0, seed });
+const scan = noisy(truth, process.env.ROUGH ? { grain: 0.1, lumps: 0.45, edge: 0, seed } : { grain: 0.03, lumps: 0.15, edge: 0, seed }); // (ROUGH=1: a poorer scan)
 const done = (verdict: string): never => { console.log(JSON.stringify({ ...out, verdict })); process.exit(0); };
 
+const at = (s0: any) => { let s = s0; const seen = Object.keys(s0.outcome.errors).length; return { get session() { return s; }, run: (c: any) => { const n = run(s, c, c.type === "setStepParams" ? { watchAll: true } : {}); if (n.history === s.history) return n.message ?? ""; s = n; return null; }, undo: () => { s = undoUser(s); }, settled: async () => ({ scene: scene(s), failed: Object.keys(s.outcome.errors).length > seen }) }; };
 await kernel.init();
 const got = await importAny(createSession(kernel), "scan.stl", stlBytes(scan), { ...IMPORT_DEFAULTS, as: "mesh", place: "file" });
 if (!got.ok) done("import-failed");
@@ -36,8 +37,9 @@ const r = plan.recipe;
 out.kind = r.kind + (r.sweeps?.length ? `+${r.sweeps.length} sweep` : "") + (r.turns?.length ? `+${r.turns.length} turn` : "");
 const made = commandsOf(scene(s1), r, { replace: step.id, name: "part" });
 if ("error" in made) done("history-refused");
-const whole = withFillets(made, r, (c: any) => { const x = run(s1, c); return x.history === s1.history || Object.keys(x.outcome.errors).length ? null : scene(x); });
-const s2 = run(s1, whole.command, r.kind === "surfaces" ? { watchAll: true } : {});
+const page = at(s1), how = await buildRecipe(made, r, scene(s1), page), s2 = page.session;
+if (typeof how === "object") { out.why = how.why; done("kernel-refused"); }
+if (how === "sharp") out.sharp = true;
 if (s2.history === s1.history || Object.keys(s2.outcome.errors).length) { out.why = s2.message ?? JSON.stringify(s2.outcome.errors); done("kernel-refused"); }
 out.steps = scene(s2).steps.filter((x: any) => !x.suppressed).length;
 out.bodies = Object.values(scene(s2).parts).filter((p: any) => p.kind === "body").length;

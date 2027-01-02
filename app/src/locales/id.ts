@@ -7758,4 +7758,6 @@ export const ID: Record<string, string> = {
   "Build this mesh again as CAD": "Bangun ulang mesh ini sebagai CAD",
   "Turned and swept": "Diputar dan disapu",
   "Made CAD, with sharp joins: Undo brings the mesh back": "Jadi CAD dengan sambungan tajam: Urungkan mengembalikan mesh",
+  "Making the CAD part": "Membuat bagian CAD",
+  "The preview is sharp: Make CAD rounds the joins": "Pratinjau tajam: Make CAD membulatkan sambungan",
 };

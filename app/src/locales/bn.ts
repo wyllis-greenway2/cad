@@ -7758,4 +7758,6 @@ export const BN: Record<string, string> = {
   "Build this mesh again as CAD": "এই মেশটি আবার CAD হিসেবে তৈরি করুন",
   "Turned and swept": "ঘোরানো ও সুইপ করা",
   "Made CAD, with sharp joins: Undo brings the mesh back": "CAD হলো, সংযোগগুলো ধারালো: Undo করলে মেশ ফিরে আসে",
+  "Making the CAD part": "CAD অংশ তৈরি হচ্ছে",
+  "The preview is sharp: Make CAD rounds the joins": "প্রিভিউ ধারালো: Make CAD সংযোগ গোল করে",
 };

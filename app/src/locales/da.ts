@@ -7758,4 +7758,6 @@ export const DA: Record<string, string> = {
   "Build this mesh again as CAD": "Byg dette mesh igen som CAD",
   "Turned and swept": "Drejet og svejpet",
   "Made CAD, with sharp joins: Undo brings the mesh back": "Lavet til CAD med skarpe samlinger: Fortryd giver meshet igen",
+  "Making the CAD part": "Laver CAD-delen",
+  "The preview is sharp: Make CAD rounds the joins": "Forhåndsvisningen er skarp: Make CAD afrunder samlingerne",
 };

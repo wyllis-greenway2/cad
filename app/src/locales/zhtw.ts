@@ -7758,4 +7758,6 @@ export const ZHTW: Record<string, string> = {
   "Build this mesh again as CAD": "將此網格重建為CAD",
   "Turned and swept": "旋轉加掃掠",
   "Made CAD, with sharp joins: Undo brings the mesh back": "已轉為CAD，接合處為尖角：復原可取回網格",
+  "Making the CAD part": "正在產生CAD零件",
+  "The preview is sharp: Make CAD rounds the joins": "預覽為尖角：Make CAD會導圓接合處",
 };

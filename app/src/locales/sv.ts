@@ -7758,4 +7758,6 @@ export const SV: Record<string, string> = {
   "Build this mesh again as CAD": "Bygg om det här meshet som CAD",
   "Turned and swept": "Svarvad och svept",
   "Made CAD, with sharp joins: Undo brings the mesh back": "CAD klart med skarpa skarvar: Ångra ger tillbaka meshet",
+  "Making the CAD part": "Skapar CAD-delen",
+  "The preview is sharp: Make CAD rounds the joins": "Förhandsvisningen är skarp: Make CAD rundar skarvarna",
 };

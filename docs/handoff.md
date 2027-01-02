@@ -14135,3 +14135,7 @@ waiting on the owner's look. No app code changed; no tests run.
 
 **The jar loses its lid (`in_4265`).** `fit/stages.py`, not run. Next: the person runs it on the jar's scorecard folder; mend the step that
 drops the lid; judge with `scorecard.py NAME now`.
+
+## Handoff 3762 — 2027-01-02
+
+`in_4266`: readiness pass on Mesh to CAD. Found and fixed: fillets were never added in the app (the kernel answers later; now `buildRecipe` waits); a fine scan's good fit was ranked under "Stays a mesh" (surface hidden under a piece counted); swept pieces had open ends; a huge mesh ran out of memory. Stress: 87 of 108 good (poorer scan 58, none wrong). Page check passed on the mug and two generated scans. Open checks pinned in the roadmap. Test sheet: `docs/mesh_to_cad_testing.md`. Next: the human's testing.

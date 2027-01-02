@@ -606,9 +606,9 @@ function loft(frame: Frame, given: { z: number; points: V2[] }[], chord: number)
 }
 
 // ---------- all kinds ----------
-function made(recipe: Recipe, chord: number): Mesh {
-  if (recipe.kind === "revolve") return recipe.sweeps?.length || recipe.turns?.length ? withSweeps(revolve(recipe.frame, recipe.profile, chord), recipe, chord) : revolve(recipe.frame, recipe.profile, chord);
-  if (recipe.kind === "prism") return recipe.sweeps?.length || recipe.turns?.length ? withSweeps(prism(recipe.frame, recipe.slabs, chord), recipe, chord) : prism(recipe.frame, recipe.slabs, chord);
+function made(recipe: Recipe, chord: number, cull: boolean): Mesh {
+  if (recipe.kind === "revolve") return recipe.sweeps?.length || recipe.turns?.length ? withSweeps(revolve(recipe.frame, recipe.profile, chord), recipe, chord, cull) : revolve(recipe.frame, recipe.profile, chord);
+  if (recipe.kind === "prism") return recipe.sweeps?.length || recipe.turns?.length ? withSweeps(prism(recipe.frame, recipe.slabs, chord), recipe, chord, cull) : prism(recipe.frame, recipe.slabs, chord);
   if (recipe.kind === "loft") return loft(recipe.frame, recipe.sections, chord);
   return { vertices: recipe.vertices, triangles: recipe.triangles };
 }
@@ -640,13 +640,34 @@ export function sweepRings({ section, path }: Sweep, chord: number): { points: V
     return { points, n, stations: at.length };
 }
 
+/** Whether a point lies inside one of the pieces of a recipe: the body's surface there is under the piece and is none of the part's (the triangles of this module keep it, as they are not a union). */
+export function covered(recipe: Recipe, chord: number): (p: readonly [number, number, number]) => boolean {
+  if (recipe.kind !== "revolve" && recipe.kind !== "prism") return () => false;
+  chord = Math.max(chord, 1e-5 * extentOf(recipe)); // (as `tessellate` has it)
+  const turns = (recipe.turns ?? []).map((t) => ({ f: t.frame, loop: outlinePoints(t.profile, chord) }));
+  const balls = (recipe.sweeps ?? []).flatMap((s) => {
+    const { points, n, stations } = sweepRings(s, chord);
+    return Array.from({ length: stations }, (_, i) => {
+      const ring = points.slice(i * n, i * n + n), c = [0, 1, 2].map((j) => ring.reduce((a, p) => a + p[j]!, 0) / n);
+      return { c, r: Math.min(...ring.map((p) => Math.hypot(p[0] - c[0]!, p[1] - c[1]!, p[2] - c[2]!))) };
+    });
+  });
+  return (p) => balls.some((b) => Math.hypot(p[0] - b.c[0]!, p[1] - b.c[1]!, p[2] - b.c[2]!) < b.r) || turns.some(({ f, loop }) => {
+    const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]] as const, h = d[0] * f.z[0] + d[1] * f.z[1] + d[2] * f.z[2], r = Math.sqrt(Math.max(0, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] - h * h));
+    let on = false;
+    for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) { const a = loop[i]!, b = loop[j]!; if (a[1] > h !== b[1] > h && r < a[0] + ((h - a[1]) / (b[1] - a[1])) * (b[0] - a[0])) on = !on; }
+    return on;
+  });
+}
+
 /** The skins of the pieces swept along paths, added to the body's mesh. What lies inside the body is left out (the ends, which run into it), so the answer is to look at and to measure, not closed. */
-function withSweeps(body: Mesh, recipe: Extract<Recipe, { kind: "revolve" | "prism" }>, chord: number): Mesh {
+function withSweeps(body: Mesh, recipe: Extract<Recipe, { kind: "revolve" | "prism" }>, chord: number, cull: boolean): Mesh {
   const v = Array.from(body.vertices), t = Array.from(body.triangles), f = recipe.frame;
   const within = (loop: V2[], x: number, y: number): boolean => { let on = false; for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) { const a = loop[i]!, b = loop[j]!; if (a[1] > y !== b[1] > y && x < a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0])) on = !on; } return on; };
   const profile = recipe.kind === "revolve" ? outlinePoints(recipe.profile, chord) : [];
   const slabs = recipe.kind === "prism" ? recipe.slabs.map((s) => ({ z0: s.z0, z1: s.z1, regions: s.regions.map((g) => ({ outer: outlinePoints(g.outer, chord), holes: g.holes.map((h) => outlinePoints(h, chord)) })) })) : [];
   const buried = (p: V3): boolean => {
+    if (!cull) return false;
     const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]] as const, dot = (a: readonly number[]): number => d[0] * a[0]! + d[1] * a[1]! + d[2] * a[2]!, h = dot(f.z);
     if (recipe.kind === "revolve") return within(profile, Math.sqrt(Math.max(0, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] - h * h)), h);
     const x = dot(f.x), y = dot(f.y);
@@ -657,6 +678,14 @@ function withSweeps(body: Mesh, recipe: Extract<Recipe, { kind: "revolve" | "pri
     for (const p of points) v.push(...p);
     const put = (a: number, b: number, c: number): void => { if (!buried([0, 1, 2].map((q) => (points[a]![q]! + points[b]![q]! + points[c]![q]!) / 3) as V3)) t.push(first + a, first + b, first + c); };
     for (let i = 0; i + 1 < stations; i++) for (let k = 0; k < n; k++) { const l = (k + 1) % n; put(i * n + k, i * n + l, (i + 1) * n + l); put(i * n + k, (i + 1) * n + l, (i + 1) * n + k); }
+    // (the two ends closed: a fan from each end ring's middle)
+    for (const [ring, last] of [[0, false], [stations - 1, true]] as const) {
+      const at = points.slice(ring * n, (ring + 1) * n), middle = [0, 1, 2].map((q) => at.reduce((a, p) => a + p[q]!, 0) / n) as V3;
+      if (buried(middle)) continue;
+      const c = v.length / 3;
+      v.push(...middle);
+      for (let k = 0; k < n; k++) { const a = first + ring * n + k, b = first + ring * n + ((k + 1) % n); if (last) t.push(c, a, b); else t.push(c, b, a); }
+    }
   }
   for (const turn of recipe.turns ?? []) {
     const skin = revolve(turn.frame, turn.profile, chord), first = v.length / 3, at = (i: number): V3 => [skin.vertices[3 * i]!, skin.vertices[3 * i + 1]!, skin.vertices[3 * i + 2]!];
@@ -672,13 +701,13 @@ function withSweeps(body: Mesh, recipe: Extract<Recipe, { kind: "revolve" | "pri
  * - A prism whose outlines do not touch one another (each inside or outside the others, or the very same) comes out as one skin: the flats between stacked slabs are only where one covers the other not.
  *   Where outlines touch or cross (a step flush with the slab under it), each slab is closed on its own and they lie against each other: right in what it holds, but with flats left inside.
  * - A loft's skin is smooth both ways: along z a cubic through each point's places, around a Catmull-Rom curve (centripetal) through the points of a section. */
-export function tessellate(recipe: Recipe, chord: number = CHORD): Mesh {
-  if (recipe.kind === "surfaces") return made(recipe, chord);
+export function tessellate(recipe: Recipe, chord: number = CHORD, /** of a body with pieces, leave out what is buried inside the body (for measuring; the skin is then open there) */ cull = false): Mesh {
+  if (recipe.kind === "surfaces") return made(recipe, chord, cull);
   // (never finer than a hundred-thousandth of the part: a part of a kilometre asked for at 0.2 mm was made five times over, seconds each, before the widening below had it small enough)
-  let sag = Math.max(chord > 0 ? chord : CHORD, 1e-5 * extentOf(recipe)), mesh = made(recipe, sag);
+  let sag = Math.max(chord > 0 ? chord : CHORD, 1e-5 * extentOf(recipe)), mesh = made(recipe, sag, cull);
   for (let round = 0; round < 8 && mesh.triangles.length / 3 > MOST; round++) {
     sag *= Math.max(1.5, Math.pow(mesh.triangles.length / 3 / MOST, 1.3));
-    mesh = made(recipe, sag);
+    mesh = made(recipe, sag, cull);
   }
   return mesh;
 }

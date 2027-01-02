@@ -18635,3 +18635,10 @@ The first scorecard's report, attached with models.png and the jar's outline pic
 > 2027-01-01-19-26-03  overlap 0.954  roughness 3.7  size 120 x 91 x 97
 > 2027-01-01-19-44-36  overlap 0.919  roughness 3.5  size 68 x 70 x 120
 > 2027-01-01-22-40-36  overlap 0.955  roughness 3.3  size 106 x 97 x 96
+
+## in_4266 — 2027-01-02 — directive
+Asked how much work would get Mesh to CAD ready to test; then approved the proposed readiness pass (guard against broken results, honest preview, try it in the app, rougher shapes, waiting time, a test sheet; its tests and in-app check included).
+
+> okay I dont want you to run all night if you dont need to, what is a reasonable amount of work you can do to get this mesh to cad tool ready for me to test with?
+
+> Do the readiness pass
