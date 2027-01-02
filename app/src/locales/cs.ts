@@ -7680,6 +7680,8 @@ export const CS: Record<string, string> = {
   "Too shaky: move more slowly.": "Příliš roztřesené: pohybujte pomaleji.",
   "Blurry: hold steady, or wipe the lens.": "Rozmazané: držte pevně nebo otřete objektiv.",
   "Add to catalogue": "Přidat do katalogu",
+  "Select a part": "Vybrat část",
+  "Inspiration": "Inspirace",
   "Category": "Kategorie",
   "Source and rights": "Zdroj a práva",
   "White paper": "Bílý papír",

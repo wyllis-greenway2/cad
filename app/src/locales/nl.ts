@@ -7680,6 +7680,8 @@ export const NL: Record<string, string> = {
   "Too shaky: move more slowly.": "Te beverig: beweeg langzamer.",
   "Blurry: hold steady, or wipe the lens.": "Wazig: houd stil of veeg de lens schoon.",
   "Add to catalogue": "Toevoegen aan catalogus",
+  "Select a part": "Een deel selecteren",
+  "Inspiration": "Inspiratie",
   "Category": "Categorie",
   "Source and rights": "Bron en rechten",
   "White paper": "Wit papier",

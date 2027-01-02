@@ -7680,6 +7680,8 @@ export const ZH: Record<string, string> = {
   "Too shaky: move more slowly.": "太晃：请放慢移动。",
   "Blurry: hold steady, or wipe the lens.": "模糊：请拿稳，或擦拭镜头。",
   "Add to catalogue": "添加到目录",
+  "Select a part": "选择局部",
+  "Inspiration": "灵感",
   "Category": "类别",
   "Source and rights": "来源和版权",
   "White paper": "白纸",

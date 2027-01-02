@@ -7680,6 +7680,8 @@ export const ID: Record<string, string> = {
   "Too shaky: move more slowly.": "Terlalu goyang: gerakkan lebih pelan.",
   "Blurry: hold steady, or wipe the lens.": "Buram: pegang mantap atau lap lensa.",
   "Add to catalogue": "Tambah ke katalog",
+  "Select a part": "Pilih sebagian",
+  "Inspiration": "Inspirasi",
   "Category": "Kategori",
   "Source and rights": "Sumber dan hak",
   "White paper": "Kertas putih",

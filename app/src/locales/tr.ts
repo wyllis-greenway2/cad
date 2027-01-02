@@ -7680,6 +7680,8 @@ export const TR: Record<string, string> = {
   "Too shaky: move more slowly.": "Çok titrek: daha yavaş hareket edin.",
   "Blurry: hold steady, or wipe the lens.": "Bulanık: sabit tutun veya lensi silin.",
   "Add to catalogue": "Kataloğa ekle",
+  "Select a part": "Bir bölüm seç",
+  "Inspiration": "İlham",
   "Category": "Kategori",
   "Source and rights": "Kaynak ve haklar",
   "White paper": "Beyaz kâğıt",

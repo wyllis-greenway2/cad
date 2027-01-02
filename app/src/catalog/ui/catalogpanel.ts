@@ -5,6 +5,7 @@ import { plainField } from "../../ui/plainfield.ts";
 import { iconSvg } from "../../ui/icons.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../../shared/style.ts";
 import { t } from "../../shared/i18n.ts";
+import { createViewer, type Part } from "./viewer.ts";
 import { CATEGORIES, type Category, type At, type Item, type Shown, type Recipe } from "../shared/item.ts";
 
 export type Use = "sketch" | "impression";
@@ -13,7 +14,9 @@ export interface Presses {
   /** a file chosen to be added */ take(file: File): void;
   turn(): void; white(on: boolean): void; corners(to: Recipe["corners"]): void;
   add(said: Said): void;
-  use(item: Shown, what: Use): void; download(item: Shown): void; remove(item: Item): void;
+  /** each takes the marked part of the picture, or null for all of it */
+  use(item: Shown, what: Use, part: Part | null): void; download(item: Shown, part: Part | null): void; keepPart(item: Shown, part: Part): void;
+  remove(item: Item): void;
   /** back to the list */ list(): void;
 }
 
@@ -45,7 +48,6 @@ export function createCatalogPanel(presses: Presses) {
     const img = document.createElement("img");
     if (typeof of === "string") img.src = of;
     else { const url = URL.createObjectURL(of); urls.push(url); img.src = url; }
-    img.style.cssText = "display:block;width:100%;height:calc(100vh - 220px);min-height:240px;object-fit:contain";
     return img;
   };
   const field = (label: string, value: string, set: (v: string) => void): HTMLElement => {
@@ -132,7 +134,7 @@ export function createCatalogPanel(presses: Presses) {
       listing = body;
       const at = listAt;
       if (at) queueMicrotask(() => { body.scrollTop = at; });
-      const shown = items.filter((i) => filter === "All" || i.category === filter);
+      const shown = items.filter((i) => filter === "All" ? i.category !== "Inspiration" : i.category === filter);
       if (!shown.length) return void body.append(faded(t("No pictures yet.")));
       const grid = document.createElement("div");
       grid.style.cssText = `display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,44vw),1fr));gap:${SPACE.row};padding:${SPACE.row}`;
@@ -153,14 +155,28 @@ export function createCatalogPanel(presses: Presses) {
     },
     one(item: Shown): void {
       const body = column(frame("Catalogue", true));
-      body.append(picture(item.picture), row(words(item.name, `font-weight:${WEIGHT.strong}`)));
+      let part: Part | null = null, picking = false;
+      const tools = row(), does = row();
+      const viewer = createViewer(picture(item.picture), (p) => { part = p; draw(); });
+      const draw = (): void => {
+        tools.replaceChildren(
+          textButton("Select a part", { on: picking, click: () => { picking = !picking; viewer.pick(picking); draw(); } }),
+          textButton("Whole picture", { click: () => { picking = false; viewer.pick(false); viewer.whole(); draw(); } }),
+        );
+        does.replaceChildren();
+        if (item.category !== "Inspiration") does.append(
+          textButton("Image to sketch", { click: () => presses.use(item, "sketch", part) }),
+          textButton("Impression", { click: () => presses.use(item, "impression", part) }),
+        );
+        does.append(textButton("Download", { click: () => presses.download(item, part) }));
+        const marked = part;
+        if (marked) does.append(textButton("Add to catalogue", { click: () => presses.keepPart(item, marked) }));
+        if (typeof item.picture !== "string") does.append(textButton("Delete", { click: () => presses.remove(item as Item) }));
+      };
+      draw();
+      body.append(viewer.el, tools, row(words(item.name, `font-weight:${WEIGHT.strong}`)));
       if (item.source) body.append(faded(item.source));
-      body.append(row(
-        textButton("Image to sketch", { click: () => presses.use(item, "sketch") }),
-        textButton("Impression", { click: () => presses.use(item, "impression") }),
-        textButton("Download", { click: () => presses.download(item) }),
-      ));
-      if (typeof item.picture !== "string") body.lastElementChild!.append(textButton("Delete", { click: () => presses.remove(item as Item) }));
+      body.append(does);
     },
     /** A new picture: `file` as read, with the corners on it, and `result` as the recipe makes it. */
     adding(file: HTMLCanvasElement, result: HTMLCanvasElement, recipe: Recipe, name: string): void {
@@ -177,8 +193,8 @@ export function createCatalogPanel(presses: Presses) {
       draw();
       body.append(faded(t("Category")), kinds, row(textButton("Save", { tone: "primary", click: () => presses.add({ ...said, name: said.name.trim() || name }) })));
     },
-    /** The next picture starts with no name; its source and category stay, as the next is often from the same place. */
-    added(): void { said.name = ""; },
+    /** The next picture starts with no name; its category stays, and its source unless one comes with it, as the next is often from the same place. */
+    added(source = ""): void { said.name = ""; if (source) said.source = source; },
     message(text: string): void { const body = frame("Catalogue", true); body.append(faded(t(text))); },
   };
   return panel;

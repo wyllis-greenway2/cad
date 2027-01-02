@@ -7680,6 +7680,8 @@ export const EN: readonly string[] = [
   "Too shaky: move more slowly.",
   "Blurry: hold steady, or wipe the lens.",
   "Add to catalogue",
+  "Select a part",
+  "Inspiration",
   "Category",
   "Source and rights",
   "White paper",

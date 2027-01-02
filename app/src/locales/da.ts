@@ -7680,6 +7680,8 @@ export const DA: Record<string, string> = {
   "Too shaky: move more slowly.": "For rystet: bevæg langsommere.",
   "Blurry: hold steady, or wipe the lens.": "Sløret: hold stille, eller tør linsen af.",
   "Add to catalogue": "Føj til kataloget",
+  "Select a part": "Markér en del",
+  "Inspiration": "Inspiration",
   "Category": "Kategori",
   "Source and rights": "Kilde og rettigheder",
   "White paper": "Hvidt papir",

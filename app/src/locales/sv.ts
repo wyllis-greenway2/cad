@@ -7680,6 +7680,8 @@ export const SV: Record<string, string> = {
   "Too shaky: move more slowly.": "För skakigt: rör långsammare.",
   "Blurry: hold steady, or wipe the lens.": "Suddigt: håll stadigt eller torka av linsen.",
   "Add to catalogue": "Lägg till i katalogen",
+  "Select a part": "Markera en del",
+  "Inspiration": "Inspiration",
   "Category": "Kategori",
   "Source and rights": "Källa och rättigheter",
   "White paper": "Vitt papper",

@@ -7680,6 +7680,8 @@ export const FI: Record<string, string> = {
   "Too shaky: move more slowly.": "Liian tärisevä: liikuta hitaammin.",
   "Blurry: hold steady, or wipe the lens.": "Sumea: pidä vakaana tai pyyhi linssi.",
   "Add to catalogue": "Lisää luetteloon",
+  "Select a part": "Valitse osa",
+  "Inspiration": "Inspiraatio",
   "Category": "Luokka",
   "Source and rights": "Lähde ja oikeudet",
   "White paper": "Valkoinen paperi",

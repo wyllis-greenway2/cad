@@ -7680,6 +7680,8 @@ export const KO: Record<string, string> = {
   "Too shaky: move more slowly.": "흔들림: 더 천천히 움직이세요.",
   "Blurry: hold steady, or wipe the lens.": "흐림: 고정하거나 렌즈를 닦으세요.",
   "Add to catalogue": "카탈로그에 추가",
+  "Select a part": "일부 선택",
+  "Inspiration": "영감",
   "Category": "분류",
   "Source and rights": "출처와 권리",
   "White paper": "흰 종이",

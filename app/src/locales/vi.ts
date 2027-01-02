@@ -7680,6 +7680,8 @@ export const VI: Record<string, string> = {
   "Too shaky: move more slowly.": "Rung quá: di chuyển chậm hơn.",
   "Blurry: hold steady, or wipe the lens.": "Bị nhòe: giữ chắc hoặc lau ống kính.",
   "Add to catalogue": "Thêm vào danh mục",
+  "Select a part": "Chọn một phần",
+  "Inspiration": "Cảm hứng",
   "Category": "Loại",
   "Source and rights": "Nguồn và quyền",
   "White paper": "Giấy trắng",
