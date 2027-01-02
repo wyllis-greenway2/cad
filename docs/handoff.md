@@ -14101,3 +14101,7 @@ repeating bands. Nothing added to the app; waiting on the owner's look. No app c
 ## Handoff 3754 — 2027-01-02
 
 `in_4255`: built `prototypes/stress/` and ran it once (108 shapes): 59 good, 22 rough, 2 wrong, 25 stay a mesh; table in its README, faults pinned in the roadmap. No app code changed. The human confirmed the mug conversion works in the app. Next (asked): fix the needle hole, then pieces joined at one end.
+
+## Handoff 3755 — 2027-01-02
+
+`in_4259`: the thin-part hollow made faster (see `dec_hollow_thin_parts_solid`). The owner's mug in node: 17 s to 10 s, volumes at 1, 2, 3.3 and 5.5 mm unchanged. What is left: the handle's sweep 3.6 s, the walls that fail on the whole body before the part is left solid 3.8 s, the handle's rounding 2.5 s. typecheck, check_docs; no test run, **not seen in a page**.

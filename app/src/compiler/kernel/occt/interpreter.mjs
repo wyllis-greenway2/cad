@@ -3152,6 +3152,9 @@ const OPS = {
 
   /** Round (fillet) or bevel (chamfer) one or several lines of the target at once. ref = { a, b, mid } finds a line (or an array of them: all are done together); value is the size in mm. */
   edgeMod(op, ctx) {
+    // (the inside of a round where a part was left solid: there is none, and looking for it takes seconds, `dec_hollow_thin_parts_solid`)
+    const solidParts = op.inner && op.target ? ctx.peek(op.target, "solid").leftSolid : null;
+    if (solidParts && [].concat(op.inner.ref).every((r) => solidParts.some((id) => r?.name?.includes(`${id}:`)))) throw new Error("the inside of the hollow has no matching edge, so it keeps its corner");
     if (quickNow) draftMade.calls++;
     let plain = null; // (a rough answer: the kernel's own round as it was made, and the body it was made on, not yet looked at for crossing itself)
     const onPieces = twoSidedPieces(op, ctx);
@@ -4035,7 +4038,7 @@ const OPS = {
     // where the wall cannot be made on the body as it is, parts added to it that are too thin for the wall are left solid (`thinPartsSolid`)
     const orThinSolid = (make) => {
       try { return { kind: "solid", shape: make() }; }
-      catch (e) { const done = th > 0 ? thinPartsSolid(t, op, ctx, th) : null; if (done) return { kind: "solid", shape: done, note: THIN_LEFT_SOLID }; throw e; }
+      catch (e) { const done = th > 0 ? thinPartsSolid(t, op, ctx, th) : null; if (done) return { kind: "solid", ...done, note: THIN_LEFT_SOLID }; throw e; }
     };
     if (op.keep) { const keepH = new Set(facesFor(op.keep).map((f) => f.hashCode)); open = facesOf(t).filter((f) => !keepH.has(f.hashCode)); }
     else if (op.closed) open = [];
@@ -4059,16 +4062,13 @@ const THIN_LEFT_SOLID = "an added part could not take this wall and was left sol
 /**
  * A wall that cannot be made because a part added to the body (a mug's handle) is thinner than twice the wall (`dec_hollow_thin_parts_solid`): the body as it was before that part is hollowed, and only its
  * cavity is taken out of the body as it is now, so the added part and the rounds where it joins stay as they were. `op.bases` are the bodies before each addition, nearest first, so that as little as
- * possible is left solid. Null when none of them gives a wall.
+ * possible is left solid. Null when none of them gives a wall. With the shape, `leftSolid` names the steps whose parts stayed solid (`op.added`, beside `op.bases`).
  */
 function thinPartsSolid(t, op, ctx, th) {
   const whole = measureVolume(t);
-  for (const id of op.bases ?? []) {
+  for (const [i, id] of (op.bases ?? []).entries()) {
     try {
       const base = ctx.get(id, "solid").shape;
-      // (only what was added: a base that stands out of the body as it is now was cut since, and its wall would not be made round the cut)
-      const out = measureVolume(base.clone().cut(t.clone()));
-      if (!(Math.abs(out) <= 1e-3 * whole)) continue;
       let wall;
       if (op.closed) wall = closedWall(base, th);
       else {
@@ -4083,8 +4083,9 @@ function thinPartsSolid(t, op, ctx, th) {
       }
       const cavity = base.clone().cut(wall);
       const made = t.clone().cut(cavity);
-      const left = measureVolume(made);
-      if (isValidSolid(made) && left > 1e-9 && left < whole * (1 - 1e-6)) return made;
+      // (the whole cavity came out of the body: a base that stands out of it where the cavity is was cut since, and its wall would not be made round the cut. Told by the volumes, which asks for no boolean)
+      const left = measureVolume(made), hollow = measureVolume(cavity);
+      if (isValidSolid(made) && left > 1e-9 && hollow > 1e-9 && Math.abs(whole - left - hollow) <= 1e-3 * hollow) return { shape: made, leftSolid: (op.added ?? []).slice(0, i + 1) };
     } catch { /* the body from before the addition before */ }
   }
   return null;
@@ -4763,12 +4764,15 @@ function thickSolidChecked(t, open, th) {
   const keptKey = `${failKey}|${bodyPrint(t, open)}`;
   const order = orderWays(shapeKey, ways, keptKey);
   let plain = order === ways; // (tried in the usual order, and every way before failed for good: the one that works is what a fresh start finds, and only that is kept across reloads)
+  let first; // (what the first way made, though it did not fit)
   for (const way of order) {
     const [join, inter] = way;
-    try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) { learnWay(shapeKey, way); if (plain && way !== ways[0]) keepWay(keptKey, way); return o; } } catch (e) { if (!lasting(e)) plain = false; /* the next way */ }
+    try { const o = thickSolid(t, open, th, join, inter); if (way === ways[0]) first = o; if (fits(o)) { learnWay(shapeKey, way); if (plain && way !== ways[0]) keepWay(keptKey, way); return o; } } catch (e) { if (!lasting(e)) plain = false; /* the next way */ }
   }
   let last = null;
-  try { last = thickSolid(t, open, th); } catch (e) { if (th <= 0) throw e; } // (a kernel exception on an inward wall is said below, in words)
+  // (an inward wall: the first way's answer, not made again, which costs a second or more; a kernel exception on it is said below, in words)
+  if (th > 0) last = first ?? null;
+  else last = thickSolid(t, open, th);
   // an inward wall that none of the ways could make as a valid solid that took something away: the body is thinner than twice the wall somewhere (the offset faces cross) or the kernel cannot offset its shape. Said, not passed on as the body unchanged or as "an invalid solid" (`dec_hollow`, `in_2321`)
   if (th > 0 && (!last || !isValidSolid(last) || Math.abs(measureVolume(last)) >= measureVolume(t) * (1 - 1e-6))) {
     failedWalls.add(failKey); if (failedWalls.size > 200) failedWalls.delete(failedWalls.values().next().value);
