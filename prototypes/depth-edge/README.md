@@ -58,3 +58,9 @@ limit: **a phone with a very different lens would scan badly today.**
 **The cross-check on real scans (2027-01-02, pictures seen, not measured).** Made on the first scorecard's scans (before the lid fix): the jar got
 its lid and the groove under it back; one mug lost a ragged nick in its rim; the other mug was as before. The webs inside the mug handles and
 the lumpy surface are unchanged. `EDGES=depth` on the same three: awaited.
+
+**`EDGES=depth` on the three real scans (2027-01-02, pictures seen, not measured).** Top and sides better: the jar's lid and neck are defined,
+rims lose their nicks, handle holes are traced. Bottoms wrong: filling the base from the ground under the part turned the mugs' rounded
+bottoms into straight, flared ones and flared the jar. Changed: the base (first 35 mm) now adds the scan's own outline instead of filled
+ground, so this version does use the colour outline there. Rendered jar: mean 0.77 mm, within 2 mm 100%, worst(98%) 1.5-1.6 (the scan's
+own: 0.69, 99%, 1.6-1.9). Real scans with the change: awaited.

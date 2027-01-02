@@ -1,8 +1,8 @@
 """Cross-checks a finished scan's outlines with the depth model (combine.py) and carves the model again.
 
 usage: crosscheck.py SCORECARD_FOLDER [PART_OF_A_SCAN_NAME]
-       EDGES=depth crosscheck.py ...   instead: outlines from depth edges alone, no colour, closed at the bottom from the
-                                       table (writes edges_only/, edges_model/ and edges.png)
+       EDGES=depth crosscheck.py ...   instead: outlines from depth edges, with the scan's own outline kept for the bottom
+                                       (writes edges_only/, edges_model/ and edges.png)
 For each scan under captures/scorecard/LABEL (or any folder of run.py work folders, or one work folder) it writes beside
 what is there: cross/masks.npz, cross_model/mesh.stl and cross.png (top: the model before and after; below: frames, the
 old outline green, what depth added red). Nothing the scan made is changed.
@@ -52,11 +52,11 @@ ALONE = os.environ.get("EDGES") == "depth"
 MASKS, MODELDIR, PICTURE = ("edges_only", "edges_model", "edges.png") if ALONE else ("cross", "cross_model", "cross.png")
 
 
-def skirt(foot, K, rvec, tvec, dist, move, side):
-    """The foot of the part as this view sees it: the ground it stands on and the first 10 mm above. Depth shows no edge
-    there, so the outline takes this from the table and the rough shape."""
-    pts = np.concatenate([np.c_[foot, np.zeros(len(foot))], np.c_[foot, np.full(len(foot), -10.0)]])
-    xy = cv2.projectPoints(pts, rvec, tvec * 1000, K, dist)[0].reshape(-1, 2) + move
+def base(foot, K, rvec, tvec, dist, side):
+    """Where this view sees the bottom of the part: its footprint and the first 35 mm above. Depth shows no edge where
+    the part meets the table, so inside this the scan's own outline is kept as well."""
+    pts = np.concatenate([np.c_[foot, np.zeros(len(foot))], np.c_[foot, np.full(len(foot), -35.0)]])
+    xy = cv2.projectPoints(pts, rvec, tvec * 1000, K, dist)[0].reshape(-1, 2)
     mask = np.zeros((side, side), np.uint8)
     cv2.fillConvexPoly(mask, cv2.convexHull(xy.astype(np.float32)).astype(np.int32), 1)
     return mask
@@ -66,9 +66,9 @@ def one(work, depth):
     saved, p = np.load(os.path.join(work, "edges", "masks.npz")), np.load(os.path.join(work, "poses_tracked.npz"))
     masks, index, dist = saved["masks"].copy(), saved["index"], p["dist"]
     foot = None
-    if ALONE:  # the rough shape says roughly where the part is, and what ground it stands on
+    if ALONE:  # the rough shape says what ground the part stands on
         verts = np.load(os.path.join(work, "rough", "mesh_world.npz"))["verts"]
-        low = verts[verts[:, 2] > -20][:, :2]
+        low = verts[verts[:, 2] > -35][:, :2]
         foot = cv2.convexHull(low.astype(np.float32)).reshape(-1, 2).astype(float)
     want = {int(p["frame"][n]): k for k, n in enumerate(index) if p["video"][n] == 1}
     shown = set(np.linspace(0, len(index) - 1, min(12, len(index))).astype(int).tolist())
@@ -110,7 +110,8 @@ def one(work, depth):
             found = depth_outline(small, near, sheet).astype(np.uint8)
             full = cv2.warpAffine(cv2.resize(found, (side, side), interpolation=cv2.INTER_NEAREST),
                                   np.float32([[1, 0, x], [0, 1, y]]), (1440, 1440), flags=cv2.INTER_NEAREST)
-            full |= skirt(foot, K, p["rvec"][n], p["tvec"][n], dist, [0, 0], 1440)
+            old = cv2.resize(masks[k].astype(np.uint8), (1440, 1440), interpolation=cv2.INTER_NEAREST)
+            full |= old & base(foot, K, p["rvec"][n], p["tvec"][n], dist, 1440)
             masks[k] = cv2.resize(full, (720, 720), interpolation=cv2.INTER_NEAREST) > 0
             changed += 1
             whole = cv2.resize(cv2.warpAffine(full, move, (side, side), flags=cv2.INTER_NEAREST), (N, N), interpolation=cv2.INTER_NEAREST)
