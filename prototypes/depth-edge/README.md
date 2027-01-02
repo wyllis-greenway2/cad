@@ -64,3 +64,13 @@ rims lose their nicks, handle holes are traced. Bottoms wrong: filling the base 
 bottoms into straight, flared ones and flared the jar. Changed: the base (first 35 mm) now adds the scan's own outline instead of filled
 ground, so this version does use the colour outline there. Rendered jar: mean 0.77 mm, within 2 mm 100%, worst(98%) 1.5-1.6 (the scan's
 own: 0.69, 99%, 1.6-1.9). Real scans with the change: awaited.
+
+**With the scan's outline at the base, on the three real scans (2027-01-02, pictures seen, not measured): better than the scan's own on all
+three.** Rounded mug bottoms kept, jar lid and neck defined without the flare, rim nicks gone, handle holes traced. Left: a small dent in the
+top of the jar's lid, and in one top-down frame the handle is traced a little short.
+
+**Now part of the scan** (`fit/depthedges.py`, step "outlines from depth", after the colour edges; the model is carved from the colour
+outlines if it fails). It adds about 2 minutes (135 views, this session's machine).
+
+Correction: the rendered-jar figures called "the scan's own" above came from the later, second-choice processing, not the main path, which
+could not do that video (a frame with no sheet stopped it; mended, and its page finder still locates no frame of it).

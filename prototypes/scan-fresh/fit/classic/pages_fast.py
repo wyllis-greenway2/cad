@@ -32,7 +32,10 @@ def page_corners(im):
     mask = ((soft[..., 0] - soft[..., 2] > -15) & (soft.max(-1) > 90)).astype(np.uint8)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((15, 15)))
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((25, 25)))
-    sheet = max(cv2.findContours(mask, 0, 2)[0], key=cv2.contourArea)
+    shapes = cv2.findContours(mask, 0, 2)[0]
+    if not shapes:
+        return None  # no sheet in this frame at all: pass over it
+    sheet = max(shapes, key=cv2.contourArea)
     hull = cv2.convexHull(sheet)
     if cv2.contourArea(sheet) < 0.96 * cv2.contourArea(hull):
         return None  # not a clean four-sided shape

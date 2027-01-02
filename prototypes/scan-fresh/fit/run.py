@@ -78,7 +78,7 @@ def classic():
     mark = "..." if counted else None  # (that one the app has already counted)
     # (carving and object finding are the later ones: on a real scan they gave the same model, and they mend tall parts,
     # upright pictures and films made only from low down)
-    c = lambda script: script if script in ("carve.py", "locate.py") else os.path.join("classic", script)
+    c = lambda script: script if script in ("carve.py", "locate.py", "depthedges.py") else os.path.join("classic", script)
     env = {"PYTHONPATH": here}  # (fit, export and poses are shared)
 
     def run(name, script, *args, **more):
@@ -99,8 +99,12 @@ def classic():
             and run("depth on 60 frames", "depthcut.py", depth, work, w("where", "mesh_world.npz"), "60", w("depth"))
             and run("rough model", "carve.py", w("poses_tracked.npz"), w("depth", "masks.npz"), w("rough"))
             and run("fit edges in 180 frames", "hybrid.py", work, w("v1.mp4"), w("frames.npz"), w("edges"),
-                    ROUGH=w("rough", "mesh_world.npz"))
-            and run("final model", "carve.py", w("poses_tracked.npz"), w("edges", "masks.npz"), w("model")))
+                    ROUGH=w("rough", "mesh_world.npz")))
+    if done:
+        # (tops and sides from where depth falls off; without it the model is made from the colour outlines alone)
+        carve = lambda folder: run("final model", "carve.py", w("poses_tracked.npz"), w(folder, "masks.npz"), w("model"))
+        closer = run("outlines from depth", "depthedges.py", depth, work)
+        done = (closer and carve("closer")) or carve("edges")
     made = w("model", "mesh.stl")
     if not done or not os.path.exists(made) or os.path.getsize(made) < 1000:
         return False

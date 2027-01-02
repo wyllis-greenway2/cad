@@ -25,12 +25,12 @@ N = 518
 MODEL = os.path.abspath(os.path.join(here, "..", "..", "..", "app", "src", "scan3d", "model", "depth-anything-v2-small.onnx"))
 
 
-def engine():
+def engine(model=MODEL):
     try:
         sys.modules["openvino_telemetry"] = None  # it reports use to Google Analytics; unimportable, it is skipped
         import openvino
         core = openvino.Core()
-        net = core.read_model(MODEL)
+        net = core.read_model(model)
         net.reshape([1, 3, N, N])
         run = core.compile_model(net, "CPU", {"INFERENCE_PRECISION_HINT": "f32"})
         return lambda a: run(a)[0]
@@ -39,7 +39,7 @@ def engine():
         opts = onnxruntime.SessionOptions()
         opts.log_severity_level = 3
         opts.graph_optimization_level = onnxruntime.GraphOptimizationLevel.ORT_ENABLE_BASIC  # (see depthcut.py)
-        net = onnxruntime.InferenceSession(MODEL, opts)
+        net = onnxruntime.InferenceSession(model, opts)
         return lambda a: net.run(None, {net.get_inputs()[0].name: a})[0]
 
 
@@ -62,11 +62,12 @@ def base(foot, K, rvec, tvec, dist, side):
     return mask
 
 
-def one(work, depth):
+def outlines(work, depth, alone):
+    """The scan's outlines gone over with the depth model: (masks, their views, pictures of 12, how many changed, by how much)."""
     saved, p = np.load(os.path.join(work, "edges", "masks.npz")), np.load(os.path.join(work, "poses_tracked.npz"))
     masks, index, dist = saved["masks"].copy(), saved["index"], p["dist"]
     foot = None
-    if ALONE:  # the rough shape says what ground the part stands on
+    if alone:  # the rough shape says what ground the part stands on
         verts = np.load(os.path.join(work, "rough", "mesh_world.npz"))["verts"]
         low = verts[verts[:, 2] > -35][:, :2]
         foot = cv2.convexHull(low.astype(np.float32)).reshape(-1, 2).astype(float)
@@ -106,7 +107,7 @@ def one(work, depth):
         inside = (pix[:, 0, 0] >= 0) & (pix[:, 0, 0] < 808) & (pix[:, 0, 1] >= 0) & (pix[:, 0, 1] < 1438)
         sheet = (inside & (s > 0) & (q[:, 0] > 2) & (q[:, 0] < 208) & (q[:, 1] > 2) & (q[:, 1] < 295)).reshape(N, N)
         small = cv2.resize(outline, (N, N), interpolation=cv2.INTER_NEAREST) > 0
-        if ALONE:
+        if alone:
             found = depth_outline(small, near, sheet).astype(np.uint8)
             full = cv2.warpAffine(cv2.resize(found, (side, side), interpolation=cv2.INTER_NEAREST),
                                   np.float32([[1, 0, x], [0, 1, y]]), (1440, 1440), flags=cv2.INTER_NEAREST)
@@ -118,7 +119,7 @@ def one(work, depth):
             more = whole.astype(np.uint8)
         else:
             more = (combine(small, near, sheet) & ~small).astype(np.uint8)
-        if more.any() and not ALONE:
+        if more.any() and not alone:
             big = cv2.resize(more, (side, side), interpolation=cv2.INTER_NEAREST)
             full = cv2.warpAffine(big, np.float32([[1, 0, x], [0, 1, y]]), (1440, 1440), flags=cv2.INTER_NEAREST)
             masks[k] = masks[k].astype(bool) | (cv2.resize(full, (720, 720), interpolation=cv2.INTER_NEAREST) > 0)
@@ -130,6 +131,11 @@ def one(work, depth):
                 m = cv2.resize(mask.astype(np.uint8), (360, 360), interpolation=cv2.INTER_NEAREST)
                 cv2.drawContours(tile, cv2.findContours(m, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)[0], -1, colour, 2)
             tiles[k] = tile
+    return masks, index, tiles, changed, added
+
+
+def one(work, depth):
+    masks, index, tiles, changed, added = outlines(work, depth, ALONE)
     for name in (MASKS, MODELDIR):
         os.makedirs(os.path.join(work, name), exist_ok=True)
     np.savez_compressed(os.path.join(work, MASKS, "masks.npz"), masks=masks, index=index)

@@ -14214,3 +14214,10 @@ mm, median 7.01 to 7.20, 9 better, 17 worse. Not built; asked.
 ## Handoff 3775 — 2027-01-02
 
 `in_4282`: stress run on 24 harder YCB scans and 6 damaged ones (`prototypes/stress/scans.ts`, `run_scans.py`), and the 108 made shapes again (87/12/9, unchanged). Results in `prototypes/stress/README.md`. No code of the app changed. Next offered: the open bottom at import, and the plate.
+
+## Handoff 3776 — 2027-01-02
+
+**Depth edges are part of the scan** (`in_4283`): new step in `fit/run.py` (`fit/depthedges.py`), `STEPS` in `app/scanserver.ts` now 9; `classic/pages_fast.py`
+no longer stops at a frame with no sheet. Seen to be better on three real scans (`prototypes/depth-edge/README.md`); a whole real scan with it
+has not been made yet. Typecheck passes; no tests run. Next: the scan of the underside, for which two films of one part are needed (as it
+stands, and turned over).

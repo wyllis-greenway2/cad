@@ -8,7 +8,7 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 
 /** the steps `run.py` says it takes */
-const STEPS = 8;
+const STEPS = 9;
 const LIMIT = 3e8;
 const ID = /^[0-9-]{1,30}$/, NAMES = /^(bare|object)\.(webm|mp4)$|^report\.json$|^thumb\.jpg$/;
 type Status = { state: "waiting" | "working" | "done" | "failed" | "stopped" | "unknown"; step: number; steps: number; why: string };
