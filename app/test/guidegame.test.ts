@@ -7,7 +7,8 @@ import { settings } from "../src/shared/settings.ts";
 import { ACTIONS, observe, type Facts } from "../src/interaction/guide/facts.ts";
 import { GROUNDED, flightDid, flightSet, type Counted, type Flight } from "../src/interaction/guide/flight.ts";
 import { ARROWS, GAME_STEPS, gameAgain, gameKeys, gameSay, letGo, lessonAsSet, lessonsFor, sequencesFor, type GameInput } from "../src/interaction/guide/lessons.ts";
-import { did, enter, fresh, isLearned, pick, type PickCtx } from "../src/interaction/guide/progress.ts";
+import { did, enter, fresh, isLearned, learnedCount, markStands, pick, setMark, type PickCtx } from "../src/interaction/guide/progress.ts";
+import { noticeFor } from "../src/interaction/guide/notice.ts";
 import { needOf } from "../src/interaction/guide/fixtures.ts";
 
 const USUAL: GameInput = { spaceFly: "hold", keys: { dimension: ["d"], flyForward: ["w"], flyBack: ["s"], flyLeft: ["a"], flyRight: ["d"] } };
@@ -285,4 +286,28 @@ test("[in_2707] as the app starts (Space held, W A S D, D for Dimension), the le
     assert.equal(l.demo.scene.kind, "keys", id);
     assert.equal(l.world?.kind, "keys", id);
   }
+});
+
+test("[in_4151] the bar's mark pressed where it stands, with lessons learned out of order, is told from a move of the mark", () => {
+  const seqs = sequencesFor("mouse"),
+    p = { ...fresh(), learned: ["orbit", "pan", "zoom", "plane", "undo", "redo"] }, // (game mode not done; Undo and Redo learned by their keys, early)
+    k = learnedCount(p, seqs);
+  assert.equal(k, 6);
+  assert.equal(markStands(p, seqs, k), true, "the mark stands at a count: a press there must not rewrite what is learned");
+  assert.notDeepEqual([...setMark(p, seqs, k).learned].sort(), [...p.learned].sort(), "which setMark would do");
+  assert.equal(markStands(p, seqs, k - 1), false, "a mark moved is a move");
+  const inOrder = { ...fresh(), learned: seqs.slice(0, 4).map((q) => q.id) };
+  assert.equal(markStands(inOrder, seqs, 4), false, "learned in order: the press is the old reset of the lesson there");
+  assert.deepEqual(setMark(inOrder, seqs, 4).learned, inOrder.learned);
+});
+
+test("[in_4151] \"Bring the part into view\" is said only of a part that is there", () => {
+  const seqs = sequencesFor("mouse"),
+    left = seqs.slice(seqs.findIndex((q) => q.id === "solid")),
+    order = seqs.map((q) => q.id),
+    f: Facts = { ...facts(), circles: 1 }; // (a circle drawn, nothing picked: the step "pick the circle" holds)
+  assert.equal(noticeFor(f, "mouse", left, order)?.id, "notice:hidden", "as before when nothing says otherwise");
+  assert.equal(noticeFor(f, "mouse", left, order, () => true)?.id, "notice:hidden", "the part is there and out of sight");
+  const gone = noticeFor(f, "mouse", left, order, () => false);
+  assert.ok(gone && gone.id !== "notice:hidden" && gone.id !== "notice:hiddenEmpty", `a part that is not there is not out of sight: ${gone?.id}`);
 });

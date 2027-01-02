@@ -1,5 +1,6 @@
-// The panel cut out of the photo by its four corners and laid flat, as if seen straight on (`dec_scan3d`). Pure: pixels in, pixels out.
-import type { Pixels } from "./relief.ts";
+// A flat thing cut out of a photo by its four corners and laid flat, as if seen straight on (`dec_scan3d`, `dec_picture_catalogue`). Pure: pixels in, pixels out.
+/** A picture as rows of RGBA bytes. */
+export type Pixels = { data: Uint8ClampedArray; w: number; h: number };
 
 /** A place in the photo, in its pixels. The four corners go round: top left, top right, bottom right, bottom left. */
 export type Corner = [number, number];

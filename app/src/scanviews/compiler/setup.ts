@@ -113,3 +113,26 @@ export function linedUp(view: View, lines: Lines): View {
   }
   return { ...view, mask: out, w: wide, h: rows, near: read, relief: surface };
 }
+
+// a piece under an object is taken for background caught by the cut when it is no taller than this share of the height and no wider than
+// this share of what stands on it, while another view at those heights stays this wide
+const STUB_TALL = 0.1, STUB_WIDE = 0.25, STAYS = 0.7;
+
+/** How much of each row of a shape is object, as shares of its box's width. */
+const rowsOf = ({ box: [, , w, h], mask }: Shape): number[] => Array.from({ length: h }, (_, y) => { let n = 0; for (let x = 0; x < w; x++) n += mask[y * w + x]!; return n / w; });
+const median = (a: number[]): number => [...a].sort((x, y) => x - y)[a.length >> 1]!;
+
+/** A shape without a small piece that sticks out under it and that the other view says is not there: a cut from a busy background (wood,
+ *  cloth) can keep a patch of it under the object's foot, which makes this view taller than the others. `w`, `h`: the picture's size.
+ *  (Both views are level at their feet, so a real foot or leg shows as narrow in the other one too, and is kept.) */
+export function withoutStub(shape: Shape, other: Shape, w: number, h: number): Shape {
+  const rows = rowsOf(shape), theirs = rowsOf(other), tall = rows.length, above = Math.max(3, Math.round(0.05 * tall));
+  for (let r = Math.ceil((1 - STUB_TALL) * tall); r < tall; r++) {
+    const on = median(rows.slice(r - above, r));
+    if (Math.max(...rows.slice(r)) >= STUB_WIDE * on) continue;
+    const at = Math.floor((r / tall) * theirs.length), there = median(theirs.slice(Math.max(0, at - above), at));
+    if (median(theirs.slice(at)) < STAYS * there) return shape;
+    return within(shape, [0, 0, 1, (shape.box[1] + r) / h], w, h) ?? shape;
+  }
+  return shape;
+}

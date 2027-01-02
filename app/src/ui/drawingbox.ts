@@ -25,6 +25,7 @@ const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.
 
 export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
   const el = panelShell(host, "drawing", () => h.close());
+  el.dataset.fullNarrow = "list"; // (the History list's place on a sheet)
   let sig = "";
   let title: HTMLElement | null = null;
   const setters: ((r: PanelRow) => void)[] = []; // (one for each row, in order: puts a row's value into what was made for it)
@@ -48,7 +49,9 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
       dressBox(input, 170, "text-align:left");
       input.addEventListener("change", () => h.change(r.id, input.value)); // (made when the box is left or Enter is pressed, not at each key)
       input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") input.blur(); });
-      setters.push((n) => { if (n.kind === "text" && document.activeElement !== input) input.value = n.value; });
+      let held = r.value; // (what the sheet has: a refused text does not stay in the box once it is left, or box and sheet would disagree, `in_4151`)
+      input.addEventListener("blur", () => { input.value = held; });
+      setters.push((n) => { if (n.kind === "text") { held = n.value; if (document.activeElement !== input) input.value = n.value; } });
       return panelRow(r.label, input).el;
     }
     if (r.kind === "check") {

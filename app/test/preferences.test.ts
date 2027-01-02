@@ -62,6 +62,14 @@ test("a binding set on the page works as a key: Q starts the rectangle tool; the
   assert.deepEqual(press2("z", true), [], "the old Ctrl+Z no longer undoes");
 });
 
+test("a sign that is no key of anything, pressed while a number is typed, is told on as typed, so the box can refuse it in words; with no number typed it is nothing (`view-03`, `in_4151`)", () => {
+  const press = (key: string, typing: boolean, ctrl = false) => keyIntents({ kind: "key", key, down: true, mods: { shift: false, ctrl, alt: false }, t: 0 }, settings.input, typing);
+  assert.deepEqual(press(";", true), [{ type: "typed", key: ";", shift: false }]);
+  assert.deepEqual(press(";", false), []);
+  assert.deepEqual(press(";", true, true), [], "not with Ctrl");
+  assert.deepEqual(press("z", true, true), [{ type: "undo" }], "a key of an action is still the action's");
+});
+
 test("a key another action has is moved to the new one, and said so; remove and add work", () => {
   const k = usual();
   assert.equal(takenBy(k, "mod+z", "redo"), "undo");

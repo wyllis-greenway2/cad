@@ -41,7 +41,7 @@ import type { Hint } from "../hints.ts";
 import { SNAP_OF, madeItself } from "../snapmap.ts";
 import { snapCommand } from "../suggest.ts";
 import { curveHit, planeTouchingFace } from "../curveplane.ts";
-import { snapOnPlane, guidesOf, concentricGuides, mergeGuides, finish, planeForDrawing, armTool, pointOnPlane, canHelix, meshSuggestion, snapToMesh, polygonSides } from "../tools.ts";
+import { snapOnPlane, guidesOf, concentricGuides, mergeGuides, finish, lineNext, planeForDrawing, armTool, pointOnPlane, canHelix, meshSuggestion, snapToMesh, polygonSides } from "../tools.ts";
 import { splineEdit } from "../splineedit.ts";
 import { startPlain } from "../motion.ts";
 import { gearOfBody } from "../../operation/gearcouple.ts";
@@ -59,6 +59,7 @@ import { settings } from "../../shared/settings.ts";
 import { cutGhosts, ghostHit } from "../cutghost.ts";
 import { planeOf, objectOf } from "../objects.ts";
 import { REPAIR_ID, repairTarget } from "../doctormesh.ts";
+import { MESHCAD_ID, meshCadTarget } from "../meshcadtarget.ts";
 import { withGroups } from "../groupsel.ts";
 import type { AppState, Env, MenuItem } from "./state.ts";
 import { paneAt } from "../panes.ts";
@@ -180,6 +181,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "op:mirror", label: "Mirror copy", icon: "mirror", op: "mirror" },
   { id: "op:scale", label: "Scale", icon: "scale", op: "scale" },
   { id: REPAIR_ID, label: "Repair mesh", icon: "bandaid" }, // (the file doctor on the body selected, `dec_mesh_restore`)
+  { id: MESHCAD_ID, label: "Mesh to CAD", icon: "meshcad" }, // (the mesh of the body selected built again as CAD, `dec_mesh_to_cad`, `meshcad/`) // words:ok the person's name for the tool (in_4238)
   { id: "op:move", label: "Move", icon: "move", op: "move" },
   { id: "op:rotate", label: "Rotate", icon: "rotate", op: "rotate" },
   { id: "op:copy", label: "Copy", icon: "copy", op: "copy" },
@@ -243,14 +245,14 @@ const WHEELS: Group = { id: "wheels", label: "Wheels, shafts", icon: "wheel", it
 const SOLIDS_MENU: Group = { id: "solids", label: "Solids", icon: "cube", items: ["solid:box", "solid:cylinder", "solid:cone", "solid:prism", "solid:pyramid", "solid:sphere", "solid:geodesic", "solid:torus", { id: "platonic", label: "Regular solids", icon: "geodesic", items: ["solid:tetrahedron", "solid:octahedron", "solid:dodecahedron", "solid:icosahedron"] }] }; // (`dec_solids`: under Models)
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "tool:construction", "op:offset", "tool:project", TEXT_ID, "op:offsetplane"] },
-  { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", { id: "freehand", label: "Sculpt", icon: "sculpt", items: ["tool:sculpt", "tool:cage", "tool:deform", "tool:meshdetail", "tool:slash", "tool:molding", "tool:carve", "tool:paint"] }, "op:revolve", "op:loft", "op:sweep", "op:scale", REPAIR_ID, { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, "tool:cutter", { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:connect", "tool:fasteners", "op:split", "fit:tool"] }] },
+  { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", { id: "freehand", label: "Sculpt", icon: "sculpt", items: ["tool:sculpt", "tool:cage", "tool:deform", "tool:meshdetail", "tool:slash", "tool:molding", "tool:carve", "tool:paint", MESHCAD_ID] }, "op:revolve", "op:loft", "op:sweep", "op:scale", REPAIR_ID, { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, "tool:cutter", { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["tool:connect", "tool:fasteners", "op:split", "fit:tool"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS, SOLIDS_MENU] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, INSERT_ID, SCREW_ID] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent"] },
   { id: "select", label: "Select", icon: "pointer", items: ["select:drag", "select:similar", "select:surface", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
 ];
 /** The items of the ring that wait for a whole body: a click on any part of one gives it (Delete is not one: a face or an edge never takes its body with it, `in_2578`). */
-const BODY_WAITS = new Set(["motion:pivot", "motion:unpivot", "motion:play", "motion:unglue", "assembly:isolate", "body:hard", "assembly:mates", REPAIR_ID, "tool:paint"]);
+const BODY_WAITS = new Set(["motion:pivot", "motion:unpivot", "motion:play", "motion:unglue", "assembly:isolate", "body:hard", "assembly:mates", REPAIR_ID, MESHCAD_ID, "tool:paint"]);
 /** While a repeat is open only drawing, Move and Rotate (and constraints) are offered (the rest could change what is being repeated or the pivot's parts). */
 const IN_REPEAT = new Set(["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:eccentric", "tool:snail", "tool:ratchet", "tool:linear", "tool:geneva", "tool:geneva:assembled", "tool:geneva:model", "tool:disc:cycloidal", "tool:disc:harmonic", "tool:disc:parabolic", "tool:gear", "tool:worm", "tool:wormwheel", "tool:ring", "tool:rack", "tool:gt2", "tool:gt3", "tool:htd5", "tool:htd8", "tool:sprocket", "tool:isosprocket", "tool:clock", "tool:clockring", "tool:clockrack", "tool:trim", "op:move", "op:rotate", "op:copy", "op:mirror", "op:linear", "op:circular"]);
 /** The colours a body can be given (`dec_body_colours`): muted, so the model still reads as a solid; the first is the usual grey. */
@@ -302,7 +304,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id === "motion:unglue") { const has = sel.some((x) => { const b = sc.parts[x]; return b?.kind === "body" && !!b.id && !!glueOf(sc, b.id); }); return [r.id, { ...base, enabled: has, why: has ? null : "select a glued body" }]; }
     if (r.id === "motion:unpivot") { const has = sel.some((x) => !!pivotOfBody(sc, x)); return [r.id, { ...base, enabled: has, why: has ? null : "select a body that was made to turn" }]; }
     if (r.id === MATES_ID) { const any = sc.relations.some((x) => x.kind === "mate"); return [r.id, { ...base, enabled: any, why: any ? null : "no mates yet: a constraint between parts of two bodies (Constraints), or the lock of an alignment, makes one" }]; }
-    if (r.id === ISOLATE_ID) { const on = !!view.isolated, why = on ? null : whyNoIsolate(sc, sel); return [r.id, { ...base, label: on ? "Exit isolate" : "Isolate", enabled: !why, why }]; }
+    if (r.id === ISOLATE_ID) { const on = !!view.isolated, why = on ? null : whyNoIsolate(sc, !sel.length && over && sc.parts[over]?.origin === "body" ? [over] : sel) /* (nothing selected: the body the right click was on, as the item then takes it, `view-13`, `in_4151`) */; return [r.id, { ...base, label: on ? "Exit isolate" : "Isolate", enabled: !why, why }]; }
     if (r.id === EXPLODE_ID) { const on = !!view.exploded, why = on ? null : whyNoExplode(sc); return [r.id, { ...base, label: on ? "Assembled view" : "Exploded view", enabled: !why, why }]; }
     if (r.id === INSERT_ID) return [r.id, { ...base, enabled: true, why: null }]; // (it asks for the file, and then for the click, itself)
     if (r.id === SCREW_ID) { const q = screwAndHole(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
@@ -319,6 +321,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     if (r.id === "tool:sculpt" || r.id === "tool:cage" || r.id === "tool:slash" || r.id === "tool:molding" || r.id === "tool:deform" || r.id === "tool:meshdetail") { const has = Object.values(sc.parts).some((p) => p.kind === "body"); return [r.id, { ...base, enabled: has, why: has ? null : "make or import a body first" }]; }
     if (r.id === "tool:connect") return [r.id, { ...base, enabled: true, why: null }]; // (it opens a window that says what to select, `dec_connect_tool`)
     if (r.id === REPAIR_ID) { const q = repairTarget(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
+    if (r.id === MESHCAD_ID) { const q = meshCadTarget(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.id === "tool:paint") { const q = sculptTarget(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; } // (chosen with no body selected, it waits for one and then opens)
     if (r.id === "tool:carve") { const q = carveFaces(sc, sel); return [r.id, { ...base, enabled: q.ok, why: q.ok ? null : q.why }]; }
     if (r.id === "repeat:path") { const why = whyNoPathRepeat(session); return [r.id, { ...base, enabled: !why, why }]; }
@@ -760,18 +763,21 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     if (Math.hypot(fx - i.x, fy - i.y) < settings.pick.pointPx / 2) return { ...base, session: { ...sess, message: "second point is on the first: move away and click, or type the size" } };
   }
   // a rectangle, a circle, a line: the second click finishes it and the tool is put away (a line is one segment: leave it open, or draw the next to close a shape)
-  const figure = t.kind === "line" ? (dist(at, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, at], cursor: at })) : finish(sc, { ...t, cursor: at });
+  // (a line whose length or angle was typed ends where the numbers put it, the way the click points, as Enter does and as the preview shows; the click's own point was taken and the number thrown away, `dec_dimensions_measure_then_lock` 5, `in_4151`)
+  const typedLine = t.kind === "line" && t.typed.some((x) => x !== "");
+  const end = typedLine ? lineNext({ ...t, cursor: at }, plane) : at;
+  const figure = t.kind === "line" ? (!end || dist(end, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, end], cursor: end })) : finish(sc, { ...t, cursor: at });
   const fin = figure && !(t.construction && drawsConstruction(t.kind)) ? relinkFigure(base.session, figure) : figure; // (a lost line drawn again keeps its ref, so the constraints below go to it, `relinkline.ts`)
   if (!fin && (t.kind === "rect" || t.kind === "circle")) return { ...base, session: { ...sess, message: `that makes nothing: the points coincide or are in line. Put the second point elsewhere` } }; // (a figure that could not be made said nothing, `in_1351`)
   // everything the click makes: the figure and the constraints of the kinds that are switched on. `guides`: the constraints of the level and upright guides (`in_2706`), put into the figure's own command.
   const settle = (guides: readonly Command[]): AppState => {
-    let done = t.kind === "line" && !fin ? base : commitFigure(base, fin, true, guides);
+    let done = t.kind === "line" && !fin && !typedLine ? base : commitFigure(base, fin, true, guides); // (a typed 0 says that nothing is made, as Enter does)
     // the line or arc made with the constraints it was close to: its ends on a line or a circle, and the rest (level, upright, parallel, square, as long as, tangent): one way for both (`in_281`)
     const curve = t.kind === "line" || t.kind === "arc" ? fin?.select[0] : undefined;
     const isOn = isPlace;
-    const ends: Hint[][] = t.kind === "arc" ? (t.ends ?? []) : [t.ends?.[0] ?? [], (hint?.hints ?? []).filter(isOn)];
+    const ends: Hint[][] = t.kind === "arc" ? (t.ends ?? []) : [t.ends?.[0] ?? [], typedLine ? [] : (hint?.hints ?? []).filter(isOn)]; // (a typed end was not put on what the click was near)
     const chord = t.kind === "arc" ? (t.ends?.[1] ?? []).filter((h) => h.kind === "horizontal" || h.kind === "vertical") : []; // (the other end was placed level or upright with the first)
-    const rest = [...chord, ...(hint?.hints ?? []).filter((h) => t.kind === "line" ? !isOn(h) : true)];
+    const rest = [...chord, ...(hint?.hints ?? []).filter((h) => t.kind === "line" ? !isOn(h) && (!typedLine || (t.typed[1] === "" && (h.kind === "horizontal" || h.kind === "vertical" || ((h.kind === "parallel" || h.kind === "perpendicular") && !!h.ref)))) : true)]; // (a typed length keeps the way the line ran, a typed angle does not, as `typedSnaps`)
     // what the snaps of this figure are paired with (`in_1926`): offered when the click is done, but a kind the person has switched on in Settings is made at once in place of its offer (`dec_auto_constraint_toggles`,
     // `in_2693`, `in_2694`: one switch a kind, all off unless set; they are what the one switch of `in_1329` was)
     const snapped: { kind: string; parts: Ref[] }[] = [];
@@ -827,6 +833,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   // sketching goes on while you keep clicking on vertices (`in_150`): a figure finished on an existing vertex leaves the same tool ready (a line starts its next segment from that vertex); finished anywhere else, the tool is put away
   const vertex = refs.map((r) => sc.parts[r]).find((p) => p?.kind === "corner" && p.origin === "drawn");
   if (!vertex || vertex.kind !== "corner" || done === base || (done.tool && done.tool.points.length) || done.session.message) return done;
+  if (typedLine && (!end || dist(vertex.at, end) > 1e-6)) return done; // (a typed line did not end on the vertex the click was on: no next segment starts there)
   return t.kind === "line" ? { ...done, tool: { ...armTool("line"), plane: t.plane, made: (t.made ?? 0) + 1, ...(t.reveal ? { reveal: true as const } : {}), ...(t.construction ? { construction: true as const } : {}) /* (the Construction switch stays as it was set from segment to segment, `dec_feature_construction_geometry`) */, points: [vertex.at], cursor: vertex.at } } : done;
 }
 

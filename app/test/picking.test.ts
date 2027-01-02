@@ -125,6 +125,15 @@ test("a circle: its ring is a line-class candidate, its inside is a disk", () =>
   assert.equal(scene.parts[hoverAt(scene, top(10, 8))!]!.kind, "face");
 });
 
+test("a circle's ring is measured to the ring, not to the nearest of its sample points: a large one is picked anywhere on it (`in_4151`)", () => {
+  const c = drawCircle(newHistory().scene, XY, [0, 0, 0], 300);
+  const scene = withDerived(must(exec(newHistory(), c.command)).scene);
+  const t = Math.PI / 96; // (half way between two of the 96 samples, which are 19.6 apart here)
+  const at = top(300 * Math.cos(t), 300 * Math.sin(t));
+  assert.equal(hoverAt(scene, at), c.circle);
+  assert.ok(candidatesAt(scene, at).find((k) => k.ref === c.circle)!.score < 0.5);
+});
+
 test("a click on nothing lets go of everything", () => {
   const { scene } = box();
   let r = click(initialClick(), refsAt(scene, top(20, -10)));

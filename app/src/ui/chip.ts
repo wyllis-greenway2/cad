@@ -9,11 +9,11 @@ import { dragByHand } from "./bubbledrag.ts";
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says. It can be dragged off its place (`in_3471`).
 export interface ChipWord { name: string; value: string }
-export interface ChipField { /** said before the number, and after it: a surface clearance's sizes (`dec_clearance_tool`), a press on one opens the clearances */ before?: ChipWord[]; more?: ChipWord[]; /** there is no number to type: only the words */ plain?: true; /** a word before the number that says what it is the number of */ tag?: string; /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
+export interface ChipField { /** said before the number, and after it: a surface clearance's sizes (`dec_clearance_tool`), a press on one opens the clearances */ before?: ChipWord[]; more?: ChipWord[]; /** there is no number to type: only the words */ plain?: true; /** a word before the number that says what it is the number of */ tag?: string; /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; /** no lock by this number: it is not kept as a constraint (`in_4151`) */ noLock?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
 const isDegrees = (u: string): boolean => u === "deg" || u === "°";
 export interface ChipHandlers {
   /** a field's text changed by typing in the bubble */
-  entry(field: number, text: string): void;
+  entry(field: number, text: string): boolean | void;
   /** one of the words beside the number was pressed */
   more?(): void;
   /** the focus is in (or has left) a number box of the bubble (`in_2402`): what the number measures is drawn only while it is in */
@@ -76,7 +76,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
       hideWin();
       const of = JSON.stringify(fields.map((f) => [f.label, f.index]));
       if (of !== heldFor) { heldFor = of; held = null; }
-      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit, !!f.whole, f.tag, !!f.plain, f.before?.map((w) => w.name), f.more?.map((w) => w.name)]), unit, touch, constraint, fields.map((f) => !!f.pullLock), swap]);
+      const now = JSON.stringify([fields.map((f) => [f.label, f.index, f.unit, !!f.whole, f.tag, !!f.plain, f.before?.map((w) => w.name), f.more?.map((w) => w.name)]), unit, touch, constraint, fields.map((f) => !!f.pullLock), fields.map((f) => !!f.noLock), swap]);
       if (now !== sig) {
         sig = now;
         el.replaceChildren();
@@ -111,9 +111,18 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           plainField(input, f.whole ? "whole" : "text", fields.length > 1 ? { next: true } : {}); /* (one keypad for every number of a sketch or an operation, the dimension bubble's: its units, signs and fractions, `in_2953`) */ /* (the keypad has the ±: the bubble has none of its own, `in_2949`; Next goes to the other number, `in_2817`) */ // (a count has no point: the whole-number pad, `in_2808`; the short pad with no suggestions, `in_2811`)
           { const u = isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit; const name = `${f.label}${u ? ` (${u})` : ""}`; input.title = COARSE ? `${name}: type a number` : `${name}: type a number and press Enter`; } // (a count has no unit: no empty brackets)
           input.style.cssText = `width:${(fields.length > 1 ? 46 : 54) + (COARSE ? 10 : 0)}px;font:${fontOf(COARSE ? "large" : "body", "strong")};text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`; // (with a finger the type is 16 px: under that a phone's browser zooms the page when the field takes the focus, `in_2689`, `laptop-touch-small-targets-remain`)
-          input.addEventListener("focus", () => { input.select(); h.focus?.(true); });
+          let taken = "";
+          input.addEventListener("focus", () => { taken = input.value; input.select(); h.focus?.(true); });
           input.addEventListener("blur", () => h.focus?.(false));
-          input.addEventListener("input", () => h.entry(f.index ?? i, input.value));
+          input.addEventListener("input", (ev) => {
+            if (h.entry(f.index ?? i, input.value) !== false) { taken = input.value; return; }
+            // only the refused signs are taken out, so a number they were typed over stays replaced: the old number came back and the next digits were added to it (30, then q15 over it, made 3015)
+            const d = (ev as InputEvent).data ?? "", at = (input.selectionStart ?? 0) - d.length;
+            const left = d !== "" && at >= 0 && input.value.slice(at, at + d.length) === d ? input.value.slice(0, at) + input.value.slice(at + d.length) : taken;
+            if (left !== taken && h.entry(f.index ?? i, left) === false) { input.value = taken; return; }
+            input.value = taken = left;
+            { const c = Math.max(0, Math.min(at, left.length)); input.setSelectionRange(c, c); }
+          }); // (a refused key does not stay in the box: it showed 1e9 and applied 1, `view-10`, `in_4151`)
           input.addEventListener("keydown", (ev) => {
             ev.stopPropagation(); // the keys typed here are for this bubble
             if (ev.key === "Enter") { ev.preventDefault(); h.enter(); input.blur(); } else if (ev.key === "Escape") { ev.preventDefault(); input.blur(); h.cancel(); }
@@ -128,7 +137,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           if (f.short) { const tag = document.createElement("span"); tag.textContent = f.short; tag.title = f.label; tag.style.cssText = `font-weight:${WEIGHT.heavy};opacity:.6`; el.appendChild(tag); }
           el.appendChild(input);
           if (isDegrees(f.unit ?? unit)) { const mark = document.createElement("span"); mark.textContent = "°"; mark.style.cssText = `font:${fontOf("body", "strong")};opacity:.65;margin-left:-3px`; el.appendChild(mark); } // (a degree value always has its mark, `in_434`)
-          if (constraint || f.pullLock) {
+          if ((constraint && !f.noLock) || f.pullLock) {
             const lock = document.createElement("span");
             lock.dataset.lock = String(i);
             lock.style.cssText = `display:inline-flex;padding:${SPACE.hair};pointer-events:none`;

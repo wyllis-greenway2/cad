@@ -15,12 +15,15 @@ const CARDS: Record<string, { title: string; light: URL; dark: URL; takes: strin
   "scan:fresh": { title: "Full Model", light: new URL("./scancards/video-light.webp", import.meta.url), dark: new URL("./scancards/video-dark.webp", import.meta.url), takes: "A video of an object on a printed page." },
 };
 
+/** A video scan as the list shows it (the server keeps these, so every device that reaches it has them, `dec_scan_fresh_link`). */
+export interface VideoScan { id: string; name: string; at: number; thumb: string | null }
+
 /** The card's id of each kind of scan kept in "Your scans". */
 const OF_METHOD: Record<ShelfScan["method"], string> = { sketch: "scan:part", three: "scan:three", views: "scan:views" };
 
-export function createScanStart(host: HTMLElement, say: { pick(id: string): void; blocked(why: string): void; again(scan: ShelfScan): void; remove(id: string): void }): { open(rows: AppRow[], dark: boolean): void; shelf(scans: ShelfScan[]): void; close(): void; readonly active: boolean } {
+export function createScanStart(host: HTMLElement, say: { pick(id: string): void; blocked(why: string): void; again(scan: ShelfScan): void; video(id: string): void; remove(id: string): void }): { open(rows: AppRow[], dark: boolean): void; shelf(scans: ShelfScan[]): void; videos(scans: VideoScan[]): void; close(): void; readonly active: boolean } {
   const page = document.createElement("div");
-  page.style.cssText = `position:fixed;inset:0;display:none;overflow-y:auto;background:${C.paper};color:${C.ink};font:${fontOf("page")};z-index:${LAYER.page};user-select:none;-webkit-user-select:none`;
+  page.style.cssText = `position:fixed;inset:0;display:none;overflow-y:auto;background:${C.page};color:${C.ink};font:${fontOf("page")};z-index:${LAYER.page};user-select:none;-webkit-user-select:none`;
   windowScroll(page);
   page.tabIndex = -1; // (it takes the keys when opened, with no card looking chosen)
   page.style.outline = "none";
@@ -67,49 +70,63 @@ export function createScanStart(host: HTMLElement, say: { pick(id: string): void
 
   /** "Your scans": under the cards, once the browser has said what it keeps. */
   const mine = document.createElement("div");
-  function kept(scan: ShelfScan): HTMLElement {
+  /** One scan of the list: its picture, its kind, and what it is told apart by; a press opens it. */
+  function tile(thumb: string | null, title: string, sub: string, open: () => void): { item: HTMLDivElement; b: HTMLButtonElement } {
     const item = document.createElement("div");
     item.style.cssText = `display:flex;flex-direction:column;border:${lineOf(C.line)};border-radius:${RADIUS.card};overflow:hidden`;
     const b = document.createElement("button");
     b.type = "button";
     b.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:${SPACE.tight};padding:${SPACE.close};border:0;background:none;color:${C.ink};font:inherit;cursor:pointer`;
-    const picture = document.createElement("img");
-    picture.src = scan.thumb;
-    picture.alt = "";
-    picture.draggable = false;
+    const picture = document.createElement(thumb ? "img" : "div");
+    if (thumb) { (picture as HTMLImageElement).src = thumb; (picture as HTMLImageElement).alt = ""; picture.draggable = false; }
     picture.style.cssText = "display:block;width:100%;height:110px;object-fit:contain";
     const name = document.createElement("span");
-    name.textContent = CARDS[OF_METHOD[scan.method]]!.title;
+    name.textContent = title;
     const when = document.createElement("span");
-    when.textContent = new Date(scan.at).toLocaleDateString(); // i18n:ok the browser writes the date its own way
+    when.textContent = sub;
     when.style.color = C.faded;
     b.append(picture, name, when);
-    b.addEventListener("click", () => { close(); say.again(scan); });
+    b.addEventListener("click", () => { close(); open(); });
+    item.append(b);
+    return { item, b };
+  }
+  function kept(scan: ShelfScan): HTMLElement {
+    const { item } = tile(scan.thumb, CARDS[OF_METHOD[scan.method]]!.title, new Date(scan.at).toLocaleDateString(), () => say.again(scan)); // i18n:ok the browser writes the date its own way
     // (taking a scan out of the list asks once: it cannot be brought back)
     let sure = false;
     const gone = textButton("Remove", { click: () => {
       if (!sure) { sure = true; gone.textContent = t("Remove for good?"); return; }
-      item.remove(); say.remove(scan.id);
-      if (!mine.querySelector("img")) mine.textContent = "";
+      say.remove(scan.id);
+      photos = photos.filter((s) => s.id !== scan.id);
+      draw();
     } });
     gone.addEventListener("pointerleave", () => { sure = false; gone.textContent = t("Remove"); });
     gone.style.margin = SPACE.close;
-    item.append(b, gone);
+    item.append(gone);
     return item;
   }
 
+  /** The photo scans this browser keeps and the video scans the server keeps, in one list, the newest first. */
+  let photos: ShelfScan[] = [], films: VideoScan[] = [];
+  function draw(): void {
+    mine.textContent = "";
+    if (!photos.length && !films.length) return;
+    const title = document.createElement("div");
+    title.textContent = "Your scans";
+    title.style.cssText = `font:${fontOf("page", "strong")};margin:${SPACE.wide} 0 ${SPACE.loose}`;
+    const grid = document.createElement("div");
+    grid.style.cssText = `display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:${SPACE.loose}`;
+    const all = [
+      ...photos.map((s) => ({ at: s.at, make: () => kept(s) })),
+      ...films.map((s) => ({ at: s.at, make: () => tile(s.thumb, CARDS["scan:fresh"]!.title, s.name, () => say.video(s.id)).item })),
+    ].sort((a, b) => b.at - a.at);
+    grid.append(...all.map((x) => x.make()));
+    mine.append(title, grid);
+  }
+
   return {
-    shelf(scans): void {
-      mine.textContent = "";
-      if (!scans.length) return;
-      const title = document.createElement("div");
-      title.textContent = "Your scans";
-      title.style.cssText = `font:${fontOf("page", "strong")};margin:${SPACE.wide} 0 ${SPACE.loose}`;
-      const grid = document.createElement("div");
-      grid.style.cssText = `display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:${SPACE.loose}`;
-      grid.append(...scans.map(kept));
-      mine.append(title, grid);
-    },
+    shelf(scans): void { photos = scans; draw(); },
+    videos(scans): void { films = scans; draw(); },
     open(rows, dark): void {
       page.textContent = "";
       const column = document.createElement("div");
@@ -130,7 +147,7 @@ export function createScanStart(host: HTMLElement, say: { pick(id: string): void
       grid.style.cssText = `display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:${SPACE.wide}`;
       const cards = rows.filter((r) => CARDS[r.id]).map((r) => card(r, dark));
       grid.append(...cards);
-      mine.textContent = "";
+      photos = []; films = []; draw();
       column.append(head, grid, mine);
       page.append(column);
       armed();

@@ -24,28 +24,85 @@ def square(im):
     return cv2.copyMakeBorder(im, 0, 1440 - im.shape[0], 0, 1440 - im.shape[1], 0)
 
 
-def page_corners(im):
-    """Corners of the bright sheet, clockwise from top left as seen in the picture."""
-    soft = cv2.GaussianBlur(im, (5, 5), 0).astype(int)
-    # Paper is neutral or bluish; a wooden table or floor is strongly orange, even where it shines.
-    mask = ((soft[..., 0] - soft[..., 2] > -15) & (soft.max(-1) > 90)).astype(np.uint8)
+def paper_masks(soft):
+    """What may be the sheet: neutral once the lamp's tint is taken out, then neutral as it comes, then simply the
+    bright against the dull. (A warm bulb makes white paper orange: one fixed rule missed it.)"""
+    b, g, r = cv2.split(soft)
+    value = cv2.max(cv2.max(b, g), r)
+    few = soft[::6, ::6].reshape(-1, 3)  # (the levels are read from a thirty-sixth of the pixels: the same, far sooner)
+    level = few.max(1)
+    few, level = few[level > 8], level[level > 8]
+    if not level.size:
+        return  # a black frame
+    top = np.percentile(level, 98)
+    bright = level >= max(90, top * 0.85)
+    tint = np.median(few[bright], 0) if bright.sum() > 15 else np.float32([1, 1, 1])
+    gain = tint.mean() / np.maximum(tint, 1)
+    floor = min(90, max(40, top * 0.45))
+    eb, eg, er = b * float(gain[0]), g * float(gain[1]), r * float(gain[2])
+    high = cv2.max(cv2.max(eb, eg), er)
+    chroma = (high - cv2.min(cv2.min(eb, eg), er)) / cv2.max(high, 1)
+    yield (chroma < 0.16) & (value > floor)
+    yield (soft[..., 0] - soft[..., 2] > -15) & (value > 90)
+    dull = cv2.cvtColor(np.clip(soft, 0, 255).astype(np.uint8), cv2.COLOR_BGR2HSV)
+    score = np.clip(dull[..., 2].astype(int) - dull[..., 1].astype(int), 0, 255).astype(np.uint8)
+    cut = cv2.threshold(score[value > 8].reshape(-1, 1), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0]
+    yield score > cut
+
+
+def four_corners(im, mask):
+    mask = mask.astype(np.uint8)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((15, 15)))
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((25, 25)))
-    sheet = max(cv2.findContours(mask, 0, 2)[0], key=cv2.contourArea)
+    found = cv2.findContours(mask, 0, 2)[0]
+    if not found:
+        return None
+    sheet = max(found, key=cv2.contourArea)
     hull = cv2.convexHull(sheet)
-    if cv2.contourArea(sheet) < 0.96 * cv2.contourArea(hull):
-        return None  # not a clean four-sided shape
+    shown = cv2.reduce(im, 0, cv2.REDUCE_MAX).max(-1)[0] > 8, cv2.reduce(im, 1, cv2.REDUCE_MAX).max(-1)[:, 0] > 8  # the picture inside its black padding
+    cols, rows = np.nonzero(shown[0])[0], np.nonzero(shown[1])[0]
+    inside = (cols.max() - cols.min()) * (rows.max() - rows.min())
+    if cv2.contourArea(sheet) < 0.96 * cv2.contourArea(hull) or not 0.02 * inside < cv2.contourArea(sheet) < 0.85 * inside:
+        return None  # not a clean four-sided shape, a speck, or the whole table
     for eps in np.linspace(0.005, 0.08, 40):
         quad = cv2.approxPolyDP(hull, eps * cv2.arcLength(hull, True), True).reshape(-1, 2)
         if len(quad) == 4:
             break
     else:
         return None
-    rows, cols = np.nonzero(im.max(-1) > 8)  # the picture inside its black padding
     if np.any(quad < 8) or np.any(quad > [cols.max() - 8, rows.max() - 8]):
         return None  # a corner is out of frame
     quad = quad[np.argsort(np.arctan2(*(quad - quad.mean(0)).T[::-1]))]
     return np.roll(quad, -int(np.argmin(quad.sum(1))), axis=0).astype(np.float32)
+
+
+def page_corners(im):
+    """Corners of the bright sheet, clockwise from top left as seen in the picture. The plain rule of 2026-12-30 has
+    the first say, and is passed over only where a side of its outline is no edge in the picture and another rule's
+    outline has edges all round: with the tint taken out first, a real sheet in bluish light lost its left side."""
+    soft = cv2.GaussianBlur(im, (5, 5), 0).astype(np.float32)
+    quads = (four_corners(im, mask) for mask in paper_masks(soft))
+    tinted, plain = next(quads, None), next(quads, None)
+    if plain is not None and edged(soft, plain):
+        return plain
+    found = [plain, tinted]
+    for quad in (tinted, *quads):
+        if quad is not None and edged(soft, quad):
+            return quad
+        found.append(quad)
+    return next((q for q in found if q is not None), None)
+
+
+def edged(soft, quad):
+    """Whether every side of the outline is a sharp step in the picture. A sheet's sides are; where only a part of a
+    sheet was picked out (warm light), some side runs across bare paper."""
+    for a, b in zip(quad, np.roll(quad, -1, axis=0)):
+        along = a + np.linspace(0.1, 0.9, 40)[:, None] * (b - a)
+        across = np.array([b[1] - a[1], a[0] - b[0]]) / max(np.linalg.norm(b - a), 1) * 12
+        x, y = np.clip(np.stack([along - across, along + across]), 0, 1439).astype(int).transpose(2, 0, 1)
+        if np.median(np.abs(soft[y[0], x[0]] - soft[y[1], x[1]]).max(-1)) < 14:
+            return False
+    return True
 
 
 def features(sift, page):
@@ -74,9 +131,11 @@ def features(sift, page):
 
 
 def sheet_shape(path):
-    """Long side over short side of the sheet, so that nobody has to say what paper it is. The usual two are taken exactly."""
-    cap, ratios, n = cv2.VideoCapture(path), [], 0
-    while len(ratios) < 60:
+    """Long side over short side of the sheet, and read from how the sheet's right angles look through a phone's
+    usual lens, so that nobody has to say what paper it is, and that lens's focal length. The usual two sheets are
+    taken exactly."""
+    cap, quads, n, centre = cv2.VideoCapture(path), [], 0, None
+    while len(quads) < 60:
         ok, im = cap.read()
         if not ok:
             break
@@ -84,18 +143,26 @@ def sheet_shape(path):
         if n % 3:
             continue
         quad = page_corners(square(im))
-        if quad is None:
-            continue
-        centre = np.array([im.shape[1], im.shape[0]]) * 720 / max(im.shape[:2])
-        K = np.float64([[700, 0, centre[0]], [0, 700, centre[1]], [0, 0, 1]])  # a phone's usual lens
-        M = np.linalg.inv(K) @ cv2.getPerspectiveTransform(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), quad)
-        a, b = np.linalg.norm(M[:, 0]), np.linalg.norm(M[:, 1])
-        ratios.append(max(a, b) / min(a, b))
-    ratio = float(np.median(ratios)) if ratios else 297 / 210
+        if quad is not None:
+            quads.append(cv2.getPerspectiveTransform(np.float32([[0, 0], [1, 0], [1, 1], [0, 1]]), quad))
+            centre = np.array([im.shape[1], im.shape[0]]) * 720 / max(im.shape[:2])
+    if not quads:
+        return 297 / 210, 1100.0
+    best = None
+    lenses = [float(os.environ.get("FOCAL") or 700)]  # (a phone's usual one; estimated here it warped a real scan. lens.py measures)
+    for f in lenses:  # a sheet's two sides are square to one another: which lens makes them so?
+        K = np.float64([[f, 0, centre[0]], [0, f, centre[1]], [0, 0, 1]])
+        M = np.linalg.inv(K) @ np.array(quads)
+        a, b = np.linalg.norm(M[:, :, 0], axis=1), np.linalg.norm(M[:, :, 1], axis=1)
+        skew = np.abs((M[:, :, 0] * M[:, :, 1]).sum(1)) / a / b
+        cost = float(np.mean(np.minimum(skew, np.percentile(skew, 80)))) + 0.001 * np.log(f / 1100) ** 2
+        if best is None or cost < best[0]:
+            best = (cost, float(f), float(np.median(np.maximum(a, b) / np.minimum(a, b))))
+    _, focal, ratio = best
     for usual in (297 / 210, 11 / 8.5):
-        if abs(ratio - usual) < 0.05:
-            return usual
-    return ratio
+        if abs(ratio - usual) < 0.04:
+            return usual, focal
+    return ratio, focal
 
 
 def best_reference(path):
@@ -180,12 +247,42 @@ def follow(video, reference, located):
     return new
 
 
+def by_corners(im, flat):
+    """Where the page is, from its four corners, for a frame whose print is too small or noisy to be recognised: the
+    print still says which way round the sheet lies. None unless one way fits clearly better than the other three."""
+    quad = page_corners(im)
+    if quad is None:
+        return None
+
+    def print_of(g):  # the print and the marks, whatever the light
+        g = cv2.GaussianBlur(g.astype(np.float32), (0, 0), 1.2)
+        return g - cv2.GaussianBlur(g, (0, 0), 7)
+
+    h, w = flat.shape
+    at = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+    seen = print_of(cv2.cvtColor(im, cv2.COLOR_BGR2GRAY))
+    inside = cv2.erode(cv2.fillConvexPoly(np.zeros(seen.shape, np.uint8), quad.astype(np.int32), 1), np.ones((9, 9), np.uint8)) > 0
+    if inside.sum() < 5000:
+        return None
+    fits = []
+    for turn in range(4):
+        H = cv2.getPerspectiveTransform(at, np.roll(quad, -turn, axis=0))
+        drawn = print_of(cv2.warpPerspective(cv2.GaussianBlur(flat, (0, 0), 2), H, seen.shape[::-1]))
+        a, b = seen[inside], drawn[inside]
+        fits.append((float(a @ b / np.sqrt((a @ a) * (b @ b) + 1e-9)), turn, H))
+    fits.sort(key=lambda x: -x[0])
+    return fits[0][2] if fits[0][0] > 0.15 and fits[0][0] - fits[1][0] > 0.05 else None
+
+
 def main(work, videos):
     sift = cv2.SIFT_create(6000, contrastThreshold=0.02)
     global PAGE_H
-    PAGE_H = PAGE_W * sheet_shape(videos[0])
-    print("sheet shape", round(PAGE_H / PAGE_W, 3))
+    ratio, focal = sheet_shape(videos[0])
+    PAGE_H = PAGE_W * ratio
+    print("sheet shape", round(ratio, 3), "lens about", round(focal))
     reference = best_reference(videos[0])
+    if reference is None:
+        sys.exit("The sheet of paper was not found in the film of the bare page: put it on a plain darker table, with all four corners in view")
     cv2.imwrite(f"{work}/reference.png", reference)
     ref_pts, ref_d = features(sift, reference)
     found, sizes = [], []
@@ -223,7 +320,28 @@ def main(work, videos):
         for i, (_, obj, img) in []:
             if i % 3 == 0:
                 found.append((v, i, np.c_[obj, np.zeros(len(obj))].astype(np.float32), img.astype(np.float32)))
+        if sum(f[0] == v for f in found) < 6:  # too few to work from: ask the sheet's corners
+            again, i = cv2.VideoCapture(f"{work}/v{v}.mp4"), -1
+            flat = cv2.cvtColor(reference, cv2.COLOR_BGR2GRAY)
+            xs, ys = np.meshgrid(np.linspace(8, PAGE_W - 8, 8), np.linspace(8, PAGE_H - 8, 10))
+            grid = np.c_[xs.ravel(), ys.ravel()].astype(np.float32)
+            while True:
+                ok, im = again.read()
+                if not ok:
+                    break
+                i += 1
+                if i % (2 * STEP) or i in located:
+                    continue
+                H = by_corners(im, flat)
+                if H is None:
+                    continue
+                img = cv2.perspectiveTransform((grid * PX)[None], H)[0]
+                found.append((v, i, np.c_[grid, np.zeros(len(grid))].astype(np.float32), img.astype(np.float32)))
+                located[i] = H @ np.diag([PX, PX, 1])
         print(f"video {v}: {sum(f[0] == v for f in found)} frames located")
+        if not any(f[0] == v for f in found):  # say what is wrong, rather than fall over two steps later
+            sys.exit("The sheet's print was not recognised in the film of " + ("the object: the object hides too much of it. Use a smaller object or a larger sheet"
+                     if v else "the bare page: film a printed page in good light, with all of it in view"))
 
     centres = [np.float32([w, h]) * 720 / max(w, h) for w, h in sizes]
     # One phone, one lens: fit it over all videos, each measured from its own picture centre.
@@ -241,7 +359,7 @@ def main(work, videos):
             errs.append(np.median(np.linalg.norm(cv2.projectPoints(o, rv, tv, K, d)[0].reshape(-1, 2) - x, axis=1)))
         return float(np.mean(np.minimum(errs, 6)))
 
-    f, k1 = 700, 0.04  # a phone's usual lens; calibrate.py then measures the real one
+    f, k1 = focal, 0.04  # calibrate.py then measures the lens closely
     K = np.float64([[f, 0, 720], [0, f, 720], [0, 0, 1]])
     dist = np.float64([k1, 0, 0, 0, 0])
     print("lens", f, "k1", k1, "mean misfit px", round(misfit(f, k1), 2))
@@ -256,6 +374,10 @@ def main(work, videos):
         rv, tv, err = pose
         if err < 4.0:
             keep.append((v, i, rv.ravel(), tv.ravel(), Kv, err))
+    for v in range(len(videos)):  # (frames were matched, but no camera position could be had from any)
+        if not any(k[0] == v for k in keep):
+            sys.exit("The camera's position could not be worked out in the film of " + ("the object" if v else "the bare page")
+                     + ": film more slowly, in good light, with the whole sheet in view")
     print(len(keep), "positions, median error px", round(float(np.median([k[5] for k in keep])), 2),
           "| per video", [sum(k[0] == v for k in keep) for v in range(len(videos))])
     np.savez(f"{work}/poses.npz", K=[k[4] for k in keep], dist=dist.ravel(), video=[k[0] for k in keep],

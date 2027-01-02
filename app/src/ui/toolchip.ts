@@ -290,7 +290,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
     publish(): void { document.documentElement.style.setProperty("--bar-h", `${(chip.parentElement ?? chip).offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
-    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean; /** what the guide and Teach me call it, when not `kind` */ teach?: string } | null, confirm: { kind: string; label: string; text?: string; done?: true; cancelOnly?: true; leaveAction?: string; teach?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null, sketchStateText: string | null = null, cutName: string | null = null): boolean {
+    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean; /** what the guide and Teach me call it, when not `kind` */ teach?: string } | null, confirm: { kind: string; label: string; text?: string; done?: true; /** a mode that stays (Sculpt, Spray paint): Enter and a right click do not apply it */ stays?: true; cancelOnly?: true; leaveAction?: string; teach?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null, sketchStateText: string | null = null, cutName: string | null = null): boolean {
       const on = confirm ?? tool;
       onKind = confirm?.kind ?? tool?.teach ?? tool?.kind ?? null;
       teachKind = confirm?.teach ?? onKind;
@@ -316,7 +316,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       sketchingNow = sketching || !!cutName;
       context = `${on?.kind ?? ""}|${confirm?.kind ?? ""}|${sketching ? sketchName ?? "" : ""}|${selected?.id ?? ""}`;
       if (!on) {
-        said = "";
+        said = ""; chip.title = ""; // (no tool on: the tip of the last one does not stay on the bar, `view-16`, `in_4151`)
         optionsShown = ""; tick.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false);
         icon.style.display = "none"; x.style.display = "none"; // (an open sketch with no tool: the Exit sketch button alone, pulsing, in place of the pencil's icon and the cross, `in_2815`, `in_2852`, `in_2963`)
         shown = bare ? "bare" : "";
@@ -360,8 +360,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
         chip.title = COARSE ? `${confirm.label}: stays on until the check` : `${confirm.label}: stays on until the pulsing button or Enter`;
         tick.title = "Done: what is selected stays";
       } else if (confirm) {
-        chip.title = `${confirm.label}: ${touch ? "Enter or a right click (or a tap away from it) applies, Esc cancels" : "Enter or a right click applies, Esc cancels"}${opts.length ? ", Tab steps through its options, Shift+Enter flips a switch" : ""}`;
-        tick.title = COARSE ? "Apply" : "Apply (Enter or right click)"; // (a finger has no Enter or right click, `touch-desktop-wording-on-phone`)
+        chip.title = confirm.stays ? `${confirm.label}: stays on until the check` : `${confirm.label}: ${touch ? "Enter or a right click (or a tap away from it) applies, Esc cancels" : "Enter or a right click applies, Esc cancels"}${opts.length ? ", Tab steps through its options, Shift+Enter flips a switch" : ""}`;
+        tick.title = COARSE || confirm.stays ? "Apply" : "Apply (Enter or right click)"; // (a finger has no Enter or right click, `touch-desktop-wording-on-phone`; nor do they apply a mode that stays, `dec_tools_in_hand`, `in_4151`)
         x.title = COARSE ? "Cancel" : "Cancel (Esc)";
       } else if (drawing) {
         chip.title = COARSE ? `${on.label}: the check finishes the figure, the cross gives it up` : `${on.label}: Enter or the pulsing button finishes the figure, Esc or the cross gives it up`;

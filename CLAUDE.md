@@ -24,6 +24,10 @@ Current decisions live in `docs/decisions/`. This file is the short version of h
 3. Run `python3 tools/check_docs.py`. Fix anything it reports before other work.
 4. If the human has not said what to do, ask; do not guess from the roadmap alone.
 
+Asked what needs polishing or fixing before launch: start at "Before launch" at the top of `docs/roadmap.md`, which points to the checklist in `docs/reviews/` (`in_4152`).
+
+**Catalogue pictures** (finding sources, cutting, processing, adding them to the app's Catalogue): follow `docs/catalog/recipe.md`.
+
 ## The record
 - `docs/decisions/*.md`: one file per principle, invariant, decision or open question. Format below.
 - `docs/human-input.md`: **verbatim** human input that steers the project (provenance record).
@@ -70,5 +74,5 @@ Kinds: `principle` (could in theory admit an exception), `invariant` (zero excep
 `decision`, `question` (status `open`). Statuses: `accepted`, `provisional`, `open`.
 
 ## Git
-Develop on the branch the session is assigned. Commits made by Claude carry Claude's attribution;
+**Work directly on the main line, `claude/exciting-ptolemy-rdfums`** (`in_4183`): pull before starting and before pushing, and push there. Another branch only for work the human has not agreed should land there. Commits made by Claude carry Claude's attribution;
 human-authored changes should be committed under the human's own identity.

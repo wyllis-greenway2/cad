@@ -13655,4 +13655,462 @@ password; usage statistics are on by default. Asked the human whether to untick 
 
 ## Handoff 3669 — 2027-01-01
 
-`in_4148` to `in_4150`: overnight research on depth for the video scan, all in `prototypes/scan-depth/` (its `README.md` has the numbers, `BENCH.md` the test bench). Ten shapes with exact truth are ray traced as phone videos and scored for volume overlap and hollows. On perfect outlines and imitated page cameras: matching between frames takes a textured hollow cup from 0.24 to 0.90 overlap and fails on plain surfaces; the app's depth model finds plain hollows (0.23 to 0.56) but not their depth; own shadows safely dig about 40%; shading gave no relief; camera positions from features were closer than the imitated page finder with the page in view. **Not run:** real cutouts, the real page finder, any real video with truth; no app code changed; no tests run (prototype scripts only). The owner's mug scan is kept out of the repo (personal page in view).
+Overnight stress run of Image to sketch (`in_4148`): the screen driven in headless Chromium (desktop and emulated Pixel 7, not a real phone) through draw, keep or replace, Done, Cancel, a second scan, reopening, every scan type, bad files, then 376 pictures through the tracer before and after the day's changes. Fixed: the old picture coming back on the next scan and making a duplicate; Cancel leaving the view on nothing; a stale sketch and a stale "could not be made" note; the picture standing over other work; the view not following a changed length; Replace renaming the sketch; very narrow slots collapsing to a line (no face). The tracer is no worse than yesterday's on any picture score. Open ones are in the roadmap. No unit tests cover the scan; the full suite was started by mistake and stopped before it finished.
+
+## Handoff 3670 — 2027-01-01
+
+Overnight extraction for the carving and plans catalog, into the owner's new private repo `wyllis-greenway2/cad-catalog` (not this one): 7,308 pictures (kits 4,079, carvings 1,887, mechanisms 858, profiles 484) with `catalog.csv`, `sources.csv`, `KITS.md`, thumbnail sheets in `browse/`, crop lists in `picks/`. No kit is proven buildable; each kit README says what is missing. Open for the owner: the Greenly locomotive scan is a 1934 edition (marked not for product use until checked); the Rooke house sheet is stamped not for reproduction; `Jack` and `Raguenet` not extracted (source unknown); the repo is large (about 1.7 GB of git data). No app code changed; no tests run.
+
+`in_4149`: 50 parts through the app with all six pictures; nothing changed in the app. Mean error on a 200 mm part: 2 pictures 9.7, front,
+side and top 8.1, all six 8.2 (the extra three add nothing now). Six with the shape taken from the outlines and depth only as surface detail
+(no sheets, no depth carving, rounding 0): 7.2, better on mugs, pipes and the horse, boxier and ragged-edged on the elephant and dinosaur.
+Opposite pictures share an outline, so six faces give the outlines of three; two diagonal pictures would allow about 5.4 instead of 7.2.
+Asked the human whether to make the change.
+
+## Handoff 3671 — 2027-01-01
+
+`in_4150`, `in_4151`: overnight stress test of `app/` in a browser, with repairs of the obvious faults. Report: `docs/reviews/stress_test_2027-01-01.md` (verdict, every repair, every finding); testers' notes and repair records in `docs/reviews/stress_test_2027-01-01/`.
+200 findings: 48 repaired fully or in part (each seen again by a second tester, tried in the page, read by a reviewer), 107 left for the owner (choices, or they touch an accepted decision), 37 open (pinned in `docs/roadmap.md`), 8 not real.
+A side-by-side replay of 268 tester scripts against the app before and after found three faults the repairs had made in typed number boxes (`ui/chip.ts`, `main.ts`, `interaction/recognizer.ts`); corrected and tried again.
+**Not run: any unit test.** Typecheck, check_docs, check_i18n, check_words and the page only. Tests were written or changed for the repairs and never run; the roadmap names them for the next testing session.
+Known change in behaviour: a space between two digits in millimetres (`5 0`) is refused with words where it was read as 50.
+Verdict given to the owner: not ready for the public, close for invited testers; the list of what stops it is at the top of the report. Nothing in `docs/decisions/` was changed.
+
+## Handoff 3672 — 2027-01-01
+
+`in_4152`: merged `claude/dazzling-hawking-85bz9o` (the stress test and its repairs) into `claude/exciting-ptolemy-rdfums`. Both branches had used `in_4147`, `in_4148` and Handoff 3668: the stress test's are now `in_4150`, `in_4151` and Handoff 3671. One code conflict (`scan2d/start.ts`, the same line added twice). Added "Before launch" at the top of `docs/roadmap.md` and a pointer to it in `CLAUDE.md`. No tests run; the stress test's repairs still need a testing session.
+
+
+## Handoff 3673 — 2027-01-01
+
+`in_4153`, `in_4154` (overnight, owner asleep, "Go with defaults"): **Make CAD** is built, `dec_mesh_to_cad` **provisional**, for the owner to approve or reject. Folder `app/src/meshcad/` (engine in `compiler/`, removable), one ring item beside Repair mesh; Repair mesh's files are not edited.
+
+What it does: a mesh body is measured and up to four plans are offered, best first: exact shapes (turned, pulled, exact faces), smooth skin, stays a mesh. Perfecting snaps (upright, parallel, square, equal sizes, round numbers, round, mirror, repeats) are listed with what each moved and can be turned off; knobs: Stay within, angle, round size, detail, level. Make CAD is one history command (import suppressed, Undo brings the mesh back).
+
+Measured, made parts with known truth (`prototypes/mesh-cad/bench.ts`, 48 parts, mean mm from the true surface, input then result): exact 0.014, 0.007; fine noise 0.034, 0.012; scan-like noise 0.257, 0.118 (turned 0.093, pulled 0.072, skin 0.161, mixed 0.173, free 0.234). Expected level reached: 43, 43, 40 of 48. 1 to 3 s typical, 7 s worst. 292 odd meshes and extreme knobs (`check-odd.ts`): 276 ok, 15 warn, 1 slow.
+
+The scanner's own meshes (12 rendered videos): a CAD plan comes first on 8 of 12 in 1 to 3 s, **none nearer to the true part than the scan** (the scan itself is 1 to 5 mm off).
+
+Video straight to CAD, prototype only (`prototypes/video-cad/direct.py`): 0.5 to 1.0 mm where the scanner's mesh is 1.1 to 5.0 mm (block 0.63, 1.66; bracket 0.59, 4.70; tee 0.52, 4.98; shaft 0.54, 1.11). Found in the scanner and pinned, not changed: world 1.25 % too large, cutouts 0.43 px too large.
+
+**Run:** my own Node checks of the new code (`prototypes/mesh-cad/check-*.ts`, benches), typecheck, check_docs, check_i18n, check_words, check_layers (one problem, `shared/memory.ts`, pinned before), and one targeted page check of Make CAD twice (`prototypes/mesh-cad/page-check.mjs`: noisy cylinder to a revolve, plate with holes to an extrude, Undo, Repair mesh bar still opens; passed). **Not run:** `npm test`, `npm run check`, any existing suite, a real scan video, a phone. Open points: roadmap, first two lines. Five stray files of mine stay in the container's root (`/real_*.txt`, `/sw2.done`); nothing in the repository.
+
+
+## Handoff 3674 — 2027-01-01
+
+`in_4155` to `in_4157`: overnight research on depth for the video scan, all in `prototypes/scan-depth/` (its `README.md` has the numbers, `BENCH.md` the test bench). Ten shapes with exact truth are ray traced as phone videos and scored for volume overlap and hollows. On perfect outlines and imitated page cameras: matching between frames takes a textured hollow cup from 0.24 to 0.90 overlap and fails on plain surfaces; the app's depth model finds plain hollows (0.23 to 0.56) but not their depth; own shadows safely dig about 40%; shading gave no relief; camera positions from features were closer than the imitated page finder with the page in view. **Not run:** real cutouts, the real page finder, any real video with truth; no app code changed; no tests run (prototype scripts only). The owner's mug scan is kept out of the repo (personal page in view).
+
+
+## Handoff 3675 — 2027-01-01
+
+`in_4144`, `in_4158` (the overnight stress test of Video to 3D; branch `claude/festive-lovelace-82qq85`, **not merged into the main line**). 150 parts filmed by a made phone (`prototypes/scan-stress`), 89 held back and scored with the old and the new scan: good or fair 10 → 32, no model 52 → 17, mean score 0.26 → 0.59, same scan time; 9 parts worse, three of them now without a model. What was fixed and what was not: `prototypes/scan-stress/README.md`. Changed: `prototypes/scan-fresh/fit` (the processing `app/scanserver.ts` runs) only. No real phone video was tried; no unit tests or browser checks were run; no TypeScript changed. **Next:** the person tries their own films and says whether to merge; then a warning for a model that cannot be trusted.
+
+
+## Handoff 3676 — 2026-12-26 — Cup scan by CAD fitting: marker mat
+- Fresh start on phone-video scanning; at the human's request earlier attempts (and this file and the
+  roadmap) were not read.
+- Added `prototypes/cup_scan_fit/` (mat generator, mat PDF, filming steps) and recorded `in_4159`.
+- Next: the human films the cup; then camera positions, cutouts, and fitting a revolve, a cut and a handle.
+- No tests run.
+- Later the same day: the human filmed the cup off a screen. Built camera positions, cutouts and a fit of
+  revolve + handle sweep (95% median outline overlap, 48 views). Waiting for the measured line length and
+  cup measurements; the inside of the cup is still guessed. No tests run.
+- Added `prototypes/cup_scan_fit/carve.py` (mesh from silhouettes, `in_4160`). Result on the cup is rough:
+  inside filled, handle mostly lost, and a false cap above the rim unless a height hint is given
+  (91% held-out overlap with the hint). No tests run.
+- Better camera positions (square corners, a lens per video): 143 cup frames instead of about 48. CAD fit
+  95% on unrefined cutouts; mesh still rough (cutouts miss the handle). `refine.py` removed. No tests run.
+- BiRefNet cutouts: CAD fit 95.8%, mesh body clean (92% held-out) but handle still a stub. No tests run.
+- The human filmed the cup on an ordinary printed sheet (turned by hand, with level views). Added `pages.py`:
+  camera positions from the page's own marks. Model rebuild from these running. No tests run.
+- Sheet-of-paper run finished: mesh 91 x 98 mm with most of the handle, no height hint; CAD 90 x 94 mm.
+  Not yet compared with calipers. Some cutouts take the sheet or a hand. No tests run.
+- Added `prototypes/scan-capture/` (guided phone capture, `in_4163`). Syntax-checked only; never opened in a browser.
+- Overnight (`in_4164`, `in_4165`): ran the scan prototype on real Objectron videos and known shapes; added top trimming and coverage warnings. Findings in `prototypes/cup_scan_fit/README.md`. No project tests run.
+- Capture page now writes `report.json` for the human to send back (`in_4166`). Syntax-checked only.
+- Capture page measures the sheet's turn and copes with a missing tilt sensor (`in_4167`). Syntax-checked only.
+
+
+## Handoff 3677 — 2026-12-26
+
+`in_4168` to `in_4170`: competitor analysis in `docs/business/competitor_analysis.md`. Twenty vendor and Etsy hosts were added to the `cad` environment's allowed list, with the human's approval (removal offered, not asked for). Next: interview sellers, or the human checks the pages that refused fetches. Run: `check_docs` only.
+
+## Handoff 3678 — 2026-12-26
+
+`in_4171`: complaints per competing program added to `docs/business/competitor_analysis.md`, from search summaries only. Run: `check_docs` only.
+
+## Handoff 3679 — 2026-12-26
+
+`in_4172`: the complaint source pages read and a table added to `competitor_analysis.md`. Eight more review and forum hosts allowed on the `cad` environment with the human's approval (28 added today; removal offered). Run: `check_docs` only.
+
+## Handoff 3680 — 2026-12-26
+
+`in_4173`: complaints compared with `app/` by reading (table in `competitor_analysis.md`). No app code changed; the human picks. Run: `check_docs` only.
+
+## Handoff 3681 — 2027-01-01
+
+`in_4174`: merged `claude/sweet-maxwell-wemnyp` (Make CAD, in the app; `dec_mesh_to_cad` still provisional), `claude/relaxed-heisenberg-fxkwwp` (scan depth prototypes), `claude/festive-lovelace-82qq85` (scan stress run, prototypes), `claude/confident-faraday-wxbqi1` (cup scan prototypes) and `claude/elegant-turing-n4rt4z` (competitor research). Each branch's new record numbers were changed so none clash: its inputs now run from `in_4153` to `in_4173`, its handoffs from 3673 to 3680. Conflicts were only additions side by side in the record. Typecheck, check_docs, check_i18n and check_words pass. No tests run: Make CAD and the repairs of Handoff 3671 still need a testing session.
+
+
+## Handoff 3682 — 2027-01-01
+
+`in_4176`, `in_4177`: the build plan for video to CAD is written, `docs/video_to_cad_plan.md`, for a session that did not make the prototype: the program (`app/scancad/`, from `prototypes/video-cad/`), the server route and the link (two scanner files, owner to allow), the rows in Make CAD, what must not change, three checks with pass numbers from the twelve rendered videos. **Nothing built; the plan is the AI's own, not reviewed.** Start there: its section 2, six questions with defaults. Also sent to the owner: two picture sheets of the tested parts (not in the repository). Run: check_docs only.
+
+## Handoff 3683 — 2027-01-01
+
+`in_4178`: merged the video to CAD build plan (`docs/video_to_cad_plan.md`) from `claude/sweet-maxwell-wemnyp`; its new entries are now `in_4176`, `in_4177` and Handoff 3682. Checked by reading: the files and functions it names exist. Its numbers were measured before the scanner changes of Handoff 3675 (carving, trim, lens), so they need measuring again on the current scanner. Nothing built; the owner decides. No tests run.
+
+## Handoff 3684 — 2027-01-01
+
+`in_4180`: the owner approved Make CAD (`dec_mesh_to_cad` is accepted) and the six defaults of `docs/video_to_cad_plan.md` (`dec_video_to_cad`, new, provisional: those six are decided, the rest of the plan is not reviewed). No code changed. Next: a session builds video to CAD from the plan, stage 1 first. Run: check_docs only.
+
+## Handoff 3685 — 2027-01-01
+
+`in_4182`: the scan fixes were already in the main line (merged under `in_4174`, nothing changed since). They had gone in unreviewed, so they were reviewed (three reviewers, each finding checked by a second) and four defects mended in `prototypes/scan-fresh/fit` and `app/scanserver.ts`: a sheet on a pale board was taken to be the board (wrong size, no message); a black frame crashed the sheet finder; a part filmed from close up could crash the depth step; a step killed by the system left an empty reason. Checked by scripts of the stress run: the sheet is found as before on its 129 saved films, one full scan scores as before (case 11, 0.985), typecheck, check_docs. No unit tests or browser checks; no real phone film. The live filming path was read, not run.
+
+## Handoff 3686 — 2027-01-01
+
+Catalog (`in_4175` and the processing question after it): proposals in `docs/catalog/app_catalog_plan.md` and `docs/catalog/processing_trial.md`. Waiting for the owner's choice; no app code or catalog picture changed; no tests run.
+
+## Handoff 3687 — 2027-01-01
+
+`in_4186`: why the gasket lines sit 1 mm off. Investigation only, no app code changed. Cleanup is the cause (roadmap has the figures and the candidate fix); ask the owner which Cleanup level they used and whether to change it. No test suite was run.
+
+## Handoff 3688 — 2027-01-01
+
+Catalog, "Tag and run the pilot": all 7,308 pictures tagged (`tags.csv`, `TAGS.md`) and 30 processed (`pilot/`, rebuilt by `tools/process.py`) in the `cad-catalog` repository; `pilot/README.md` says what worked and what failed. Judged by eye; nothing tried in the app, a cutter or an image model. No app code changed; no tests run. Next: the owner's view of the pilot.
+
+## Handoff 3689 — 2027-01-01
+
+`in_4189`, "Start building": Scan part's Cleanup now follows `dec_scan_cleanup_trust` (edge doubt per point, trust per rule, levelling by the long sides' majority, wall width, even spacing and hole circle rules). Scoring against the old cleanup on the test pictures was still running at this commit; read its result before saying it is better. Not run in the browser; no test suite run.
+
+## Handoff 3690 — 2027-01-01
+
+Catalog (`in_4190`): the strip joins were redone in `cad-catalog` (`tools/process.py`: long repeats searched first, then the drawing bent from one copy into the next) and ten more strips added; 17 of 20 repeat cleanly by eye, listed in `pilot/README.md`. Waiting for the owner's view before the whole set is processed. No app code changed; no tests run.
+
+## Handoff 3691 — 2027-01-01
+
+`in_4181`: rendered and scanned the twelve video to CAD test parts again on the current scanner and ran the prototype on them (measuring only, asked for; no app code changed, no unit tests). The scanner's meshes are much nearer than before (block 1.66 to 0.79 mm); the build as approved gives 0.39 to 0.77 mm against 0.60 to 3.27. Plan updated: new pass numbers, 120 s for each family, `fits` middle 0.85, the sheet's long side from the log, holes stay filled. Numbers: `prototypes/video-cad/README.md`, "Measured again". With the cutout shrink (off, `in_4180` item 5) every part is as good or nearer except plate, nut and pebble by 0.11 mm or less: the owner may want it on. Next: build stage 1.
+
+## Handoff 3692 — 2027-01-01
+
+Catalog (`in_4191`), in `cad-catalog`: eight strips now keep start and end pieces that join the repeat; 15 Loggia pilaster pictures that had been cut too low were re-cut. Not done: corner blocks, centre pieces, a check of the rest of the catalog for clipped crops. No app code changed; no tests run.
+
+## Handoff 3693 — 2027-01-01
+
+**Scan feedback (`in_4183`, `dec_scan_feedback`).** The scan now says what would make a result better (after the empty page, and on finished or failed scans), marks shapes that may be wrong, and hands over a coarser shape where a late step finds nothing. Measures and thresholds: `prototypes/scan-fresh/fit/notes.py` and that folder's README.
+
+- Measured on the rendered stress films (102 graded models): the "may be wrong" mark fired on 35 of 59 bad, 6 of 22 fair, 0 of 21 good; on films held apart from the fitting it caught about half to two thirds of bad ones. Many bad shapes get no mark.
+- Not run: the app and server half (no browser), server with processing together, the live filming path with the new code, and the two fixes made after review (a cut-off page no longer reported as a bad surface; notes limited to 30 s and one pass over the film), which were only read and parsed.
+- No real phone film. `glare` and the "table merges with the page" half of `surface` never fired on any film. The finished model waits about 7 to 11 s for its notes.
+- Open: the owner has not reviewed the sentences, the thresholds or the translations.
+
+## Handoff 3694 — 2027-01-01
+
+`in_4192`: offline trial, nothing changed in the app. 200 random-angle pictures of the 50 parts (perfect cut-outs), angle searched by matching
+outline and shading. Matched against the true shape: within 10 degrees 77 to 82 %. Against the app's front, side and top model (outline
+method): 44 %, over 45 degrees out 28 %, and a good overlap score does not tell a right answer from a wrong one. Trimming that model by four
+extra outlines (mm error, voxelised baseline 7.8, as built 7.4): found angles 7.7, true angles 7.4, true angles and exact alignment 7.0.
+So extra angled pictures are not worth building now; the first model is the limit.
+
+## Handoff 3695 — 2027-01-01
+
+Catalog (`in_4193`), in `cad-catalog`: strips are now cut along the route that crosses the least drawing, bending round motifs, so a piece looks whole on its own. Waiting for the owner's view. No app code changed; no tests run.
+
+## Handoff 3690 — 2027-01-01
+
+Follow-up to 3689: two holes in the new limit closed (a stretch of edge could be left uncovered; a blurred or already-astray edge widened the room). Scored on 432 pictures against the old cleanup (scratch harness): on Tidy and Designed, distance off the traced edge and error against true shape are equal or lower in every set (drawn parts, DXF parts, dented/blurred/shadowed parts, real photos); a few single pictures are slightly worse. Not run in the browser; no test suite run.
+
+## Handoff 3696 — 2027-01-01
+
+Catalog (`in_4194`), in `cad-catalog`: strip pieces are cut straight and square again; bent ruled borders are levelled and drifting light evened before repeating. Not done: redrawing wobbly lines, circles and curves, local blotches. No app code changed; no tests run.
+
+## Handoff 3697 — 2027-01-01
+
+`in_4195`: built video to CAD stage 1, `app/scancad/` (the prototype's program, without its truth-only paths; the plan's limits; `cad.json`), and check A, `prototypes/video-cad/check-cad.py`. **Never run.** Read through, parsed, and check_docs, check_i18n, check_words pass. Differences from the plan: recipe-to-mesh stays with the check; the turned reading leads within 0.05 mm, as measured; a scan from one of the scanner's newer fallbacks (missing files) gives no plan. numpy and OpenCV use from `app/` recorded in `docs/licenses.md`. Next: run check A, then stage 3 against fixtures.
+
+`in_4195`: built the outline method in `app/src/scanviews/compiler/solid.ts` (`byOutlines`, on when there is a top picture). Typecheck and the
+file checks only: no test run, nothing built or seen in the app with this code; the numbers are from the same settings in the offline trial.
+
+## Handoff 3698 — 2027-01-01
+
+`in_4197` (the owner's first try): small hex holes came out round and a small chamfer joined its side as one curve; both mended in the tracer (`polygon`, and an arc split into two straight runs). The picture now lies 0.01 mm behind its sketch (was 0.3, which showed lines beside the edges from a slant), has a strength slider (half), a "Picture over the sketch" tick and the wheel-held peek (`dec_scan_picture_seen`). Typecheck and read checks pass; the picture controls were not seen in a browser; rescoring of the test pictures was still running at this commit.
+
+## Handoff 3699 — 2027-01-01
+
+Catalog (`in_4198`), in `cad-catalog`: ruled borders are now traced as bent paths and levelled in two passes; nearly symmetrical strips are cut on a mirror axis, with an exactly mirrored extra version. Not done: circles and curves, blotches. No app code changed; no tests run.
+
+## Handoff 3700 — 2027-01-01
+
+Check A of video to CAD run as asked (2 cores, the twelve rendered parts already scanned): **pass**, after one fix (`pulled.py` imported the prototype's `revolve`). First plan, mm mean to truth (seconds): block pulled 0.39 (24), shaft turned 0.43 (12), bracket pulled 0.66 (98), bottle turned 0.48 (17), nut pulled 0.77 (16), mug pulled 2.12 (140), knob turned 0.63 (14), bowl turned 3.59 (13), plate pulled 0.57 (17), tee pulled 0.64 (37), pebble pulled 1.73 (103), figure pulled 2.11, does not fit (40). Scale 0.9946 to 0.9948. Within 0.02 mm or so of the prototype's measurement. The limits were set on these same parts, so this shows the rewrite is faithful, not how real videos will do. Next: stages 2 and 3.
+
+## Handoff 3701 — 2027-01-01
+
+The rescoring after the polygon change (evenness check included) is done: on 432 pictures no set is worse, DXF parts slightly better, no errors. The picture controls are still not seen in a browser; no test suite run.
+
+## Handoff 3702 — 2027-01-01
+
+**The video scan's new way through (`in_4199`, `dec_scan_flow`).** First page, sheet pages, sheet detection with outline and marks, object placed, filmed with a straight-down view at the end; list pictures drawn from the model.
+- Only typecheck and the record, language and word checks were run. **Nothing was seen in a browser**; the sheet detector has never seen a camera picture.
+- Open: the processing finds only a light, four-cornered sheet, so "any flat surface" (the owner's words) is not yet true. The marks check counts trackable spots; it cannot tell repeated marks (squared paper passes) from unique ones.
+- The page size is no longer asked; on paper that is neither A4 nor Letter the size is set afterwards with Scale (longest side, not any measured feature).
+- `tools/check_layers.py` reports `shared/memory.ts` (browser API in the shared layer), not touched here.
+
+## Handoff 3703 — 2027-01-01
+
+`in_4200`: a `backdrop` colour in `app/src/shared/style.ts` (light: pale, as before; dark: Settings' background) on the drawing stage and the video scan's two full pages; the scan start page takes `C.page`. Left alone: the picture painter's own near-black veil (`paint/ui/picture.ts`, `#111e`, the same in both themes), windows and cards that float over the view, and the drawing's white sheet. typecheck and check_docs run; not seen in a page.
+
+## Handoff 3704 — 2027-01-01
+
+Catalog (`in_4201`), in `cad-catalog`: exactly mirrored versions are now made only where marked after an eye check; weaves and overlaps get none. No app code changed; no tests run.
+
+## Handoff 3705 — 2027-01-01
+
+`in_4202`: in Scan to Sketch a clicked circle, arc or straight line of the sketch turns the length box into its size, and typing there scales the whole (`dec_scan_size_by_part`). Typecheck and read checks only; not seen in a browser.
+
+## Handoff 3706 — 2027-01-01
+
+`in_4203`: video to CAD stages 2 and 3 built. `scanserver.ts` runs `app/scancad/cad.py` after a good scan (one at a time, stopped for a new scan) and answers `/__scan/cad`; the import step keeps `params.videoScan`; Make CAD shows "From the video" rows (`meshcad/compiler/video.ts`), three new texts in 21 languages. The scanner's two active sessions were told first. Differences from the plan: `videoScan` instead of `scan` (that name gives a step the scan tools' pencil); the frame is squared up before it is checked; the note "ends-flat" of the program is not shown (the app's sentence for it means something else); the rows that do not fit stand before "Stays a mesh", not after the mesh's other rows. **Not run:** typecheck, check_docs, check_i18n, check_words pass (check_layers: the one pinned problem); checks B and C are written and never run; the server was not started. Next: a testing session for B and C, then a real video on the phone.
+
+## Handoff 3707 — 2027-01-01
+
+Catalog (`in_4204`), in `cad-catalog`: a second straightening stage flattens every nearly level line, faint ones too, before and after the repeat is made. No app code changed; no tests run.
+
+## Handoff 3708 — 2027-01-01
+
+**A finger on the real sheet shows the turn (`in_4205`, `dec_scan_flow`).** Not seen in a browser or on a phone: where the sheet is found with an object on it, and how steady the ring stands, are untried.
+
+## Handoff 3709 — 2027-01-01
+
+**Each scan has its own window (`in_4206`, `dec_scan_flow`).** Typecheck and text checks only; not seen in a browser.
+
+## Handoff 3710 — 2027-01-01
+
+Catalog (`in_4207` to `in_4209`): the person wants a reusable processing system and only a light first sweep; proposal in `q_source_pipeline` (open). Nothing processed, no app code changed, no tests run.
+
+## Handoff 3711 — 2027-01-01
+
+`in_4210`: sphinx front and side do not line up. By eye on the two pictures: head and block agree at one scale, but chin to block is about 15 %
+shorter in the front picture, so no one scale or shift fits. "Line up pictures" (three lines) can: chin, block top, lower groove. Offered to
+set the lines automatically; not built. Not known whether the human used the lines.
+
+## Handoff 3712 — 2027-01-01
+
+**Camera screen tidied (`in_4211`, `dec_scan_flow`).** Typecheck and text checks only; not seen in a browser.
+
+## Handoff 3713 — 2027-01-01
+
+`in_4212`: built automatic line-up (`scanviews/compiler/autolines.ts`, called from `start.ts`). Typecheck and file checks only; the TypeScript
+itself has not been run. The numbers in `dec_scan_views` are the Python prototype's. It is a modest fix. `check_layers.py` reports
+`shared/memory.ts` using `navigator` (not from this work).
+
+## Handoff 3714 — 2027-01-01
+
+Built the Catalogue with Add to catalogue (`dec_picture_catalogue`, `in_4213`, `app/src/catalog/`); the four-corner straightening moved to `app/src/compiler/straighten.ts`. Typecheck, `check_i18n`, `check_words` clean; `check_layers` reports only the pinned `shared/memory.ts`. **Not tried in a browser; no tests run.** The catalog repository now has a `CLAUDE.md` for bulk extraction. To do: admin gate at launch; translations of the new texts are the AI's, unread.
+
+## Handoff 3715 — 2027-01-01
+
+**Scan list rows, the origin dot, and the Dec 30 processing first again (`in_4214`, `dec_scan_flow`).** Typecheck and text checks only; neither
+the processing order nor the screens have been run. Open: confirm on the person's videos that the models are good again; if they are not, the
+cause is in what is filmed (the camera flow changed the same day), not the processing.
+
+## Handoff 3716 — 2027-01-01
+
+`in_4215`: ran the sphinx pictures through the app in a headless browser. The automatic lines land on brow, chin, block top and the block's lower
+groove. Cause of much of the misalignment: the side picture's cut keeps a stray piece of wood under the base (about 6 % of its height);
+cropping it off gives a clean base. Not mended. Fixed: the line-up window sat under the panel, and its lines (and the dashed lines of the small
+pictures) were black because a canvas does not read CSS variables.
+
+## Handoff 3717 — 2027-01-01
+
+`in_4216`: the cut-out now takes off a stray piece under the object (`withoutStub`, `tidy` in `scanviews/start.ts`). Typecheck and file checks only;
+not run on the sphinx or anything else.
+
+## Handoff 3718 — 2027-01-01
+
+**Filming in any orientation, an easier low view, Restart (`in_4217`, `dec_scan_flow`).** Typecheck and text checks only; not run on a phone. The
+turn measurement and the height bands changed, so their tests may be out of date in the next testing session.
+
+## Handoff 3719 — 2027-01-01
+
+Light sweep (`in_4218`): 279 pictures ship with the Catalogue (`app/public/catalogue/`, about 48 MB), loaded beside the person's own (`catalog/platform/shipped.ts`); the list keeps its place on the way back. How to add more: `docs/catalog/recipe.md`, pointed to from `CLAUDE.md`; the pick list and export are in cad-catalog (`tools/sweep.tsv`, `tools/export.py`). Typecheck, `check_i18n`, `check_words` clean. **Not tried in a browser; no tests run.** Most pictures are as cut from their books, not straightened or made seamless.
+
+## Handoff 3720 — 2027-01-01
+
+`in_4219`: Scan to Sketch now asks the depth model which side of an outline is shadow, after the first trace (`dec_scan_depth_shadow`, provisional). Typecheck and a scratch score on drawn pictures; not seen in a browser.
+
+## Handoff 3721 — 2027-01-01
+
+`in_4220`: below 700 px wide the History list and the ⋯ list take the whole width (`data-full-narrow`, `app/src/ui/slot.ts`), the other's icon in the far corner; the History list is at most 45 % of the height there. The flicker: closing the History list is a `panel` intent, and an intent closes the ⋯ list; the ⋯ button now puts the History list away first. typecheck and check_docs run; not seen in a page. Opening one still closes the other (the History list does not come back by itself).
+
+## Handoff 3722 — 2027-01-01
+
+`in_4221`: the spinner, refusal and "done" pills stand under the History list (`slot.bottom()`, `--under-list`, `app/src/ui/slot.ts`). The Scan Part page's "Your scans" now has the server's video scans too (`scanVideo.shelf`, `openKept`); the video scan's first page has no "Your scans", has Print scan sheet above the steps, and Upload videos / Start scan at the foot. Photo scans (sketch, impression, views) are kept per browser, so a computer's do not show on a phone: not changed. typecheck, check_docs, check_i18n, check_words; not seen in a page.
+
+## Handoff 3723 — 2027-01-01
+
+**The Dec 30 processing confirmed better; a comparison script; the world view's wait sign during cleanup (`in_4222`).** `compare.py` was run once
+on a rendered scan (it works; no variant stood out there). Waiting on its result from the person's videos. Wait sign: typecheck only.
+
+## Handoff 3724 — 2027-01-01
+
+`in_4223`: full screen is left when filming ends or given videos are sent (`host.windowed`); a scan's own window no longer asks for full screen. The video scans missing from "Your scans": read through (`scanVideo.shelf`, `scanstart.ts`, the server's `/list`), no fault found; **not reproduced**. Asked the human whether the preview was restarted and what `/__scan/list` answers. The first commit of this (9fb124cc4) did not compile; this one does. typecheck and check_docs; not seen in a page.
+
+## Handoff 3725 — 2027-01-01
+
+`in_4224`: checks B and C of video to CAD run as asked. C (its two video cases only) passes. B: 13 pass, 4 fail, all "no row beside a mesh 10 % larger"; the fault is in the code (the plan's 8 % rule, section 6, cannot see a 10 % size error), pinned in the roadmap, not changed. Box sizes measured on the twelve test scans: readings that fit differ from the scan's box by up to 7.6 % of the diagonal in one direction, so a tighter limit on that alone would refuse good rows. Still never run: the server's `/__scan/cad`, and a real phone video.
+
+## Handoff 3726 — 2027-01-01
+
+**The harmful scan changes found (`in_4225`).** Page reading most, then outline fitting and carving strictness. Main path: later carving and object
+finding back; fallback: earlier outline fitting and strictness. Not run. Waiting on variant 9 (the lens guess) from the person.
+
+## Handoff 3727 — 2027-01-01
+
+`in_4226`: lip at a corner of the sphinx's base. From reading `fitted.ts`: the front sheet and the flank sheets each round where their own
+reading turns, and the flank cut is lifted where the front owns the ground, so they need not meet. Proposed: one corner for each height from the
+two outlines, each picture's sheet easing into it near its edges; to be tried offline first. Asked the human.
+
+## Handoff 3728 — 2027-01-01
+
+`in_4227`: Cross Impression has Front and Side, then the line "Optional images (extra detail)", then Back, Other side, Top, Bottom. Fine detail begins at 20 % in both tools (a scan opened again keeps its own). typecheck, check_docs, check_i18n, check_words; not seen in a page.
+
+## Handoff 3729 — 2027-01-01
+
+**Lens tolerance, first step (`in_4228`, `in_4229`).** `fit/lens.py`, printed on every scan, off by default. Nothing run. Next: check it on rendered
+films of several lenses (needs the person's go-ahead) and on their scans, then switch it on; after that, strictness that follows the footage.
+
+## Handoff 3730 — 2027-01-01
+
+`in_4230`: the video scan's first page (wider Print button, Upload videos and Start scan one width, equal room round both, larger numbers, steps spaced). The tutorial's check moved to `app/src/ui/successflash.ts` and is shown when the sheet's film and the object's film are finished. typecheck, check_docs, check_i18n, check_words; not seen in a page.
+
+## Handoff 3731 — 2027-01-01
+
+`in_4231`: Make CAD's waits (measuring the mesh, reading the video) use the app's one wait sign (`ui/spinner.ts`), and the outcome is said on the message line instead of notes in the window. typecheck, check_docs, check_i18n, check_words; not seen in a page (`prototypes/mesh-cad/page-check.mjs` not run).
+The human's scanned mug (92 mm body, handle) gets no CAD shape, reproduced with the engine: the body is round within 0.07 to 0.54 mm and still is not read as turned, with the handle flattened too (loft only), cause not pinned. Asked, not built: revolve + swept handle + union + fillet; a stress test over real scans with caliper sizes.
+
+## Handoff 3732 — 2027-01-01
+
+`in_4232`: a Cross Impression was put in "Your scans" only by Done; by reading, no other fault. It is now put there once its model is made, and updated by Done (`scanviews/start.ts`). **Not reproduced**: if one added with Done is still missing, the cause is elsewhere. Sketch and Impression unchanged. typecheck, check_docs; not seen in a page.
+
+## Handoff 3733 — 2027-01-01
+
+**Lens check run (`in_4233`).** Measurement good from 700 px up, poor at 500; table in `prototypes/scan-fresh/fit/README.md`. Still off by
+default. Next: do models get better with it on long lenses (rendered, needs a go-ahead), and row 10 on the person's scan.
+
+## Handoff 3734 — 2027-01-01
+
+`in_4234`: Sketch, Impression and Cross Impression keep the scan in "Your scans" by themselves (`createScanKeeper`, `platform/scan-shelf.ts`): 1.5 s after a change, and on leaving, cancelling, another picture, or the page hidden. One entry for each picture. A Cross Impression kept with only one of front and side opens to be set up. Not covered: a video being filmed (still dropped if left), and a Full Model's cleanup settings. typecheck, check_docs, check_i18n; **not seen in a page, and the saving itself is not tried**.
+
+## Handoff 3735 — 2027-01-01
+
+**The lens was not the cause (`in_4235`).** Waiting on the two reference pictures and the lens lines of the logs from the person.
+
+## Handoff 3736 — 2027-01-01
+
+`in_4236`: the Catalogue is full screen with large unnamed tiles; the name shows on the picture's own view; Escape there goes back to the list. Small pictures re-exported at 560 (folder now 54 MB). typecheck and text checks; **not seen in a page**.
+
+## Handoff 3737 — 2027-01-01
+
+**Wrong sheet outline found and mended in the later page reading (`in_4237`).** Not run. Next: the person remakes rows 7 and 9.
+
+## Handoff 3738 — 2027-01-01
+
+`in_4238`: Make CAD is now "Mesh to CAD", under Sculpt in the Shape ring, with a bottom-bar button (`createMeshCadButton`) while a mesh it can read is selected and no tool, operation or window is open. typecheck, check_docs, check_i18n, check_words; not seen in a page (`page-check.mjs` not run). The human wants a generic tool, not mug recognition: proposed, not built: split the mesh into pieces, read each with any builder (a sweep builder is still missing), join and fillet, leftovers as skin.
+
+## Handoff 3739 — 2027-01-01
+
+`in_4239`: offline trial, nothing changed in the app. Blending a shared corner into the sheets made posts on the corners: dropped. The lip at the
+sphinx's base comes from the Rounding setting (its superellipse pulls the flanks in while the owned front face keeps full width); at Rounding 0
+it is gone. Not a safe default: 48 parts, two pictures, mean error 9.73 at the usual rounding and 9.79 at 0, median 6.90 and 8.02.
+
+## Handoff 3740 — 2027-01-01
+
+`in_4240`: the Catalogue's pictures are made square on export (cad-catalog `tools/square.py`: turn and gutter bend, by long ruled lines). 139 of 279 changed, looked at before and after; those with slanted lines meant as drawn are marked `no` in `sweep.tsv`. Pictures with no ruled lines are as scanned. No app code changed; not seen in a page.
+
+## Handoff 3741 — 2027-01-01
+
+**Later page reading near the good one again (`in_4241`).** Outline fix confirmed on the person's scan; its lens estimate removed. The main path is
+unchanged (Dec 30 page reading). Open: strictness that follows the footage, and lens tolerance on real lenses other than about 700.
+
+## Handoff 3742 — 2027-01-01
+
+`in_4242`: Mesh to CAD's piece-by-piece reader, first step (`compiler/pieces.ts`, `Recipe.revolve.sweeps`, sweep steps in `interaction/history.ts`). Run while building, on the human's mug scan only (not a testing session): revolve + sweep, mean 0.20 mm, p95 0.67 mm, one body in the real kernel, 0.3 % off the scan's volume; seen in renders, not in the app. Before this there was no plan but "Stays a mesh". Not run: the mesh-cad corpus or any check (the reader is asked for every mesh no turned or pulled plan explains, so it can add a plan to parts that had none). Next: fillets at the joins, pieces with one join, bodies that are not turned; a test set of varied scans.
+
+## Handoff 3743 — 2027-01-01
+
+`in_4243`–`in_4245`: Inspiration category (23 pictures, left out of All, no scan tools); zoom, pan and part selection on a picture's view
+(`app/src/catalog/ui/viewer.ts`); pictures ship at full scan size (68 MB); 19 that had been cut smaller than their scan were cut again;
+squaring runs a second pass; one photograph fronted by its four corners (`corners` in cad-catalog `tools/sweep.tsv`). Typecheck, docs, i18n
+and words pass; `check_layers` reports only `shared/memory.ts`. Not seen in a page: the viewer has never been tried.
+
+## Handoff 3744 — 2027-01-02
+
+`in_4243`: Mesh to CAD fillets the joins of swept pieces (`blendOf`, `withFillets`). Run while building on the human's mug scan only: radius 7.5 mm, 10 edges, one body, no errors; the built solid compared by renders with the scan. The window's preview and distances do not show the fillets. Not seen in the app; no checks run.
+
+## Handoff 3745 — 2027-01-01
+
+`in_4247`: built the automatic rounding (`fitted.ts` `flat`, `solid.ts`). Typecheck and file checks; the numbers and the sphinx picture are from
+the same code run offline, not from the app in a browser.
+
+## Handoff 3746 — 2027-01-01
+
+`in_4248`: pictures with a rectangular outline are made true rectangles (16, cad-catalog `square.boxed`); the St. Denis scroll ships mirrored as a
+repeat (`mirror` in `sweep.tsv`); picture addresses carry a hash of the file, as a browser showed a saved thumbnail. Typecheck and docs pass.
+Not seen in a page.
+
+## Handoff 3747 — 2027-01-01
+
+**Jar comparison (`in_4249`).** Agrees with the mug. Waiting on the jar's measured height and width and on compare.png.
+
+## Handoff 3748 — 2027-01-02
+
+`in_4250`: the St. Denis scroll's repeat was mirrored the wrong way (left to right); it is now half the frieze followed by that half turned top to
+bottom (cad-catalog `tools/glide.py`, `pilot/tile-acanthus-running-scroll/`). Asked and answered in chat, not decided: cutting parts out of whole
+compositions, and grouping by purpose with style as a filter. Not seen in a page.
+
+## Handoff 3749 — 2027-01-01
+
+`in_4251`: offline trials on the sphinx, nothing changed in the app. Carvings: barely in the depth reading itself (smoothing is not the cause);
+the "Carved lines" dial is the tool, untried on these pictures. Ridge: no picture looks at the back from above or behind, so the side outline is
+extruded between the two flank surfaces; the depth limits (`LEAST`, `RUNAWAY`) are not the cause. Drawing the sides in towards the side
+outline's top, behind the chest, removes it (the base's rear end gets arched too; not scored on the 50 parts; not built). Whether rounding
+should default to off: asked, not decided.
+
+## Handoff 3750 — 2027-01-01
+
+**A scorecard over all real scans (`in_4253`).** `fit/scorecard.py`, not run. Next: the person runs it with the label `now`; read the outline
+pictures for the jar's pits (glass) and mend what they show, judged by the scorecard against `now`.
+
+## Handoff 3751 — 2027-01-02
+
+`in_4254`: the Catalogue is grouped by purpose (10) and type, with style and repeats filters; all 279 pictures assigned (cad-catalog
+`tools/groups.py`); pictures added in a browser before are mapped to the new groups; 59 new strings in 22 languages. The new recipe is in
+`docs/catalog/recipe.md`. Next, if wanted: a pilot of cutting parts and making repeats. Typecheck, docs, i18n and words pass;
+`check_layers` reports only `shared/memory.ts`. Not seen in a page.
+
+## Handoff 3752 — 2027-01-02
+
+`dec_hollow_thin_parts_solid` (`in_4255`, `in_4256`) built: `bases` in `graph.ts`, `thinPartsSolid` in `interpreter.mjs`, the note in 21 languages. Replayed the owner's mug in node (a script, no tests, no page): 2, 3.3 and 5.5 mm now make 65336, 100968 and 157705 mm3, one body; 1 mm as before. **Slow:** the whole compile of that hollow is about 17 s in node (sweep 4 s, hollow 5 s, the inside twin of the handle rounding 4.5 s, the rounding 4 s). No test written; a hollow test that expects the wall to fail on a body with an added part may now be out of date. **Not seen in a page.**
+
+## Handoff 3753 — 2027-01-02
+
+`in_4257`: pilot run in cad-catalog (`tools/parts.py`, `tools/repeat.py`, `pilot/parts/`, `pilot/repeats/`): 26 parts from five compositions, seven
+repeating bands. Nothing added to the app; waiting on the owner's look. No app code changed.
+
+## Handoff 3754 — 2027-01-02
+
+`in_4255`: built `prototypes/stress/` and ran it once (108 shapes): 59 good, 22 rough, 2 wrong, 25 stay a mesh; table in its README, faults pinned in the roadmap. No app code changed. The human confirmed the mug conversion works in the app. Next (asked): fix the needle hole, then pieces joined at one end.
+
+## Handoff 3755 — 2027-01-02
+
+`in_4259`: the thin-part hollow made faster (see `dec_hollow_thin_parts_solid`). The owner's mug in node: 17 s to 10 s, volumes at 1, 2, 3.3 and 5.5 mm unchanged. What is left: the handle's sweep 3.6 s, the walls that fail on the whole body before the part is left solid 3.8 s, the handle's rounding 2.5 s. typecheck, check_docs; no test run, **not seen in a page**.
+
+## Handoff 3756 — 2027-01-02
+
+`in_4260`: the owner likes the repeats; a part is kept only if it stands alone or goes into a good repeat (`docs/catalog/recipe.md`, step 1). Open:
+whether to add the pilot's repeats to the app, and whether to try rebuilding an incomplete rosette.
+
+## Handoff 3757 — 2027-01-02
+
+`in_4259`: Mesh to CAD: the needle hole closed; straight pieces joined at one end read (`endOf`, `Recipe.revolve.turns`). Stress test rerun: 78 good, 13 rough, 1 wrong, 16 stay a mesh (was 59/22/2/25). The human's mug scan gives the same result as before (built in the kernel, not seen in the app). typecheck and check_docs only; no other checks run.

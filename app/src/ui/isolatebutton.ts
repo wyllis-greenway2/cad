@@ -48,6 +48,14 @@ export const createBackTo3dButton = (host: HTMLElement, press: () => void) => le
 /** The same way out of the Split and key part screen (`dec_split_screen`). */
 export const createBackToModelingButton = (host: HTMLElement, press: () => void) => leaveButton(host, "Back to modeling", "Leave the splitter for the 3D model", "backModeling", press);
 
+/** Mesh to CAD in the bar (`dec_mesh_to_cad`): while a mesh it can read is selected and nothing else is going on. */
+export function createMeshCadButton(host: HTMLElement, press: () => void) {
+  const b = wordButton("Mesh to CAD", "Build this mesh again as CAD", press, IN_BAR);
+  b.dataset.meshCad = "1";
+  host.appendChild(b);
+  return { els: [b], update(on: boolean): void { b.style.display = on ? "inline-flex" : "none"; } };
+}
+
 /** The one at the bottom of the page, in the bar, under everything else there: Isolate while whole bodies are selected (`in_3095`), Exit Isolation all the while they are isolated. */
 export function createIsolateButtons(host: HTMLElement, press: () => void) {
   const exit = exitIsolationButton(press, "bar");

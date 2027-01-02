@@ -349,8 +349,74 @@ function sharpen(loop, grad, w, h) {
   return p.map(([x, y], i) => [x + normal[i][0] * out[i], y + normal[i][1] * out[i]]);
 }
 
+/**
+ * How far each point of each loop may be from the true edge, pixels (`dec_scan_cleanup_trust`): a crisp edge on its own is where it
+ * was found; a soft one, one with another edge beside it (a shadow, a bevel) and a faint one are in doubt.
+ */
+function doubts(loops, grad, w, h) {
+  const read = (x, y) => Math.sqrt(grad[Math.max(0, Math.min(h - 1, Math.round(y))) * w + Math.max(0, Math.min(w - 1, Math.round(x)))]);
+  const REACH = 6, STEP = 0.5, mid = REACH / STEP;
+  const strengths = loops.flatMap((p) => p.map(([x, y]) => read(x, y))).sort((a, b) => a - b), usual = strengths[strengths.length >> 1] || 1;
+  return loops.map((p) => {
+    const n = p.length, raw = p.map(([x, y], i) => {
+      const a = p[(i - 4 + n) % n], b = p[(i + 4) % n], len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (b[1] - a[1]) / len, ny = -(b[0] - a[0]) / len;
+      const v = [];
+      for (let k = -mid; k <= mid; k++) v.push(read(x + nx * k * STEP, y + ny * k * STEP));
+      const peak = Math.max(v[mid - 1], v[mid], v[mid + 1]) || 1e-9;
+      let lo = mid, hi = mid, other = 0;
+      while (lo > 0 && v[lo - 1] > 0.5 * peak) lo--;
+      while (hi < v.length - 1 && v[hi + 1] > 0.5 * peak) hi++;
+      // another edge beyond a dip: how near as strong it is
+      for (const [from, way] of [[lo, -1], [hi, 1]]) for (let k = from + way; k > 0 && k < v.length - 1; k += way) if (v[k] >= v[k - 1] && v[k] >= v[k + 1] && v[k] > 0.6 * peak) other = Math.max(other, Math.min(1, v[k] / peak));
+      const soft = Math.max(0, (hi - lo) * STEP - 3), faint = Math.max(0, 1 - peak / (0.5 * usual));
+      return Math.min(4, soft / 2 + 1.5 * Math.max(0, other - 0.6) / 0.4 * 0.5 + 2 * faint);
+    });
+    return raw.map((_, i) => median([-3, -2, -1, 0, 1, 2, 3].map((d) => raw[(i + d + n) % n])));
+  });
+}
+
+/** Which pixels a depth reading says stand up from what the part lies on: nearer than the plane through the picture's rim. */
+function standing(depth, w, h) {
+  const band = Math.round(0.06 * Math.min(w, h)), at = [];
+  for (let y = 0; y < h; y += 4) for (let x = 0; x < w; x += 4) if (x < band || y < band || x >= w - band || y >= h - band) at.push([x / w, y / h, depth[y * w + x]]);
+  let c = [0, 0, 0], use = at;
+  for (let it = 0; it < 4; it++) {
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], g = [0, 0, 0];
+    for (const [x, y, z] of use) { const v = [1, x, y]; for (let i = 0; i < 3; i++) { g[i] += v[i] * z; for (let j = 0; j < 3; j++) A[i][j] += v[i] * v[j]; } }
+    c = solve(A, g) ?? c;
+    const off = at.map(([x, y, z]) => Math.abs(z - c[0] - c[1] * x - c[2] * y)), lim = 2 * [...off].sort((a, b) => a - b)[off.length >> 1] + 1e-6;
+    use = at.filter((_, i) => off[i] <= lim);
+  }
+  const e = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) e[y * w + x] = Math.max(0, depth[y * w + x] - c[0] - c[1] * x / w - c[2] * y / h);
+  // (half of nearly the highest: a few stray high points do not set the level)
+  const high = Float32Array.from(e).sort()[Math.floor(0.97 * e.length)];
+  return Uint8Array.from(e, (v) => (v > 0.5 * high ? 1 : 0));
+}
+
+/** A mask grown by `by` pixels. */
+function grown(mask, w, h, by) {
+  let out = mask;
+  for (let n = 0; n < by; n++) { const a = out; out = a.slice(); for (let i = w; i < w * h - w; i++) if (!a[i] && (a[i - 1] || a[i + 1] || a[i - w] || a[i + w])) out[i] = 1; }
+  return out;
+}
+
+/** How much two readings of which pixels are the part have in common, of all either has. */
+function shared(loops, up, w, h) {
+  const inside = new Uint8Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const cuts = [];
+    for (const loop of loops) for (let i = 0; i < loop.length; i++) { const a = loop[i], b = loop[(i + 1) % loop.length]; if ((a[1] > y) !== (b[1] > y)) cuts.push(a[0] + (y - a[1]) * (b[0] - a[0]) / (b[1] - a[1])); }
+    cuts.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < cuts.length; k += 2) for (let x = Math.max(0, Math.ceil(cuts[k])); x <= Math.min(w - 1, cuts[k + 1]); x++) inside[y * w + x] = 1;
+  }
+  let both = 0, either = 0;
+  for (let i = 0; i < w * h; i++) { if (inside[i] && up[i]) both++; if (inside[i] || up[i]) either++; }
+  return both / (either || 1);
+}
+
 /** The loops of the part in a photo (outline first), photo pixels; null when nothing stands out from the background. */
-export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
+export function findLoops(data, w, h, { click = null, factor = 1, depth = null } = {}) {
   const fine = planesOf(data, w, h, 1), soft = planesOf(data, w, h, 2);
   const model = background(soft, w, h);
   const back = surface(soft, w, h, model);
@@ -396,6 +462,19 @@ export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
     if (best && plain && loops !== plain && (size(loops) < 0.7 * size(plain) || size(loops) > 3 * size(plain))) continue;
     if (s > score * need) { best = loops; score = s; worst = ragged; }
   }
+  // A depth reading knows a shadow from the thing that casts it (`dec_scan_depth_shadow`). Where it and the colours disagree, the colours
+  // are read again without what it says lies flat. It only says which side is part: the edge is still found in the picture itself, and the
+  // second reading is taken only if the two then agree well (a part the model cannot see changes nothing).
+  let deeper = false;
+  if (depth && best) {
+    const up = standing(depth, w, h), had = shared(best, up, w, h);
+    if (had < 0.95) {
+      const near = grown(up, w, h, 2);
+      const again = outline(settle(Uint8Array.from(lit ?? first, (v, i) => (v && near[i] ? 1 : 0)), d, thr, grad, w, h, reach));
+      const now = again ? shared(again, up, w, h) : 0;
+      if (now > 0.945 && now > had + 0.01) { best = again; worst = onEdge(again, grad, w, h).ragged; deeper = true; }
+    }
+  }
   // A darker patch of the part's own surface can pass for a hole. A real hole shows the background through it, or its rim is as sharp
   // as the part's own outline (or nearly, and runs clean). A patch of surface has none of these.
   if (best) {
@@ -408,7 +487,7 @@ export function findLoops(data, w, h, { click = null, factor = 1 } = {}) {
     best = best.filter((loop, i) => !i || real(loop));
   }
   // an edge that wanders is one the picture hardly shows: the part is nearly the colour of what it lies on
-  return best && Object.assign(best, { ragged: worst });
+  return best && Object.assign(best, { ragged: worst, doubt: doubts(best, grad, w, h), deeper });
 }
 
 /** How well a set of loops lies on edges: the middle strength under them, less for a ragged run. */

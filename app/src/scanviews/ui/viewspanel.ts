@@ -3,14 +3,14 @@
 import { textButton, guardOpenClicks } from "../../ui/look.ts";
 import { createUploadBox } from "../../ui/uploadbox.ts";
 import { panelShell, panelTitle, panelRow, numberInput, noteBox, setNote, panelButtons } from "../../ui/panelkit.ts";
-import { C, RADIUS, SPACE, lineOf } from "../../shared/style.ts";
-import { t } from "../../shared/i18n.ts";
+import { C, RADIUS, SPACE, lineOf, V } from "../../shared/style.ts";
+import { t, inContext } from "../../shared/i18n.ts";
 import { unitName } from "../../shared/units.ts";
 import { createBrushRows, type BrushSays, type BrushState } from "./brushrows.ts";
 
 export type Which = "front" | "side" | "back" | "other" | "top" | "bottom";
 export const WHICH: readonly Which[] = ["front", "side", "back", "other", "top", "bottom"];
-const NAMES: Record<Which, string> = { front: "Front", side: "Side", back: "Back (optional)", other: "Other side (optional)", top: "Top (optional)", bottom: "Bottom (optional)" };
+const NAMES: Record<Which, string> = { front: "Front", side: "Side", back: "Back", other: "Other side", top: "Top", bottom: "Bottom" };
 /** A place's picture: the whole of it, the object's box in it and the mask of the box; null box: nothing was told apart. */
 export interface Slot { picture: HTMLCanvasElement; box: [number, number, number, number] | null; mask: Uint8Array | null; tolerance: number }
 export interface ViewsSays extends BrushSays {
@@ -42,7 +42,7 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
     const el = document.createElement("div");
     el.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.tight};min-width:0`;
     const name = document.createElement("div");
-    name.textContent = t(NAMES[which]);
+    name.textContent = which === "back" ? inContext(NAMES.back, "Back view", t) : t(NAMES[which]); // ("Back" alone is also "go back")
     const canvas = document.createElement("canvas");
     canvas.width = W * 2; canvas.height = H * 2;
     canvas.style.cssText = `width:100%;border:${lineOf(C.teal, "heavy", "dashed")};border-radius:${RADIUS.card};cursor:pointer`;
@@ -55,6 +55,12 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
     cut.addEventListener("pointerdown", () => say.pick(which));
     const gone = textButton("Remove", { click: () => say.remove(which) });
     el.append(name, canvas, cut, gone);
+    if (which === "back") { // (front and side are needed; the rest sharpen the shape)
+      const more = document.createElement("div");
+      more.textContent = t("Optional images (extra detail)");
+      more.style.cssText = `grid-column:1/-1;border-top:${lineOf(C.line)};padding-top:${SPACE.close};color:${C.faded}`;
+      grid.append(more);
+    }
     grid.append(el);
     return { which, canvas, cut, gone };
   });
@@ -64,7 +70,7 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
     g.setTransform(2, 0, 0, 2, 0, 0);
     g.clearRect(0, 0, W, H);
     if (!slot) {
-      g.strokeStyle = C.faded; g.lineWidth = 2; g.beginPath();
+      g.strokeStyle = V.faded; g.lineWidth = 2; g.beginPath();
       g.moveTo(W / 2 - 10, H / 2); g.lineTo(W / 2 + 10, H / 2); g.moveTo(W / 2, H / 2 - 10); g.lineTo(W / 2, H / 2 + 10); g.stroke();
       return;
     }
@@ -86,7 +92,7 @@ export function createViewsPanel(host: HTMLElement, say: ViewsSays) {
     const top = tall === null ? (H - bh * k) / 2 : FOOT - tall;
     g.drawImage(own, (W - bw * k) / 2, top, bw * k, bh * k);
     if (tall === null) return;
-    g.strokeStyle = C.teal; g.lineWidth = 1; g.beginPath();
+    g.strokeStyle = V.teal; g.lineWidth = 1; g.beginPath();
     for (const y of [top, FOOT]) { g.moveTo(0, y); g.lineTo(W, y); }
     g.stroke();
   }

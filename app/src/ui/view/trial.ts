@@ -5,7 +5,7 @@ import { bodyMaterial, worn } from "./content.ts";
 import { creased } from "./crease.ts";
 import { UNIT } from "../../shared/style.ts";
 
-export interface TrialPart { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array; /** worn on the surface in place of the body's colour */ picture: HTMLCanvasElement | null; /** its corners are to be moved (`move`): lit smoothly. Else sharp edges are kept sharp */ moves?: boolean; /** 1 for each corner shown in the selection's colour */ marked?: Uint8Array; /** stands with the model, which stays in sight */ beside?: boolean }
+export interface TrialPart { positions: Float32Array; uvs: Float32Array; triangles: Uint32Array; /** worn on the surface in place of the body's colour */ picture: HTMLCanvasElement | null; /** its corners are to be moved (`move`): lit smoothly. Else sharp edges are kept sharp */ moves?: boolean; /** 1 for each corner shown in the selection's colour */ marked?: Uint8Array; /** stands with the model, which stays in sight */ beside?: boolean; /** how much of it hides what is behind, 0 to 1 (a scanned picture under its sketch); all of it if not said */ opacity?: number; /** drawn over everything */ front?: boolean }
 
 export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: () => THREE.Object3D[]) {
   const group = new THREE.Group();
@@ -14,6 +14,16 @@ export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: 
   const putAway: THREE.Object3D[] = [];
   /** how much of the picture is seen, the grey it fades into, and the finish */
   const own = { photo: { value: 1 }, plain: { value: new THREE.Color() }, finish: { value: 0 } };
+  /** As much seen through, and as far to the front, as asked. */
+  const through = (part: TrialPart): void => {
+    if (!mesh) return;
+    const m = mesh.material as THREE.Material, opacity = part.opacity ?? 1, front = !!part.front, thin = opacity < 1 || front;
+    if (m.transparent !== thin) m.needsUpdate = true;
+    m.transparent = thin; m.opacity = opacity;
+    m.depthWrite = !thin; m.depthTest = !front;
+    mesh.renderOrder = front ? 10 : thin ? -1 : 0; // (behind the other see-through things, unless over them all)
+    mesh.visible = opacity > 0;
+  };
   const drop = (): void => { if (!mesh) return; group.remove(mesh); mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); mesh = null; };
   return {
     set(part: TrialPart | null): void {
@@ -25,7 +35,7 @@ export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: 
       }
       if (part.beside) { for (const o of putAway) o.visible = true; putAway.length = 0; }
       else if (!putAway.length) for (const o of others()) if (o.visible) { o.visible = false; putAway.push(o); }
-      if (shown?.positions === part.positions && shown.picture === part.picture && shown.marked === part.marked) return;
+      if (shown?.positions === part.positions && shown.picture === part.picture && shown.marked === part.marked) return through(part);
       shown = part;
       drop();
       const g = new THREE.BufferGeometry();
@@ -68,6 +78,7 @@ export function createTrial(scene3: THREE.Scene, envMap: THREE.Texture, others: 
       else material.color.set(settings.theme.bodyColor);
       mesh = new THREE.Mesh(g, material);
       group.add(mesh);
+      through(part);
     },
     /** Before each frame: what the app has shown again meanwhile is put out of sight again. */
     hold(): void {

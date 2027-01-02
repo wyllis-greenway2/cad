@@ -66,6 +66,9 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
     },
     kind: () => (MediaRecorder.isTypeSupported("video/webm") ? "webm" : "mp4"),
     async record(piece) {
+      // (the picture keeps one shape for the whole film: the screen is held as it is, where the browser allows that)
+      const held = window.screen.orientation as (ScreenOrientation & { lock?: (type: string) => Promise<void> }) | undefined;
+      void held?.lock?.(held.type)?.catch(() => {});
       const type = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((x) => MediaRecorder.isTypeSupported(x));
       const film = stream.getVideoTracks()[0]!.clone();
       await film.applyConstraints({ frameRate: { max: FILM_FPS } }).catch(() => {});
@@ -82,12 +85,14 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
       });
     },
     picture() {
-      const c = document.createElement("canvas"), k = 240 / Math.max(1, video.videoWidth, video.videoHeight);
-      c.width = Math.round(video.videoWidth * k); c.height = Math.round(video.videoHeight * k);
-      c.getContext("2d")!.drawImage(video, 0, 0, c.width, c.height);
+      // (the middle of the picture, where the object is)
+      const c = document.createElement("canvas"), part = 0.6, k = 240 / Math.max(1, part * video.videoWidth, part * video.videoHeight);
+      c.width = Math.round(part * video.videoWidth * k); c.height = Math.round(part * video.videoHeight * k);
+      c.getContext("2d")!.drawImage(video, (1 - part) / 2 * video.videoWidth, (1 - part) / 2 * video.videoHeight, part * video.videoWidth, part * video.videoHeight, 0, 0, c.width, c.height);
       return new Promise((done) => c.toBlob(done, "image/jpeg", 0.7));
     },
     off() {
+      try { window.screen.orientation?.unlock(); } catch { /* it was not held */ }
       removeEventListener("deviceorientation", turned);
       if (recorder && recorder.state !== "inactive") { recorder.onstop = null; recorder.stream.getTracks().forEach((x) => x.stop()); recorder.stop(); }
       stream.getTracks().forEach((x) => x.stop());
@@ -96,6 +101,14 @@ export async function openCamera(video: HTMLVideoElement): Promise<{ camera: Cam
     },
   };
   return { camera };
+}
+
+/** Pixels (red, green, blue, strength) as a picture an `img` can show. */
+export function pictureOf(pixels: Uint8ClampedArray<ArrayBuffer>, w: number, h: number): string {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  c.getContext("2d")!.putImageData(new ImageData(pixels, w, h), 0, 0);
+  return c.toDataURL();
 }
 
 /** A small picture from a video file, for the list of scans; null: the browser cannot read it. */
@@ -116,7 +129,7 @@ export function firstPicture(file: Blob): Promise<Blob | null> {
   });
 }
 
-export interface ScanRecord { id: string; state: "waiting" | "working" | "done" | "failed" | "stopped" | "unknown"; step: number; steps: number; why: string; scale: number; picture: boolean; /** a rough model is there to be looked at */ preview: boolean }
+export interface ScanRecord { id: string; state: "waiting" | "working" | "done" | "failed" | "stopped" | "unknown"; step: number; steps: number; why: string; scale: number; picture: boolean; /** a rough model is there to be looked at */ preview: boolean; /** codes of what would make a better model */ notes?: string[]; /** the name the person gave it; none: it is called by when it was filmed */ name?: string }
 
 export const newScanId = (): string => new Date().toISOString().slice(0, 19).replace(/\D/g, "-");
 
@@ -151,7 +164,12 @@ export async function sendPiece(id: string, n: number, part: Blob): Promise<{ mi
   if (!r.ok) throw new Error(await r.text());
   return (await r.json()) as { missed: number };
 }
+/** What the server saw in the empty page's video that could be better, as codes; none when it cannot say. Takes some seconds. */
+export async function bareNotes(id: string): Promise<string[]> {
+  try { return ((await (await fetch(`/__scan/bare?session=${id}`)).json()) as { notes?: string[] }).notes ?? []; } catch { return []; }
+}
 /** A scan dropped before it was finished: the server forgets it. */
+export function renameScan(id: string, name: string): void { void fetch(`/__scan/name?session=${id}&label=${encodeURIComponent(name)}`, { method: "POST" }).catch(() => {}); }
 export function cancelScan(id: string): void { void fetch(`/__scan/cancel?session=${id}`, { method: "POST" }).catch(() => {}); }
 /** The scans the server keeps, newest first, whichever device filmed them; null: the server did not answer. */
 export async function listScans(): Promise<ScanRecord[] | null> {
@@ -162,4 +180,16 @@ export async function scanModel(id: string, rough = false): Promise<Uint8Array> 
   const r = await fetch(`/__scan/model?session=${id}${rough ? "&rough=1" : ""}`);
   if (!r.ok) throw new Error(await r.text());
   return new Uint8Array(await r.arrayBuffer());
+}
+/** The CAD recipes the server read from a scan's video (`dec_video_to_cad`, `app/scancad/README.md`), as its `/cad` answers them; `sheet`: what the model was multiplied by. */
+export interface CadFile { sheet: number; plans: { recipe: unknown; misfit: { model_to_seen: number; seen_to_model: number }; fits: boolean; notes: string[] }[] }
+/** "working": it is being read; null: there is none (an old server, a scan it no longer has, a failure). */
+export async function scanCad(id: string): Promise<CadFile | "working" | null> {
+  try {
+    const r = await fetch(`/__scan/cad?session=${id}`);
+    if (r.status === 202) return "working";
+    if (!r.ok) return null;
+    const file = (await r.json()) as CadFile;
+    return Array.isArray(file.plans) ? file : null;
+  } catch { return null; }
 }

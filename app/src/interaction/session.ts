@@ -70,6 +70,8 @@ export interface Session {
   /** the same for the radius of a round wall pulled (`wallPullTold`) */
   readonly checkPull?: { before: Scene; body: string | undefined; part: boolean };
   readonly checkSteps?: string[];
+  /** the steps that were in error before the change whose answer is awaited: one newly in error is said when the answer comes (`refresh`, `in_4151`) */
+  readonly checkErrors?: string[];
   /** a sketch put on a face picked anew while the answer was awaited: taken back if the answer says the face did not take it (`interaction/repick.ts`) */
   readonly checkPlace?: { sketch: string; made: Command };
   /** extrusions made while the kernel's answer was still to come: whether they add a piece, join or cut is decided when it comes, from the volume and the number of bodies before (`in_412`: decided from the older answer they all read as joined, and a hole was kept as an addition) */
@@ -480,7 +482,7 @@ const matesOffSaid = (off: ReturnType<typeof mateStatus>): string => {
 /** What is said of the steps made before that a change leaves unable to be made (`in_1365`). */
 const cannotBeMadeSaid = (scene: Scene, broke: readonly string[], outcome: Session["outcome"]): string => broke.length && broke.every((id) => outcome.passed?.includes(id)) ? skippedNamed(scene, broke, outcome.errors[broke[0]!]!, true) : lostALine(scene, broke) ? `${stepRowName(scene, broke[0]!)} has lost a line of its sketch: open the sketch and draw it again there, Unlink the body, or undo` : `${broke.map((id) => stepRowName(scene, id)).join(", ")} cannot be made any more: ${plainError(outcome.errors[broke[0]!], scene)}; undo takes the change back`;
 /** Whether the first of these is a linked extrusion with a line of its sketch gone (`relinkline.ts`). */
-const lostALine = (scene: Scene, broke: readonly string[]): boolean => { const st = scene.steps.find((x) => x.id === broke[0]); if (st?.type !== "extrude" || !isLinked(st)) return false; const lost = lostRefs(scene); return figureRefs(st).some((r) => lost.has(r)); };
+const lostALine = (scene: Scene, broke: readonly string[]): boolean => { const st = scene.steps.find((x) => x.id === broke[0]); if (st?.type !== "extrude" || !isLinked(st)) return false; const lost = lostRefs(scene), refs = figureRefs(st); return refs.some((r) => lost.has(r)) && !refs.every((r) => lost.has(r)); }; // (all of its figure gone: there may be no sketch left to draw in, so the plain sentence with undo is said, `in_4151`)
 /** A step that was there before the command and is now only left out, the rest built (`dec_skip_broken_step`): such a change is not refused or taken back, it is made and the step is said. A step the command makes (`own`) is not: it is refused as any that cannot be made. */
 const onlySkipped = (o: Session["outcome"], id: string, own: readonly string[]): boolean => !!o.passed?.includes(id) && !own.includes(id);
 
@@ -629,7 +631,7 @@ function runOnce(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: 
   c = freezeNew(s.history.scene, c); // (a new extrusion starts unlinked: the figures it is made of are kept in the same step of the history, `dec_sketch_body_link`)
   if (!opts.tool) c = relinkRedrawn(s, c).command; // (a lost line of a linked step drawn again is that line, `relinkline.ts`)
   // `watchAll`: the command changes a step already in the history, so any step after it may stop working: those that worked before are watched too
-  let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id]) : [...stepsOf(c), ...resized(s, c)];
+  let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id] && !s.outcome.skipped?.[id]) : [...stepsOf(c), ...resized(s, c)]; // (a round that was already left out did not work before: it does not stop the change, `in_4151`)
   // a command that is only a refusal (an action that could not make its command): said, shown, and never kept as a step (`in_1109`)
   const refuse = (function find(x: Command): Extract<Command, { type: "refuse" }> | null { return x.type === "refuse" ? x : x.type === "batch" ? x.commands.map(find).find((y) => !!y) ?? null : null; })(c);
   if (refuse) return { ...s, message: refuse.why, already: undefined, conflict: refuse.soften?.length ? { culprits: [], victims: [], soften: refuse.soften, parts: refuse.into ?? [], ...(refuse.retry ? { retry: refuse.retry } : {}) } : refuse.victims?.length ? { culprits: [], victims: refuse.victims, ...(refuse.retry ? { retry: refuse.retry } : {}) } : null };
@@ -699,8 +701,9 @@ function runOnce(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: 
   const fresh = after.planes.filter((p) => !before.planes.includes(p));
   if (fresh.length) {
     const culprits = relationsOf(c);
-    const fresher = after.ids.filter((id) => !culprits.includes(id) && !before.ids.includes(id));
-    const all = fresher.length ? fresher : after.ids.filter((id) => !culprits.includes(id)); // (a sketch that was already in conflict moves to a new plane with the body: its conflicting constraints are named all the same, `in_1045`)
+    const ends = new Set(s.history.scene.relations.filter((r) => r.kind === "arcEnds").map((r) => r.id)); // (an arc's own tie to its ends is not the person's to delete or to read of, `in_4151`)
+    const fresher = after.ids.filter((id) => !culprits.includes(id) && !before.ids.includes(id) && !ends.has(id));
+    const all = fresher.length ? fresher : after.ids.filter((id) => !culprits.includes(id) && !ends.has(id)); // (a sketch that was already in conflict moves to a new plane with the body: its conflicting constraints are named all the same, `in_1045`)
     const victims = opts.trial ? all : fewest(s, c, all, opts); // (only what must go to make it, not all that are in the conflict, `constraints-02`, `in_2590`)
     return { ...s, message: !victims.length ? "that cannot be done without breaking other constraints" : victims.length === 1 ? `that cannot be done without breaking other constraints: ${wordsOf(s.history.scene, victims)} holds what it would move` : `that cannot be done without breaking other constraints: ${wordsOf(s.history.scene, victims)} hold what it would move`, conflict: { culprits, victims, ...(victims.length ? { retry: c } : {}), ...(readOnly ? { readOnly } : {}) } };
   }
@@ -762,7 +765,7 @@ function runOnce(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: 
   if (said && !late) return { ...next, conflict: null, checkSeats: undefined, message: said };
   // (a second change made while the first is still awaited: the part answer already knows what the first left out, so what the whole answer is compared with stays as it was before both, and it is still said)
   const awaited = late && s.checkSteps ? { outcome: { ...next.outcome, passed: s.outcome.passed, skipped: s.outcome.skipped, notes: s.outcome.notes, doubts: s.outcome.doubts, marks: s.outcome.marks } } : {};
-  return { ...next, ...awaited, conflict: null, checkSteps: late ? steps : undefined, fallback: late ? opts.fallback : undefined, checkSeats: next.outcome.kernel?.stale && seats.length ? seats : undefined, checkFaces: next.outcome.kernel?.stale && overBefore.length ? overBefore : undefined };
+  return { ...next, ...awaited, conflict: null, checkSteps: late ? steps : undefined, checkErrors: late ? (s.checkSteps && s.checkErrors ? s.checkErrors : Object.keys(s.outcome.errors)) : undefined, fallback: late ? opts.fallback : undefined, checkSeats: next.outcome.kernel?.stale && seats.length ? seats : undefined, checkFaces: next.outcome.kernel?.stale && overBefore.length ? overBefore : undefined };
 }
 /**
  * A step's numbers with what it came to (a cut, a piece joined on, a piece of its own). An extrusion that has just been found to be a cut asks whether it comes out of the far side of what it cuts
@@ -874,9 +877,12 @@ function refreshed(s: Session): Session {
   // (a step the change newly left out, seen only now that the answer is here)
   const passedNow = !now.outcome.kernel?.stale && s.checkSteps ? (now.outcome.passed ?? []).filter((id) => !s.outcome.passed?.includes(id)) : [];
   const skippedNow = passedNow.length ? cannotBeMadeSaid(now.history.scene, passedNow, now.outcome) : null;
+  // (a step the change newly left unable to be made, known only now: said first, as when the answer is there at once; before, only a round left out after it was said, `in_4151`)
+  const brokeNow = !now.outcome.kernel?.stale && s.checkSteps && s.checkErrors ? Object.keys(now.outcome.errors).filter((id) => !s.checkErrors!.includes(id)) : [];
+  const brokeSaid = brokeNow.length ? cannotBeMadeSaid(now.history.scene, brokeNow, now.outcome) : null;
   const unseated = fresh && s.checkSeats ? unseatedSaid(s.checkSeats, now.history.scene) : null;
   const behind = fresh && s.checkFaces ? sketchesLeftBehind(s.checkFaces, now.history.scene) : [];
-  return { ...now, checkPlace: fresh ? undefined : s.checkPlace, message: unseated ?? (behind.length ? LEFT_BEHIND : null) ?? skippedNow ?? leftOut ?? noted ?? said, ...(behind.length ? { conflict: { culprits: [], victims: behind } } : {}), checkFaces: fresh ? undefined : s.checkFaces, checkSeats: fresh ? undefined : s.checkSeats, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
+  return { ...now, checkPlace: fresh ? undefined : s.checkPlace, message: unseated ?? (behind.length ? LEFT_BEHIND : null) ?? brokeSaid ?? skippedNow ?? leftOut ?? noted ?? said, ...(behind.length ? { conflict: { culprits: [], victims: behind } } : {}), checkFaces: fresh ? undefined : s.checkFaces, checkSeats: fresh ? undefined : s.checkSeats, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, checkErrors: now.outcome.kernel?.stale ? s.checkErrors : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
 }
 /** Ctrl+Z and Ctrl+Y (`in_2023`): at the end, the step is taken off the list and put back on it; `undoLast` and `redoLast` only move the cursor, for what looks at the model one step back. */
 // (with nothing to take back or put back the session is left as it is and that is said, `in_2689`, `print-redo-nothing-says-redid`, `change-undo-words-and-empty-undos`: the scene was derived again all the same, a new object, which the page took for a change and called "Undid: a change" / "Redid: a change")

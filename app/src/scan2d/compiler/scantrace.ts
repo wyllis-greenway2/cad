@@ -8,13 +8,13 @@ type V = [number, number];
 /** The width the trace is worked in; the sketch is scaled to the width typed. */
 const TRACE_MM = 100;
 
-export interface ScanResult { pieces: ScanPiece[]; /** each piece as points on the photo, to draw over it */ lines: V[][]; level: number; /** a slanted view was found and taken out */ tilted: boolean; /** the part is hardly told from what it lies on */ faint: boolean; /** the longest length in mm, measured against a sheet under the part; absent without one */ length?: number; /** that sheet's corners on the photo */ sheet?: V[]; /** a sheet was asked for and none was found */ noSheet?: boolean }
+export interface ScanResult { pieces: ScanPiece[]; /** each piece as points on the photo, to draw over it */ lines: V[][]; level: number; /** a slanted view was found and taken out */ tilted: boolean; /** the part is hardly told from what it lies on */ faint: boolean; /** the longest length in mm, measured against a sheet under the part; absent without one */ length?: number; /** a depth reading changed the outline (`dec_scan_depth_shadow`) */ deeper?: boolean; /** it was asked to, and changed nothing */ unchanged?: boolean; /** that sheet's corners on the photo */ sheet?: V[]; /** a sheet was asked for and none was found */ noSheet?: boolean }
 
 export type PartTrace = Traced & { /** laid flat by a sheet: its pixels to the millimetre, its corners on the photo, and a point of the drawing on the flat picture */ onSheet?: { scale: number; corners: V[]; inFlat(p: V): V } };
 
 /** With a `sheet` named, the photo is first laid flat by it (the camera's slant goes with that); "nosheet" when it is not in the picture. */
-export function tracePhoto(photo: { data: Uint8ClampedArray; w: number; h: number }, tilt = true, sheet: Sheet | null = null): PartTrace | "nosheet" | null {
-  if (!sheet) return T.run({ data: photo.data, w: photo.w, h: photo.h, widthMm: TRACE_MM, tilt });
+export function tracePhoto(photo: { data: Uint8ClampedArray; w: number; h: number; /** how near each pixel is, by the depth model; not used with a sheet */ depth?: Float32Array }, tilt = true, sheet: Sheet | null = null): PartTrace | "nosheet" | null {
+  if (!sheet) return T.run({ data: photo.data, w: photo.w, h: photo.h, widthMm: TRACE_MM, tilt, depth: photo.depth ?? null });
   const flat = flatten(photo, sheet);
   if (!flat) return "nosheet";
   const traced = T.run({ data: flat.data, w: flat.w, h: flat.h, widthMm: TRACE_MM, tilt: false });
@@ -44,7 +44,7 @@ export function cleanUp(traced: PartTrace, level: number): ScanResult {
   const ops = level ? T.snap(traced.shapes, traced.tol, { shape: reach, size: reach, position: reach }) : [];
   const pieces = T.build(traced.shapes, ops, traced.tol);
   const points = pieces.map((p) => T.sample(p));
-  const result: ScanResult = { pieces, lines: points.map((l) => l.map(traced.toPhoto)), level, tilted: traced.tilted, faint: traced.faint };
+  const result: ScanResult = { pieces, lines: points.map((l) => l.map(traced.toPhoto)), level, tilted: traced.tilted, faint: traced.faint, ...(traced.deeper ? { deeper: true } : {}) };
   if (traced.onSheet) {
     result.length = longest(points.flat().map(traced.onSheet.inFlat)) / traced.onSheet.scale;
     result.sheet = traced.onSheet.corners;

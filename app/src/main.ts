@@ -28,7 +28,7 @@ import { pressTravel } from "./interaction/holeone.ts";
 import type { Annotation } from "./interaction/annotations.ts";
 import { actAnnotations } from "./interaction/annotations.ts";
 import { iconKey } from "./ui/icons.ts";
-import { canExportFlat } from "./interaction/exportsketch.ts";
+import { sketchPieces } from "./interaction/exportsketch.ts";
 import { laserDialog, runLaser, findingsDialog, machineChoices, machineDialog, startValues, projectMachines, recordCommands, tableRows, rowFrom, tableDialog, layersDialog, layersCommand, whyNoLayers, marksSummary, laserFaults } from "./interaction/manufacture.ts";
 import { parseLibrary, libraryText, saveMachine, removeMachine, saveSettings, removeSettings } from "./interaction/library.ts";
 import { flatSnapshot } from "./interaction/partsnapshot.ts";
@@ -96,7 +96,7 @@ import { createTiming } from "./interaction/timing.ts";
 import { buildStats } from "./ui/view/content.ts";
 import type { AppState } from "./interaction/controller.ts";
 import { fillBooleanBoxes } from "./interaction/control/select.ts";
-import { pasteBodiesPlan, armTextTool, doApply, cutGone, doSketchEdit } from "./interaction/control/modal.ts";
+import { pasteBodiesPlan, ENTRY_REFUSED, armTextTool, doApply, cutGone, doSketchEdit } from "./interaction/control/modal.ts";
 import { frozenCopy, frozenRepeat, independentOfLast, whyNoIndependent } from "./interaction/frozencopy.ts";
 import { projector, position, basis, frame as frameCamera, standardView } from "./interaction/camera.ts";
 import { candidatesAt, visibleFrom } from "./interaction/picking.ts";
@@ -131,6 +131,7 @@ import { dot } from "./math/vec.ts";
 import { placeText, flatten } from "./interaction/engine.ts";
 import { createCutMark } from "./ui/cutmark.ts";
 import { createScan2d } from "./scan2d/start.ts";
+import { createCatalog } from "./catalog/start.ts";
 import { createScan3d } from "./scan3d/start.ts";
 import { createScanVideo } from "./scanvideo/start.ts";
 import { createScanViews } from "./scanviews/start.ts";
@@ -146,6 +147,9 @@ import { reliefOf as impressionRelief } from "./scan3d/compiler/relief.ts";
 import { NO_FILTERS } from "./scan3d/compiler/filters.ts";
 import { createDoctor } from "./doctor-page.ts";
 import { doctorData, REPAIR_ID, repairTarget } from "./interaction/doctormesh.ts";
+import { MESHCAD_ID, meshCadTarget } from "./interaction/meshcadtarget.ts";
+import { createMeshCad } from "./meshcad/start.ts";
+import { scanCad } from "./scanvideo/platform/capture.ts";
 import { deflateSync, inflateSync } from "fflate";
 import { setZip } from "./shared/zip.ts";
 import { registerOutcome, type CompileOutcome } from "./interaction/engine.ts";
@@ -178,7 +182,7 @@ import { convertNext, withBrep } from "./interaction/brepkeep.ts";
 import { boxesOf, savedBoxes, aroundBoxes, createReadGate, WHILE_READING, READ_SLICE_MS } from "./interaction/loading.ts";
 import { savedExplodes } from "./interaction/explode.ts";
 import type { ExplodeKept } from "./interaction/explode.ts";
-import { createBackTo3dButton, createExitExplodedButton, createReassembleButton, createGroupButtons, createIsolateButtons } from "./ui/isolatebutton.ts";
+import { createBackTo3dButton, createExitExplodedButton, createReassembleButton, createGroupButtons, createIsolateButtons, createMeshCadButton } from "./ui/isolatebutton.ts";
 import { INSERT_ID, ISOLATE_ID, EXPLODE_ID, REASSEMBLE_ID, EXPLODED_SAYS, isolatedNow } from "./interaction/control/assembly.ts";
 import { tickMotion, motionHolds } from "./interaction/motion.ts";
 import { solveContact } from "./interaction/contact.ts";
@@ -189,7 +193,7 @@ import { createWorldOrb } from "./ui/worldorb.ts";
 import { createHardMarks } from "./ui/hardmarks.ts";
 import { createPanel } from "./ui/panel.ts";
 import { movePlan, REORDER_WORDS } from "./interaction/reorder.ts";
-import { slot, rightSlot, SLOT } from "./ui/slot.ts";
+import { slot, rightSlot, narrowPage } from "./ui/slot.ts";
 import { createControls } from "./ui/controls.ts";
 import { createKeypad } from "./ui/keypad.ts";
 import { createGearBox } from "./ui/gearbox.ts";
@@ -228,7 +232,7 @@ import { createCutParts } from "./ui/cutparts.ts";
 import { createBubbles } from "./ui/bubbles.ts";
 import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
-import { stepLabel as stepLabelOf, stepsBehind, rowsBroken, rowsUnsure, bodiesOfStep } from "./interaction/panels.ts";
+import { stepLabel as stepLabelOf, stepsBehind, rowsBroken, rowsUnsure, bodiesOfStep, clipName } from "./interaction/panels.ts";
 import { BODY_SWATCH, C, CONTROL, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, hexOf, lineOf, showTable, SPACE } from "./shared/style.ts";
 import type { ColorName } from "./shared/style.ts";
 import { receiverLabel, screwFor, type FastenerSize, type ReceiverKind } from "./operation/fasteners.ts";
@@ -244,7 +248,11 @@ const host = document.getElementById("view")!;
 const statusEl = document.getElementById("status")!;
 const view = createView(host);
 const chipHandlers = {
-  entry: (field: number, text: string) => dispatch({ type: "entry", field, text }),
+  entry: (field: number, text: string): boolean => { // (false: the text was refused and nothing of it is kept, so the box goes back to what is: it showed 1e9 and applied 1, `view-10`, `in_4151`)
+    const was = state, same = (a: object, b: object, but: string): boolean => Object.keys(a).every((k) => k === but || (a as Record<string, unknown>)[k] === (b as Record<string, unknown>)[k]);
+    dispatch({ type: "entry", field, text });
+    return !(state.session.message === ENTRY_REFUSED && state.session !== was.session /* (a text that is not a number yet changes nothing and is not a refusal: after one refused key a lone minus was put back to the old number) */ && same(state, was, "session") && same(state.session, was.session, "message"));
+  },
   more: () => { if (state.panel !== "fits") dispatch({ type: "runAction", id: "fit:tool" }); }, // (a surface's clearance in its bubble: to the clearances, `dec_clearance_tool`)
   focus: (on: boolean) => dispatch({ type: "fieldFocus", on }),
   opLock: () => dispatch({ type: "runAction", id: "op:lock" }),
@@ -371,9 +379,13 @@ if (webStore.get(WHEEL_KEY) === "1") settings.input.wheelReversed = true;
 const LANG_KEY = "cad.language";
 if (isLanguage(webStore.get(LANG_KEY))) language.code = webStore.get(LANG_KEY) as typeof language.code;
 await loadLanguage(language.code).catch(() => {}); // (before anything is written on the page; not to be had: English)
+/** The page says which language it is in (`lang` of the document, as a browser and a screen reader name it): it said "en" whatever was chosen (`in_4151`). */
+const sayLanguage = (c: LanguageCode): void => { document.documentElement.lang = c === "zhtw" ? "zh-Hant" : c === "zh" ? "zh-Hans" : c === "pt" ? "pt-BR" : c; };
+sayLanguage(language.code);
 /** The language chosen: kept, its table fetched, the page put into it. */
 function chooseLanguage(code: LanguageCode): Promise<void> {
   language.code = code;
+  sayLanguage(code);
   webStore.set(LANG_KEY, code);
   refreshTranslation();
   const done = spinner.begin("Loading language", { delayMs: 300 });
@@ -610,7 +622,7 @@ const settingsPage = createSettings(document.body, () => ({ language: language.c
   dirty = true;
 }, () => COARSE && lastDevice !== "mouse"); // (a phone or tablet whose last pointer was a finger or pen hides the mouse and keyboard sections behind one control; a mouse or keyboard last keeps them, `in_2809` item 5)
 
-const fabricateList = () => fabricateRows({ laser: canExportFlat(state.session), laserLayers: !whyNoLayers(state.session), laserTable: parseLibrary(webStore.get("cad.library")).library.settings.length > 0 }, scene(state.session).clearance ?? 0);
+const fabricateList = () => fabricateRows({ ...((flat) => (flat.ok ? { laser: true } : { laser: false, laserWhy: flat.error }))(sketchPieces(scene(state.session), state.session.click.selection))/* (the dimmed row gives the drawing's own reason, not "draw something" when something is drawn, `in_4151`) */, laserLayers: !whyNoLayers(state.session), laserTable: parseLibrary(webStore.get("cad.library")).library.settings.length > 0 }, scene(state.session).clearance ?? 0);
 /** The whole screen for the app, or the browser's page again. The browser allows it only from a press or a key. */
 function toggleFullscreen(): void {
   if (!document.fullscreenEnabled) return say("This browser cannot show the app full screen");
@@ -629,13 +641,15 @@ function closeMenus(): void {
 /** A row of the ⋯ list chosen (and a key that is such a row's, `in_2705`). */
 function menuPick(id: string): void {
   // (Export, Settings, a project: a tool that covers the model is put down first; the rows that only open another list leave it)
-  if (inHand()?.covers && !["fullscreen", "import", "projects", "fabricate", "scan", "mouldings"].includes(id) && !putDown()) return;
+  if (inHand()?.covers && !["fullscreen", "import", "projects", "fabricate", "scan", "mouldings", "catalogue"].includes(id) && !putDown()) return;
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
   if (scanVideo.active && !["fullscreen", "settingspage", "settings", "scan", "scan:fresh"].includes(id)) scanVideo.close(); // (the same for the video scan)
+  if (meshCad.active && !["fullscreen", "settingspage", "settings"].includes(id)) meshCad.close(); // (and for Make CAD, `meshcad/`)
   if (scan2d.active && !["fullscreen", "settingspage", "settings", "scan", "scan:part"].includes(id)) scan2d.close();
   if (scan3d.active && !["fullscreen", "settingspage", "settings", "scan", "scan:three"].includes(id)) scan3d.close(); // (anything that would change or leave the model puts Scan 3 away first)
   if (scanViews.active && !["fullscreen", "settingspage", "settings", "scan", "scan:views"].includes(id)) scanViews.close();
+  if (catalogue.active && !["fullscreen", "settingspage", "settings"].includes(id)) catalogue.close();
   if (id === "fullscreen") { toggleFullscreen(); return; }
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
@@ -649,8 +663,9 @@ function menuPick(id: string): void {
   else if (id.startsWith("scanagain:")) { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { const scan = state.session.history.scene.steps.find((s) => s.id === id.slice(10))?.params.scan; void (typeof scan === "string" && scanMethod(scan) === "views" ? scanViews : scan3d).edit(id.slice(10)); } } // (the pencil of a scan's row in the History, `dec_scan_reopen`; the History stays under the scan's panel and is there again after it)
   else if (id === "scan:views") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanViews.open(); } } // (`dec_scan_views`)
   else if (id === "scan:fresh") { closeMenus(); if (state.exploded !== null) say(EXPLODED_SAYS); else { dispatch({ type: "escape" }); scanVideo.open(); } } // (`dec_scan_fresh_link`)
-  else if (id === "scan") { closeMenus(); scanStart.open(videoScan(), document.documentElement.style.colorScheme === "dark"); void listScans().then((scans) => scanStart.shelf(scans)); } // (the full screen of the scans, `dec_scan_menu`)
+  else if (id === "scan") { closeMenus(); scanStart.open(videoScan(), document.documentElement.style.colorScheme === "dark"); void listScans().then((scans) => scanStart.shelf(scans)); void scanVideo.shelf((scans) => scanStart.videos(scans)); } // (the full screen of the scans, `dec_scan_menu`)
   else if (id === "mouldings") { closeMenus(); showMouldings(false); } // (`dec_moulding_catalog`)
+  else if (id === "catalogue") { closeMenus(); catalogue.open(); } // (`dec_picture_catalogue`)
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
   else if (id === "browse") void importDialogFlow();
@@ -668,7 +683,11 @@ function menuPick(id: string): void {
   else dispatch({ type: "runAction", id });
 }
 const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runAction", id: `say:${why}` }), rowIcon, () => closeMenus());
-const scanStart = createScanStart(document.body, { pick: (id) => menuPick(id), again: (scan) => { if (state.exploded !== null) return say(EXPLODED_SAYS); scan2d.close(); scan3d.close(); scanViews.close(); dispatch({ type: "escape" }); void (scan.method === "sketch" ? scan2d : scan.method === "views" ? scanViews : scan3d).again(scan.scan); }, remove: (id) => void dropScan(id), blocked: (why) => dispatch({ type: "runAction", id: `say:${why}` }) });
+// The picture catalogue, all of it in `catalog/`
+const catalogue = createCatalog({
+  use: (file, what) => { menuPick(what === "sketch" ? "scan:part" : "scan:three"); const tool = what === "sketch" ? scan2d : scan3d; if (tool.active) tool.drop(file); },
+});
+const scanStart = createScanStart(document.body, { pick: (id) => menuPick(id), again: (scan) => { if (state.exploded !== null) return say(EXPLODED_SAYS); scan2d.close(); scan3d.close(); scanViews.close(); dispatch({ type: "escape" }); void (scan.method === "sketch" ? scan2d : scan.method === "views" ? scanViews : scan3d).again(scan.scan); }, video: (id) => { if (state.exploded !== null) return say(EXPLODED_SAYS); scan2d.close(); scan3d.close(); scanViews.close(); dispatch({ type: "escape" }); scanVideo.openKept(id); }, remove: (id) => void dropScan(id), blocked: (why) => dispatch({ type: "runAction", id: `say:${why}` }) });
 
 /** The ring's items as rows of the ⋯ list: each category's items under it, one group each. */
 
@@ -702,7 +721,14 @@ function ringPick(id: string): void {
     const q = repairTarget(scene(state.session), selection(state.session));
     closeMenus();
     if (!q.ok) return say(q.why);
-    dropInsert("another tool was opened"); void doctor.show(q.stepId); return;
+    dropInsert("another tool was opened"); meshCad.close(); void doctor.show(q.stepId); return;
+  }
+  if (id === MESHCAD_ID) { // (Shape, Make CAD: the mesh of the part selected built again as CAD, `dec_mesh_to_cad`)
+    if (state.exploded !== null) return say(EXPLODED_SAYS);
+    const q = meshCadTarget(scene(state.session), selection(state.session));
+    closeMenus();
+    if (!q.ok) return say(q.why);
+    dropInsert("another tool was opened"); doctor.close(); meshCad.open(q.stepId); return;
   }
   if (id === CARVE_ID) { if (state.exploded !== null) return say(EXPLODED_SAYS); dropInsert("another tool was opened"); closeMenus(); void carveFlow(); return; }
   if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
@@ -711,6 +737,7 @@ function ringPick(id: string): void {
   if (id === "repeat:path") { void pathRepeatFlow(); return; } // (`dec_path_repeat`)
   if (id === "tool:fasteners") { holesOpen(); return; } // (the tool is a panel and a preview in the model view, `dec_parts_tool`)
   if (id === INSERT_ID) { void importDialogFlow(undefined, "click"); return; } // (Move, Insert file: the import's own question, opened on "Where I click next", `dec_feature_assembly_aids`)
+  if (id === "view:light") { closeMenus(); lookMenu.toggle(); return; } // (the page's own window, as its key and the sun button open it: the ring's item did nothing, `view-14`, `in_4151`)
   dispatch({ type: "runAction", id });
 }
 /** The list under Scan Part as this build has it. */
@@ -1000,6 +1027,8 @@ const motionBar = createMotionBar(document.body, (i) => dispatch(i));
 const backButton = createBackTo3dButton(document.getElementById("bottombar")!, () => drawingLeave());
 const groupButtons = createGroupButtons(document.getElementById("bottombar")!, (id) => dispatch({ type: "runAction", id }));
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
+const meshCadButton = createMeshCadButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: MESHCAD_ID }));
+const viewsDepth = createDepthFrame(); // (Scan to Impression's depth model, lent to the other scans)
 // The 2D scan system, all of it in `scan2d/` (its README says how to take it out)
 const scan2d = createScan2d({
   session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
@@ -1033,6 +1062,11 @@ const scan2d = createScan2d({
     dirty = true;
   },
   inView: (el) => el instanceof HTMLCanvasElement && host.contains(el),
+  // (Scan to Impression's depth model, to tell a part from its shadow, `dec_scan_depth_shadow`)
+  depth: async (picture) => {
+    const read = await viewsDepth.read(inputOf(picture, [0, 0, picture.w, picture.h], 518));
+    return read && resized(read, picture.w, picture.h).data;
+  },
 });
 // The icon of a scan's part, selected or pointed at. It stays a while after the pointer leaves, or it could not be reached.
 const SCAN_ICON_STAYS = 2500;
@@ -1071,7 +1105,7 @@ const scan3d = createScan3d({
   lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(standardView(state.cam, "front"), at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
 });
 // Views to 3D model, straight-on pictures into a solid, all of it in `scanviews/` (`dec_scan_views`)
-const viewsDepth = createDepthFrame(); // (Scan to Impression's depth model, lent to it)
+
 const scanViews = createScanViews({
   session: () => state.session, made: (session) => { state = { ...state, session }; dirty = true; },
   show: (part) => { view.setTrial(part); if (part) view.trialLook(1, part.picture ? 0 : settings.view.allGloss ?? 0.5); dirty = true; }, // (a picture standing to be set up is matte, or the light washes it out)
@@ -1101,6 +1135,29 @@ const scanVideo = createScanVideo({
   show: (part) => { view.setTrial(part); dirty = true; },
   lookAt: (at, radius) => { state = { ...state, anim: { from: state.cam, to: frameCamera(state.cam, at, radius), t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
   say: (message) => say(message),
+  wholeScreen: () => { if (document.fullscreenEnabled && !document.fullscreenElement) toggleFullscreen(); },
+  windowed: () => { if (document.fullscreenElement) void document.exitFullscreen(); },
+  wait: (label) => spinner.begin(label, { delayMs: 0 }),
+  fault: (message) => { lastErrors.push(clean(message, 160)); if (lastErrors.length > 10) lastErrors.shift(); },
+});
+// Make CAD: a mesh built again as CAD, all of it in `meshcad/` (`dec_mesh_to_cad`)
+const meshCad = createMeshCad({
+  session: () => state.session,
+  show: (part) => { view.setTrial(part); dirty = true; },
+  tried: (command) => { // (run aside, for the edges the kernel makes: the fillets at a swept piece's joins need them)
+    const next = run(state.session, command);
+    return next.history.cursor === state.session.history.cursor || Object.keys(next.outcome.errors).length > Object.keys(state.session.outcome.errors).length ? null : scene(next);
+  },
+  run: (command) => { // (one command of the history; the import made exact faces changes a step that is there, as the file doctor's Apply does: a later step it would break refuses it)
+    const next = run(state.session, command, command.type === "setStepParams" ? { watchAll: true } : {});
+    const refused = next.history.cursor === state.session.history.cursor;
+    state = { ...state, session: next }; dirty = true;
+    return refused ? next.message ?? "" : null;
+  },
+  say: (message) => say(message),
+  redraw: () => { dirty = true; },
+  videoPlans: scanCad, // (`dec_video_to_cad`)
+  wait: (label) => spinner.begin(label, { delayMs: 0 }),
   fault: (message) => { lastErrors.push(clean(message, 160)); if (lastErrors.length > 10) lastErrors.shift(); },
 });
 const cutMark = createCutMark(document.body);
@@ -1134,10 +1191,13 @@ function ctrlLet(): void { if (ctrlTimer !== null) clearTimeout(ctrlTimer); ctrl
 window.addEventListener("keydown", (e) => { if (e.key !== "Control" && e.key !== "Meta") { if (ctrlTimer !== null) { clearTimeout(ctrlTimer); ctrlTimer = null; } return; } if (ctrlHeld || ctrlTimer !== null) return; ctrlTimer = setTimeout(() => { ctrlTimer = null; ctrlHeld = true; dirty = true; }, 350); }, true);
 window.addEventListener("keyup", (e) => { if (e.key === "Control" || e.key === "Meta") ctrlLet(); }, true);
 window.addEventListener("blur", ctrlLet);
-for (const el of [backButton, groupButtons, isolateButtons, lookCard, exitExploded, reassemble, selectBar].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
+for (const el of [backButton, groupButtons, isolateButtons, meshCadButton, lookCard, exitExploded, reassemble, selectBar].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
 toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.repick || state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
 const controls = createControls(document.body, {
-  menu: (x, y) => { if (rightSlot.closeTop()) return; dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
+  menu: (x, y) => { if (rightSlot.closeTop()) return;
+    // on a narrow page the History list is put away BEFORE the ⋯ list opens: closed after, its closing is an intent like any other, and shut the ⋯ list that had just opened (it flickered and the second press worked, `in_4220`)
+    if (narrowPage()) { if (dctx.open) { if (dctx.panel) { dctx.panel = false; drawingRender(); } } else { slot.closeAll(); if (state.panel) dispatch({ type: "panel", name: state.panel }); } }
+    dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
   look: (plane) => dispatch({ type: "look", plane, view: true }),
   step: (which) => stepHistory(which), // (Undo and Redo, either side of X Y Z, `in_2122`)
   key: (which) => dispatch({ type: "latch", key: which }), // (the phone's Shift key beside them, `in_2815`)
@@ -3662,12 +3722,13 @@ dropHint.style.cssText = `position:fixed;inset:10px;border:${lineOf(C.teal, "hea
 document.body.appendChild(dropHint);
 let dropTimer: ReturnType<typeof setTimeout> | undefined;
 const hideDrop = () => { dropHint.style.display = "none"; clearTimeout(dropTimer); };
-window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; dropHint.textContent = scan2d.active || scan3d.active || scanViews.active ? "Drag and drop a picture here" : "Drop the file here to import it"; dropHint.style.display = "flex"; clearTimeout(dropTimer); dropTimer = setTimeout(hideDrop, 400); } }); // (dragover repeats while the file is held; a pause of it means it left)
+window.addEventListener("dragover", (e) => { if (e.dataTransfer?.types.includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; dropHint.textContent = catalogue.active || scan2d.active || scan3d.active || scanViews.active ? "Drag and drop a picture here" : "Drop the file here to import it"; dropHint.style.display = "flex"; clearTimeout(dropTimer); dropTimer = setTimeout(hideDrop, 400); } }); // (dragover repeats while the file is held; a pause of it means it left)
 window.addEventListener("drop", (e) => {
   hideDrop();
   const files = Array.from(e.dataTransfer?.files ?? []);
   if (!files.length) return;
   e.preventDefault();
+  if (catalogue.active) return catalogue.drop(files[0]!);
   if (scan2d.active) return scan2d.drop(files[0]!);
   if (scan3d.active) return scan3d.drop(files[0]!);
   if (scanViews.active) return scanViews.drop(files[0]!);
@@ -3686,7 +3747,7 @@ async function projectsList(mode: "open" | "delete" = "open") {
   const projectLine = (m: (typeof list)[number], when: string): { label: string } => { // (each a whole text, one step and many, so each can be translated, `dec_languages`)
     const here = m.id === projects.id ? "● " : "", waiting = m.pending ? ["", "not on the server"].join(" · ") : "";
     const steps = m.steps === 1 ? "1 step" : `${m.steps} steps`;
-    return { label: `${here}${m.name} · ${steps} · ${when}${waiting}` };
+    return { label: `${here}${clipName(m.name, 40)} · ${steps} · ${when}${waiting}` }; // (a long name cut with "…": the list grew as wide as the name and left the window, `in_4151`)
   };
   const top = [{ id: "import", label: "‹ Back", enabled: true, why: null }];
   menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `project:${m.id}`, ...projectLine(m, ago(m.changedAt)), enabled: m.id !== projects.id, why: "this is the project open now", ...(m.id !== projects.id ? { trash: `projectdel:${m.id}` } : {}) })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
@@ -3922,6 +3983,7 @@ let pointerAt: [number, number] = [innerWidth / 2, innerHeight / 2]; // (where t
 addEventListener("pointermove", (e) => { pointerAt = [e.clientX, e.clientY]; }, { passive: true });
 /** A body just pasted that the kernel has not answered for yet: it is selected when it arrives, if nothing else was done meanwhile (`in_2689`, `multi-paste-works-once`). */
 let selectWhenMade: { refs: Ref[]; cursor: number } | null = null;
+let pasteBusy = false; // (a body paste is being made: a Ctrl+V meanwhile is not another paste of a body that is not there yet, `view-08`, `in_4151`)
 async function pasteBodiesFlow(plan: NonNullable<ReturnType<typeof pasteBodiesPlan>>): Promise<void> {
   const from = state.session;
   const gen = projectGen;
@@ -4021,8 +4083,9 @@ function dispatch(i: Intent, again = false) {
     return;
   }
   if (i.type === "runAction" && i.id === "clipboard:paste") { // (a body pasted stands alone: its shape is copied, not followed from the original, `in_2685`)
+    if (pasteBusy || (selectWhenMade && selectWhenMade.refs.some((r) => state.clipboard?.includes(r)))) return say("the model is still being worked out: try again in a moment"); // (the copy before this one has not arrived: "what was copied is gone" was said of it, and was not true; the press is not made, and that is said, `view-08`, `in_4151`)
     const plan = pasteBodiesPlan(state);
-    if (plan) { void pasteBodiesFlow(plan); return; }
+    if (plan) { pasteBusy = true; void pasteBodiesFlow(plan).finally(() => { pasteBusy = false; }); return; }
   }
   if (i.type === "learnHold") { learn.hold(performance.now()); return; }
   if (i.type === "save") { void exportDialogFlow(); return; } // (the key of the ⋯ list's Save…: every file going out, `in_1083`, `in_2728`)
@@ -4058,6 +4121,10 @@ function dispatch(i: Intent, again = false) {
     if (i.type === "escape" && !menu.open && !ring.open) return scanVideo.escape();
     if (i.type === "fit" || i.type === "fitAll") return scanVideo.frame();
     if (!looking(i)) return;
+  }
+  if (meshCad.active) { // (Make CAD's window is up: looking goes on, nothing of the model is picked or changed under it, `dec_mesh_to_cad`)
+    if (i.type === "escape" && !menu.open && !ring.open) return meshCad.escape();
+    if ((i.type === "menu" && !i.button) || !looking(i)) return;
   }
   if (doctor.open) { // (the preview of the file doctor: a click keeps a surface as it was, Esc puts it away, nothing under it is lit, `dec_mesh_restore`)
     if (i.type === "click") return void doctor.tap(i.x, i.y);
@@ -4486,7 +4553,8 @@ function drawFrame(now: number) {
     const buildsBefore = buildStats.runs;
     view.setScene(m.scene, m.mesh);
     view.setTool(m.pending);
-    const looked = doctor.frame();
+    if (doctor.open && meshCad.active) meshCad.close(); // (the file doctor opened from its own row or notice: one preview at a time)
+    const looked = { hide: doctor.frame().hide ?? meshCad.frame().hide }; // (the import whose bodies are out of view for a preview: the file doctor's, or Make CAD's)
     view.setHiddenBodies(looked.hide ? [...(m.hiddenBodies ?? []), ...(hiddenItemsOf(m.scene, state.session.outcome, bodiesOfStep(m.scene, looked.hide)) ?? [])] : m.hiddenBodies);
     view.setBodyColors(m.bodyColors);
     view.setThin(m.thin);
@@ -4554,11 +4622,13 @@ function drawFrame(now: number) {
     moldingBar.update(dctx.open || covered || state.tool ? null : moldingChoice(scene(state.session)), state.partCut?.trim ? "points" : slashing?.trim ? "free" : null, trimPick);
     lookCard.update(dctx.open || scan2d.active || scan3d.active || scanViews.active || scanVideo.active || covered ? null : lookShown());
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
+    meshCadButton.update(!dctx.open && !tool && !state.tool && !state.op && !state.repeat && !state.repick && !state.picking && !state.awaiting && state.exploded === null && !meshCad.active && !doctor.open
+      && meshCadTarget(scene(state.session), selection(state.session)).ok); // (gone as soon as anything is begun, so the bar stays clear)
     selectBar.update(!dctx.open && !inHand() && (state.dragSelect || (ctrlHeld && !state.tool && !state.op)) ? { set: pickOf(state) } : null); // (before the bar is laid out below: a lone Ctrl press draws one frame)
     toolChip.name(dctx.open ? null : f.selectedName);
     toolChip.normal(!dctx.open);
       barSketchId = f.openCut?.id ?? f.sketchId;
-      toolChip.update(dctx.open ? drawingToolFrame() : tool ? null : f.tool, dctx.open ? null : tool ? tool.bar() : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || covered ? [] : f.options, dctx.open ? sheetCanStep() : tool?.canStep?.() ?? f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
+      toolChip.update(dctx.open ? drawingToolFrame() : tool ? null : f.tool, dctx.open ? null : tool ? { ...tool.bar(), ...(tool.stays ? { stays: true as const } : {}) } /* (a mode that stays says so in the bar's tips, `in_4151`) */ : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open || covered ? [] : f.options, dctx.open ? sheetCanStep() : tool?.canStep?.() ?? f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */, dctx.open ? null : f.openCut?.name ?? null); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : connectMarks() ?? f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);
@@ -4715,7 +4785,7 @@ function drawFrame(now: number) {
     controls.hint(f.lookHint);
     { // (the History list and the ⋯ list are never open together when the page has no room for both side by side: the one opened last stays, `in_2773`)
       const left = dctx.open ? dctx.panel : !!slot.top || !!state.panel, right = menu.open || !!rightSlot.top;
-      if (left && right && innerWidth < 2 * (SLOT.width + SLOT.left) + 3 * SLOT.left) {
+      if (left && right && narrowPage()) {
         if (sides.left && !sides.right) { if (dctx.open) { dctx.panel = false; drawingRender(); } else { slot.closeAll(); if (state.panel) dispatch({ type: "panel", name: state.panel }); } dirty = true; } // (the ⋯ list was opened after: the History list goes)
         else { if (menu.open) closeMenus(); rightSlot.closeAll(); dirty = true; } // (the History list was opened after, or both at once: the ⋯ list goes)
       }

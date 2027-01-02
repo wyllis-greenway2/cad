@@ -2961,6 +2961,7 @@ const OPS = {
     }
     const groups = new Map();
     let sweepOnly = false;
+    const underFloor = []; // (what is under the floor of a blind hole or pocket in the face whose floor the push goes past, below)
     const scoops = [];
     for (const f of next) { const w = wireOf(f); groups.set(w, [...(groups.get(w) ?? []), f]); }
     for (const [w, fs] of groups) {
@@ -2979,6 +2980,13 @@ const OPS = {
         // a hole in the face (or a post standing on it): what is inside it is taken out of the new material
         let hole = null;
         for (const f of fs) { const s = sideOf(f, true); hole = hole ? hole.intersect(s) : s; }
+        // (`in_4151`) a push past the floor of a blind hole or pocket in the face (`in_3059`: nothing of the cut is left): what is inside its walls is air only as far down as the walls go, and body below its floor,
+        // which the push takes with the rest. Taken out of the region all the way down, what stood under the floor was left standing on the moved face as a peg (a hole 8 deep, the top pushed in 15: 4351.86 for 4000)
+        if (hole && dist < 0 && fs.every((f) => (/^CYLINDR/.test(f.geomType) ? concaveWall(f) : (f.center.x - c.x) * n[0] + (f.center.y - c.y) * n[1] + (f.center.z - c.z) * n[2] <= 1e-9))) {
+          const low = Math.min(...fs.flatMap((f) => edgesOf(f).flatMap((e) => [e.startPoint, e.endPoint])).map((q) => (q.x - c.x) * n[0] + (q.y - c.y) * n[1] + (q.z - c.z) * n[2]));
+          // (only a hole with nothing of the body in it: a post standing on its floor, cut under with the rest, was left in the air, apart from the body. Such a hole is spared whole, as it was. Any failure: as it was)
+          if (low > dist + 1e-6) { try { const top = hole.intersect(slab([c.x, c.y, c.z], n, low, big)); if (!(measureVolume(t.intersect(top)) > 1e-6)) { underFloor.push(hole.intersect(slab([c.x, c.y, c.z], n, dist, low))); hole = top; } } catch { /* the hole is spared whole */ } }
+        }
         if (hole) region = region.cut(hole);
       }
       if (!(measureVolume(region) > 1e-6)) break;
@@ -2987,7 +2995,10 @@ const OPS = {
       // (the same amount about the same middle: told with no boolean, the kernel's memory being given back only between runs)
       const [want, got] = [measureShapeVolumeProperties(prism), measureShapeVolumeProperties(region)];
       const all = want.volume;
-      if (Math.abs(got.volume - all) > all * 1e-6 || Math.hypot(...got.centerOfMass.map((v, i) => v - want.centerOfMass[i])) > 1e-5) region = prism;
+      // (past a floor the region is the face's own prism and what is under the floor, `in_4151`: the prism is told in it by taking that away, amount and middle)
+      let [vol, sum] = [got.volume, got.centerOfMass.map((v) => v * got.volume)];
+      for (const u of underFloor) { const m = measureShapeVolumeProperties(u); vol -= m.volume; sum = sum.map((v, i) => v - m.centerOfMass[i] * m.volume); }
+      if (Math.abs(vol - all) > all * 1e-6 || Math.hypot(...sum.map((v, i) => v / vol - want.centerOfMass[i])) > 1e-5) region = prism;
     } else if (skin) {
       const all = measureVolume(skin);
       const layer = region.intersect(slab([c.x, c.y, c.z], n, Math.min(0, thin), Math.max(0, thin)));
@@ -3141,6 +3152,9 @@ const OPS = {
 
   /** Round (fillet) or bevel (chamfer) one or several lines of the target at once. ref = { a, b, mid } finds a line (or an array of them: all are done together); value is the size in mm. */
   edgeMod(op, ctx) {
+    // (the inside of a round where a part was left solid: there is none, and looking for it takes seconds, `dec_hollow_thin_parts_solid`)
+    const solidParts = op.inner && op.target ? ctx.peek(op.target, "solid").leftSolid : null;
+    if (solidParts && [].concat(op.inner.ref).every((r) => solidParts.some((id) => r?.name?.includes(`${id}:`)))) throw new Error("the inside of the hollow has no matching edge, so it keeps its corner");
     if (quickNow) draftMade.calls++;
     let plain = null; // (a rough answer: the kernel's own round as it was made, and the body it was made on, not yet looked at for crossing itself)
     const onPieces = twoSidedPieces(op, ctx);
@@ -4021,6 +4035,11 @@ const OPS = {
     let open;
     const named = (list) => list.map((r) => { if (!r.name) return r; const names = ctx.peek(op.target, "solid").faceNames; const found = refOfName(names, r.name); if (found) return found; if (!names) return r; throw new Error(`face not found (${r.name} is not a face of the body any more)`); }); // (a face left open or kept that has a lasting name is found by it, and a name the body has lost is an error, not the nearest face, `in_3071`, item 7)
     const facesFor = (list) => [...named(list.filter((r) => !r.curved)).map((r) => findFace(t, r, ctx.note)), ...list.filter((r) => r.curved).flatMap((r) => curvedFacesOf(t, r, ctx.peek(op.target, "solid").faceNames, ctx.note))];
+    // where the wall cannot be made on the body as it is, parts added to it that are too thin for the wall are left solid (`thinPartsSolid`)
+    const orThinSolid = (make) => {
+      try { return { kind: "solid", shape: make() }; }
+      catch (e) { const done = th > 0 ? thinPartsSolid(t, op, ctx, th) : null; if (done) return { kind: "solid", ...done, note: THIN_LEFT_SOLID }; throw e; }
+    };
     if (op.keep) { const keepH = new Set(facesFor(op.keep).map((f) => f.hashCode)); open = facesOf(t).filter((f) => !keepH.has(f.hashCode)); }
     else if (op.closed) open = [];
     else open = [...new Map(facesFor(op.refs ?? []).map((f) => [f.hashCode, f])).values()];
@@ -4035,10 +4054,42 @@ const OPS = {
       return { kind: "solid", shape: wall };
     }
     // the corners stay sharp whichever way the wall goes: the join is made by meeting the offset faces, not by rounding them
-    if (!op.closed) return { kind: "solid", shape: thickSolidChecked(t, open, th) };
-    return { kind: "solid", shape: closedWall(t, th) };
+    return orThinSolid(() => (op.closed ? closedWall(t, th) : thickSolidChecked(t, open, th)));
   },
 };
+
+const THIN_LEFT_SOLID = "an added part could not take this wall and was left solid";
+/**
+ * A wall that cannot be made because a part added to the body (a mug's handle) is thinner than twice the wall (`dec_hollow_thin_parts_solid`): the body as it was before that part is hollowed, and only its
+ * cavity is taken out of the body as it is now, so the added part and the rounds where it joins stay as they were. `op.bases` are the bodies before each addition, nearest first, so that as little as
+ * possible is left solid. Null when none of them gives a wall. With the shape, `leftSolid` names the steps whose parts stayed solid (`op.added`, beside `op.bases`).
+ */
+function thinPartsSolid(t, op, ctx, th) {
+  const whole = measureVolume(t);
+  for (const [i, id] of (op.bases ?? []).entries()) {
+    try {
+      const base = ctx.get(id, "solid").shape;
+      let wall;
+      if (op.closed) wall = closedWall(base, th);
+      else {
+        const names = ctx.peek(id, "solid").faceNames;
+        const open = (op.refs ?? []).flatMap((r) => {
+          if (r.curved) return curvedFacesOf(base, r, names, ctx.note);
+          const found = r.name ? refOfName(names, r.name) : r;
+          if (!found) throw new Error("the open face is on the added part"); // i18n:ok caught here, never shown
+          return [findFace(base, found, ctx.note)];
+        });
+        wall = thickSolidChecked(base, [...new Map(open.map((f) => [f.hashCode, f])).values()], th);
+      }
+      const cavity = base.clone().cut(wall);
+      const made = t.clone().cut(cavity);
+      // (the whole cavity came out of the body: a base that stands out of it where the cavity is was cut since, and its wall would not be made round the cut. Told by the volumes, which asks for no boolean)
+      const left = measureVolume(made), hollow = measureVolume(cavity);
+      if (isValidSolid(made) && left > 1e-9 && hollow > 1e-9 && Math.abs(whole - left - hollow) <= 1e-3 * hollow) return { shape: made, leftSolid: (op.added ?? []).slice(0, i + 1) };
+    } catch { /* the body from before the addition before */ }
+  }
+  return null;
+}
 
 /** The wall of a body with no face open: the offset solid alone is the kernel's shell with nothing removed, so the wall is what lies between that and the body (an outward offset of some bodies comes back turned inside out, a negative volume: turned right again before it is used). */
 /** Whether `o` (turned right way round) is a valid solid that stands wholly outside `t`'s box on every side: what an outward offset must be. */
@@ -4713,12 +4764,15 @@ function thickSolidChecked(t, open, th) {
   const keptKey = `${failKey}|${bodyPrint(t, open)}`;
   const order = orderWays(shapeKey, ways, keptKey);
   let plain = order === ways; // (tried in the usual order, and every way before failed for good: the one that works is what a fresh start finds, and only that is kept across reloads)
+  let first; // (what the first way made, though it did not fit)
   for (const way of order) {
     const [join, inter] = way;
-    try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) { learnWay(shapeKey, way); if (plain && way !== ways[0]) keepWay(keptKey, way); return o; } } catch (e) { if (!lasting(e)) plain = false; /* the next way */ }
+    try { const o = thickSolid(t, open, th, join, inter); if (way === ways[0]) first = o; if (fits(o)) { learnWay(shapeKey, way); if (plain && way !== ways[0]) keepWay(keptKey, way); return o; } } catch (e) { if (!lasting(e)) plain = false; /* the next way */ }
   }
   let last = null;
-  try { last = thickSolid(t, open, th); } catch (e) { if (th <= 0) throw e; } // (a kernel exception on an inward wall is said below, in words)
+  // (an inward wall: the first way's answer, not made again, which costs a second or more; a kernel exception on it is said below, in words)
+  if (th > 0) last = first ?? null;
+  else last = thickSolid(t, open, th);
   // an inward wall that none of the ways could make as a valid solid that took something away: the body is thinner than twice the wall somewhere (the offset faces cross) or the kernel cannot offset its shape. Said, not passed on as the body unchanged or as "an invalid solid" (`dec_hollow`, `in_2321`)
   if (th > 0 && (!last || !isValidSolid(last) || Math.abs(measureVolume(last)) >= measureVolume(t) * (1 - 1e-6))) {
     failedWalls.add(failKey); if (failedWalls.size > 200) failedWalls.delete(failedWalls.values().next().value);
@@ -5474,6 +5528,10 @@ function regionRound(t, set0, size, mode, stations) {
     }
     /** the profile of the region for a size: the edge point, the two points where the rounding begins, and the arc of the rolling circle (a fillet) or the straight bevel (a chamfer) */
     const profile = (sz, where) => {
+      // (`in_4151`) past the size whose arc or bevel stands clear of the whole body (its nearest point is further from the edge than the body reaches) a bigger size takes the same region, the wedge between the two
+      // faces: it is made at that size, so a tool a thousand kilometres wide is not handed to the boolean (a fillet of 1e9 took a 0.005 mm skin off the body and was kept as a step)
+      const clear = mode === "chamfer" ? reachAll / Math.cos(alpha / 2) : reachAll / (1 / Math.sin(alpha / 2) - 1);
+      if (convex && sz > clear) sz = clear;
       let reach = mode === "chamfer" ? sz : sz / Math.tan(alpha / 2); // how far along each face the rounding begins
       let radius = sz;
       if (reach > limit && !clipFill) { reach = limit; radius = mode === "chamfer" ? sz : limit * Math.tan(alpha / 2); }

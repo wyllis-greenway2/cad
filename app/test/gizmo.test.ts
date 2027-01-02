@@ -2482,3 +2482,21 @@ test("[in_2148] a body dragged free on two arrows after the mover was oriented k
   const after = d.op!.free!;
   assert.ok(Math.hypot(after[0]! - before[0]!, after[1]! - before[1]!, after[2]! - before[2]!) < 5, "one pixel moves the body a little, not a jump");
 });
+
+test("a round repeat of more than one copy over 0 degrees is refused in words, and a sign the box does not take is said (`view-09`, `view-03`, `in_4151`)", () => {
+  let st = reduce(select(box(), [BODY_OBJECT]), { type: "runAction", id: "op:circular" }, env);
+  st = reduce(st, { type: "entry", field: 0, text: "2" }, env);
+  st = reduce(st, { type: "entry", field: 1, text: "0" }, env);
+  const steps = scene(st.session).steps.length;
+  const refused = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
+  assert.ok(refused.repeat, "the repeat stays open");
+  assert.equal(refused.session.message, "copies 0 apart would lie on each other: give the distance between them");
+  assert.equal(scene(refused.session).steps.length, steps, "no step of nothing is made");
+  const done = reduce(reduce(st, { type: "entry", field: 1, text: "180" }, env), { type: "typed", key: "Enter", shift: false }, env);
+  assert.equal(done.repeat, null, "over 180 degrees it is made");
+  // (a sign typed into an open box that does not take it: said, the number as it was)
+  const move = typeText(reduce(select(box(), [BODY_OBJECT]), { type: "runAction", id: "op:move" }, env), "5");
+  const sign = reduce(move, { type: "typed", key: ";", shift: false }, env);
+  assert.equal(sign.session.message, "that key is not allowed in a number box (digits, + - * /, brackets, a unit)");
+  assert.equal(sign.op, move.op, "the number is as it was");
+});

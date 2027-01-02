@@ -67,6 +67,7 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
         Object.assign(el.style, { left: "", right: `${ICON_AT.side}px`, top: `${ICON_AT.top}px`, maxHeight: `calc(100vh - ${ICON_AT.top + 8}px)`, boxSizing: "border-box" });
         head.style.height = `${ICON_AT.size + 2}px`; // (the room of the icon at the corner, which is the cross)
         fromIcon = true;
+        el.dataset.fullNarrow = "menu"; // (the whole width of a narrow page, at its full height, `in_4220`)
         if (was) growFrom(el, "right");
         if (!slotted) { slotted = true; rightSlot.take("list", el, () => onClose()); } // (once while it is up: rows drawn again do not put it back over a window opened since)
         return;
@@ -74,6 +75,7 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
       const w = el.offsetWidth;
       const h = el.offsetHeight;
       fromIcon = false;
+      delete el.dataset.fullNarrow; // (a list at the pointer keeps its own size)
       unslot();
       Object.assign(el.style, { right: "" });
       el.style.left = `${Math.max(4, Math.min(x, window.innerWidth - w - 4))}px`;

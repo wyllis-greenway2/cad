@@ -74,17 +74,22 @@ export function turnBetween(before: Float32Array, after: Float32Array, w: number
     const turn = Math.atan2(q2[1] - q1[1], q2[0] - q1[0]) - Math.atan2(p2[1] - p1[1], p2[0] - p1[0]);
     const c = Math.cos(turn), s = Math.sin(turn);
     const tx = q1[0] - c * p1[0] + s * p1[1], ty = q1[1] - s * p1[0] - c * p1[1];
-    const agree = pairs.filter(([p, q]) => Math.hypot(c * p[0] - s * p[1] + tx - q[0], s * p[0] + c * p[1] + ty - q[1]) < 1.5 * p[2] / f);
+    // (a picture's error grows with distance across the view, and with its square along it: from low down the far marks are that much less sure)
+    const agree = pairs.filter(([p, q]) => Math.hypot(c * p[0] - s * p[1] + tx - q[0], (s * p[0] + c * p[1] + ty - q[1]) / Math.max(1, p[2])) < 1.5 * p[2] / f);
     if (agree.length > inliers.length) inliers = agree;
   }
   if (inliers.length < 6 || inliers.length < 0.25 * pairs.length) return 0;
 
-  const mean = (k: 0 | 1, i: 0 | 1): number => inliers.reduce((s, pair) => s + pair[k][i], 0) / inliers.length;
+  // (the near marks, which are surer, count for more)
+  const weigh = ([p]: [Laid, Laid]): number => 1 / Math.max(1, p[2] * p[2]);
+  const whole = inliers.reduce((s, pair) => s + weigh(pair), 0);
+  const mean = (k: 0 | 1, i: 0 | 1): number => inliers.reduce((s, pair) => s + weigh(pair) * pair[k][i], 0) / whole;
   const px = mean(0, 0), py = mean(0, 1), qx = mean(1, 0), qy = mean(1, 1);
   let dot = 0, cross = 0;
-  for (const [p, q] of inliers) {
-    dot += (p[0] - px) * (q[0] - qx) + (p[1] - py) * (q[1] - qy);
-    cross += (p[0] - px) * (q[1] - qy) - (p[1] - py) * (q[0] - qx);
+  for (const pair of inliers) {
+    const [p, q] = pair, m = weigh(pair);
+    dot += m * ((p[0] - px) * (q[0] - qx) + (p[1] - py) * (q[1] - qy));
+    cross += m * ((p[0] - px) * (q[1] - qy) - (p[1] - py) * (q[0] - qx));
   }
   const angle = Math.atan2(cross, dot);
   return Math.abs(angle) < 0.35 ? angle : 0; // a bigger jump between two pictures is a mistake

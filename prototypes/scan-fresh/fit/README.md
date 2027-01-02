@@ -256,3 +256,72 @@ is the thing to try on a real capture. Not changed in `carve.py`.
 The cleanup cannot remove it: the lumps stand further than Make round's 2 mm and than the usual Stay within. A trial on
 the saved mesh (outer profile per height from the lower middle over the angles, everything within 4.5 mm of it put on it,
 at most 3 mm moved) took the ghost and the noise off; the handle's joins, a few specks and a band at the rim stayed rough.
+
+## What the person is told (`notes.py`, `fallback.py`, 2027-01-01)
+`run.py` ends by writing `WORKDIR/notes.json`, also when the scan fails; `notes.py bare` writes `notes_bare.json` from the
+empty page alone (about 2 s). The app offers the model only when `run.py` has ended, so the notes get 30 s at most.
+Where a late step finds nothing, a coarser shape is handed over and the note is `fallback`
+(a more lenient carve, else the first coarse shape). On the stress films every such shape graded bad: it is something to
+look at, not to rely on.
+
+Evidence is the made films of `prototypes/scan-stress` only; **no real phone film was used**. The thresholds and what set
+them are at the foot of `notes.py`.
+
+- `rough` (the model's shape is likely wrong): a logistic score from three agreements (with the first coarse shape, with
+  views not carved from, and how much of the outlines looks like bare page). Of 102 models: fires on 35 of 59 graded bad,
+  6 of 22 fair, 0 of 21 good. Fitted on half and checked on the other half (40 splits): 58% of bad, 16% of good and fair,
+  0% of good. It misses filled hollows and lost thin parts (made shapes: 2 of 8 bad ones).
+- `bent`: marks placed in space from several views, how far they stand off a flat sheet. Flat up to 0.9 mm and 8 mm of
+  curl 1.3 mm (both quiet, and they scan well); 13 mm 2.5, 22 mm 4.7, torn corner 3.
+- `blurry`, `dark`, `print`, `surface`: each fired on the film made with that fault and on no good one; `blurry` and `dark`
+  also hold on blurred and darkened copies of the bare-page films at 540 to 1440 px wide.
+- `glare`: only a sheet washed out all over (never seen in the made films; their strong glare scanned well). A washed-out
+  patch could not be told from a pale part, so it is not reported.
+- `low_views`, `high_views`, `sides`, `lost`, `small`: read from the camera positions and outlines.
+- Dropped: a "washed out in some views" measure (good and bad films overlap).
+
+## The processing of 2026-12-30 comes first again (`in_4214`, 2027-01-01)
+The person reported that real scans had become much worse after the stress run, which was tuned on rendered videos. `run.py` makes the model
+with `classic/` (the scripts as they were then) and uses the later ones only where that cannot finish. Not yet compared on the same videos:
+which later change did the harm is not known, and the later ones should earn their way back one at a time on real videos.
+
+**Finding the harmful change (`in_4222`).** The person confirms the Dec 30 processing gives much better models. `compare.py` remakes one captured
+scan with each later change alone and writes `compare/compare.png` and `report.txt` beside it. On a rendered scan all variants came out much
+alike, so the cause has to be found on real videos.
+
+**Found on a real scan (`in_4225`).** The later page reading did most of the harm, the later outline fitting and the stricter final carving some;
+the later carving code and object finding gave the same model as Dec 30's, so the main path uses them again. The fallback no longer uses the later
+outline fitting or strictness. Suspected in the page reading, not yet shown: the lens estimate (searched from 700 px up, leaning to 1100, on
+renders made with 1300 to 1700; the person's phone is near 700). Variant 9 of `compare.py` tests it.
+
+**A scanner for any phone (`in_4228`, `in_4229`).** `lens.py` measures the focal length from the sheet over many frames, searching 350 to 3200 px
+with no value preferred, and says when the views cannot tell. The main path prints it for every scan and uses it only with `SCAN_LENS=measured`,
+and then only where it is sure and more than a quarter away from the usual 700, so a phone like the person's is worked as before. Not run yet.
+To check: rendered films with lenses of several lengths, and `compare.py` row 10 on real scans.
+
+**The lens measurement on rendered films (`in_4233`, `../../scan-stress/lens_check.py`).** True focal, then measured filming from one place /
+moved about, px: 500: 619 / 655; 700: 742 / 732; 1000: 1022 / 1022; 1400: 1388 / 1408; 2000: 2050 / 2022. All reported sure. Within 5% from
+700 up; 25 to 30% high at 500, which the band around 700 then leaves at 700. Only the measurement was checked, not the models made with it.
+(The stress films' lenses were 975 to 1275 px in these units, not 1300 to 1700.)
+
+**Rows 9 and 10 (`in_4235`).** The later page reading is still bad with the old lens guess, so the lens estimate was **not** what harms it. Next
+suspect: its new sheet outline finding (`paper_masks`), to be seen in `compare/1` and `compare/9` `reference.png`. The measured lens gave the same
+model as Dec 30's on the person's scan.
+
+**The cause in the page reading (`in_4237`).** On the person's scan the later sheet finder cut off the sheet's left side (sheet shape read as 1.464
+for A4's 1.414), so everything built on it was off. `page_corners` now lets Dec 30's rule decide first and uses the others only where its outline
+has a side that is no edge. Not run yet (rows 7 and 9 of `compare.py`). The measured lens said "unsure" on their real bare film (one viewpoint);
+calibration puts their lens at about 696. Their sheet carries personal details: such pictures stay out of the repository.
+
+**After the outline fix (`in_4241`).** Row 9 (usual lens): roughness 4.2, size 116 x 93 x 99, near the base's 4.0 and 116 x 91 x 98. Row 7
+(estimated lens): 5.3, 112 x 101 x 100. So the outline was the larger fault and the estimate a second one (the note above that it was not the
+lens was too strong). The later page reading now takes the usual 700 px lens. Row 9 still differs from the base by up to 9 mm somewhere. Row 8
+predates both fixes.
+
+**A second real scan, a jar (`in_4249`).** The mended page reading and the measured lens give the same model as Dec 30's (rows 7, 9, 10). Stricter
+carving, later outline fitting and later depth cutout are again further off (the depth cutout more than on the mug: 127 mm tall against 118).
+Later carving code stays within 1.2 mm. The jar's true size has not been measured yet.
+
+**The aim from here (`in_4252`, `in_4253`).** A good part from the outline (profile) method, routinely, on any device and in any conditions;
+proportions and surface matter, absolute scale does not; surface detail from depth is worked on elsewhere. `scorecard.py LABEL` remakes every kept
+real scan and is how a change is judged. The jar's pits are false (smooth glass). Not run yet.

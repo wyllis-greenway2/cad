@@ -4,6 +4,7 @@ import { drawDemo, type DemoHost } from "./guidedemo.ts";
 import { iconSvg } from "./icons.ts";
 import { roundButton, ICON_AT, pillCss, pillShape, squareButton, BAR_BTN } from "./look.ts";
 import { SLOT } from "./slot.ts";
+import { createSuccessFlash } from "./successflash.ts";
 import { ENVS, settings, type Demo, type Env } from "../interaction/api.ts";
 import { PRESETS, type PresetId } from "../interaction/presets.ts";
 import { LANGUAGES, type LanguageCode } from "../shared/i18n.ts";
@@ -99,23 +100,9 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   };
   const sheet = document.createElement("style"); // (the check mark of Got it flashes green, `theme.sketch.held`)
   sheet.textContent = `@keyframes guideGot{0%{transform:scale(.4);opacity:0;text-shadow:0 0 0 transparent}30%{transform:scale(1.5);opacity:1;text-shadow:0 0 10px ${C.greenGlow}}55%{transform:scale(1);text-shadow:0 0 6px ${C.greenGlow}}75%{opacity:.4}100%{opacity:1;text-shadow:0 0 0 transparent}}`;
-  // the success flash: a green check in the middle of the screen that swells, then blurs away as the next step comes
-  sheet.textContent += `@keyframes guideFlash{0%{transform:scale(.6);opacity:0;filter:blur(0)}22%{transform:scale(1);opacity:1;filter:blur(0)}62%{transform:scale(1);opacity:1;filter:blur(0)}100%{transform:scale(1.18);opacity:0;filter:blur(12px)}}@keyframes guideTick{0%,12%{stroke-dashoffset:34}38%,100%{stroke-dashoffset:0}}@keyframes guideRing{0%{transform:scale(.8);opacity:.55}100%{transform:scale(1.7);opacity:0}}`;
   document.head.appendChild(sheet);
   let finaleEl: HTMLElement | null = null;
-  const flashEl = document.createElement("div");
-  flashEl.setAttribute("aria-hidden", "true");
-  // a plain green disc with a thin white check that draws itself, and a soft ring that spreads out from it
-  flashEl.style.cssText = `${FIXED};left:50%;top:50%;margin:-44px 0 0 -44px;width:88px;height:88px;z-index:${LAYER.guidePulse};pointer-events:none;display:none`;
-  flashEl.innerHTML = `<div style="position:absolute;inset:0;border-radius:${RADIUS.circle};border:${lineOf(C.green, "bold")};animation:guideRing ${L.thanksMs}ms ease-out forwards"></div><div style="position:absolute;inset:0;border-radius:${RADIUS.circle};background:${C.green};box-shadow:0 8px 28px ${C.greenGlow}"></div><svg viewBox="0 0 88 88" width="88" height="88" style="position:absolute;inset:0"><path d="M28 45.5 L39.5 57 L61 33" fill="none" stroke="${C.onBright}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="34" style="animation:guideTick ${L.thanksMs}ms ease-out forwards"/></svg>`;
-  document.body.appendChild(flashEl);
-  const flash = (): void => {
-    flashEl.style.display = "none";
-    void flashEl.offsetWidth; // (restart the animations)
-    flashEl.style.display = "block";
-    flashEl.style.animation = `guideFlash ${L.thanksMs}ms ease-out forwards`;
-    flashEl.querySelectorAll<HTMLElement | SVGElement>("*").forEach((n) => { const a = n.style.animation; n.style.animation = "none"; void (n as HTMLElement).getBoundingClientRect(); n.style.animation = a; });
-  };
+  const flash = createSuccessFlash();
   // ---- the pulse over real parts ----
   const NS = "http://www.w3.org/2000/svg";
   const pulses = document.createElementNS(NS, "svg");
@@ -273,7 +260,8 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   narrow.textContent = `@keyframes cadTutorial { 0% { box-shadow: 0 0 0 0 ${C.tealGlow} } 70% { box-shadow: 0 0 0 10px transparent } 100% { box-shadow: 0 0 0 0 transparent } } @media (prefers-reduced-motion: reduce) { [data-guide="toggle"] { animation: none !important } }` +
     `@container guidebar (max-width: 720px) { [data-guide="env"] > span { display: none } [data-guide="env"] { min-width: ${BAR_BTN}px !important; width: ${BAR_BTN}px !important; padding: 0 !important } }` +
     `@media (max-width:600px),(max-height:700px){[data-guide=env-card]{width:min(340px,calc(100vw - 16px))!important;top:calc(${BAR_H + 52 + 8}px + (100% - ${BAR_H + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + 52 + 16}px);overflow-y:auto}}` +
-    `@media (max-width:600px){[data-guide=env-card]{top:calc(${BAR_H + ROW2 + TOP + 52 + 8}px + (100% - ${BAR_H + ROW2 + TOP + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + ROW2 + TOP + 52 + 16}px)}}`;
+    `@media (max-width:600px){[data-guide=env-card]{top:calc(${BAR_H + ROW2 + TOP + 52 + 8}px + (100% - ${BAR_H + ROW2 + TOP + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + ROW2 + TOP + 52 + 16}px)}}` +
+    `@media (min-width:601px) and (min-height:701px){[data-guide=tongues]{max-height:min(45vh,calc(72vh - 300px))!important}}`; // (the card is centred at 36%: a list this high keeps its head below the Tutorial button, which covered the title on a window under some 1080 px high, `in_4151`)
   document.head.appendChild(narrow);
   stop(bar);
   bar.addEventListener("pointerdown", () => on.barTouched(), true);
@@ -616,6 +604,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       card.replaceChildren();
       const tongues = document.createElement("div");
       tongues.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row};max-height:45vh;overflow-y:auto`;
+      tongues.dataset.guide = "tongues";
       for (const l of LANGUAGES) {
         const b = document.createElement("div");
         b.lang = l.code;

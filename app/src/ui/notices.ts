@@ -2,6 +2,7 @@
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
 import { WHITE_PILL, ICON_AT, COARSE, BAR_BTN, choiceRow, pillShape, pulseWarn, warnMark, messageCross } from "./look.ts";
 import { t as tr, language, capitalFirst } from "../shared/i18n.ts";
+import { slot } from "./slot.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import { createStack, createDismissal } from "../interaction/noticestack.ts";
@@ -27,7 +28,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   Object.assign(status.style, { paddingBlock: `${PULSE_ROOM}px`, marginBlock: `-${PULSE_ROOM}px` }); // (the bottom line scrolls when it is tall, which cuts what is drawn outside its box: a button in it that flashes keeps its whole glow, nothing moves, `in_2811`)
   // the refusal: a pill with its words and the button that goes through
   const refusal = document.createElement("div");
-  refusal.style.cssText = WHITE_PILL + `;top:64px;left:50%;transform:translateX(-50%);max-width:92vw;height:auto;min-height:${BAR_BTN}px;padding-block:${SPACE.close};white-space:normal;max-height:30vh`; // (the words wrap, never cut off, `in_2809` item 3)
+  refusal.style.cssText = WHITE_PILL + `;top:max(64px, var(--under-list, 0px));left:50%;transform:translateX(-50%);max-width:92vw;height:auto;min-height:${BAR_BTN}px;padding-block:${SPACE.close};white-space:normal;max-height:30vh`; // (the words wrap, never cut off, `in_2809` item 3)
   const rHint = createLongHint(true);
   const rText = rHint.el;
   const rButtons = document.createElement("span");
@@ -142,7 +143,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           // (neither side has room, a phone: over it, else under it, so the two never cover each other's buttons)
           const h = refusal.offsetHeight || BAR_BTN, top = fits ? bubble.top + bubble.height / 2 - 18 : bubble.top - 8 - h >= 4 ? bubble.top - 8 - h : bubble.bottom + 8;
           Object.assign(refusal.style, { top: `${Math.max(4, Math.round(top))}px`, left: `${Math.round(left)}px`, transform: "none" });
-        } else Object.assign(refusal.style, { top: "64px", left: "50%", transform: "translateX(-50%)" });
+        } else Object.assign(refusal.style, { top: "max(64px, var(--under-list, 0px))", left: "50%", transform: "translateX(-50%)" });
         const act: NoticeAction | undefined = r.action;
         hold = act?.hold ? () => send(act.hold!) : null;
         const also: NoticeAction | undefined = r.also; // (a second button: the move made of the mated bodies together, `in_2691` question 18 b)
@@ -166,8 +167,11 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         const envRect = d.side === "env" ? document.querySelector('[data-guide="env"]')?.getBoundingClientRect() : null; // (under the guide bar's button of the way of working, the arrow up at it, `in_2875`)
         done.style.top = `${DONE_TOP}px`;
         Object.assign(dArrow.style, { top: `${ARROW_TOP}px`, borderTop: "7px solid transparent", borderBottom: "7px solid transparent" });
+        dArrow.style.display = "";
+        const under = !d.side ? slot.bottom() : 0; // (the History list is open where the pill points: it stands under the list, with no arrow, `in_4221`)
         const noTarget = d.side === "env" && (!envRect || envRect.width < 4); // (the bar is not there: nothing to point at)
         if (noTarget) { /* hidden below */ }
+        else if (under) { done.style.top = `${Math.round(under + 8)}px`; done.style.right = "auto"; done.style.left = `${ICON_AT.side}px`; dArrow.style.display = "none"; }
         else if (envRect) {
           done.style.top = `${Math.round(envRect.bottom + 10)}px`;
           done.style.left = "auto";

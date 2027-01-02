@@ -122,9 +122,21 @@ function cut(q, walls, sigma) {
   return { cuts, kinds };
 }
 
+/** The four points of a loop nearest the corners of the box along its long way. */
+function slotCorners(p) {
+  const n = p.length, cx = p.reduce((s, q) => s + q[0], 0) / n, cy = p.reduce((s, q) => s + q[1], 0) / n;
+  let xx = 0, xy = 0, yy = 0;
+  for (const q of p) { xx += (q[0] - cx) ** 2; xy += (q[0] - cx) * (q[1] - cy); yy += (q[1] - cy) ** 2; }
+  const t = Math.atan2(2 * xy, xx - yy) / 2, c = Math.cos(t), s = Math.sin(t);
+  const at = p.map((q) => [(q[0] - cx) * c + (q[1] - cy) * s, (q[1] - cy) * c - (q[0] - cx) * s]);
+  const along = Math.max(...at.map((q) => Math.abs(q[0]))) || 1, across = Math.max(...at.map((q) => Math.abs(q[1]))) || 1;
+  return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) => at.reduce((best, q, i) => (a * q[0] / along + b * q[1] / across > a * at[best][0] / along + b * at[best][1] / across ? i : best), 0));
+}
+
 /** A closed loop as lines and arcs within about `tol`: the pieces, and where each begins. */
 export function segment(p, tol) {
-  const n = p.length, sharp = corners(p);
+  const n = p.length;
+  let sharp = corners(p);
   let start = sharp[0];
   if (start === undefined) { // no corner: begin where the edge turns most
     let most = -1;
@@ -143,6 +155,11 @@ export function segment(p, tol) {
   let { cuts, kinds } = run(start, sharp);
   // once more from a real break, so no piece is split just because the first pass had to start somewhere
   if (!sharp.length && cuts.length > 1) ({ cuts, kinds } = run(cuts[cuts.length >> 1], sharp));
+  // Two lines there and back hold no area: a narrow slot read as one line. Its two ends are told to the cutter as corners.
+  if (cuts.length < 3 && kinds.every((kind) => kind === "line")) {
+    sharp = [...new Set([...sharp, ...slotCorners(p)])].sort((a, b) => a - b);
+    if (sharp.length) ({ cuts, kinds } = run(sharp[0], sharp));
+  }
   const isSharp = new Set(sharp);
   const span = (a, b) => (b - a + n) % n || n;
   // the points that speak for a piece: all but the few at its ends, which belong to the joins
@@ -158,6 +175,20 @@ export function segment(p, tol) {
     }
     k++;
   }
+  for (let k = 0; k < cuts.length; k++) { // a "curve" that is two straight runs meeting is a corner the turn did not show (a small chamfer)
+    if (kinds[k] !== "arc") continue;
+    const from = cuts[k], len = span(from, cuts[(k + 1) % cuts.length]), arc = fitOf("arc", from, cuts[(k + 1) % cuts.length]);
+    if (!arc || len < 10 || Math.abs(arc.sweep) > 1.4) continue;
+    let best = null;
+    for (let m = 4; m <= len - 4; m++) {
+      const a = fitLine(p, from + (m > 8 ? 1 : 0), from + m), b = fitLine(p, from + m, from + len - (len - m > 8 ? 1 : 0));
+      const sse = a.mse * m + b.mse * (len - m);
+      if (!best || sse < best.sse) best = { m, a, b, sse };
+    }
+    if (!best || best.a.max > 0.6 * tol || best.b.max > 0.6 * tol || best.sse > 0.25 * arc.mse * len || Math.abs(best.a.dir[0] * best.b.dir[1] - best.a.dir[1] * best.b.dir[0]) < 0.5) continue;
+    cuts.splice(k + 1, 0, (from + best.m) % n); kinds.splice(k, 1, "line", "line");
+    k++;
+  }
   const count = cuts.length;
   const prims = cuts.map((c, k) => {
     const next = cuts[(k + 1) % count], len = span(c, next);
@@ -171,6 +202,53 @@ export function segment(p, tol) {
     return pr;
   });
   return { prims, breaks: cuts.map((c) => p[c]) }; // breaks[k] is where prims[k] starts
+}
+
+/**
+ * A small many-sided hole differs from a circle by less than the edge is sure to, but not at random: its distance from the middle
+ * rises and falls once a side. Where it does, and straight sides fit plainly better than the circle, they are what it is; else null.
+ */
+export function polygon(p, circle, tol) {
+  const n = p.length, [cx, cy] = circle.c, r = circle.r;
+  const at = p.map((q) => Math.atan2(q[1] - cy, q[0] - cx)), off = p.map((q) => hyp(q[0] - cx, q[1] - cy) - r);
+  let sides = 0, size = 0, phase = 0;
+  for (let k = 3; k <= 8; k++) {
+    let a = 0, b = 0;
+    for (let i = 0; i < n; i++) { a += off[i] * Math.cos(k * at[i]); b += off[i] * Math.sin(k * at[i]); }
+    const amp = 2 * hyp(a, b) / n;
+    if (amp > size) { size = amp; sides = k; phase = Math.atan2(b, a) / k; } // (furthest out at the corners)
+  }
+  if (size < Math.max(0.022 * r, 0.1 * tol) || n < 5 * sides) return null;
+  const step = TURN / sides, way = circle.sweep > 0 ? 1 : -1, turned = (a) => ((((a - phase) * way) % TURN) + TURN) % TURN;
+  const first = at.findIndex((a, i) => turned(a) < turned(at[(i - 1 + n) % n]) - Math.PI);
+  if (first < 0) return null;
+  const runs = Array.from({ length: sides }, () => []);
+  for (let j = 0; j < n; j++) { const i = (first + j) % n; runs[Math.min(sides - 1, Math.floor(turned(at[i]) / step))].push(i); }
+  const lines = [];
+  for (const run of runs) {
+    const trim = Math.floor(run.length * 0.15), inner = run.slice(trim, run.length - trim);
+    if (inner.length < 3) return null;
+    const q = inner.map((i) => p[i]), line = fitLine(q, 0, q.length - 1);
+    const a = q[0], b = q[q.length - 1];
+    if ((b[0] - a[0]) * line.dir[0] + (b[1] - a[1]) * line.dir[1] < 0) line.dir = [-line.dir[0], -line.dir[1]];
+    line.pts = run.map((i) => p[i]);
+    lines.push(line);
+  }
+  const breaks = lines.map((b, k) => {
+    const a = lines[(k - 1 + sides) % sides], det = a.dir[0] * b.dir[1] - a.dir[1] * b.dir[0];
+    const t = ((b.at[0] - a.at[0]) * b.dir[1] - (b.at[1] - a.at[1]) * b.dir[0]) / det;
+    return [a.at[0] + a.dir[0] * t, a.at[1] + a.dir[1] * t];
+  });
+  // (only an even one: a round hole half in shadow also rises and falls, but not alike on every side)
+  const reach = breaks.map((q) => hyp(q[0] - cx, q[1] - cy)), long = breaks.map((q, k) => hyp(breaks[(k + 1) % sides][0] - q[0], breaks[(k + 1) % sides][1] - q[1]));
+  const even = (v, by) => { const mean = v.reduce((t, x) => t + x, 0) / v.length; return v.every((x) => Math.abs(x - mean) <= by * mean); };
+  if (!even(reach, 0.12) || !even(long, 0.22) || lines.some((line, k) => { const next = lines[(k + 1) % sides]; return Math.abs(Math.abs(Math.atan2(line.dir[0] * next.dir[1] - line.dir[1] * next.dir[0], line.dir[0] * next.dir[0] + line.dir[1] * next.dir[1])) - step) > 0.2; })) return null;
+  let se = 0;
+  lines.forEach((line, k) => {
+    const a = breaks[k], b = breaks[(k + 1) % sides], ux = b[0] - a[0], uy = b[1] - a[1], len = ux * ux + uy * uy || 1e-12;
+    for (const q of line.pts) { const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * ux + (q[1] - a[1]) * uy) / len)); se += (a[0] + ux * t - q[0]) ** 2 + (a[1] + uy * t - q[1]) ** 2; }
+  });
+  return se / n < 0.35 * circle.mse ? { prims: lines, breaks } : null;
 }
 
 /** The angle an arc's own points go round its centre, all of them. */

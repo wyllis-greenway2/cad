@@ -36,6 +36,14 @@ test("a copy moved, turned, scaled or mirrored is found and the original follows
   }
 });
 
+test("[in_4151] a copy that stands as it came, or only moved and evenly scaled, is found first, before the search (a ball runs the search out of tries)", () => {
+  for (const body of [cube, mapped(cube, (x, y, z) => [x * 3 + 7, y * 3, z * 3 - 2])]) {
+    const first = placings(cube, body)[0]!;
+    assert.equal(first.mirrored, false);
+    first.R.forEach((row, i) => row.forEach((x, j) => assert.equal(x, i === j ? 1 : 0)));
+  }
+});
+
 test("a changed body is not the copy", () => {
   assert.equal(placings(tet, mapped(tet, (x, y, z) => [x, y, z === 5 ? 5.01 : z])).length, 0);
   assert.equal(placings(tet, mapped(tet, (x, y, z) => [x * 2, y, z])).length, 0);

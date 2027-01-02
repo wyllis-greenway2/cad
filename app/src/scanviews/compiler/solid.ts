@@ -1,6 +1,7 @@
 // Views to 3D model (`dec_scan_views`): straight-on views of one object into one solid. Pure: masks in, triangles out.
 // The object is what every view's outline allows. An outline says nothing about the cross-section, so it is rounded by a dial: each
 // stretch of the front outline against each stretch of the side outline, from a box to an ellipse. The depth readings add surface detail.
+// With a top picture the three outlines shape it (`byOutlines`): no fitted sheets, no carving by depth readings, hardly any rounding.
 // Axes: X right as seen from the front, Y from the front (0) to the back, Z up from 0. Millimetres.
 
 import { decimate } from "../../compiler/meshrepair.ts";
@@ -38,6 +39,8 @@ const GIVEN = 5, PATCH = 5;
 const SEAM_ROUNDS = 10;
 /** the rounding of a part that is not turned, unless the person says */
 export const USUAL_ROUND = 0.6;
+// the rounding with a top picture, unless the person says: three outlines give the cross-sections, and rounding would take from them
+const OUTLINES_ROUND = 0.01;
 // cells along the longest side (more for fitted sheets, whose detail is in the field), and the most triangles kept
 const CELLS = 280, SHEET_CELLS = 340, TRIANGLES = 100_000;
 // (how far the Impression's surfaces stand on the block, as a multiple of "Depth": the block's rounding takes some of it from the eye)
@@ -143,16 +146,18 @@ function reading({ mask, w, h, near }: View): (u: number, v: number) => number {
 export function solidOf(asked: Job): Made {
   // ("Depth" at 0: the depth readings say nothing, and the outlines alone shape it, smooth)
   const bare = (v: View | null): View | null => v && { ...v, near: null };
-  const job = asked.deep > 0 ? asked : { ...asked, front: bare(asked.front)!, side: bare(asked.side)!, back: bare(asked.back), other: bare(asked.other) };
+  // (a top picture is the third outline: then the outlines alone shape it, and a depth reading cannot take away what they show)
+  const byOutlines = !!asked.top;
+  const job = asked.deep > 0 && !byOutlines ? asked : { ...asked, front: bare(asked.front)!, side: bare(asked.side)!, back: bare(asked.back), other: bare(asked.other) };
   const { front, side, back, other, top, bottom, height, flip } = job;
   // (two outlines alike, each mirror alike: a turned part, built from its rings)
   const rings = !top && !bottom ? ringsOf(job) : null;
   if (rings) return turnedPart(job, rings);
-  const round = job.round ?? USUAL_ROUND;
+  const round = job.round ?? (byOutlines ? OUTLINES_ROUND : USUAL_ROUND);
   const sf = height / front.h, ss = height / side.h; // mm per pixel
   const width = front.w * sf, depth = side.w * ss;
   // (both upright views with their Impression: their sheets shape the solid, and the carving by depth readings is left out)
-  const sheets = sheetsOf(job, width, depth), cuts = new Float64Array(sheets?.count ?? 0);
+  const sheets = byOutlines ? null : sheetsOf(job, width, depth), cuts = new Float64Array(sheets?.count ?? 0);
   const cell = Math.max(width, depth, height) / (sheets ? SHEET_CELLS : CELLS);
   const nx = Math.ceil(width / cell) + 5, ny = Math.ceil(depth / cell) + 5, nz = Math.ceil(height / cell) + 5;
   const X = (i: number): number => (i - (nx - 1) / 2) * cell, Y = (j: number): number => depth / 2 + (j - (ny - 1) / 2) * cell, Z = (k: number): number => height / 2 + (k - (nz - 1) / 2) * cell;
@@ -182,7 +187,9 @@ export function solidOf(asked: Job): Made {
   const seenFront = frontY && reading(front), seenBack = backY && reading(back!), seenSide = nearFlank && reading(side), seenOther = farFlank && reading(other!);
   const carved = !!(sheets || frontY || nearFlank);
   // how square the cross-section is: the power of its superellipse (where the depth readings shape the surface, the dial does less)
-  const power = round > 0 ? Math.min(24, 2 / (carved ? 0.75 * round : round)) : 0;
+  const powerOf = (r: number): number => (r > 0 ? Math.min(24, 2 / (carved ? 0.75 * r : r)) : 0);
+  // (with fitted sheets, and no rounding asked for, each height takes its own: square where the front face is flat to its edges)
+  const ownRound = job.round === null && sheets ? sheets : null;
 
   const limit = 3 * cell;
   /** what the top and bottom pictures' outlines leave */
@@ -199,6 +206,7 @@ export function solidOf(asked: Job): Made {
     const rowF = fr[Math.min(front.h - 1, Math.max(0, Math.floor(vf)))]!, rowS = sr[Math.min(side.h - 1, Math.max(0, Math.floor(vs)))]!;
     const sd = Array.from({ length: ny }, (_, j) => inSide(sideU(Y(j)) - 0.5, vs - 0.5) * ss);
     const sw = Array.from({ length: ny }, (_, j) => within(rowS, sideU(Y(j))));
+    const here = ownRound ? Math.max(OUTLINES_ROUND, round * (1 - ownRound.flat((height - z) / height))) : round, power = powerOf(here);
     const across = rowF.length ? [rowF[0]![0] - rowF[0]![1], rowF.at(-1)![0] + rowF.at(-1)![1]] : [0, front.w];
     const middle = ((across[0]! + across[1]!) / 2) * sf - width / 2, floor = NARROWEST * ((across[1]! - across[0]!) / 2) * sf;
     // where the side outline begins and ends at this height, front to back
@@ -209,7 +217,7 @@ export function solidOf(asked: Job): Made {
       const x = X(i), uf = (x + width / 2) / sf, fd = inFront(uf - 0.5, vf - 0.5) * sf, [a, rx] = within(rowF, uf);
       for (let j = 0; j < ny; j++) {
         // (where two of the things that bound the solid meet, the ridge is blended, over a reach that goes with the thickness there)
-        const k_ = BLEND * round * Math.min(rx * sf, sw[j]![1] * ss);
+        const k_ = BLEND * here * Math.min(rx * sf, sw[j]![1] * ss);
         const sm = (p: number, q: number): number => { const h = k_ > 0 ? Math.max(k_ - Math.abs(p - q), 0) / k_ : 0; return Math.min(p, q) - h * h * k_ * 0.25; };
         const y = Y(j);
         let f = sm(fd, sd[j]!), owned = 0, bare = f;

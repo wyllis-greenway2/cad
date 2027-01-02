@@ -3,7 +3,7 @@ id: dec_settings_more
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3034, in_3148
+human_input: in_3034, in_3148, in_4200
 date: 2026-12-17
 depends_on:
   - dec_settings_profiles: each new setting is a row of a profile, taken, left out and saved like the others
@@ -21,6 +21,7 @@ alternative_to:
 - **New drawings** (own section): paper size, projection, text size, line weight, dimension format (with the smallest fraction). Each is "usual" (by number system) unless chosen. A drawing already made keeps its own.
 - **Grid spacing** and **Arrow key step** (Sketching): Usual, or a chosen value in the units shown (mm: 0.1 to 10; inches: 1/16" to 1"; step 0.01 mm to 5 mm, or 0.001" to 1/8"). Kept in millimetres. A chosen grid spacing is only made coarser when it would be too close to see.
 - **Theme** (View): Light, Dark, or the same as the computer. The same as the computer is the default (`in_3148`); a theme chosen before is kept. The page's colours are one table and the 3D view's background, axes and grid follow; a drawing's paper stays white.
+- **Dark background (`in_4200`):** in the dark theme, whatever needs a background of its own and is not the 3D view (Settings, the area round a drawing's sheet, the video scan's pages, the scan start page) has the one dark background of Settings. The light theme is unchanged.
 - **Light graphics** (View): the picture is drawn at one pixel to a screen pixel, never more; the cheapest gain for a computer with little power.
 - **Zoom toward the pointer** (Mouse and trackpad): the setting existed in code and had no row. Not in any program's profile, as no source is sure.
 - All of these are held by a saved profile (and are not in the CAD programs' profiles, which hold only what their line of the presets table says).

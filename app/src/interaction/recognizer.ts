@@ -24,6 +24,7 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
   let drawing = false; // a drawing tool is armed: a click may wander more before it counts as turning the view
   const touch = createTouch(I, countClick, () => (drawing ? I.drawTouchSlopPx : I.touchSlopPx), () => drawing);
   let space = false;
+  let spaceUsed = false; // (Space was held for a pan or for game mode: letting it go types no space)
   // Game mode (`in_300`, `in_302`; `dec_game_mode_hold_space`, `in_2696`, `in_2698`): the platform says when it begins and ends (a `game` record: it is on while Space is held, or Space switches it, by the choice in Settings; Esc, a window
   // that lost focus and a lost hold on the pointer end it). No letter begins it. While it is on the flying keys move the view, and the pointer, with no key needed and no button down, turns the view about the eye; the arrow keys turn it too.
   // All are smoothed over the ticks (the keys ease up to speed and down again, the pointer's movement is let out over a few ticks), so none is chunky.
@@ -58,9 +59,13 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
         if (!e.down) spent.delete(e.key.toLowerCase());
         else if (!game && spent.has(e.key.toLowerCase())) { const k = e.key.toLowerCase(); if (e.t - spent.get(k)! <= I.keyRepeatGapMs) { spent.set(k, e.t); return []; } spent.delete(k); }
         if (e.down && !game && !e.mods.ctrl && !e.mods.alt && /^[A-Za-z_=]$/.test(e.key) && opts.formula?.()) return [{ type: "typed", key: e.key, shift: e.mods.shift }]; // (a parameter's name for the number of a step, `history-parameters-cannot-drive-steps`)
-        if (e.down && !game && !e.mods.ctrl && !e.mods.alt && /^[A-Za-z"]$/.test(e.key) && opts.typing?.()) return [{ type: "typed", key: e.key, shift: e.mods.shift }]; // (`1e1` and `10mm` typed for a size fired E, M and C: the figure was dropped and another extruded, `in_2689`, `precise-hotkeys-fire-inside-typed-number`)
+        if (e.down && !game && !e.mods.ctrl && !e.mods.alt && /^[A-Za-z"']$/.test(e.key) && opts.typing?.()) return [{ type: "typed", key: e.key, shift: e.mods.shift }]; // (`1e1` and `10mm` typed for a size fired E, M and C: the figure was dropped and another extruded, `in_2689`, `precise-hotkeys-fire-inside-typed-number`; the foot mark too, `5'`, `dec_length_formats`, `in_4151`)
         if (e.key === "Alt") { freed = e.down && game; if (!e.down) panArrows.clear(); return []; } // (Alt let go: the arrows stop panning)
-        if (e.key === " ") { space = e.down; return []; } // (held, a drag pans, outside game mode; whether it begins or ends game mode is the platform's to say, below)
+        if (e.key === " ") { // (held, a drag pans, outside game mode; whether it begins or ends game mode is the platform's to say, below. In a number being typed it is the space of `1 1/2` and `5' 3` as well, `dec_length_formats`, `in_4151`: written when the key is let go, and only when it was not held for a pan or for game mode, so a pan in the middle of a number writes nothing into it)
+          if (e.down) { if (!space) spaceUsed = false; space = true; return []; }
+          space = false;
+          return !spaceUsed && !game && !e.mods.ctrl && !e.mods.alt && opts.typing?.() ? [{ type: "typed", key: " ", shift: false }] : [];
+        }
         if (/^Arrow(Left|Right|Up|Down)$/.test(e.key)) {
           if (!e.down) { arrows.delete(e.key); panArrows.delete(e.key); }
           else if (!game && e.mods.alt && !e.mods.ctrl) { // (Alt or Option with an arrow pans the view, `in_2894`)
@@ -81,6 +86,7 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
         if (game && e.down && e.key === "Escape") return []; // (the key ends game mode, which the platform says next, and does nothing more)
         return e.down ? keyIntents(e, I, !!opts.typing?.() || !!opts.formula?.()) : [];
       case "game": // (`dec_game_mode_hold_space`: Space held or let go, Space pressed, the View menu, Esc, a window that lost focus, a lost hold on the pointer)
+        if (e.on) spaceUsed = true;
         if (e.on === game) return [];
         if (!moving()) flyAt = e.t;
         spent.clear();
@@ -128,6 +134,7 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
         return [...out, ...touch.tick(e.t), ...mouse.tick(e.t)];
       }
       default: {
+        if (e.kind === "down" && space) spaceUsed = true;
         if (e.device === "touch") return touch.pointer(e);
         if (freed) { last = [e.x, e.y]; return mouse(e); } // (Alt: the pointer is free to use the bubbles and icons, `in_391`)
         if (e.kind === "down") buttons++; else if ((e.kind === "up" || e.kind === "cancel") && buttons > 0) buttons--;

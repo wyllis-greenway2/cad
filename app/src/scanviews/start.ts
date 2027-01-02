@@ -7,12 +7,13 @@ import type { Session } from "../interaction/session.ts";
 import { scene as sceneOf } from "../interaction/session.ts";
 import { putScan } from "../interaction/scanstep.ts";
 import { packScan, unpackScan, bytesOfDataUrl, newScanId } from "../compiler/scansaved.ts";
-import { keepScan, thumbOf } from "../platform/scan-shelf.ts";
+import { createScanKeeper, thumbOf } from "../platform/scan-shelf.ts";
 import { stlBytes } from "../compiler/stl.ts";
-import { objectIn, drawingIn, nearOf, type Shape, type Pixels, type Heights } from "./compiler/cut.ts";
+import { objectIn, drawingIn, flatGround, nearOf, type Shape, type Pixels, type Heights } from "./compiler/cut.ts";
 import type { Job, Made, View } from "./compiler/solid.ts";
 import type { Reply } from "./worker.ts";
-import { WHOLE, LEVEL, linedUp, turnedSize, turnedDepth, within, standOf, placeOn, onStand, type Crop, type Stand, type Lines } from "./compiler/setup.ts";
+import { WHOLE, LEVEL, linedUp, turnedSize, turnedDepth, within, standOf, placeOn, onStand, withoutStub, type Crop, type Stand, type Lines } from "./compiler/setup.ts";
+import { autoLines, type Seen } from "./compiler/autolines.ts";
 import { createLineUp } from "./ui/lineup.ts";
 import { createCropBox } from "./ui/cropbox.ts";
 import { createViewsPanel, WHICH, type Which, type Slot } from "./ui/viewspanel.ts";
@@ -56,6 +57,7 @@ interface LineEdit { face: Which; points: [number, number][]; push: number; widt
 export interface Knobs { fine: number; boost: number; smooth: number; carved: number }
 interface Held {
   photo: Photo; tolerance: number; shape: Shape | null;
+  /** the shape as it was cut, and what `tidy` last made `shape` from */ whole?: Shape | null; tidied?: [Shape, Shape | null];
   /** how the person set it up: turned (degrees, clockwise), what is kept of it, and the picture as turned */ turn: number; crop: Crop; shown: Photo;
   /** a line drawing: cut by its outline, and no depth is read */ drawing?: boolean;
   /** the depth model's quick reading of the whole picture; undefined: not read yet; null: could not be */ depth?: Depth | null;
@@ -65,7 +67,7 @@ interface Held {
 /** The scan as its step keeps it (`dec_scan_reopen`). The depth is not kept: it is read again. */
 interface Saved { v: 1; method: "views"; id?: string; views: Partial<Record<Which, { photo: string; tolerance: number; turn?: number; crop?: Crop }>>; set: Settings; /** brush strokes, their lengths in shares of the height */ marks?: Mark[]; edits?: LineEdit[] }
 interface Settings extends Knobs { height: number; /** below 0: not set by the person */ round: number; /** how deep the surface detail stands, mm */ deep: number; flip: boolean; /** level lines of the front and side pictures */ lines: Lines }
-const USUAL: Settings = { height: 200, round: -1, flip: false, deep: 20, fine: 0, boost: 1, smooth: 0.1, carved: 0, lines: LEVEL };
+const USUAL: Settings = { height: 200, round: -1, flip: false, deep: 20, fine: 0.2, boost: 1, smooth: 0.1, carved: 0, lines: LEVEL };
 
 export function createScanViews(host: ScanViewsHost): { open(): void; close(): void; edit(stepId: string): Promise<void>; again(scan: string): Promise<void>; drop(file: File): void; frame(): void; box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
   let active = false;
@@ -78,9 +80,15 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   /** editing lines: whether it is on, the face whose lines are shown, the one chosen there, and the width new edits take (mm) */
   let editing = false, face: Which | null = null, chosenLine = -1, lineWidth = 3;
   /** the step opened again, what was there before it, and whether anything has been changed since */
-  let redoing: string | null = null, parked: { held: typeof held; set: typeof set; marks: Mark[]; edits: LineEdit[] } | null = null, changed = false;
-  /** the name in "Your scans" of the scan opened again */
-  let scanId: string | null = null;
+  let redoing: string | null = null, parked: { held: typeof held; set: typeof set; marks: Mark[]; edits: LineEdit[]; draftId: string | null } | null = null, changed = false;
+  /** the name in "Your scans" of the pictures in hand: the same until the front picture is another one */
+  let draftId: string | null = null;
+  const keeper = createScanKeeper(() => {
+    const first = WHICH.map((w) => held[w]).find(Boolean);
+    if (!active || !first) return null;
+    const id = (draftId ??= newScanId());
+    return { id, method: "views", scan: written(id), thumb: () => thumbOf(first.shown.picture) };
+  });
   /** setting the pictures up, and the one worked on */
   let setup = true, chosen: Which | null = null;
   /** the pictures as they stand in the world, built again when one changes */
@@ -88,6 +96,19 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   const box = createCropBox(document.body), lineUp = createLineUp(document.body);
   /** the lines belong to the front and side pictures as they are cut: another picture, turn or crop starts them again */
   const relevel = (which: Which): void => { if (which === "front" || which === "side") set.lines = LEVEL; };
+  /** a view's object as pixels, for setting the lines */
+  function seenAs(h: Held): Seen {
+    const [bx, by, w, height] = h.shape!.box, canvas = document.createElement("canvas");
+    canvas.width = w; canvas.height = height;
+    const g = canvas.getContext("2d", { willReadFrequently: true })!;
+    g.drawImage(h.shown.picture, bx, by, w, height, 0, 0, w, height);
+    return { rgba: g.getImageData(0, 0, w, height).data, mask: h.shape!.mask, w, h: height };
+  }
+  /** Lines nobody has set yet (`LEVEL` itself) are set from what the front and side pictures show. */
+  function autoLevel(): void {
+    const { front, side } = held;
+    if (set.lines === LEVEL && front?.shape && side?.shape) set.lines = autoLines(seenAs(front), seenAs(side));
+  }
   /** each photo as it was written into a step, so that it is not compressed again and again */
   const urls = new WeakMap<Photo, string>();
   /** counts up at each change: an answer for an older one is not taken */
@@ -102,7 +123,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   const panel = createViewsPanel(document.body, {
     choose: (which) => void webFiles.pick("image/*").then((file) => (file ? take(which, file.bytes) : undefined)),
     upload: (file) => addOne(file),
-    remove: (which) => { held[which] = null; changed = true; if (chosen === which) chosen = WHICH.find((w) => held[w]) ?? null; if (!held.front || !held.side) setup = true; build(); look(); },
+    remove: (which) => { keeper.now(); if (which === "front") draftId = null; held[which] = null; changed = true; if (chosen === which) chosen = WHICH.find((w) => held[w]) ?? null; if (!held.front || !held.side) setup = true; build(); look(); },
     pick: (which) => { if (!held[which]) return; const enter = !setup || chosen !== which; setup = true; chosen = which; show(); if (enter) look(); },
     make: () => { setup = false; chosen = null; part = null; build(); },
     setup: () => { setup = true; chosen ??= WHICH.find((w) => held[w]) ?? null; show(); look(); },
@@ -117,6 +138,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     lineUp: () => {
       const { front, side } = held;
       if (!front?.shape || !side?.shape) return;
+      autoLevel();
       const shown = (h: Held): Slot => ({ picture: h.shown.picture, box: h.shape!.box, mask: h.shape!.mask, tolerance: h.tolerance });
       lineUp.open(shown(front), shown(side), set.lines, (lines) => { set.lines = lines; changed = true; build(); });
     },
@@ -341,7 +363,17 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   /** The object found in a picture again. */
   function cut(h: Held): void {
     const found = h.drawing ? drawingIn(h.shown, h.tolerance) : objectIn(h.shown, h.depth ? turnedDepth(h.depth, h.turn) : null, h.tolerance);
-    h.shape = found && within(found, h.crop, h.shown.w, h.shown.h); delete h.surface;
+    h.shape = h.whole = found && within(found, h.crop, h.shown.w, h.shown.h); delete h.surface; delete h.tidied;
+  }
+  /** On a busy background, what the cut kept under an upright view's object, and another view does not have, is taken off (`withoutStub`). */
+  function tidy(): void {
+    for (const which of ["front", "side", "back", "other"] as const) {
+      const h = held[which], other = held[which === "front" ? "side" : "front"]?.whole ?? null;
+      if (!h?.whole || (h.tidied?.[0] === h.whole && h.tidied[1] === other)) continue;
+      h.tidied = [h.whole, other];
+      const shape = other && !h.drawing && !flatGround(h.shown) ? withoutStub(h.whole, other, h.shown.w, h.shown.h) : h.whole;
+      if (shape !== h.shape) { h.shape = shape; delete h.surface; }
+    }
   }
   /** The picture turned as it is set, and its object found in it. */
   function turn(h: Held): void {
@@ -414,7 +446,9 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     return null;
   }
   function show(): void {
+    keeper.soon();
     if (!active) return;
+    tidy();
     const slot = (h: Held | null): Slot | null => h && { picture: h.shown.picture, box: h.shape?.box ?? null, mask: h.shape?.mask ?? null, tolerance: h.tolerance };
     const note = words();
     // (no Done while the model is being made: it would add what the window no longer shows)
@@ -439,6 +473,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     const photo = await readPhoto(bytes);
     if (!active) return;
     if (!photo) { trouble = "This picture cannot be read."; return show(); }
+    if (which === "front" && held.front) { keeper.now(); draftId = null; } // (another object: its own entry)
     const h: Held = { photo, tolerance: 35, shape: null, turn: 0, crop: [...WHOLE], shown: photo };
     held[which] = h; changed = true; relevel(which); turn(h);
     if (setup) chosen = which;
@@ -488,6 +523,7 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
 
   function send(mine: number): void {
     const view = (h: Held | null): View | null => (h?.shape ? { mask: h.shape.mask, w: h.shape.box[2], h: h.shape.box[3], relief: surfaceOf(h)?.relief ?? null, near: surfaceOf(h)?.near ?? null, drawn: !!h.drawing } : null);
+    tidy(); autoLevel();
     const ask: Job = { front: view(held.front)!, side: linedUp(view(held.side)!, set.lines), back: view(held.back), other: view(held.other), top: view(held.top), bottom: view(held.bottom), height: set.height, flip: set.flip, round: set.round < 0 ? null : set.round / 100, deep: set.deep, smooth: set.smooth };
     const failed = (why: unknown): void => { console.warn("Views to 3D model:", why); part = null; trouble = "The model could not be made."; busy(false); show(); }; // i18n:ok only logged
     worker?.terminate();
@@ -512,8 +548,9 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
   }
   /** The window shut; after a step opened again, what was there before comes back. */
   function close(): void {
-    if (parked) { Object.assign(held, parked.held); Object.assign(set, parked.set); ({ marks, edits } = parked); parked = null; part = null; }
-    redoing = null; scanId = null;
+    keeper.now(); // (however it is left: nothing of the work is lost)
+    if (parked) { Object.assign(held, parked.held); Object.assign(set, parked.set); ({ marks, edits, draftId } = parked); parked = null; part = null; }
+    redoing = null;
     box.hide(); lineUp.close();
     tool.on = false; editing = false; face = null; chosenLine = -1; stroke = null;
     brush.set(false); lineMarks.hide(); drawn = [];
@@ -545,11 +582,10 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     // (opened again and nothing changed: the step stays exactly as it is)
     if (redoing && !changed) return close();
     if (!part || done) return;
-    const id = scanId ?? newScanId(), scan = written(id), thumb = thumbOf(held.front!.shown.picture);
+    const scan = written((draftId ??= newScanId()));
     const put = await putScan(host.session(), redoing, { stl: stlBytes(part.positions, part.triangles, "views"), label: "Cross Impression", scan });
     if (!put) { trouble = "The model could not be added."; return show(); }
-    close();
-    void keepScan({ id, method: "views", at: Date.now(), thumb, scan });
+    close(); // (which keeps it in "Your scans")
     host.made({ ...put.session, message: !put.replaced ? "Model added" : put.sculpted ? "Later sculpting may still show the old shape" : "The model was updated" });
   }
 
@@ -572,10 +608,12 @@ export function createScanViews(host: ScanViewsHost): { open(): void; close(): v
     close();
     active = true; panel.open();
     if (!whole) { trouble = "This scan cannot be opened."; return show(); }
-    parked = { held: { ...held }, set: { ...set }, marks, edits };
-    Object.assign(held, back); Object.assign(set, USUAL, saved!.set);
+    parked = { held: { ...held }, set: { ...set }, marks, edits, draftId };
+    Object.assign(held, back); Object.assign(set, USUAL, { lines: [...LEVEL] }, saved!.set);
     marks = saved!.marks ?? []; edits = saved!.edits ?? [];
-    redoing = stepId; scanId = saved!.id ?? null; changed = false; part = null; setup = false; chosen = null;
+    redoing = stepId; draftId = saved!.id ?? null; changed = false; part = null; chosen = null;
+    setup = !(back.front && back.side); // (kept before there was enough for a model: to be set up further)
+    keeper.seen();
     build();
   }
 

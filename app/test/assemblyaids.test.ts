@@ -133,6 +133,22 @@ test("Isolate of a face keeps the face's body; with nothing selected, or no othe
   assert.equal(scene(none.session).hiddenBodies, undefined);
 });
 
+test("All bodies leaves a hidden body out; Hide body and Isolate from a right click on a body with nothing selected take that body (`view-12`, `view-13`, `in_4151`)", () => {
+  const s = three();
+  const [a, b, c] = bodies(s);
+  const all = reduce(stateOf(run(s, { type: "hideBodies", refs: [c!.ref], hidden: true } as never)), { type: "runAction", id: "select:bodies" }, env);
+  assert.deepEqual([...all.session.click.selection].sort(), [a!.ref, b!.ref].sort(), "the hidden body is not selected (`dec_hidden_bodies` point 3)");
+  assert.equal(all.session.message, "selected bodies: 2");
+  const onB = { ...stateOf(s), menu: { x: 0, y: 0, items: [], plane: null, over: faceOf(s, b!, [0, 0, 1]) } as never };
+  const hid = reduce(onB, { type: "runAction", id: "view:hide" }, env);
+  assert.deepEqual(scene(hid.session).hiddenBodies ?? [], [b!.ref], "the body the right click was on is hidden");
+  const iso = reduce(onB, { type: "runAction", id: ISOLATE_ID }, env);
+  assert.deepEqual([...(scene(iso.session).hiddenBodies ?? [])].sort(), [a!.ref, c!.ref].sort(), "the body the right click was on is the one kept in view");
+  assert.deepEqual(iso.session.click.selection, [], "nothing is left selected");
+  const away = reduce({ ...stateOf(s), menu: { x: 0, y: 0, items: [], plane: null, over: null } as never }, { type: "runAction", id: "view:hide" }, env);
+  assert.equal(scene(away.session).hiddenBodies, undefined, "a right click on nothing still asks for a body");
+});
+
 test("while isolated, with something selected, the way back stays (`in_3093`)", () => {
   const s = three();
   const [a] = bodies(s);

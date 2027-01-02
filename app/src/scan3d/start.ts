@@ -6,13 +6,13 @@ import type { Session } from "../interaction/session.ts";
 import { scene as sceneOf } from "../interaction/session.ts";
 import { putScan } from "../interaction/scanstep.ts";
 import { packScan, unpackScan, bytesOfDataUrl, newScanId } from "../compiler/scansaved.ts";
-import { keepScan, thumbOf } from "../platform/scan-shelf.ts";
+import { createScanKeeper, thumbOf } from "../platform/scan-shelf.ts";
 import { findPanel, reliefOf, panelMesh, type Found, type PanelMesh, type Depth, type Pixels, type Relief } from "./compiler/relief.ts";
 import { cornered, TRIANGLES, type Fine, type Work } from "./compiler/build.ts";
 import { createPanelThread } from "./thread.ts";
 import { NO_FILTERS, type Filters } from "./compiler/filters.ts";
 import { stlOf, glbOf } from "./compiler/files.ts";
-import { straighten, over, type Corners } from "./compiler/straighten.ts";
+import { straighten, over, type Corners } from "../compiler/straighten.ts";
 import { inputOf, largeSide, halves, fineShape, resized } from "./compiler/depth.ts";
 import { type Shapes, type Zone } from "./compiler/shapes.ts";
 import { USUAL_WIDTH, type Line } from "./compiler/lines.ts";
@@ -86,7 +86,7 @@ function within(lines: [number, number][][], dabs: [number, number, number][], n
 
 export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /** closed, and the part being made dropped */ cancel(): void; /** a picture dropped on the page */ drop(file: File): void; /** the scan kept in this step, opened again (`dec_scan_reopen`) */ edit(stepId: string): Promise<void>; /** a scan from "Your scans" */ again(scan: string): Promise<void>; sync(): void; /** Undo and redo, while Scan 3 is open */ step(which: "undo" | "redo"): void; /** the view brought back to the panel */ frame(): void; /** the box round what is shown; null: nothing is */ box(): { lo: [number, number, number]; hi: [number, number, number] } | null; readonly active: boolean } {
   // a panel not yet begun
-  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0, boost: 1, carved: 0, share: 20, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 1, lines: null, paint: null });
+  const fresh = () => ({ photo: null, source: null, found: null, picture: null, corners: null, marking: null, cut: false, typed: null, sizes: [300, 20, 8] as [number, number, number], smoothing: 0.1, detail: 0.2, boost: 1, carved: 0, share: 20, filters: NO_FILTERS, mesh: null, loading: null, note: null, depth: null, reading: false, failed: false, shapes: null, much: 1, fine: null, sharp: 1, lines: null, paint: null });
   const kept: {
     photo: Photo | null;
     /** what the relief is made from: the photo, or the panel laid flat by its corners */
@@ -108,8 +108,17 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   const model = createDepthFrame();
   /** the step whose scan is open again (null: a new panel), and the unfinished new one set aside meanwhile */
   let redoing: string | null = null, parked: typeof kept | null = null;
-  /** the scan shown was opened again, from its step or from "Your scans", and its name in that list */
-  let again = false, scanId: string | null = null;
+  /** the scan shown was opened again, from its step or from "Your scans" */
+  let again = false;
+  /** each photo's name in "Your scans" (another photo is another entry) */
+  const ids = new WeakMap<Photo, string>();
+  const idOf = (photo: Photo): string => { let id = ids.get(photo); if (!id) ids.set(photo, (id = newScanId())); return id; };
+  const keeper = createScanKeeper(() => {
+    const photo = kept.photo;
+    if (!active || !photo) return null;
+    const id = idOf(photo);
+    return { id, method: "three", scan: written(id), thumb: () => thumbOf(kept.picture ?? photo.picture) };
+  });
   /** each photo as it was written into a step, so that it is not compressed again and again */
   const urls = new WeakMap<Photo, string>();
   const thread = createPanelThread();
@@ -480,6 +489,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   function show(note: string | null): void {
     kept.note = note;
     if (!active) return;
+    keeper.soon();
     const mesh = kept.loading ?? kept.mesh;
     waits(!kept.marking && (!!kept.loading || sharpening()));
     panel.show(note, kept.marking ? "marking" : kept.loading ? "waiting" : mesh ? "made" : "none", kept.cut, !!mesh);
@@ -498,6 +508,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     else shut();
   }
   function shut(): void {
+    keeper.now(); // (however it is left: nothing of the work is lost)
     active = false;
     run++;
     waits(false);
@@ -511,7 +522,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
   function cancel(): void {
     shut();
     const back = parked;
-    redoing = null; parked = null; again = false; scanId = null;
+    redoing = null; parked = null; again = false;
     job++;
     model.stop();
     thread.stop();
@@ -737,6 +748,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     const photo = await readPhoto(bytes);
     if (!active) return;
     if (!photo) return show("This picture cannot be read.");
+    keeper.now();
     remember();
     Object.assign(kept, { photo, source: null, found: null, picture: null, mesh: null, loading: null, corners: null, marking: null, cut: false, depth: null, failed: false, shapes: null, lines: null, paint: null });
     editing = false; chosen = -1;
@@ -759,12 +771,11 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     if (again && sharpening()) return show("Sharpening the detail");
     await building;
     if (!kept.mesh) return;
-    const id = scanId ?? newScanId(), scan = written(id), thumb = thumbOf(kept.picture!);
+    const scan = written(idOf(kept.photo!));
     const put = await putScan(host.session(), redoing, { stl: stlOf(kept.mesh), label: "Impression", scan });
     // (a change the model does not take leaves the panel open, so nothing is lost)
     if (!put) return show("The panel could not be added to the model.");
-    cancel();
-    void keepScan({ id, method: "three", at: Date.now(), thumb, scan });
+    cancel(); // (which keeps it in "Your scans")
     host.made({ ...put.session, message: !put.replaced ? "Panel added to the model" : put.sculpted ? "Later sculpting may still show the old shape" : "The panel was updated" });
   }
   /** The scan kept in a step, put back as it was when its panel was added. */
@@ -781,7 +792,8 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     active = true; framed = null;
     const [width, depth, thickness] = saved.sizes;
     panel.open({ width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) });
-    redoing = stepId; again = true; scanId = saved.id ?? null;
+    redoing = stepId; again = true;
+    if (saved.id) ids.set(photo, saved.id);
     urls.set(photo, saved.photo);
     const { corners, cut, sizes, smoothing, detail, boost, carved, share, filters, shapes, much, sharp, lines, paint } = saved;
     Object.assign(kept, { photo, corners, cut, sizes, smoothing, detail, boost, carved, share, filters, much, sharp });
@@ -792,6 +804,7 @@ export function createScan3d(host: Scan3dHost): { open(): void; close(): void; /
     panel.sharp(sharp);
     panel.carved(carved);
     panel.set({ width: lengthTypedText(width), depth: lengthTypedText(depth), thickness: lengthTypedText(thickness) }, smoothing, detail, boost, share, filters, colour);
+    keeper.seen();
     make();
     void read();
   }

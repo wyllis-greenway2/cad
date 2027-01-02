@@ -14,6 +14,8 @@ const ICONS: Record<string, string> = {
   // change the numbers of a step in the History (`dec_history_navigation`)
   history: svg('<path d="M2 8a6 6 0 1 0 6-6 6.5 6.5 0 0 0-4.5 1.83L2 5.33"/><path d="M2 2v3.33h3.33"/><path d="M8 4.7V8l2.6 1.3"/>'), // (an arrow going back round a clock, `in_1999`)
   // a sticking plaster, set slantwise with its pad and two holes each side: Repair mesh
+  // a patch of triangles running into a square, ruled corner: Make CAD (`meshcad/`)
+  meshcad: svg('<path d="M1.8 12.5 5.5 4l4 5.5zM5.5 4l6-1.7-2 7.2"/><path d="M14.2 6.5v7.7H6.5"/><path d="M11.6 14.2V13M9 14.2V13M14.2 11.6H13M14.2 9H13" stroke-width="1"/>'),
   bandaid: svg('<g transform="rotate(-45 8 8)"><rect x=".8" y="5" width="14.4" height="6" rx="3"/><path d="M5.4 5v6M10.6 5v6"/><path d="M3.2 7.2v.1M3.2 8.8v.1M12.8 7.2v.1M12.8 8.8v.1" stroke-width="1.3"/></g>'),
   restore: svg('<path d="M2.5 11.5L5 5l6-1.5 2.5 7"/><path d="M2.5 11.5C4 5.5 9.500 2 13.5 10.5"/>'),
   pencil: svg('<path d="M2.5 13.5l.8-3.2 7.6-7.6 2.4 2.4-7.6 7.6z"/><path d="M9.2 4.4l2.4 2.4"/>'),
@@ -29,6 +31,8 @@ const ICONS: Record<string, string> = {
   // the world orb (`in_463`): an eye (a click would show the world), a crossed eye (a click would put it away)
   sun: svg('<circle cx="8" cy="8" r="3"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6 13 13M13 3l-1.4 1.4M4.4 11.6 3 13"/>'),
   eye: svg('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'),
+  shake: svg('<path d="M3.5 2.5l-1.5 2.5 1.5 3-1.5 3 1.5 2.5M12.5 2.5l1.5 2.5-1.5 3 1.5 3-1.5 2.5"/><rect x="5.8" y="3.5" width="4.4" height="9" rx="1"/>'),
+  iris: svg('<circle cx="8" cy="8" r="6.3"/><path d="M8 1.7l2.2 4M13.5 4.9l-4.6.1M13.5 11.1l-2.3-4M8 14.3l-2.2-4M2.5 11.1l4.6-.1M2.5 4.9l2.3 4" stroke-width="1.2"/>'),
   eyeOff: svg('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/><path d="M2.5 13.5l11-11"/>'),
   mirror: svg('<path d="M8 1.5v13" stroke-dasharray="1.8 1.4"/><path d="M6.4 4.5L2.5 11.5h3.9z"/><path d="M9.6 4.5l3.9 7h-3.9z" fill="currentColor" fill-opacity=".35"/>'), // (a shape and its reflection across a dashed line: a mirror copy, `in_433`)
   sweep: svg('<path d="M3 13C3 8 9.6 9.4 9.6 4"/><path d="M6.4 13C6.4 9.6 13 10.6 13 4"/><path d="M3 13h3.4M9.6 4H13"/>'), // (a shape carried along a curved path: a sweep, `in_444`)

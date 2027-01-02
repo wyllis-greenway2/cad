@@ -73,20 +73,24 @@ def largest(mask):
 
 
 # 1. A rough model from the views that see the whole object against the page.
-rough_views = []
+rough_views, lower = [], []
 for n in index:
     diff, page, eye = differs(n)
     height = np.degrees(np.arcsin(-eye[2] / np.linalg.norm(eye - [105, 148, 0])))
-    if height < 40 or page.sum() < 5000:
+    if height < 10 or page.sum() < 5000:
         continue
     blob = cv2.morphologyEx(diff.astype(np.uint8), cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
     blob = cv2.morphologyEx(blob, cv2.MORPH_OPEN, np.ones((9, 9), np.uint8))
     holes = np.zeros((S, S), np.uint8)
     cv2.drawContours(holes, cv2.findContours(blob, 0, 2)[0], -1, 1, -1)
     K, R, t = camera(n)
-    rough_views.append((R, t, holes > 0, K))
+    (rough_views if height >= 40 else lower).append((R, t, holes > 0, K))
 print(f"{len(rough_views)} high views used for the rough model ({time.time() - start:.0f} s)", flush=True)
-assert len(rough_views) >= 12, "too few views of the whole object against the page"
+if len(rough_views) < 12:  # (filmed only from low down: take what there is, and say that the shape is much rougher)
+    rough_views += lower
+    open(W + "/fallback", "w").close()
+    if len(rough_views) < 4:
+        sys.exit("No model could be made: the part was hardly seen against the sheet. Film it from higher up as well, with the whole sheet in view")
 fit.SIZE = S
 K0 = rough_views[0][3]
 _, pts0 = None, None

@@ -1176,6 +1176,16 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     }
   }
   flush();
+  // Each hollow is told what its body was before each thing added to it, nearest first: where a wall cannot be made because an added part is thinner than twice the wall, the kernel hollows the body from before
+  // that part and leaves the part solid (`dec_hollow_thin_parts_solid`). Read from the ops as they finally stand (a hollow or a pull may have been put in front of rounds).
+  const byId = new Map(ops.map((o) => [o.id, o as { id: string; type: string; target?: string | null }]));
+  const ADDED_BY = new Set(["extrude", "revolve", "loft", "sweep", "faceExtrude", "faceExtend", "edgeMod"]);
+  for (const o of ops) {
+    if (o.type !== "shell" || (o as { keep?: unknown }).keep) continue;
+    const bases: string[] = [], added: string[] = [];
+    for (let at = byId.get((o as unknown as { target: string }).target); at && ADDED_BY.has(at.type) && at.target; at = byId.get(at.target)) if (at.type !== "edgeMod") { bases.push(at.target); added.push(at.id); }
+    if (bases.length) Object.assign(o, { bases, added });
+  }
   // a step made while bodies were hidden leaves them alone (`dec_hidden_bodies`): every op of it that works on the model is told their names, for the kernel
   const spares = new Map<string, string[]>(scene.steps.flatMap((st) => (st.params.spare ? [[`x_${st.id}`, String(st.params.spare).split(" ")] as [string, string[]]] : [])));
   for (const [k, o] of ops.entries()) { const spare = o.target ? spares.get(o.id) : undefined; if (spare) ops[k] = { ...o, spare } as KernelOp; }

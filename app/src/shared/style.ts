@@ -63,6 +63,7 @@ function paletteOf({ paper, ink }: { paper: string; ink: string }, teal: string,
     line: grey(0.22), // the edge of a control, a box, a window; a rule, a track, a scroll bar
     faded: grey(0.65), // a small note, a label, an idle icon, what cannot be pressed
     page: ink === LIGHT.ink ? paper : over(BLACK, paper, 0.45), // behind the Settings page's cards: white in the light theme (`in_3360`), darker than the cards in the dark one (`in_3354`)
+    backdrop: ink === LIGHT.ink ? grey(0.07) : over(BLACK, paper, 0.45), // behind whatever covers the 3D view (a drawing's sheet, the video scan): pale in the light theme, as Settings' background in the dark one (`in_4200`)
     // ---- pointed at, selected, ring ----
     tealHover: tint(TEAL, HOVER), tealSelected: tint(TEAL, SELECTED), tealRing: tint(TEAL, RING),
     amberSelected: tint(AMBER, SELECTED), amberRing: tint(AMBER, RING),

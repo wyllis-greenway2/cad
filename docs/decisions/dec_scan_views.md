@@ -3,7 +3,7 @@ id: dec_scan_views
 kind: decision
 status: accepted
 origin: human
-human_input: in_4035
+human_input: in_4035, in_4195, in_4212, in_4216, in_4247
 date: 2026-12-30
 ---
 # Views to 3D model: its own path from straight-on pictures to a solid
@@ -73,3 +73,30 @@ about 12, so what two pictures cannot see is now the larger part of the error.
 ## Rationale
 
 The person chose separate paths to set expectations properly and to guide each method properly.
+
+## With a top picture, the outlines shape it (`in_4195`)
+
+Front and side required. A top picture switches to the three outlines shaping the solid, with depth readings as surface detail only (no fitted
+sheets, no carving by depth, rounding about 0 unless set); the back, other side and bottom add detail. Without a top, as before. Measured on 50
+known shapes with perfectly aligned renderings (mean error, mm on 200 tall): three pictures 8.1 to 7.4, six 8.2 to 7.2; two would be worse
+(9.7 to 11.9), hence the condition. Extra pictures from random angles were tried and not built (the angle cannot yet be found well).
+
+## The lines set themselves (`in_4212`)
+
+Front and side lines that nobody has set are set from the pictures (`compiler/autolines.ts`): five lines, by matching level edges, upright
+edges and width steps row by row. The person corrects them in "Line up pictures"; Reset there makes them level. Steps saved without lines stay
+level. In the Python prototype of it: 50 aligned pairs moved 0.4 % of the height on average (1.3 % worst); with the side picture deliberately
+shifted, the error fell only from 1.27 to 1.04 % (better 36, worse 14). On the human's sphinx it found the block and groove, not the chin.
+
+## A stray piece under the object is taken off (`in_4216`)
+
+On a background that is not plain, a small low piece under an upright view's object (no taller than 10 % of it, under a quarter as wide as what
+stands on it) is removed when the other view stays wide at those heights (`withoutStub`, `compiler/setup.ts`). Plain backgrounds are left
+alone, and so are pieces elsewhere than underneath.
+
+## The app picks the rounding height by height (`in_4247`)
+
+With fitted sheets (front and side, no top) and no rounding set by the person, each height is rounded by how far its front face falls away
+towards its edges (`flat`, `compiler/fitted.ts`): flat to the edges leaves square corners, a face that runs back is rounded as before. The
+rounding otherwise pulled the flanks in behind a full-width face, a lip at the corner. Measured offline on 50 known shapes, two pictures (mean
+error, mm on 200 tall): 9.68 to 9.22, 7 better, 4 worse. The Rounding slider, once moved, sets one value everywhere as before.

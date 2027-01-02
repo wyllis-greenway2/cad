@@ -728,6 +728,7 @@ export function lineNext(t: Tool, pl?: Plane): Vec3 | null {
   const d = sub(c, a);
   const l = Math.hypot(d[0], d[1], d[2]);
   const length = len !== null ? Math.abs(len) : l;
+  if (length < 1e-9) return null; // (a typed 0 is no line: Enter then says that nothing is made, as a circle's and a rectangle's 0 do; it made a line of no length, `in_4151`)
   if (ang !== null && pl) { const r = (ang * Math.PI) / 180; return length < 1e-9 ? null : add(a, add(scale(pl.u, length * Math.cos(r)), scale(pl.v, length * Math.sin(r)))); }
   return l < 1e-9 ? null : add(a, scale(d, length / l));
 }

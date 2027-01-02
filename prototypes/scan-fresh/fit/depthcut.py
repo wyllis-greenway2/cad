@@ -40,6 +40,7 @@ def engine(path):
 
 
 N = 518
+TALLEST = 260  # mm, as carve.py
 depth = engine(model)
 p = np.load(W + "/poses_tracked.npz"); dist = p["dist"]
 index = np.load(W + "/frames.npz")["index"]
@@ -47,7 +48,27 @@ index = index[np.linspace(0, len(index) - 1, count).astype(int)]
 v = np.load(box)["verts"]
 low, high = v.min(0) - 15, v.max(0) + 15
 high[2] = 0
-corners = np.array([[x, y, z] for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (low[2], high[2])])
+# the rough box comes from what covers the page, so a tall part's top (seen against the table behind) is missing from it
+low[2] = max(min(1.6 * v[:, 2].min() - 40, -60), -TALLEST)
+
+
+def box_corners(top):
+    return np.array([[x, y, z] for x in (low[0], high[0]) for y in (low[1], high[1]) for z in (top, high[2])])
+
+
+def outline(n, K, R, t):
+    """The box as this view sees it. The headroom is taken down where the camera is so close that the box would reach
+    past it or past the picture (its corners then project anywhere)."""
+    top = low[2]
+    while True:
+        corners = box_corners(top)
+        hull = cv2.convexHull(cv2.projectPoints(corners, p["rvec"][n], t, K, dist)[0].astype(np.float32))
+        fits = (corners @ R[2] + t.ravel()[2]).min() > 100 and max(cv2.boundingRect(hull)[2:]) <= 1440
+        if fits or top >= -60:
+            return hull
+        top = min(top * 0.8, -60)
+
+
 cap, frames, i = cv2.VideoCapture(W + "/v1.mp4"), {}, -1
 want = {int(p["frame"][n]): n for n in index}
 while True:
@@ -58,9 +79,9 @@ while True:
 start, masks, heights = time.time(), [], []
 for n in index:
     K = p["K"][n]; R = cv2.Rodrigues(p["rvec"][n])[0]; t = p["tvec"][n] * 1000; C = -R.T @ t
-    hull = cv2.convexHull(cv2.projectPoints(corners, p["rvec"][n], t, K, dist)[0].astype(np.float32))
+    hull = outline(n, K, R, t)
     x, y, w, h = cv2.boundingRect(hull)
-    side = int(max(w, h) * 1.15); x, y = x + w // 2 - side // 2, y + h // 2 - side // 2
+    side = min(int(max(w, h) * 1.15), 1660); x, y = x + w // 2 - side // 2, y + h // 2 - side // 2
     crop = cv2.warpAffine(frames[n], np.float32([[1, 0, -x], [0, 1, -y]]), (side, side), borderMode=cv2.BORDER_REPLICATE)
     a = cv2.resize(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB), (N, N), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
     a = ((a - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]).transpose(2, 0, 1)[None]

@@ -34,7 +34,7 @@ const ORGANIC_PLANES = 1500;
 export const IMPORT_KINDS = ".json,.step,.stp,.igs,.iges,.svg,.dxf,.stl,.3mf,.obj,.brep,.brp,.fcstd"; // (.json: a project, `in_1083`)
 
 /** The choices an import has (`dec_import_export_menu`): the units the numbers in the file are in (`file`: what it says itself; an STL says nothing and is millimetres), a further scale, where it is put, and for a drawing the plane. */
-export interface ImportOptions { units: "file" | "mm" | "cm" | "in" | "m"; scale: number; /** "click": a body is put where the person clicks next (`at`), standing on that point with its middle over it (`dec_feature_assembly_aids`, `in_2704`); a drawing has no such choice */ place: "file" | "center" | "floor" | "click"; /** the point clicked, for `place` "click" (none: the origin) */ at?: readonly [number, number, number]; plane: "selected" | "XY" | "XZ" | "YZ"; /** a mesh: fill small holes in its surface (`dec_exchange_gaps`) */ repair: boolean; /** a mesh of more triangles than the app builds: reduce it to fit, the shape changing a little */ reduce: boolean; /** a mesh: brought in as an exact solid with a face for each triangle, or as a mesh body that keeps its triangles (`dec_mesh_bodies`); `auto`: chosen for the file */ as: "auto" | "solid" | "mesh" }
+export interface ImportOptions { units: "file" | "mm" | "cm" | "in" | "m"; scale: number; /** "click": a body is put where the person clicks next (`at`), standing on that point with its middle over it (`dec_feature_assembly_aids`, `in_2704`); a drawing has no such choice */ place: "file" | "center" | "floor" | "click"; /** the point clicked, for `place` "click" (none: the origin) */ at?: readonly [number, number, number]; plane: "selected" | "XY" | "XZ" | "YZ"; /** a mesh: fill small holes in its surface (`dec_exchange_gaps`) */ repair: boolean; /** a mesh of more triangles than the app builds: reduce it to fit, the shape changing a little */ reduce: boolean; /** a mesh: brought in as an exact solid with a face for each triangle, or as a mesh body that keeps its triangles (`dec_mesh_bodies`); `auto`: chosen for the file */ as: "auto" | "solid" | "mesh"; /** a mesh body made from a video scan: the scan's id, kept in the step (`dec_video_to_cad`; not `scan`, which is what the scan tools keep) */ videoScan?: string }
 export const IMPORT_DEFAULTS: ImportOptions = { units: "file", scale: 1, place: "file", plane: "selected", repair: true, reduce: true, as: "auto" };
 const UNIT_MM = { mm: 1, cm: 10, in: 25.4, m: 1000 } as const;
 const unitMmOf = (o: ImportOptions): number | undefined => (o.units === "file" ? undefined : UNIT_MM[o.units]);
@@ -177,7 +177,7 @@ export function looksOrganic(shells: readonly Mesh[]): boolean {
 }
 
 /** A mesh body (`dec_mesh_bodies`): every triangle kept, packed in the step. */
-function importMeshBody(s: Session, name: string, given: readonly Mesh[], notes: string[], reduce: boolean): ImportOutcome {
+function importMeshBody(s: Session, name: string, given: readonly Mesh[], notes: string[], reduce: boolean, videoScan?: string): ImportOutcome {
   const scene = sceneOf(s);
   let shells = [...given], orig = "";
   const triangles = (): number => shells.reduce((a, m) => a + m.triangles.length / 3, 0);
@@ -189,7 +189,7 @@ function importMeshBody(s: Session, name: string, given: readonly Mesh[], notes:
     if (shells.some((m) => !shellsOf(m).ok)) return { ok: false, error: "this mesh could not be reduced without breaking its surface: reduce it first in a mesh program (Decimate in Blender, Simplify in MeshLab or PrusaSlicer)" };
     notes.push(`reduced from ${before.toLocaleString("en-US")} to ${triangles().toLocaleString("en-US")} triangles; the original is kept for export`);
   }
-  const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "importMesh", parts: [], params: { data: packShells(shells), mesh: 1, crumbs: 0, smooth: 0, name, ...(orig ? { orig } : {}) } } });
+  const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "importMesh", parts: [], params: { data: packShells(shells), mesh: 1, crumbs: 0, smooth: 0, name, ...(orig ? { orig } : {}), ...(videoScan ? { videoScan } : {}) } } });
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the mesh could not be imported" };
   return { ok: true, session: done, message: `imported ${name} as a mesh body of ${triangles().toLocaleString("en-US")} triangles: no faces to push or fillet${notes.length ? `; ${[...new Set(notes)].join("; ")}` : ""}` }; // words:ok one import report: what came in, and what a mesh body does not have
 }
@@ -234,7 +234,7 @@ async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: Im
     shells.push(...r.shells); notes.push(...r.notes);
   }
   notes.push(...optionNote({ ...o, units: ext === "stl" || ext === "obj" ? o.units : "file" }));
-  if (o.as === "mesh" || (o.as === "auto" && looksOrganic(shells))) return importMeshBody(s, name, shells, notes, o.reduce);
+  if (o.as === "mesh" || (o.as === "auto" && looksOrganic(shells))) return importMeshBody(s, name, shells, notes, o.reduce, o.videoScan);
   let triangles = shells.reduce((a, m) => a + m.triangles.length / 3, 0);
   let orig = ""; // (a reduced mesh keeps its original in the step, for the export: `in_3488`)
   if (triangles > MAX_MESH_TRIANGLES) {

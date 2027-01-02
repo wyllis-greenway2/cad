@@ -62,6 +62,14 @@ test("a file that is not ours, damaged, or from a newer version is refused with 
   assert.match(bad(JSON.stringify(j)), /does not replay/);
 });
 
+test("[in_4151] a cursor below 0, or a command that is no object, is a damaged file said plainly (not a wait without end, not the program's own error)", () => {
+  const bad = (text: string) => { const r = openSession(kernel, text); assert.equal(r.ok, false); return r.ok ? "" : r.error; };
+  const file = (change: (j: { commands: unknown[]; cursor: number }) => void) => { const j = JSON.parse(saveText(project().s)); change(j); return JSON.stringify(j); };
+  assert.match(bad(file((j) => { j.cursor = -5; })), /damaged$/);
+  assert.match(bad(file((j) => { j.commands = [null, 1, "x", ...j.commands]; })), /damaged$/);
+  assert.match(bad(file((j) => { j.commands = [{ type: "batch", commands: [null] }, ...j.commands]; })), /damaged$/);
+});
+
 test("[in_3057] a file saved now carries the link mark; a file from before it reads each unmarked extrusion as not linked", () => {
   const { s } = project();
   const j = JSON.parse(saveText(s));
