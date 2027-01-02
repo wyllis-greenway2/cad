@@ -18604,7 +18604,17 @@ Asked whether to fix the needle hole and then add pieces joined at one end, and 
 
 > Fix both
 
-## in_4262 — 2027-01-02 — directive
+## in_4262 — 2027-01-01 — directive
+After the account of the sphinx's carvings, back ridge and rounding.
+
+> Okay but the rounding does really weird bad stuff, dont you think we should have a method to pretty up / round only the seam where the meshes meet? that is generally the place that causes trouble
+
+## in_4263 — 2027-01-02 — directive
+To the offer to add the pilot's repeats to the app and to try rebuilding a rosette.
+
+> Do both please. yes so we are looking for repeating patterns, borders, trim, and elements that could stand alone or be incorporated into a composure. We can try to restructure partials if there is an obvious pattern like with the flowers etc, but lets not spend too much time there. Do you want to do another small set so we can see if the results are what we are looking for?
+
+## in_4264 — 2027-01-02 — directive
 Asked whether to extend the piece-by-piece method to flat and boxy bodies; and, while it was being built, how to have it run overnight.
 
 > Do flat bodies

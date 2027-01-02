@@ -27,7 +27,10 @@ The aim is more pieces, truer pictures and more repeats.
    straight cut at a quiet place. Look at it three times over before it ships; where none works it ships as one piece.
 5. **Place it:** purpose, type, style.
 
-Pilot (cad-catalog `pilot/`, not in the app): 7 repeats the owner likes; 26 parts cut before the rule in step 1, most of which fail it.
+What is looked for (`in_4263`): repeating patterns, borders, trim, and elements that stand alone or go into a composition; partial pieces are
+rebuilt where the pattern is obvious (flowers), without spending long on it.
+The pilot's 7 repeats are in the app; its 26 parts are not (most fail step 1). A second set (cad-catalog `pilot/meyer/`, `pilot/rebuilt/`), not
+in the app: single elements lifted from Meyer's handbook plates, one band, one rebuilt rosette.
 Not yet done: no size grade is stored or shown, and most borders have not been tried as repeats.
 
 ## Adding pictures to the app

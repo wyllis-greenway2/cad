@@ -14115,6 +14115,18 @@ whether to add the pilot's repeats to the app, and whether to try rebuilding an 
 
 `in_4259`: Mesh to CAD: the needle hole closed; straight pieces joined at one end read (`endOf`, `Recipe.revolve.turns`). Stress test rerun: 78 good, 13 rough, 1 wrong, 16 stay a mesh (was 59/22/2/25). The human's mug scan gives the same result as before (built in the kernel, not seen in the app). typecheck and check_docs only; no other checks run.
 
-## Handoff 3758 — 2027-01-02
+## Handoff 3758 — 2027-01-01
+
+`in_4262`: offline trial, not in the app: no overall rounding with fitted sheets, and a rounded join only where the front or back surface meets a
+side one. 50 parts, two pictures, mean error 9.22 (app now) to 9.11, 8 better, 3 worse; the join at 6 mm and 14 mm scores the same, so why it
+beats plain Rounding 0 (9.79) is not understood. The sphinx looks about as now; a mug's top edge is a little more ragged. Asked to build it.
+
+## Handoff 3759 — 2027-01-02
+
+`in_4263`: the pilot's 7 repeating bands are in `app/public/catalogue/` (five replace the unjoined strip of the same frieze; egg-and-dart and
+bead-and-reel are new; 281 pictures). A rosette rebuilt from its clean quarter and a second small set from Meyer's plates are in cad-catalog,
+waiting on the owner's look. No app code changed; no tests run.
+
+## Handoff 3760 — 2027-01-02
 
 `in_4262`: Mesh to CAD reads pieces standing on the flat faces of pulled bodies (`onFlat`). Stress test 86 good, 12 rough, 1 wrong, 9 stay a mesh of 108. The human's mug gives the same result. typecheck and check_docs only. An overnight run was asked about: waiting for their go-ahead, scans and where to push.
