@@ -14130,3 +14130,8 @@ waiting on the owner's look. No app code changed; no tests run.
 ## Handoff 3760 — 2027-01-02
 
 `in_4262`: Mesh to CAD reads pieces standing on the flat faces of pulled bodies (`onFlat`). Stress test 86 good, 12 rough, 1 wrong, 9 stay a mesh of 108. The human's mug gives the same result. typecheck and check_docs only. An overnight run was asked about: waiting for their go-ahead, scans and where to push.
+
+## Handoff 3761 — 2027-01-02
+
+**The jar loses its lid (`in_4265`).** `fit/stages.py`, not run. Next: the person runs it on the jar's scorecard folder; mend the step that
+drops the lid; judge with `scorecard.py NAME now`.

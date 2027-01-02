@@ -18620,3 +18620,18 @@ Asked whether to extend the piece-by-piece method to flat and boxy bodies; and, 
 > Do flat bodies
 
 > What do I need to do to get you setup to run this overnight while I sleep? With the goal to be able to make really good cad models from many complex mesh scans of all different kinds?
+
+## in_4265 — 2027-01-02 — directive
+The first scorecard's report, attached with models.png and the jar's outline picture.
+
+> 2026-12-27-12-07-10  overlap 0.961  roughness 3.4  size 114 x 90 x 94
+> 2026-12-27-22-29-30  overlap 0.952  roughness 3.3  size 113 x 91 x 94
+> 2026-12-28-23-52-23  overlap 0.942  roughness 3.8  size 119 x 89 x 94
+> 2026-12-29-13-10-59  overlap 0.96  roughness 3.7  size 107 x 96 x 97
+> 2026-12-30-13-58-22  overlap 0.95  roughness 4.2  size 94 x 110 x 96
+> 2026-12-30-17-26-40  overlap 0.963  roughness 3.6  size 98 x 104 x 95
+> 2027-01-01-17-16-03  overlap 0.957  roughness 3.9  size 113 x 90 x 96
+> 2027-01-01-18-42-39  overlap 0.946  roughness 4.0  size 116 x 91 x 98
+> 2027-01-01-19-26-03  overlap 0.954  roughness 3.7  size 120 x 91 x 97
+> 2027-01-01-19-44-36  overlap 0.919  roughness 3.5  size 68 x 70 x 120
+> 2027-01-01-22-40-36  overlap 0.955  roughness 3.3  size 106 x 97 x 96

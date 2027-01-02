@@ -325,3 +325,8 @@ Later carving code stays within 1.2 mm. The jar's true size has not been measure
 **The aim from here (`in_4252`, `in_4253`).** A good part from the outline (profile) method, routinely, on any device and in any conditions;
 proportions and surface matter, absolute scale does not; surface detail from depth is worked on elsewhere. `scorecard.py LABEL` remakes every kept
 real scan and is how a change is judged. The jar's pits are false (smooth glass). Not run yet.
+
+**First scorecard (`in_4265`), label `now`.** Eleven real scans, all made a model by the main path. Ten mugs look alike (some have a web inside
+the handle). The jar's outlines cut off its metal lid, mostly where wooden floor is behind it; that, not the glass, is the first thing to mend.
+Suspect, not confirmed: `locate.py` only counts what differs on the sheet, and a tall part's top falls outside it. `stages.py WORKDIR` shows each
+step's outline to settle it.
