@@ -18637,6 +18637,21 @@ The first scorecard's report, attached with models.png and the jar's outline pic
 > 2027-01-01-22-40-36  overlap 0.955  roughness 3.3  size 106 x 97 x 96
 
 ## in_4266 — 2027-01-02 — directive
+To the offer to fix the source records before a large batch, after asking how much had been processed.
+
+> Okay fix the record. Okay How about we shoot for about 2000? that is less than 10 times what we have so far, does that sound reasonable? Remember we should probably record what we already searched through in the books as well and where we stopped so that a second round doesn't need to re search everything again but instead can pickup where the last left off
+
+## in_4267 — 2027-01-02 — directive
+After hearing the sizes of the pictures and how the app would store them.
+
+> So can you do the batch of 2000 now, and then give me to download in the morning? or will that take up too much space for you?
+
+## in_4268 — 2027-01-01 — directive
+Shown one side of the sphinx on its own.
+
+> Okay see there it is right there, why is there that big flat flap on the back of the sphinx? it wasn't trimmed cleanly? it looks like part of the background the sphinx was carved on?
+
+## in_4269 — 2027-01-02 — directive
 Asked how much work would get Mesh to CAD ready to test; then approved the proposed readiness pass (guard against broken results, honest preview, try it in the app, rougher shapes, waiting time, a test sheet; its tests and in-app check included).
 
 > okay I dont want you to run all night if you dont need to, what is a reasonable amount of work you can do to get this mesh to cad tool ready for me to test with?

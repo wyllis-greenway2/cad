@@ -33,6 +33,11 @@ The pilot's 7 repeats are in the app; its 26 parts are not (most fail step 1). A
 in the app: single elements lifted from Meyer's handbook plates, one band, one rebuilt rosette.
 Not yet done: no size grade is stored or shown, and most borders have not been tried as repeats.
 
+## Size and records (`in_4266`)
+- The owner aims for about 2000 pictures. That is far past what the app repository should hold: build hosting outside it first (see the limits).
+- Before a pass over a source, read cad-catalog `searched.csv` and start where it stopped; afterwards add what was looked at.
+- Every shipped picture carries author, title, year, plate where read, and rights; `tools/export.py` refuses a source without them.
+
 ## Adding pictures to the app
 1. Take in the source as cad-catalog `CLAUDE.md` says (rights in `sources.csv`, cut, tag, process).
 2. **Look at every picture before it ships**, on contact sheets: drop clipped or faint ones, title pages, scene photographs, paintings,

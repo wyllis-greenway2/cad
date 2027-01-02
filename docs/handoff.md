@@ -14138,4 +14138,29 @@ drops the lid; judge with `scorecard.py NAME now`.
 
 ## Handoff 3762 — 2027-01-02
 
+`in_4266`: cad-catalog records fixed (authors and years from the libraries, `plates.csv`, export refuses an incomplete source) and a search log
+started (`searched.csv`). `app/public/catalogue/index.json` now carries author, plate, page and rights; the shown source line names them.
+Next: hosting outside the repository before the batch grows toward 2000; the second pilot set is not in the app. No app code changed; no tests run.
+
+## Handoff 3763 — 2027-01-02
+
+**Lid fix (`classic/depthcut.py`), not run.** Next: the person runs `ONLY=19-44-36 scorecard.py lid now` and `stages.py` on the jar, then
+`scorecard.py lid now` for all. If the log says boxes were raised on mugs too, compare them closely. `locate.py` itself still misses what is off
+the sheet.
+
+## Handoff 3764 — 2027-01-02
+
+Batch toward 2000: 2235 more cut pictures chosen by reviewing contact sheets (cad-catalog `tools/batch.tsv`, made into pictures by
+`python3 -I tools/export.py <folder> tools/batch.tsv`), sent to the owner with the app's 281 as zips. Not in the app. Dropping nudity was the AI's
+rule, not the owner's. Open: whether to delete the caricature cuts from cad-catalog; the owner's look at the batch. No app code changed; no tests run.
+
+## Handoff 3765 — 2027-01-01
+
+`in_4268`: the flap is not the cut-out (the app's side cut matches a fresh depth cut 98 % and sits on the figure). It is the flank sheet held at
+`LEAST` (`compiler/fitted.ts`): flat wherever the reading goes deeper than that. This corrects the entry above that said the depth limits were
+not the cause. Trial, not in the app: a flank curves on ever more slowly towards the middle instead of stopping. The sphinx's back rounds over;
+50 parts, two pictures, mean 9.22 mm both, median 6.80 to 6.96, 3 better, 1 worse. Asked to build it (and seam-only rounding, still unanswered).
+
+## Handoff 3766 — 2027-01-02
+
 `in_4266`: readiness pass on Mesh to CAD. Found and fixed: fillets were never added in the app (the kernel answers later; now `buildRecipe` waits); a fine scan's good fit was ranked under "Stays a mesh" (surface hidden under a piece counted); swept pieces had open ends; a huge mesh ran out of memory. Stress: 87 of 108 good (poorer scan 58, none wrong). Page check passed on the mug and two generated scans. Open checks pinned in the roadmap. Test sheet: `docs/mesh_to_cad_testing.md`. Next: the human's testing.
