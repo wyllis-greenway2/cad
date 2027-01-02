@@ -844,3 +844,9 @@ Looked up by a research helper. Vendor sites were blocked in the session, so eve
 | autodesk.com, tinkercad.com/terms, alibre.com, makerworld.com, etsy.com/legal/creativity (all refused the fetch); zakeke.com comparison page; thingiverse.com; community.etsy.com, forum.bambulab.com threads | searched | the same, not verified | `competitor_analysis.md` |
 | capterra.com, g2.com, getapp.com reviews; discourse.shapr3d.com; forum.onshape.com; forum.solidworks.com; hackaday.com; plasticity.canny.io (links in the file) | searched | complaints per CAD program (`in_4171`) | `competitor_analysis.md` |
 | Capterra review pages (Fusion, Onshape, Alibre Design); two discourse.shapr3d.com threads; hackaday.com FreeCAD 1.0 release; plasticity.canny.io parametric history | read | complaints (`in_4172`) | `competitor_analysis.md` |
+
+## Real scans for Mesh to CAD (`dec_mesh_to_cad`)
+
+| Source | Status | Rights | Used for | Recorded in |
+|---|---|---|---|---|
+| YCB Object and Model Set, Google-scanner 16k meshes of 12 household objects (https://ycb-benchmarks.s3.amazonaws.com/data/google/025_mug_google_16k.tgz and the like), 2027-01-02 | read (downloaded, scaled to mm; not kept in the repository) | CC BY 4.0, as search results of the AWS Open Data registry give it (licence page not opened) | trying Mesh to CAD on scans the project did not make | `docs/roadmap.md` |

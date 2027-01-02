@@ -18672,3 +18672,10 @@ To the question whether to add seam-only rounding too.
 Asked after hearing how the sketch scan uses the depth model.
 
 > Okay why don't you experiment with different methods to use the depth AI to find the true edge of the part, I don't think paying attention to the shadows like the sketch does is what I had in mind, I feel like there is a way to get the edge from what the depth model tells you but I am not exactly sure how, please experiment with it.
+
+## in_4273 — 2027-01-02 — directive
+After the readiness pass, asking for meshes to test Mesh to CAD with.
+
+> do you have some test meshes I can try it on?
+
+> Can we try some real meshes we didn't make? is there anywhere online we can get some real mesh scans?
