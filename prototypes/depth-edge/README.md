@@ -36,3 +36,21 @@ The scan's outline is kept and only **added to** where depth clearly finds more 
 - Outlines, rendered views (on the depth step's own rule): 0.847 to 0.859, 12 better, none worse.
 - **Models: not shown yet.** On a rendered jar scanned whole (which had lost little to begin with) the lid's missing pieces came back in
   some views but the model got no nearer the truth: mean 1.83 to 1.92 mm on shape alone. Not part of the scan until real scans show a gain.
+
+## Outlines from depth alone, as a model (`EDGES=depth crosscheck.py`)
+No colour step: the depth edge for each view, closed at the bottom from the ground the rough shape stands on.
+
+Rendered jar (true size 68 x 68 x 124), scanned whole through a phone's lens, error on shape alone:
+
+| outlines | mean error | within 2 mm | size |
+|---|---|---|---|
+| the scan's own | 0.69 mm | 99% | 70 x 70 x 126 |
+| with depth's additions (added in no view) | 0.69 mm | 99% | the same |
+| from depth alone | 0.80 mm | 97% | 67 x 68 x 124 |
+| perfect, drawn from the true shape | 0.85 mm | 99% | |
+
+So it works, and this part is too easy to tell the methods apart. Depth alone leaves a slight waist and flare at the base. Real scans decide.
+
+**A first rendered jar was invalid** (the "1.83 to 1.92 mm" above, and an EDGES=depth 2.39): it was filmed through a long lens (1200 px where a
+phone is about 700). The scan read the sheet as 1.29 long to wide instead of 1.41 and placed the camera wrongly. That is also a real
+limit: **a phone with a very different lens would scan badly today.**

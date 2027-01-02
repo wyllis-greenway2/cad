@@ -18694,3 +18694,8 @@ After the edge experiment.
 Answering the AI's three stages (cross-check the outline, then hollows, then surface pattern) and its question whether to start with the first.
 
 > Start the cross-check
+
+## in_4277 — 2027-01-02 — approval
+Answering whether to build outlines from depth edges first, then the scan of the underside (object turned over).
+
+> Depth edges, then flip

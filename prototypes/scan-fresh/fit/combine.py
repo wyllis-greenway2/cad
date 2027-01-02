@@ -61,3 +61,33 @@ def combine(outline, depth, sheet):
         return outline
     extra = (cv2.dilate(extra.astype(np.uint8), disc(gap + 1)) > 0) & found
     return outline | extra
+
+
+def depth_outline(seed, depth, sheet):
+    """The outline from depth alone, no colour: the edge where depth falls off fastest, looked for about `seed` (a rough
+    idea of where the part is). It stops short of the table, where depth shows no edge: close it from the table's side."""
+    seed = seed.astype(bool)
+    size = np.sqrt(seed.sum())
+    side = depth.shape[0]
+    if size < 30:
+        return seed
+    rim = np.ones((side, side), bool)
+    band = side // 16
+    rim[band:-band, band:-band] = False
+    table = (sheet | rim) & (cv2.dilate(seed.astype(np.uint8), disc(int(size / 10))) == 0)
+    if table.sum() < 500:
+        return seed
+    e = standing(depth, table)
+    g = np.hypot(cv2.Scharr(depth, cv2.CV_32F, 1, 0), cv2.Scharr(depth, cv2.CV_32F, 0, 1))
+    g = (np.clip(g / (np.percentile(g, 99) + 1e-9), 0, 1) * 255).astype(np.uint8)
+    marks = np.zeros((side, side), np.int32)
+    marks[cv2.dilate(seed.astype(np.uint8), disc(int(size / 5))) == 0] = 1
+    marks[(e < 0.04) & ~seed] = 1
+    marks[[0, -1], :] = marks[:, [0, -1]] = 1
+    marks[(cv2.erode(seed.astype(np.uint8), disc(max(3, int(size / 15)))) > 0) & (e > 0.08)] = 2
+    cv2.watershed(cv2.cvtColor(g, cv2.COLOR_GRAY2BGR), marks)
+    found = ((marks == 2) & (e > 0.08)).astype(np.uint8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(found)
+    if n < 2:
+        return seed
+    return labels == 1 + np.argmax(stats[1:, 4])

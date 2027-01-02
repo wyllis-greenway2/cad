@@ -1,6 +1,8 @@
 """Cross-checks a finished scan's outlines with the depth model (combine.py) and carves the model again.
 
 usage: crosscheck.py SCORECARD_FOLDER [PART_OF_A_SCAN_NAME]
+       EDGES=depth crosscheck.py ...   instead: outlines from depth edges alone, no colour, closed at the bottom from the
+                                       table (writes edges_only/, edges_model/ and edges.png)
 For each scan under captures/scorecard/LABEL (or any folder of run.py work folders, or one work folder) it writes beside
 what is there: cross/masks.npz, cross_model/mesh.stl and cross.png (top: the model before and after; below: frames, the
 old outline green, what depth added red). Nothing the scan made is changed.
@@ -17,7 +19,7 @@ import numpy as np
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, here)
 import export  # noqa: E402
-from combine import combine  # noqa: E402
+from combine import combine, depth_outline  # noqa: E402
 
 N = 518
 MODEL = os.path.abspath(os.path.join(here, "..", "..", "..", "app", "src", "scan3d", "model", "depth-anything-v2-small.onnx"))
@@ -46,9 +48,28 @@ def faces(path):
     return rec["v"].astype(float)
 
 
+ALONE = os.environ.get("EDGES") == "depth"
+MASKS, MODELDIR, PICTURE = ("edges_only", "edges_model", "edges.png") if ALONE else ("cross", "cross_model", "cross.png")
+
+
+def skirt(foot, K, rvec, tvec, dist, move, side):
+    """The foot of the part as this view sees it: the ground it stands on and the first 10 mm above. Depth shows no edge
+    there, so the outline takes this from the table and the rough shape."""
+    pts = np.concatenate([np.c_[foot, np.zeros(len(foot))], np.c_[foot, np.full(len(foot), -10.0)]])
+    xy = cv2.projectPoints(pts, rvec, tvec * 1000, K, dist)[0].reshape(-1, 2) + move
+    mask = np.zeros((side, side), np.uint8)
+    cv2.fillConvexPoly(mask, cv2.convexHull(xy.astype(np.float32)).astype(np.int32), 1)
+    return mask
+
+
 def one(work, depth):
     saved, p = np.load(os.path.join(work, "edges", "masks.npz")), np.load(os.path.join(work, "poses_tracked.npz"))
     masks, index, dist = saved["masks"].copy(), saved["index"], p["dist"]
+    foot = None
+    if ALONE:  # the rough shape says roughly where the part is, and what ground it stands on
+        verts = np.load(os.path.join(work, "rough", "mesh_world.npz"))["verts"]
+        low = verts[verts[:, 2] > -20][:, :2]
+        foot = cv2.convexHull(low.astype(np.float32)).reshape(-1, 2).astype(float)
     want = {int(p["frame"][n]): k for k, n in enumerate(index) if p["video"][n] == 1}
     shown = set(np.linspace(0, len(index) - 1, min(12, len(index))).astype(int).tolist())
     video, i, changed, added, tiles = cv2.VideoCapture(os.path.join(work, "v1.mp4")), -1, 0, [], {}
@@ -85,8 +106,18 @@ def one(work, depth):
         inside = (pix[:, 0, 0] >= 0) & (pix[:, 0, 0] < 808) & (pix[:, 0, 1] >= 0) & (pix[:, 0, 1] < 1438)
         sheet = (inside & (s > 0) & (q[:, 0] > 2) & (q[:, 0] < 208) & (q[:, 1] > 2) & (q[:, 1] < 295)).reshape(N, N)
         small = cv2.resize(outline, (N, N), interpolation=cv2.INTER_NEAREST) > 0
-        more = (combine(small, near, sheet) & ~small).astype(np.uint8)
-        if more.any():
+        if ALONE:
+            found = depth_outline(small, near, sheet).astype(np.uint8)
+            full = cv2.warpAffine(cv2.resize(found, (side, side), interpolation=cv2.INTER_NEAREST),
+                                  np.float32([[1, 0, x], [0, 1, y]]), (1440, 1440), flags=cv2.INTER_NEAREST)
+            full |= skirt(foot, K, p["rvec"][n], p["tvec"][n], dist, [0, 0], 1440)
+            masks[k] = cv2.resize(full, (720, 720), interpolation=cv2.INTER_NEAREST) > 0
+            changed += 1
+            whole = cv2.resize(cv2.warpAffine(full, move, (side, side), flags=cv2.INTER_NEAREST), (N, N), interpolation=cv2.INTER_NEAREST)
+            more = whole.astype(np.uint8)
+        else:
+            more = (combine(small, near, sheet) & ~small).astype(np.uint8)
+        if more.any() and not ALONE:
             big = cv2.resize(more, (side, side), interpolation=cv2.INTER_NEAREST)
             full = cv2.warpAffine(big, np.float32([[1, 0, x], [0, 1, y]]), (1440, 1440), flags=cv2.INTER_NEAREST)
             masks[k] = masks[k].astype(bool) | (cv2.resize(full, (720, 720), interpolation=cv2.INTER_NEAREST) > 0)
@@ -98,13 +129,13 @@ def one(work, depth):
                 m = cv2.resize(mask.astype(np.uint8), (360, 360), interpolation=cv2.INTER_NEAREST)
                 cv2.drawContours(tile, cv2.findContours(m, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)[0], -1, colour, 2)
             tiles[k] = tile
-    for name in ("cross", "cross_model"):
+    for name in (MASKS, MODELDIR):
         os.makedirs(os.path.join(work, name), exist_ok=True)
-    np.savez_compressed(os.path.join(work, "cross", "masks.npz"), masks=masks, index=index)
+    np.savez_compressed(os.path.join(work, MASKS, "masks.npz"), masks=masks, index=index)
     done = subprocess.run([sys.executable, os.path.join(here, "carve.py"), os.path.join(work, "poses_tracked.npz"),
-                           os.path.join(work, "cross", "masks.npz"), os.path.join(work, "cross_model")],
+                           os.path.join(work, MASKS, "masks.npz"), os.path.join(work, MODELDIR)],
                           env={**os.environ, "PYTHONPATH": here}, capture_output=True, text=True)
-    made = os.path.join(work, "cross_model", "mesh.stl")
+    made = os.path.join(work, MODELDIR, "mesh.stl")
     if done.returncode or not os.path.exists(made):
         return f"carving failed: {(done.stderr.strip().splitlines() or ['?'])[-1]}"
     before, after = faces(os.path.join(work, "model.stl")), faces(made)
@@ -122,7 +153,9 @@ def one(work, depth):
         grid = np.vstack([np.hstack(grid[j : j + 4]) for j in range(0, len(grid), 4)])
         picture = cv2.resize(picture, (grid.shape[1], picture.shape[0] * grid.shape[1] // picture.shape[1]))
         picture = np.vstack([picture, grid])
-    cv2.imwrite(os.path.join(work, "cross.png"), picture)
+    cv2.imwrite(os.path.join(work, PICTURE), picture)
+    if ALONE:
+        return f"{says[0]}  {says[1]}  outlines from depth in {changed} of {len(index)} views"
     return (f"{says[0]}  {says[1]}  added in {changed} of {len(index)} views"
             + (f", typically {100 * float(np.median(added)):.0f}% more" if added else ""))
 
@@ -144,4 +177,4 @@ if __name__ == "__main__":
         except Exception as e:
             said = f"failed: {type(e).__name__}: {e}"
         print(f"{os.path.basename(work)}  {said}  ({time.time() - t:.0f} s)", flush=True)
-    print("pictures: cross.png in each scan's folder")
+    print(f"pictures: {PICTURE} in each scan's folder")

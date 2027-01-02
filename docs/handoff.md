@@ -14193,3 +14193,8 @@ bracket; the overhanging leaves are ragged and the side rosettes have flat patch
 **Depth cross-check (`in_4275`, `in_4276`).** `fit/crosscheck.py` re-carves finished scans with depth's additions, beside the scan's own files.
 Better outlines on the jar views; no better model on a rendered jar. Next: the person runs it on real scans; only then wire it in. Hollows and
 surface pattern not started.
+
+## Handoff 3772 — 2027-01-02
+
+**Outlines from depth alone (`in_4277`)**, `EDGES=depth fit/crosscheck.py` on finished scans; results in `prototypes/depth-edge/README.md`. Not
+part of the scan. Next: the person runs it on real scans; then the scan of the underside (turn the object over, line the two up), not started.
