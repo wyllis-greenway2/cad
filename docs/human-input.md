@@ -18645,3 +18645,8 @@ To the offer to fix the source records before a large batch, after asking how mu
 After hearing the sizes of the pictures and how the app would store them.
 
 > So can you do the batch of 2000 now, and then give me to download in the morning? or will that take up too much space for you?
+
+## in_4268 — 2027-01-01 — directive
+Shown one side of the sphinx on its own.
+
+> Okay see there it is right there, why is there that big flat flap on the back of the sphinx? it wasn't trimmed cleanly? it looks like part of the background the sphinx was carved on?

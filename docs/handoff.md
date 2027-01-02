@@ -14153,3 +14153,10 @@ the sheet.
 Batch toward 2000: 2235 more cut pictures chosen by reviewing contact sheets (cad-catalog `tools/batch.tsv`, made into pictures by
 `python3 -I tools/export.py <folder> tools/batch.tsv`), sent to the owner with the app's 281 as zips. Not in the app. Dropping nudity was the AI's
 rule, not the owner's. Open: whether to delete the caricature cuts from cad-catalog; the owner's look at the batch. No app code changed; no tests run.
+
+## Handoff 3765 — 2027-01-01
+
+`in_4268`: the flap is not the cut-out (the app's side cut matches a fresh depth cut 98 % and sits on the figure). It is the flank sheet held at
+`LEAST` (`compiler/fitted.ts`): flat wherever the reading goes deeper than that. This corrects the entry above that said the depth limits were
+not the cause. Trial, not in the app: a flank curves on ever more slowly towards the middle instead of stopping. The sphinx's back rounds over;
+50 parts, two pictures, mean 9.22 mm both, median 6.80 to 6.96, 3 better, 1 worse. Asked to build it (and seam-only rounding, still unanswered).
