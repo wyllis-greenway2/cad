@@ -14101,3 +14101,7 @@ repeating bands. Nothing added to the app; waiting on the owner's look. No app c
 ## Handoff 3754 — 2027-01-02
 
 `in_4255`: built `prototypes/stress/` and ran it once (108 shapes): 59 good, 22 rough, 2 wrong, 25 stay a mesh; table in its README, faults pinned in the roadmap. No app code changed. The human confirmed the mug conversion works in the app. Next (asked): fix the needle hole, then pieces joined at one end.
+
+## Handoff 3755 — 2027-01-02
+
+`in_4259`: Mesh to CAD: the needle hole closed; straight pieces joined at one end read (`endOf`, `Recipe.revolve.turns`). Stress test rerun: 78 good, 13 rough, 1 wrong, 16 stay a mesh (was 59/22/2/25). The human's mug scan gives the same result as before (built in the kernel, not seen in the app). typecheck and check_docs only; no other checks run.

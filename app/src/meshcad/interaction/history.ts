@@ -143,12 +143,12 @@ function cutAway(w: Work, cuts: readonly Cut[] | undefined): Refused | null {
 }
 
 /** A turned part: the profile on a sheet through the axis (its x the distance from the axis, its y the height along it), and one revolve step of a full turn about the frame's z. */
-function turned(w: Work, f: Frame, profile: Loop): Refused | null {
+function turned(w: Work, f: Frame, profile: Loop, mode: "new" | "add" = "new"): Refused | null {
   if (!frameOk(f)) return "frame";
   const lines = drawOutline(w, sheet(w, f.o, f.x, f.z), profile);
   if (!lines) return "outline";
   const id = next(w, "s");
-  w.commands.push({ type: "addStep", step: { id, type: "revolve", parts: lines, params: { angle: 360, advance: 0, ax: f.o[0], ay: f.o[1], az: f.o[2], dx: f.z[0], dy: f.z[1], dz: f.z[2], mode: "new" } } });
+  w.commands.push({ type: "addStep", step: { id, type: "revolve", parts: lines, params: { angle: 360, advance: 0, ax: f.o[0], ay: f.o[1], az: f.o[2], dx: f.z[0], dy: f.z[1], dz: f.z[2], mode } } });
   w.steps.push(id);
   return null;
 }
@@ -251,7 +251,7 @@ export function commandsOf(scene: Scene, recipe: Recipe, opts: { name?: string; 
     for (const id of opts.stands?.carried ?? []) if (scene.steps.some((x) => x.id === id && !x.suppressed)) w.commands.push({ type: "suppressStep", id, on: true });
   }
   let bad: Refused | null = null;
-  if (recipe.kind === "revolve") bad = turned(w, recipe.frame, recipe.profile) ?? swept(w, recipe.sweeps) ?? cutAway(w, recipe.cuts);
+  if (recipe.kind === "revolve") bad = turned(w, recipe.frame, recipe.profile) ?? swept(w, recipe.sweeps) ?? (recipe.turns ?? []).reduce<Refused | null>((bad, x) => bad ?? turned(w, x.frame, x.profile, "add"), null) ?? cutAway(w, recipe.cuts);
   else if (recipe.kind === "prism") {
     if (!recipe.slabs.length) return { error: "empty" };
     for (const [i, slab] of recipe.slabs.entries()) { bad = pull(w, recipe.frame, slab.regions, slab.z0, slab.z1, i ? "add" : "new"); if (bad) break; }
@@ -264,7 +264,7 @@ export function commandsOf(scene: Scene, recipe: Recipe, opts: { name?: string; 
 
 /** The edges where swept pieces grow out of the body: those lying on the body's surface, beside a join, that are not one of the body's own circles. */
 function joinEdges(after: Scene, recipe: Extract<Recipe, { kind: "revolve" }>): { refs: Ref[]; radius: number } {
-  const f = recipe.frame, loop = outlinePoints(recipe.profile, 0.02), fillets = (recipe.sweeps ?? []).flatMap((x) => (x.fillet ? [x.fillet] : []));
+  const f = recipe.frame, loop = outlinePoints(recipe.profile, 0.02), fillets = [...(recipe.sweeps ?? []), ...(recipe.turns ?? [])].flatMap((x) => (x.fillet ? [x.fillet] : []));
   const about = (p: Vec3): V2 => { const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]] as const, high = dot3(d, f.z); return [Math.sqrt(Math.max(0, dot3(d, d) - high * high)), high]; };
   const off = (p: V2): number => loop.reduce((best, a, i) => { const b = loop[(i + 1) % loop.length]!, ux = b[0] - a[0], uy = b[1] - a[1], l = ux * ux + uy * uy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / l)) : 0; return Math.min(best, Math.hypot(p[0] - a[0] - t * ux, p[1] - a[1] - t * uy)); }, Infinity);
   const refs: Ref[] = [];
@@ -282,7 +282,7 @@ function joinEdges(after: Scene, recipe: Extract<Recipe, { kind: "revolve" }>): 
 /** What `commandsOf` made, with the joins of its swept pieces rounded, in the same command. The edges are only there once the kernel has made the body, so `tried` runs a command aside and gives the scene it
  * leads to (null: refused). A radius the kernel cannot make is tried smaller; with none it can make, the part is left sharp. */
 export function withFillets(made: Made, recipe: Recipe, tried: (command: Command) => Scene | null): Made {
-  if (recipe.kind !== "revolve" || !recipe.sweeps?.some((x) => x.fillet) || made.command.type !== "batch") return made;
+  if (recipe.kind !== "revolve" || ![...(recipe.sweeps ?? []), ...(recipe.turns ?? [])].some((x) => x.fillet) || made.command.type !== "batch") return made;
   const first = tried(made.command);
   if (!first) return made;
   const { refs, radius } = joinEdges(first, recipe);

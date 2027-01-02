@@ -1,6 +1,6 @@
 // Mesh to CAD, piece by piece (`dec_mesh_to_cad`): a mesh that no one builder explains is taken apart. Read now: a turned body, and the pieces standing off it that join it at two places (a handle,
 // a loop, a bridge), each a section swept along a path of lines and arcs in one plane. A piece of any other kind makes this builder give nothing.
-import type { Frame, Knobs, Mesh, Recipe, Side, Sweep, V2, V3 } from "./types.ts";
+import type { Frame, Knobs, Mesh, Recipe, Side, Sweep, Turn, V2, V3 } from "./types.ts";
 import { turnAxis } from "./global.ts";
 import { fitOutline, profileAbout, sliceAt } from "./outline.ts";
 import { prepared, nearestOn, type Prepared } from "./prepare.ts";
@@ -39,7 +39,7 @@ function split(m: Prepared): { frame: Frame; profile: V2[]; tol: number; pieces:
 }
 
 /** A piece standing off the body: how many places it joins at, and with two, the middles of its rings from one to the other. */
-function tube(m: Prepared, group: number[], steps = 24): { rings: number; stations: V3[] } {
+function tube(m: Prepared, group: number[], steps = 24): { rings: number; ring: V3[]; stations: V3[] } {
   const { P, T } = m, mine = new Uint8Array(m.nt);
   for (const t of group) mine[t] = 1;
   // the open edges of the piece (where it was cut from the body), chained into rings
@@ -61,7 +61,7 @@ function tube(m: Prepared, group: number[], steps = 24): { rings: number; statio
     while (heap.length) { const [k, v] = pop(); if (k > d.get(v)!) continue; for (const n of nb.get(v) ?? []) { const g = k + len(v, n); if (g < (d.get(n) ?? Infinity)) { d.set(n, g); push(g, n); } } }
     return d;
   };
-  if (rings.length < 2 || rings[1]!.length < 5) return { rings: rings.filter((r) => r.length >= 5).length, stations: [] };
+  if (rings.length < 2 || rings[1]!.length < 5) return { rings: rings.filter((r) => r.length >= 5).length, ring: (rings[0] ?? []).map((v): V3 => [P[3 * v]!, P[3 * v + 1]!, P[3 * v + 2]!]), stations: [] };
   const a = from(rings[0]!), b = from(rings[1]!), s = new Map<number, number>();
   for (const v of nb.keys()) { const x = a.get(v), y = b.get(v); if (x !== undefined && y !== undefined && x + y > 0) s.set(v, x / (x + y)); }
   // the level lines of s: each is a ring round the piece; its middle is a point of the path
@@ -76,7 +76,7 @@ function tube(m: Prepared, group: number[], steps = 24): { rings: number; statio
     }
     if (total > 0) stations.push([c[0] / total, c[1] / total, c[2] / total]);
   }
-  return { rings: rings.filter((r) => r.length >= 5).length, stations };
+  return { rings: rings.filter((r) => r.length >= 5).length, ring: [], stations };
 }
 
 /** The outline turned into triangles, to be read and made perfect as a mesh with nothing standing off it. */
@@ -127,8 +127,7 @@ function smoothPath(raw: V2[], tol: number): { sides: Side[]; startT: V2; endT: 
 }
 
 /** A piece joined at two places as a section swept along a path; null when it is not that. */
-function sweptOf(m: Prepared, group: number[], body: { frame: Frame; profile: V2[] }, k: Knobs): Sweep | null {
-  const got = tube(m, group);
+function sweptOf(m: Prepared, got: { rings: number; stations: V3[] }, body: { frame: Frame; profile: V2[] }, k: Knobs): Sweep | null {
   if (got.rings !== 2 || got.stations.length < 12) return null;
   const pts = got.stations, mid = pts.reduce((a, p) => add(a, p, 1 / pts.length), [0, 0, 0] as V3);
   // the plane of the path: the direction the points vary least along
@@ -161,24 +160,94 @@ function sweptOf(m: Prepared, group: number[], body: { frame: Frame; profile: V2
   return { section: { frame: { o: add(add(mid, px, head[0]), py, head[1]), x: n, y: cross(z0, n), z: z0 }, outline }, path: { frame: { o: mid, x: px, y: py, z: n }, start: head, sides } };
 }
 
-/** The blend at a swept piece's joins, read from the mesh: where the sharp sweep meets the body, the scan stands off that corner by about 0.4 of the blend's radius (two faces square to each other). */
-function blendOf(m: Prepared, sweep: Sweep, body: { frame: Frame; profile: V2[] }): Sweep["fillet"] {
-  const { points, n, stations } = sweepRings(sweep, 0.05), near = nearestOn(m), f = body.frame;
+/** The blend at a piece's joins, read from the mesh: where the piece's sharp surface (rings of points along it) meets the body, the scan stands off that corner by about 0.4 of the blend's radius
+ * (two faces square to each other). `ends`: 2 for a piece that joins at both, 1 for one whose first ring is the buried one. */
+function blendOf(m: Prepared, { points, n, stations }: { points: V3[]; n: number; stations: number }, ends: 1 | 2, body: { frame: Frame; profile: V2[] }): Sweep["fillet"] {
+  const near = nearestOn(m), f = body.frame;
   const inBody = (p: V3): boolean => { const d = sub(p, f.o), h = dot(d, f.z); return inside(body.profile, [Math.sqrt(Math.max(0, dot(d, d) - h * h)), h]); };
-  const ends: V3[][] = [[], []], off: number[] = [];
-  for (let k = 0; k < n; k++) for (const [end, from, step] of [[0, 0, 1], [1, stations - 1, -1]] as const) {
+  const met: V3[][] = [[], []], off: number[] = [];
+  for (let k = 0; k < n; k++) for (const [end, from, step] of ([[0, 0, 1], [1, stations - 1, -1]] as const).slice(0, ends)) {
     for (let i = from; i + step >= 0 && i + step < stations; i += step) {
       let a = points[i * n + k]!, b = points[(i + step) * n + k]!;
       if (!inBody(a) || inBody(b)) continue;
       for (let r = 0; r < 20; r++) { const c = add(a, sub(b, a), 0.5); if (inBody(c)) a = c; else b = c; }
-      ends[end]!.push(a); off.push(near(a[0], a[1], a[2]).d);
+      met[end]!.push(a); off.push(near(a[0], a[1], a[2]).d);
       break;
     }
   }
-  if (ends.some((e) => e.length < n / 2)) return undefined;
+  const joins = met.slice(0, ends);
+  if (joins.some((e) => e.length < n / 2)) return undefined;
   const radius = Math.round(2 * (off.sort((a, b) => a - b)[off.length >> 1]! / 0.414)) / 2;
   if (!(radius >= 0.5)) return undefined;
-  return { radius, joins: ends.map((e) => { const at = e.reduce((a, p) => add(a, p, 1 / e.length), [0, 0, 0] as V3); return { at, reach: 1.15 * Math.max(...e.map((p) => Math.hypot(...sub(p, at)))) }; }) };
+  return { radius, joins: joins.map((e) => { const at = e.reduce((a, p) => add(a, p, 1 / e.length), [0, 0, 0] as V3); return { at, reach: 1.15 * Math.max(...e.map((p) => Math.hypot(...sub(p, at)))) }; }) };
+}
+
+/** The points of a line of [radius, height] that are needed to stay within `tol` of it. */
+function thinned(p: V2[], tol: number): V2[] {
+  if (p.length < 3) return p;
+  const a = p[0]!, b = p[p.length - 1]!, ux = b[0] - a[0], uy = b[1] - a[1], l = Math.hypot(ux, uy) || 1;
+  let far = 0, at = 0;
+  for (let i = 1; i < p.length - 1; i++) { const d = Math.abs((p[i]![0] - a[0]) * uy - (p[i]![1] - a[1]) * ux) / l; if (d > far) { far = d; at = i; } }
+  return far <= tol ? [a, b] : [...thinned(p.slice(0, at + 1), tol), ...thinned(p.slice(at), tol).slice(1)];
+}
+
+/** A piece that joins the body at one place and runs straight out from it: round (even tapering) as a turn about its own axis, of one section all along as a straight sweep; null when it is neither. */
+function endOf(m: Prepared, group: number[], ring: V3[], body: { frame: Frame; profile: V2[] }): { turn: Turn } | { sweep: Sweep } | null {
+  if (ring.length < 5) return null;
+  const { P, T, tn, ta } = m, foot = ring.reduce((a, p) => add(a, p, 1 / ring.length), [0, 0, 0] as V3);
+  const corners = [...new Set(group.flatMap((t) => [T[3 * t]!, T[3 * t + 1]!, T[3 * t + 2]!]))].map((v): V3 => [P[3 * v]!, P[3 * v + 1]!, P[3 * v + 2]!]);
+  const byFar = corners.map((p) => ({ p, d: Math.hypot(...sub(p, foot)) })).sort((a, b) => b.d - a.d).slice(0, Math.ceil(corners.length / 20));
+  let d = unit(sub(byFar.reduce((a, q) => add(a, q.p, 1 / byFar.length), [0, 0, 0] as V3), foot));
+  // the axis's direction: every normal of a round or straight side makes the same angle with it (its caps, facing along it, are left out)
+  for (let round = 0; round < 3; round++) {
+    const side = group.filter((t) => Math.abs(tn[3 * t]! * d[0] + tn[3 * t + 1]! * d[1] + tn[3 * t + 2]! * d[2]) < 0.6), all = side.reduce((a, t) => a + ta[t]!, 0);
+    if (side.length < 20) return null;
+    const mean = [0, 1, 2].map((i) => side.reduce((a, t) => a + ta[t]! * tn[3 * t + i]!, 0) / all);
+    const cov = [0, 1, 2].map((i) => [0, 1, 2].map((j) => side.reduce((a, t) => a + ta[t]! * (tn[3 * t + i]! - mean[i]!) * (tn[3 * t + j]! - mean[j]!), 0)));
+    const tr = cov[0]![0]! + cov[1]![1]! + cov[2]![2]!;
+    for (let it = 0; it < 200; it++) d = unit([0, 1, 2].map((i) => tr * d[i]! - (cov[i]![0]! * d[0] + cov[i]![1]! * d[1] + cov[i]![2]! * d[2])) as V3);
+  }
+  const along = (p: V3): number => dot(sub(p, foot), d), from = Math.max(...ring.map(along)), tip = Math.max(...corners.map(along)), length = tip - from;
+  if (!(length > 0.03 * m.size)) return null;
+  const x = unit(cross(d, Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])), y = cross(d, x), frame = { o: foot, x, y, z: d };
+  const cuts: { h: number; c: V2; r: number; uneven: number; loop: V2[] }[] = [];
+  for (const share of [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.92, 0.97]) {
+    const h = from + share * length;
+    const got = sliceAt(m, frame, h).map((l) => {
+      // (the middle and the area of the loop as a flat figure: its points need not be evenly spaced)
+      let area = 0, cx = 0, cy = 0;
+      for (let i = 0, j = l.length - 1; i < l.length; j = i++) { const w = l[j]![0] * l[i]![1] - l[i]![0] * l[j]![1]; area += w / 2; cx += (w * (l[i]![0] + l[j]![0])) / 6; cy += (w * (l[i]![1] + l[j]![1])) / 6; }
+      return { l, area, c: [cx / (area || 1), cy / (area || 1)] as V2 };
+    }).filter((l) => l.area > 0).sort((a, b) => Math.hypot(...a.c) - Math.hypot(...b.c))[0];
+    if (!got || Math.hypot(...got.c) > 0.08 * m.size) continue;
+    const radii = got.l.map((p) => Math.hypot(p[0] - got.c[0], p[1] - got.c[1])), mean = radii.reduce((a, r) => a + r, 0) / radii.length;
+    cuts.push({ h, c: got.c, r: Math.sqrt(got.area / Math.PI), uneven: Math.sqrt(radii.reduce((a, r) => a + (r - mean) ** 2, 0) / radii.length) / mean, loop: got.l });
+  }
+  if (cuts.length < 6) return null;
+  const core = cuts.slice(1, -2), c: V2 = [core.reduce((a, q) => a + q.c[0], 0) / core.length, core.reduce((a, q) => a + q.c[1], 0) / core.length];
+  if (core.some((q) => Math.hypot(q.c[0] - c[0], q.c[1] - c[1]) > 0.02 * m.size)) return null; // (a piece that bends)
+  const axis = add(add(foot, x, c[0]), y, c[1]), widest = Math.max(...cuts.map((q) => q.r));
+  // the foot carried back until the whole end is inside the body
+  const inBody = (p: V3): boolean => { const v = sub(p, body.frame.o), h = dot(v, body.frame.z); return inside(body.profile, [Math.sqrt(Math.max(0, dot(v, v) - h * h)), h]); };
+  let start: number | null = null;
+  for (let h = from; h > from - 0.35 * m.size; h -= 0.5) if (Array.from({ length: 24 }, (_, i) => add(add(add(axis, d, h), x, cuts[0]!.r * Math.cos((i * Math.PI) / 12)), y, cuts[0]!.r * Math.sin((i * Math.PI) / 12))).every(inBody)) { start = h - 0.5; break; }
+  if (start === null) return null;
+  if (core.every((q) => q.uneven < 0.06)) {
+    const side = thinned([...cuts.map((q): V2 => [q.r, q.h]), [cuts[cuts.length - 1]!.r, tip]], 0.004 * m.size);
+    const pts: V2[] = [[cuts[0]!.r, start], ...side, [0, tip], [0, start]];
+    const profile = { start: [0, start] as V2, sides: pts.map((to): Side => ({ kind: "line", to })) };
+    const placed = { o: axis, x, y, z: d }, n = 48, points: V3[] = [];
+    const rows: V2[] = [[cuts[0]!.r, start], ...side];
+    for (const [r, h] of rows) for (let k = 0; k < n; k++) { const a = (2 * Math.PI * k) / n; points.push(add(add(add(axis, d, h), x, r * Math.cos(a)), y, r * Math.sin(a))); }
+    return { turn: { frame: placed, profile, fillet: blendOf(m, { points, n, stations: rows.length }, 1, body) } };
+  }
+  const mid = core[core.length >> 1]!;
+  if (core.some((q) => Math.abs(q.r - mid.r) > 0.08 * widest)) return null;
+  const outline = fitOutline(mid.loop.map((p): V2 => [p[0] - mid.c[0], p[1] - mid.c[1]]), { within: 0.003 * m.size, angle: 3, detail: 0.01 * m.size }).outline;
+  // (the section's frame: the path's plane normal is x here, as a swept piece has it)
+  const sweep: Sweep = { section: { frame: { o: add(axis, d, start), x, y, z: d }, outline }, path: { frame: { o: axis, x: d, y: cross(x, d), z: x }, start: [start, 0], sides: [{ kind: "line", to: [tip, 0] }] } };
+  const rings = sweepRings(sweep, 0.1);
+  return { sweep: { ...sweep, fillet: blendOf(m, rings, 1, body) } };
 }
 
 /** The mesh as a turned body with swept pieces; null when it is not that. */
@@ -189,10 +258,25 @@ export function piecesOf(m: Prepared, k: Knobs): Recipe | null {
   if (!pieces.length || pieces.length > 4) return null;
   // (most of the surface must be the body's: otherwise there is no body, only a mesh that happens to have an axis)
   if (pieces.reduce((a, g) => a + g.reduce((s, t) => s + m.ta[t]!, 0), 0) > 0.4 * m.area) return null;
-  const sweeps: Sweep[] = [];
-  for (const g of pieces) { const s = sweptOf(m, g, parts, k); if (!s) return null; sweeps.push({ ...s, fillet: blendOf(m, s, parts) }); }
+  // (an outline that comes up to the axis has no hole there: a corner left a hair off it would make a needle of a hole right through)
+  if (parts.profile.some((p) => p[0] < 1e-9)) parts.profile = parts.profile.map((p): V2 => (p[0] < 0.006 * m.size ? [0, p[1]] : p));
+  const sweeps: Sweep[] = [], turns: Turn[] = [];
+  for (const g of pieces) {
+    const got = tube(m, g);
+    if (got.rings === 1) {
+      const end = endOf(m, g, got.ring, parts);
+      if (!end) return null;
+      if ("turn" in end) turns.push(end.turn); else sweeps.push(end.sweep);
+    } else {
+      const s = sweptOf(m, got, parts, k);
+      if (!s) return null;
+      sweeps.push({ ...s, fillet: blendOf(m, sweepRings(s, 0.05), 2, parts) });
+    }
+  }
   const clean = prepared(spun(parts.frame, parts.profile)), body = turnedOf(clean, k);
   if (!body) return null;
   const made = perfect(body.recipe, clean, k).recipe;
-  return made.kind === "revolve" ? { ...made, sweeps } : null;
+  if (made.kind !== "revolve") return null;
+  const near = (p: V2): V2 => (p[0] < 0.006 * m.size ? [0, p[1]] : p), profile = parts.profile.some((p) => p[0] < 1e-9) ? { start: near(made.profile.start), sides: made.profile.sides.map((x) => ({ ...x, to: near(x.to) })) } : made.profile;
+  return { ...made, profile, ...(sweeps.length ? { sweeps } : {}), ...(turns.length ? { turns } : {}) };
 }

@@ -47,6 +47,9 @@ export interface Cut { frame: Frame; regions: Region[]; z0: number; z1: number }
 /** A piece swept along a path: `section` is drawn in its frame's x y plane, at the path's start and square to it (z the way the path leaves); `path` is drawn in its own frame's x y, lines and arcs, open. */
 export interface Sweep { section: { frame: Frame; outline: Outline }; path: { frame: Frame; start: V2; sides: Side[] }; /** the blend where it grows out of the body: its radius, and where each join is (its middle and how far its edge reaches from there) */ fillet?: { radius: number; joins: { at: V3; reach: number }[] } }
 
+/** A round piece attached at one end: turned about its own axis (the frame's z), with its blend. */
+export interface Turn { frame: Frame; profile: Loop; fillet?: Sweep["fillet"] }
+
 /** How a part is built again as CAD.
  * - `revolve`: `profile` is drawn in the frame's x z plane as [distance from the axis, height along z] and turned a full turn about the frame's z. Sides on the axis (distance 0) close it.
  * - `prism`: slabs stacked along the frame's z, each its regions (drawn in x y) from z0 to z1, joined into one body. One slab is a plain extrusion.
@@ -55,7 +58,7 @@ export interface Sweep { section: { frame: Frame; outline: Outline }; path: { fr
  *   `label` gives the number in `shapes` of each triangle's surface, -1 where it is left as facets.
  * `cuts` are taken away after. */
 export type Recipe =
-  | { kind: "revolve"; frame: Frame; profile: Loop; cuts?: Cut[]; /** pieces added after */ sweeps?: Sweep[] }
+  | { kind: "revolve"; frame: Frame; profile: Loop; cuts?: Cut[]; /** pieces added after */ sweeps?: Sweep[]; turns?: Turn[] }
   | { kind: "prism"; frame: Frame; slabs: { z0: number; z1: number; regions: Region[] }[]; cuts?: Cut[] }
   | { kind: "loft"; frame: Frame; sections: { z: number; points: V2[] }[] }
   | { kind: "surfaces"; vertices: number[]; triangles: number[]; shapes: Shape[]; label: number[] };

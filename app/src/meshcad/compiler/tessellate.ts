@@ -607,7 +607,7 @@ function loft(frame: Frame, given: { z: number; points: V2[] }[], chord: number)
 
 // ---------- all kinds ----------
 function made(recipe: Recipe, chord: number): Mesh {
-  if (recipe.kind === "revolve") return recipe.sweeps?.length ? withSweeps(revolve(recipe.frame, recipe.profile, chord), recipe, chord) : revolve(recipe.frame, recipe.profile, chord);
+  if (recipe.kind === "revolve") return recipe.sweeps?.length || recipe.turns?.length ? withSweeps(revolve(recipe.frame, recipe.profile, chord), recipe, chord) : revolve(recipe.frame, recipe.profile, chord);
   if (recipe.kind === "prism") return prism(recipe.frame, recipe.slabs, chord);
   if (recipe.kind === "loft") return loft(recipe.frame, recipe.sections, chord);
   return { vertices: recipe.vertices, triangles: recipe.triangles };
@@ -655,8 +655,14 @@ function withSweeps(body: Mesh, recipe: Extract<Recipe, { kind: "revolve" }>, ch
     const put = (a: number, b: number, c: number): void => { if (!buried([0, 1, 2].map((q) => (points[a]![q]! + points[b]![q]! + points[c]![q]!) / 3) as V3)) t.push(first + a, first + b, first + c); };
     for (let i = 0; i + 1 < stations; i++) for (let k = 0; k < n; k++) { const l = (k + 1) % n; put(i * n + k, i * n + l, (i + 1) * n + l); put(i * n + k, (i + 1) * n + l, (i + 1) * n + k); }
   }
+  for (const turn of recipe.turns ?? []) {
+    const skin = revolve(turn.frame, turn.profile, chord), first = v.length / 3, at = (i: number): V3 => [skin.vertices[3 * i]!, skin.vertices[3 * i + 1]!, skin.vertices[3 * i + 2]!];
+    for (let i = 0; i < skin.vertices.length; i++) v.push(skin.vertices[i]!);
+    for (let i = 0; i < skin.triangles.length; i += 3) { const [a, b, c] = [skin.triangles[i]!, skin.triangles[i + 1]!, skin.triangles[i + 2]!], p = at(a), q = at(b), s = at(c); if (!buried([0, 1, 2].map((j) => (p[j]! + q[j]! + s[j]!) / 3) as V3)) t.push(first + a, first + b, first + c); }
+  }
   return { vertices: v, triangles: t };
 }
+
 /** The recipe as a closed triangle mesh facing outward, corners shared, no triangle further than `chord` (the sag, mm; 0.02 when not given) from the true surface. The sag is widened where the part
  * would get more than about 200,000 triangles, and is never under a hundred-thousandth of the part's size.
  * - `cuts` are not taken away.

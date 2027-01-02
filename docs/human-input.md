@@ -18588,3 +18588,8 @@ Asked how to stress test Mesh to CAD on all sorts of shapes, and then whether to
 > Okay it worked great! So what can we do to stress test and make this a robust tool? how can we test it on all sorts of different shapes?
 
 > Build and run it
+
+## in_4259 — 2027-01-02 — directive
+Asked whether to fix the needle hole and then add pieces joined at one end, and rerun the stress test.
+
+> Fix both

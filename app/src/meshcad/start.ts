@@ -148,7 +148,7 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
     if (o.model !== model()) return close();
     const made = commandsOf(sceneOf(host.session()), plan.recipe, { ...(o.name ? { name: o.name } : {}), replace: o.stepId, stands: o.stands });
     if ("error" in made) { host.fault(`make cad: ${made.error}`); return host.say(refusedWords(made.error)); } // i18n:ok kept for a help request, not shown
-    const whole = withFillets(made, plan.recipe, (c) => host.tried(c)), sharp = whole === made && plan.recipe.kind === "revolve" && !!plan.recipe.sweeps?.length;
+    const whole = withFillets(made, plan.recipe, (c) => host.tried(c)), sharp = whole === made && plan.recipe.kind === "revolve" && !!(plan.recipe.sweeps?.length || plan.recipe.turns?.length);
     const no = host.run(whole.command);
     if (no !== null) return host.say(no || t("This shape could not be made: pick another row")); // (refused: the mesh stays, and so does the window)
     close();

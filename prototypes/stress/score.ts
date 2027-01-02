@@ -33,7 +33,7 @@ out.seconds = (Date.now() - t0) / 1000;
 const size = answer.size; out.size = Math.round(size);
 if (!plan.recipe) done("stays-mesh");
 const r = plan.recipe;
-out.kind = r.kind + (r.sweeps?.length ? `+${r.sweeps.length} sweep` : "");
+out.kind = r.kind + (r.sweeps?.length ? `+${r.sweeps.length} sweep` : "") + (r.turns?.length ? `+${r.turns.length} turn` : "");
 const made = commandsOf(scene(s1), r, { replace: step.id, name: "part" });
 if ("error" in made) done("history-refused");
 const whole = withFillets(made, r, (c: any) => { const x = run(s1, c); return x.history === s1.history || Object.keys(x.outcome.errors).length ? null : scene(x); });

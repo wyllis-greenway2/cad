@@ -1314,7 +1314,7 @@ function loftRun(rec: { kind: "loft"; frame: Frame; sections: { z: number; point
 function run(recipe: Recipe, c: Ctx): Recipe {
   if (recipe.kind === "revolve") {
     const got = runSketch({ mode: 1, frame: recipe.frame, loops: [{ o: recipe.profile, key: "profile", slab: 0, hole: false }], z: [], levels: false }, WORLD, c, "", (f, o) => ({ kind: "revolve", frame: f, profile: o[0] as Loop }));
-    const out: Recipe = { kind: "revolve", frame: got.frame, profile: got.out[0] as Loop, ...(recipe.sweeps ? { sweeps: recipe.sweeps } : {}) }, far = flatten(got.out[0]!, 0.5).reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0), cuts = cutsRun(recipe.cuts, got.frame, far, c);
+    const out: Recipe = { kind: "revolve", frame: got.frame, profile: got.out[0] as Loop, ...(recipe.sweeps ? { sweeps: recipe.sweeps } : {}), ...(recipe.turns ? { turns: recipe.turns } : {}) }, far = flatten(got.out[0]!, 0.5).reduce((m, p) => Math.max(m, Math.hypot(p[0], p[1])), 0), cuts = cutsRun(recipe.cuts, got.frame, far, c);
     if (cuts) out.cuts = cuts;
     return out;
   }
