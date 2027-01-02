@@ -14114,3 +14114,9 @@ whether to add the pilot's repeats to the app, and whether to try rebuilding an 
 ## Handoff 3757 — 2027-01-02
 
 `in_4259`: Mesh to CAD: the needle hole closed; straight pieces joined at one end read (`endOf`, `Recipe.revolve.turns`). Stress test rerun: 78 good, 13 rough, 1 wrong, 16 stay a mesh (was 59/22/2/25). The human's mug scan gives the same result as before (built in the kernel, not seen in the app). typecheck and check_docs only; no other checks run.
+
+## Handoff 3758 — 2027-01-01
+
+`in_4262`: offline trial, not in the app: no overall rounding with fitted sheets, and a rounded join only where the front or back surface meets a
+side one. 50 parts, two pictures, mean error 9.22 (app now) to 9.11, 8 better, 3 worse; the join at 6 mm and 14 mm scores the same, so why it
+beats plain Rounding 0 (9.79) is not understood. The sphinx looks about as now; a mug's top edge is a little more ragged. Asked to build it.

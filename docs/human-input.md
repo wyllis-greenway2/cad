@@ -18603,3 +18603,8 @@ On seeing the pilot's repeating bands and cut-out parts (screenshots of two flow
 Asked whether to fix the needle hole and then add pieces joined at one end, and rerun the stress test.
 
 > Fix both
+
+## in_4262 — 2027-01-01 — directive
+After the account of the sphinx's carvings, back ridge and rounding.
+
+> Okay but the rounding does really weird bad stuff, dont you think we should have a method to pretty up / round only the seam where the meshes meet? that is generally the place that causes trouble
