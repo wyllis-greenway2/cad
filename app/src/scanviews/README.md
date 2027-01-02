@@ -23,6 +23,8 @@ a reading makes lumpy).
 Where two outlines meet, the ridge is blended (more with **Rounding**, over a reach that goes with the thickness there) and the block smoothed
 (**Smooth all**) before the pictures are laid on; a front reading cuts no deeper behind the side outline than the part is wide.
 
+A fitted solid (below) is rounded only where the front's and back's surfaces meet the sides', unless **Rounding** has been moved.
+
 When the front and the side both have their Impression, the solid is instead **fitted** from them (`compiler/fitted.ts`): each picture's whole
 Impression is a sheet placed on the other view's outline, the solid lies behind every sheet, a front or back sheet overrules the flanks where
 it faces its viewer, and the seams are smoothed. The carving above and the second step below are for the rest.

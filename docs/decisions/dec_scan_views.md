@@ -3,7 +3,7 @@ id: dec_scan_views
 kind: decision
 status: accepted
 origin: human
-human_input: in_4035, in_4195, in_4212, in_4216, in_4247, in_4270
+human_input: in_4035, in_4195, in_4212, in_4216, in_4247, in_4270, in_4271
 date: 2026-12-30
 ---
 # Views to 3D model: its own path from straight-on pictures to a solid
@@ -94,12 +94,13 @@ On a background that is not plain, a small low piece under an upright view's obj
 stands on it) is removed when the other view stays wide at those heights (`withoutStub`, `compiler/setup.ts`). Plain backgrounds are left
 alone, and so are pieces elsewhere than underneath.
 
-## The app picks the rounding height by height (`in_4247`)
+## A fitted solid is rounded only at the seams (`in_4271`)
 
-With fitted sheets (front and side, no top) and no rounding set by the person, each height is rounded by how far its front face falls away
-towards its edges (`flat`, `compiler/fitted.ts`): flat to the edges leaves square corners, a face that runs back is rounded as before. The
-rounding otherwise pulled the flanks in behind a full-width face, a lip at the corner. Measured offline on 50 known shapes, two pictures (mean
-error, mm on 200 tall): 9.68 to 9.22, 7 better, 4 worse. The Rounding slider, once moved, sets one value everywhere as before.
+With fitted sheets and no rounding set by the person, the overall rounding is off and one corner is rounded: where what the front and back
+sheets leave meets what the side sheets leave, over 3 % of the height (`compiler/solid.ts`, `SEAM_REACH`). The slider reads 0 then; once
+moved it rounds the whole cross-section as before, without the seam join. This replaces rounding picked height by height (`in_4247`), which the
+person found still did odd things. Measured offline on 50 known shapes, two pictures, with the flank change below (mean error, mm on 200
+tall): 9.22 to 9.10, median 6.80 to 7.01, 10 better, 6 worse. Reaches of 6 and 14 mm scored alike, so the reach is not a tuned value.
 
 ## A side surface curves on instead of stopping flat (`in_4270`)
 

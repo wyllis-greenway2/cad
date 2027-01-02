@@ -30,8 +30,9 @@ const INTO = 0.55, NARROWEST = 0.6;
 // the reach of the blend of a ridge, as a share of the half thickness there at full Rounding; and how far behind the side outline's front a
 // front reading may cut, as a multiple of the front outline's width there (a face is not deeper than it is wide)
 const BLEND = 0.75, DEEPER = 1;
-// mm over which two of the fitted sheets' surfaces are sewn where they cross
-const SEW = 2.5;
+// mm over which two of the fitted sheets' surfaces are sewn where they cross; and, as a share of the height, the reach of the rounded join where
+// what the front and back sheets leave meets what the flanks leave (the only rounding a fitted solid gets unless the person asks for more)
+const SEW = 2.5, SEAM_REACH = 0.03;
 // where the sheets empty a line of sight of the front picture's outline, how much of it is given back (mm), and how small a patch of such
 // lines is left alone (cells either way: a single row would come back as a stray rod)
 const GIVEN = 5, PATCH = 5;
@@ -153,11 +154,14 @@ export function solidOf(asked: Job): Made {
   // (two outlines alike, each mirror alike: a turned part, built from its rings)
   const rings = !top && !bottom ? ringsOf(job) : null;
   if (rings) return turnedPart(job, rings);
-  const round = job.round ?? (byOutlines ? OUTLINES_ROUND : USUAL_ROUND);
   const sf = height / front.h, ss = height / side.h; // mm per pixel
   const width = front.w * sf, depth = side.w * ss;
   // (both upright views with their Impression: their sheets shape the solid, and the carving by depth readings is left out)
   const sheets = byOutlines ? null : sheetsOf(job, width, depth), cuts = new Float64Array(sheets?.count ?? 0);
+  const seamOnly = job.round === null && !!sheets;
+  const round = job.round ?? (byOutlines || sheets ? OUTLINES_ROUND : USUAL_ROUND);
+  /** two bounds of the solid, both kept, their corner rounded over `r` mm */
+  const join = (p: number, q: number, r: number): number => { const h = Math.max(r - Math.abs(p - q), 0) / r; return Math.min(p, q) - h * h * r * 0.25; };
   const cell = Math.max(width, depth, height) / (sheets ? SHEET_CELLS : CELLS);
   const nx = Math.ceil(width / cell) + 5, ny = Math.ceil(depth / cell) + 5, nz = Math.ceil(height / cell) + 5;
   const X = (i: number): number => (i - (nx - 1) / 2) * cell, Y = (j: number): number => depth / 2 + (j - (ny - 1) / 2) * cell, Z = (k: number): number => height / 2 + (k - (nz - 1) / 2) * cell;
@@ -188,10 +192,8 @@ export function solidOf(asked: Job): Made {
   const carved = !!(sheets || frontY || nearFlank);
   // how square the cross-section is: the power of its superellipse (where the depth readings shape the surface, the dial does less)
   const powerOf = (r: number): number => (r > 0 ? Math.min(24, 2 / (carved ? 0.75 * r : r)) : 0);
-  // (with fitted sheets, and no rounding asked for, each height takes its own: square where the front face is flat to its edges)
-  const ownRound = job.round === null && sheets ? sheets : null;
 
-  const limit = 3 * cell;
+  const power = powerOf(round), limit = 3 * cell;
   /** what the top and bottom pictures' outlines leave */
   const inTops = (x: number, y: number, f: number): number => {
     if (inTop) f = Math.min(f, inTop(((x + width / 2) / width) * top!.w - 0.5, ((depth - y) / depth) * top!.h - 0.5) * (width / top!.w));
@@ -206,7 +208,6 @@ export function solidOf(asked: Job): Made {
     const rowF = fr[Math.min(front.h - 1, Math.max(0, Math.floor(vf)))]!, rowS = sr[Math.min(side.h - 1, Math.max(0, Math.floor(vs)))]!;
     const sd = Array.from({ length: ny }, (_, j) => inSide(sideU(Y(j)) - 0.5, vs - 0.5) * ss);
     const sw = Array.from({ length: ny }, (_, j) => within(rowS, sideU(Y(j))));
-    const here = ownRound ? Math.max(OUTLINES_ROUND, round * (1 - ownRound.flat((height - z) / height))) : round, power = powerOf(here);
     const across = rowF.length ? [rowF[0]![0] - rowF[0]![1], rowF.at(-1)![0] + rowF.at(-1)![1]] : [0, front.w];
     const middle = ((across[0]! + across[1]!) / 2) * sf - width / 2, floor = NARROWEST * ((across[1]! - across[0]!) / 2) * sf;
     // where the side outline begins and ends at this height, front to back
@@ -217,7 +218,7 @@ export function solidOf(asked: Job): Made {
       const x = X(i), uf = (x + width / 2) / sf, fd = inFront(uf - 0.5, vf - 0.5) * sf, [a, rx] = within(rowF, uf);
       for (let j = 0; j < ny; j++) {
         // (where two of the things that bound the solid meet, the ridge is blended, over a reach that goes with the thickness there)
-        const k_ = BLEND * here * Math.min(rx * sf, sw[j]![1] * ss);
+        const k_ = BLEND * round * Math.min(rx * sf, sw[j]![1] * ss);
         const sm = (p: number, q: number): number => { const h = k_ > 0 ? Math.max(k_ - Math.abs(p - q), 0) / k_ : 0; return Math.min(p, q) - h * h * k_ * 0.25; };
         const y = Y(j);
         let f = sm(fd, sd[j]!), owned = 0, bare = f;
@@ -225,7 +226,12 @@ export function solidOf(asked: Job): Made {
           owned = sheets.at(x, y, z, cuts);
           if (owned > 0.5) kept![(k * ny + j) * nx + i] = 1;
           // (sewn over a short reach only: the block's wide blend of ridges would smear the sheets' detail)
-          for (const cut of cuts) { const h = Math.max(SEW - Math.abs(f - cut), 0) / SEW; f = Math.min(f, cut) - h * h * SEW * 0.25; }
+          if (!seamOnly) for (const cut of cuts) f = join(f, cut, SEW);
+          else {
+            let ends = 8 * limit, flanks = 8 * limit;
+            for (let n = 0; n < cuts.length; n++) if (n < sheets.frontal) ends = join(ends, cuts[n]!, SEW); else flanks = join(flanks, cuts[n]!, SEW);
+            f = join(f, join(ends, flanks, SEAM_REACH * height), SEW);
+          }
         }
         if (power && (sheets ? bare : f) > -limit) {
           const [b, ry] = sw[j]!, out = Math.max(a, b);
@@ -279,7 +285,7 @@ export function solidOf(asked: Job): Made {
   const slim = decimate({ vertices: positions, triangles }, TRIANGLES);
   const ratio = (v: View): number => v.w / v.h;
   return {
-    positions: Float32Array.from(slim.vertices), triangles: Uint32Array.from(slim.triangles), width, depth, round,
+    positions: Float32Array.from(slim.vertices), triangles: Uint32Array.from(slim.triangles), width, depth, round: seamOnly ? 0 : round,
     apart: {
       back: back ? Math.abs(ratio(back) / ratio(front) - 1) : 0, side: other ? Math.abs(ratio(other) / ratio(side) - 1) : 0,
       ends: Math.max(0, ...[top, bottom].map((v) => (v ? Math.abs(ratio(v) / (width / depth) - 1) : 0))),

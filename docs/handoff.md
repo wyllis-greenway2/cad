@@ -14169,3 +14169,8 @@ not the cause. Trial, not in the app: a flank curves on ever more slowly towards
 
 `in_4270`: built the flank fix (`fitted.ts`). Typecheck and file checks only; the pictures and numbers are from the same code run offline. Seam-only
 rounding is still a trial, unanswered.
+
+## Handoff 3768 — 2027-01-01
+
+`in_4271`: built seam-only rounding (`solid.ts`), and took out the height-by-height rounding (`fitted.ts` `flat`). Typecheck and file checks;
+numbers from the app's code run offline, not in a browser.

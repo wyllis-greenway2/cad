@@ -18662,3 +18662,8 @@ Asked how much work would get Mesh to CAD ready to test; then approved the propo
 To the question whether to put the flap fix (a flank curving on instead of stopping flat) in the app.
 
 > Put the fix in
+
+## in_4271 — 2027-01-01 — directive
+To the question whether to add seam-only rounding too.
+
+> Add seam rounding
