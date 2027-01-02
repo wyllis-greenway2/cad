@@ -14180,3 +14180,10 @@ numbers from the app's code run offline, not in a browser.
 **Edges from depth (`in_4272`), `prototypes/depth-edge/`.** Depth finds tops and sides, not where a part meets the table; with the sheet's plane
 and a colour fit it about equals the present scan on the jar, no clear win. The scanner is unchanged. Next, if asked: the same on full-size
 frames with the camera's position, judged by `scorecard.py`.
+
+## Handoff 3770 — 2027-01-01
+
+`in_4274`: ran Cross Impression in the app (headless) on the person's front and side pictures of a carved bracket; nothing changed in the app.
+The front's cut-out fails: on a wood background the depth cut keeps only the proud carving and drops the low fluted field (at most 45 % of the
+picture kept at any Tolerance), and the model falls apart. With both outlines traced by hand (transparent background) it makes a recognisable
+bracket; the overhanging leaves are ragged and the side rosettes have flat patches. Asked whether to fix the cut-out.

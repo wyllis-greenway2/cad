@@ -18679,3 +18679,8 @@ After the readiness pass, asking for meshes to test Mesh to CAD with.
 > do you have some test meshes I can try it on?
 
 > Can we try some real meshes we didn't make? is there anywhere online we can get some real mesh scans?
+
+## in_4274 — 2027-01-01 — directive
+With two line drawings of a carved bracket, its front and its side, after two photographs made from them had been taken as two separate panels.
+
+> No it is supposed to be two views of the same part it was made from these sketches
