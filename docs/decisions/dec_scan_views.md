@@ -3,7 +3,7 @@ id: dec_scan_views
 kind: decision
 status: accepted
 origin: human
-human_input: in_4035, in_4195, in_4212, in_4216, in_4247
+human_input: in_4035, in_4195, in_4212, in_4216, in_4247, in_4270
 date: 2026-12-30
 ---
 # Views to 3D model: its own path from straight-on pictures to a solid
@@ -100,3 +100,9 @@ With fitted sheets (front and side, no top) and no rounding set by the person, e
 towards its edges (`flat`, `compiler/fitted.ts`): flat to the edges leaves square corners, a face that runs back is rounded as before. The
 rounding otherwise pulled the flanks in behind a full-width face, a lip at the corner. Measured offline on 50 known shapes, two pictures (mean
 error, mm on 200 tall): 9.68 to 9.22, 7 better, 4 worse. The Rounding slider, once moved, sets one value everywhere as before.
+
+## A side surface curves on instead of stopping flat (`in_4270`)
+
+A flank sheet was cut off at 60 % of the half width from the middle, which left a flat shelf wherever the object curves away further (a
+sphinx's back). It is now slowed from 75 % and never passes 8 % (`compiler/fitted.ts`, `KNEE`, `END`). Measured offline on 50 known shapes,
+two pictures: mean error 9.22 mm before and after, median 6.80 to 6.96, 3 better, 1 worse. It is a change for the look.

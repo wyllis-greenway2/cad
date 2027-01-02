@@ -8,8 +8,10 @@ import type { Job, View } from "./solid.ts";
 // "Depth" (mm). Set by eye on one model.
 const FRONTAL = 0.87, FLANK = 0.5, USUAL_DEPTH = 20;
 // the facing (cosine) from which a sheet starts to own a place and from which it owns it wholly; how near the sheet a place must be for that, as
-// a share of the width; and the least a flank leaves of the half width
+// a share of the width; and, of the half width, what a flank is held to leave
 const FROM = 0.5, WHOLLY = 0.8, REACH = 0.15, LEAST = 0.6;
+// as shares of the half width from the middle: where a flank begins to be slowed, and what it never passes
+const KNEE = 0.75, END = 0.08;
 // how far the front face falls away towards its edges, as a share of the half width there, up to which its corners are left square and from
 // which they are rounded as usual; and how far out that is looked at
 const SQUARE = 0.05, ROUNDED = 0.15, OUT = 0.75;
@@ -70,7 +72,15 @@ function sheetOf(view: View, run: number, height: number, start: (v: number) => 
   }
   for (let y = 0; y < h; y++) if (cap[y] === Infinity) cap[y] = cap[nearestRow(y)]!;
   const soft = blurred(cap, 2);
-  for (let y = 0; y < h; y++) { const most = Math.min(soft[y]!, limit(y / ny)); for (let x = 0; x < w; x++) far[y * w + x] = Math.min(far[y * w + x]!, most); }
+  for (let y = 0; y < h; y++) {
+    // (a front or back sheet stops at its limit; a flank goes on curving inwards, ever more slowly, since stopping there flat made a shelf)
+    const least = limit(y / ny), flank = Number.isFinite(least), half = -least / LEAST, knee = -KNEE * half, end = -END * half;
+    for (let x = 0; x < w; x++) {
+      let f = Math.min(far[y * w + x]!, soft[y]!, flank ? Infinity : least);
+      if (flank && f > knee && end > knee) f = knee + (end - knee) * Math.tanh((f - knee) / (end - knee));
+      far[y * w + x] = f;
+    }
+  }
   // how squarely it faces: the slope of its broad shape
   const broad = Float32Array.from(far), about2 = Math.max(1, Math.round(BROAD * h)), row = new Float32Array(Math.max(w, h));
   const even = (start: number, stride: number, length: number): void => {

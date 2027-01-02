@@ -14164,3 +14164,8 @@ not the cause. Trial, not in the app: a flank curves on ever more slowly towards
 ## Handoff 3766 — 2027-01-02
 
 `in_4266`: readiness pass on Mesh to CAD. Found and fixed: fillets were never added in the app (the kernel answers later; now `buildRecipe` waits); a fine scan's good fit was ranked under "Stays a mesh" (surface hidden under a piece counted); swept pieces had open ends; a huge mesh ran out of memory. Stress: 87 of 108 good (poorer scan 58, none wrong). Page check passed on the mug and two generated scans. Open checks pinned in the roadmap. Test sheet: `docs/mesh_to_cad_testing.md`. Next: the human's testing.
+
+## Handoff 3767 — 2027-01-01
+
+`in_4270`: built the flank fix (`fitted.ts`). Typecheck and file checks only; the pictures and numbers are from the same code run offline. Seam-only
+rounding is still a trial, unanswered.

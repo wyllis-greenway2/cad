@@ -18657,3 +18657,8 @@ Asked how much work would get Mesh to CAD ready to test; then approved the propo
 > okay I dont want you to run all night if you dont need to, what is a reasonable amount of work you can do to get this mesh to cad tool ready for me to test with?
 
 > Do the readiness pass
+
+## in_4270 — 2027-01-01 — directive
+To the question whether to put the flap fix (a flank curving on instead of stopping flat) in the app.
+
+> Put the fix in
