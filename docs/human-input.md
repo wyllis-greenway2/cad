@@ -18721,6 +18721,11 @@ To the question whether to try that method on the bracket and the sphinx.
 > Try my method
 
 ## in_4282 — 2027-01-02 — directive
+Shown the trial of depth sinking only into the outlines' faces, on the sphinx and the bracket.
+
+> The older sphinx looked better. So maybe the problem is that we are setting the depth the same on all the surfaces? So for example I think that the corbel wants to have deep sides and shallow front, the sphinx wants to have deep all sides, so what can we do to infer how deep a surface shuold be? maybe once it starts seriously conflicting with how we know the other side must look?
+
+## in_4283 — 2027-01-02 — directive
 After real scans got through import; asking for a harder test.
 
 > Can you check some very difficult meshes to try to stress test it?
