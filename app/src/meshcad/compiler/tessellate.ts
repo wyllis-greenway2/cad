@@ -608,7 +608,7 @@ function loft(frame: Frame, given: { z: number; points: V2[] }[], chord: number)
 // ---------- all kinds ----------
 function made(recipe: Recipe, chord: number): Mesh {
   if (recipe.kind === "revolve") return recipe.sweeps?.length || recipe.turns?.length ? withSweeps(revolve(recipe.frame, recipe.profile, chord), recipe, chord) : revolve(recipe.frame, recipe.profile, chord);
-  if (recipe.kind === "prism") return prism(recipe.frame, recipe.slabs, chord);
+  if (recipe.kind === "prism") return recipe.sweeps?.length || recipe.turns?.length ? withSweeps(prism(recipe.frame, recipe.slabs, chord), recipe, chord) : prism(recipe.frame, recipe.slabs, chord);
   if (recipe.kind === "loft") return loft(recipe.frame, recipe.sections, chord);
   return { vertices: recipe.vertices, triangles: recipe.triangles };
 }
@@ -641,13 +641,16 @@ export function sweepRings({ section, path }: Sweep, chord: number): { points: V
 }
 
 /** The skins of the pieces swept along paths, added to the body's mesh. What lies inside the body is left out (the ends, which run into it), so the answer is to look at and to measure, not closed. */
-function withSweeps(body: Mesh, recipe: Extract<Recipe, { kind: "revolve" }>, chord: number): Mesh {
-  const v = Array.from(body.vertices), t = Array.from(body.triangles), f = recipe.frame, loop = outlinePoints(recipe.profile, chord);
+function withSweeps(body: Mesh, recipe: Extract<Recipe, { kind: "revolve" | "prism" }>, chord: number): Mesh {
+  const v = Array.from(body.vertices), t = Array.from(body.triangles), f = recipe.frame;
+  const within = (loop: V2[], x: number, y: number): boolean => { let on = false; for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) { const a = loop[i]!, b = loop[j]!; if (a[1] > y !== b[1] > y && x < a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0])) on = !on; } return on; };
+  const profile = recipe.kind === "revolve" ? outlinePoints(recipe.profile, chord) : [];
+  const slabs = recipe.kind === "prism" ? recipe.slabs.map((s) => ({ z0: s.z0, z1: s.z1, regions: s.regions.map((g) => ({ outer: outlinePoints(g.outer, chord), holes: g.holes.map((h) => outlinePoints(h, chord)) })) })) : [];
   const buried = (p: V3): boolean => {
-    const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]] as const, h = d[0] * f.z[0] + d[1] * f.z[1] + d[2] * f.z[2], r = Math.sqrt(Math.max(0, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] - h * h));
-    let on = false;
-    for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) { const a = loop[i]!, b = loop[j]!; if (a[1] > h !== b[1] > h && r < a[0] + ((h - a[1]) / (b[1] - a[1])) * (b[0] - a[0])) on = !on; }
-    return on;
+    const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]] as const, dot = (a: readonly number[]): number => d[0] * a[0]! + d[1] * a[1]! + d[2] * a[2]!, h = dot(f.z);
+    if (recipe.kind === "revolve") return within(profile, Math.sqrt(Math.max(0, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] - h * h)), h);
+    const x = dot(f.x), y = dot(f.y);
+    return slabs.some((s) => h > s.z0 && h < s.z1 && s.regions.some((g) => within(g.outer, x, y) && !g.holes.some((o) => within(o, x, y))));
   };
   for (const sweep of recipe.sweeps ?? []) {
     const { points, n, stations } = sweepRings(sweep, chord), first = v.length / 3;

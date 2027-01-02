@@ -6,6 +6,7 @@ import { fitOutline, profileAbout, sliceAt } from "./outline.ts";
 import { prepared, nearestOn, type Prepared } from "./prepare.ts";
 import { perfect } from "./perfect.ts";
 import { turnedOf } from "./revolve.ts";
+import { prismFit } from "./prism.ts";
 import { sweepRings } from "./tessellate.ts";
 
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]];
@@ -91,6 +92,9 @@ function spun(frame: Frame, loop: V2[]): Mesh {
   return { vertices: v, triangles: t };
 }
 
+/** Whether a point lies in the body. */
+type Inside = (p: V3) => boolean;
+
 const inside = (loop: V2[], p: V2): boolean => { let on = false; for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) { const a = loop[i]!, b = loop[j]!; if (a[1] > p[1] !== b[1] > p[1] && p[0] < a[0] + ((p[1] - a[1]) / (b[1] - a[1])) * (b[0] - a[0])) on = !on; } return on; };
 
 /** The arc that leaves `a` the way `t` and comes to `b`, and the way it arrives (a line when it hardly turns). */
@@ -127,7 +131,7 @@ function smoothPath(raw: V2[], tol: number): { sides: Side[]; startT: V2; endT: 
 }
 
 /** A piece joined at two places as a section swept along a path; null when it is not that. */
-function sweptOf(m: Prepared, got: { rings: number; stations: V3[] }, body: { frame: Frame; profile: V2[] }, k: Knobs): Sweep | null {
+function sweptOf(m: Prepared, got: { rings: number; stations: V3[] }, inBody: Inside, k: Knobs): Sweep | null {
   if (got.rings !== 2 || got.stations.length < 12) return null;
   const pts = got.stations, mid = pts.reduce((a, p) => add(a, p, 1 / pts.length), [0, 0, 0] as V3);
   // the plane of the path: the direction the points vary least along
@@ -143,8 +147,8 @@ function sweptOf(m: Prepared, got: { rings: number; stations: V3[] }, body: { fr
   // both ends carried straight on into the body, so the two join
   const into = (from: V2, t: V2): V2 | null => {
     for (let d = 0.5; d < 0.25 * m.size; d += 0.5) {
-      const q: V2 = [from[0] + d * t[0], from[1] + d * t[1]], x = sub(add(add(mid, px, q[0]), py, q[1]), body.frame.o), h = dot(x, body.frame.z);
-      if (inside(body.profile, [Math.sqrt(Math.max(0, dot(x, x) - h * h)), h])) return [q[0] + 0.012 * m.size * t[0], q[1] + 0.012 * m.size * t[1]];
+      const q: V2 = [from[0] + d * t[0], from[1] + d * t[1]];
+      if (inBody(add(add(mid, px, q[0]), py, q[1]))) return [q[0] + 0.012 * m.size * t[0], q[1] + 0.012 * m.size * t[1]];
     }
     return null;
   };
@@ -162,9 +166,8 @@ function sweptOf(m: Prepared, got: { rings: number; stations: V3[] }, body: { fr
 
 /** The blend at a piece's joins, read from the mesh: where the piece's sharp surface (rings of points along it) meets the body, the scan stands off that corner by about 0.4 of the blend's radius
  * (two faces square to each other). `ends`: 2 for a piece that joins at both, 1 for one whose first ring is the buried one. */
-function blendOf(m: Prepared, { points, n, stations }: { points: V3[]; n: number; stations: number }, ends: 1 | 2, body: { frame: Frame; profile: V2[] }): Sweep["fillet"] {
-  const near = nearestOn(m), f = body.frame;
-  const inBody = (p: V3): boolean => { const d = sub(p, f.o), h = dot(d, f.z); return inside(body.profile, [Math.sqrt(Math.max(0, dot(d, d) - h * h)), h]); };
+function blendOf(m: Prepared, { points, n, stations }: { points: V3[]; n: number; stations: number }, ends: 1 | 2, inBody: Inside): Sweep["fillet"] {
+  const near = nearestOn(m);
   const met: V3[][] = [[], []], off: number[] = [];
   for (let k = 0; k < n; k++) for (const [end, from, step] of ([[0, 0, 1], [1, stations - 1, -1]] as const).slice(0, ends)) {
     for (let i = from; i + step >= 0 && i + step < stations; i += step) {
@@ -192,7 +195,7 @@ function thinned(p: V2[], tol: number): V2[] {
 }
 
 /** A piece that joins the body at one place and runs straight out from it: round (even tapering) as a turn about its own axis, of one section all along as a straight sweep; null when it is neither. */
-function endOf(m: Prepared, group: number[], ring: V3[], body: { frame: Frame; profile: V2[] }): { turn: Turn } | { sweep: Sweep } | null {
+function endOf(m: Prepared, group: number[], ring: V3[], inBody: Inside): { turn: Turn } | { sweep: Sweep } | null {
   if (ring.length < 5) return null;
   const { P, T, tn, ta } = m, foot = ring.reduce((a, p) => add(a, p, 1 / ring.length), [0, 0, 0] as V3);
   const corners = [...new Set(group.flatMap((t) => [T[3 * t]!, T[3 * t + 1]!, T[3 * t + 2]!]))].map((v): V3 => [P[3 * v]!, P[3 * v + 1]!, P[3 * v + 2]!]);
@@ -228,7 +231,6 @@ function endOf(m: Prepared, group: number[], ring: V3[], body: { frame: Frame; p
   if (core.some((q) => Math.hypot(q.c[0] - c[0], q.c[1] - c[1]) > 0.02 * m.size)) return null; // (a piece that bends)
   const axis = add(add(foot, x, c[0]), y, c[1]), widest = Math.max(...cuts.map((q) => q.r));
   // the foot carried back until the whole end is inside the body
-  const inBody = (p: V3): boolean => { const v = sub(p, body.frame.o), h = dot(v, body.frame.z); return inside(body.profile, [Math.sqrt(Math.max(0, dot(v, v) - h * h)), h]); };
   let start: number | null = null;
   for (let h = from; h > from - 0.35 * m.size; h -= 0.5) if (Array.from({ length: 24 }, (_, i) => add(add(add(axis, d, h), x, cuts[0]!.r * Math.cos((i * Math.PI) / 12)), y, cuts[0]!.r * Math.sin((i * Math.PI) / 12))).every(inBody)) { start = h - 0.5; break; }
   if (start === null) return null;
@@ -239,7 +241,7 @@ function endOf(m: Prepared, group: number[], ring: V3[], body: { frame: Frame; p
     const placed = { o: axis, x, y, z: d }, n = 48, points: V3[] = [];
     const rows: V2[] = [[cuts[0]!.r, start], ...side];
     for (const [r, h] of rows) for (let k = 0; k < n; k++) { const a = (2 * Math.PI * k) / n; points.push(add(add(add(axis, d, h), x, r * Math.cos(a)), y, r * Math.sin(a))); }
-    return { turn: { frame: placed, profile, fillet: blendOf(m, { points, n, stations: rows.length }, 1, body) } };
+    return { turn: { frame: placed, profile, fillet: blendOf(m, { points, n, stations: rows.length }, 1, inBody) } };
   }
   const mid = core[core.length >> 1]!;
   if (core.some((q) => Math.abs(q.r - mid.r) > 0.08 * widest)) return null;
@@ -247,36 +249,134 @@ function endOf(m: Prepared, group: number[], ring: V3[], body: { frame: Frame; p
   // (the section's frame: the path's plane normal is x here, as a swept piece has it)
   const sweep: Sweep = { section: { frame: { o: add(axis, d, start), x, y, z: d }, outline }, path: { frame: { o: axis, x: d, y: cross(x, d), z: x }, start: [start, 0], sides: [{ kind: "line", to: [tip, 0] }] } };
   const rings = sweepRings(sweep, 0.1);
-  return { sweep: { ...sweep, fillet: blendOf(m, rings, 1, body) } };
+  return { sweep: { ...sweep, fillet: blendOf(m, rings, 1, inBody) } };
 }
 
-/** The mesh as a turned body with swept pieces; null when it is not that. */
-export function piecesOf(m: Prepared, k: Knobs): Recipe | null {
+/** Each piece read by itself, against the body it stands on; null for one that cannot be. */
+function readPiece(m: Prepared, group: number[], inBody: Inside, k: Knobs): { turn: Turn } | { sweep: Sweep } | null {
+  const got = tube(m, group);
+  if (got.rings === 1) return endOf(m, group, got.ring, inBody);
+  const s = sweptOf(m, got, inBody, k);
+  return s && { sweep: { ...s, fillet: blendOf(m, sweepRings(s, 0.05), 2, inBody) } };
+}
+
+const areaOfGroup = (m: Prepared, g: number[]): number => g.reduce((s, t) => s + m.ta[t]!, 0);
+
+/** A turned body with the pieces standing off it; null when it is not that. */
+function onTurned(m: Prepared, k: Knobs): Recipe | null {
   const parts = split(m);
   if (!parts) return null;
   const pieces = parts.pieces.filter((g) => g.length >= 0.005 * m.nt);
   if (!pieces.length || pieces.length > 4) return null;
   // (most of the surface must be the body's: otherwise there is no body, only a mesh that happens to have an axis)
-  if (pieces.reduce((a, g) => a + g.reduce((s, t) => s + m.ta[t]!, 0), 0) > 0.4 * m.area) return null;
+  if (pieces.reduce((a, g) => a + areaOfGroup(m, g), 0) > 0.4 * m.area) return null;
   // (an outline that comes up to the axis has no hole there: a corner left a hair off it would make a needle of a hole right through)
-  if (parts.profile.some((p) => p[0] < 1e-9)) parts.profile = parts.profile.map((p): V2 => (p[0] < 0.006 * m.size ? [0, p[1]] : p));
+  const reaches = parts.profile.some((p) => p[0] < 1e-9), near = (p: V2): V2 => (reaches && p[0] < 0.006 * m.size ? [0, p[1]] : p);
+  parts.profile = parts.profile.map(near);
+  const f = parts.frame;
+  const inBody: Inside = (p) => { const d = sub(p, f.o), h = dot(d, f.z); return inside(parts.profile, [Math.sqrt(Math.max(0, dot(d, d) - h * h)), h]); };
   const sweeps: Sweep[] = [], turns: Turn[] = [];
   for (const g of pieces) {
-    const got = tube(m, g);
-    if (got.rings === 1) {
-      const end = endOf(m, g, got.ring, parts);
-      if (!end) return null;
-      if ("turn" in end) turns.push(end.turn); else sweeps.push(end.sweep);
-    } else {
-      const s = sweptOf(m, got, parts, k);
-      if (!s) return null;
-      sweeps.push({ ...s, fillet: blendOf(m, sweepRings(s, 0.05), 2, parts) });
-    }
+    const got = readPiece(m, g, inBody, k);
+    if (!got) return null;
+    if ("turn" in got) turns.push(got.turn); else sweeps.push(got.sweep);
   }
   const clean = prepared(spun(parts.frame, parts.profile)), body = turnedOf(clean, k);
   if (!body) return null;
   const made = perfect(body.recipe, clean, k).recipe;
   if (made.kind !== "revolve") return null;
-  const near = (p: V2): V2 => (p[0] < 0.006 * m.size ? [0, p[1]] : p), profile = parts.profile.some((p) => p[0] < 1e-9) ? { start: near(made.profile.start), sides: made.profile.sides.map((x) => ({ ...x, to: near(x.to) })) } : made.profile;
+  const profile = { start: near(made.profile.start), sides: made.profile.sides.map((x) => ({ ...x, to: near(x.to) })) };
   return { ...made, profile, ...(sweeps.length ? { sweeps } : {}), ...(turns.length ? { turns } : {}) };
+}
+
+/** The large flat faces: the direction each faces and how far along it lies, the largest first. */
+function flatFaces(m: Prepared, tol: number): { n: V3; d: number; area: number }[] {
+  const { tn, ta, tc, nt } = m, normal = (t: number): V3 => [tn[3 * t]!, tn[3 * t + 1]!, tn[3 * t + 2]!], middle = (t: number): V3 => [tc[3 * t]!, tc[3 * t + 1]!, tc[3 * t + 2]!];
+  const bins = new Map<string, { sum: V3; area: number }>();
+  for (let t = 0; t < nt; t++) { const n = normal(t), key = n.map((v) => Math.round(v * 5)).join(), b = bins.get(key) ?? { sum: [0, 0, 0] as V3, area: 0 }; b.sum = add(b.sum, n, ta[t]!); b.area += ta[t]!; bins.set(key, b); }
+  const faces: { n: V3; d: number; area: number }[] = [];
+  for (const b of [...bins.values()].sort((a, b) => b.area - a.area).slice(0, 40)) {
+    let n = unit(b.sum);
+    if (faces.some((f) => dot(f.n, n) > 0.94)) continue;
+    let near: number[] = [];
+    for (let round = 0; round < 2; round++) { near = []; let sum: V3 = [0, 0, 0]; for (let t = 0; t < nt; t++) if (dot(normal(t), n) > 0.97) { near.push(t); sum = add(sum, normal(t), ta[t]!); } if (!near.length) break; n = unit(sum); }
+    const at = new Map<number, { area: number; sum: number }>();
+    for (const t of near) { const d = dot(middle(t), n), key = Math.round(d / tol), s = at.get(key) ?? { area: 0, sum: 0 }; s.area += ta[t]!; s.sum += d * ta[t]!; at.set(key, s); }
+    for (const [key] of at) {
+      const three = [at.get(key - 1), at.get(key), at.get(key + 1)], area = three.reduce((a, s) => a + (s?.area ?? 0), 0);
+      if (area < 0.05 * m.area || (at.get(key)!.area < (three[0]?.area ?? 0)) || (at.get(key)!.area <= (three[2]?.area ?? -1))) continue;
+      faces.push({ n, d: three.reduce((a, s) => a + (s?.sum ?? 0), 0) / area, area });
+    }
+  }
+  return faces.sort((a, b) => b.area - a.area);
+}
+
+/** The mesh with the pieces cut off and each place they stood closed flat on its face. */
+function without(m: Prepared, cut: { group: number[]; n: V3; d: number }[]): Mesh {
+  const { P, T, adj, nt } = m, v = Array.from(P), gone = new Uint8Array(nt), t: number[] = [];
+  for (const c of cut) for (const x of c.group) gone[x] = 1;
+  for (let x = 0; x < nt; x++) if (!gone[x]) t.push(T[3 * x]!, T[3 * x + 1]!, T[3 * x + 2]!);
+  for (const { group, n, d } of cut) {
+    const edges: [number, number][] = [];
+    for (const x of group) for (let e = 0; e < 3; e++) { const u = adj[3 * x + e]!; if (u >= 0 && !gone[u]) edges.push([T[3 * x + e]!, T[3 * x + ((e + 1) % 3)]!]); }
+    const root = new Map<number, number>(), find = (a: number): number => { while ((root.get(a) ?? a) !== a) a = root.get(a)!; return a; };
+    for (const [a, b] of edges) root.set(find(a), find(b));
+    const rings = new Map<number, [number, number][]>();
+    for (const e of edges) { const r = find(e[0]); (rings.get(r) ?? rings.set(r, []).get(r)!).push(e); }
+    for (const ring of rings.values()) {
+      const mid: V3 = [0, 0, 0];
+      for (const [a] of ring) {
+        const off = P[3 * a]! * n[0] + P[3 * a + 1]! * n[1] + P[3 * a + 2]! * n[2] - d;
+        for (let q = 0; q < 3; q++) { v[3 * a + q] = P[3 * a + q]! - off * n[q]!; mid[q]! += v[3 * a + q]! / ring.length; }
+      }
+      const c = v.length / 3;
+      v.push(...mid);
+      for (const [a, b] of ring) t.push(a, b, c);
+    }
+  }
+  return { vertices: v, triangles: t };
+}
+
+/** A body of any kind with pieces standing proud of its large flat faces (bosses, pulls, ribs' ends): they are cut off, the faces closed, and what is left is read by the pulled builder. */
+function onFlat(m: Prepared, k: Knobs): Recipe | null {
+  const tol = Math.max(0.006 * m.size, 3 * m.noise), used = new Uint8Array(m.nt), cut: { group: number[]; n: V3; d: number }[] = [];
+  for (const face of flatFaces(m, tol)) {
+    const { P, T, adj, nt } = m, over = (v: number): number => P[3 * v]! * face.n[0] + P[3 * v + 1]! * face.n[1] + P[3 * v + 2]! * face.n[2] - face.d;
+    const proud = new Uint8Array(nt), seen = new Uint8Array(nt);
+    for (let t = 0; t < nt; t++) proud[t] = !used[t] && (over(T[3 * t]!) + over(T[3 * t + 1]!) + over(T[3 * t + 2]!)) / 3 > tol ? 1 : 0;
+    for (let s = 0; s < nt; s++) {
+      if (!proud[s] || seen[s]) continue;
+      const group = [s]; seen[s] = 1;
+      let low = true; // (all round its foot it comes down to the face)
+      for (let i = 0; i < group.length; i++) for (let e = 0; e < 3; e++) {
+        const t = group[i]!, u = adj[3 * t + e]!;
+        if (u >= 0 && proud[u]) { if (!seen[u]) { seen[u] = 1; group.push(u); } }
+        else if (u < 0 || over(T[3 * t + e]!) > 3 * tol) low = false;
+      }
+      if (!low || group.length < 0.005 * nt || areaOfGroup(m, group) > 0.35 * m.area) continue;
+      for (const t of group) used[t] = 1;
+      cut.push({ group, n: face.n, d: face.d });
+    }
+  }
+  if (!cut.length || cut.length > 8) return null;
+  const sweeps: Sweep[] = [], turns: Turn[] = [], read: typeof cut = [];
+  for (const c of cut) {
+    const inBody: Inside = (p) => dot(p, c.n) < c.d, got = readPiece(m, c.group, inBody, k);
+    if (!got) continue; // (left on the body, for its builder to make what it can of it)
+    const flat = <X extends { fillet?: Sweep["fillet"] }>(x: X): X => (x.fillet ? { ...x, fillet: { ...x.fillet, joins: x.fillet.joins.map((j) => ({ ...j, n: c.n })) } } : x);
+    if ("turn" in got) turns.push(flat(got.turn)); else sweeps.push(flat(got.sweep));
+    read.push(c);
+  }
+  if (!read.length) return null;
+  const rest = prepared(without(m, read));
+  // (a pulled body only: a turned one is `onTurned`'s, whose test of what is inside is the body itself, not the plane of a face, which a narrow flat strip on a round side would pass for)
+  const pulled = prismFit(rest, k);
+  if (!pulled) return null;
+  const made = perfect(pulled.recipe, rest, k).recipe;
+  return made.kind === "prism" ? { ...made, ...(sweeps.length ? { sweeps } : {}), ...(turns.length ? { turns } : {}) } : null;
+}
+
+/** The mesh taken apart in the ways known: each gives a recipe of a body with pieces, or nothing. */
+export function piecesOf(m: Prepared, k: Knobs): Recipe[] {
+  return [onTurned, onFlat].flatMap((way) => { try { return way(m, k) ?? []; } catch { return []; } });
 }

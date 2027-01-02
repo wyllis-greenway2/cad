@@ -255,16 +255,16 @@ export function commandsOf(scene: Scene, recipe: Recipe, opts: { name?: string; 
   else if (recipe.kind === "prism") {
     if (!recipe.slabs.length) return { error: "empty" };
     for (const [i, slab] of recipe.slabs.entries()) { bad = pull(w, recipe.frame, slab.regions, slab.z0, slab.z1, i ? "add" : "new"); if (bad) break; }
-    bad ??= cutAway(w, recipe.cuts);
+    bad ??= swept(w, recipe.sweeps) ?? (recipe.turns ?? []).reduce<Refused | null>((b, x) => b ?? turned(w, x.frame, x.profile, "add"), null) ?? cutAway(w, recipe.cuts);
   } else bad = skinned(w, recipe.frame, recipe.sections);
   if (bad) return { error: bad };
   if (opts.name) w.commands.push({ type: "rename", id: `x_${w.steps[0]!}`, name: opts.name });
   return { command: { type: "batch", commands: w.commands }, steps: w.steps };
 }
 
-/** The edges where swept pieces grow out of the body: those lying on the body's surface, beside a join, that are not one of the body's own circles. */
-function joinEdges(after: Scene, recipe: Extract<Recipe, { kind: "revolve" }>): { refs: Ref[]; radius: number } {
-  const f = recipe.frame, loop = outlinePoints(recipe.profile, 0.02), fillets = [...(recipe.sweeps ?? []), ...(recipe.turns ?? [])].flatMap((x) => (x.fillet ? [x.fillet] : []));
+/** The edges where pieces grow out of the body: beside a join and on the surface they grow from (a flat face, or the turned body, its own circles left out). */
+function joinEdges(after: Scene, recipe: Extract<Recipe, { kind: "revolve" | "prism" }>): { refs: Ref[]; radius: number } {
+  const f = recipe.frame, loop = recipe.kind === "revolve" ? outlinePoints(recipe.profile, 0.02) : [], fillets = [...(recipe.sweeps ?? []), ...(recipe.turns ?? [])].flatMap((x) => (x.fillet ? [x.fillet] : []));
   const about = (p: Vec3): V2 => { const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]] as const, high = dot3(d, f.z); return [Math.sqrt(Math.max(0, dot3(d, d) - high * high)), high]; };
   const off = (p: V2): number => loop.reduce((best, a, i) => { const b = loop[(i + 1) % loop.length]!, ux = b[0] - a[0], uy = b[1] - a[1], l = ux * ux + uy * uy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / l)) : 0; return Math.min(best, Math.hypot(p[0] - a[0] - t * ux, p[1] - a[1] - t * uy)); }, Infinity);
   const refs: Ref[] = [];
@@ -272,9 +272,9 @@ function joinEdges(after: Scene, recipe: Extract<Recipe, { kind: "revolve" }>): 
     const e = part.kind === "line" && part.origin === "body" ? decodeEdge(part.ref) : null;
     if (!e) continue;
     const points = [e.a, e.mid, e.b], rh = points.map(about);
-    if (rh.every((q) => Math.abs(q[0] - rh[1]![0]) < 1e-3 && Math.abs(q[1] - rh[1]![1]) < 1e-3)) continue; // (a circle about the axis)
-    if (rh.some((q) => off(q) > 0.15)) continue;
-    if (fillets.some((x) => x.joins.some((j) => points.every((p) => Math.hypot(p[0] - j.at[0], p[1] - j.at[1], p[2] - j.at[2]) <= j.reach)))) refs.push(part.ref);
+    const circle = rh.every((q) => Math.abs(q[0] - rh[1]![0]) < 1e-3 && Math.abs(q[1] - rh[1]![1]) < 1e-3), onBody = !circle && rh.every((q) => off(q) <= 0.15);
+    const joined = fillets.some((x) => x.joins.some((j) => points.every((p) => Math.hypot(p[0] - j.at[0], p[1] - j.at[1], p[2] - j.at[2]) <= j.reach && (!j.n || Math.abs(dot3([p[0] - j.at[0], p[1] - j.at[1], p[2] - j.at[2]], j.n)) < 0.3)) && (!!j.n || onBody)));
+    if (joined) refs.push(part.ref);
   }
   return { refs, radius: Math.min(...fillets.map((x) => x.radius)) };
 }
@@ -282,7 +282,7 @@ function joinEdges(after: Scene, recipe: Extract<Recipe, { kind: "revolve" }>): 
 /** What `commandsOf` made, with the joins of its swept pieces rounded, in the same command. The edges are only there once the kernel has made the body, so `tried` runs a command aside and gives the scene it
  * leads to (null: refused). A radius the kernel cannot make is tried smaller; with none it can make, the part is left sharp. */
 export function withFillets(made: Made, recipe: Recipe, tried: (command: Command) => Scene | null): Made {
-  if (recipe.kind !== "revolve" || ![...(recipe.sweeps ?? []), ...(recipe.turns ?? [])].some((x) => x.fillet) || made.command.type !== "batch") return made;
+  if ((recipe.kind !== "revolve" && recipe.kind !== "prism") || ![...(recipe.sweeps ?? []), ...(recipe.turns ?? [])].some((x) => x.fillet) || made.command.type !== "batch") return made;
   const first = tried(made.command);
   if (!first) return made;
   const { refs, radius } = joinEdges(first, recipe);

@@ -14114,3 +14114,7 @@ whether to add the pilot's repeats to the app, and whether to try rebuilding an 
 ## Handoff 3757 — 2027-01-02
 
 `in_4259`: Mesh to CAD: the needle hole closed; straight pieces joined at one end read (`endOf`, `Recipe.revolve.turns`). Stress test rerun: 78 good, 13 rough, 1 wrong, 16 stay a mesh (was 59/22/2/25). The human's mug scan gives the same result as before (built in the kernel, not seen in the app). typecheck and check_docs only; no other checks run.
+
+## Handoff 3758 — 2027-01-02
+
+`in_4262`: Mesh to CAD reads pieces standing on the flat faces of pulled bodies (`onFlat`). Stress test 86 good, 12 rough, 1 wrong, 9 stay a mesh of 108. The human's mug gives the same result. typecheck and check_docs only. An overnight run was asked about: waiting for their go-ahead, scans and where to push.

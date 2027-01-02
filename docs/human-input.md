@@ -18603,3 +18603,10 @@ On seeing the pilot's repeating bands and cut-out parts (screenshots of two flow
 Asked whether to fix the needle hole and then add pieces joined at one end, and rerun the stress test.
 
 > Fix both
+
+## in_4262 — 2027-01-02 — directive
+Asked whether to extend the piece-by-piece method to flat and boxy bodies; and, while it was being built, how to have it run overnight.
+
+> Do flat bodies
+
+> What do I need to do to get you setup to run this overnight while I sleep? With the goal to be able to make really good cad models from many complex mesh scans of all different kinds?

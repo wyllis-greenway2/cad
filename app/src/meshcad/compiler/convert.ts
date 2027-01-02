@@ -234,8 +234,10 @@ export function convert(mesh: Mesh, knobs: Knobs, hint?: Hint): Answer {
   // ---- no one builder explains it: taken apart (`pieces.ts`), and kept as it is made, each piece read by itself
   if (!all.some((t) => t.ok && t.plan.level < 3)) {
     try {
-      const recipe = piecesOf(m, k), j = recipe ? judge(m, recipe, within, far) : NONE;
-      if (recipe && j !== NONE) all.push({ plan: { level: levelOf(recipe), recipe, fit: j.fit, snaps: [], notes: [...common] }, judged: j, ok: acceptable(j) });
+      for (const recipe of piecesOf(m, k)) {
+        const j = judge(m, recipe, within, far);
+        if (j !== NONE) all.push({ plan: { level: levelOf(recipe), recipe, fit: j.fit, snaps: [], notes: [...common] }, judged: j, ok: acceptable(j) });
+      }
     } catch { /* (no pieces made out) */ }
   }
 

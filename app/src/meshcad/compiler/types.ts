@@ -45,7 +45,7 @@ export interface VideoFile { sheet: number; plans: { recipe: unknown; misfit: { 
 export interface Cut { frame: Frame; regions: Region[]; z0: number; z1: number }
 
 /** A piece swept along a path: `section` is drawn in its frame's x y plane, at the path's start and square to it (z the way the path leaves); `path` is drawn in its own frame's x y, lines and arcs, open. */
-export interface Sweep { section: { frame: Frame; outline: Outline }; path: { frame: Frame; start: V2; sides: Side[] }; /** the blend where it grows out of the body: its radius, and where each join is (its middle and how far its edge reaches from there) */ fillet?: { radius: number; joins: { at: V3; reach: number }[] } }
+export interface Sweep { section: { frame: Frame; outline: Outline }; path: { frame: Frame; start: V2; sides: Side[] }; /** the blend where it grows out of the body: its radius, and where each join is (its middle and how far its edge reaches from there) */ fillet?: { radius: number; joins: { at: V3; reach: number; /** the flat face it stands on, where it does */ n?: V3 }[] } }
 
 /** A round piece attached at one end: turned about its own axis (the frame's z), with its blend. */
 export interface Turn { frame: Frame; profile: Loop; fillet?: Sweep["fillet"] }
@@ -59,7 +59,7 @@ export interface Turn { frame: Frame; profile: Loop; fillet?: Sweep["fillet"] }
  * `cuts` are taken away after. */
 export type Recipe =
   | { kind: "revolve"; frame: Frame; profile: Loop; cuts?: Cut[]; /** pieces added after */ sweeps?: Sweep[]; turns?: Turn[] }
-  | { kind: "prism"; frame: Frame; slabs: { z0: number; z1: number; regions: Region[] }[]; cuts?: Cut[] }
+  | { kind: "prism"; frame: Frame; slabs: { z0: number; z1: number; regions: Region[] }[]; cuts?: Cut[]; sweeps?: Sweep[]; turns?: Turn[] }
   | { kind: "loft"; frame: Frame; sections: { z: number; points: V2[] }[] }
   | { kind: "surfaces"; vertices: number[]; triangles: number[]; shapes: Shape[]; label: number[] };
 

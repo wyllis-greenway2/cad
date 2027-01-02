@@ -29,7 +29,7 @@ history as ordinary steps (a sketch and a revolve, sketches and extrudes, a loft
 Asked when no turned or pulled plan is acceptable. The outline most half cuts round the axis agree on is the body (`turnedOf` reads it, spun into a mesh of its own); the connected triangles standing off
 it are the pieces. Read now: a piece that joins the body at two places and runs in one plane, as a sweep (`Recipe` `revolve` with `sweeps`): a path of arcs and lines with no corner, run on into the body,
 and the section cut half way along. A piece with one join that runs straight out becomes a turn about its own axis when round (tapered or not), else a straight sweep (`endOf`). Anything else (a path that leaves its plane,
-a bent piece with one join, a body that is not turned) gives no plan. The joins are then filleted (`withFillets`): the radius is read from
+a bent piece with one join) gives no plan. A pulled body is split another way (`onFlat`): what stands proud of a large flat face and comes down to it all round is cut off, the face closed, and the rest read by the pulled builder. The joins are then filleted (`withFillets`): the radius is read from
 how far the mesh stands off the sharp corner (`blendOf`), and the edges are found by running the steps aside first; a smaller radius is tried when the kernel refuses, and the message line says when the joins stay sharp. The preview and the
 distances shown in the window are of the sharp part.
 

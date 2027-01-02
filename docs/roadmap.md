@@ -524,4 +524,4 @@ Open: where the processing runs.
 
 - Sketch scan cleanup rebuilt (`dec_scan_cleanup_trust`, `in_4189`): the move limit is point by point by edge doubt and trust, so the gasket's 1 mm drift (`in_4186`) is reduced. Open: mirroring and symmetry, marking places where a line left the edge, round numbers; new rules seen only on the gasket and drawn pictures; never run in the browser.
 
-- **Mesh to CAD stress test, first run** (`prototypes/stress/`): 78 good, 13 rough, 1 wrong, 16 stay a mesh of 108 (59 good before the needle hole was closed and one-ended pieces were read). Open: handles out of one plane, bent pieces joined at one end, attachments on bodies that are not turned.
+- **Mesh to CAD stress test, first run** (`prototypes/stress/`): 86 good, 12 rough, 1 wrong, 9 stay a mesh of 108. Open: handles out of one plane, bent pieces joined at one end, handles whose thickness changes a lot, bodies that are neither turned nor pulled.

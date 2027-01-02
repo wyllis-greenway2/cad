@@ -1322,7 +1322,7 @@ function run(recipe: Recipe, c: Ctx): Recipe {
     const got = slabsRun(recipe.frame, recipe.slabs, true, WORLD, c, "", (f, s) => ({ kind: "prism", frame: f, slabs: s }));
     let far = 0;
     for (const s of got.slabs) for (const g of s.regions) for (const p of flatten(g.outer, 0.5)) far = Math.max(far, Math.hypot(p[0], p[1], s.z0), Math.hypot(p[0], p[1], s.z1));
-    const out: Recipe = { kind: "prism", frame: got.frame, slabs: got.slabs }, cuts = cutsRun(recipe.cuts, got.frame, far, c);
+    const out: Recipe = { kind: "prism", frame: got.frame, slabs: got.slabs, ...(recipe.sweeps ? { sweeps: recipe.sweeps } : {}), ...(recipe.turns ? { turns: recipe.turns } : {}) }, cuts = cutsRun(recipe.cuts, got.frame, far, c);
     if (cuts) out.cuts = cuts;
     return out;
   }

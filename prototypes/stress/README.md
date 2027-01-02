@@ -62,3 +62,29 @@ total of 108 {'good': 78, 'rough': 13, 'stays-mesh': 16, 'wrong': 1}
 ```
 
 Left: handles that leave their plane or bend while joined at one end, attachments on a body that is not turned, and a handle whose thickness changes a lot.
+
+**Third run (2027-01-02)**, with pieces standing proud of flat faces on pulled bodies read (86 good):
+
+```
+family                good rough other   what came out
+cylinder-steps           6     0                               | 6x revolve
+vase                     6     0                               | 6x revolve
+block                    5     1                               | 6x prism
+plate-with-holes         6     0                               | 6x prism
+L-bracket                6     0                               | 6x prism
+hex-prism                6     0                               | 6x prism
+mug                      6     0                               | 6x revolve+1 sweep
+two-handled-pot          6     0                               | 6x revolve+2 sweep
+thick-thin-handle        2     2  2 stays-mesh                 | 4x revolve+1 sweep, 2x -
+twisted-handle           0     0  6 stays-mesh                 | 6x -
+boss-on-side             6     0                               | 6x revolve+1 turn
+spout                    3     2  1 stays-mesh                 | 5x revolve+1 turn, 1x -
+knob                     6     0                               | 6x revolve
+block-with-pull          6     0                               | 4x prism, 2x prism+1 sweep
+block-with-bosses        6     0                               | 6x prism+2 turn
+hollow-cup               6     0                               | 6x revolve
+soft-pebble              0     6                               | 6x loft
+tee-pipe                 4     1  1 wrong                      | 4x revolve+1 turn, 1x loft, 1x surfaces
+
+total of 108 {'good': 86, 'rough': 12, 'stays-mesh': 9, 'wrong': 1}
+```
