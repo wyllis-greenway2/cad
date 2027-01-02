@@ -14068,3 +14068,11 @@ Not seen in a page.
 `in_4250`: the St. Denis scroll's repeat was mirrored the wrong way (left to right); it is now half the frieze followed by that half turned top to
 bottom (cad-catalog `tools/glide.py`, `pilot/tile-acanthus-running-scroll/`). Asked and answered in chat, not decided: cutting parts out of whole
 compositions, and grouping by purpose with style as a filter. Not seen in a page.
+
+## Handoff 3749 — 2027-01-01
+
+`in_4251`: offline trials on the sphinx, nothing changed in the app. Carvings: barely in the depth reading itself (smoothing is not the cause);
+the "Carved lines" dial is the tool, untried on these pictures. Ridge: no picture looks at the back from above or behind, so the side outline is
+extruded between the two flank surfaces; the depth limits (`LEAST`, `RUNAWAY`) are not the cause. Drawing the sides in towards the side
+outline's top, behind the chest, removes it (the base's rear end gets arched too; not scored on the 50 parts; not built). Whether rounding
+should default to off: asked, not decided.
