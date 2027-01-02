@@ -11,6 +11,8 @@ import { figureParams } from "../../operation/scene.ts";
 import type { Command } from "../../operation/commands.ts";
 import { encodeMesh } from "../../interaction/enginefiles.ts";
 import { applyPoint, inverse, type Rigid } from "../../operation/frames.ts";
+import { decodeEdge } from "../../operation/edgeref.ts";
+import { outlinePoints } from "./engine.ts";
 import type { Recipe, Frame, Loop, Outline, Region, Ring, Cut, Sweep, V2 } from "./engine.ts";
 
 /** What `commandsOf` answers when the recipe can be made: the one command, and the ids of the steps it adds (or, for `surfaces` with `replace`, of the step it changes). */
@@ -258,4 +260,38 @@ export function commandsOf(scene: Scene, recipe: Recipe, opts: { name?: string; 
   if (bad) return { error: bad };
   if (opts.name) w.commands.push({ type: "rename", id: `x_${w.steps[0]!}`, name: opts.name });
   return { command: { type: "batch", commands: w.commands }, steps: w.steps };
+}
+
+/** The edges where swept pieces grow out of the body: those lying on the body's surface, beside a join, that are not one of the body's own circles. */
+function joinEdges(after: Scene, recipe: Extract<Recipe, { kind: "revolve" }>): { refs: Ref[]; radius: number } {
+  const f = recipe.frame, loop = outlinePoints(recipe.profile, 0.02), fillets = (recipe.sweeps ?? []).flatMap((x) => (x.fillet ? [x.fillet] : []));
+  const about = (p: Vec3): V2 => { const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]] as const, high = dot3(d, f.z); return [Math.sqrt(Math.max(0, dot3(d, d) - high * high)), high]; };
+  const off = (p: V2): number => loop.reduce((best, a, i) => { const b = loop[(i + 1) % loop.length]!, ux = b[0] - a[0], uy = b[1] - a[1], l = ux * ux + uy * uy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy) / l)) : 0; return Math.min(best, Math.hypot(p[0] - a[0] - t * ux, p[1] - a[1] - t * uy)); }, Infinity);
+  const refs: Ref[] = [];
+  for (const part of Object.values(after.parts)) {
+    const e = part.kind === "line" && part.origin === "body" ? decodeEdge(part.ref) : null;
+    if (!e) continue;
+    const points = [e.a, e.mid, e.b], rh = points.map(about);
+    if (rh.every((q) => Math.abs(q[0] - rh[1]![0]) < 1e-3 && Math.abs(q[1] - rh[1]![1]) < 1e-3)) continue; // (a circle about the axis)
+    if (rh.some((q) => off(q) > 0.15)) continue;
+    if (fillets.some((x) => x.joins.some((j) => points.every((p) => Math.hypot(p[0] - j.at[0], p[1] - j.at[1], p[2] - j.at[2]) <= j.reach)))) refs.push(part.ref);
+  }
+  return { refs, radius: Math.min(...fillets.map((x) => x.radius)) };
+}
+
+/** What `commandsOf` made, with the joins of its swept pieces rounded, in the same command. The edges are only there once the kernel has made the body, so `tried` runs a command aside and gives the scene it
+ * leads to (null: refused). A radius the kernel cannot make is tried smaller; with none it can make, the part is left sharp. */
+export function withFillets(made: Made, recipe: Recipe, tried: (command: Command) => Scene | null): Made {
+  if (recipe.kind !== "revolve" || !recipe.sweeps?.some((x) => x.fillet) || made.command.type !== "batch") return made;
+  const first = tried(made.command);
+  if (!first) return made;
+  const { refs, radius } = joinEdges(first, recipe);
+  if (!refs.length) return made;
+  const names = refs.map((r) => { const p = first.parts[r]; return p?.kind === "line" && p.stable ? p.stable : ""; });
+  for (const share of [1, 0.65, 0.4]) {
+    const id = formatId("s", first.counter + 1), value = Math.max(0.25, Math.round(radius * share * 4) / 4);
+    const command: Command = { type: "batch", commands: [...made.command.commands, { type: "addStep", step: { id, type: "edgeMod", parts: refs, params: { mode: "fillet", value, ...(names.some(Boolean) ? { enames: names.join(";") } : {}) } } }] };
+    if (tried(command)) return { command, steps: [...made.steps, id] };
+  }
+  return made;
 }

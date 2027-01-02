@@ -45,7 +45,7 @@ export interface VideoFile { sheet: number; plans: { recipe: unknown; misfit: { 
 export interface Cut { frame: Frame; regions: Region[]; z0: number; z1: number }
 
 /** A piece swept along a path: `section` is drawn in its frame's x y plane, at the path's start and square to it (z the way the path leaves); `path` is drawn in its own frame's x y, lines and arcs, open. */
-export interface Sweep { section: { frame: Frame; outline: Outline }; path: { frame: Frame; start: V2; sides: Side[] } }
+export interface Sweep { section: { frame: Frame; outline: Outline }; path: { frame: Frame; start: V2; sides: Side[] }; /** the blend where it grows out of the body: its radius, and where each join is (its middle and how far its edge reaches from there) */ fillet?: { radius: number; joins: { at: V3; reach: number }[] } }
 
 /** How a part is built again as CAD.
  * - `revolve`: `profile` is drawn in the frame's x z plane as [distance from the axis, height along z] and turned a full turn about the frame's z. Sides on the axis (distance 0) close it.

@@ -7699,4 +7699,5 @@ export const ZH: Record<string, string> = {
   "Mesh to CAD": "网格转CAD",
   "Build this mesh again as CAD": "将此网格重建为CAD",
   "Turned and swept": "旋转加扫掠",
+  "Made CAD, with sharp joins: Undo brings the mesh back": "已转为CAD，连接处为尖角：撤销可恢复网格",
 };

@@ -7699,4 +7699,5 @@ export const PT: Record<string, string> = {
   "Mesh to CAD": "Malha para CAD",
   "Build this mesh again as CAD": "Reconstruir esta malha como CAD",
   "Turned and swept": "Torneado e varrido",
+  "Made CAD, with sharp joins: Undo brings the mesh back": "CAD criado com junções vivas: Desfazer traz a malha de volta",
 };

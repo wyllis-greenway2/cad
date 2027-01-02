@@ -7699,4 +7699,5 @@ export const HI: Record<string, string> = {
   "Mesh to CAD": "मेश से CAD",
   "Build this mesh again as CAD": "इस मेश को CAD के रूप में फिर बनाएँ",
   "Turned and swept": "घुमाया और स्वीप किया",
+  "Made CAD, with sharp joins: Undo brings the mesh back": "CAD बना, जोड़ तीखे हैं: Undo से मेश लौट आता है",
 };

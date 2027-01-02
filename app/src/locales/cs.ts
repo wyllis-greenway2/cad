@@ -7699,4 +7699,5 @@ export const CS: Record<string, string> = {
   "Mesh to CAD": "Síť na CAD",
   "Build this mesh again as CAD": "Sestavit tuto síť znovu jako CAD",
   "Turned and swept": "Rotované a tažené po dráze",
+  "Made CAD, with sharp joins: Undo brings the mesh back": "CAD hotovo, spoje jsou ostré: Zpět vrátí síť",
 };

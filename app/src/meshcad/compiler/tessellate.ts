@@ -1,6 +1,6 @@
 // Mesh to CAD (`dec_mesh_to_cad`): a recipe made triangles again, so that it can be laid against the mesh it was read from (how far apart are they) and shown before the kernel builds it.
 // Closed, welded, facing outward. `cuts` are NOT taken away here (the triangles of a recipe with cuts are those of the part before the cuts).
-import type { Mesh, Recipe, Outline, Loop, Region, Frame, V2, V3 } from "./types.ts";
+import type { Mesh, Recipe, Outline, Loop, Region, Frame, Sweep, V2, V3 } from "./types.ts";
 import { isRing } from "./types.ts";
 
 const TAU = 2 * Math.PI;
@@ -613,16 +613,8 @@ function made(recipe: Recipe, chord: number): Mesh {
   return { vertices: recipe.vertices, triangles: recipe.triangles };
 }
 
-/** The skins of the pieces swept along paths, added to the body's mesh. What lies inside the body is left out (the ends, which run into it), so the answer is to look at and to measure, not closed. */
-function withSweeps(body: Mesh, recipe: Extract<Recipe, { kind: "revolve" }>, chord: number): Mesh {
-  const v = Array.from(body.vertices), t = Array.from(body.triangles), f = recipe.frame, loop = outlinePoints(recipe.profile, chord);
-  const buried = (p: V3): boolean => {
-    const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]] as const, h = d[0] * f.z[0] + d[1] * f.z[1] + d[2] * f.z[2], r = Math.sqrt(Math.max(0, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] - h * h));
-    let on = false;
-    for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) { const a = loop[i]!, b = loop[j]!; if (a[1] > h !== b[1] > h && r < a[0] + ((h - a[1]) / (b[1] - a[1])) * (b[0] - a[0])) on = !on; }
-    return on;
-  };
-  for (const { section, path } of recipe.sweeps ?? []) {
+/** The surface of a swept piece: its section set down at points along the path, `n` points a ring, one ring after another. */
+export function sweepRings({ section, path }: Sweep, chord: number): { points: V3[]; n: number; stations: number } {
     const ring = outlinePoints(section.outline, chord), n = ring.length, F = path.frame, at: { p: V2; d: V2 }[] = [];
     let from = path.start;
     for (const side of path.sides) {
@@ -639,19 +631,32 @@ function withSweeps(body: Mesh, recipe: Extract<Recipe, { kind: "revolve" }>, ch
       }
       from = side.to;
     }
-    const first = v.length / 3, points: V3[] = [];
+    const points: V3[] = [];
     for (const { p, d } of at) {
       const o = [0, 1, 2].map((q) => F.o[q]! + p[0] * F.x[q]! + p[1] * F.y[q]!), z = [0, 1, 2].map((q) => d[0] * F.x[q]! + d[1] * F.y[q]!), x = F.z;
       const y = [z[1]! * x[2] - z[2]! * x[1], z[2]! * x[0] - z[0]! * x[2], z[0]! * x[1] - z[1]! * x[0]];
       for (const s of ring) points.push([0, 1, 2].map((q) => o[q]! + s[0] * x[q]! + s[1] * y[q]!) as V3);
     }
+    return { points, n, stations: at.length };
+}
+
+/** The skins of the pieces swept along paths, added to the body's mesh. What lies inside the body is left out (the ends, which run into it), so the answer is to look at and to measure, not closed. */
+function withSweeps(body: Mesh, recipe: Extract<Recipe, { kind: "revolve" }>, chord: number): Mesh {
+  const v = Array.from(body.vertices), t = Array.from(body.triangles), f = recipe.frame, loop = outlinePoints(recipe.profile, chord);
+  const buried = (p: V3): boolean => {
+    const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]] as const, h = d[0] * f.z[0] + d[1] * f.z[1] + d[2] * f.z[2], r = Math.sqrt(Math.max(0, d[0] * d[0] + d[1] * d[1] + d[2] * d[2] - h * h));
+    let on = false;
+    for (let i = 0, j = loop.length - 1; i < loop.length; j = i++) { const a = loop[i]!, b = loop[j]!; if (a[1] > h !== b[1] > h && r < a[0] + ((h - a[1]) / (b[1] - a[1])) * (b[0] - a[0])) on = !on; }
+    return on;
+  };
+  for (const sweep of recipe.sweeps ?? []) {
+    const { points, n, stations } = sweepRings(sweep, chord), first = v.length / 3;
     for (const p of points) v.push(...p);
     const put = (a: number, b: number, c: number): void => { if (!buried([0, 1, 2].map((q) => (points[a]![q]! + points[b]![q]! + points[c]![q]!) / 3) as V3)) t.push(first + a, first + b, first + c); };
-    for (let i = 0; i + 1 < at.length; i++) for (let k = 0; k < n; k++) { const l = (k + 1) % n; put(i * n + k, i * n + l, (i + 1) * n + l); put(i * n + k, (i + 1) * n + l, (i + 1) * n + k); }
+    for (let i = 0; i + 1 < stations; i++) for (let k = 0; k < n; k++) { const l = (k + 1) % n; put(i * n + k, i * n + l, (i + 1) * n + l); put(i * n + k, (i + 1) * n + l, (i + 1) * n + k); }
   }
   return { vertices: v, triangles: t };
 }
-
 /** The recipe as a closed triangle mesh facing outward, corners shared, no triangle further than `chord` (the sag, mm; 0.02 when not given) from the true surface. The sag is widened where the part
  * would get more than about 200,000 triangles, and is never under a hundred-thousandth of the part's size.
  * - `cuts` are not taken away.

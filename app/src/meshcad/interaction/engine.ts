@@ -2,5 +2,6 @@
 export type * from "../compiler/types.ts";
 export { isRing, DEFAULT_KNOBS, NOTES } from "../compiler/types.ts";
 export { videoPlan, type Placing } from "../compiler/video.ts";
+export { outlinePoints } from "../compiler/tessellate.ts";
 export { prepared } from "../compiler/prepare.ts";
 export type { Prepared } from "../compiler/prepare.ts";

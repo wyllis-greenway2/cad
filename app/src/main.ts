@@ -1144,6 +1144,10 @@ const scanVideo = createScanVideo({
 const meshCad = createMeshCad({
   session: () => state.session,
   show: (part) => { view.setTrial(part); dirty = true; },
+  tried: (command) => { // (run aside, for the edges the kernel makes: the fillets at a swept piece's joins need them)
+    const next = run(state.session, command);
+    return next.history.cursor === state.session.history.cursor || Object.keys(next.outcome.errors).length > Object.keys(state.session.outcome.errors).length ? null : scene(next);
+  },
   run: (command) => { // (one command of the history; the import made exact faces changes a step that is there, as the file doctor's Apply does: a later step it would break refuses it)
     const next = run(state.session, command, command.type === "setStepParams" ? { watchAll: true } : {});
     const refused = next.history.cursor === state.session.history.cursor;

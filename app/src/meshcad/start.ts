@@ -10,7 +10,7 @@ import { units } from "../shared/units.ts";
 import { applyPoint, NONE } from "../operation/frames.ts";
 import { isScan, meshCadStanding, meshOfStep, type Standing } from "../interaction/meshcadtarget.ts";
 import { DEFAULT_KNOBS, prepared, videoPlan, type Knobs, type Mesh, type Plan, type Prepared, type VideoFile } from "./interaction/engine.ts";
-import { commandsOf, type Refused } from "./interaction/history.ts";
+import { commandsOf, withFillets, type Refused } from "./interaction/history.ts";
 import { createCadPanel, farText, sizeStep, type CadView } from "./ui/cadpanel.ts";
 import { createMaker, type Maker } from "./thread.ts";
 import { previewOf, type Result } from "./job.ts";
@@ -18,6 +18,7 @@ import { previewOf, type Result } from "./job.ts";
 export interface MeshCadHost {
   session(): Session;
   /** a part drawn in the world view beside the model; null takes it away */ show(part: TrialPart | null): void;
+  /** the scene the command would lead to, nothing changed; null when it is refused or a step of it fails */ tried(command: Command): Scene | null;
   /** the command run as one step of the history; the words of why not, or null when it was done */ run(command: Command): string | null;
   say(message: string): void;
   /** the CAD recipes read from a scan's video (`dec_video_to_cad`); "working": ask again; null: there are none */ videoPlans(scan: string): Promise<VideoFile | "working" | null>;
@@ -147,10 +148,11 @@ export function createMeshCad(host: MeshCadHost): { open(stepId: string): void; 
     if (o.model !== model()) return close();
     const made = commandsOf(sceneOf(host.session()), plan.recipe, { ...(o.name ? { name: o.name } : {}), replace: o.stepId, stands: o.stands });
     if ("error" in made) { host.fault(`make cad: ${made.error}`); return host.say(refusedWords(made.error)); } // i18n:ok kept for a help request, not shown
-    const no = host.run(made.command);
+    const whole = withFillets(made, plan.recipe, (c) => host.tried(c)), sharp = whole === made && plan.recipe.kind === "revolve" && !!plan.recipe.sweeps?.length;
+    const no = host.run(whole.command);
     if (no !== null) return host.say(no || t("This shape could not be made: pick another row")); // (refused: the mesh stays, and so does the window)
     close();
-    host.say(t("The mesh is now a CAD part: Undo brings the mesh back"));
+    host.say(sharp ? t("Made CAD, with sharp joins: Undo brings the mesh back") : t("The mesh is now a CAD part: Undo brings the mesh back"));
   }
 
   return {

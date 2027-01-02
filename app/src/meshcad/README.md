@@ -28,7 +28,9 @@ history as ordinary steps (a sketch and a revolve, sketches and extrudes, a loft
 ## Piece by piece (`compiler/pieces.ts`)
 Asked when no turned or pulled plan is acceptable. The outline most half cuts round the axis agree on is the body (`turnedOf` reads it, spun into a mesh of its own); the connected triangles standing off
 it are the pieces. Read now: a piece that joins the body at two places and runs in one plane, as a sweep (`Recipe` `revolve` with `sweeps`): a path of arcs and lines with no corner, run on into the body,
-and the section cut half way along. Anything else (a piece with one join, a path that leaves its plane, a body that is not turned) gives no plan. No fillet is made at the joins yet.
+and the section cut half way along. Anything else (a piece with one join, a path that leaves its plane, a body that is not turned) gives no plan. The joins are then filleted (`withFillets`): the radius is read from
+how far the mesh stands off the sharp corner (`blendOf`), and the edges are found by running the steps aside first; a smaller radius is tried when the kernel refuses, and the message line says when the joins stay sharp. The preview and the
+distances shown in the window are of the sharp part.
 
 ## Repair mesh
 Make CAD does not change Repair mesh (the file doctor: `doctor-page.ts`, `doctor-worker.ts`, `interaction/doctormesh.ts`, `compiler/meshrestore/`): no file of it is edited, and `main.ts` only closes one preview when the other opens.

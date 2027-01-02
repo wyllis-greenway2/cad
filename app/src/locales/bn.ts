@@ -7699,4 +7699,5 @@ export const BN: Record<string, string> = {
   "Mesh to CAD": "মেশ থেকে CAD",
   "Build this mesh again as CAD": "এই মেশটি আবার CAD হিসেবে তৈরি করুন",
   "Turned and swept": "ঘোরানো ও সুইপ করা",
+  "Made CAD, with sharp joins: Undo brings the mesh back": "CAD হলো, সংযোগগুলো ধারালো: Undo করলে মেশ ফিরে আসে",
 };

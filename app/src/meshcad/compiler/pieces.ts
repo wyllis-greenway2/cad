@@ -3,9 +3,10 @@
 import type { Frame, Knobs, Mesh, Recipe, Side, Sweep, V2, V3 } from "./types.ts";
 import { turnAxis } from "./global.ts";
 import { fitOutline, profileAbout, sliceAt } from "./outline.ts";
-import { prepared, type Prepared } from "./prepare.ts";
+import { prepared, nearestOn, type Prepared } from "./prepare.ts";
 import { perfect } from "./perfect.ts";
 import { turnedOf } from "./revolve.ts";
+import { sweepRings } from "./tessellate.ts";
 
 const add = (a: V3, b: V3, k = 1): V3 => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]];
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -160,6 +161,26 @@ function sweptOf(m: Prepared, group: number[], body: { frame: Frame; profile: V2
   return { section: { frame: { o: add(add(mid, px, head[0]), py, head[1]), x: n, y: cross(z0, n), z: z0 }, outline }, path: { frame: { o: mid, x: px, y: py, z: n }, start: head, sides } };
 }
 
+/** The blend at a swept piece's joins, read from the mesh: where the sharp sweep meets the body, the scan stands off that corner by about 0.4 of the blend's radius (two faces square to each other). */
+function blendOf(m: Prepared, sweep: Sweep, body: { frame: Frame; profile: V2[] }): Sweep["fillet"] {
+  const { points, n, stations } = sweepRings(sweep, 0.05), near = nearestOn(m), f = body.frame;
+  const inBody = (p: V3): boolean => { const d = sub(p, f.o), h = dot(d, f.z); return inside(body.profile, [Math.sqrt(Math.max(0, dot(d, d) - h * h)), h]); };
+  const ends: V3[][] = [[], []], off: number[] = [];
+  for (let k = 0; k < n; k++) for (const [end, from, step] of [[0, 0, 1], [1, stations - 1, -1]] as const) {
+    for (let i = from; i + step >= 0 && i + step < stations; i += step) {
+      let a = points[i * n + k]!, b = points[(i + step) * n + k]!;
+      if (!inBody(a) || inBody(b)) continue;
+      for (let r = 0; r < 20; r++) { const c = add(a, sub(b, a), 0.5); if (inBody(c)) a = c; else b = c; }
+      ends[end]!.push(a); off.push(near(a[0], a[1], a[2]).d);
+      break;
+    }
+  }
+  if (ends.some((e) => e.length < n / 2)) return undefined;
+  const radius = Math.round(2 * (off.sort((a, b) => a - b)[off.length >> 1]! / 0.414)) / 2;
+  if (!(radius >= 0.5)) return undefined;
+  return { radius, joins: ends.map((e) => { const at = e.reduce((a, p) => add(a, p, 1 / e.length), [0, 0, 0] as V3); return { at, reach: 1.15 * Math.max(...e.map((p) => Math.hypot(...sub(p, at)))) }; }) };
+}
+
 /** The mesh as a turned body with swept pieces; null when it is not that. */
 export function piecesOf(m: Prepared, k: Knobs): Recipe | null {
   const parts = split(m);
@@ -169,7 +190,7 @@ export function piecesOf(m: Prepared, k: Knobs): Recipe | null {
   // (most of the surface must be the body's: otherwise there is no body, only a mesh that happens to have an axis)
   if (pieces.reduce((a, g) => a + g.reduce((s, t) => s + m.ta[t]!, 0), 0) > 0.4 * m.area) return null;
   const sweeps: Sweep[] = [];
-  for (const g of pieces) { const s = sweptOf(m, g, parts, k); if (!s) return null; sweeps.push(s); }
+  for (const g of pieces) { const s = sweptOf(m, g, parts, k); if (!s) return null; sweeps.push({ ...s, fillet: blendOf(m, s, parts) }); }
   const clean = prepared(spun(parts.frame, parts.profile)), body = turnedOf(clean, k);
   if (!body) return null;
   const made = perfect(body.recipe, clean, k).recipe;

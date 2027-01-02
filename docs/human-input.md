@@ -18497,3 +18497,8 @@ Rows 7 and 9 of the comparison remade after the outline fix, pasted (the other r
 Asked whether to start on the piece-by-piece approach to Mesh to CAD.
 
 > Start building it
+
+## in_4243 — 2027-01-02 — directive
+Asked whether to add the fillets where the mug's handle joins.
+
+> Add the fillets

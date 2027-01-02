@@ -7699,4 +7699,5 @@ export const JA: Record<string, string> = {
   "Mesh to CAD": "メッシュをCADに",
   "Build this mesh again as CAD": "このメッシュをCADとして作り直す",
   "Turned and swept": "回転とスイープ",
+  "Made CAD, with sharp joins: Undo brings the mesh back": "CAD化しました（接合部は角のまま）。元に戻すとメッシュに戻ります",
 };
