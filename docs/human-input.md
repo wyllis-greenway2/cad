@@ -18719,3 +18719,8 @@ After seeing the two fine-detail experiments of `in_4279`.
 After seeing the carved-lines experiment of `in_4280`.
 
 > It still doesn't look quite right, can you try to just get the mesh to look like the actual image?
+
+## in_4282 — 2027-01-02 — question
+After seeing the surface-direction model's results (`in_4281`).
+
+> Wow that looks way better, how does it work with our license requirements?

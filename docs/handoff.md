@@ -14226,3 +14226,9 @@ some cuts broken or wobbly. Asked whether to build it, as editable strokes in pl
 ladder marks, faces and grapes and ignores the wood grain; its slopes integrated into a height field, with the depth reading for the broad shape,
 give a clean mesh far closer to the picture than anything tried before. Not solved: 2.5 GB, Python (a server, not the browser), 25 to 50 s a crop
 on 4 cores, a whole panel needs pieces (not tried), a false curl where a crop held the black backdrop, licence to be read. Asked whether to go on.
+
+## Handoff 3777 — 2027-01-02
+
+**Licence of the surface-direction model (`in_4282`).** Marigold's weights are Open RAIL++-M, not among the allowed licences in
+`docs/licenses.md`: the human's decision. Commercial and hosted use are not barred; its use limits must be passed on to users; which list of limits
+binds is not settled, and two training sets' terms were not seen. StableNormal is labelled Apache-2.0, untried. Nothing adopted.
