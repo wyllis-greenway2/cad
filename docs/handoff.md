@@ -14174,3 +14174,9 @@ rounding is still a trial, unanswered.
 
 `in_4271`: built seam-only rounding (`solid.ts`), and took out the height-by-height rounding (`fitted.ts` `flat`). Typecheck and file checks;
 numbers from the app's code run offline, not in a browser.
+
+## Handoff 3769 — 2027-01-02
+
+**Edges from depth (`in_4272`), `prototypes/depth-edge/`.** Depth finds tops and sides, not where a part meets the table; with the sheet's plane
+and a colour fit it about equals the present scan on the jar, no clear win. The scanner is unchanged. Next, if asked: the same on full-size
+frames with the camera's position, judged by `scorecard.py`.

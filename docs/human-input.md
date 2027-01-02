@@ -18667,3 +18667,8 @@ To the question whether to put the flap fix (a flank curving on instead of stopp
 To the question whether to add seam-only rounding too.
 
 > Add seam rounding
+
+## in_4272 — 2027-01-02 — directive
+Asked after hearing how the sketch scan uses the depth model.
+
+> Okay why don't you experiment with different methods to use the depth AI to find the true edge of the part, I don't think paying attention to the shadows like the sketch does is what I had in mind, I feel like there is a way to get the edge from what the depth model tells you but I am not exactly sure how, please experiment with it.
