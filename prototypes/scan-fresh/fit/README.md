@@ -317,3 +317,7 @@ calibration puts their lens at about 696. Their sheet carries personal details: 
 (estimated lens): 5.3, 112 x 101 x 100. So the outline was the larger fault and the estimate a second one (the note above that it was not the
 lens was too strong). The later page reading now takes the usual 700 px lens. Row 9 still differs from the base by up to 9 mm somewhere. Row 8
 predates both fixes.
+
+**A second real scan, a jar (`in_4249`).** The mended page reading and the measured lens give the same model as Dec 30's (rows 7, 9, 10). Stricter
+carving, later outline fitting and later depth cutout are again further off (the depth cutout more than on the mug: 127 mm tall against 118).
+Later carving code stays within 1.2 mm. The jar's true size has not been measured yet.

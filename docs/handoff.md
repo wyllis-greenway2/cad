@@ -14058,3 +14058,7 @@ the same code run offline, not from the app in a browser.
 `in_4248`: pictures with a rectangular outline are made true rectangles (16, cad-catalog `square.boxed`); the St. Denis scroll ships mirrored as a
 repeat (`mirror` in `sweep.tsv`); picture addresses carry a hash of the file, as a browser showed a saved thumbnail. Typecheck and docs pass.
 Not seen in a page.
+
+## Handoff 3747 — 2027-01-01
+
+**Jar comparison (`in_4249`).** Agrees with the mug. Waiting on the jar's measured height and width and on compare.png.
