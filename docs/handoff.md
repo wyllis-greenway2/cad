@@ -14104,4 +14104,13 @@ repeating bands. Nothing added to the app; waiting on the owner's look. No app c
 
 ## Handoff 3755 — 2027-01-02
 
+`in_4259`: the thin-part hollow made faster (see `dec_hollow_thin_parts_solid`). The owner's mug in node: 17 s to 10 s, volumes at 1, 2, 3.3 and 5.5 mm unchanged. What is left: the handle's sweep 3.6 s, the walls that fail on the whole body before the part is left solid 3.8 s, the handle's rounding 2.5 s. typecheck, check_docs; no test run, **not seen in a page**.
+
+## Handoff 3756 — 2027-01-02
+
+`in_4260`: the owner likes the repeats; a part is kept only if it stands alone or goes into a good repeat (`docs/catalog/recipe.md`, step 1). Open:
+whether to add the pilot's repeats to the app, and whether to try rebuilding an incomplete rosette.
+
+## Handoff 3757 — 2027-01-02
+
 `in_4259`: Mesh to CAD: the needle hole closed; straight pieces joined at one end read (`endOf`, `Recipe.revolve.turns`). Stress test rerun: 78 good, 13 rough, 1 wrong, 16 stay a mesh (was 59/22/2/25). The human's mug scan gives the same result as before (built in the kernel, not seen in the app). typecheck and check_docs only; no other checks run.

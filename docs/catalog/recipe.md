@@ -16,8 +16,10 @@ Read this when asked to find, process or add catalogue material. It is the way i
 
 ## The recipe for each source (`in_4254`)
 The aim is more pieces, truer pictures and more repeats.
-1. **Whole first, then its parts.** Keep a composition, and cut what is usable out of it (rosettes, heads, beasts, mouldings, borders). Each
-   part keeps which picture it came from, its box on the page and its size in pixels, so it can be cut again from a better scan.
+1. **Whole first, then its parts.** Keep a composition, and cut a part only if it is worth having (`in_4260`): it would make a good part or
+   sculpture on its own, or it goes into something that repeats well. A piece that is incomplete is rebuilt into a whole one or not collected.
+   As the AI reads that (not asked): nothing of the piece runs off the cut or is hidden behind its neighbours, and none of the neighbours comes
+   with it. Each part keeps which picture it came from, its box on the page and its size in pixels, so it can be cut again from a better scan.
 2. **Grade by size.** Long side 600 pixels or more: ready to use. Smaller: marked to be redrawn by an image AI first (ornament only, never a
    plan or mechanism, where sizes matter). The 600 is the AI's figure, not asked.
 3. **Perfect it:** rectangles true, lines level and plumb, paper and lighting even, true symmetry made exact.
@@ -25,7 +27,8 @@ The aim is more pieces, truer pictures and more repeats.
    straight cut at a quiet place. Look at it three times over before it ships; where none works it ships as one piece.
 5. **Place it:** purpose, type, style.
 
-Not yet done: no parts have been cut out, no size grade is stored or shown, and most borders have not been tried as repeats.
+Pilot (cad-catalog `pilot/`, not in the app): 7 repeats the owner likes; 26 parts cut before the rule in step 1, most of which fail it.
+Not yet done: no size grade is stored or shown, and most borders have not been tried as repeats.
 
 ## Adding pictures to the app
 1. Take in the source as cad-catalog `CLAUDE.md` says (rights in `sources.csv`, cut, tag, process).
